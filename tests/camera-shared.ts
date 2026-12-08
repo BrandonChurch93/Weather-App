@@ -35,8 +35,8 @@ export const SCREENS: Screen[] = [
   { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.\w+$/ },
-  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.\w+$/ },
+  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
+  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
   { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
 ];

@@ -8,8 +8,10 @@ import { VAPOUR as V } from '../vapour/settings';
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
 // The mass's own form (settings: formRings): the bodies' places and sizes, found once a pixel before the march.
+// A body whose read travels through it (uVTravel 1) holds the form at its half loop: gone round, its ring opened a dip
+// in a long bank's chain at the loop's first frame (the lead's ruling of 9:58 PM MT, Dec 7; tests/cloud-body.test.ts).
 const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
-const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uVLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
+const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * mix(uVLoop * 1.0, 0.5, uVTravel)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
@@ -18,7 +20,7 @@ export const VAPOUR = /* glsl */ `
 #endif
 uniform vec4 uLobe[NL];
 uniform mat4 uInvModel;
-uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK; uniform vec2 uVDeep; uniform vec3 uVGain;
+uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK, uVFace; uniform vec2 uVDeep; uniform vec3 uVGain;
 uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The vapour's own noise and its kind, set by vapourUniforms(). Where the drawer has not joined them (uVOwn is 0) the
 // shared noise stands in and the kind is the default one.
@@ -170,8 +172,10 @@ float vBody(vec3 u, float n0, float fill, float pf){
   float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
   // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
   // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
-  // runs behind the lobes' walls as one.
-  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * vHead(pf));` : 'float deep = 1.0;'}
+  // runs behind the lobes' walls as one. THE FACE AND THE STEP (uVFace): the heads push that face along the eye's way, so a march of
+  // fewer steps than capture's cuts it into terraces (the rings on the live face). Where the frame marches fewer, the
+  // ramp is widened about its own middle by the ratio of the two counts (../vapour/index.ts): nothing at capture's count.
+  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)} - uVFace, ${f(V.depthOut)} + uVFace, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * vHead(pf));` : 'float deep = 1.0;'}
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0, pf)' : ''};
 }
 vec2 vStill(vec3 pl){ return vNoise(vSway(pl) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).rg; }

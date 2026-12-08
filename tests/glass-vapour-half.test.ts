@@ -67,7 +67,10 @@ describe('glass-vapour-half', () => {
   it('the two targets follow a change of size and are let go with the rest', () => {
     const resize = src.slice(src.indexOf('function resize('));
     expect(resize.slice(0, resize.indexOf('\n  }\n'))).toContain('rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h);');
-    expect(src).toContain('[rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());');
+    // Let go in the pipeline's two steps (a step of layout; tests/world-height.test.ts): the two targets with the other targets, the two materials with every material `mat` made.
+    expect(src).toContain('...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());');
+    expect(src).toContain('const halfMarchMat = vapourHalf ? mat({'); expect(src).toContain('const halfKeyMat = vapourHalf ? mat({');
+    expect(src).toContain('if (last !== false) ownMats.forEach((m) => m.dispose());');
   });
 
   it('the two targets are made with the pipeline and again at a change of size, not by the first frame that draws vapour (fault 152)', () => {

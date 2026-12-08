@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { glassFrag } from '../src/world/glass/shaders';
+import { TORNADO, card, funnelDress, spiralDress } from '../src/world/glass/tornado';
+
+// The two bodies of Tornado (MOTION 3.19; src/world/glass/tornado.ts), a first making (the lead's rulings of 8:08 and
+// 8:31 PM MT, Dec 7, 2026). What is kept here is what the loop's close and the other programs rest on; no pixel is read.
+
+const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const rows = JSON.parse(read('parts/PARTS.json')).parts as { name: string; state: string; file: string }[];
+const pipeline = read('src/world/pipeline.ts');
+
+describe('Tornado\'s funnel and spiral', () => {
+  it('both rows are built by the glass\'s own file and no table of the stand-in names them', () => {
+    for (const name of ['tornado-funnel', 'tornado-spiral']) {
+      expect(rows.find((row) => row.name === name)).toMatchObject({ state: 'built', file: 'src/world/glass/tornado.ts' });
+      expect(pipeline).toContain(`'${name}': ${name === 'tornado-spiral' ? "['glass']," : "['mirror', 'glass-back', 'glass'],"}`);
+      expect(read('src/world/standin/settings.ts')).not.toContain(name);
+    }
+  });
+
+  it('the spiral is the same after half a turn, so half a turn a loop closes; its arms carry no noise and keep at most the light they get', () => {
+    const milk = spiralDress(0.263).milk!;
+    const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
+    const turned = milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort();
+    expect(turned).toEqual(milk.lobes.map(key).sort());
+    expect(milk.lobes).toHaveLength(TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
+    expect(milk.noise).toBe(0);
+    for (const share of milk.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    // The picture's winding and the kit's sense (MOTION 3.19; the lead's ruling of Dec 8, 2026, 3:20 AM MT): an arm
+    // winds outward clockwise as the eye sees it (its second mass stands below the first's line), and the whole turns
+    // the other way round, its lower edge from left to right, so the arms trail; half the rate where motion is reduced.
+    const second = milk.lobes[TORNADO.spiral.heart[0] + 1]!;
+    expect(second[0]).toBeGreaterThan(0);
+    expect(second[1]).toBeLessThan(0);
+    expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)');
+  });
+
+  it('the funnel\'s masses stand inside its card, turn whole turns a loop, and narrow to the foot', () => {
+    const w = 0.09, h = 0.3, f = TORNADO.funnel, lobes = funnelDress(w, h).milk!.lobes;
+    expect(lobes).toHaveLength(f.masses);
+    expect(Number.isInteger(f.turns)).toBe(true);
+    for (const [x, y, z, r] of lobes) {
+      expect(Math.hypot(x, z) + 2 * r).toBeLessThan((w * f.card[0]) / 2);
+      expect(Math.abs(y)).toBeLessThanOrEqual(h / 2 + 1e-12);
+    }
+    expect(lobes[0][3]).toBeLessThan(lobes[lobes.length - 1][3]);
+    expect(card(1, 2).positions).toHaveLength(12);
+  });
+
+  it('a card mirrors nothing, and only a dress that asks carries the card\'s word or the tint: every other program\'s text stands', () => {
+    const plain = glassFrag(1, false, 'solid', false, { small: true, body: 3 });
+    const carded = glassFrag(1, false, 'solid', false, { small: true, body: 3, card: true }), tinted = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true });
+    expect(plain).toContain('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);');
+    expect(plain).not.toContain('uMilkTint');
+    expect(carded).toBe(plain.replace('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);', 'float F = 0.0;'));
+    expect(tinted.split('uMilkTint').length - 1).toBe(2);
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 3, card: false, tint: false })).toBe(plain);
+    for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ body: 'solid', noDepth: true, rim: 0, blur: 0 });
+  });
+
+  it('the spiral is cut by the cloud\'s own glass: its card covers the cloud, stands a cloud\'s height behind its masses, and is drawn only where a body wrote its depth before it; the funnel is not', () => {
+    expect(spiralDress(0.263).inside).toBe(true);
+    expect(funnelDress(0.09, 0.3).inside).toBeUndefined();
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.inside) m.depthFunc = THREE.GreaterDepth;');
+    expect(pipeline).toContain('const wide = 2 * cloudH;');
+    expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);');
+    expect(TORNADO.spiral).not.toHaveProperty('card');
+  });
+
+  it('the spiral is drawn straight after the cloud in the glass pass, after the scene with the cloud in it is copied behind and before any other body of the pass, so only the cloud\'s depth cuts it', () => {
+    const cloud = pipeline.indexOf("call('glass', rtScene, false, others.filter((d) => d.part === 'glass'));");
+    const copy = pipeline.indexOf("r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n      call('glass', rtScene, false, near);");
+    const after = pipeline.indexOf("call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);");
+    expect(cloud).toBeGreaterThan(0);
+    expect(copy).toBeGreaterThan(cloud);
+    expect(after).toBeGreaterThan(copy);
+  });
+});

@@ -217,6 +217,43 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
       resized.mockRestore(); freed.mockRestore();
     }
   });
+  it("a row's small size of its own (the long bank's; the lead's order of 4:28 PM MT, Dec 7, the cost is by the pixel): a share of the half size, on a live page alone; its targets are its own, so a body of another row beside it re-sizes none", () => {
+    const small = VAPOUR.bodies['fog-bank'].small!;
+    expect(small).toBeGreaterThan(0); expect(small).toBeLessThan(1); expect(MIST.small).toBeUndefined();
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(bodyHalfShare(layout, false, true, small)).toBe(VAPOUR.halfSize[layout] * small);
+      // A capture marches whole, and so does a card that keeps no float target: the row's number makes neither smaller.
+      expect(bodyHalfShare(layout, true, true, small)).toBe(1); expect(bodyHalfShare(layout, false, false, small)).toBe(1);
+    }
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    let target: unknown = 'pass'; const smalls: THREE.WebGLRenderTarget[] = []; let renders = 0;
+    const fake = {
+      extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: false,
+      getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+      setRenderTarget: (to: unknown) => { target = to; if (to !== 'pass') smalls.push(to as THREE.WebGLRenderTarget); },
+      getCurrentViewport: (into: THREE.Vector4) => into.set(0, 0, 1408, 792),
+      getClearAlpha: () => 1, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+      render: () => { renders += 1; },
+    };
+    const renderer = fake as unknown as THREE.WebGLRenderer;
+    const bank = createVapourBody({ renderer, seed: 7 }, 'fog-bank'), mist = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+    const resized = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'setSize');
+    const bankOf = bodyShapeOf(object([4.8, 0.59, 1.2]), VAPOUR.bodies['fog-bank'].masses!), mistOf = shape(0.4, 0.1, 0.04);
+    const draw = (body: typeof bank, of: BodyShape, capture: boolean, n: number) => { smalls.length = 0; renders = 0; expect(body.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'low', capture }, n }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes })).toBe(true); return smalls.map((one) => one.width + 'x' + one.height); };
+    publishGlass(renderer, frame);
+    // The bank into its own target at its own share of the half size; the mist into the half-size one; neither is the other's.
+    expect(draw(bank, bankOf, false, 0)).toEqual([bodyHalfPx(1408, 792, VAPOUR.halfSize.desktop * small).join('x')]); const bankSmall = smalls[0];
+    expect(draw(mist, mistOf, false, 0)).toEqual([bodyHalfPx(1408, 792, VAPOUR.halfSize.desktop).join('x')]); const mistSmall = smalls[0];
+    expect(bankSmall).not.toBe(mistSmall); expect(bankSmall.width).toBeLessThan(mistSmall.width);
+    // Frame after frame, both drawn: the same two targets, none re-sized (a pair shared by name alone was re-sized twice a frame).
+    for (const n of [1, 2, 3]) { draw(bank, bankOf, false, n); expect(smalls).toEqual([bankSmall]); draw(mist, mistOf, false, n); expect(smalls).toEqual([mistSmall]); }
+    expect(resized).toHaveBeenCalledTimes(0);
+    // A capture: the bank is marched whole, straight into the pass's picture (one draw, no small target).
+    expect(draw(bank, bankOf, true, 4)).toEqual([]); expect(renders).toBe(1);
+    resized.mockRestore();
+    publishGlass(renderer, null);
+    bank.dispose(); mist.dispose();
+  });
 });
 
 describe("the vapour's body: built against what it is handed", () => {
@@ -363,6 +400,19 @@ describe("the vapour's body: the door behind the preloader", () => {
     for (let call = 0; call < VAPOUR.body.doorWaits; call++) { expect(body.warm('desktop')).toBe(true); expect(r.log.length).toBe(5); }
     expect(body.warm('desktop')).toBe(false); expect(r.log.slice(5)).toEqual(['draw lay']);
     body.dispose();
+  });
+  it("the door of a row with a small size of its own makes that row's two targets at the row's share, so the long bank's first draw re-sizes none", () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { sizes: Record<string, { width: number; height: number; pixelRatio: number }> };
+    const small = VAPOUR.bodies['fog-bank'].small!;
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const window = config.sizes[layout];
+      const r = doorRenderer({ width: window.width, height: window.height, pixelRatio: 1 });
+      const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'fog-bank');
+      let calls = 0; while (body.warm(layout)) calls += 1;
+      expect(calls, layout).toBe(5);
+      expect(r.made.map((one) => [one.width, one.height]), layout).toEqual(BODY_PASSES.map((name) => bodyHalfPx(...pipelinePx(name, layout, window.width, window.height, 1), VAPOUR.halfSize[layout] * small)));
+      body.dispose();
+    }
   });
   it("on three layouts and three levels the door's two sizes are the first draw's: after the door a frame makes no target, re-sizes none (`setSize` 0 times) and hands three.js the door's own programs", () => {
     const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { sizes: Record<string, { width: number; height: number; pixelRatio: number }>; tiers: { budgets: Record<string, Record<string, { pixelRatioCap: number }>> } };
@@ -625,5 +675,31 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // The same body with the cloud's own tile is another read: the model reads the row's tile, it does not pass by it.
     const coarse = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank' });
     expect(scene.lobes.some((l) => Math.abs(coarse.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
+  });
+  it('the bank\'s left chain is whole at every quarter of the loop: a travelling body\'s form stands, it does not go round and open a dip (the lead\'s ruling of 9:58 PM MT, Dec 7)', () => {
+    // The dip: along the left chain, how far the thinnest place lies under the lesser of the fullest place to its left and
+    // the fullest to its right, as a share of that lesser one. The masses and the read are placed as the drawer places them.
+    const ls = scene.lobes.map((l) => l.clone());
+    const y0 = scene.hull.middle.y - scene.hull.size.y / 2, hy = scene.hull.size.y, hz = scene.hull.size.z, NX = 41, NY = 8, NZ = 6;
+    const dipAt = (loop: number): number => {
+      const t = bodyTravel(FOG.travel!, loop, tileM), f = t && (Math.round(t / loop / (ls[1].x - ls[0].x)) || 1) * loop % 1;
+      const lobes = ls.map((l, i) => { const v = new THREE.Vector4().lerpVectors(l, ls[i + 1] || l, f); v.x -= t; return v.toArray(); });
+      const model = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM, travelM: -t });
+      const thick: number[] = [];
+      for (let k = 0; k < NX; k += 1) {
+        const x = (-1.9 + 1.9 * k / (NX - 1) - scene.at[0]) / (scene.scale * scene.long) - t;
+        let sum = 0;
+        for (let j = 0; j < NY; j += 1) for (let i = 0; i < NZ; i += 1) sum += model.density([x, y0 + hy * (j + 0.5) / NY, -hz / 2 + hz * (i + 0.5) / NZ], loop);
+        thick.push(sum);
+      }
+      const even = thick.map((_, k) => (thick[Math.max(0, k - 1)] + thick[k] + thick[Math.min(NX - 1, k + 1)]) / 3), floor = 0.2 * even[NX - 1];
+      let dip = 0;
+      for (let k = 1; k < NX - 1; k += 1) { const peak = Math.min(Math.max(...even.slice(0, k)), Math.max(...even.slice(k + 1))); if (peak >= floor) dip = Math.max(dip, (peak - even[k]) / peak); }
+      return dip;
+    };
+    const dips = [0, 0.25, 0.5, 0.75].map(dipAt);
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.3).toFixed(2)).join(' '));
+    // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
+    expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
   });
 });

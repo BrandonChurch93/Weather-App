@@ -53,6 +53,18 @@ export const ROD = {
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
+  /**
+   * The dress of a rod with a domed top, This Week's pillars, over the rod's own (./index.ts; the lead's rulings of Dec 7,
+   * 2026, 5:49 and 6:08 PM MT, beside approved 03 at 1:1 and on the whole frame at a third: the crown clear, not black; a
+   * bright warm line down both sides that still reads at a third, where a line at a power of 6 was a hair round nothing).
+   * Words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's. `reachM`: the leaving ray is
+   * landed this far behind the pillar, metres, on the sea and the sky that stand behind it (at the glass's own 2.5 m the
+   * crown read the dark high sky and iPhone's shaft held a straight-sided block). `rim` and `rimThin`: the lit rim's amount
+   * and its power, a narrow bright line where the glass's own is a wide pale band. `rimTint` and `rimFar`: the line's colour
+   * on the side toward the sun and on the side turned from it, ONE warm white read by eye on approved 03's rims, over one
+   * so the line stays bright; written twice (the lead's ruling of 6:29 PM MT) and held equal by tests/stage-pillars.test.ts.
+   */
+  domed: { reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } },
 } as const;
 
 /**
@@ -60,7 +72,8 @@ export const ROD = {
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
  * and a full ball at each end; the flare under it; the column to the picture's width"). Three pieces of bubbles, each
- * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`): an anvil across the top,
+ * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`; iPhone's make under
+ * `storm.sculpture.iphone`, src/scenes/storm/settings.ts `SCULPTURE_ID`): an anvil across the top,
  * a narrow column, a base disc. Each piece is one closed body, whole about its own middle as the world's mesh builder
  * asks. NOT REGISTERED: a look only until its light stands. Starting numbers, read by eye on Desktop 13 and iPhone 13.
  */
@@ -171,4 +184,17 @@ export const TOWER = {
    * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is near black with one bright lip).
    */
   base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
+} as const;
+
+/**
+ * The instrument ring of Wind and Pressure as glass (approved 04 and 06: a clear hoop turned a little about its upright, a
+ * pointed mark out of it and one into it at each quarter; the lead's ruling of Dec 7, 2026, about 9:54 PM MT, row 1). The hoop
+ * is a circle as tall as the staged box, turned about its upright until it is as wide as the box. `tubeShare`: the tube's
+ * width across, a share of the box's height; `sides`, `tubeSides`: the faces round the hoop and round its tube. `point`: a
+ * pointed mark's length and its foot's radius (the outer mark's, the inner's), shares of the box's height, its faces, and how
+ * far its foot stands inside the tube, a share of the tube's radius. Its dress is the pillars' (`ROD.domed`), as it stands.
+ */
+export const RING = {
+  tubeShare: 0.055, sides: 96, tubeSides: 16,
+  point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 },
 } as const;

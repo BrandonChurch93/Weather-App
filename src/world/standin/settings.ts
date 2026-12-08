@@ -25,7 +25,6 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'hot-haze': 'still',
   'cold-halo': 'still',
   'cold-sea-smoke': 'still',
-  'tornado-funnel': 'still',
   'tornado-spray': 'still',
   'milky-way': 'still',
   'partly-cloudy-night-sky-cloud': 'still',
@@ -36,7 +35,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
   ribbon: 0xc9a0dc,
   'hour-sculptures': 0xf2a65a,
-  'instrument-ring': 0xe8d5b7,
   drop: 0x6fb1e0,
   arch: 0xf0b070,
   'moon-ball': 0xd8d8f0,
@@ -62,8 +60,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'hot-haze': 0xe8b070,
   'cold-halo': 0xf8f8ff,
   'cold-sea-smoke': 0xdfe8f0,
-  'tornado-spiral': 0x504860,
-  'tornado-funnel': 0x707880,
   'tornado-spray': 0xe0e8f0,
   'hurricane-spiral': 0x504860,
   'hurricane-eye': 0x304050,
@@ -116,12 +112,10 @@ export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab'
 
 /** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
-  'tornado-funnel': 'cone',
   'moon-ball': 'sphere',
   'sunrise-glow': 'sphere',
   'arch-sun': 'sphere',
   'cold-halo': 'ring',
-  'instrument-ring': 'ring',
 };
 
 /** Steps round a cone, a sphere or a ring, and round a ring's tube. */

@@ -87,12 +87,19 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // PROVEN AGAIN, Dec 7, 2026, 7:32 PM MT, by the whole set on tree 34 at d8cffe97 (join 32's frozen tree; the tools'
 // merge 55d0bfc0): 16 pages, 604 programs linked, 150 program texts, 0 failed; no name of the list failed. Each line's
 // `measure` stands as it was written when the name was let out (the counts in it are of 3ef31b1e).
+// BACK IN, Dec 7, 2026, by the whole set on the world's head agent/world-tornado at 3c8a6c0d (tree d8cffe97 and that head):
+// `kind tornado` (4 texts no kept step linked, on the three sizes: the funnel's and the spiral's, src/world/glass/tornado.ts)
+// failed by name, and its line was struck.
+// BACK IN, Dec 8, 2026, by a seat's whole set on its own merge of tree 34 (the rain's head 4f74d80a over the tree at
+// 53cacc0b, ended near 1:50 AM MT: 16 pages, 648 programs linked, 159 program texts, 0 failed): `kind haze` (2 texts no
+// kept step linked, on the three sizes), `kind smoke` (1, on iPad) and `kind dust` (1, on iPad) failed by name, and their
+// lines are struck. A second seat's whole set (the water's, on its head taken as take 84) ended with exit 2 on three lines
+// of the list as well. Whose the texts are (which take gave the three kinds them) is UNKNOWN: no one has walked them on the
+// tree's own build. The 16 names left were walked by those runs and did not fail, but on a seat's merge and not on a commit
+// of the tree: their `proven` stays d8cffe97 until a whole set runs on the tree itself.
+// With `kind tornado` struck as well (the line of Dec 7 above), 15 names are left.
 export const LET_OUT = [
   { name: 'kind fog', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'kind haze', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'kind smoke', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind dust', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind tornado', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
   { name: 'kind hurricane', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
   { name: 'screen tonight', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
   { name: 'screen humidity', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },

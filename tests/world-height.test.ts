@@ -23,13 +23,14 @@ function seam() {
   const madeWith: Record<string, unknown>[] = [];
   const drawnIn: number[] = [];
   const leveled: string[] = [];
+  const letGo: string[] = [];
   const pipeline = createFramePipeline({ renderer: {}, config, seed: 1 } as never, ((opts: Record<string, unknown>) => {
     const { renderer: _renderer, config: _config, ...own } = opts; madeWith.push(own);
     const mine = madeWith.length - 1;
-    return { resize: () => {}, relevel: (level: string, ratio: number) => { leveled.push(`${level} ${ratio}`); }, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: () => {} };
+    return { resize: () => {}, relevel: (level: string, ratio: number) => { leveled.push(`${level} ${ratio}`); }, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: (last?: boolean) => { letGo.push(`${mine} ${last}`); } };
   }) as never);
   const draw = (frame: object) => { pipeline.run(frame as never, {} as never, []); return { made: madeWith[drawnIn[drawnIn.length - 1]], info: pipeline.info() }; };
-  return { draw, madeWith, leveled, info: () => pipeline.info() as { made: number; format: string } };
+  return { draw, madeWith, leveled, letGo, dispose: () => pipeline.dispose(), info: () => pipeline.info() as { made: number; format: string } };
 }
 
 describe('a frame is drawn from its own words alone (Q39)', () => {
@@ -89,11 +90,28 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     expect(off[0]).toBe(0.1); expect(off[1]).toBeCloseTo(0.05, 12); expect(off[2]).toBe(-0.2);
   });
 
+  it('a step of layout lets the pipeline before go in two steps: all but its materials, and its publish, before the next is made; its materials alone at the step after or with the seam', () => {
+    // The lead's GO of Dec 7, 2026, 4:08 PM MT (the step's mend): a pipeline let go whole before the next was made took
+    // every program with it, and the next linked each text the two share again.
+    const one = seam();
+    one.draw(frameWith([sculpture(0.3708)]));
+    one.draw(frameWith([sculpture(0.3708)], { layout: 'ipad' }));
+    expect(one.letGo).toEqual(['0 false']); // the first step alone: pipeline 0's materials stand while 1 draws
+    one.draw(frameWith([sculpture(0.3708)], { layout: 'iphone' }));
+    expect(one.letGo).toEqual(['0 false', '0 true', '1 false']);
+    one.dispose();
+    expect(one.letGo).toEqual(['0 false', '0 true', '1 false', '1 true', '2 undefined']); // the seam's end: the one before, then the one in hand whole
+    const source = readFileSync('src/world/pipeline.ts', 'utf8');
+    const whole = source.slice(source.indexOf('  function dispose(last?: boolean) {'), source.indexOf('  // What a step of level or a change of weather'));
+    expect(whole.slice(0, whole.indexOf('    if (last !== false)'))).toContain('publishGlass(renderer, null);'); // in the first step, before the next pipeline publishes its own
+    expect(whole.slice(whole.indexOf('    if (last !== false)'))).toBe('    if (last !== false) ownMats.forEach((m) => m.dispose());\n  }\n'); // the materials alone outlive the step: no target, no picture, no buffer
+  });
+
   it('the seam keeps no height from one frame to the next, and the pipeline draws by the frame\'s offset', () => {
     const source = readFileSync('src/world/pipeline.ts', 'utf8');
     const seamText = source.slice(source.indexOf('export function createFramePipeline'));
     expect(seamText).not.toMatch(/glassHeightM|\.box\[1\]/);
-    expect(seamText.match(/^\s*let \w+/gm)?.map((line) => line.trim())).toEqual(['let inner', 'let key', 'let madeCount']);
+    expect(seamText.match(/^\s*let \w+/gm)?.map((line) => line.trim())).toEqual(['let inner', 'let key', 'let madeCount', 'let old']);
     expect(source).toContain('const offset = sculptureOffset(glass, LOW);');
   });
 });

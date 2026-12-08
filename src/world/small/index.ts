@@ -10,22 +10,22 @@ import { dressGlass, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassD
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import type { Layout } from '../../core/config';
 import type { NearLight, NearUniforms } from '../light/bodies';
-import { dressOf, iconPieces } from '../family';
+import { dressOf, iconPieces, moonShare } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
-import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
+import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
 import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
-import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -38,22 +38,20 @@ const movePx = (grade: Grade, px: number): string => (isWhole(grade) ? '' : `|p$
 export interface Pose { x: number; y: number; z: number; turn: number; size: number }
 /** What a piece's place is a formula of. */
 /** `reduced`: the frame's reduced-motion word (M10); absent is false. */
-export interface Moment { loop: number; /** Where the lanes' cycles stand (settings: TEAR.still): `loop`, turned about the icon's own place at the fixed still; unset: `loop`. */ lane?: number; px: number; windMph: number | null; reduced?: boolean; /** The share of a fitted own light shown at this hour (./ownlight.ts); unset: all of it. */ ownShare?: number }
+export interface Moment { loop: number; /** Where the lanes' cycles stand (settings: TEAR.still): `loop`, turned about the icon's own place at the fixed still; unset: `loop`. */ lane?: number; px: number; windMph: number | null; reduced?: boolean; /** The share of a fitted own light shown at this hour (./ownlight.ts); unset: all of it. */ ownShare?: number; /** The sun's height at this hour, degrees, as the frame's light tells it (the family's `moonShare` reads it for I39's pearl); unset: not told. */ sunDeg?: unknown }
 /**
  * One draw of an icon. `lights`: the lights the body holds for this instant (the glass's `inner` lights), in the body's
  * own space, metres. `lanes`: for a mesh that names pieces (drops, bars): where each piece stands, by its number, in the
  * icon's own space; a piece that is not out is null. With `lanes` the body itself stands at the icon's middle.
  */
-export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressOptions; pose: (moment: Moment) => Pose | null; lights?: (moment: Moment) => GlassInnerLight[]; /** How much of the body stands before what is behind it (the glass's `arrival`'s opacity; the dress must name `arrival`): under 1 the body is mixed over what is drawn before it, so what is behind is seen through it. None: whole. */ seeThrough?: number; lanes?: (moment: Moment) => (Pose | null)[]; /** One of the pieces of ONE draw (./join.ts): the one dress they wear, this piece's share of its pale mass and of its colour, and whether this is the piece the dress was made for (its middle is the joined body's). A thing's pieces are joined all or none. */ join?: Join }
+export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressOptions; pose: (moment: Moment) => Pose | null; lights?: (moment: Moment) => GlassInnerLight[]; /** Turned to the eye about the upright, on the sight line (settings: ON_SIGHT); a piece alone only. */ faced?: boolean; /** How much of the body stands before what is behind it (the glass's `arrival`'s opacity; the dress must name `arrival`): under 1 the body is mixed over what is drawn before it, so what is behind is seen through it. None: whole. */ seeThrough?: number; lanes?: (moment: Moment) => (Pose | null)[]; /** One of the pieces of ONE draw (./join.ts): the one dress they wear, this piece's share of its pale mass and of its colour, and whether this is the piece the dress was made for (its middle is the joined body's). A thing's pieces are joined all or none. */ join?: Join }
 /** `look`: the piece's share of the dress's pale mass and of its colour (the glass's `pieceLook`). */
 export interface Join { dress: GlassDressOptions; look: readonly [number, number]; anchor: boolean }
 
-/** Whether a code is drawn as the stand-in body: an icon code this folder does not make (settings: STAND_IN_CODES_NOT_MADE). */
-export const isStandIn = (code: string): boolean => STAND_IN_CODES_NOT_MADE && ICON_CODE.test(code) && !(DRAWN_CODES as readonly string[]).includes(code);
-/** Whether this folder draws something for a code: its own make or the stand-in body. */
 /** How many draws these pieces are: the joined ones are one together (./join.ts), every other piece is one. */
 export const drawsOf = (pieces: readonly Piece[]): number => pieces.filter((piece) => !piece.join).length + (pieces.some((piece) => piece.join) ? 1 : 0);
-export const draws = (code: string): boolean => ((DRAWN_CODES as readonly string[]).includes(code) && !HELD_GLYPH_PLACES.includes(code)) || isStandIn(code);
+/** Whether this folder draws something for a code: a make of its own, not held out of the app's boxes. */
+export const draws = (code: string): boolean => (DRAWN_CODES as readonly string[]).includes(code) && !HELD_GLYPH_PLACES.includes(code);
 const still = (x = 0, y = 0, z = 0): Piece['pose'] => () => ({ x, y, z, turn: 0, size: 1 });
 
 export { clearDress, rimDress, crescentMake } from './moon';
@@ -127,8 +125,8 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   return {
     ...clearDress(scale), arrival: { plain: true }, blur: LIST_CLOUD.blur, rim: LIST_CLOUD.rim, rimThin: LIST_CLOUD.rimThin, rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, absorbPerM: [LIST_CLOUD.absorb[0] / wide, LIST_CLOUD.absorb[1] / wide, LIST_CLOUD.absorb[2] / wide], ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}),
     milk: { ...milky(Math.max(...masses.map((m) => m[3])), LIST_CLOUD), cover: clear.cover, lobes: masses, ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}) },
-    // `inShare` 0: the glass does not read it while a width is named.
-    tube: { inShare: 0, amount: clear.line, wideShare: clear.soft, bandShare: clear.band, widthM: wide * clear.wide, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * clear.join } },
+    // `inShare` 0: the glass does not read it while a width is named. `sunShare` 0 (the lead's rulings of Dec 7, 2026, 4:42, 5:03 and 5:46 PM MT; picked of 0.15 and 0 beside the picture): the inner line takes none of the sun's part, which stood a yellow block on the cloud's left end where the picture's is grey.
+    tube: { sunShare: 0, inShare: 0, amount: clear.line, wideShare: clear.soft, bandShare: clear.band, widthM: wide * clear.wide, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * clear.join } },
   };
 }
 /** The ring's cloud as clear glass (settings: CLEAR_CLOUD; the lead's ruling of Dec 6, 2026, 3:00 PM MT, 2): the family's mesh and the family's dress for it, with this folder's own body over it: a breath of vapour, the outline's line and the line at each fold. */
@@ -162,7 +160,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
       const own = pale || where === 'ring', kind = pale ? TEAR.list : TEAR.ring, frost = pale ? TEAR.frost : TEAR.ring.frost, light = pale ? TEAR.light : TEAR.ring.light;
       const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : where === 'ring' ? TEAR.ring.height[tear ? 'small' : 'medium'] * TEAR.ring.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
       const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
-        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.lane ?? moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
+        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.lane ?? moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = floored(state.size * fadeAtFoot(state.fall), tear ? tall(n) * kind.shape.widest * px : Infinity);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] + (pale ? lowest(listCloudOf(cloud)) / spanM : -cloud.heightM / spanM / 2); // the list's cloud is this folder's own: the drops hang from its own foot
         const h = tall(n), foot = tear ? under - (pale ? TEAR.list.gap : TEAR.gap) : under + DROPS.intoCloudShare;
@@ -194,8 +192,13 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   });
   return joined ? withCloud(made, spanM, scale) : made;
 }
-/** The family's rain cloud alone at this size (hail's, the cloudy hour's): its own piece in its own dress, `times` the span and `up` shares of the span higher. `whole`: the cloud is the whole icon, so `up` is from the icon's middle, not from the rain hour's place, and the light slides in it (MOTION 4.5, I05). */
-const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, whole).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times, y: (whole ? 0 : q.y * times) + up }; } }));
+/** A piece made at `times` the span, set in a wider icon: `x`, `y`, `z` (shares of that icon's span) from where its own icon had it, turned `turnDeg` more about its own middle. It stands as at its loop's start: the icon's one motion is another piece's; `live`, it keeps its own motion, which is the icon's. */
+const set = (piece: Piece, times: number, x: number, y: number, z: number, live = false, turnDeg = 0): Piece => {
+  const rest = (moment: Moment): Moment => (live ? moment : { ...moment, loop: 0 }), { lights } = piece;
+  return { ...piece, pose: (moment) => { const q = piece.pose(rest(moment)); return q && { ...q, x: q.x * times + x, y: q.y * times + y, z: q.z * times + z, turn: q.turn + turnDeg * RAD }; }, ...(lights ? { lights: (moment) => lights(rest(moment)) } : {}) };
+};
+/** The family's rain cloud alone at this size (hail's, the cloudy hour's): its own piece in its own dress, `times` the span and `up` shares of the span higher. `whole`: the cloud is the whole icon, so `up` is from the icon's middle, not from the rain hour's place, and the light slides in it (MOTION 4.5, I05) unless `slides` says no (the icon's one motion is another piece's). */
+const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false, x = 0, slides = whole): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, slides).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times + x, y: (whole ? 0 : q.y * times) + up }; } }));
 /**
  * The ring's cloud and its weather as ONE draw (kit/FAULTS.md 163; the lead's order of Dec 7, 2026, 2:05 AM MT, 3c; ./join.ts): drops, a bolt or bars wear the
  * cloud's glass, each by its share of the cloud's pale mass and of its colour (settings: RING_JOIN), and their lights are the body's, in the cloud's lights' colour.
@@ -306,14 +309,12 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ];
     return ringJoined ? withCloud(fog, spanM, scale) : fog;
   }
-  if (code === 'wind' || code === 'I25') {
-    // The light that runs along each ribbon (MOTION 4.4 `ribbons`): a short band inside the glass, a ribbon a light.
-    const paths = WIND.ribbons.map((_, index) => ribbonPath(index));
-    return [lit({ key: 'ribbons', mesh: () => windMesh(spanM), dress: pale, pose: still() }, (moment) => paths.map((path, index) => {
-      const c = crossingOn(path, moment.loop, moment.reduced ? REDUCED.ribbonPasses : ribbonPasses(moment.windMph), index * WIND.lag);
-      return glint(spanM, px, GLEAM.wind, c.at[0], c.at[1], c.size, c.way);
-    }))];
-  }
+  // The light that runs along each ribbon (MOTION 4.4 `ribbons`): a short band inside the glass, a ribbon a light, `passes` times a loop. `low`: where the ribbons' piece stands under the icon's middle (the lights are in the piece's own space).
+  const runs = (paths: readonly Point[][], passes: (moment: Moment) => number, low = 0) => (moment: Moment): GlassInnerLight[] => paths.map((path, index) => {
+    const c = crossingOn(path, moment.loop, moment.reduced ? REDUCED.ribbonPasses : passes(moment), index * WIND.lag);
+    return glint(spanM, px, GLEAM.wind, c.at[0], c.at[1] - low, c.size, c.way);
+  });
+  if (code === 'wind' || code === 'I25') return [lit({ key: 'ribbons', mesh: () => windMesh(spanM), dress: pale, pose: still() }, runs(WIND.ribbons.map((_, index) => ribbonPath(index)), (moment) => ribbonPasses(moment.windMph)))];
   if (code === 'drop') {
     return [lit({ key: 'drop', mesh: () => dropBodyMesh(spanM), dress: pearlDress(scale, spanM * DROP.widest, DROP_LIGHT, [[DROP_LIGHT.at[0] * spanM, DROP_LIGHT.at[1] * spanM]]), pose: still() }, (moment) => {
       const c = crossingOn([DROP.from, DROP.to], moment.loop, DROP.passes);
@@ -384,15 +385,16 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const crawl = crosses(G.bolt.light, [G.bolt.from, G.bolt.mid, G.bolt.to], (MOTION.loopBars * MOTION.beatsPerBar) / G.bolt.beats);
     return joined({ ...pale, inner: {} }, [lit({ key: 'glyph-bolt', mesh: () => glyphBoltMesh(spanM), dress: pale, pose: still() }, (moment) => (moment.reduced ? [glint(spanM, px, G.bolt.glow, 0, 0, onceALoop(moment.loop))] : crawl(moment))), plate('bolt-plate', () => boltPlateMesh(spanM))], [J.line, G.plate.look]);
   }
-  if (code === 'crystal') {
-    // The crystal turns as one piece, 60 degrees a loop: six arms alike, so the loop closes. With the reduced-motion word it is still and a gleam runs out along the arms once per loop (MOTION 5).
-    const C = G.crystal;
-    return [lit({ key: 'crystal', mesh: () => snowMesh(spanM), dress: pale, pose: (moment) => at(0, 0, 0, moment.reduced ? 0 : moment.loop * C.turnDeg) }, (moment) => {
+  // The crystal turns as one piece, 60 degrees a loop: six arms alike, so the loop closes. With the reduced-motion word it is still and a gleam runs out along the arms once per loop (MOTION 5). `share`, `x`, `y`, `sides`: its share of the span, its middle and its arms' sides, where it is a part of an icon (Cold); left out, the glyph.
+  const crystal = (share = 1, x = 0, y = 0, sides: number = G.crystal.sides): Piece => {
+    const C = G.crystal, sM = spanM * share;
+    return lit({ key: 'crystal', mesh: () => snowMesh(sM, { ...C, sides }), dress: pale, pose: (moment) => at(x, y, 0, moment.reduced ? 0 : moment.loop * C.turnDeg) }, (moment) => {
       if (!moment.reduced) return [];
       const c = crossing(moment.loop, 1);
-      return Array.from({ length: C.arms }, (_, k) => { const t = Math.PI / 2 + (TURN * k) / C.arms; return glint(spanM, px, C.gleam, Math.cos(t) * C.reach * c.along, Math.sin(t) * C.reach * c.along, c.size); });
-    })];
-  }
+      return Array.from({ length: C.arms }, (_, k) => { const t = Math.PI / 2 + (TURN * k) / C.arms; return glint(sM, px * share, C.gleam, Math.cos(t) * C.reach * c.along, Math.sin(t) * C.reach * c.along, c.size); });
+    });
+  };
+  if (code === 'crystal') return [crystal()];
   if (code === 'compass') {
     // The needle swings about its heading once a loop; with the reduced-motion word it is steady and its tip glows once per loop (MOTION 5). No wind direction reaches a glyph: the heading is the picture's (settings: GLYPH).
     const C = G.compass;
@@ -417,13 +419,68 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       lit({ key: 'mark', mesh: () => markMesh(spanM), dress: amber(W.barTube), pose: still(0, 0, W.tube) }, (moment) => [glint(spanM, px, W.light, 0, (W.bar[0] + W.dotY) / 2, swell(moment, W.beats))], G.amber),
     ], [J.line, J.amber]);
   }
-  if (code === 'thermometer') {
-    // The top of the amber liquid rises and falls 1.5 px once per 4 beats; with the reduced-motion word it is still and glows once per loop (MOTION 5). No temperature reaches a glyph: the level is the picture's.
-    const T = G.thermometer, bulbY = T.foot + T.bulb;
-    return joined({ ...pale, absorbPerM: amber(T.liquidBulb).absorbPerM, inner: { own: G.amber } }, [
-      { key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() },
-      lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM), liquidColumnMesh(spanM)]), dress: amber(T.liquidBulb), pose: still(), lanes: (moment) => [at(0, bulbY, T.bulb), at(0, bulbY + (moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), T.bulb)] }, (moment) => [ember(0, bulbY), ember(0, (bulbY + T.level) / 2), ...(moment.reduced ? [glint(spanM, px, T.glow, 0, bulbY, onceALoop(moment.loop))] : [])], G.amber),
-    ], [J.line, J.amber]);
+  // A thermometer's liquid, the ball and the column over it, `x` from the icon's middle and `z` before the glass. `glyph`: the top of the amber liquid rises and falls 1.5 px once per 4 beats; with the reduced-motion word it is still and glows once per loop (MOTION 5). No temperature reaches a glyph: the level is the picture's. `light`: the liquid's standing light.
+  const liquid = (T: Thermo, x: number, z: number, worn: GlassDressOptions, light: Glint, glyph: boolean): Piece => {
+    const bulbY = T.foot + T.bulb;
+    return lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM, T), liquidColumnMesh(spanM, T)]), dress: worn, pose: still(), lanes: (moment) => [at(x, bulbY, z), at(x, bulbY + (!glyph || moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), z)] }, (moment) => [glint(spanM, px, light, x, bulbY, 1), glint(spanM, px, light, x, (bulbY + T.level) / 2, 1), ...(glyph && moment.reduced ? [glint(spanM, px, G.thermometer.glow, x, bulbY, onceALoop(moment.loop))] : [])], G.amber);
+  };
+  // The thermometer of Cold and of Hot: its rim, the clear body inside it and its liquid, each at the row's place; three pieces of a joined draw.
+  const thermo = (K: typeof COLD | typeof HOT, worn: GlassDressOptions): Piece[] => { const T = K.thermo; return [{ key: 'thermometer', mesh: () => thermoRimMesh(spanM, T, K.rim), dress: pale, pose: still(T.x) }, plate('thermometer-plate', () => thermoPlateMesh(spanM, T, K.rim), still(T.x)), liquid(T, T.x, 0, worn, K.ember, false)]; };
+  if (code === 'thermometer') { const T = G.thermometer; return joined({ ...pale, absorbPerM: amber(T.liquidBulb).absorbPerM, inner: { own: G.amber } }, [{ key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() }, liquid(T, 0, T.bulb, amber(T.liquidBulb), G.ember, true)], [J.line, J.amber]); }
+  // Cold (settings: COLD; MOTION 4.5, I32, small: the crystal turns): the crystal beside a thermometer, a clear body inside a rim, whose liquid is blue and stands low. ONE draw.
+  if (code === 'I32') {
+    const K = COLD, T = K.thermo, blue = amberDress(scale, 2 * spanM * T.liquidBulb, K.liquid);
+    return joined({ ...pale, absorbPerM: blue.absorbPerM, inner: { own: K.own } }, [crystal(K.crystal.share, K.crystal.at[0], K.crystal.at[1], K.crystal.sides), ...thermo(K, blue)], [J.line, J.line, G.plate.look, J.amber]);
+  }
+  if (code === 'I31') {
+    // Hot (settings: HOT; MOTION 4.5, I31, small: rays turn): the family's own sun, its rays turning as its own code's do, and beside it Cold's thermometer with its liquid high, clear with a red light of its own. ONE draw.
+    const H = HOT;
+    return joined((pieces) => ({ ...pieces[0].dress, inner: { own: H.own } }), [
+      ...familyPieces('I01', spanM * H.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: H.sunAt[0], y: H.sunAt[1] }; } })),
+      ...thermo(H, pale),
+    ], [J.amber, J.line, G.plate.look, J.amber], 0);
+  }
+  if (code === 'I28') {
+    // Haze (settings: HAZE; MOTION 4.5, I28, small: bars slide): the family's own sun, still, its fire at half strength, and before it two frosted bars that slide, each opposite to the other. ONE draw.
+    const H = HAZE;
+    return joined((pieces) => { const worn = pieces[0].dress, fire = worn.fire; return { ...worn, ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * H.core, fire.rgb[1] * H.core, fire.rgb[2] * H.core] } } : {}), milk: frostWide(scale, spanM, spanM * H.bars[0].tube * 2).milk }; }, [
+      ...familyPieces('I01', spanM * H.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: still(...H.sunAt) })),
+      { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
+    ], [J.amber, J.line], 0);
+  }
+  if (code === 'I29') {
+    // Smoke (settings: SMOKE; MOTION 4.5, I29, small: light climbs the strands): the family's own sun, still, and before it three frosted strands as one mesh; a light climbs each. ONE draw.
+    const S = SMOKE, paths = S.strands.map(([x, foot, top, , from]): Point[] => Array.from({ length: S.steps + 1 }, (_, k): Point => { const y = foot + ((top - foot) * k) / S.steps; return [x + S.wave * Math.sin((TURN * (y - from)) / S.long), y]; }));
+    return joined((pieces) => ({ ...pieces[0].dress, inner: {}, milk: frostWide(scale, spanM, spanM * S.strands[0][3] * 2, { ...FROST, bright: S.bright }).milk }), [
+      ...familyPieces('I01', spanM * S.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: still(...S.sunAt) })),
+      lit({ key: 'strands', mesh: () => merge(paths.map((path, n) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * S.strands[n][3] * Math.sin(Math.PI * u) ** 0.5, S.sides, 1))), dress: pale, pose: still(0, 0, S.before) }, runs(paths, () => S.climbs)),
+    ], [J.amber, J.line], 0);
+  }
+  if (code === 'I39' || code === 'I37' || code === 'I38') {
+    // Full moon (settings: FULL_MOON; MOTION 4.5, I39, small: gleam crosses): a ball of clear glass and, before it, the family's pearl, smaller than the ball, so the ball's wall is seen round it as the cut has it, lit as the family lights it. ONE draw.
+    // Half moon and Gibbous (I37, I38; MOTION 4.5, small: gleam crosses) are the same making with the family's own pearl for the code, a part of a ball turned by the code, at the cut's size and place (settings: BALL_MOONS).
+    const M = BALL_MOONS[code], [clear, pearl] = iconPieces(code, spanM * M.size, scale, 'one'), inner = pearl.inner!;
+    const wall: Piece = { key: 'moon-wall', mesh: () => ball(spanM * M.wall, M.steps, M.rings), dress: pale, pose: still(...M.at) };
+    const lights = (moment: Moment): GlassInnerLight[] => inner.lights(moonShare(moment.sunDeg, inner.most), { at: bandAcross(moment.loop, M.bandOff), share: moment.reduced ? BALL_MOON.gleam.reducedShare : 1 }).map((light, n) => (n ? { ...light, radiusM: light.radiusM * M.bandWide } : light));
+    const body: Piece = { key: pearl.name, mesh: () => pearl.mesh, dress: pale, pose: still(...M.at, M.before) };
+    // A part moon is TWO draws (settings: BALL_MOONS, `two`): joined, the pearl's lights light the wall too (one dress holds one set of lights) and the dark part of the ball stood as pale as the lit; so the wall wears the family's clear ball's dress alone and the pearl its own with its lights.
+    if ('two' in M) return [{ ...wall, dress: dressOf(clear, scale) }, lit({ ...body, dress: dressOf(pearl, scale), faced: true }, lights, inner.own)];
+    return joined({ ...dressOf(clear, scale), inner: { own: inner.own } }, [wall, lit(body, lights)], [M.look, J.whole]);
+  }
+  if (code === 'I34' || code === 'I35') {
+    // Hurricane (settings: HURRICANE; MOTION 4.5, I34, small: spiral turns): two arms that wind out from beside a clear eye, one mesh of frosted glass, turning half a turn a loop; still with the reduced-motion word. ONE draw.
+    const H = code === 'I34' ? HURRICANE : TROPICAL, out = (u: number): number => H.r[0] + (H.r[1] - H.r[0]) * u ** H.out;
+    return [{ key: 'spiral', mesh: () => merge([0, 180].map((half) => taperTube(Array.from({ length: H.steps + 1 }, (_, k): Point => { const u = k / H.steps, a = (H.from - H.sweep * u + half) * RAD; return [spanM * out(u) * Math.cos(a), spanM * out(u) * Math.sin(a)]; }), (u) => spanM * Math.min(H.wide * (1 - u ** H.thin[0]) ** H.thin[1], out(u) - H.eye), H.sides, H.flat))), dress: frostWide(scale, spanM, spanM * H.wide * 2, { ...FROST, bright: H.bright }), pose: (moment) => at(H.at[0], H.at[1], 0, moment.reduced ? 0 : 180 * moment.loop) }];
+  }
+  if (code === 'I30') {
+    // Dust (settings: DUST; MOTION 4.5, I30, small: light runs along the ribbons): four ribbons of amber glass, thin at the tail, as ONE mesh and ONE draw; a light runs along each, the wind's passes.
+    const D = DUST, paths: Point[][] = [...D.ribbons.map((r) => [...r.lead, ...ribbonPath(0, r)]), [...D.short]];
+    return [lit({ key: 'ribbons', mesh: () => merge(paths.map((path) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * (D.thin + (D.tube - D.thin) * Math.min(1, u * D.grow)), D.sides, 1))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * D.tube, D.amber).absorbPerM }, pose: still() }, (moment) => [...runs(paths, () => ribbonPasses(moment.windMph))(moment), ...D.embers.map((at) => ember(...at))], G.amber)];
+  }
+  if (code === 'I36') {
+    // Northern lights (settings: AURORA; MOTION 4.5, I36, small: light slides along the curtain): the curtain's panels as ONE mesh and ONE draw in one green glass; a light slides up each.
+    const A = AURORA, paths = A.panels.map((p): Point[] => [[p[0], p[3]], [p[0], p[3] + A.end], [p[1], 0], [p[2], A.top - A.end], [p[2], A.top]]);
+    return [lit({ key: 'curtain', mesh: () => merge(paths.map((path, n) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * (u % 1 ? A.wide[0] + (A.wide[1] - A.wide[0]) * u : A.end), A.sides, A.flat[n % 2]))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * A.wide[1], A.green).absorbPerM }, pose: still() }, runs(paths, () => A.passes), A.own)];
   }
   if (code === 'umbrella') {
     // The umbrella tips about its handle once a loop; with the reduced-motion word it is still and a gleam crosses the canopy once per loop (MOTION 5).
@@ -464,16 +521,66 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       } },
     ], [J.whole, H.ballLook], 0);
   }
-  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; size: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
+  /** Another code's first piece set behind this icon's cloud, a draw of its own, at rest or `live` (a row's `first`: code, times, x, y, z and, where the cut's leans otherwise, degrees of turn). */
+  const behind = (F: readonly [string, number, number, number, number, number?], live = false): Piece => set(piecesMade(F[0], spanM * F[1], scale, px, where, ownLight, false)![0], F[1], F[2], F[3], F[4], live, F[5]);
+  // Mostly cloudy and Mostly sunny (settings: SUN_BEHIND): the sun of the sun and cloud hour behind the cloudy hour's cloud, each at the cut's size and place; the light slides in the cloud.
+  // The night's two and the two storms are rows of the same table: a row's `live` first piece keeps its own motion (Mostly clear night: the moon's gleam crosses) and its `bolt` is the thunder hour's own bolt
+  // (times, x, y) with its swelling glow under the cloud; in either the cloud's light stands still, the icon's one motion being the other piece's.
+  const B = (SUN_BEHIND as Readonly<Record<string, { first: readonly [string, number, number, number, number, number?]; cloud: number; up: number; x: number; live?: boolean; bolt?: readonly [number, number, number]; frost?: number; look?: readonly [number, number] }>>)[code];
+  if (B) {
+    const bolt = B.bolt, first = behind(B.first, B.live), cloud = cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x, !B.live && !bolt);
+    // A storm's bolt wears the glass of the body behind its cloud (ONE draw of the two, after the cloud's), a line of that glass with the bolt's own light.
+    return bolt ? [...cloud, ...joined({ ...first.dress, inner: { own: GLEAM.bolt.own }, milk: frostWide(scale, spanM, spanM * B.frost!).milk }, [first, ...familyPieces('I17', spanM * bolt[0], scale, px, where).filter((piece) => piece.key === 'bolt').map((piece): Piece => ({ ...piece, pose: still(bolt[1], bolt[2]) }))], [B.look ?? J.amber, J.line], 0)] : [first, ...cloud];
+  }
+  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; x?: number; first?: readonly [string, number, number, number, number]; size: number; from?: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rings?: number; steps?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
   if (U) {
-    // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear.
+    // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear. A tear's third number is its size, in times the row's (the cut's three drops are of three sizes).
     const top = Math.max(...U.at.map((p) => p[1])), flake = U.flake ? FLAKE.tube / G.crystal.reach : 1, D = U.drop, isDrop = (p: readonly [number, number, (string | number)?]): boolean => D !== undefined && (!U.flake || p[2] !== undefined), per = D?.beat ? (MOTION.loopBars * MOTION.beatsPerBar) / (D.beat * DROPS.cycles * TEAR.times) : 0;
     const made: Piece[] = [
-      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true),
+      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true, U.x),
       { key: 'under', mesh: () => pieced(U.at.map((p) => (D && isDrop(p) ? (D.rod ? tube([[0, spanM * (D.rod - (p[2] as number) / 2)], [0, spanM * ((p[2] as number) / 2 - D.rod)]], spanM * D.rod, D.sides!) : tearMesh(spanM * D.tall!, { ...TEAR.list.shape, ...D })) : U.flake ? snowMesh((spanM * U.size) / G.crystal.reach, { ...G.crystal, tube: FLAKE.tube, twigs: [] }) : ball(U.size * spanM, 8, 6)))), dress: frostWide(scale, spanM, 2 * U.size * flake * spanM), pose: still(), lanes: (moment) => U.at.map((p) => {
-        const [x, y] = p, f = U.flake === true && !isDrop(p), gone = (top - y) / FALL_SHARE, state = tearAt(0, per ? moment.loop * per : moment.lane ?? moment.loop, moment.reduced === true, { apart: 0, phase: TEAR.appear + (1 - TEAR.appear) * (f ? gone : Math.sqrt(gone)) }), fall = f ? Math.sqrt(state.fall) : state.fall, size = state.size * fadeAtFoot(fall);
+        const [x, y] = p, f = U.flake === true && !isDrop(p), from = per ? TEAR.appear : f ? FLAKE.from : U.from ?? TEAR.from, gone = (top - y) / FALL_SHARE, rest = f ? gone : Math.sqrt(gone), state = tearAt(0, per ? moment.loop * per : moment.lane ?? moment.loop, moment.reduced === true, { apart: 0, from, phase: from + (1 - from) * rest, rest: per ? 0 : rest }), fall = f ? Math.sqrt(state.fall) : state.fall, size = floored(state.size * fadeAtFoot(fall), per ? Infinity : (D && isDrop(p) ? D.tall! * D.widest! : 2 * U.size) * px) * (D && !D.rod && typeof p[2] === 'number' ? p[2] : 1);
         return size > 0 ? { x: x + (f ? FLAKE.sway * Math.sin(TURN * fall) : D && isDrop(p) ? FALL_SHARE * fall * Math.tan(D.lean) : 0), y: top - FALL_SHARE * fall, z: 0, turn: f ? (TURN / 6) * fall : D && isDrop(p) ? D.lean : 0, size } : null;
       }) },
+    ];
+    const both = where === 'ring' ? withCloud(made, spanM, scale) : made, F = U.first;
+    // A row that names `first` (showers: the sun of the sun and cloud hour) has that code's first piece behind its cloud, a draw of its own, at rest.
+    return F ? [behind(F), ...both] : both;
+  }
+  if (code === 'I24') {
+    // Freezing rain (settings: ICICLES; MOTION 4.5, I24, small: one bead runs down the icicles in turn): the cloud, and under it five icicles and the bead as one mesh; on the ring ONE draw with the cloud.
+    const I = ICICLES, made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, I.cloud, I.up, true),
+      { key: 'under', mesh: () => pieced([...I.at.map((p) => tearMesh(spanM * p[2], I.shape)), ball(spanM * I.bead, 8, 6)]), dress: frostWide(scale, spanM, I.at[0][2] * I.shape.widest * spanM), pose: still(), lanes: (moment) => {
+        const turn = turnOf(moment.loop, I.at.length, moment.reduced === true), p = I.at[turn.index], size = Math.min(1, turn.along / TEAR.appear) * fadeAtFoot(turn.along);
+        return [...I.at.map(([x, y, tall]) => at(x, y - tall / 2, 0, 180)), p && size > 0 ? { ...at(p[0], p[1] - p[2] * turn.along, I.before), size } : null];
+      } },
+    ];
+    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+  }
+  // The showers' moon (settings: SHOWER_MOON): the cut's crescent, the list's clear glass with its lit rim at every place.
+  if (code === 'crescent') return [{ key: 'moon', ...crescentBody(spanM, scale, 'box', SHOWER_MOON.size, SHOWER_MOON), pose: still() }];
+  if (code === 'bow') {
+    // The bow of Rain and rainbow (settings: BOW; the showers' row names it its `first`): arcs side by side as one mesh in one warm glass.
+    const B = BOW;
+    return [{ key: 'bow', mesh: () => merge(Array.from({ length: B.arcs }, (_, n) => tube(Array.from({ length: B.steps + 1 }, (_, k): Point => { const a = (B.from + ((B.to - B.from) * k) / B.steps) * RAD, r = spanM * (B.r - 2 * n * B.tube); return [spanM * B.at[0] + r * Math.cos(a), spanM * B.at[1] + r * Math.sin(a)]; }), spanM * B.tube, B.sides))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * B.tube, B.across).absorbPerM }, pose: still() }];
+  }
+  if (code === 'I21' || code === 'I26') {
+    // Blizzard (settings: BLIZZARD; MOTION 4.5, I21, small: light runs along the ribbons): the cloud, and under it the three ribbons and the three flakes, a flake three tubes across one another, merged as one mesh (a mesh of pieces holds eight at most); on the ring ONE draw with the cloud (settings: RING_JOIN.looks), pale by one mass of its own at the piece's place, `low` under the icon's middle, so the mass stands under the cloud and not in it.
+    // Wind and cloud (settings: WIND_CLOUD; MOTION 4.5, I26, small: light runs along the ribbons) is the same making with its own row: two ribbons, no flake, its passes by the wind as the windy hour's.
+    const B: { readonly cloud: number; readonly up: number; readonly x: number; readonly low: number; readonly tube: number; readonly sides: number; readonly passes: number; readonly flakeTube: number; readonly ribbons: readonly NonNullable<Parameters<typeof ribbonPath>[1]>[]; readonly flakes: readonly (readonly number[])[] } = code === 'I21' ? BLIZZARD : WIND_CLOUD, paths = B.ribbons.map((r) => ribbonPath(0, r));
+    const made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
+      lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, (moment) => B.passes || ribbonPasses(moment.windMph), B.low)),
+    ];
+    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+  }
+  if (code === 'I33') {
+    // Tornado (settings: TORNADO; MOTION 4.5, I33, small: funnel turns): the cloud, and under it the funnel and its rings as one mesh; a light crosses each ring in turn, the funnel's turning; on the ring ONE draw with the cloud, as the blizzard's ribbons are.
+    const T = TORNADO, rings = T.rings.map((r): Point[] => [[r[0] - r[2], r[1]], [r[0] + r[2], r[1]]]), under = (path: readonly (readonly number[])[]): Point[] => path.map((p): Point => [p[0] * spanM, (p[1] - T.low) * spanM]);
+    const made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, T.cloud, T.up, true, T.x),
+      lit({ key: 'bars', mesh: () => merge([taperTube(under(T.funnel), (u) => spanM * (T.wide[1] + (T.wide[0] - T.wide[1]) * (1 - u) ** 2), T.sides, T.flat), ...rings.map((ring) => tube(under(ring), spanM * T.tube, T.ringSides))]), dress: pale, pose: still(0, T.low, T.behind) }, runs(rings, () => T.turns, T.low)),
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }
@@ -489,8 +596,6 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       { key: 'layers-plates', mesh: () => pieced(L.y.map(() => layerPlateMesh(spanM))), dress: pale, pose: still(), lanes: (moment) => lifted(moment, G.plate.back) },
     ], [J.line, G.plate.look]);
   }
-  // A code not made yet: the one named stand-in body (settings: STAND_IN_CODES_NOT_MADE), never nothing.
-  if (isStandIn(code)) return [{ key: 'not-made', mesh: () => ball(spanM * NOT_MADE.radius, NOT_MADE.round, NOT_MADE.up), dress: clearDress(scale, spanM), pose: still() }];
   return null;
 }
 
@@ -499,6 +604,16 @@ export function boxInView(frame: WorldFrame, rect: { x: number; y: number; width
   const c = frame.camera, d = BOX_DISTANCE_M, px = Math.min(rect.width, rect.height) * (/^I\d\d$/.test(code) ? BOX_FILL.icon : BOX_FILL.glyph);
   const horizonY = c.horizonY ?? frame.format.height / 2;
   return { view: [((rect.x + rect.width / 2 - c.axisX) * d) / c.focalPx, ((horizonY - rect.y - rect.height / 2) * d) / c.focalPx, -d], spanM: (px * d) / c.focalPx, px };
+}
+
+/**
+ * How far a piece of a code named in ON_SIGHT (settings) leans, metres across and up for each share of the span it stands before its icon's middle: what carries its depth along the line of sight
+ * through that middle and not along the camera's own axis, so a bar set before a ball is seen before it wherever the box lies in the frame. `base`, `eye`: the icon's matrix and the camera's. Any other code: none.
+ */
+export function sightLean(code: string, base: ArrayLike<number>, eye: ArrayLike<number>, spanM: number): [number, number] {
+  const toEye = (k: number): number => (eye[12] - base[12]) * base[k] + (eye[13] - base[13]) * base[k + 1] + (eye[14] - base[14]) * base[k + 2];
+  const lean = (ON_SIGHT as readonly string[]).includes(code) ? spanM / toEye(8) : 0;
+  return [lean * toEye(0), lean * toEye(4)];
 }
 
 /** `glass` and `here`: the grades it was drawn at, as shares (1 and 1 at rest; less while it arrives or leaves in a move). */
@@ -511,10 +626,10 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
 function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number): Worn[] {
   const fit = (worn: GlassDressOptions): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held);
-  const joint = pieces[0]?.join;
-  // ONE DRAW of all its pieces (./join.ts): one mesh, one dress.
-  if (joint) return [{ key: 'joined', mesh: () => { const whole = joinMeshes(pieces.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }];
-  return pieces.map((piece) => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
+  // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
+  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
 /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
 export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false): Wear[] | null {
@@ -636,30 +751,14 @@ function workshop(context: PartContext) {
       // The thin glyphs' line by night (settings: NIGHT_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       if ((NIGHT_LINE.of as readonly string[]).includes(code)) { const times = 1 + (NIGHT_LINE.times - 1) * (Math.min(1, Math.max(0, (pass.shared.light?.sunAltitudeDeg as number) / NIGHT_LINE.fullDeg)) || 0); for (const one of dressed) one?.dress.rimTimes(times); }
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
-      const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg) };
+      const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
       let triangles = 0, draws = 0;
       const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
-      const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0), pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
+      const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
+      const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
-      const joint = pieces[0]?.join;
-      if (joint) {
-        // ONE DRAW of all its pieces (./join.ts): one mesh, one dress, a place and a look for each piece; the lights of every piece are the body's.
-        const one = dressed[0]!;
-        const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
-        for (const piece of pieces) {
-          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
-          for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
-          if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
-          if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
-        }
-        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
-        let places = lanes.get(poses.length), out = 0;
-        if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
-        poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
-        if (out > 0) { triangles += one.triangles; if (one.dress.draw(pass, anchor ? model.multiplyMatrices(base, stand(local, { ...anchor, turn: 0, size: 1 })) : base, places, looks)) draws += 1; }
-        return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
-      }
-      pieces.forEach((piece, n) => {
+      const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
+      alone.forEach((piece, n) => {
         const one = dressed[n]!;
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
@@ -679,9 +778,27 @@ function workshop(context: PartContext) {
         const pose = piece.pose(moment);
         if (!pose) return;
         model.multiplyMatrices(base, stand(local, pose));
+        // A part moon's pearl is turned to the eye about the upright (as the family's drawer turns its own, `towardEye`): unturned, the list's half read as a crescent from where its box stands.
+        if (piece.faced) model.multiply(turn.makeRotationY(Math.atan(lean[0] / spanM)));
         triangles += one.triangles;
         if (one.dress.draw(pass, model)) draws += 1;
       });
+      if (joint) {
+        // ONE DRAW of all the pieces that are joined (./join.ts), after those that stand alone: one mesh, one dress, a place and a look for each piece; the lights of every piece are the body's.
+        const one = dressed[alone.length]!;
+        const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
+        for (const piece of pieces) if (piece.join) {
+          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
+          for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
+          if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+          if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
+        }
+        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
+        let places = lanes.get(poses.length), out = 0;
+        if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
+        poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
+        if (out > 0) { triangles += one.triangles; if (one.dress.draw(pass, anchor ? model.multiplyMatrices(base, stand(local, { ...anchor, turn: 0, size: 1 })) : base, places, looks)) draws += 1; }
+      }
       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
     },
     plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4): void {
@@ -709,17 +826,15 @@ const GLASS_ALONE: readonly PassName[] = ['glass'], WITH_PANELS: readonly PassNa
 /** The passes the icon boxes' drawer is in for a frame's boxes: `glass`, and the pass after the panels only when a box stands on a panel. */
 export const boxPasses = (boxes: readonly { over?: boolean }[]): readonly PassName[] => (boxes.some((box) => box.over === true) ? WITH_PANELS : GLASS_ALONE);
 
-/** A code this folder draws the stand-in body for, where it draws one: the first icon code it does not make. */
-const standInCode = (): string[] => Array.from({ length: DOOR.iconCodes }, (_, n) => `I${String(n + 1).padStart(2, '0')}`).filter(isStandIn).slice(0, 1);
 const SIZES: readonly Scale[] = ['small', 'medium'];
-/** Every dress an icon box can ever wear, one code, size, side and grade at a time (./door.ts): each code of this folder and the stand-in's, small and medium, as it is and mirrored (the Moon page's title glyph has a shape of its own), whole and clouded over as it arrives. */
+/** Every dress an icon box can ever wear, one code, size, side and grade at a time (./door.ts): each code of this folder, small and medium, as it is and mirrored (the Moon page's title glyph has a shape of its own), whole and clouded over as it arrives. */
 function everyBoxWear(): (() => readonly Wear[] | null)[] {
-  const codes = [...(DRAWN_CODES as readonly string[]), ...standInCode()];
+  const codes = DRAWN_CODES as readonly string[];
   return SIZES.flatMap((scale) => codes.flatMap((code) => [false, true].flatMap((mirrored) => [WHOLE, CLOUDED].map((grade) => () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, grade)))));
 }
-/** Every dress a body of the hour ring can ever wear but the ring's own (./door.ts): each icon code, the clear night's bodies and the stand-in's, at both sizes, whole and clouded over as it arrives. */
+/** Every dress a body of the hour ring can ever wear but the ring's own (./door.ts): each icon code and the clear night's bodies, at both sizes, whole and clouded over as it arrives. */
 function everyRingWear(): (() => readonly Wear[] | null)[] {
-  const codes = [...(DRAWN_CODES as readonly string[]).filter((code) => ICON_CODE.test(code) || (RING.nightOut.codes as readonly string[]).includes(code)), ...standInCode()];
+  const codes = (DRAWN_CODES as readonly string[]).filter((code) => ICON_CODE.test(code) || (RING.nightOut.codes as readonly string[]).includes(code));
   return SIZES.flatMap((scale) => codes.flatMap((code) => (code in RING_JOIN.upTo ? [false, true] : [false]).flatMap((joined) => [WHOLE, CLOUDED].map((grade) => () => wearOf(code, scale, 'ring', false, grade, joined)))));
 }
 
@@ -753,7 +868,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
       last = readout; tell(ICON_BOX_PART, readout);
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },
-    info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code), door: shop.doorInfo() }),
+    info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, door: shop.doorInfo() }),
     // The door behind the preloader (./door.ts): every box of the frame that will be drawn (the door by name) or of the frame last handed, as it stands at rest; then every program a box can ever be drawn by. One piece a call.
     // The glass is asked for `glass` alone (the lead's ruling of Dec 7, 2026, 12:47 PM MT, 8): a box is drawn in that pass or in the pass after the panels, which the glass draws by the same program (boxPasses).
     warmBuffers(_renderer, layout: Layout, frame, step) {
@@ -913,7 +1028,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       if (pass.name === GLASS_PASSES[0]) shop.next();
       walk(pass, false);
     },
-    info: () => ({ small: RING_PART_NAME, hours: last, notDrawn: last.filter((one) => !one.drawn).map((one) => one.code), standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code), door: shop.doorInfo() }),
+    info: () => ({ small: RING_PART_NAME, hours: last, notDrawn: last.filter((one) => !one.drawn).map((one) => one.code), door: shop.doorInfo() }),
     // The door behind the preloader (./door.ts): the ring of the frame that will be drawn (the door by name), or of the frame last handed with its hours, as it stands at rest, the mark at every level; then every program the ring can ever be drawn by. One piece a call.
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;

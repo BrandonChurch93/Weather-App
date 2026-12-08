@@ -62,10 +62,11 @@ const FLAG_STEP = 8;
 const FLAG_VIEW = 'standins';
 /**
  * The id of the style that takes the type's ink off for the ground's picture, and the style: the glyphs' fill alone goes (with its
- * stroke, its underline and its shadow), at once. The `color` is left, so a border or a mark drawn in the current colour stays.
+ * stroke and its underline), at once. The shadow stays: it is ground the reader sees behind a word, and the frame's own judge keeps
+ * it (tests/type-ground.mjs line 8). The `color` is left, so a border or a mark drawn in the current colour stays.
  */
 const GROUND_STYLE_ID = 'type-proof-ground';
-const GROUND_STYLE = '*, *::before, *::after { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; transition: none !important; }';
+const GROUND_STYLE = '*, *::before, *::after { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-decoration-color: transparent !important; transition: none !important; }';
 
 /**
  * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned, would be named here,
