@@ -17,6 +17,7 @@ export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
 export interface SeaThing { traveller: string; id: string; beneath: string | null }
+export interface MakePair { one: string; other: string }
 
 /**
  * 9.4, Now to This week: "The seven icons of the platforms row rise".
@@ -41,6 +42,17 @@ export const OF_THE_SEA: readonly SeaThing[] = [
 ];
 
 /** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */
+/**
+ * 12.8 SP33, two makes of one thing: "In a move that crosses between iPhone and the other two layouts the sculpture clouds
+ * over and clears into the other make, as in a change of kind (9.3)." The two words are what the pieces of each make are
+ * named by, before a dot and the piece's own name (src/scenes/storm/settings.ts, `SCULPTURE_ID`). The old make stands whole
+ * in its own boxes until the move's words change hands and the new make whole in its own from then, under whole vapour, the
+ * glass clouding over to that frame and clearing after it; no box glides from the one make to the other (stageMove.ts, the
+ * pair of makes; the lead's ruling of Dec 8, 2026, 2:48 AM MT).
+ */
+export const MAKES: readonly MakePair[] = [
+  { one: 'storm.sculpture', other: 'storm.sculpture.iphone' },
+];
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
@@ -48,6 +60,19 @@ export const CHOSEN: readonly ChosenPair[] = [
 export const LIFTED: readonly LiftedThing[] = [
   { traveller: 'dome-glass-lifts', id: 'places.dome.#', key: 'place' },
 ];
+
+const PIECE_MARK = '.';
+/** The piece's own name where the id is a piece of the make of that word (`MAKES`); null when it is not. */
+export function pieceIn(make: string, id: string): string | null {
+  const head = make + PIECE_MARK;
+  if (!id.startsWith(head)) return null;
+  const piece = id.slice(head.length);
+  return piece.length > 0 && !piece.includes(PIECE_MARK) ? piece : null;
+}
+/** The id of that piece in the make of that word. */
+export function pieceOf(make: string, piece: string): string {
+  return make + PIECE_MARK + piece;
+}
 
 const NUMBER_MARK = '#';
 /** The number an id carries where the name has its mark; null when the id is not of that name. */
