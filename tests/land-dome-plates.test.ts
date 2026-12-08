@@ -26,7 +26,7 @@ import { builtParts, type PartPass } from '../src/world';
 import { plateMesh, plateTop } from '../src/world/family/geometry';
 import { PLATE_THIN } from '../src/world/family/settings';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { DOME_PLATES, domePlateAt, domePlatesPart } from '../src/world/land/dome-plates';
+import { DOME_BASE, DOME_PLATES, domePlateAt, domePlatesPart } from '../src/world/land/dome-plates';
 import { nearUniforms } from '../src/world/light/bodies';
 
 const config = loadConfig();
@@ -39,20 +39,28 @@ function staged(layout: (typeof LAYOUTS)[number], tier = 'high', motionBars = 0)
 }
 
 describe('the plates under the jars of Places', () => {
-  it('a plate lies at the middle of the stage\'s box, lowered by the stage\'s share of its thickness, with no tip; its top is the thin plate\'s', () => {
+  it('the base is two steps in the stage\'s box: the foot under, the narrower step on it, each lowered by the stage\'s share, with no tip; each top is the thin plate\'s', () => {
     for (const layout of LAYOUTS) {
       const frame = staged(layout), plates = frame.objects.filter((object) => object.part === DOME_PLATES);
       expect(plates.length, layout).toBeGreaterThan(0);
       for (const plate of plates) {
-        const at = domePlateAt(plate, frame, plates.length);
-        const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
-        expect([at.x, at.z, at.widthM, at.thickM, at.tipDeg]).toEqual([plate.at.position[0], plate.at.position[2], widthM, thickM, 0]);
-        expect(at.y).toBe(plate.at.position[1] - PLATE_PART_DRAUGHT_SHARE[DOME_PLATES]! * thickM);
-        expect(at.topY).toBe(at.y + plateTop(widthM, thickM, PLATE_THIN.rimMostThickShare).dish);
-        expect(at.restTopY).toBe(at.topY);
-        // The top lies inside the plate: over its middle, not over its crown.
-        expect(at.topY).toBeGreaterThan(at.y);
-        expect(at.topY).toBeLessThanOrEqual(at.y + thickM / 2);
+        const foot = domePlateAt(false)(plate, frame, plates.length), step = domePlateAt(true)(plate, frame, plates.length);
+        const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1], sunk = plate.at.position[1] - PLATE_PART_DRAUGHT_SHARE[DOME_PLATES]! * thickM;
+        for (const at of [foot, step]) {
+          expect([at.x, at.z, at.tipDeg]).toEqual([plate.at.position[0], plate.at.position[2], 0]);
+          expect(at.topY).toBe(at.y + plateTop(at.widthM, at.thickM, PLATE_THIN.rimMostThickShare).dish);
+          expect(at.restTopY).toBe(at.topY);
+          // The top lies inside the plate: over its middle, not over its crown.
+          expect(at.topY).toBeGreaterThan(at.y);
+          expect(at.topY).toBeLessThanOrEqual(at.y + at.thickM / 2);
+        }
+        // The two fill the box's height between them, the step on the foot, and the foot fills its width.
+        expect([foot.widthM, step.widthM]).toEqual([widthM, widthM * DOME_BASE.stepWidthShare]);
+        expect(foot.thickM + step.thickM).toBeCloseTo(thickM, 12);
+        expect(step.thickM).toBeCloseTo(thickM * DOME_BASE.stepThickShare, 12);
+        expect(foot.y - foot.thickM / 2).toBeCloseTo(sunk - thickM / 2, 12);
+        expect(step.y + step.thickM / 2).toBeCloseTo(sunk + thickM / 2, 12);
+        expect(step.y - step.thickM / 2).toBeCloseTo(foot.y + foot.thickM / 2, 12);
       }
     }
   });
@@ -63,12 +71,12 @@ describe('the plates under the jars of Places', () => {
       for (const motionBars of [0.25, 1.5, 7.3]) {
         const later = staged(layout, 'high', motionBars), windy = { ...later, air: { ...later.air, windMph: 40, windFromDeg: 135 } } as typeof later;
         const moved = windy.objects.filter((object) => object.part === DOME_PLATES);
-        expect(moved.map((plate) => domePlateAt(plate, windy, moved.length))).toEqual(plates.map((plate) => domePlateAt(plate, frame, plates.length)));
+        for (const upper of [false, true]) expect(moved.map((plate) => domePlateAt(upper)(plate, windy, moved.length))).toEqual(plates.map((plate) => domePlateAt(upper)(plate, frame, plates.length)));
       }
     }
   });
 
-  it('the part has a drawer: one whole thin plate a place at every level, each drawn in the glass\'s passes', () => {
+  it('the part has a drawer: two whole thin plates a place at every level, the foot and the step, each drawn in the glass\'s passes', () => {
     expect(builtParts()).toContain(DOME_PLATES);
     for (const layout of LAYOUTS) for (const tier of ['low', 'medium', 'high']) {
       const frame = staged(layout, tier), objects = frame.objects.filter((object) => object.part === DOME_PLATES);
@@ -76,11 +84,13 @@ describe('the plates under the jars of Places', () => {
       dressed.length = 0;
       const drawer = domePlatesPart({ renderer: {} } as unknown as Parameters<typeof domePlatesPart>[0]);
       for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: false, shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as unknown as PartPass);
-      const whole = plateMesh(objects[0]!.box[0], objects[0]!.box[1], PLATE_THIN).indices.length / 3;
-      expect(drawer.info!(), `${layout} ${tier}`).toEqual({ family: DOME_PLATES, plates: objects.length, trianglesEach: whole, drawsEach: 1 });
-      // Plates of one size share one dress; every plate is drawn in each of the glass's passes.
-      expect(dressed.every((one) => one.triangles === whole)).toBe(true);
-      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(objects.length * GLASS_PASSES.length);
+      const [w, t] = [objects[0]!.box[0], objects[0]!.box[1]];
+      const steps = [plateMesh(w, t * (1 - DOME_BASE.stepThickShare), PLATE_THIN), plateMesh(w * DOME_BASE.stepWidthShare, t * DOME_BASE.stepThickShare, PLATE_THIN)].map((mesh) => mesh.indices.length / 3);
+      // The readout is the foot's (the family's own words); the step is a second plate of the same turn.
+      expect(drawer.info!(), `${layout} ${tier}`).toEqual({ family: DOME_PLATES, plates: objects.length, trianglesEach: steps[0], drawsEach: 1 });
+      // Plates of one size share one dress: one for the feet, one for the steps; every plate is drawn in each of the glass's passes.
+      expect(dressed.map((one) => one.triangles).sort()).toEqual([...steps].sort());
+      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(2 * objects.length * GLASS_PASSES.length);
       drawer.dispose?.();
     }
   });
@@ -89,7 +99,7 @@ describe('the plates under the jars of Places', () => {
     const text = readFileSync('src/world/land/dome-plates.ts', 'utf8');
     expect(text).toMatch(/import \{ createPlatesDrawer, type plateAt \} from '\.\.\/family'/);
     expect(text).toMatch(/import \{ PLATE_PART_DRAUGHT_SHARE \} from '\.\.\/\.\.\/scenes\/plates'/);
-    expect(text).toMatch(/createPlatesDrawer\(context, DOME_PLATES, domePlateAt\)/);
+    expect(text).toMatch(/createPlatesDrawer\(context, DOME_PLATES, domePlateAt\(upper\)\)/);
     expect(text).not.toMatch(/glsl|gl_Position|gl_FragColor|ShaderMaterial|dressGlass|lathe|plateMesh|BufferGeometry|new Mesh/);
   });
 });
