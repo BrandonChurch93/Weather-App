@@ -127,10 +127,13 @@ describe("the pillars' bubbles", () => {
     expect(drawer).not.toMatch(/Math\.random|Date\.|performance\./);
   });
 
-  it('are fine and of unequal light: a speck 0.5 to 1.2 mm wide, most of them small and faint', () => {
+  it('are a fine dust of unequal light: a speck 0.3 to 0.72 mm wide, 6,400 of them for a metre of a pillar, most of them small and faint', () => {
     const all = specksOf(3, 0.25);
     for (const now of all) { expect(now.wideM).toBeGreaterThanOrEqual(B.sizeM[0]); expect(now.wideM).toBeLessThanOrEqual(B.sizeM[1]); expect(now.light).toBeLessThanOrEqual(B.light[1]); }
-    expect(B.sizeM[0]).toBe(0.0005); expect(B.sizeM[1]).toBe(0.0012);
+    // The lead's ruling of Dec 8, 2026, 6:17 AM MT on the lab cell beside approved 03: twice the count at 0.6 of the size, the same on every layout.
+    expect(B.sizeM[0]).toBe(0.0003); expect(B.sizeM[1]).toBe(0.00072); expect(B.perM).toBe(6400);
+    const inAir = pillars.reduce((sum, _, pillar) => sum + specksOf(pillar, 0.25).length, 0);
+    expect(inAir).toBeGreaterThan(9500); expect(inAir).toBeLessThanOrEqual(B.most);
     const mid = (B.sizeM[0] + B.sizeM[1]) / 2;
     expect(all.filter((now) => now.wideM < mid).length / all.length).toBeGreaterThan(0.75);
   });
