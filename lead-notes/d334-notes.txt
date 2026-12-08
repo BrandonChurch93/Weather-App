@@ -1075,3 +1075,9 @@ SENT 5:07 AM: tools low (its 5:04 crossed mine: ITS plan stands over my line: no
 DECISION for the kit round: the Map's driven fall travels by the model's scale, not the world's speed; assumption: no approved picture shows it.
 STATUS 186 pictures on main 5b82f0be: sky cross northern, sky shade step, world tornado gate, small head 5 (all four LOOKED AT by me).
 ROWS OWED to kit/FAULTS.md: the Map's driven fall at the world's speed boils (ruled out); Tornado's differs; small icons head 5 differs.
+---- 5:11 AM MT, Dec 8 (lead) ----
+RECEIVED frame 5:10 AM (low): MEASURED by it: frame alone on f7382f03 (e241d427 plus the check's wait plus opening-tap; 0 lines of src differ from the gated head) exit 0 in 1621 s, ended 5:08:48 AM: frame-checks 17 addresses and 11 states on 3 frames, the review menu on 3 layouts, 10 stills, no console error, 0 lines with FAIL; gate 5 has no red line left. /tmp/wt-tree given back. Running: opening-tap once on f7382f03; then my one cell on c9a6153f's own build; then the merge's rows. The merge made, not run: /tmp/wt-m, branch fmerge5 = 4a61baec = f7382f03 plus tree 34 c9a6153f (5e13045f) plus main 33ec75ca, both automatic. Quick rows line about 45 minutes after they begin, then the push; frame-checks whole after.
+SENT about 5:11 AM: frame low (taken as MEASURED by it; push when the quick rows are in, do not hold for frame-checks whole; tree 34 moved to a32dd156, takes 98 and 99 follow; merge a32dd156 first if the pair has not begun).
+CORRECTION: the tools line recorded above as SENT 5:07 AM carried the stamp 5:08 AM.
+MEASURED by me 5:09:52 AM: quick check 207 on a32dd156: TSC_EXIT 0, the tests still running; takes 98 and 99 not begun; tree 34 a32dd156; main 5b82f0be; stop condition 1: 178 OK, 0 not OK; the Wake-up line set; disk 1.9G free of 20G.
+STATUS 186 written after this save.
