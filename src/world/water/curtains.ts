@@ -19,3 +19,19 @@ export function curtainsRead(kind: string, layout: Layout, close: number): { sky
   if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall };
   return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close };
 }
+
+/** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */
+export interface AirBetween { kind: string; kindFrom?: string | null; kindTo?: string | null; kindShare?: number }
+
+/**
+ * The sea state's numbers by kind across a change of kind (the lead's fault and ruling of Dec 8, 2026, 1:03 AM MT:
+ * they moved whole on the one frame the word changed hands). `of` is read for the two kinds the air is between and
+ * crossed by the air's own share, over the whole bar (kit/spec/MOTION.md, "Kind to kind"). At rest, and in a move
+ * with one kind at both ends, it is `of` of the frame's kind, to the bit.
+ */
+export function acrossKinds(air: AirBetween, of: (kind: string) => readonly number[]): number[] {
+  const { kindFrom, kindTo, kindShare } = air;
+  if (kindFrom == null || kindTo == null || kindFrom === kindTo || typeof kindShare !== 'number') return [...of(air.kind)];
+  const to = of(kindTo);
+  return of(kindFrom).map((from, i) => from + (to[i] - from) * kindShare);
+}
