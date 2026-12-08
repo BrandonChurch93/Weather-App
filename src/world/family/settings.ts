@@ -1009,7 +1009,8 @@ export const MOON_BALL = {
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
    * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
-   * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline and under approved 08 (the tools' outline box). The plate icons keep theirs.
+   * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline (the tools' outline box). The plate icons keep theirs.
+   * The box's own size and place beside approved 08 are the stage's, open (the lead's ruling of Dec 8, 2026, 10:27 AM MT: the picture decides, not the outline).
    * `pearlLess`: THE PEARL BY LEVEL (the lead's fault and order of Dec 7, 2026, 5:49 and 6:07 PM MT: the Moon screen on iPhone at low drew 227,858 triangles where the kit's table has 150,000; "the fewest
    * that holds the horns at that size's own pixels"): the cut at a layout's lower levels, where the page draws fewer pixels (the level's pixel ratio: 1 at low, 1.25 or 1.5 at medium); a level not named,
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut

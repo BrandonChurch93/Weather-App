@@ -191,7 +191,7 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     }
   });
 
-  // THE BALL STOOD 11 px LOW (the lead's fault and ruling of Dec 8, 2026, 9:12 AM MT; the tools' outline box: 11.3 px at the top and 10.6 at the foot under the staged outline on Desktop, 11 px under approved 08):
+  // THE BALL STOOD 11 px LOW (the lead's fault and ruling of Dec 8, 2026, 9:12 AM MT; the tools' outline box: 11.3 px at the top and 10.6 at the foot under the staged outline on Desktop; the box's own place beside approved 08 is the stage's, open):
   // the ball has no code of its own and took the half moon's place of a plate icon, 0.02 of its span under its box's middle (`PLACES.I37`), 0.0132 m of the stage's 0.66. The screen's row takes a place of 0.
   it('the ball stands at the middle of the stage\'s box on every layout (the screen\'s own place, 0); the plate icons keep theirs', () => {
     for (const layout of LAYOUTS) for (const values of [valuesOf({ 'moon.lit': 16, 'moon.phase': true }), valuesOf({ 'moon.lit': 80, 'moon.phase': true }), null]) {
