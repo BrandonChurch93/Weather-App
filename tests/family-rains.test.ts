@@ -27,7 +27,7 @@ describe('family-rains: group 2, I12\'s cloud with other drops under it', () => 
     expect(RAINS.I11.lanes.map((lane) => [lane.x, lane.start])).toEqual([[-0.009, 0], [-0.174, 0.1], [0.171, 0.2], [-0.063, 0.68], [-0.228, 0.66], [0.113, 0.7]]);
     expect(RAINS.I13.leanDeg).toBe(16);
     expect(RAINS.I13.bright).toBe(0.45);
-    expect(RAINS.I13.lanes.map((lane) => [lane.x, lane.start, lane.reach, lane.head])).toEqual([[0.002, 0, 1, 0.6], [-0.114, 0.05, 0.81, 0.6], [0.113, 0.1, 0.75, 0.6], [-0.206, 0.15, 0.59, 0.6], [0.212, 0.2, 0.66, 0.6]]);
+    expect(RAINS.I13.lanes.map((lane) => [lane.x, lane.start, lane.reach, lane.head])).toEqual([[0.002, 0, 1.09, 0.6], [-0.114, 0.05, 0.88, 0.6], [0.113, 0.1, 0.82, 0.6], [-0.206, 0.15, 0.64, 0.6], [0.212, 0.2, 0.72, 0.6]]);
   });
 
   it('each is two draws, the cloud and then all its drops as one mesh of pieces, inside the table\'s triangles at both sizes and the glass\'s most pieces', () => {

@@ -83,9 +83,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
       : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
-    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim };
-    if (drops === 'one') return [over, piece('drops', 'drop', 'solid', null, pieced(lanes.map(drop)), worn)];
-    return [over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, drop(lane), { lane: n, ...worn }))];
+    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain ? 'smoke' : null;
+    if (drops === 'one') return [over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
+    return [over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
   }
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
   const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
@@ -471,7 +471,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             lanes.forEach((lane, n) => {
               const state = dropAt(n, loop, lanes);
               if (state.size <= 0) { lanePlaces[n].makeScale(0, 0, 0); return; }
-              const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
+              const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
               const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach)), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));

@@ -80,7 +80,7 @@ export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
  */
 export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start: number; reach: number; head: number }[]; bead?: number; leanDeg?: number; bright?: number }>> = {
   I11: { lanes: [{ x: -0.009, start: 0, reach: 1, head: 1 }, { x: -0.174, start: 0.1, reach: 1, head: 1 }, { x: 0.171, start: 0.2, reach: 1, head: 1 }, { x: -0.063, start: 0.68, reach: 1, head: 1 }, { x: -0.228, start: 0.66, reach: 1, head: 1 }, { x: 0.113, start: 0.7, reach: 1, head: 1 }], bead: 0.047 },
-  I13: { lanes: [{ x: 0.002, start: 0, reach: 1, head: 0.6 }, { x: -0.114, start: 0.05, reach: 0.81, head: 0.6 }, { x: 0.113, start: 0.1, reach: 0.75, head: 0.6 }, { x: -0.206, start: 0.15, reach: 0.59, head: 0.6 }, { x: 0.212, start: 0.2, reach: 0.66, head: 0.6 }], leanDeg: 16, bright: 0.45 },
+  I13: { lanes: [{ x: 0.002, start: 0, reach: 1.09, head: 0.6 }, { x: -0.114, start: 0.05, reach: 0.88, head: 0.6 }, { x: 0.113, start: 0.1, reach: 0.82, head: 0.6 }, { x: -0.206, start: 0.15, reach: 0.64, head: 0.6 }, { x: 0.212, start: 0.2, reach: 0.72, head: 0.6 }], leanDeg: 16, bright: 0.45 },
 };
 
 /**
@@ -870,6 +870,13 @@ export const DROPS = {
   /** A drop is clear glass that keeps half of what it reads as soft light, with brighter edges (times the glass's own lines). */
   // The first look's fault 67 ("the drops thin dark spikes"): their bright lines up, 3 to 9. By eye; their shape is not changed here.
   blur: 0.4, rim: 9,
+  // Group 2's drops (`RAINS`), the one sitting of Dec 7, 2026 (the lead's 4:38 PM MT, 3: "the bead as a lens (upper half dark, lower half bright, a bright line round it), not its size"), by numbers that stand
+  // in the glass alone, eleven trials at the row's own pixels by day, dusk and night: the bead wears the dark cloud's tint (`smoke`) across `across` of the span, so it has a body where it was a hollow ring
+  // (0.2 and over: nothing seen; 0.01: black; 0.04 with the line as it was: a black bead by night); its line wider (`rimThin` 0.5; 0.25 fills the bead white and it glows) and a little less (`rim` 7).
+  // `beadInto`: how far a round bead's top stands inside the cloud's foot (I12's hanging drop keeps `intoCloudShare`): 0, the upper three hang from the foot as the picture has them.
+  // STILL NOT THE PICTURE'S, by eye: a dark bead with a line and one glint; the picture's is a lens, its upper half dark and its lower half bright with the sea's image upside down in it. That is more than
+  // numbers (the glass lands a solid's leaving ray by one reach, it does not turn the picture over inside a ball): a round after the gate.
+  rain: { rim: 7, rimThin: 0.5, across: 0.05 }, beadInto: 0,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 
