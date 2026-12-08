@@ -21,7 +21,9 @@ describe('the light of one frame', () => {
   it('is the pipeline\'s one reckoning of the sun: the pass hands that object, from the frame\'s instant itself', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(src).not.toContain('sunInStage');
-    expect(src.split('lightOf(').length - 1).toBe(1);
+    // Twice in the text: the frame's own, and the one line that reckons each end of a sky's cross-over by its own instant (`end`).
+    expect(src.split('lightOf(').length - 1).toBe(2);
+    expect(src).toContain('        const l = lightOf({ worldMs: e.worldMs, place: e.place, camera: e })');
     expect(src).toContain('    lit = lightOf({ worldMs: ms, place: at, camera: { headingDeg } });');
     // The instant is the frame's own number, not minutes multiplied back: a door's `lightOf(frame)` holds the same.
     expect(src).toContain('    const ms = worldMs ?? momentMin * 60000;');
