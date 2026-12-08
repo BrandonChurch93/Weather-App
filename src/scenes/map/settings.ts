@@ -166,6 +166,17 @@ export const MAP_WIND_MPH = 0;
 export const FALL_BOXED_VALUE = 'boxed';
 export const FALL_OPEN = 0;
 export const FALL_BOXED = 1;
+/**
+ * THE OPEN FALL KEPT ACROSS ITS BOX (the lead's rulings of Dec 8, 2026, 3:57 and 4:32 AM MT on Tornado's fall, "the open rain
+ * reads that box"; the word settled with the rain's seat, 4:30 AM MT): a share from 0 to 1 on a fall of the world, read by the
+ * rain's drawer. 1 (`FALL_SPANNED`): an OPEN rain whose drops are kept to its box's width and depth about its own place, so it
+ * still lands on the sea with its rings and keeps its row's density (Tornado's, src/scenes/tornado). 0 (`FALL_UNSPANNED`): every
+ * other fall, and every fall on the Map, where the box is the Map's and the rain is boxed whole. Said on every fall, as the
+ * carry's word is, so the mover's fold has the number on both sides of a move and eases it.
+ */
+export const FALL_SPANNED_VALUE = 'spanned';
+export const FALL_UNSPANNED = 0;
+export const FALL_SPANNED = 1;
 
 /**
  * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,
