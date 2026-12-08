@@ -24,7 +24,8 @@
 // was read at all. Exit 2: a bad call.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatFor, withApp } from './lib/browser.mjs';
+import { DIST, formatFor, withApp } from './lib/browser.mjs';
+import { markLine, mustBeWhole, watchBuild } from './lib/build-mark.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { readMove } from './lib/live-move.mjs';
 import { dataOnHand, GATE_OFF, ownHostOnly } from '../tests/motion-steps.mjs';
@@ -88,6 +89,7 @@ await withApp(async ({ browser, origin }) => {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
   const page = await context.newPage();
   await ownHostOnly(page, origin);
+  const mark = watchBuild(page, origin, DIST);
   await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
   const errors = [];
@@ -139,8 +141,11 @@ await withApp(async ({ browser, origin }) => {
   const sheet = join(OUT, `${name}-sheet.jpg`);
   await bench.screenshot({ path: sheet, type: 'jpeg', quality: 85 });
   const record = join(OUT, `${name}.json`);
-  writeFileSync(record, `${JSON.stringify({ from: FROM, to: TO, size: format, stepBeats: STEP_BEATS, over: OVER, read, rows, errors }, null, 1)}\n`);
-  console.log(`${sheet}\n${record}`);
+  // The mark of the build the page was served (tools/lib/build-mark.mjs): in the record; the run ends by one that is not whole.
+  const build = await mark(await page.evaluate(() => window.drawn.info()));
+  writeFileSync(record, `${JSON.stringify({ from: FROM, to: TO, size: format, stepBeats: STEP_BEATS, over: OVER, read, rows, errors, build }, null, 1)}\n`);
+  console.log(`${sheet}\n${record}\n${markLine(build)}`);
+  mustBeWhole(build);
   console.log(`page errors: ${errors.length}${errors.length ? ` ${errors.join(' | ').slice(0, 400)}` : ''}`);
   await context.close();
 });
