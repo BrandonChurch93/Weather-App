@@ -28,8 +28,10 @@
 // AND AFTER THE COVER HAS ENDED a key and a pointer reach the page as before (the lead's term of Dec 8, 2026, 8:16 AM
 // MT), in the same launch: a listener of the page's own, on the document, hears that Tab's keydown and the
 // pointerdown of a tap on `tab:map`, and the tap moves the route to `MAP_ROUTE`. ASSERTED, one line.
-// LOGGED, not asserted, in the two launches of keys under the cover: what the browser itself is left of each key
-// (the lead's term: reload, back, the address bar and the tab strip still work, so no key's default is prevented).
+// AND UNDER THE COVER THE BROWSER KEEPS ITS KEYS (the lead's term of Dec 8, 2026, 8:16 and 8:29 AM MT: reload, back,
+// the address bar and the tab strip still work), in the two launches of keys before the page is shown: a listener
+// the test puts first on the window reads each key after every listener of the page's. ASSERTED: each key pressed
+// was heard there and none had its default prevented (Escape; Tab, Tab, Enter).
 // `OPENING_TAP_ACTS` (a list with commas) runs some of the launches alone.
 import { readJson } from '../tools/lib/facts.mjs';
 import { withApp } from '../tools/lib/browser.mjs';
@@ -140,10 +142,11 @@ await withApp(async ({ browser, origin }) => {
         check(found, `${where}: the page was read before it was shown (${early ? `${early.at.toFixed(0)} ms of the page` : 'no read'})`);
         if (found) {
           const at = await page.evaluate(readPage, null);
-          for (const key of act === 'keybefore' ? ['Escape'] : ['Tab', 'Tab', 'Enter']) await page.keyboard.press(key);
+          const keys = act === 'keybefore' ? ['Escape'] : ['Tab', 'Tab', 'Enter'];
+          for (const key of keys) await page.keyboard.press(key);
           const turn = await page.evaluate(readPage, null);
           const left = await page.evaluate(() => new Promise((resolve) => setTimeout(() => resolve(window.keysLeft ?? []), 0)));
-          console.log(`     LOGGED ${where}: under the cover, each key as the browser has it after the page's listeners: ${left.join('; ') || 'no key heard'}`);
+          check(left.length === keys.length && left.every((one) => one.endsWith('left to the browser')), `${where}: under the cover the browser keeps each key, none prevented after every listener of the page's (${left.join('; ') || 'no key heard'}; pressed ${keys.join(', ')})`);
           const first = await until(shown);
           const later = await until((read) => shown(read) && read.frames >= (first?.frames ?? 0) + 2);
           const words = (read) => (read ? `${read.at.toFixed(0)} ms of the page: the cover ${read.cover ? 'stands' : 'gone'}, the root ${read.rootShown ? 'seen' : 'not seen'}, held ${read.held}, ${read.frames ?? 0} frames, ${openingWords(read.opening)}, route ${read.route}, focus ${read.focus ?? 'none'}` : 'no read');
