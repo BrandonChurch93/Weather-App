@@ -56,7 +56,7 @@ describe('config', () => {
 
   // The soft shade's rows (kit/spec/SCREENS.md 8; the lead's order of Dec 6, 2026, 5:11 AM MT).
   it('the soft shade: a missing row', () => {
-    for (const row of ['fallShare', 'kinds', 'depthMost', 'wholeSunDeg']) {
+    for (const row of ['fallShare', 'kinds', 'nightKinds', 'depthMost', 'wholeSunDeg']) {
       failsWith(changed((c) => { delete c.look.shade[row]; }), new RegExp(`Missing key: look\\.shade\\.${row}$`));
     }
     failsWith(changed((c) => { delete c.look.shade; }), /Missing key: look\.shade\.fallShare/);
@@ -72,6 +72,10 @@ describe('config', () => {
     failsWith(changed((c) => { c.look.shade.kinds = 'fog'; }), /look\.shade\.kinds must be a list of kind names/);
     failsWith(changed((c) => { c.look.shade.kinds = ['fog', 7]; }), /look\.shade\.kinds must be a list of kind names/);
     expect(validateConfig(changed((c) => { c.look.shade.kinds = []; }), facts())).toEqual([]);
+    failsWith(changed((c) => { c.look.shade.nightKinds.push('sleet'); }), /look\.shade\.nightKinds names the kind sleet, which does not exist/);
+    failsWith(changed((c) => { c.look.shade.nightKinds = ['fog', 7]; }), /look\.shade\.nightKinds must be a list of kind names/);
+    expect(validateConfig(changed((c) => { c.look.shade.nightKinds = []; }), facts())).toEqual([]);
+    failsWith(changed((c) => { c.look.shade.nightKinds.push('fog'); }), /look\.shade\.nightKinds names the kind fog, which look\.shade\.kinds names too/);
   });
   it('the soft shade: a deepest depth outside 0 to 1', () => {
     failsWith(changed((c) => { c.look.shade.depthMost = 1.01; }), /look\.shade\.depthMost must be a number from 0 to 1/);

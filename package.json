@@ -18,6 +18,7 @@
     "build-mark": "node tools/build-mark.mjs",
     "kinds-sheet": "node tools/kinds-sheet.mjs",
     "unit": "node tools/unit.mjs",
+    "unasked": "node tools/unasked.mjs",
     "sheet": "python3 tools/sheet.py",
     "pack": "python3 tools/pack.py",
     "crops": "python3 tools/crops.py",

@@ -26,7 +26,8 @@ export const FAR_ROW_TRIAL = { times: 2, seen: { plateMiddleY: 394, plateWidthPx
 export const PLATE_THICK_M = 0.05;
 /** The share of a dome plate's thickness under the resting water. None: the stand-in drawer draws the staged box as it stands, foot on the water (`src/scenes/plates.ts` hands it on). */
 export const DOME_PLATE_DRAUGHT_SHARE = 0;
-export const DOME_HEIGHT_SHARE = 1.655;
+// On iPhone a low make, 0.83 m: the half ball over a wall of 0.41 m, the dome of approved iPhone 16 (the lead's ruling of Dec 8, 2026, 11:17 AM MT).
+export const DOME_HEIGHT_SHARE: Readonly<Record<Layout, number>> = { desktop: 1.655, ipad: 1.655, iphone: 0.83 / 0.84 };
 
 /**
  * The weather inside each dome (SCREENS section 4), a named stand-in in two boxes (the lead's ruling b of Dec 6, 2026, 6:20 AM MT),
