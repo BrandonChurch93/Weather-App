@@ -26,7 +26,7 @@ describe('cloud-curl', () => {
   it('the shader: the turn round an eye does not thin the body, and no light dips at it', () => {
     expect(VAPOUR.windTurns).toBeGreaterThan(0);
     expect(GLSL).not.toMatch(/eyeS|vEyeAt|vWEye/); // the dip is out: nothing of it is left in the text
-    expect(GLSL).toMatch(/float dn = vapourDensityL\(pl\);[^\n]*bump = vBump; float here = len;/); // the mounds' read (wisp = vWisp) went out with the mounds: the lead's ruling of 9:14 AM MT, Dec 7
+    expect(GLSL).toMatch(/float dn = vapourDensityL\(pl\);[^\n]*bump = vBump, slope = vSlope; float here = len;/); // the mounds' read (wisp = vWisp) went out with the mounds: the lead's ruling of 9:14 AM MT, Dec 7; the one read after the bump is the slope toward the light (the lead's ruling of 12:45 PM MT, Dec 8)
     expect(GLSL).toContain('vec3 pw = vWind(pl);\n');
     expect(GLSL).toContain('return vWall(dWall) * dn;'); // the density is not asked for the eye
     expect(GLSL).not.toContain(' * uVMassR.xy) / cm;'); // the eyes out: no turn round a named place is in the text
