@@ -1025,6 +1025,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return heldLate.pixels;
   };
   const still = createStill(renderer.three);
+  /** The tint's door was met (`warmPart`): once a page. */
+  let tintMet = false;
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
     return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
@@ -1481,7 +1483,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     level: () => level,
     warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
     partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
-    warmPart: (part, step) => (world ? world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step) : 'done'),
+    warmPart: (part, step) => {
+      if (!world) return 'done';
+      // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
+      // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
+      if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
+      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+    },
   };
 }
 
