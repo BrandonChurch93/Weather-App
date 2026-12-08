@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -375,13 +375,16 @@ export function rowCost(format: { layout: string; tier: string; capture: boolean
   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
 }
 
-export function createPlatesDrawer(context: PartContext): PartDrawer {
+/** The plates' drawer. `part`: the row it answers (the Week's `platforms`; the land's `dome-plates` by import, the lead's ruling of Dec 7, 2026, 7:59 and 9:30 PM MT). `placeOf`: where a plate of that row stands (`plateAt`, the Week's, or the row's own
+ * of the same words). A row other than the Week's is drawn whole at every level (`ROW_COST` is the Week's row's alone), its plates turned as thin plates are (`PLATE_THIN`: the roll capped by the thickness), and writes no sun: the frame's suns are the Week's drawers' to write. */
+export function createPlatesDrawer(context: PartContext, part = 'platforms', placeOf: typeof plateAt = plateAt): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
+  const whole: PlateTurn = part === 'platforms' ? PLATE : PLATE_THIN, costOf = (format: WorldFrame['format']): RowCost | null => (part === 'platforms' ? rowCost(format) : null);
   // One plate's place and dress in a frame, its rim turned as the row's level says (`ROW_COST`): what the draw takes and what the door makes, by the one key.
   const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
-    const at = plateAt(plate, frame, count);
+    const at = placeOf(plate, frame, count);
     // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
     const far = Math.hypot(frame.camera.position[0] - at.x, frame.camera.position[2] - at.z);
     const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
@@ -397,15 +400,15 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
     // Dec 7, 2026, 4:41 AM MT): everything is made at 'empty' (or with no step named) and NOTHING at 'fill', so the door asked a second time makes no geometry again.
     warmBuffers(_renderer, layout, frame, step?: 'empty' | 'fill') {
       if (!frame || step === 'fill') return false;
-      const plates = frame.objects.filter((object) => object.part === 'platforms');
-      const turns = new Set<PlateTurn>([rowCost(frame.format)?.plate ?? PLATE, ...(frame.format.capture ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
+      const plates = frame.objects.filter((object) => object.part === part);
+      const turns = new Set<PlateTurn>([costOf(frame.format)?.plate ?? whole, ...(frame.format.capture || part !== 'platforms' ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
       for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
       return false;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) clothes.next();
-      writeNear(pass);
-      const cost = rowCost(pass.frame.format), turned = cost?.plate ?? PLATE;
+      if (part === 'platforms') writeNear(pass);
+      const cost = costOf(pass.frame.format), turned = cost?.plate ?? whole;
       if (cost && !cost.platePasses.includes(pass.name)) return;
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
@@ -420,7 +423,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };
       }
     },
-    info: () => ({ family: 'platforms', ...last }),
+    info: () => ({ family: part, ...last }),
     dispose: () => clothes.dispose(),
   };
 }
