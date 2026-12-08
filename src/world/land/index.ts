@@ -178,6 +178,18 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     let late = false, cameAt: number | null = null, share = 0;
     // The build in hand (one at a time), and the body each of the frame's objects is shown by, set in the frame's first pass.
     let making: { key: string; steps: Steps<Built> } | null = null;
+    // THE DOOR'S OWN MAKING, apart from the frames' (kit/FAULTS.md 149): with one in hand between them, a door asked for
+    // the country's own body and live frames that want the small first one each began the other's again, call after
+    // call, and neither was ever whole. A frame that wants the body the door is making takes that making up.
+    let doorMaking: { key: string; steps: Steps<Built> } | null = null;
+    /** A body made stands in the others' place: a making of it is over, whoever held it. */
+    const stand = (key: string, made: Built): void => {
+      if (making?.key === key) making = null;
+      if (doorMaking?.key === key) doorMaking = null;
+      for (const old of built.values()) scrap(old);
+      built.clear();
+      built.set(key, made);
+    };
     const shown: (Built | null)[] = [];
     // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
     // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
@@ -287,23 +299,21 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (!own && stands) return stands;
       if (!own && !canFirst) return null;
       const want = own ? ownKey : firstKey;
-      if (!making || making.key !== want) {
+      let mine = doorMaking?.key === want ? doorMaking : making;
+      if (mine?.key !== want) {
         // The top of the coast: the top face of the stage's own slab AT REST. Level 0 is the stage's (the resting water's).
         // Where the stage tells the layout's laying (`layingOf`) the top is the one it tells, as the door's is: a slab
         // that is still rising when the making begins stands under the water in that frame, and a body built to it
         // would be kept sunk by its key (kit/FAULTS.md 176). Where it tells none, the frame's own slab.
         const rest = given.layingOf?.(frame.format.layout) ?? null;
         const wallM = rest && rest.key === laying.key ? rest.wallM : rideM(object, 0);
-        making = { key: want, steps: own ? make(fields, laying.lay, wallM, samplers!, baked!.sheet.country, landBox(baked!), true) : make(fields, laying.lay, wallM, small!, sheet!.country, sheet!.first!.box, false) };
+        mine = making = { key: want, steps: own ? make(fields, laying.lay, wallM, samplers!, baked!.sheet.country, landBox(baked!), true) : make(fields, laying.lay, wallM, small!, sheet!.country, sheet!.first!.box, false) };
       }
       let made = null as Built | null;
-      if (live) { const steps = making.steps; budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
-      else made = whole(making.steps);
+      if (live) { const steps = mine.steps; budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
+      else made = whole(mine.steps);
       if (!made) return stands;
-      making = null;
-      for (const old of built.values()) scrap(old);
-      built.clear();
-      built.set(want, made);
+      stand(want, made);
       return made;
     };
     return {
@@ -439,15 +449,12 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (!of) return false;
         const one = built.get(of.key) ?? null;
         if (!one) {
-          if (!making || making.key !== of.key) making = { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
-          const steps = making.steps;
+          if (doorMaking?.key !== of.key) doorMaking = making?.key === of.key ? making : { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
+          const steps = doorMaking.steps;
           doorPiece(() => {
             const piece = steps.next();
             if (!piece.done) return false;
-            making = null;
-            for (const old of built.values()) scrap(old);
-            built.clear();
-            built.set(of.key, piece.value);
+            stand(of.key, piece.value);
             return true;
           });
           return true;

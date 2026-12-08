@@ -86,6 +86,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     let baked: LandBaked | null = null;
     let built: { key: string; body: Built } | null = null;
     let making: { key: string; steps: Steps<Built> } | null = null;
+    // The door's own making, apart from the frames' (./index.ts, THE DOOR'S OWN MAKING): a frame whose slab is in a move
+    // wants another box than the door's, and each began the other's body again. A frame that wants the door's takes it up.
+    let doorMaking: { key: string; steps: Steps<Built> } | null = null;
     let late = false, cameAt: number | null = null, share = 0, draws = 0;
     // The level of the frame last drawn (a capture is drawn as `high`).
     let levelNow: Level = 'high';
@@ -94,6 +97,13 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const lines of one.byCuts.values()) { lines.valleys.dispose(); lines.glints.dispose(); } one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
+    /** A body made stands in the last one's place: a making of it is over, whoever held it. */
+    const stand = (key: string, body: Built): void => {
+      if (making?.key === key) making = null;
+      if (doorMaking?.key === key) doorMaking = null;
+      if (built) scrap(built.body);
+      built = { key, body };
+    };
     const ask = (): void => {
       if (asked) return;
       asked = true;
@@ -195,15 +205,16 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
             const layout = pass.frame.format.layout;
             const key = [laying.key, layout, box.centre[0], box.centre[1], box.widthM, box.depthM, box.turnDeg].join(' ');
             if (built?.key !== key) {
-              if (making?.key !== key) {
+              let mine = doorMaking?.key === key ? doorMaking : making;
+              if (mine?.key !== key) {
                 // The top of the slab: the top face of the stage's own box. Level 0 is the stage's (the resting water's).
                 const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
-                making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
+                mine = making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
               }
               let made = null as Built | null;
-              if (live) { const steps = making.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
-              else made = whole(making.steps);
-              if (made) { if (built) scrap(built.body); built = { key, body: made }; making = null; }
+              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
+              else made = whole(mine.steps);
+              if (made) stand(key, made);
             }
           }
           const bars = pass.frame.motionBars;
@@ -246,14 +257,12 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         if (!of) return false;
         const key = [of.key, layout, of.box.centre[0], of.box.centre[1], of.box.widthM, of.box.depthM, of.box.turnDeg].join(' ');
         if (built?.key !== key) {
-          if (making?.key !== key) making = { key, steps: make(baked, of.fields, of.lay, of.box, of.wallM, layout) };
-          const steps = making.steps;
+          if (doorMaking?.key !== key) doorMaking = making?.key === key ? making : { key, steps: make(baked, of.fields, of.lay, of.box, of.wallM, layout) };
+          const steps = doorMaking.steps;
           doorPiece(() => {
             const step = steps.next();
             if (!step.done) return false;
-            if (built) scrap(built.body);
-            built = { key, body: step.value };
-            making = null;
+            stand(key, step.value);
             return true;
           });
           return true;

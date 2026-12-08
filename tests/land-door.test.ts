@@ -39,8 +39,8 @@ const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(join(
 const sum = (list: number[]): number => list.reduce((all, one) => all + one, 0);
 type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 
-/** The door called until it says no more: the calls it took, how many of them answered `'wait'`, and the longest of them by this machine's clock, ms. */
-async function through(drawer: object, layout: string, settled: () => Promise<void> | null): Promise<{ calls: number; waits: number; longestMs: number; longestAt: number }> {
+/** The door called until it says no more: the calls it took, how many of them answered `'wait'`, and the longest of them by this machine's clock, ms. `between`: done after every call that left more (a live frame, drawn in turn with the door). */
+async function through(drawer: object, layout: string, settled: () => Promise<void> | null, between?: (call: number) => void): Promise<{ calls: number; waits: number; longestMs: number; longestAt: number }> {
   let calls = 0, waits = 0, longestMs = 0, longestAt = 0;
   for (;;) {
     const from = performance.now();
@@ -53,6 +53,7 @@ async function through(drawer: object, layout: string, settled: () => Promise<vo
     if (calls > 20_000) throw new Error('the door never ended');
     // The first call asks for the files: the caller gives way, and they come.
     if (calls === 1) await settled();
+    between?.(calls);
   }
 }
 
@@ -94,6 +95,32 @@ describe('the land\'s door behind the preloader', () => {
     expect(low).toBeLessThan(high * 0.27);
     expect(info().step).toBe(SLAB_STEP.iphone.low);
     expect(made.dresses - before).toBe(6);
+  }, 120_000);
+
+  // THE DOOR AND THE LIVE FRAMES EACH KEEP THEIR OWN MAKING (kit/FAULTS.md 149; the lead's ruling of Dec 7, 2026, 3:22 PM
+  // MT). With one making in hand between them, a door asked for the country's own body and live frames that wanted the
+  // small first one began each other's again call after call, and the door never ended.
+  it('the Map at a new layout, the door\'s calls and live frames in turn: the door ends, in no more calls than alone', async () => {
+    const wallM = object.at.position[1]! + object.box[1]! / 2;
+    const given: LandGiven = {
+      read, fields: () => ({ grid: fields.grid, rectangle }), laying: (frame) => ({ key: frame.format.layout, lay }),
+      layingOf: (layout) => ({ key: layout, lay, fields: { grid: fields.grid, rectangle }, wallM }),
+    };
+    const drawer = landPart(given)({ renderer: null } as never);
+    const alone = await through(drawer, 'iphone', () => drawer.settled!());
+    // The small first body's file is in: a live frame of a layout with no body yet wants the first body, not the door's.
+    for (let turns = 0; !(drawer.info!() as { firstRead: boolean }).firstRead; turns += 1) { if (turns > 100) throw new Error('the first body\'s file never came'); await new Promise((done) => setTimeout(done, 0)); }
+    const live = (layout: string): void => { for (const name of ['a', 'b', 'c']) drawer.draw({ name, objects: [object], frame: { format: { capture: false, pixelRatio: 1, layout, tier: 'high' }, motionBars: 10, objects: [] }, seen: [] } as never); };
+    const dresses = made.dresses;
+    const turn = await through(drawer, 'ipad', () => null, () => live('ipad'));
+    console.log(`the Map's door at a new layout: ${alone.calls} calls alone on iPhone (the reading among them), ${turn.calls} on iPad in turn with live frames`);
+    expect(turn.waits).toBe(0);
+    expect(turn.calls).toBeLessThanOrEqual(alone.calls);
+    // The country's own body stands, with the lighter ones of the layout: the frames' first body is gone with it.
+    const info = drawer.info!() as { first: boolean; lighter: number[] };
+    expect(info.first).toBe(false);
+    expect(info.lighter).toEqual([SLAB_STEP.ipad.low]);
+    expect(made.dresses - dresses).toBeGreaterThanOrEqual(2 + 2 * info.lighter.length);
   }, 120_000);
 
   it('a call\'s piece: the settings\' count of slices, by no clock; the work\'s end ends the call', () => {
@@ -155,5 +182,15 @@ describe('the land\'s door behind the preloader', () => {
     }
     expect(made.dresses - dresses).toBe(2);
     expect(made.lines - lines).toBe(2 * cuts + 2);
+    // THE DOOR'S OWN MAKING (as the Map's): at a new layout, a live frame between every two calls whose slab is in a
+    // move (another box each frame, so another body than the door's): the door ends, in no more calls than alone.
+    const moved = (call: number): void => {
+      for (const name of ['a', 'b', 'c']) drawer.draw({ name, objects: [{ ...slab, at: { ...slab.at, position: [call * 0.001, 0.015, -0.9] } }], frame: { format: { capture: false, pixelRatio: 1, layout: 'ipad', tier: 'high' }, motionBars: 10 }, seen: [], camera: null } as never);
+    };
+    const turn = await through(drawer, 'ipad', () => null, moved);
+    console.log(`the Storm's door at a new layout: ${door.calls} calls alone on iPhone, ${turn.calls} on iPad in turn with live frames in a move`);
+    expect(turn.waits).toBe(0);
+    expect(turn.calls).toBeLessThanOrEqual(door.calls);
+    expect(made.dresses - dresses).toBe(4);
   }, 120_000);
 });
