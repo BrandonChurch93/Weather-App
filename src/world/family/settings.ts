@@ -488,7 +488,10 @@ export const ICON = {
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 5 (the bodies nearly touch their plates, as the picture): 0.085 to 0.035, on every layout (approved Desktop 01 and iPhone 01: the sun's lowest ray and the drops reach the plate's top). By eye on the three layouts.
-  gapShare: 0.035,
+  // The lead's rulings of Dec 8, 2026, 2:56 and 3:27 PM MT (the lab cell of sheets 75a to 75c: at 0.035 our suns stood 7.5 and 9.8 px low of the picture's on Desktop, 4.6 on iPad, 2.1 on iPhone, by the
+  // tools' hand measure at frame 600, and the rain clouds 10 to 13): the gap by layout, as the stage's side is, since the pictures do not stand their icons at one share. MEASURED in the lab: Desktop
+  // 0.065 (FRI 1.0 high, SUN 1.8 low), iPad 0.075 at its smaller box (SUN 0.6 low), iPhone 0.05 (0.1 low, 0.3 high).
+  gapShares: { desktop: 0.065, ipad: 0.075, iphone: 0.05 },
   /** MOTION 2.4: `hover` at rest is plus or minus 1% of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. 7.2's 3% is the pointer's state alone, owed with the keeper's touch (the lead's D127 item 5). */
   hoverShare: 0.01, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
@@ -605,7 +608,7 @@ export const SUN = {
   // The lead's D233 (a glass ball, not a flat gold disc with a soft middle: a dark red rim ring, a hot band across its middle, a deeper orange below, a white arc at the upper left; the rays clear, the sea seen through them):
   // the light's level at the ball's middle (`glowLow`), falling above it (`glowReach`) and under it too (`glowUnder`: a band across the ball, a deeper orange below), a wide soft core (`coreReach`, `coreLeast`),
   // the skin deeper (`skinTimes`), the ball's own line up (`ballRim`, `ballRimThin`), the sky's mirror on it less (`ballMirror`), no inner light in the rays (`root` 0), their lines brighter and wider (`rim`, `rayRimThin`);
-  // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
+  // the icon stands higher off its plate (`ICON.gapShares`), so the downward ray is seen against the sea, not as a peg on the plate.
   raySide: 0.8, ballMirror: 0.08, glowUnder: 0.5,
   /**
    * The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics: "orange balls with thin outlined
@@ -1044,14 +1047,15 @@ export const PLACES = {
   // MEASURED again on the approved I09 at its full 2816 px (Dec 6, 2026, 10:36 AM MT, +-10 px): the cloud's box 786 by 461; the moon's outer circle through its left side and both horn tips 470 across,
   // its middle 0.28 cloud widths right of and 0.29 up from the cloud's middle. Ours stood 0.30 and 0.33: the moon comes down 0.035 of the span (0.16 to 0.125).
   I09: { moon: [0.24, 0.125, -0.12], cloud: [-0.03, -0.14, 0.1] },
-  I12: { cloud: [0, 0.16, 0] },
+  // The same lab cell: the rain cloud stood 2 to 5 px lower than the picture's over its drops on Desktop at the new gap; its place 0.16 to 0.18 of the span (I12, I11, I13 and I17; the drops and the bolt are not moved).
+  I12: { cloud: [0, 0.18, 0] },
   // Group 2 (`RAINS`): the cloud where I12's stands.
-  I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
+  I11: { cloud: [0, 0.18, 0] }, I13: { cloud: [0, 0.18, 0] },
   // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
   I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
-  I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
+  I17: { cloud: [0, 0.18, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
   // Group 1 (`PAIRS`): where the five pictures have them, in the frame I03 stands in (the picture's px from (1410, 772) over 860), moved so each icon stays inside its span. The body behind at I03's depth.

@@ -8,7 +8,7 @@ import { stageFrame } from '../src/scenes';
 import { ICON_SIDE_SHARES } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { codeOf, plateAt, sunLights } from '../src/world/family';
-import { SUN } from '../src/world/family/settings';
+import { ICON, PLACES, SUN } from '../src/world/family/settings';
 
 const config = loadConfig();
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -37,7 +37,13 @@ describe('family-row-stand: the week row\'s icon is the box\'s size and stands a
         expect(light.radiusM / (SUN.aloneShare * SUN.ballShare)).toBeCloseTo(side, 9);
       }
     });
+    it(`${layout}: the icon's foot stands over its plate's top face by the layout's share`, () => {
+      for (const { light, side, floats } of suns(layout)) expect((light.centreM[1] - PLACES.I01.sun[1] * side - side / 2 - floats.restTopY) / floats.widthM).toBeCloseTo(ICON.gapShares[layout], 9);
+    });
   }
+  it('the shares are the lab cell\'s (sheets 75a to 75c): Desktop 0.065, iPad 0.075 at its smaller box, iPhone 0.05', () => {
+    expect(ICON.gapShares).toEqual({ desktop: 0.065, ipad: 0.075, iphone: 0.05 });
+  });
   it('Desktop\'s lone sun: the ball is the picture\'s 110 px across in the frame (it was 103.8 by the tools\' hand measure)', () => {
     const [{ frame, light }] = suns('desktop'), eye = frame.camera.position;
     // In px of the still's frame (2816 wide) by the ball's own radius, where the tree's was 100.5 and the tools' hand read 103.8: the picture's 110 is 106.5 here.

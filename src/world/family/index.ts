@@ -379,7 +379,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const scale = scaleAt(frame, span, x, z);
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
-    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
+    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + span / 2 : y0;
     const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
     lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
   }
@@ -524,8 +524,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const span = icon.box[0] * icon.at.scale[0];
         const [x, y0, z] = icon.at.position;
         const scale = scaleAt(frame, span, x, z);
-        // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
-        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
+        // The icon stands over its plate's top face as the row's picture has it (`ICON.gapShares`, by layout), not over the staged box: the plate rides lower than staged, by its draught.
+        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
         if (make !== 'built') {
           // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
