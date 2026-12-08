@@ -70,13 +70,14 @@ export function captureFormat(format, { fullPixels = false } = {}) {
 }
 
 /**
- * Whether the pages drawn at pixel ratio 1 linked the same texts as the same pages at full pixels: by name and by
- * count, page by page (a text's name is its `#define SHADER_NAME`; two texts of one name count twice).
- * `{ same, fails, told, pages, notCompared }`: a page of both whose count or whose names differ fails by its name
- * and the text's; a page drawn at full pixels only fails; one drawn at ratio 1 only (a live page: it was at 1
- * before) is listed in `notCompared`. Told and not failed: a step of the walk whose count so far differs, and for
- * each page how many of its texts are the same text to the letter (`sameKeys`, by the hash of the two sources).
- * No page of both is no proof.
+ * Whether the pages drawn at pixel ratio 1 linked the same texts as the same pages at full pixels, page by page:
+ * the same texts TO THE LETTER (a text's key is the hash of its two sources), and so the same count and the same
+ * names (a text's name is its `#define SHADER_NAME`). The built app's shaders carry no name (MEASURED Dec 8, 2026:
+ * every one of Desktop's 144 texts is named ''), so name and count alone would say only the count; the hash is
+ * the proof. `{ same, fails, told, pages, notCompared }`: a page of both whose count, names or texts differ fails
+ * by its name and the text's; a page drawn at full pixels only fails; one drawn at ratio 1 only (a live page: it
+ * was at 1 before) is listed in `notCompared`. Told and not failed: a step of the walk whose count so far differs.
+ * Each page says how many of its texts are the same to the letter (`sameKeys`). No page of both is no proof.
  */
 export function sameLinked(one, full) {
   const fails = [];
@@ -97,11 +98,15 @@ export function sameLinked(one, full) {
     for (const name of [...new Set([...mine.keys(), ...theirs.keys()])].sort()) {
       if ((mine.get(name) ?? 0) !== (theirs.get(name) ?? 0)) fails.push(`${page.page}: "${name}" linked ${mine.get(name) ?? 0} time(s) at pixel ratio 1, ${theirs.get(name) ?? 0} at full pixels`);
     }
+    const keys = new Set(other.texts.map((text) => text.key));
+    const here = new Set(page.texts.map((text) => text.key));
+    const say = (text) => `${text.key} (${text.name || 'no name'})`;
+    for (const text of page.texts) if (!keys.has(text.key)) fails.push(`${page.page}: a text linked at pixel ratio 1 and not at full pixels: ${say(text)}`);
+    for (const text of other.texts) if (!here.has(text.key)) fails.push(`${page.page}: a text linked at full pixels and not at pixel ratio 1: ${say(text)}`);
     for (const step of page.steps ?? []) {
       const same = (other.steps ?? []).find((entry) => entry.name === step.name);
       if (same && (same.programs !== step.programs || same.texts !== step.texts)) told.push(`${page.page}: step ${step.name} linked ${step.programs} program(s), ${step.texts} text(s) so far at pixel ratio 1; ${same.programs} and ${same.texts} at full pixels`);
     }
-    const keys = new Set(other.texts.map((text) => text.key));
     pages.push({ page: page.page, texts: page.texts.length, textsFull: other.texts.length, names: mine.size, sameKeys: page.texts.filter((text) => keys.has(text.key)).length });
   }
   for (const page of full) if (!one.some((entry) => entry.page === page.page)) fails.push(`${page.page}: drawn at full pixels and not at pixel ratio 1`);

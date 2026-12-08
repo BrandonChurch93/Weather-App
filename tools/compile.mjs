@@ -15,8 +15,9 @@
 //
 // THE WALK IS DRAWN AT PIXEL RATIO 1 (the lead's ruling of Dec 8, 2026, 11:25 AM MT), in the size's own viewport:
 // the read asks the driver and reads no pixel, and the pixels are what a step costs on the software card. Its proof
-// is `--same-as-full`: each walk's linked texts the same by name and count as the walk at the size's own pixels
-// (`--full-pixels`, kept beside it as <size>...-full.json) of the same built app; exit 0 the same, 1 not or not drawn.
+// is `--same-as-full`: each walk's linked texts the same TO THE LETTER (by the hash of each text's two sources) as
+// the walk at the size's own pixels (`--full-pixels`, kept beside it as <size>...-full.json) of the same built app;
+// exit 0 the same, 1 not or not drawn.
 // The live pages were at ratio 1 before and are not touched. Each page's record says the ratio as the page read it.
 //
 // How the set is known to be whole: every string of shader text under src/ (as `npm run strict` finds them) is cut
@@ -235,12 +236,12 @@ if (flag('same-as-full')) {
       const mine = one.pages.find((entry) => entry.page === page.page);
       const theirs = other.pages.find((entry) => entry.page === page.page);
       saved += theirs.seconds - mine.seconds;
-      console.log(`${page.page}: ${page.texts} texts of ${page.names} names at pixel ratio ${mine.ratio}, ${page.textsFull} at ratio ${theirs.ratio}; ${page.sameKeys} of them the same text to the letter; ${mine.steps.length} steps and ${theirs.steps.length}; ${mine.seconds.toFixed(0)} s and ${theirs.seconds.toFixed(0)} s`);
+      console.log(`${page.page}: ${page.texts} texts of ${page.names} names at pixel ratio ${mine.ratio}, ${page.textsFull} at ratio ${theirs.ratio}; ${page.sameKeys} of them the same text to the letter (the hash of its two sources); ${mine.steps.length} steps and ${theirs.steps.length}; ${mine.seconds.toFixed(0)} s and ${theirs.seconds.toFixed(0)} s`);
     }
     if (same.notCompared.length > 0) console.log(`${size}: not drawn at full pixels and not compared (a live page is at ratio 1 either way): ${same.notCompared.length} page(s)`);
     failed = failed || wrong.length > 0 || !same.same;
   }
-  console.log(`compile, the walks at pixel ratio ${CAPTURE_PIXEL_RATIO} against full pixels, ${sizes.join(', ')}: ${failed ? 'NOT THE SAME, or not proven' : 'each walk\'s linked texts the same by name and count'}; the walks took ${saved.toFixed(0)} s less at ratio ${CAPTURE_PIXEL_RATIO}`);
+  console.log(`compile, the walks at pixel ratio ${CAPTURE_PIXEL_RATIO} against full pixels, ${sizes.join(', ')}: ${failed ? 'NOT THE SAME, or not proven' : 'each walk\'s linked texts the same to the letter'}; the walks took ${saved.toFixed(0)} s less at ratio ${CAPTURE_PIXEL_RATIO}`);
   process.exit(failed ? 1 : 0);
 }
 

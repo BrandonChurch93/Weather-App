@@ -304,7 +304,7 @@ test('the shader texts of src/: every text strict counts as a fragment shader wi
 
 // THE CAPTURE WALK'S PIXELS (the lead's ruling of Dec 8, 2026, 11:25 AM MT: way 2, on its proof). The read asks the
 // driver what it said of each program; it reads no pixel. So the walk is drawn at pixel ratio 1, and the proof that
-// this loses nothing is `sameLinked`: each page's linked texts the same by name and count as at the size's own pixels.
+// this loses nothing is `sameLinked`: each page's linked texts the same, to the letter, as at the size's own pixels.
 test('the capture walk is opened at pixel ratio 1 whatever the size\'s own, its viewport and query kept; at full pixels it is the size\'s own', () => {
   assert.equal(CAPTURE_PIXEL_RATIO, 1);
   const iphone = { name: 'iphone', query: 'size=iphone', viewport: { width: 390, height: 844 }, scale: 3 };
@@ -315,13 +315,27 @@ test('the capture walk is opened at pixel ratio 1 whatever the size\'s own, its 
 
 const linkedPage = (page, names, steps = []) => ({ page, programs: names.length, texts: names.map((name, at) => ({ key: `${name}-${at}`, name })), steps });
 
-test('the same linked texts: two runs whose pages hold the same names the same number of times are the same, though the keys differ', () => {
+test('the same linked texts: two runs whose pages hold the same texts (by the hash of their two sources), in any order, are the same', () => {
   const full = [linkedPage('desktop capture', ['sky', 'water', 'water', 'glass'])];
-  const one = [{ ...linkedPage('desktop capture', ['water', 'glass', 'sky', 'water']), texts: [{ key: 'other', name: 'water' }, { key: 'k2', name: 'glass' }, { key: 'k3', name: 'sky' }, { key: 'k4', name: 'water' }] }];
+  const one = [{ ...full[0], texts: [...full[0].texts].reverse() }];
   const read = sameLinked(one, full);
   assert.equal(read.same, true);
   assert.deepEqual(read.fails, []);
-  assert.deepEqual(read.pages, [{ page: 'desktop capture', texts: 4, textsFull: 4, names: 3, sameKeys: 0 }]);
+  assert.deepEqual(read.pages, [{ page: 'desktop capture', texts: 4, textsFull: 4, names: 3, sameKeys: 4 }]);
+});
+
+// MEASURED Dec 8, 2026 on the tree at b67b543b: the built app's shaders carry no SHADER_NAME, so every text's name is ''
+// and "the same by name and count" says only the count. The text itself is the proof: the hash of its two sources.
+test('the same linked texts: the same count of the same names is NOT the same where a text differs to the letter; it fails by its page and the text\'s hash', () => {
+  const full = [{ page: 'iphone capture', programs: 2, texts: [{ key: 'fragment:aa vertex:bb', name: '' }, { key: 'fragment:cc vertex:bb', name: '' }], steps: [] }];
+  const one = [{ page: 'iphone capture', programs: 2, texts: [{ key: 'fragment:aa vertex:bb', name: '' }, { key: 'fragment:dd vertex:bb', name: '' }], steps: [] }];
+  const read = sameLinked(one, full);
+  assert.equal(read.same, false);
+  assert.deepEqual(read.fails, [
+    'iphone capture: a text linked at pixel ratio 1 and not at full pixels: fragment:dd vertex:bb (no name)',
+    'iphone capture: a text linked at full pixels and not at pixel ratio 1: fragment:cc vertex:bb (no name)',
+  ]);
+  assert.deepEqual(read.pages, [{ page: 'iphone capture', texts: 2, textsFull: 2, names: 1, sameKeys: 1 }]);
 });
 
 test('the same linked texts: a text linked at full pixels and not at ratio 1 fails by its page and its name, and so does one linked once where twice', () => {
@@ -332,6 +346,8 @@ test('the same linked texts: a text linked at full pixels and not at ratio 1 fai
     'ipad capture: 2 texts at pixel ratio 1, 4 at full pixels',
     'ipad capture: "bloom" linked 0 time(s) at pixel ratio 1, 1 at full pixels',
     'ipad capture: "water" linked 1 time(s) at pixel ratio 1, 2 at full pixels',
+    'ipad capture: a text linked at full pixels and not at pixel ratio 1: water-2 (water)',
+    'ipad capture: a text linked at full pixels and not at pixel ratio 1: bloom-3 (bloom)',
   ]);
 });
 
@@ -341,6 +357,7 @@ test('the same linked texts: a text linked at ratio 1 only fails as well; a page
   assert.deepEqual(read.fails, [
     'iphone capture: 2 texts at pixel ratio 1, 1 at full pixels',
     'iphone capture: "mist" linked 1 time(s) at pixel ratio 1, 0 at full pixels',
+    'iphone capture: a text linked at pixel ratio 1 and not at full pixels: mist-1 (mist)',
     'desktop capture: drawn at full pixels and not at pixel ratio 1',
   ]);
   assert.deepEqual(read.notCompared, ['iphone live']);
