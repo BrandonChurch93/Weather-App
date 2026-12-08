@@ -11,6 +11,7 @@ import type { PartPass } from '../src/world/index';
 import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { ENV_PANO } from '../src/world/light/env';
 import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
+import { MOTION } from '../src/world/shared/motion';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
@@ -538,7 +539,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
   });
   it('the drawer: the frame moves against the body, right to left so the read travels left to right, and the masses step from place to place with it, so the outline travels and the loop closes', () => {
-    const frame = doorFrame(); frame.uLoop = { value: 0 };
+    const frame = doorFrame(); frame.uVLoop = { value: 0 }; frame.uLoop = { value: 0.77 }; // the vapour's own share of the loop is what the drawer reads; the world's own is not asked
     const drawn: THREE.ShaderMaterial[] = [];
     const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
     const body = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
@@ -546,7 +547,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const place = new THREE.Matrix4().makeTranslation(0.3, 0.15, -0.6);
     publishGlass(renderer, frame);
     const read = (loop: number) => {
-      frame.uLoop.value = loop;
+      frame.uVLoop.value = loop;
       expect(body.draw(doorPass('behind', 'desktop', 'high', 0), place, given)).toBe(true);
       const u = drawn[drawn.length - 1].uniforms;
       const toStage = (u.uInvModel.value as THREE.Matrix4).clone().invert();
@@ -561,6 +562,9 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const rest = read(0), half = read(0.5), almost = read(0.999);
     expect(rest.tile).toBeCloseTo(tileM, 15); expect(rest.len).toBeCloseTo(bodyLen(scene, FOG.section), 12);
     expect(rest.t).toBe(0); expect(half.t).toBeGreaterThan(0); expect(half.t).toBeCloseTo(tileM / VAPOUR.baseScale, 12); expect(almost.t).toBeCloseTo(2 * 0.999 * tileM / VAPOUR.baseScale, 12);
+    // UNDER THE REDUCED WORD (the lead's ruling of 2:24 PM MT, Dec 7) the share handed goes at half rate (tests/cloud-loop.test.ts): over one beat the read travels half as far as at full motion, and not nowhere.
+    const beat = 1 / (MOTION.loopBars * MOTION.beatsPerBar);
+    expect(read(beat / 2).t).toBeCloseTo(read(beat).t / 2, 12); expect(read(beat / 2).t).toBeGreaterThan(0);
     // At rest the body stands where it was handed, each mass of the size handed.
     rest.staged.forEach((at, i) => {
       expect(at[0]).toBeCloseTo(bankShape.lobes[i][0] + 0.3, 9); expect(at[1]).toBeCloseTo(bankShape.lobes[i][1] + 0.15, 9); expect(at[2]).toBeCloseTo(bankShape.lobes[i][2] - 0.6, 9);
@@ -596,7 +600,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(drawn[0].uniforms.uVTravel.value).toBe(1); expect(VAPOUR_TEXT).toContain('* uVMassR.x * (1.0 - uVTravel) * vec3(cos(th), sin(th), 0.0)');
     // A body handed no travel stands: nothing of it moves with the loop.
     const still = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
-    frame.uLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
+    frame.uVLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
     expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0); expect(drawn[drawn.length - 1].uniforms.uVTravel.value).toBe(0);
     (drawn[drawn.length - 1].uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { expect(l.x).toBe(scene.lobes[i].x); expect(l.w).toBe(scene.lobes[i].w); });
     publishGlass(renderer, null); body.dispose(); still.dispose();

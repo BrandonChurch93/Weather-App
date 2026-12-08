@@ -9,7 +9,7 @@ const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n)
 const K = V.kinds[V.defaultKind];
 // The mass's own form (settings: formRings): the bodies' places and sizes, found once a pixel before the march.
 const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
-const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
+const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uVLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
@@ -22,7 +22,10 @@ uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK; uniform vec2 uVDeep; uni
 uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The vapour's own noise and its kind, set by vapourUniforms(). Where the drawer has not joined them (uVOwn is 0) the
 // shared noise stands in and the kind is the default one.
-uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel; uniform vec4 uVKind;
+// The last float of this line is the vapour's own share of the loop, the one word its text reads the loop by: the
+// drawer sets it as the loop's own share at full motion and, under the reduced word (law M10), at half rate, closing
+// over two loops (../pipeline.ts, state() and the frame; the lead's ruling of Dec 7, 2026, 2:24 PM MT).
+uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel, uVLoop; uniform vec4 uVKind;
 // The kind's own light numbers (settings.ts, VapourKind): uVFill the fill's shares of the zenith, the horizon and the
 // sea, and .w how deep the six steps' shade counts; uVLit .x the light's turn toward the eye, .y the share taken of
 // light()'s nearby lights along the ray (0: none). The read is compiled only where the material carries the define
@@ -130,7 +133,7 @@ float vForm(vec3 u, float n0, float pf){
 // loop closes with no fade. A body whose read travels through it (uVTravel 1: ../vapour/body.ts) has no round: its
 // heads go with the read, and a round laid by the mass's half width went forward and back faster than a long bank goes.
 vec3 vSway(vec3 pl){
-  float th = 6.2831853 * ((uLoop * 1.0) + dot(pl.xy - uVMassC.xy, vec2(${f(V.formSwayWave[0])}, ${f(V.formSwayWave[1])})) / uVMassR.x);
+  float th = 6.2831853 * ((uVLoop * 1.0) + dot(pl.xy - uVMassC.xy, vec2(${f(V.formSwayWave[0])}, ${f(V.formSwayWave[1])})) / uVMassR.x);
   return pl + ${f(V.formSway)} * uVMassR.x * (1.0 - uVTravel) * vec3(cos(th), sin(th), 0.0);
 }
 // The curls (order of 2:32 AM, Dec 6: the body is smoke that turns, not cotton): the place the still read and the
@@ -140,18 +143,12 @@ vec3 vSway(vec3 pl){
 // middle. The middle strays by up to windStray / 2 cells; windReach + windStray / 2 stays at or under half a cell,
 // so no turn crosses a cell's rim. Arithmetic only, no read.
 float vHash(vec2 p);
-// The eyes (orders of 3:13 and 4:26 AM, Dec 6: the ridges wind round a dark eye; the eye is shade, not a hole; two or
-// three hollows, not one in every curl): settings windEyes names each by its place on the mass (shares of the mass's
-// own half width and half height from its middle), its depth and its hand. Round each the place is turned as in a
-// cell of the lattice (by windEyeTurns at its middle, to nothing at windEyeReach cells; the length times the eye's
-// own size). The body is not thinned there. THE DIP OUT (ruling of 5:37 AM, Dec 7): no light dips at an eye.
+// THE EYES OUT (the lead's ruling of Dec 7, 2026, 4:28 PM MT): the turn round a named place of the mass went with
+// its settings; none had stood since 4:41 AM MT, so no text of it was in a shader.
 ${V.windTurns > 0 ? `vec3 vWind(vec3 pl){
   float cm = ${f(V.windM)} * uVMassR.x;
   vec3 p = pl;
-${V.windEyes.map((e) => `  { vec2 co = (pl.xy - uVMassC.xy - vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm; float d2 = dot(co, co) / ${f(e[4] * e[4])}, cw = max(1.0 - d2 / ${f(V.windEyeReach * V.windEyeReach)}, 0.0);
-    float th = ${f(V.windEyeTurns * 6.2832 * e[3])} * cw * cw, sn = sin(th), cs = cos(th);
-    p += vec3(cs * co.x - sn * co.y - co.x, sn * co.x + cs * co.y - co.y, 0.0) * cm; }
-`).join('')}  vec2 cg = (p.xy - uVMassC.xy) / cm, ci = floor(cg + 0.5);
+  vec2 cg = (p.xy - uVMassC.xy) / cm, ci = floor(cg + 0.5);
   vec2 co = cg - ci - (vec2(vHash(ci * 1.7 + 3.1), vHash(ci * 2.3 + 7.7)) - 0.5) * ${f(V.windStray)};
   float cw = max(1.0 - dot(co, co) / ${f(V.windReach * V.windReach)}, 0.0);
   float sv = vHash(ci * 4.7 + 2.9); sv = mix(${f(V.windSmall)}, 1.0, sv * sv);
@@ -196,7 +193,7 @@ float vapourDensityL(vec3 pl){
   vec4 s4 = vNoise(vSway(pw) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
   vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5)${V.eddySmallM > 0 ? ` + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5)` : ''};
-  float turn = uLoop * ${f(V.phaseTurns)};
+  float turn = uVLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? ' float hzKeep = 0.0;' : ''}
   // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
@@ -256,7 +253,7 @@ float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 +
 float vHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float ign(vec2 p){
   p = floor(p);
-  float turn = uLoop * ${f(V.jitterTurns)};
+  float turn = uVLoop * ${f(V.jitterTurns)};
   if(uVOwn > 0.5) return ${V.jitterShare < 1 ? `0.5 + ${f(V.jitterShare)} * (fract(texture(uVBlue, (p + 0.5) / ${f(V.blueTile)}).r * ${f(255 / 256)} + turn) - 0.5)` : `fract(texture(uVBlue, (p + 0.5) / ${f(V.blueTile)}).r * ${f(255 / 256)} + turn)`};
   float h = vHash(p) - 0.25 * (vHash(p + vec2(1.0, 0.0)) + vHash(p - vec2(1.0, 0.0)) + vHash(p + vec2(0.0, 1.0)) + vHash(p - vec2(0.0, 1.0)));
   return ${V.jitterShare < 1 ? `0.5 + ${f(V.jitterShare)} * (fract(0.5 + ${f(V.jitterSpread)} * h + turn) - 0.5)` : `fract(0.5 + ${f(V.jitterSpread)} * h + turn)`};
