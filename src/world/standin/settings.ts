@@ -25,7 +25,6 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'hot-haze': 'still',
   'cold-halo': 'still',
   'cold-sea-smoke': 'still',
-  'tornado-funnel': 'still',
   'tornado-spray': 'still',
   'milky-way': 'still',
   'partly-cloudy-night-sky-cloud': 'still',
@@ -61,8 +60,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'hot-haze': 0xe8b070,
   'cold-halo': 0xf8f8ff,
   'cold-sea-smoke': 0xdfe8f0,
-  'tornado-spiral': 0x504860,
-  'tornado-funnel': 0x707880,
   'tornado-spray': 0xe0e8f0,
   'hurricane-spiral': 0x504860,
   'hurricane-eye': 0x304050,
@@ -115,7 +112,6 @@ export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab'
 
 /** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
-  'tornado-funnel': 'cone',
   'moon-ball': 'sphere',
   'sunrise-glow': 'sphere',
   'arch-sun': 'sphere',
