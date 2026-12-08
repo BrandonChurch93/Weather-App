@@ -10,7 +10,7 @@ import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { FALL_BOXED, FALL_BOXED_VALUE, FALL_OPEN } from '../src/scenes/map/settings';
-import { SCULPTURE_BOXES, SLAB_TOP_M } from '../src/scenes/storm/settings';
+import { SCULPTURE_BOXES, SCULPTURE_ID, SLAB_TOP_M } from '../src/scenes/storm/settings';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
 import { BIRTHS_WHOLE, slotBorn } from '../src/world/weather/births';
@@ -38,7 +38,7 @@ const STORMS: [string, Layout][] = [...LAYOUTS.map((l): [string, Layout] => ['/s
 describe('the boxed rain', () => {
   it('hangs from the lowest box of the storm\'s sculpture and reaches the slab, on every size of Storm and Warning', () => {
     for (const [address, layout] of STORMS) {
-      const ids = SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`); // the layout's own make: the rule, not the sizes
+      const ids = SCULPTURE_BOXES[layout].map((one) => `${SCULPTURE_ID[layout]}.${one.name}`); // the layout's own make: the rule, not the sizes
       const frame = frameOf(address, layout), held = rainHeld(frame.objects);
       expect(held, `${address} ${layout}`).not.toBeNull();
       const boxes = frame.objects.filter((o) => ids.includes(o.id));
