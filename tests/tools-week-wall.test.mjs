@@ -96,3 +96,36 @@ test('the line of a cell says the three numbers of the picture and of ours, and 
   const text = lineOf('TODAY', one, { found: false, left: null, right: null, middle: null, why: 'no body stands out of the sea in the cell' });
   assert.match(text, /^TODAY: PICTURE wall left 9 px \(215 196 187\), right 2 px \(190 175 173\), middle 141 124 130 \(#8d7c82\); body 169 px wide, rows 1140 to 1150 \| OURS not read: no body stands out of the sea in the cell$/);
 });
+
+// THE MEND of Dec 8, 2026, 1:29 PM MT. Our own cloud was misread on its right: inside its rim the body's shade is as dark
+// as the sea (52 48 68 against 51 47 66 on Desktop TODAY, row 1178), so the body ended before the rim and the rim, 9 px
+// of grey-blue between two hard edges, was never reached.
+test('a body whose shade inside its rim is the sea\'s own colour is read to its rim: the wall is found on that side too', async () => {
+  const { wallOf } = await lib();
+  const shaded = (x, y) => {
+    const inBody = x >= 90 && x < 210 && y >= 50 && y < 110;
+    if (!inBody) return [SEA[0] + (y % 3), SEA[1], SEA[2] + (x % 2)];
+    if (x < 96 || x >= 201) return CREAM;
+    return x >= 181 ? SEA : BODY;
+  };
+  const read = wallOf(made(300, 180, shaded), CELL, 1);
+  assert.equal(read.found, true, read.why);
+  assert.deepEqual([read.body.x0, read.body.x1], [90, 210]);
+  assert.deepEqual([read.left, read.right], [6, 9]);
+});
+
+test('what crosses the cell\'s edge is no icon: a band from the cell\'s left edge, wider than the body, is not read; the body under it is', async () => {
+  const { wallOf } = await lib();
+  const banded = (x, y) => (y >= 4 && y < 42 && x >= 10 && x < 150 ? RAY : body(9, 2)(x, y));
+  const read = wallOf(made(300, 180, banded), CELL, 1);
+  assert.equal(read.found, true, read.why);
+  assert.deepEqual([read.body.x0, read.body.x1], [90, 210]);
+  assert.deepEqual([read.left, read.right], [9, 2]);
+});
+
+test('the rows read are the middle of the body\'s belly, not its first widest row: a wall that differs along the outline is read at the same place on both pictures', async () => {
+  const { wallOf } = await lib();
+  const read = wallOf(made(300, 180, body(9, 2)), CELL, 1);
+  assert.equal(Math.round((read.rows[0] + read.rows[1]) / 2), 80, `rows ${read.rows}`);
+  assert.ok(read.rows[1] - read.rows[0] >= 20, `rows ${read.rows}: a band of 4% of the cell's width each way`);
+});

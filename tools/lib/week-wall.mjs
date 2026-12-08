@@ -4,12 +4,16 @@
 // HOW A CELL IS READ, all in the picture's own px (`times` px to a CSS px):
 // - THE SEA of a row is the middle colour of the cell's outer strips (SEA_STRIP of the cell's width at each end), the left
 //   strip for the left half and the right for the right. A pixel STANDS OUT where a channel departs from its sea by more
-//   than STAND_OUT (of 255). THE ICON'S RUN of a row is the longest stretch of such pixels (gaps of GAP_CSS_PX joined)
-//   that reaches into the middle half of the cell: the body, with whatever glows about it. Rain far from it is not in it.
+//   than STAND_OUT (of 255). THE ICON'S RUN of a row is the longest stretch of such pixels that reaches into the middle
+//   half of the cell, gaps of GAP_SHARE of the cell's width joined: a clear body shows the sea through it, and a shade
+//   inside a rim may be as dark as the sea (ours was, Dec 8, 2026, and the rim behind it was not reached). A run that
+//   reaches one of the strips is no icon's (something crosses the cell's edge there: a rainbow, a field of splashes),
+//   and that row has no run.
 // - A row is THICK as far as its run is shared by every row within THICK_SHARE of the cell's width above and below it: so
 //   a sun's ray, a drop or a bolt, thin things, are no body.
-// - THE ROWS READ are those about the row whose thick stretch is the widest (the first such from the top): BAND_SHARE of the
-//   cell's width each way.
+// - THE BELLY is the unbroken rows about the widest thick row whose thick stretch is BELLY of the widest or more. THE ROWS
+//   READ are those about the belly's middle row, BAND_SHARE of the cell's width each way: a wall differs along an
+//   outline, so both pictures are read at the same place of the body, over many rows.
 // - A STEP is the change from one pixel of a row to the next, the largest of the three channels' (of 255). On each row
 //   read, THE BODY'S END of a side is put on the glass's outline: the first step from the run's end inward, as far as the
 //   run's middle, that is STEP or more and a third of the steepest step there or more, and on the steepest pixel of that
@@ -25,13 +29,13 @@
 // 330, cream 331 to 337, paler to 341, the body about 130 from 342; our still of tree db66466d, row 1178: sea to 333, a
 // bright line 334 to 335, grey-blue 336 to 339, then a soft shade of 25 px into the body.
 // It judges nothing. A cell where no body stands out (a dark cloud on a dark sea) says so and gives no number.
-// WHERE IT MISREADS, seen on the sheets of tree db66466d (Dec 8, 2026), and the ticks over each cell show it:
-// - A SUN: where the rows read cross a thick ray, an end lies on the ray's tip and not on the ball (our Desktop FRI: 163 px
-//   for a ball of about 115); the "wall" of a sun is its clear shell about the amber core, or a ray's edge.
-// - THE STORM (MON): a dark cloud on a dark sea with a rainbow behind it. The rows read lie on the rainbow or the bolt, or
-//   the cell is not read. Its numbers are not the cloud's.
-// - A SUN BEHIND A CLOUD: the side toward the sun is read where cloud and sun meet.
-// What it reads as a hand does: the clouds (TODAY, TUE, and the cloud's free side on SAT and WED).
+// WHERE IT MISREADS, seen on the stills of tree db66466d (Dec 8, 2026), and the ticks over each cell show it:
+// - THE STORM (MON): a dark cloud on a dark sea with a rainbow behind it. Ours is read short or not at all.
+// - A SUN: its "wall" is the clear shell about the amber core, or the edge of a ray that the rows read cross.
+// - A SUN BEHIND A CLOUD: the side toward the sun is read where cloud and sun meet, or on the sun.
+// - A shade as dark as the sea and wider than GAP_SHARE of the cell still ends the body before its rim.
+// What it reads as a hand does: the clouds (TODAY, TUE, and the cloud's free side on SAT and WED), within 1 px of the
+// hand's rows on Desktop (TODAY ours 6 | 9 at row 1178, TUE ours 6 | 7).
 
 /** kit/spec/SCREENS.md, the Week row of Now: the first column's centre, the columns' pitch, the plates' row, CSS px. iPad's
  *  first centre is not written there: seven columns 136 apart about the frame's middle (1194 / 2 - 3 * 136). */
@@ -46,9 +50,10 @@ const CELL_TOP = 0.7;
 const CELL_FOOT = 0.08;
 const SEA_STRIP = 0.06;
 const STAND_OUT = 24;
-const GAP_CSS_PX = 1;
+const GAP_SHARE = 0.08;
 const THICK_SHARE = 0.04;
-const BAND_SHARE = 0.015;
+const BAND_SHARE = 0.04;
+const BELLY = 0.9;
 const WALL_REACH = 0.15;
 const STEP = 12;
 
@@ -76,7 +81,7 @@ export function wallOf(picture, cell, times) {
   const step = (x, y) => { const p = at(x, y); const q = at(x - 1, y); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
   const climb = Math.max(2, Math.round(2 * times));
   const strip = Math.max(2, Math.round(SEA_STRIP * wide));
-  const gap = Math.max(1, Math.round(GAP_CSS_PX * times));
+  const gap = Math.max(1, Math.round(GAP_SHARE * wide));
   const half = x0 + wide / 2;
   // The icon's run on every row: [first pixel, one past the last], or null.
   const runs = [];
@@ -89,17 +94,24 @@ export function wallOf(picture, cell, times) {
       if (loud(x)) { if (start === null) start = x; end = x + 1; quiet = 0; } else if (start !== null) { quiet += 1; if (quiet > gap) close(); }
     }
     close();
-    runs.push(icon);
+    // A run that reaches a strip of the cell's own sea is no icon's: something crosses the cell's edge on that row.
+    runs.push(icon && icon[0] >= x0 + strip && icon[1] <= x1 - strip ? icon : null);
   }
   // How far each row is thick: what its run shares with every row within `reach` of it.
   const reach = Math.max(1, Math.round(THICK_SHARE * wide));
-  let bestRow = null; let bestWide = 0;
+  let bestRow = null; let bestWide = 0; const widths = new Array(high).fill(0);
   for (let r = reach; r < high - reach; r += 1) {
     let a = -Infinity; let b = Infinity;
     for (let k = r - reach; k <= r + reach; k += 1) { const run = runs[k]; if (!run) { a = Infinity; break; } a = Math.max(a, run[0]); b = Math.min(b, run[1]); }
+    widths[r] = b - a;
     if (b - a > bestWide) { bestWide = b - a; bestRow = r; }
   }
   if (bestRow === null || bestWide < wide * 0.1) return none('no body stands out of the sea in the cell');
+  // The belly: the rows about the widest whose thick stretch is BELLY of it or more, unbroken; its middle row is read.
+  { let top = bestRow; let foot = bestRow;
+    while (top > 0 && widths[top - 1] >= BELLY * bestWide) top -= 1;
+    while (foot < high - 1 && widths[foot + 1] >= BELLY * bestWide) foot += 1;
+    bestRow = Math.round((top + foot) / 2); }
   const band = Math.max(1, Math.round(BAND_SHARE * wide));
   const read = [];
   for (let r = Math.max(0, bestRow - band); r <= Math.min(high - 1, bestRow + band); r += 1) {
