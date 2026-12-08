@@ -62,6 +62,10 @@ describe('the deep colour takes the light there is', () => {
   });
   it('the frame sets the deep colour by it, once, from the named colour', () => {
     const src = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(src.match(/envU\.uDeep\.value\.fromArray\(WATER\.deep\)\.multiplyScalar\(deepShare\(/g)?.length).toBe(1);
+    // Once, from the named colour, by the share: the frame's own, or in a sky's cross-over the two ends' shares mixed by the leaving part.
+    expect(src.match(/envU\.uDeep\.value\.fromArray\(WATER\.deep\)\.multiplyScalar\(/g)?.length).toBe(1);
+    expect(src).toContain('envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);');
+    expect(src).toContain('let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air))');
+    expect(src).toContain('deep = from.deep * part + to.deep * (1 - part);');
   });
 });

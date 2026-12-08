@@ -11,7 +11,7 @@ import type { Vec3, WorldFormat, WorldFrame } from '../core/frame';
 import type { WorldInstantMs } from '../core/time';
 import { MINUTES_PER_DAY } from '../core/settings';
 import { minutesOfLocalDay } from '../core/time';
-import { cameraConfig, frameScale, ringOnFrame } from './camera';
+import { ringOnFrame } from './camera';
 import { RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TICKS, RING_TUBE_SHARE } from './now/settings';
 
 const RAD = Math.PI / 180;
@@ -36,19 +36,13 @@ export interface RingPoint {
  * Null on a layout with no ring (desktop).
  */
 export function ringPointAt(config: AppConfig, format: WorldFormat, nowMinutes: number, hoursAhead: number): RingPoint | null {
-  const seen = cameraConfig(config).ring[format.layout].seen;
-  if (!seen) return null;
-  const scale = frameScale(config, format);
+  // The ring's circle on this frame: where the frame says the interface's ring stands (`format.ring`, O13), or the config's own under
+  // the fitted framing; the stage's camera puts the world's ring on the same circle.
+  const on = ringOnFrame(config, format);
+  if (!on) return null;
   const minutes = nowMinutes + hoursAhead * MINUTES_PER_HOUR;
   const clockDeg = (WHOLE_TURN_DEG * (((minutes % FACE_MINUTES) + FACE_MINUTES) % FACE_MINUTES)) / FACE_MINUTES;
-  // Where the frame says the interface's ring stands (`format.ring`, O13), the point is on that circle: the stage's camera puts the world's ring there too.
-  const on = ringOnFrame(config, format);
-  if (on && on.given) return { x: on.x + on.radiusPx * Math.sin(clockDeg * RAD), y: on.y - on.radiusPx * Math.cos(clockDeg * RAD), clockDeg };
-  return {
-    x: (seen.x + seen.radiusPx * Math.sin(clockDeg * RAD)) * scale,
-    y: (seen.y - seen.radiusPx * Math.cos(clockDeg * RAD)) * scale,
-    clockDeg,
-  };
+  return { x: on.x + on.radiusPx * Math.sin(clockDeg * RAD), y: on.y - on.radiusPx * Math.cos(clockDeg * RAD), clockDeg };
 }
 
 /** The hour of the local day, 0 to 24 with its fraction, at `worldMs` at a place `utcOffsetMinutes` from UTC. */

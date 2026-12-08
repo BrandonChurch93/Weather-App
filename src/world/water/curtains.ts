@@ -15,7 +15,7 @@ export function closeOf(camX: number, camZ: number, standM: number): number {
 
 /** The height the sky is read at with the camera close, and the width of the fall toward the frame's foot. */
 export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number } {
-  const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
+  const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind, layout); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
   if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall };
   return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close };
 }

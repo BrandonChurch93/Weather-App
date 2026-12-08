@@ -230,8 +230,13 @@ export const SILVER = { cloud: [8, 20, 0], listCloud: [85, 0, 0], thin: [0, 13, 
  * (glass, vapour, opacity) in `levels` steps, since a dress takes its look when it is made. `clouded`: the body of vapour
  * that stands through a thing whose glass is all clouded over (the pale frost's look, a mass `massTimes` the thing's
  * width). `thinSpans`: how far in from its outline, in widths of the thing, a body half here is mixed into what is behind it.
+ * `nightBright` (Dec 8, 2026, 11:12 AM MT; the lead's ruling of 10:42 AM MT on the hero's lab cell): by night a night body
+ * at the sculpture's size (./night.ts alone; the ring and the list are not touched) forms from vapour this bright in place
+ * of `bright`, which under the night's light left the forming hero a dark shape until its glass cleared. A SHARE BY NIGHT,
+ * by NIGHT_LINE's ramp: nought from the horizon up, whole from `NIGHT_LINE.fullDeg` down; told to the dress for each draw
+ * (the glass's `milkLight`), light() alone, no lamp. A look of the eye on the lab's cell, not a measure's.
  */
-export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
+export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 /**
  * A small thing's own light against the hour (./ownlight.ts): `fitSunDeg` the sun's height of the picture its light was
  * fit on (MEASURED Dec 5, 2026: 7.54 degrees at the app's default Now, the instant of Desktop 01 Now), `levels` the
@@ -249,6 +254,15 @@ export const RIM_LIGHT = {
   /** Dec 6, 2026, 10:10 AM MT (the list's moons): the lit lines a little finer (`mass` 0.07 to 0.06 of the half thickness). MEASURED, Desktop 01 Now, row 480, the outer line: the picture 68, 157, 114, 70; before 70, 216, 170, 116, 69; now 105, 198, 145, 98, 52. At 0.035 the lines stood nearer the picture's by that row (103, 186, 139, 98, 52 and an inner line two px wide) and the whole moon too dark at the list's own size: its pixels over the ground by 80 counted 237 at a mean of 142, 127, 131 where the picture's count 274 at 163, 148, 148; at 0.06 they count 343 at 154, 137, 141 (before, 324 at 167, 148, 152). */
   list: { inset: 0.9, mass: 0.06, outer: 90, inner: 60, innerTimes: 1.5, depthAcross: 1, bright: 0.45, cover: 0.9, sun: 3.5, fill: [4, 12, 0], blur: 0.3, rim: 0.6, rimThin: 1 },
   title: { inset: 0.6, mass: 0.34, outer: 48, inner: 36, depthAcross: 1.1, bright: 0.17, cover: 0.9, sun: 1.5, fill: [6, 17, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
+  /**
+   * The crescent behind a cloud (the showers' moon: I15's and I19's, at either place), what differs from `list`: the glass's own bright line wider and warm (the lead's ruling of
+   * Dec 8, 2026, 1:11 PM MT, on the lab sheets of 12:55 PM MT, way (a): the crescent's own numbers at every hour, no light added, nothing outside the limb). Its picture's crescent
+   * is lit grey glass with a cream rim; ours stood a navy shape with a cold hairline. MEASURED on Free showers-night at 512 px: the rim's cream core about 15 px wide (3.4 px on
+   * the iPhone ring) at 247, 222, 191 to 254, 236, 232, its flanks about 221, 175, 162. BY EYE at 4 times beside the cut, the iPhone ring at 23:00, kind showers: `rimThin` 0.6 a
+   * line hardly wider; 0.5 with no tint two px and cold; 0.3 the whole crescent a flat pale cut-out; the cut's own ratio as the tint (1, 0.79, 0.73) stays cold under the night's
+   * blue light, so the tint is warmer than the cut's ratio. A look of the eye beside the cut, not a measure's. By day and at dusk it changes little: the code is a night code.
+   */
+  behind: { rimThin: 0.5, tint: [1.8, 1.05, 0.55] },
   /** First look (10:02 PM MT): cream, not the horizon's pink (fill 16 to 8, sun 6 to 8), with a bright line (rim 0.3 to 2). By eye on iPad 01 beside the picture. */
   /** The moon as a glass body (the lead's order, Dec 5, 2026, 11:33 PM MT; by eye on iPad 01's 10 PM moon at 4 times beside the picture, three rounds of stills): the picture's is a full cream body (MEASURED on iPad 01 across its middle: 210, 195, 188) inside a bright thin rim with a darker line between. So the masses lie on the crescent's middle line and end short of the outline (`inset` 0.7 to 0, `mass` 0.3 to 0.45, denser: `depthAcross` 1.1 to 6), the glass's own bright line is strong and thin (`rim` 2 to 40, `rimThin` 1 to 0.5), the body is whiter (the zenith's fill 1 to 3, `sun` 8 to 5) and the side turned from the sun of light() is shaded a little (`facet` 0.25). */
   /** The lead's order of Dec 6, 2026, 12:20 AM MT (the moon too white and blue with a halo; a dark line inside the rim). MEASURED on iPad 01 Now, frame 600, the 10 PM moon, numpy: the mean of the pixels with r + g + b over 450 in a 140 px box (the picture's at 940, 330; ours at 925, 340): the picture (200, 183, 177), the last head (191, 178, 187), this (199, 178, 173). The glass's own line was the blue white and its bloom the halo (`rim` 40 to 5); the body takes more of the sun and less of the zenith (`sun` 5 to 6.5, the fill 3, 8 to 1.8, 7.5; `bright` 0.3 to 0.38); the masses are smaller and denser (`mass` 0.45 to 0.28, `depthAcross` 6 to 14), so the body ends short of the outline and a darker line of clear glass stands inside the rim. Two rounds of four stills. */
@@ -357,8 +371,13 @@ export const STARS = {
 export const RING_STAR_SMALL = { ...STARS.ring, reach: [0.24, 0.13, 0.185, 0.13, 0.24, 0.13, 0.185, 0.13] as const, taper: { ...STARS.ring.taper, steps: 4, tip: 0.35 } } as const;
 /** How the ring's sparkle is dressed at the small size: the pixels its outline fades over, its body and line (RING.sparkle's, with what differs), and the light at its heart. */
 export const RING_STAR_SMALL_LOOK = { edgePx: 3, sparkle: { rim: 5, bright: 0.62 }, tint: [0.85, 1, 1.2] as const, gleam: { amount: 3, radius: 0.014 } } as const;
-/** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
-export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
+/**
+ * The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind.
+ * `night`: the share of the cloud's sliding light (GLEAM.cloud, MOTION 4.4) that stands by night, by NIGHT_LINE's ramp, on every cloud that holds it (the lead's ruling of
+ * Dec 8, 2026, 1:11 PM MT, on the lab sheet of 12:55 PM MT at shares 1, 0.5 and 0.25: whole, the pale patch is the brightest thing in a dark cloud; at a quarter it is all but
+ * gone and the cloud a flat shape; nought was refused, the light of MOTION 4.4 still slides). A look of the eye, not a measure's. From the horizon up it is whole.
+ */
+export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1, night: 0.5 } as const;
 
 /** Fog (I27). MEASURED by eye on Free fog (512 px): the cloud above (0.82 of the square wide, its middle 0.16 over the square's), three round-ended bars under it: where each one's middle stands, half its length, and a bar's radius, shares of the span; `slide`: how far a bar slides each way (MOTION 4.4 `bars`: 0.03 m of the metre-wide showcase), each opposite to its neighbour. */
 export const FOG = { cloudSpan: 0.95, cloudAt: [0, 0.17, 0.08] as const, bars: [{ x: -0.057, y: -0.164, half: 0.268 }, { x: -0.025, y: -0.27, half: 0.378 }, { x: -0.062, y: -0.354, half: 0.135 }] as const, tube: 0.037, sides: 6, slide: 0.03 } as const;
