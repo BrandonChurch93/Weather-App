@@ -14,7 +14,7 @@ import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
-import { shadeOf } from './shade';
+import { shadeDepth, shadeOf } from './shade';
 import { seeStormPlace } from './storm/place';
 export { shadeInMove, shadeWithBlocks } from './shade';
 
@@ -171,6 +171,15 @@ export function stageFrame(given: SceneInput): WorldFrame {
     // The soft shade behind the type (SCREENS 8): the stage's word, by the kind and the hour (`./shade.ts`).
     shade: shadeOf(input, sceneAddress(input).kind, { camera: staged.camera, objects }),
   };
+}
+
+/**
+ * The depth of a state's shade at an instant named (./shade.ts, `shadeDepth`), by the kind the state is staged as. A move carries
+ * its two ends' depths, each read at that end's OWN instant: read at the frame's, a move between two days stepped with every
+ * night the instant glides through (the lead's ruling of Dec 8, 2026, 12:40 AM MT).
+ */
+export function shadeDepthAt(input: SceneInput, worldMs: number): number {
+  return shadeDepth({ config: input.config, worldMs, place: input.place }, sceneAddress(input).kind);
 }
 
 /** The opening's glass cloud and the object of the same staging it becomes. */

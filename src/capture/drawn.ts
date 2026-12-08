@@ -26,7 +26,7 @@ import {
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -771,9 +771,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     };
     const placeOf = (shown: Shown): WorldFrame['place'] => aloneOf(shown).place;
     // The shade of the frame in a move is the shade of the instant (src/scenes/shade.ts, `shadeInMove`): its keep-out by the camera and the
-    // glass as the mover folds them, its depth carried as a number is, so the start is the left address's own shade and nothing steps.
+    // glass as the mover folds them, its depth each end's at that end's own instant (the frame's less the start the mover carries) and
+    // carried as a number is, so the start is the left address's own shade and nothing steps, through a night of the glide or not.
     // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
-    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => aloneOf(shown).shade?.depth ?? 0));
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), shade };

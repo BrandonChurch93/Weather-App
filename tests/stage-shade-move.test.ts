@@ -1,11 +1,13 @@
 // The shade of a frame in a move (src/scenes/shade.ts, `shadeInMove`; kit/spec/MOTION.md, D58, R04 and law M11): the keep-out is the
 // sculpture's seen box under the camera and the glass of the instant, the depth is the number carried, and the blocks and the
 // fall-off stay the arrived state's. With the instant's own camera, glass and depth it is the state drawn alone, to the last figure.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
-import { shadeInMove, stageFrame } from '../src/scenes';
+import * as motion from '../src/motion';
+import { shadeDepthAt, shadeInMove, stageFrame } from '../src/scenes';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -57,5 +59,60 @@ describe('the shade of a frame in a move', () => {
     const frame = frameOf('desktop', '/now?kind=snow');
     expect(shadeInMove(null, frame.format, frame, CARRIED)).toBeNull();
     expect(shadeInMove(undefined, frame.format, frame, CARRIED)).toBeUndefined();
+  });
+});
+
+// The depth in a move (the lead's ruling of Dec 8, 2026, 12:40 AM MT): each end's depth is read at that end's OWN instant and the
+// mover carries the number. Read at the frame's instant it stepped: between two kinds whose days stand apart the instant glides
+// through every night between them (the stand-in of O27), and a bright kind's depth is 0 by night.
+describe('the depth of the shade in a move', () => {
+  const START_BARS = 3;
+  /** Places of a move read here: sixteen to a beat, its first frame to a beat past its end. */
+  const BEATS = Array.from({ length: 81 }, (_, n) => n / 16);
+  const shown = (path: string): motion.Shown => ({ address: parseAddress(`${path}&mode=capture`, config), layout: 'desktop' });
+  /** A state's own start, as the runtime reads a kind's (src/capture/drawn.ts, `setInstant`). */
+  const startOf = (state: motion.Shown): number => Date.parse(config.kinds[state.address.kind as string].testTime);
+  const inputOf = (state: motion.Shown, worldMs: number) => {
+    const size = config.sizes[state.layout];
+    return { address: state.address, format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final' as const, capture: true, diagnostic: null }, motionBars: 0, worldMs, place: DENVER, values: null, config };
+  };
+  /** The depth at each place as the runtime carries it: `own`, each end's at its own instant; else each end's at the frame's. */
+  const walked = (from: string, to: string, own: boolean, crossOver: boolean): number[] => {
+    const mover = motion.moverOfMove(shown(from), shown(to), START_BARS);
+    return BEATS.map((beat) => {
+      const bars = START_BARS + motion.barsOfBeats(beat);
+      const carried = motion.moverSkyNumber(mover, bars, startOf, crossOver), frameMs = carried;
+      return motion.moverNumber(mover, bars, (state) => shadeDepthAt(inputOf(state, frameMs), own ? frameMs - carried + startOf(state) : frameMs));
+    });
+  };
+  const most = (config.look as { shade: { depthMost: number } }).shade.depthMost;
+
+  it('is the state\'s own staged depth at the instant named', () => {
+    for (const kind of ['rain', 'snow', 'blizzard', 'heavy_rain', 'clear_night']) {
+      const state = shown(`/now?kind=${kind}`), at = startOf(state);
+      expect(shadeDepthAt(inputOf(state, 0), at), kind).toBe(stageFrame(inputOf(state, at)).shade!.depth);
+    }
+  });
+
+  it('never turns back between two kinds: rain to snow goes from the day\'s depth down to 0 once', () => {
+    for (const crossOver of [false, true]) {
+      const depths = walked('/now?kind=rain', '/now?kind=snow', true, crossOver);
+      expect(depths[0]).toBe(most);
+      expect(depths[depths.length - 1]).toBe(0);
+      for (let n = 1; n < depths.length; n += 1) expect(depths[n], `place ${n}`).toBeLessThanOrEqual(depths[n - 1]);
+    }
+    // The fault it mends, on the same pair: read at the frame's instant the depth falls to 0 and stands whole again inside the move.
+    const stepped = walked('/now?kind=rain', '/now?kind=snow', false, false);
+    expect(stepped.some((depth, n) => n > 0 && depth > stepped[n - 1])).toBe(true);
+  });
+
+  it('holds one depth at every place where both ends hold it: rain to blizzard, 154 days apart', () => {
+    for (const crossOver of [false, true]) for (const depth of walked('/now?kind=rain', '/now?kind=blizzard', true, crossOver)) expect(depth).toBe(most);
+  });
+
+  it('the runtime carries it so: each end at its own instant, the frame\'s less the start the mover carries', () => {
+    const runtime = readFileSync(new URL('../src/capture/drawn.ts', import.meta.url), 'utf8');
+    expect(runtime.includes('moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address)))'), 'the line of the depth').toBe(true);
+    expect(runtime).not.toMatch(/moverNumber\([^\n]*shade\?\.depth/);
   });
 });
