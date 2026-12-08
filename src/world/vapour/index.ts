@@ -1,5 +1,5 @@
 // The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
-// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
+// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uVLoop, uVSteps).
 import * as THREE from 'three';
 import { VAPOUR, kindOf, kindSet } from './settings';
 import type { VapourKind } from './settings';
@@ -77,7 +77,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   return u;
 }
 
-/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
+/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
   setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
