@@ -25,14 +25,15 @@ export default defineScene({
     // The hover is that of the lowest point, the pointed mark under the ring; the ring's own glass ends that much higher.
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
-    objects.push(box(UNIT, 'pressure.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point, asideM: ringAsideM(ring.widthM, ring.heightM, screenRest(config, UNIT, layout).distanceM) }));
+    const asideM = ringAsideM(ring.widthM, ring.heightM, screenRest(config, UNIT, layout).distanceM);
+    objects.push(box(UNIT, 'pressure.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point, asideM }));
     // The ring's marks (../instruments.ts, `ringMarks`: the same set as Wind's) and the needle (SCREENS section 4, R20), in the ring's
     // plane about its middle: the needle from the middle outward at R20's angle from straight up (to the right for higher); with no
     // value it stands straight up with `inHg` null.
     const middleY = ring.hoverM + point + ring.heightM / 2;
-    const radial = (deg: number, radius: number) => at({ x: place.x + Math.sin(deg * RAD) * radius, z: place.z }, middleY + Math.cos(deg * RAD) * radius);
+    const radial = (deg: number, radius: number) => at({ x: place.x + asideM + Math.sin(deg * RAD) * radius, z: place.z }, middleY + Math.cos(deg * RAD) * radius);
     const thick = ring.widthM * NEEDLE_THICK_SHARE;
-    objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, at(place, middleY)));
+    objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, at({ x: place.x + asideM, z: place.z }, middleY)));
     const pressure = input.values?.get('pres.value')?.raw;
     const inHg = typeof pressure === 'number' ? pressure : null;
     const needleDeg = inHg === null ? 0 : Math.min(NEEDLE_STOP_DEG, Math.max(-NEEDLE_STOP_DEG, (inHg - NEEDLE_UP_INHG) * NEEDLE_DEG_PER_INHG));
