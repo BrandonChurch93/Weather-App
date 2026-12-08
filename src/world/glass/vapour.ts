@@ -22,7 +22,7 @@ uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK; uniform vec2 uVDeep; uni
 uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The vapour's own noise and its kind, set by vapourUniforms(). Where the drawer has not joined them (uVOwn is 0) the
 // shared noise stands in and the kind is the default one.
-uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec; uniform vec4 uVKind;
+uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel; uniform vec4 uVKind;
 // The kind's own light numbers (settings.ts, VapourKind): uVFill the fill's shares of the zenith, the horizon and the
 // sea, and .w how deep the six steps' shade counts; uVLit .x the light's turn toward the eye, .y the share taken of
 // light()'s nearby lights along the ray (0: none). The read is compiled only where the material carries the define
@@ -127,10 +127,11 @@ float vForm(vec3 u, float n0, float pf){
 }
 ` : ''}// The heads travel (MOTION 2.4): the place the still read is taken at goes once round a small circle in one loop, each
 // part of the mass at its own point of the round (a slow wave across it), so the heads roll past one another and the
-// loop closes with no fade.
+// loop closes with no fade. A body whose read travels through it (uVTravel 1: ../vapour/body.ts) has no round: its
+// heads go with the read, and a round laid by the mass's half width went forward and back faster than a long bank goes.
 vec3 vSway(vec3 pl){
   float th = 6.2831853 * ((uLoop * 1.0) + dot(pl.xy - uVMassC.xy, vec2(${f(V.formSwayWave[0])}, ${f(V.formSwayWave[1])})) / uVMassR.x);
-  return pl + ${f(V.formSway)} * uVMassR.x * vec3(cos(th), sin(th), 0.0);
+  return pl + ${f(V.formSway)} * uVMassR.x * (1.0 - uVTravel) * vec3(cos(th), sin(th), 0.0);
 }
 // The curls (order of 2:32 AM, Dec 6: the body is smoke that turns, not cotton): the place the still read and the
 // bodies are taken at is turned about the middle of its own cell of a lattice windM of the mass's half width wide: by
