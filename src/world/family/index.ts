@@ -7,7 +7,7 @@
 import { Camera, Matrix4 } from 'three';
 import type { AppConfig } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
-import { cameraConfig, frameScale, ringFraming } from '../../scenes/camera';
+import { cameraConfig } from '../../scenes/camera';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
@@ -207,15 +207,14 @@ let made: AppConfig | undefined;
  * THE SIZE LINE IS READ AT THE VIEW'S STAGED REST (the lead's ruling (b) of Dec 8, 2026, 6:47 and 6:54 AM MT): how many CSS px wide a body `widthM` wide at (x, z) is drawn with the camera at the rest
  * of the scene that staged the frame, not where this frame's camera stands. A body is small at `BUDGET.smallPx` or under and its dress is kept by that word; read from each live frame's camera, a body near
  * the line (iPhone: /week's seven icons, 47.35 to 48.05 px; Now's plates, 48.56 to 49.35 px) changed its word when the camera moved 12 mm, and the draw made a body and a program after the door. The rest
- * is the scenes' own: the distance of `camera.screens[stagedBy]`, or Now's (`camera.now`: a scene with no screen of its own is staged as Now is), from the rest camera's place, [0, height, distance]; the
- * focal length by `frameScale`, or by Now's `ringFraming`. The frame's own camera stays where no level rest stands (the Map), in a diagnostic view (the close view: the format asks for it, so it does not
- * move live) and with no config.
+ * is the scenes' own: the distance of `camera.screens[stagedBy]`, or Now's (`camera.now`: a scene with no screen of its own is staged as Now is), from the rest camera's place, [0, height, distance]. The
+ * focal length is the frame's: it is the format's alone (the scenes' `restCamera`) and no live move changes it. The frame's own camera stays where no level rest stands (the Map), in a diagnostic view (the
+ * close view: the format asks for it, and its lens does move) and with no config.
  */
 export function restPx(frame: WorldFrame, widthM: number, x: number, z: number): number {
-  const { camera } = frame, own = (widthM * camera.focalPx) / Math.hypot(camera.position[0] - x, camera.position[2] - z);
-  if (!made || frame.format.diagnostic) return own;
-  const all = cameraConfig(made), layout = frame.format.layout, screen = all.screens[frame.stagedBy]?.[layout], distanceM = screen ? screen.distanceM : all.now[layout].distanceM;
-  return distanceM == null ? own : (widthM * all.focalPx[layout] * (screen ? frameScale(made, frame.format) : ringFraming(made, frame.format).scale)) / Math.hypot(x, distanceM - z);
+  const { camera, format } = frame, all = made && !format.diagnostic ? cameraConfig(made) : null, distanceM = all ? (all.screens[frame.stagedBy] ?? all.now)[format.layout].distanceM : null;
+  const [cx, , cz] = distanceM == null ? camera.position : [0, 0, distanceM];
+  return (widthM * camera.focalPx) / Math.hypot(cx - x, cz - z);
 }
 const scaleAt = (frame: WorldFrame, widthM: number, x: number, z: number): Scale => (restPx(frame, widthM, x, z) <= BUDGET.smallPx ? 'small' : 'medium');
 

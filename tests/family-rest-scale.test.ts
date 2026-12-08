@@ -33,9 +33,9 @@ const renderer = {} as unknown as WebGLRenderer;
 const context = { renderer, config } as unknown as Parameters<typeof createIconsDrawer>[0];
 
 type Layout = 'desktop' | 'ipad' | 'iphone';
-/** A layout at its reference width (iPhone: 393 CSS px), live at low: the frame as its scene stages it, at rest. */
-function staged(route: string, layout: Layout = 'iphone') {
-  const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'low', capture: false, diagnostic: null };
+/** A layout at its reference width (iPhone: 393 CSS px) times `wide`, live at low: the frame as its scene stages it, at rest. */
+function staged(route: string, layout: Layout = 'iphone', wide = 1) {
+  const format = { layout, width: config.sizes[layout].width * wide, height: config.sizes[layout].height * wide, pixelRatio: 1, tier: 'low', capture: false, diagnostic: null };
   return stageFrame({ address: parseAddress(route, config), format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parseAddress(route, config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
 }
 type Frame = ReturnType<typeof staged>;
@@ -77,10 +77,10 @@ describe("the family's size line is read at the view's staged rest", () => {
     for (const dress of dressed) for (const pass of dress.drawnIn) expect(dress.asked.has(pass)).toBe(true);
   });
 
-  it("at rest the rest's px are the frame's own, on every layout: Now's plates and icons, /week's icons", () => {
+  it("at rest the rest's px are the frame's own, on every layout at its reference width and a tenth wider (the lens is the format's): Now's plates and icons, /week's icons", () => {
     createIconsDrawer(context);
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const route of ['/', '/week']) {
-      const frame = staged(route, layout), mine = frame.objects.filter((object) => object.part === 'platforms' || object.part === 'small-icons');
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const route of ['/', '/week']) for (const wide of [1, 1.1]) {
+      const frame = staged(route, layout, wide), mine = frame.objects.filter((object) => object.part === 'platforms' || object.part === 'small-icons');
       expect(mine.length).toBeGreaterThanOrEqual(7);
       for (const body of mine) expect(restPx(frame, body.box[0], body.at.position[0], body.at.position[2])).toBeCloseTo(px(frame, body.box[0], body.at.position[0], body.at.position[2]), 9);
     }
