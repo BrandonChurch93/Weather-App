@@ -2,13 +2,13 @@
 // it"; approved 09: a burst of fine violet points on the land by the cell's town, white at its middle). The specks are
 // the towns' own kind, drawn by the towns' own drawer; here: which specks, where the burst lies, and that the land's top
 // is read at a point of the stage as the mesh was laid.
-import { type BufferAttribute, BufferGeometry, Matrix3, Texture } from 'three';
+import { type BufferAttribute, BufferGeometry, Matrix3, type Mesh, type Scene, Texture, type WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { burstLook, burstPlace, burstSpecks, drawBurst, type BurstGround } from '../src/world/land/burst';
 import { buildLandMesh, landGrid } from '../src/world/land/index';
 import { MAP_CLOUDS, TOWNS } from '../src/world/land/settings';
-import type { TownsDrawn } from '../src/world/land/towns';
+import { drawTowns, type TownsDrawn } from '../src/world/land/towns';
 import { baked, CITIES, fields, rectangle, testLay } from './land-shared';
 
 const B = MAP_CLOUDS.cell.burst;
@@ -125,6 +125,26 @@ describe('the burst under a cell', () => {
     expect(held.map((one, i) => one.version - versions[i]!)).toEqual([2, 0, 2]);
     expect(bodies.mock.calls.length).toBe(3);
     bodies.mockRestore();
+  });
+
+  it('a burst with no speck on land is still handed to the card behind the cover, whole, once; one with no room is not', () => {
+    const width = 0.63, room = B.specks + B.cores.length;
+    // A card that writes down what it is asked to draw: no GL is needed to see the body handed over.
+    const drawn: Mesh[] = [];
+    const card = { getRenderTarget: () => null, setRenderTarget: () => undefined, render: (scene: Scene) => { drawn.push(scene.children[0] as Mesh); } } as unknown as WebGLRenderer;
+    const sea = drawBurst(card, width, new Texture(), new Matrix3(), { x: 0, z: 0, top: () => null });
+    expect(sea.specks).toBe(0);
+    expect(sea.warm()).toBe(true);
+    expect(drawn.length).toBe(1);
+    // The body handed over holds the whole burst's room in each buffer and draws none of it yet.
+    expect(drawn[0]!.geometry.getAttribute('position').count).toBe(room * 4);
+    expect(drawn[0]!.geometry.getIndex()!.count).toBe(room * 6);
+    expect(drawn[0]!.geometry.drawRange.count).toBe(0);
+    expect(sea.warm()).toBe(false);
+    expect(drawn.length).toBe(1);
+    // The towns' own body with no speck has no room: nothing is handed over.
+    expect(drawTowns(card, { towns: [], specks: new Float32Array(0), townOf: new Uint16Array(0) }, new Texture(), new Matrix3()).warm()).toBe(false);
+    expect(drawn.length).toBe(1);
   });
 
   it('the land\'s top at a point of the body is the top at the grid\'s point laid there', async () => {
