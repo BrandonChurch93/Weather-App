@@ -24,7 +24,7 @@ describe('the rain is drawn while the frame holds a rain object', () => {
     expect(lines).toContain(call);
     expect(lines.indexOf(call)).toBe(lines.findIndex((line) => line.startsWith('updateRainUniforms(rainOwn,')) + 3);
     expect(lines[lines.indexOf(call) - 1]).toBe("const rain = frame.objects.find((object) => object.part === 'rain');");
-    expect(pipeline).toContain('uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife:');
+    expect(pipeline).toContain('uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife:');
     expect(lines).toContain('if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;');
     expect(lines).toContain('ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, MOTION.S, ringData);');
   });
