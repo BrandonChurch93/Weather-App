@@ -29,8 +29,10 @@
 //                                          empty behind the cover (fault 149: each part's own builder's).
 //   node tests/warm-door.mjs --rest        the lead's ruling of Dec 7, 2026, 4:06 AM MT (line 304): under the cover
 //                                          the doors are handed the FRAME AT REST, every object whole, so nothing is
-//                                          made once the cover has gone. On iPad and iPhone, on two recorded days, a
-//                                          visitor's page at Now: the four counts as they stood when the first list
+//                                          made once the cover has gone. On iPad and iPhone, a visitor's page at Now
+//                                          on the day that ships and on one kind (pages that can not leave the build:
+//                                          the lead's ruling of Dec 7, 2026, 8:31 PM MT; a recorded day has no folder
+//                                          in dist, so its page ran Live): the four counts as they stood when the first list
 //                                          ended, again at rest after the whole opening, again after one step of
 //                                          level down and after the step back up. Exit 0 only when nothing was made
 //                                          on the way; what was is told by the part whose slice made it.
@@ -46,7 +48,7 @@
 //                                          the card for no program on both pages. It runs on a build with no caller too
 //                                          (WEATHER_DIST): the capture page's counts are read the same way there.
 // Every address here names its view, and each page is fresh. `data=showcase` keeps a page on fixed data.
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -77,8 +79,22 @@ const NEXT_BARS = 8;
 const FRAMES_AT_REST = 3;
 const WALK = ['now', 'map', 'storm', 'places'];
 /** `rest`: two recorded days, the first and the last the repository holds (data/recorded). */
-const RECORDED = readdirSync(join(ROOT, 'data', 'recorded')).filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort();
-const DAYS = [RECORDED[0], RECORDED[RECORDED.length - 1]];
+/**
+ * `--rest`: the pages read on each size, by what their address adds. Both stay in the build: the day that ships and
+ * one kind. Until Dec 7, 2026, 8:31 PM MT these were two recorded days; dist holds no `/data/recorded/` (vite.config.ts,
+ * `NEVER_IN_DIST`), so the source ran each "as if it were not given" (src/data/source.ts, `withoutRecorded`): Live,
+ * MEASURED by its calls to api.weather.gov and the data repo.
+ */
+const REST_PAGES = [{ name: 'the day that ships', query: '' }, { name: 'thunderstorm', query: '&kind=thunderstorm' }];
+/**
+ * `--rest`, a reading's switches (the lead's ruling of Dec 7, 2026, 8:31 PM MT), none of them a check's line:
+ * `WARM_REST_SIZES` the sizes read (comma), `WARM_REST_WAIT_MS` the wall's bound on the second list's end,
+ * `WARM_STACKS=1` each thing made outside a slice after the first list ended is written down with its caller's
+ * stack and the frame it was made at (read back through a build's maps by lab/frame/stacks.scratch.mjs).
+ */
+const REST_SIZES = (process.env.WARM_REST_SIZES ?? 'ipad,iphone').split(',');
+const REST_WAIT_MS = Number(process.env.WARM_REST_WAIT_MS ?? WAIT_MS);
+const STACKS = process.env.WARM_STACKS === '1';
 const run = process.argv.includes('--made-early') ? 'made-early' : process.argv.includes('--rest') ? 'rest' : process.argv.includes('--ready') ? 'ready' : process.argv.includes('--first') ? 'first' : 'slice-short';
 /** `first`: the kind the first drawn frame is counted under; the word after `--first`, thunderstorm where none is given. */
 const FIRST_WORD = process.argv.includes('--first') ? process.argv[process.argv.indexOf('--first') + 1] : undefined;
@@ -106,7 +122,8 @@ const none = () => ({ programs: 0, textures: 0, buffers: 0, targets: 0 });
  * frame's draw, exactly; null while nothing has been made since). `__madeLoose`: what was asked for after the first
  * list ended and outside any slice: a first draw's.
  */
-function countMade() {
+function countMade(stacks = false) {
+  if (stacks) Error.stackTraceLimit = 60;
   const blank = () => ({ programs: 0, textures: 0, buffers: 0, targets: 0 });
   const made = blank();
   window.__made = made;
@@ -130,6 +147,13 @@ function countMade() {
         // What stood alive when the first thing was asked for outside a slice (`first`: the geometries before the first draw made any).
         if (window.__aliveAtEnd === undefined) window.__aliveAtEnd = window.drawn.level ? window.drawn.level().counts ?? null : null;
         window.__madeLoose[key] += 1;
+        if (stacks) {
+          const info = window.drawn.info ? window.drawn.info() : null;
+          const stack = String(new Error().stack).split('\n').slice(2, 40).join('\n');
+          const row = ((window.__madeStacks ??= {})[`${key}\n${stack}`] ??= { what: key, many: 0, frames: [], tiers: [], stack });
+          row.many += 1;
+          if (info && row.frames[row.frames.length - 1] !== info.framesDrawn) { row.frames.push(info.framesDrawn); row.tiers.push(info.tier); }
+        }
       }
       made[key] += 1;
       return own.apply(this, args);
@@ -215,7 +239,7 @@ await withApp(async ({ browser, origin }) => {
     const preset = config.sizes[size];
     const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    await page.addInitScript(countMade);
+    await page.addInitScript(countMade, STACKS);
     const problems = [];
     page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
@@ -481,8 +505,8 @@ await withApp(async ({ browser, origin }) => {
     const less = (a, b) => Object.fromEntries(KINDS.map((key) => [key, a[key] - b[key]]));
     const byPart = (one) => Object.entries(one.madeAfter).filter(([, made]) => KINDS.some((key) => made[key] > 0)).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing';
     const rows = [];
-    for (const size of ['ipad', 'iphone']) for (const day of DAYS) {
-      const app = await openLive(size, `size=${size}&recorded=${day}&level=high`, 'now');
+    for (const size of REST_SIZES) for (const { name: day, query } of REST_PAGES) {
+      const app = await openLive(size, `size=${size}${query}&level=high`, 'now');
       const where = `${size} ${app.address}`;
       // To rest: the first list over, the opening seen and over, no move, and frames drawn at rest.
       let opened = false;
@@ -500,7 +524,7 @@ await withApp(async ({ browser, origin }) => {
       console.log(`     the cover's list: ${a.warm.listed.length} parts in ${a.warm.slices.length} slices, ${a.warm.seconds.toFixed(3)} s; MADE under the cover ${a.madeAtEnd ? told(a.madeAtEnd) : told(a.made)}; behind the live page ${a.warm.after.done} of ${a.warm.after.listed.length} parts filled`);
       // To the end of the second list (the lead's ruling of 4:12 AM MT: filling only, and it ends on every machine).
       const shownAt = rested.reads.find((one) => one.shown === true)?.at ?? null;
-      const filled = await app.until((one) => one.warm.after.ended);
+      const filled = await app.until((one) => one.warm.after.ended, REST_WAIT_MS);
       const f = filled.last;
       const endAt = filled.reads.find((one) => one.warm.after.ended)?.at ?? null;
       const toEnd = sinceEnd(f);
@@ -519,7 +543,7 @@ await withApp(async ({ browser, origin }) => {
       check(up.held && KINDS.every((key) => madeUp[key] === 0), `${where}: the step back up, to high, made nothing (${told(madeUp)}; frame ${c.frames}, drawn at ${c.tier})`);
       if (KINDS.some((key) => madeDown[key] + madeUp[key] > 0)) console.log(`     MADE across the two steps, in the second list's slices by part: ${byPart(c)}; outside any slice since the cover: ${told(c.madeLoose)}`);
       check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-      rows.push({ size, day, address: app.address, restFrame: a.frames, madeUnderCover: a.madeAtEnd ?? a.made, toRest, toEnd, afterEndedS: shownAt === null || endAt === null ? null : (endAt - shownAt) / 1000, afterSlices: f.warm.after.slices.length, frames: f.warm.frames, madeDown, madeUp, madeAfter: c.madeAfter, madeLoose: c.madeLoose, listed: a.warm.listed, slices: a.warm.slices.length, coverSeconds: a.warm.seconds });
+      rows.push({ size, day, address: app.address, restFrame: a.frames, madeUnderCover: a.madeAtEnd ?? a.made, toRest, toEnd, afterEndedS: shownAt === null || endAt === null ? null : (endAt - shownAt) / 1000, afterSlices: f.warm.after.slices.length, frames: f.warm.frames, madeDown, madeUp, madeAfter: c.madeAfter, madeLoose: c.madeLoose, ...(STACKS ? { said: await app.page.evaluate(() => { const info = window.drawn.info(); return { dataMode: info.dataMode, kind: info.kind, place: info.place, worldTime: info.worldTime, address: info.address }; }), framesAt: { rest: a.frames, secondListEnd: f.frames, down: b.frames, up: c.frames }, stacks: await app.page.evaluate(() => Object.values(window.__madeStacks ?? {})) } : {}), listed: a.warm.listed, slices: a.warm.slices.length, coverSeconds: a.warm.seconds });
       await app.close();
     }
     record.rest = rows;
