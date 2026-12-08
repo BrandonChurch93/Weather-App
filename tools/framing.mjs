@@ -14,6 +14,8 @@
 // Exit 0: measured. Exit 2: a bad call. Exit 3: a screen's hero pattern (tools/lib/framing-screens.mjs) matches no staged
 // object, so nothing of its stand-in's box was measured; each is named on a line that begins NO HERO, the rest is still
 // measured and written.
+// A hero that is a ball (the Moon's, `ball: true` in tools/lib/framing-screens.mjs) is boxed by its outline as the staged camera
+// sees it, not by its box at its centre's depth (tools/lib/framing-box.mjs, `ballBox`): in perspective the outline is the wider.
 //
 // HOW IT COUNTS, and what that is worth.
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -57,6 +59,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
+import { heroBox, objectCorners } from './lib/framing-box.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
@@ -86,7 +89,6 @@ const SHEET_PX = 1200;
 const SHEET_ACROSS = { desktop: 4, ipad: 4, iphone: 8 };
 const MOST_BYTES = 400000;
 const LABEL_PX = 12;
-const DEG = Math.PI / 180;
 /**
  * Sides marked by hand on a 4x crop with a ruler grid, where counting is weak:
  * `<screen number> <layout>` to `{ x0?, x1?, y0?, y1?, horizon? }`. Read to
@@ -133,52 +135,9 @@ function pictureFile(screen, layout) {
   return join(folder, name);
 }
 
-/** The corners of a staged box in the world: scale, then the turn (degrees, order XYZ as the stand-in's drawer applies it), then the place. */
-function corners(object) {
-  const [w, h, d] = object.box.map((side, i) => side * object.at.scale[i]);
-  const [rx, ry, rz] = object.at.rotation.map((turn) => turn * DEG);
-  const out = [];
-  for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
-    let [x, y, z] = [sx * w, sy * h, sz * d];
-    [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];
-    [x, z] = [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];
-    [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
-    out.push([x + object.at.position[0], y + object.at.position[1], z + object.at.position[2]]);
-  }
-  return out;
-}
-
-/** One staged object's box as the staged camera sees it, CSS px. Under a level camera the box is taken at its own plane (its centre's depth), as section 12 solves a box; under a camera that looks down every corner is seen in true perspective about the frame's middle row. */
-function objectBox(camera, hero, size) {
-  const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
-  for (const [px, py] of objectCorners(camera, hero, size)) {
-    box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py);
-  }
-  return box;
-}
-
-/**
- * The eight corners of one staged object's box as the staged camera sees them, CSS px, in the order of `corners` (x, then y,
- * then z, the low side first: the first four are the box's left face, the even ones its far side). `--corners` prints them, so
- * a sheet can draw a staged box's own outline on a picture and not only the box around it.
- */
-function objectCorners(camera, hero, size) {
-  const pitch = camera.pitchDeg * DEG;
-  const plane = camera.position[2] - hero.at.position[2];
-  return corners(hero).map(([x, y, z]) => {
-    if (camera.pitchDeg === 0 && camera.horizonY !== null) {
-      return [camera.axisX + (camera.focalPx * (x - camera.position[0])) / plane, camera.horizonY - (camera.focalPx * (y - camera.position[1])) / plane];
-    }
-    const v = [x - camera.position[0], y - camera.position[1], z - camera.position[2]];
-    const depth = -v[1] * Math.sin(pitch) - v[2] * Math.cos(pitch);
-    const up = v[1] * Math.cos(pitch) - v[2] * Math.sin(pitch);
-    return [camera.axisX + (camera.focalPx * v[0]) / depth, (camera.horizonY ?? size.height / 2) - (camera.focalPx * up) / depth];
-  });
-}
-
 /** The staged objects the screen's pattern takes as the hero, each with its own box (`--objects` prints them). */
 function heroBoxes(frame, screen, size) {
-  return frame.objects.filter((object) => screen.hero.test(object.id)).map((object) => ({ id: object.id, object, box: objectBox(frame.camera, object, size) }));
+  return frame.objects.filter((object) => screen.hero.test(object.id)).map((object) => ({ id: object.id, object, box: heroBox(frame.camera, object, size, screen) }));
 }
 
 /**
