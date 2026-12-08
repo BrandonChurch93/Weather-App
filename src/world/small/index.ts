@@ -23,7 +23,7 @@ import { createIceDrawer } from './ice';
 import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -38,7 +38,7 @@ const movePx = (grade: Grade, px: number): string => (isWhole(grade) ? '' : `|p$
 export interface Pose { x: number; y: number; z: number; turn: number; size: number }
 /** What a piece's place is a formula of. */
 /** `reduced`: the frame's reduced-motion word (M10); absent is false. */
-export interface Moment { loop: number; px: number; windMph: number | null; reduced?: boolean; /** The share of a fitted own light shown at this hour (./ownlight.ts); unset: all of it. */ ownShare?: number }
+export interface Moment { loop: number; /** Where the lanes' cycles stand (settings: TEAR.still): `loop`, turned about the icon's own place at the fixed still; unset: `loop`. */ lane?: number; px: number; windMph: number | null; reduced?: boolean; /** The share of a fitted own light shown at this hour (./ownlight.ts); unset: all of it. */ ownShare?: number }
 /**
  * One draw of an icon. `lights`: the lights the body holds for this instant (the glass's `inner` lights), in the body's
  * own space, metres. `lanes`: for a mesh that names pieces (drops, bars): where each piece stands, by its number, in the
@@ -162,7 +162,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
       const own = pale || where === 'ring', kind = pale ? TEAR.list : TEAR.ring, frost = pale ? TEAR.frost : TEAR.ring.frost, light = pale ? TEAR.light : TEAR.ring.light;
       const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : where === 'ring' ? TEAR.ring.height[tear ? 'small' : 'medium'] * TEAR.ring.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
       const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
-        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
+        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.lane ?? moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] + (pale ? lowest(listCloudOf(cloud)) / spanM : -cloud.heightM / spanM / 2); // the list's cloud is this folder's own: the drops hang from its own foot
         const h = tall(n), foot = tear ? under - (pale ? TEAR.list.gap : TEAR.gap) : under + DROPS.intoCloudShare;
@@ -464,15 +464,15 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       } },
     ], [J.whole, H.ballLook], 0);
   }
-  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; size: number; at: readonly (readonly [number, number, string?])[]; flake?: boolean; drop?: { tall: number; lean: number; widest: number; tip: number } }>>)[code];
+  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; size: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
   if (U) {
-    // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn.
-    const top = Math.max(...U.at.map((p) => p[1])), flake = U.flake ? FLAKE.tube / G.crystal.reach : 1, D = U.drop, isDrop = (p: readonly [number, number, string?]): boolean => D !== undefined && (!U.flake || p[2] !== undefined);
+    // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear.
+    const top = Math.max(...U.at.map((p) => p[1])), flake = U.flake ? FLAKE.tube / G.crystal.reach : 1, D = U.drop, isDrop = (p: readonly [number, number, (string | number)?]): boolean => D !== undefined && (!U.flake || p[2] !== undefined), per = D?.beat ? (MOTION.loopBars * MOTION.beatsPerBar) / (D.beat * DROPS.cycles * TEAR.times) : 0;
     const made: Piece[] = [
       ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true),
-      { key: 'under', mesh: () => pieced(U.at.map((p) => (D && isDrop(p) ? tearMesh(spanM * D.tall, { ...TEAR.list.shape, ...D }) : U.flake ? snowMesh((spanM * U.size) / G.crystal.reach, { ...G.crystal, tube: FLAKE.tube, twigs: [] }) : ball(U.size * spanM, 8, 6)))), dress: frostWide(scale, spanM, 2 * U.size * flake * spanM), pose: still(), lanes: (moment) => U.at.map((p) => {
-        const [x, y] = p, f = U.flake === true && !isDrop(p), gone = (top - y) / FALL_SHARE, state = tearAt(0, moment.loop, moment.reduced === true, { apart: 0, phase: TEAR.appear + (1 - TEAR.appear) * (f ? gone : Math.sqrt(gone)) }), fall = f ? Math.sqrt(state.fall) : state.fall, size = state.size * fadeAtFoot(fall);
-        return size > 0 ? { x: x + (f ? FLAKE.sway * Math.sin(TURN * fall) : 0), y: top - FALL_SHARE * fall, z: 0, turn: f ? (TURN / 6) * fall : D && isDrop(p) ? D.lean : 0, size } : null;
+      { key: 'under', mesh: () => pieced(U.at.map((p) => (D && isDrop(p) ? (D.rod ? tube([[0, spanM * (D.rod - (p[2] as number) / 2)], [0, spanM * ((p[2] as number) / 2 - D.rod)]], spanM * D.rod, D.sides!) : tearMesh(spanM * D.tall!, { ...TEAR.list.shape, ...D })) : U.flake ? snowMesh((spanM * U.size) / G.crystal.reach, { ...G.crystal, tube: FLAKE.tube, twigs: [] }) : ball(U.size * spanM, 8, 6)))), dress: frostWide(scale, spanM, 2 * U.size * flake * spanM), pose: still(), lanes: (moment) => U.at.map((p) => {
+        const [x, y] = p, f = U.flake === true && !isDrop(p), gone = (top - y) / FALL_SHARE, state = tearAt(0, per ? moment.loop * per : moment.lane ?? moment.loop, moment.reduced === true, { apart: 0, phase: TEAR.appear + (1 - TEAR.appear) * (f ? gone : Math.sqrt(gone)) }), fall = f ? Math.sqrt(state.fall) : state.fall, size = state.size * fadeAtFoot(fall);
+        return size > 0 ? { x: x + (f ? FLAKE.sway * Math.sin(TURN * fall) : D && isDrop(p) ? FALL_SHARE * fall * Math.tan(D.lean) : 0), y: top - FALL_SHARE * fall, z: 0, turn: f ? (TURN / 6) * fall : D && isDrop(p) ? D.lean : 0, size } : null;
       }) },
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
@@ -635,7 +635,8 @@ function workshop(context: PartContext) {
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The thin glyphs' line by night (settings: NIGHT_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       if ((NIGHT_LINE.of as readonly string[]).includes(code)) { const times = 1 + (NIGHT_LINE.times - 1) * (Math.min(1, Math.max(0, (pass.shared.light?.sunAltitudeDeg as number) / NIGHT_LINE.fullDeg)) || 0); for (const one of dressed) one?.dress.rimTimes(times); }
-      const moment: Moment = { loop: loopOf(pass.frame.motionBars, startOf(context.seed, id)), px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg) };
+      const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
+      const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg) };
       let triangles = 0, draws = 0;
       const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0), pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
@@ -754,10 +755,11 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
     },
     info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code), door: shop.doorInfo() }),
     // The door behind the preloader (./door.ts): every box of the frame that will be drawn (the door by name) or of the frame last handed, as it stands at rest; then every program a box can ever be drawn by. One piece a call.
+    // The glass is asked for `glass` alone (the lead's ruling of Dec 7, 2026, 12:47 PM MT, 8): a box is drawn in that pass or in the pass after the panels, which the glass draws by the same program (boxPasses).
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
       const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
-      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE); } }), all);
+      return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE); } }), all, GLASS_ALONE);
     },
     dispose: () => shop.dispose(),
   };

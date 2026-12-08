@@ -1,6 +1,7 @@
-// The shipped pictures' two lists, written from the folders (src/data/shippedPictures.ts, src/data/shippedSteps.ts).
+// The shipped pictures' two lists and the sets' own list, written from the folders (src/data/shippedPictures.ts,
+// src/data/shippedSteps.ts, src/data/shippedList.ts).
 //
-//   node scripts/values/shipped-pictures.mjs           writes both files
+//   node scripts/values/shipped-pictures.mjs           writes the files
 //   node scripts/values/shipped-pictures.mjs --check   writes nothing; exit 1 where a file is not what the folders give
 //
 // Each list is a file of addresses and nothing else, so that its piece of the built site is literals alone and is
@@ -45,14 +46,30 @@ export const LISTS = [
   },
 ];
 
+/** Every file of JSON of the shipped sets (the showcase day and each kind's set): what a set is read from. */
+const SETS = /^data\/showcase\/(day|kinds\/[^/]+)\/.*\.json$/;
+
+/**
+ * THE SETS' OWN LIST (src/data/shippedList.ts): the JSON of the shipped sets, each kept a file of the site however small
+ * (`no-inline`: a small file folded into the list would be fetched with it by a visitor who never opens its set).
+ */
+export const SETS_LIST = {
+  file: 'src/data/shippedList.ts',
+  says: 'The files of the shipped sets (the showcase day and each kind\'s set, their JSON)',
+  asked: 'the page begins',
+  things: 'files',
+  test: 'tests/values-shipped-list.test.ts',
+  has: (path) => (SETS.test(path) ? '?url&no-inline' : null),
+};
+
 /** The text of one list as the folders give it. */
 export function listText(list, files = filesUnder(SHOWCASE)) {
   const lines = files.map((path) => [path, list.has(path)]).filter(([, query]) => query !== null);
   return [
     `// ${list.says}: each a file of the site, named by its path from the`,
     "// repo's root and held by its address on the app's own origin. This file is a piece of the site of its own, fetched the",
-    '// first time one of its pictures is asked for, and it is addresses alone, so the build counts it as data.',
-    '// WRITTEN by scripts/values/shipped-pictures.mjs from the folders; no line by hand (tests/values-shipped-pictures.test.ts).',
+    list.asked ? `// moment ${list.asked}, and it is addresses alone, so the build counts it as data.` : '// first time one of its pictures is asked for, and it is addresses alone, so the build counts it as data.',
+    `// WRITTEN by scripts/values/shipped-pictures.mjs from the folders; no line by hand (${list.test ?? 'tests/values-shipped-pictures.test.ts'}).`,
     ...lines.map(([path, query], n) => `import p${n} from '../../${path}${query}';`),
     '',
     'const LIST: Record<string, string> = {',
@@ -66,15 +83,16 @@ export function listText(list, files = filesUnder(SHOWCASE)) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check');
   let wrong = 0;
-  for (const list of LISTS) {
+  for (const list of [...LISTS, SETS_LIST]) {
     const text = listText(list);
+    const things = list.things ?? 'pictures';
     const at = join(ROOT, list.file);
     let stands = null;
     try { stands = readFileSync(at, 'utf8'); } catch { stands = null; }
     const count = text.split('\n').filter((line) => line.startsWith('import ')).length;
-    if (stands === text) console.log(`${list.file}: ${count} pictures, as the folders give it`);
-    else if (check) { wrong += 1; console.log(`${list.file}: NOT what the folders give (${count} pictures there)`); }
-    else { writeFileSync(at, text); console.log(`${list.file}: ${count} pictures, written`); }
+    if (stands === text) console.log(`${list.file}: ${count} ${things}, as the folders give it`);
+    else if (check) { wrong += 1; console.log(`${list.file}: NOT what the folders give (${count} ${things} there)`); }
+    else { writeFileSync(at, text); console.log(`${list.file}: ${count} ${things}, written`); }
   }
   process.exit(wrong > 0 ? 1 : 0);
 }

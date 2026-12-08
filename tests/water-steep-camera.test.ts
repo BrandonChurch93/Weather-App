@@ -13,6 +13,12 @@ const LEVEL_MARGIN_DEG = 8; // the gate opens at least this far over the steepes
 const RELIEF_MOST = 16; // a slope gain over this draws the trains as hard lines (12 on the long set stood as rows)
 const LIGHT_MOST = 2;
 const IPHONE_SUN_MOST = 0.2; // iPhone's pictures hold no rose, and the headline's type stands on this sea
+// The knee (the lead's ruling of Dec 7, 12:20 PM MT: one number that bends the steep light by its own strength, so
+// the Map's words hold 3 to 1 by day, with rainbow's dusk box within 0.005 of its 0.100). The lengths of the level
+// sea's light are round numbers near those of the kinds named, not readings: a dusk's is well under the knee, an
+// overcast noon's well over it.
+const DUSK_LIGHT = 0.25, DUSK_KEEPS = 0.98;
+const DAY_LIGHT = 1.2, DAY_KEEPS = 0.5;
 // Now's frame 240 on the three sizes, sha256 of the canvas's bytes, with the term and on the same tree without
 // it. MEASURED Dec 6 on tree 34 (5426e7d2 and this head on it; the same on 91ba33c6), each on a fresh page. They are equal: the term
 // moves no byte of Now. A later head that moves Now's pixels for its own reasons makes these old, not wrong.
@@ -45,7 +51,8 @@ describe('water-steep-camera', () => {
     const block = src.slice(from, to);
     expect(block.trimEnd().endsWith('}')).toBe(true);
     expect(block.split('{').length).toBe(block.split('}').length); // the block closes before the hollow's line
-    expect(block).toContain('col += steepCam * (1.0 - m.a) * (L.sun * ');
+    expect(block).toContain('col += steepCam * (1.0 - m.a) * (sunLit * ');
+    expect(block.split('col +=').length - 1).toBe(1); // one sum, bent once
     expect(block).toContain('Light L = light(p, n);'); // the one light(), no fitted colour
     // Every read of the term's own names is inside the block.
     for (const name of ['uSteepCam.', 'uSteepLight.', 'steepCam *', 'slX', 'slR']) {
@@ -77,6 +84,22 @@ describe('water-steep-camera', () => {
     expect(S.sidePow[0]).toBeGreaterThanOrEqual(S.sidePow[1]); // the sun's rose falls off sooner than the sky's fill
     expect(S.sunLow).toBeGreaterThan(0); expect(S.skyAt).toBeGreaterThan(0); expect(S.skyMost).toBeGreaterThan(0);
     expect(S.skyDeg).toBeGreaterThan(0); expect(S.skyDeg).toBeLessThan(90);
+  });
+
+  it('the knee bends a strong light and passes a weak one, by the level sea\'s light alone', () => {
+    const from = src.indexOf('if(steepCam > 0.0){'), to = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
+    const block = src.slice(from, to);
+    // The bend's measure holds no face of a wave (`face`, `faceSky`): every facet of one place is scaled alike.
+    expect(block).toContain(`float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${(1 / (S.knee * S.knee)).toFixed(4)};`);
+    expect(block).toContain('* inversesqrt(sqrt(1.0 + bend * bend));'); // never under 1 inside the root
+    const lit = block.slice(block.indexOf('vec3 sunLit = '), block.indexOf('float bend = '));
+    expect(lit.includes('face')).toBe(false);
+    // In numbers: the light that leaves, for a light `x` that comes (both as the length of the colour).
+    const out = (x: number): number => x / Math.pow(1 + Math.pow((x * x) / (S.knee * S.knee), 2), 0.25);
+    expect(out(DUSK_LIGHT) / DUSK_LIGHT).toBeGreaterThan(DUSK_KEEPS); // rainbow's dusk Map passes nearly whole
+    expect(out(DAY_LIGHT) / DAY_LIGHT).toBeLessThan(DAY_KEEPS); // an overcast noon is bent
+    for (let x = 0.01; x < 8; x += 0.01) expect(out(x + 0.01)).toBeGreaterThan(out(x)); // a brighter light is never drawn darker
+    expect(S.knee).toBeGreaterThan(0);
   });
 
   it('the record of the proof by bytes: Now is the same with the term as without it, on the three sizes', () => {

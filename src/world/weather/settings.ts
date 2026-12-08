@@ -43,7 +43,12 @@ export const RAIN = {
   // one and back has no step. A rain that states its gap and says no share is boxed whole, as it always was.
   // `own`: the fold of a drop's seed that orders the marks through a move (fault 184): a mark whose fold is under
   // the share stands at its own depth as the boxed rain's marks do, the rest at the open rain's far depth.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37] },
+  // `run`: the longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT, toward approved 09, where the strokes stand
+  // long from the cloud's rim to the land). A streak of the open rain's length, a few centimetres, fills the
+  // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
+  // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
+  // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -637,4 +642,28 @@ export const ICE = {
   glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
   /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
+};
+
+/**
+ * Smoke's embers (MOTION 3.14: "20 to 40 embers in the air, rising and drifting at 0.3 to 1.0 m/s, each living 1 to
+ * 3 s", "half the embers" under reduced motion; "embers rise, wander, flicker and die" and "do not rise in straight
+ * lines"). Each is a crumb of the smoke sun's own coal: a small glass ball through the family's own dress of that sun
+ * (METHOD line 73), so its colour and its light are the sun's and none of these numbers is a colour. `count`: slots a
+ * level; `reducedK`: the share kept under reduced motion; `slots`: the slots' law (./slots.ts, slotsAlone), its
+ * `crownShare` here only how far apart the sizes stand; `lifeS`, `riseMS`: the kit's lives and the rise; `driftMS`:
+ * how fast the wind's across share carries them; `stride`: how far across the box each next birth of a slot stands;
+ * `bornOver`: the lowest share of the box's height an ember is born at, so that none stands so near the water that it
+ * would light it by a level of 255 (reckoned Dec 7, 2026: under one level, so none is entered in light()); `wander`:
+ * the path's swing, its rate and how much faster it swings in depth; `flicker`: the share of its width an ember loses
+ * and how often; `dieShare`: the last share of its life over which it goes out; `sunM`: the width asked of the
+ * family's sun, wide enough that the widest grain lies whole inside that sun's coal (a grain is the sun's ball made
+ * smaller about its middle, so a grain is coal all through); `perMm`: a grain's width for a slot's size (the widest
+ * about 10 px on Desktop, the least over 2 px before it dies); `edgeCoverPx`: its soft outline; `passes`: where it is
+ * drawn.
+ */
+export const EMBERS = {
+  count: { high: 24, medium: 16, low: 8 }, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
+  wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
+  sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
 };

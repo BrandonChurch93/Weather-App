@@ -206,11 +206,11 @@ describe('family shapes: closed bodies for the one glass', () => {
 
   it('the small bodies\' glass leaves every large body\'s shader as it was: no word of it where a dress names none of its settings', () => {
     for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'shell', false)]) {
-      expect(src).toContain('float R = max(vR, 0.02);'); expect(src).not.toContain('uSlabM'); expect(src).not.toContain('isSlab');
+      expect(src).toContain('float R = max(vR, uFloorM);'); expect(src).not.toContain('uSlabM'); expect(src).not.toContain('isSlab');
     }
     expect(GLASS.floorM).toBe(0.02);
     const small = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true });
-    expect(small).toContain(`float R = max(vR, ${SMALL_GLASS.floorM});`); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
+    expect(small).toContain('float R = max(vR, uFloorM);'); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
     // One glass still: the small solid differs from the large one between the two marks of the solid branch, and by
     // its own cover at the outline (D127 item 4: one block before the colour is written, behind `uEdgeCover`), only.
     // A leaned body's own normal matrix (D111, D127 item 5): one line after the normal, taken only where the model is sheared.
@@ -219,7 +219,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
     // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
     const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });
