@@ -53,8 +53,8 @@ describe('the land\'s door on the stage\'s own line', () => {
     const given = mapLandGiven(config, readers);
     const before = made.dresses;
     await through(landPart(given)({ renderer: null } as never) as unknown as Door, 'iphone');
-    // Two dresses a body: the country's own and its two lighter ones.
-    expect(made.dresses - before).toBe(6);
+    // Two dresses a body, six of the three bodies (the country's own and its two lighter ones), and two of the holders.
+    expect(made.dresses - before).toBe(8);
     const { layingOf: _taken, ...without } = mapLandGiven(config, readers);
     const bare = made.dresses;
     await through(landPart(without as never)({ renderer: null } as never) as unknown as Door, 'iphone');
@@ -64,7 +64,8 @@ describe('the land\'s door on the stage\'s own line', () => {
   it('the Storm\'s slab: the door makes its one body before any frame, and none where the line is not given', async () => {
     const before = made.dresses;
     await through(stormSlabPart(stormSlabGiven(config, readers))({ renderer: null } as never) as unknown as Door, 'iphone');
-    expect(made.dresses - before).toBe(2);
+    // Two dresses of the one body, and two of the holders.
+    expect(made.dresses - before).toBe(4);
     const { layingOf: _taken, ...without } = stormSlabGiven(config, readers);
     const bare = made.dresses;
     await through(stormSlabPart(without as never)({ renderer: null } as never) as unknown as Door, 'iphone');
