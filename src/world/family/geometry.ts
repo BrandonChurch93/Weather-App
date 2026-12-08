@@ -331,20 +331,36 @@ function meanNormals(P: readonly number[], I: readonly number[]): Float32Array {
   return N;
 }
 
+/** A moon's phase as a crescent's form: `hollow`, the half width of the terminator's ellipse as a share of the radius (1 less twice the lit share of the face), and where the hollow looks, degrees from the right. */
+export interface MoonPhase { hollow: number; openDeg: number }
+/**
+ * The crescent's form about its outer circle's middle, radius `R`: the direction its hollow looks (`axis`, radians), how far round from it each horn stands (`horn`), its width at the
+ * widest (`widest`) and how far the hollow's edge stands from the middle in a direction `a` round from the hollow's (`innerAt`). With no `phase`, I06's: the hollow is a circle
+ * (`MOON.inner`) and the horns stand where the two circles cross (the law of cosines). With one, a true phase: the hollow's edge is the terminator's half ellipse, so the horns stand a
+ * quarter turn round and the lit share of the face is the phase's own by area.
+ */
+export function crescentForm(R: number, phase?: MoonPhase): { axis: number; horn: number; widest: number; innerAt: (a: number) => number } {
+  const d = R * MOON.inner.off, ri = R * MOON.inner.radius;
+  return {
+    axis: ((phase ? phase.openDeg : MOON.openDeg) * Math.PI) / 180,
+    horn: phase ? Math.PI / 2 : Math.acos((R * R + d * d - ri * ri) / (2 * R * d)),
+    widest: phase ? R * (1 - phase.hollow) : R - (ri - d),
+    innerAt: (a) => (phase ? (R * phase.hollow) / Math.hypot(Math.cos(a), phase.hollow * Math.sin(a)) : d * Math.cos(a) + Math.sqrt(Math.max(0, d * d * Math.cos(a) * Math.cos(a) - (d * d - ri * ri)))),
+  };
+}
+
 /**
  * The crescent of I06 about the middle of its outer circle: between the outer circle and the hollow's (settings: MOON), a round body whose section at each place from horn to
  * horn is an oval, as wide as the crescent is there and as deep as `depthShare` allows (falling with the width's root, so the horns come to points). Closed; the horns are one
  * corner each. `fine`: the stations from horn to horn and the points round a section, where a moon is not alone on its plate (I09: half behind its cloud, so a lighter mesh; none: I06's own).
  */
-export function moonMesh(spanM: number, scale: Scale, fine?: { stations: number; around: number }): FamilyMesh {
-  const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
-  // The horns stand where the two circles cross: this far round from the hollow's direction (the law of cosines).
-  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = fine?.stations ?? MOON.stations[scale], M = fine?.around ?? MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
+export function moonMesh(spanM: number, scale: Scale, fine?: { stations: number; around: number }, phase?: MoonPhase): FamilyMesh {
+  const R = spanM * MOON.radiusShare, { axis, horn, widest, innerAt } = crescentForm(R, phase);
+  const K = fine?.stations ?? MOON.stations[scale], M = fine?.around ?? MOON.around[scale], deep = R * MOON.depthShare;
   const P: number[] = [R * Math.cos(axis + horn), R * Math.sin(axis + horn), 0], Rad: number[] = [0];
   for (let k = 1; k <= K; k++) {
     const a = horn + (k / (K + 1)) * (TURN - 2 * horn), ux = Math.cos(axis + a), uy = Math.sin(axis + a);
-    // How far the hollow's circle stands from the outer circle's middle in this direction.
-    const inner = d * Math.cos(a) + Math.sqrt(Math.max(0, d * d * Math.cos(a) * Math.cos(a) - (d * d - ri * ri)));
+    const inner = innerAt(a);
     const wide = Math.max(0, R - inner), mid = (R + inner) / 2, h = deep * Math.sqrt(wide / widest);
     for (let m = 0; m < M; m++) { const t = (m * TURN) / M, r = mid + (wide / 2) * Math.cos(t); P.push(r * ux, r * uy, h * Math.sin(t)); Rad.push(Math.min(wide / 2, h)); }
   }
