@@ -91,6 +91,16 @@ describe('the pads of slush keep off the type', () => {
     expect(pipeline).toContain('if (fall) slushSizes(frame.shade, field, cam, frame.format.width, frame.format.height, bgMat.uniforms.uPadSize.value);');
   });
 
+  it('the pipeline brings the slush\'s file after the sea\'s shaders, so the page keeps that file\'s place in its order', () => {
+    // MEASURED Dec 8, 2026 on tree 34 at e7133835: the line among the water's other lines, before the shaders', moved the
+    // slush's file in the page and cost 297 B as sent (789 against 492 over the tree) with not one byte more written.
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    const shaders = pipeline.indexOf("from './water/shaders';"), slush = pipeline.indexOf("from './water/slush';");
+    expect(shaders).toBeGreaterThan(0);
+    expect(slush).toBeGreaterThan(shaders);
+    expect(pipeline.split("from './water/slush';").length - 1).toBe(1);
+  });
+
   it('has settings in their ranges', () => {
     expect(SLUSH.clearPx).toBeGreaterThan(0); expect(SLUSH.clearPx).toBeLessThanOrEqual(24);
     expect(SLUSH.sizeLeast).toBeGreaterThan(0); expect(SLUSH.sizeLeast).toBeLessThanOrEqual(0.1);
