@@ -88,12 +88,15 @@ export const TICK_STEP_DEG = 6;
  * reading (55 to 70 px at half size) stood them at 127, 139 and 108. They stand this share of the ball's width nearer the camera than the
  * ball's middle, so the stand-in ball, which is not clear, does not hide them. The widths are real sizes, one on every layout (SP35), set
  * so that nearer the camera they are seen at Desktop 08's widths; iPad 08 draws them 190, 181 and 145 px (ours 177, 171 and 135) and
- * iPhone 08 draws three other stars, 129, 119 and 137 px, its lowest the widest (ours 111, 107 and 84): one table cannot give both.
+ * iPhone 08 draws three other stars, 129, 119 and 137 px, its lowest the widest (ours 110, 107 and 84): one table cannot give both.
+ * The widths were set again on Dec 8, 2026, when the ball's width went from 0.66 to 0.648 m (its outline as seen on the kit's box):
+ * 0.148, 0.143 and 0.113 of the ball became 0.151, 0.146 and 0.115, the same real sizes within 0.3 percent (ours 187, 181 and 142 px
+ * on Desktop). The middles are shares of the ball still: with its middle 4.4 px lower on Desktop they stand 3 to 5 px lower.
  */
 export const MOON_STARS: readonly { across: number; up: number; width: number }[] = [
-  { across: -0.11, up: 0.1, width: 0.148 },
-  { across: -0.31, up: -0.01, width: 0.143 },
-  { across: -0.17, up: -0.18, width: 0.113 },
+  { across: -0.11, up: 0.1, width: 0.151 },
+  { across: -0.31, up: -0.01, width: 0.146 },
+  { across: -0.17, up: -0.18, width: 0.115 },
 ];
 export const MOON_STARS_NEARER_SHARE = 0.5;
 /** The moon's lit share as its value says it (`moon.lit`, kit/spec/DATA.md 3.12): a percent, so the whole moon is this. The ball is handed it as a share, 0 to 1. */
