@@ -1,7 +1,8 @@
 // The camera follows the scale s of kit/spec/MOTION.md 12.11 (line 1488): the lesser of the frame's width and height over the
-// layout's reference frame's, the iPhone layout's held between 1.00 and 1.60; the horizon's row and the axis's column keep
-// their shares of the frame (line 1490). Before this head the camera followed the frame's width alone, so a layout staged on
-// another layout's frame (the two ends of a step of size, src/motion/stageMove.ts) put its horizon off the frame.
+// layout's reference frame's, the iPhone layout's held between 1.00 and 1.60; the scaled reference stands in the frame's
+// middle, the extra room half on each side (line 1490 with kit/spec/SCREENS.md line 53: "The 3D objects stay centred in the
+// room left between the blocks"; the lead's word of Dec 8, 2026, 12:45 PM MT). Before this head the camera followed the frame's
+// width alone, so a layout staged on another layout's frame (the two ends of a step of size) put its horizon off the frame.
 // What is proved here is the staged camera, frame by frame; what a page draws is the lab strip's to show.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
@@ -83,14 +84,15 @@ describe('the fitted scale (MOTION 12.11, line 1488)', () => {
     }
   });
 
-  it('off the reference frames the lens follows s, and the horizon and the axis keep their shares of the frame (line 1490)', () => {
+  it('off the reference frames the lens follows s, and the extra room lies half on each side of the scaled reference (line 1490, SCREENS line 53)', () => {
     for (const [layout, width, height] of [['desktop', 1920, 1080], ['desktop', 3440, 1440], ['ipad', 1100, 1000], ['iphone', 600, 1100], ['iphone', 393, 700]] as const) {
       const size = config.sizes[layout], rest = screenRest(config, 'storm', layout);
       const camera = stage('/storm', layout, width, height).camera;
       // The scale the interface lays its type by (SCREENS R03) is the kit's s: the world's lens follows the same number.
       expect(camera.focalPx, `${layout} ${width}`).toBeCloseTo(cameraConfig(config).focalPx[layout] * scaleOf(layout, width, height), 9);
-      expect(camera.horizonY! / height, `${layout} ${width}`).toBeCloseTo(rest.horizonY / size.height, 12);
-      expect(camera.axisX / width, `${layout} ${width}`).toBeCloseTo(rest.axisX / size.width, 12);
+      const s = scaleOf(layout, width, height);
+      expect(camera.axisX, `${layout} ${width}`).toBeCloseTo(rest.axisX * s + (width - size.width * s) / 2, 9);
+      expect(camera.horizonY!, `${layout} ${width}`).toBeCloseTo(rest.horizonY * s + (height - size.height * s) / 2, 9);
     }
   });
 });

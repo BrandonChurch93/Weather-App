@@ -31,8 +31,8 @@ export default defineScene({
       // above its cells' top row, and each jar stands on its cell's middle column. The glass keeps its metres. With no such word
       // the row is the config's, to the bit.
       const cells = cellsOnFrame(format);
-      // A px of the frame is taken back to the reference frame's through the rest's fitted framing, as the camera lays it (MOTION 12.11).
-      const fit = fitFraming(config, format, rest);
+      // A px of the frame is taken back to the reference frame's through the fitted framing, as the camera lays it (MOTION 12.11).
+      const fit = fitFraming(config, format);
       const focalPx = cameraConfig(config).focalPx[layout];
       const topRow = cells ? (Math.min(...cells.map((cell) => cell.y)) - fit.shiftY) / fit.scale - BASE_OVER_CELL_PX : null;
       const z = topRow !== null && topRow > rest.horizonY ? Math.min(0, rest.distanceM - domes.plateWidthM / 2 - (focalPx * rest.heightM) / (topRow - rest.horizonY)) : 0;
