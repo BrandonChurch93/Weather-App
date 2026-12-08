@@ -58,7 +58,7 @@ const REQUIRED_PATHS: readonly string[] = [
   'tiers.probeFrames', 'tiers.floorFps.high', 'tiers.floorFps.medium', 'tiers.floorFps.low',
   'perf.codeKb', 'perf.firstPaintMb', 'world.scale', 'camera.focalPx', 'camera.now',
   'camera.screens', 'camera.map', 'look.toneCurve',
-  'look.shade.fallShare', 'look.shade.kinds', 'look.shade.depthMost', 'look.shade.wholeSunDeg',
+  'look.shade.fallShare', 'look.shade.kinds', 'look.shade.nightKinds', 'look.shade.depthMost', 'look.shade.wholeSunDeg',
   ...LAYOUTS.flatMap((layout) => [
     `sizes.${layout}.width`, `sizes.${layout}.height`, `sizes.${layout}.pixelRatio`,
     `sizes.${layout}.picture.width`, `sizes.${layout}.picture.height`,
@@ -215,17 +215,25 @@ export function validateConfig(config: Json, facts: ConfigFacts = {}, options: V
     const shade = at(config, 'look.shade');
     if (shade !== undefined && !isObject(shade)) fails.push('look.shade is not an object.');
     if (isObject(shade)) {
-      const { fallShare, kinds: shadeKinds, depthMost, wholeSunDeg } = shade;
+      const { fallShare, depthMost, wholeSunDeg } = shade;
       if (fallShare !== undefined && !(typeof fallShare === 'number' && fallShare >= 0)) fails.push('look.shade.fallShare must be a number, 0 or more.');
       if (depthMost !== undefined && !(typeof depthMost === 'number' && depthMost >= 0 && depthMost <= 1)) fails.push('look.shade.depthMost must be a number from 0 to 1.');
       if (wholeSunDeg !== undefined && !(typeof wholeSunDeg === 'number' && wholeSunDeg > 0)) fails.push('look.shade.wholeSunDeg must be a number over 0.');
-      if (shadeKinds !== undefined) {
-        if (!Array.isArray(shadeKinds) || shadeKinds.some((kind) => typeof kind !== 'string')) fails.push('look.shade.kinds must be a list of kind names.');
+      // The kinds bright behind type by day, and those bright by night (the lead's ruling of Dec 8, 2026, 7:44 AM MT).
+      for (const row of ['kinds', 'nightKinds']) {
+        const shadeKinds = shade[row];
+        if (shadeKinds === undefined) continue;
+        if (!Array.isArray(shadeKinds) || shadeKinds.some((kind) => typeof kind !== 'string')) fails.push(`look.shade.${row} must be a list of kind names.`);
         else if (has('kinds')) {
           for (const kind of shadeKinds) {
-            if (!kindNames.has(kind as string)) fails.push(`look.shade.kinds names the kind ${kind}, which does not exist.`);
+            if (!kindNames.has(kind as string)) fails.push(`look.shade.${row} names the kind ${kind}, which does not exist.`);
           }
         }
+      }
+      // A kind is the day's or the night's, not both (the lead's ruling of Dec 8, 2026, 8:58 AM MT): refused here alone, the page's reader does not ask again.
+      const { kinds: byDay, nightKinds: byNight } = shade;
+      if (Array.isArray(byDay) && Array.isArray(byNight)) {
+        for (const kind of byNight) if (byDay.includes(kind)) fails.push(`look.shade.nightKinds names the kind ${String(kind)}, which look.shade.kinds names too: a kind is the day's or the night's, not both.`);
       }
     }
   }

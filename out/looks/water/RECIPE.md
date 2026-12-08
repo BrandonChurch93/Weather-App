@@ -38,6 +38,10 @@ water read from the mirror target.
    texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
    with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
    `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+   The crowns' light follows the rain's (the lead's ruling of Dec 8, 6:05 AM MT): `CROWN_FRAG` multiplies its
+   colour and cover by `uLand`, the rain's own share of its light (`rainOwn.uLand`, the same object the marks
+   are multiplied by; the water sets nothing). It is 1 where a rain keeps its light, so a crown is never brighter
+   than the fall that raised it; the rain dims its fall and its crowns in one place.
    THE RINGS AT THE FEET (`feet.ts`, `FEET`; the lead's ruling of Dec 7, 9:24 PM MT and Dec 8, 12:22 AM MT).
    What stands in the sea (the parts named in `FEET.parts`, today the week's seven pillars) sends rings from
    its foot by one more stamp of the same ring maker: its material, its shape, the same slope texture, drawn
@@ -447,3 +451,40 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   The sea leads the sky by half a bar until the sky crosses: it is not chased here (D88: no second read of a sky).
 - NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
   sky's crossing is built, so that the deep is not built twice.
+
+## The pads of slush keep off the type (Dec 8, 2026)
+
+- The fault (the lead, 8:05 AM MT; the tools' judge): iPhone Now under snow, frame 600, the ring's label 80% at
+  hour 10 stood on a pad, 0.176 over its ink's 0.099. MEASURED on the tree: three pads stood on or against a
+  label's block on iPhone (pads 4, 10, 12), two on iPad (4, 12), none within 65 px on Desktop.
+- The way: a pad gives up its SIZE, one number for the whole pad (never by pixel: no pad is cut by an edge), where
+  type stands at its own middle on the frame. `slushSizes` (`slush.ts`) puts each pad's mean middle through the
+  frame's camera once a frame and reads the stage's one reader, `shadeStandsAt` of `src/world/shared/shade.ts`, with
+  the pad's own reach on the frame plus `SLUSH.clearPx` as the fall. So the size is 0 with the middle on a block,
+  1 from the pad's reach and `clearPx` off it, level at both ends between, and it goes by the block's own share:
+  a label that arrives takes the pad down as it comes. The sea's text multiplies a pad's three half sizes and its
+  water line by `uPadSize[i]` and passes over a pad under `SLUSH.sizeLeast`.
+- Nothing is held from frame to frame (frames are drawn in any order). At a size step the whole frame is laid
+  again in one frame and a pad's size changes with its place on the frame.
+- To see it: `node tests/type-ground.mjs --layouts=iphone,ipad,desktop --route=now --kinds=snow --frame=600`, and
+  the two stills it leaves in `out/work/type-ground/`. The case: `tests/water-slush-type.test.ts`.
+- The import line: the slush's line in `src/world/pipeline.ts` stays AFTER `./water/shaders`. Before it, the file
+  came 68 kB earlier into the page and 4,754 pieces took new short names: the pair read 789 B as sent, 490 B with
+  the line where it is (MEASURED, one worktree, tree e7133835). Pinned in `tests/water-slush-type.test.ts`.
+- Bytes, MEASURED on tree e7133835 (take 118): as sent 591,761 to 592,251 (490 B: the stage's reader's body 203 B,
+  paid once in the page, and the slush's own lines 289 B by lab pairs); as written 1,817,960 to 1,819,006.
+- Proofs, MEASURED on the head 838c7ecb against that tree: the judge's line for iPhone Now under snow exit 0 (hour
+  10's 80% on 0.048 of 0.099); the judge whole under snow on three sizes at frames 0, 240, 480 and 600 shows no
+  fault whose ground is a pad; 36 of 36 stills of other kinds equal by hash, and Desktop's snow at frame 600 equal;
+  iPhone's snow differs by 2,454 px of 3,013,524 and iPad's by 1,290 of 3,983,184 (the pads under type only).
+  Sizes at frame 600: iPhone 20 pads whole of 24, one at 0.81, one at 0.02, two gone; iPad 22 whole, one at 0.33,
+  one gone; Desktop 24 whole.
+- The opening (`/now?kind=snow&opening=4.5` to `6.5`, the hours arrived by 0, 0.25, 0.5, 0.75, 1): the pale pad
+  under hour 10 reads 105, 58, 23, 4, 0 px on the head (105, 100, 97, 91, 90 on the tree): it goes with the label,
+  no step in one frame.
+- The sheets (not in this folder, which holds its eight): the lead's sheet of iPhone at frames 600 and 0, tree
+  beside head, with hours 2 and 10 at four times; the opening at five shares; unit snow beside the approved Snow.
+  Drawn by `node tests/type-ground.mjs` stills of the tree and the head, cut by rows 400 to 700 of the frame.
+- The whole gate, MEASURED on 838c7ecb with tree e7133835: `npm run test` exit 0 (417 files, 4,474 passed, 1,051 s),
+  `npm run determinism` exit 0 (790 s), `npm run compile -- --whole` exit 0 (16 pages, 2,174 programs linked, 0
+  failed, 1,746 s). The frame on iPhone at `level=low` under snow: tree 7.915 and 8.121 s, head 7.878 and 7.747 s.

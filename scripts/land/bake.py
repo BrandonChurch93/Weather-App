@@ -8,8 +8,9 @@ rows + 0.5, north row first), so a texel of the land and a cell of a field lie o
 
   public/land/relief.png        2048 x 1206, two bytes a texel (grey, alpha): the height
   public/land/lines.png         2048 x 1206, three bytes a texel: the coast, the state lines, the lakes, as distances
-  public/land/fine/c-r.png      the finer set: 9 x 6 slices of 600 x 530, one texel a kilometre, the height as above;
-                                only the slices that hold land of the lower 48
+  scripts/land/fine/c-r.png     the finer set: 9 x 6 slices of 600 x 530, one texel a kilometre, the height as above;
+                                only the slices that hold land of the lower 48. NOT SHIPPED: no line of the page reads
+                                it, so it lives beside this bake (a bake into another folder keeps it in that folder)
   public/land/land.json         sizes, the bytes' meaning, the slices, the sources and their terms
 
   python3 scripts/land/bake.py [source folder] [meta.json] [out folder]
@@ -30,6 +31,7 @@ Image.MAX_IMAGE_PIXELS = None
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/land-src'
 META = sys.argv[2] if len(sys.argv) > 2 else sorted(glob.glob('data/showcase/day/fields/now/*/meta.json'))[0]
 OUT = sys.argv[3] if len(sys.argv) > 3 else 'public/land'
+FINE_AT = 'scripts/land' if OUT == 'public/land' else OUT   # where the finer set's folder `fine/` is written: not in the folder that ships
 
 # ---- named settings of the bake ----
 COUNTRY = (2048, 1206)      # METHOD 13: one texture for the whole country
@@ -205,8 +207,8 @@ print(f'lakes: {flats} flats laid in the heights')
 print(f'shapes: {len(states)} states, {kept} state lines in the rectangle, {len(lakes)} lakes read, {len(open_lakes)} lakes cut from the outline: {sorted(f["properties"]["name"] for f in open_lakes)}')
 
 # ---- write ----
-os.makedirs(os.path.join(OUT, 'fine'), exist_ok=True)
-for old in glob.glob(os.path.join(OUT, 'fine', '*.png')):
+os.makedirs(os.path.join(FINE_AT, 'fine'), exist_ok=True)
+for old in glob.glob(os.path.join(FINE_AT, 'fine', '*.png')):
     os.remove(old)
 
 
@@ -243,7 +245,7 @@ for r in range(SLICES[1]):
         if not part.any():
             continue
         name = f'fine/{c}-{r}.png'
-        files[name] = write(os.path.join(OUT, name), two_bytes(fine[r * SH:(r + 1) * SH, c * SW:(c + 1) * SW]), 'LA')
+        files[name] = write(os.path.join(FINE_AT, name), two_bytes(fine[r * SH:(r + 1) * SH, c * SW:(c + 1) * SW]), 'LA')
         slices.append({'file': name, 'column': c, 'row': r})
 
 inside = coast > 0
