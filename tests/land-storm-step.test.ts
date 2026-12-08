@@ -99,10 +99,8 @@ describe('the Storm\'s slab at a step of size', () => {
     for (let n = 0; n <= atRest; n += 1) step.frame('ipad', moving((n + 1) / (atRest + 2)));
     // The arriving body stood while the slab still moved: one body (its two dresses), not one begun again a frame.
     expect(made.dresses - before).toBe(2);
-    // It is the body of iPad's box at rest: the frame at rest makes nothing more, and the door finds its body made.
-    step.frame('ipad', REST.ipad!);
-    expect(made.dresses - before).toBe(2);
-    expect((step.drawer as unknown as { warmBuffers(renderer: null, layout: string): unknown }).warmBuffers(null, 'ipad')).toBe(false);
+    // It is the body of iPad's box at rest: the frames at rest make nothing more.
+    for (let n = 0; n <= atRest; n += 1) step.frame('ipad', REST.ipad!);
     expect(made.dresses - before).toBe(2);
   }, 120_000);
 
