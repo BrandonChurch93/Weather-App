@@ -212,8 +212,10 @@ let made: AppConfig | undefined;
  * move live) and with no config.
  */
 export function restPx(frame: WorldFrame, widthM: number, x: number, z: number): number {
-  const { format, camera } = frame, layout = format.layout, all = made && !format.diagnostic ? cameraConfig(made) : null, own = all?.screens[frame.stagedBy]?.[layout], distanceM = own ? own.distanceM : all?.now[layout].distanceM;
-  return all && distanceM != null ? (widthM * all.focalPx[layout] * (own ? frameScale(made!, format) : ringFraming(made!, format).scale)) / Math.hypot(x, distanceM - z) : (widthM * camera.focalPx) / Math.hypot(camera.position[0] - x, camera.position[2] - z);
+  const { camera } = frame, own = (widthM * camera.focalPx) / Math.hypot(camera.position[0] - x, camera.position[2] - z);
+  if (!made || frame.format.diagnostic) return own;
+  const all = cameraConfig(made), layout = frame.format.layout, screen = all.screens[frame.stagedBy]?.[layout], distanceM = screen ? screen.distanceM : all.now[layout].distanceM;
+  return distanceM == null ? own : (widthM * all.focalPx[layout] * (screen ? frameScale(made, frame.format) : ringFraming(made, frame.format).scale)) / Math.hypot(x, distanceM - z);
 }
 const scaleAt = (frame: WorldFrame, widthM: number, x: number, z: number): Scale => (restPx(frame, widthM, x, z) <= BUDGET.smallPx ? 'small' : 'medium');
 
