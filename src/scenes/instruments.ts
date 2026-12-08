@@ -27,6 +27,18 @@ export function instrumentPlace(config: AppConfig, layout: Layout, screen: strin
 
 export const at = (place: { x: number; z: number }, y: number): Vec3 => [place.x, y, place.z];
 
+/**
+ * THE RING'S BODY ASIDE OF ITS BOX (the lead's ruling of Dec 7, 2026, 10:47 PM MT): how far east of the box's middle the turned
+ * ring's body stands, metres (it is negative: west), so that its OUTLINE AS SEEN stands on the box, which is the ring as it is
+ * seen at rest (kit/spec/MOTION.md 12.6). A hoop of the box's height, turned about its upright until it is as wide as the box,
+ * has its right side nearer the eye; from `distanceM` the near half is seen wider than the far half, and the outline's middle
+ * stands toward the near side by the half width times the half depth over the distance. No number is chosen: the box's row and
+ * the camera's own rest give it. The stage hands it as the ring's value `asideM`; the drawer stands the body there
+ * (src/world/stage/index.ts, `createMarksDrawer`).
+ */
+export const ringAsideM = (widthM: number, heightM: number, distanceM: number): number =>
+  (-(widthM / 2) * (heightM / 2) * Math.sqrt(Math.max(0, 1 - (widthM / heightM) ** 2))) / distanceM;
+
 const RAD = Math.PI / 180;
 const FULL_TURN_DEG = 360;
 const QUARTERS = 4;

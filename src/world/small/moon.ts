@@ -5,7 +5,7 @@
 import type { GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh, Scale } from '../family/geometry';
 import { GRADE, SMALL_GLASS } from '../family/settings';
-import { crescentArc, crescentHalf, crescentMesh, crescentMiddle, mirrorMesh, pointOn, type Point } from './geometry';
+import { crescentArc, crescentHalf, crescentMesh, crescentMiddle, mirrorMesh, pointOn, type MoonShape, type Point } from './geometry';
 import { CLEAR, EDGE_PX, EDGE_RING_PX, FROST, MOON, MOON_SHAPES, RIM_LIGHT } from './settings';
 
 const ROOT_PI = Math.sqrt(Math.PI);
@@ -34,9 +34,10 @@ export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' 
 /**
  * The crescent's one make: a clear crescent with a pale rim all round, a row of small masses just inside the outer
  * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
+ * `shape`: where given, a shape of its own in place of the one its place and scale name (the showers' moon).
  */
-export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
-  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : scale === 'small' ? RIM_LIGHT.silver : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
+export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number, shape: MoonShape = moonShape(scale, where)): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
+  const look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : scale === 'small' ? RIM_LIGHT.silver : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
   for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
     const u = (k + 0.5) / count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + side * look.inset * crescentHalf(u, shape)) / arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
