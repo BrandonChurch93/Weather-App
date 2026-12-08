@@ -223,7 +223,9 @@ describe('the soft shade: the chunk and its model', () => {
     // The caller's one line (the lead's ruling of 10:05 AM MT, Dec 6, 2026) hands the frame's shade to the sky's setter.
     // The sea is the water's to shade (the ruling of 11:40 AM MT, Dec 6, 2026): the sky puts no line in the water's file. The fit
     // of the field's numbers stands in the sky's own shade.ts.
-    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/water/shaders.ts']);
+    // The vapour's free bodies take the scene's shade under the facts (the lead's ruling of item 5, Dec 8, 2026, by the stage's
+    // terms of 8:52 AM MT): the march's text imports the chunk, never copies it, and the body's drawer hands it the frame's holders.
+    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/glass/vapour.ts', 'src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/vapour/body.ts', 'src/world/water/shaders.ts']);
   });
 });
 
