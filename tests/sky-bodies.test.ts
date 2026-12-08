@@ -53,7 +53,7 @@ describe('the bank as bodies with height (D261)', () => {
     expect(DECK.bodyLit).toBeGreaterThan(0);
     expect(DECK.bodyUnder).toBeGreaterThan(0);
     expect(DECK.bodyGlow).toBeGreaterThan(0); // the open horizon's light reaches the shaded sides
-    expect(SKY).toContain(' + uHorizonLight * ');
+    expect(SKY).toContain(' + ringDay * ');
   });
 
   it('lights the bodies from the low sun\'s side: a face is in the sun where no body stands over it toward the sun', () => {

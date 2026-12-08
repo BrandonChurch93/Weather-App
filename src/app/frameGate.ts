@@ -11,6 +11,9 @@
  * `off`: every tick draws. `wait`: a tick draws only when every frame's fence has ended. `auto`: as `wait` while
  * the card itself is slow (the last frame measured took it longer than `slowSeconds`) or the frame longest in
  * flight has stood longer than that; else every tick draws (a card that keeps up is left alone).
+ * Until one frame has been measured `auto` is `wait` too (the gate's start, Dec 7, 2026): at the second tick
+ * nothing is measured yet and the first frame's fence, set at the end of its own draw, has stood a few ms, so
+ * neither reason could hold there and a slow card had two heavy frames in flight at once at the start.
  */
 export type FrameGate = 'off' | 'wait' | 'auto';
 export const FRAME_GATES: readonly FrameGate[] = ['off', 'wait', 'auto'];
@@ -44,6 +47,8 @@ export interface FrameGateHand {
   /** After a tick has drawn one. */
   drew(): void;
   read(): FrameGateRead;
+  /** The frames whose fence has been seen ended, in all (0 for good under `off`, which sets no fence): what the level's rule counts (src/app/level.ts). */
+  ended(): number;
 }
 
 export function createFrameGate<Fence>(mode: FrameGate, slowSeconds: number, calls: FenceCalls<Fence>, seconds: () => number): FrameGateHand {
@@ -52,6 +57,7 @@ export function createFrameGate<Fence>(mode: FrameGate, slowSeconds: number, cal
   let endSeenAt: number | null = null;
   let took: number | null = null;
   let held = 0;
+  let endedInAll = 0;
   return {
     mayDraw() {
       if (mode === 'off') return true;
@@ -63,11 +69,13 @@ export function createFrameGate<Fence>(mode: FrameGate, slowSeconds: number, cal
         const from = Math.max(standing[0]!.setAt, endSeenAt ?? standing[0]!.setAt);
         took = (now - from) / ended;
         endSeenAt = now;
+        endedInAll += ended;
         standing.slice(0, ended).forEach((one) => calls.drop(one.fence));
         standing = standing.slice(ended);
       }
       if (standing.length === 0) return true;
-      if (mode === 'wait' || (took !== null && took > slowSeconds) || now - standing[0]!.setAt > slowSeconds) {
+      // Until one frame has been measured the card's speed is not known: `auto` waits as `wait` does.
+      if (mode === 'wait' || took === null || took > slowSeconds || now - standing[0]!.setAt > slowSeconds) {
         held += 1;
         return false;
       }
@@ -78,5 +86,6 @@ export function createFrameGate<Fence>(mode: FrameGate, slowSeconds: number, cal
       standing.push({ fence: calls.set(), setAt: seconds() });
     },
     read: () => ({ mode, inFlight: standing.length, tookSeconds: took, held }),
+    ended: () => endedInAll,
   };
 }

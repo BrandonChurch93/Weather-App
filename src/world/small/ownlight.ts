@@ -13,3 +13,5 @@ export function ownLightLevel(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return OWN_LIGHT.levels;
   return Math.max(1, Math.floor(ownLightShare(sunDeg) * OWN_LIGHT.levels + 1e-9));
 }
+/** The share for a light given anew each draw (a gleam with a colour of its own): the true share, not stepped; with no sun height told, all of it. */
+export const ownShareOf = (sunDeg: unknown): number => typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? ownLightShare(sunDeg) : 1;

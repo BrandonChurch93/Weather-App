@@ -62,10 +62,13 @@ describe('the opening\'s glass cloud', () => {
       for (const kind of Object.keys(config.kinds)) {
         const input = inputOf(`/#/now?kind=${kind}`, layout);
         const { cloud, becomes } = openingCloud(input);
-        expect(cloud.at).toEqual(first.at);
-        expect(cloud.box).toEqual(first.box);
         const sculpture = stageFrame(input).objects.find((object) => object.id === SCULPTURE_ID);
-        expect(becomes).toBe(sculpture && sculpture.part === OPENING_CLOUD_PART ? SCULPTURE_ID : null);
+        // Where the kind hangs its own sculpture as the same part (`rainbow`, and `thunderstorm` since Dec 6, 2026), the cloud takes
+        // that object's place and box, so nothing moves in the turn; otherwise it is the showcase kind's.
+        const same = sculpture && sculpture.part === OPENING_CLOUD_PART ? sculpture : null;
+        expect(cloud.at).toEqual((same ?? first).at);
+        expect(cloud.box).toEqual((same ?? first).box);
+        expect(becomes).toBe(same ? SCULPTURE_ID : null);
         if (becomes !== null) expect(stageFrame(input).objects.some((object) => object.id === becomes)).toBe(true);
       }
     });

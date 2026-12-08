@@ -99,6 +99,48 @@ describe('the streaks among the bodies stand as shade on the lit ground', () => 
   });
 });
 
+describe('the streaks stand with their own height', () => {
+  it('reads the sight line at streakSteps heights through the streaks, one read of the noise a step, the lowest first', () => {
+    const from = SKY.indexOf(`for (int j = 0; j < ${DECK.streakSteps}; j++) {`);
+    const bodiesFrom = SKY.indexOf(`for (int i = 0; i < ${DECK.bodySteps}; i++) {`);
+    expect(from).toBeGreaterThan(0);
+    expect(from).toBeLessThan(bodiesFrom); // the streaks hang lowest and are met first
+    const loop = SKY.slice(from, SKY.indexOf('bodyClear *= 1.0 - as;'));
+    expect(loop.split('skyStreakTop(').length - 1).toBe(1);
+    expect(loop).not.toContain('texture(');
+    expect(DECK.streakSteps).toBeGreaterThanOrEqual(2);
+    expect(DECK.streakSteps).toBeLessThanOrEqual(6);
+  });
+
+  it('stands them only in the kind with the break and on the sun\'s side, out of the authored break', () => {
+    expect(SKY).toContain('if (bodies > 0.0 && sk1 > sk0) {');
+    expect(SKY).toMatch(/float ds = clamp\(below \/ [0-9.]+, 0\.0, 1\.0\) \* gathered \* \(1\.0 - open\) \* /);
+  });
+
+  it('keeps a streak low, thin and long: far lower than a body, its edge soft, its long way the longer', () => {
+    expect(DECK.streakTallKm).toBeGreaterThan(0);
+    expect(DECK.streakTallKm).toBeLessThanOrEqual(DECK.bodyTallKm / 4);
+    expect(DECK.streakSoftKm).toBeGreaterThan(0);
+    expect(DECK.streakSoftKm).toBeLessThanOrEqual(DECK.streakTallKm);
+    expect(DECK.streakBodyAlongKm).toBeGreaterThanOrEqual(2 * DECK.streakBodyAcrossKm);
+    const [lo, hi] = DECK.streakBodyEdge;
+    expect(hi - lo).toBeGreaterThanOrEqual(0.06); // no hard edge
+    expect(step(lo, hi, 0.5)).toBeGreaterThan(0); // the blurred copy keeps a share
+    expect(step(lo, hi, 0.5)).toBeLessThan(1);
+    expect(DECK.streakRagged).toBeGreaterThanOrEqual(0);
+    expect(DECK.streakRagged).toBeLessThanOrEqual(0.5);
+  });
+
+  it('stands them from near the eye out to the far sky, and lights a streak by its own shade, not the sun', () => {
+    expect(DECK.streakNearKm[0]).toBeLessThan(DECK.streakNearKm[1]);
+    expect(DECK.streakNearKm[1]).toBeLessThan(DECK.streakFarKm[0]);
+    expect(DECK.streakFarKm[0]).toBeLessThan(DECK.streakFarKm[1]);
+    expect(SKY).toMatch(/vec3 cs = under \* [0-9.]+ \+ zen \* [0-9.]+ \+ ringDay \* [0-9.]+ \+ skim \* \([0-9.]+ \* skimSide\);/);
+    expect(DECK.streakBodyWarm).toBeLessThanOrEqual(DECK.skimLit);
+    for (const v of [DECK.streakUnder, DECK.streakSky, DECK.streakGlow, DECK.streakBodyWarm, DECK.streakPerKm]) expect(v).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe('the lowest sky darkens into the sea in the kind with the break', () => {
   it('falls over the last quarter degree only, by a share under one, and nowhere without the break', () => {
     expect(SKY).toMatch(/float foot = 1\.0 - [0-9.]+ \* uBreakShape\.z \* \(1\.0 - smoothstep\(0\.0, [0-9.]+, up\.y\)\);/);
@@ -106,5 +148,12 @@ describe('the lowest sky darkens into the sea in the kind with the break', () =>
     expect(DECK.seaEdgeUp).toBeLessThanOrEqual(Math.sin((0.5 * Math.PI) / 180));
     expect(DECK.seaEdgeShade).toBeGreaterThanOrEqual(0);
     expect(DECK.seaEdgeShade).toBeLessThanOrEqual(0.5);
+  });
+  it('holds the cloud to the horizon only in the kind with the break and where the deck is shut, and fades it out there in every other', () => {
+    expect(SKY).toMatch(/float hide = seen \* mix\(smoothstep\(0\.0, [0-9.]+, d\.y\), 1\.0, max\(bodies \* [0-9.]+, shut\)\);/);
+    expect(SKY.split('float hide = ').length).toBe(2);
+    expect(DECK.horizonHold).toBeGreaterThan(0);
+    expect(DECK.horizonHold).toBeLessThanOrEqual(1);
+    expect(breakOf('sunny', [0, 0.5, 1]).shape[2]).toBe(0);
   });
 });

@@ -10,7 +10,8 @@ import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from 
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET, TEAR } from '../src/world/small/settings';
+import { DROPS } from '../src/world/family/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
@@ -144,15 +145,25 @@ describe('the small things: motion', () => {
   });
 
   it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {
-    for (let k = 0; k < 400; k++) {
-      const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop));
-      expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
-      for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+    // The list's own spacing and phase (TEAR.list), and the small drops' elsewhere (the hour ring on iPhone).
+    for (const lanes of [TEAR.list, TEAR]) {
+      for (let k = 0; k < 400; k++) {
+        const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop, false, lanes));
+        expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
+        for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+      }
+      for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1, false, lanes).fall).toBeCloseTo(tearAt(lane, 0, false, lanes).fall, 9); expect(tearAt(lane, 1, false, lanes).size).toBeCloseTo(tearAt(lane, 0, false, lanes).size, 9); }
+      // A drop only falls: within one cycle its fall never turns back. The centre lane's cycle begins `phase` of a cycle before the loop does, so it is followed from its own beginning.
+      const phase = 'phase' in lanes ? lanes.phase : 0, begins = (1 - phase) / (lanePeriods(false) * TEAR.times);
+      let last = -1;
+      for (let k = 0; k < 100; k++) { const fall = tearAt(0, begins + k / (100 * lanePeriods(false) * TEAR.times), false, lanes).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+      expect(last).toBeGreaterThan(0.95);
+      // The lanes let go in the family's order, the centre first, and the last still before the centre's next.
+      expect(lanes.apart * (DROPS.lanes.length - 1)).toBeLessThan(1 - lanes.apart);
     }
-    for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1).fall).toBeCloseTo(tearAt(lane, 0).fall, 9); expect(tearAt(lane, 1).size).toBeCloseTo(tearAt(lane, 0).size, 9); }
-    // A drop only falls: within one cycle its fall never turns back.
-    let last = -1;
-    for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+    expect(TEAR.list.reach.length).toBe(DROPS.lanes.length);
+    // Elsewhere the small drops keep their spacing: the list's is its own.
+    expect(tearAt(1, 0.2)).toEqual(tearAt(1, 0.2, false, TEAR));
   });
   it('with the reduced-motion word the NOW point swells once per loop, and once per bar without it (MOTION 7.1, Reduced motion)', () => {
     expect(swellsALoop(true)).toBe(1);
@@ -167,6 +178,11 @@ describe('the small things: motion', () => {
     // Bars: half the distance. Drops: the lane period doubles. Bolt: the glow swells once per loop.
     expect(barSlide(0, 0.25, true)).toBeCloseTo(barSlide(0, 0.25) * REDUCED.barsShare);
     expect(lanePeriods(true) * 2).toBe(lanePeriods(false));
+    // MOTION 4.4 `drops`: lane period 1 beat for rain, a whole 8 a lane a loop; this folder's own count over the family's (settings: TEAR.times).
+    expect(lanePeriods(false) * TEAR.times).toBe(MOTION.loopBars * MOTION.beatsPerBar);
+    let born = 0;
+    for (let k = 0; k < 1600; k += 1) if (tearAt(0, (k + 1) / 1600).fall < tearAt(0, k / 1600).fall) born += 1;
+    expect(born).toBe(MOTION.loopBars * MOTION.beatsPerBar);
     expect(tearAt(0, 0.3, true)).toEqual(tearAt(0, 0.15));
     expect(boltGlow(0.5, true)).toBeGreaterThan(boltGlow(0.25, true));
     expect(boltGlow(0.25, true)).toBeGreaterThan(boltGlow(0, true));
@@ -175,13 +191,15 @@ describe('the small things: motion', () => {
     expect([onceALoop(0), onceALoop(0.5), onceALoop(1)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0, 1, 0]);
     const lightOf = (code: string, key: string, loop: number, reduced: boolean) => piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === key)!.lights!({ loop, px: 30, windMph: 9, reduced });
     for (const [code, key] of [['gauge', 'needle'], ['sunset', 'dome']] as const) {
-      expect(lightOf(code, key, 0.5, false), code).toEqual([]);
+      // The gauge's needle carries ONE steady light at plain motion, the same at every share of the loop (the lead's ruling of Dec 6, 2026, 8:55 PM MT: the picture's needle is amber); the half sun none.
+      if (code === 'gauge') for (const loop of [0.1, 0.5, 0.8]) expect(lightOf(code, key, loop, false), code).toEqual(lightOf(code, key, 0, false));
+      expect(lightOf(code, key, 0.5, false).length, code).toBe(code === 'gauge' ? 1 : 0);
       expect(lightOf(code, key, 0.5, true).length, code).toBe(1);
       expect(lightOf(code, key, 0.5, true)[0].amount, code).toBeGreaterThan(lightOf(code, key, 0.1, true)[0].amount);
     }
     // The ribbons' light makes 1 pass a loop whatever the wind; the moon's gleam is kept, half as bright; the rays do not turn.
     expect(JSON.stringify(poses('wind', 30, 0.3, 30, true))).toBe(JSON.stringify(poses('wind', 30, 0.3, 2, true)));
-    const gleam = (reduced: boolean) => lightOf('I06', piecesOf('I06', SPAN, 'small', 30)![0].key, 0.5, reduced)[0].amount;
+    const gleam = (reduced: boolean) => lightOf('I06', piecesOf('I06', SPAN, 'small', 30)![0].key, 0.5, reduced).at(-1)!.amount; // the gleam is the last of the moon's lights, after its still glows
     expect(gleam(true)).toBeCloseTo(gleam(false) * REDUCED.gleamShare);
     const sun = piecesOf('I01', SPAN, 'small', 30)!.find((piece) => piece.pose({ loop: 0.3, px: 30, windMph: 9 })!.turn !== 0);
     if (sun) expect(sun.pose({ loop: 0.3, px: 30, windMph: 9, reduced: true })!.turn).toBe(0);

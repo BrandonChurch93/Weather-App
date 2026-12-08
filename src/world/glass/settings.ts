@@ -88,22 +88,49 @@ export const GLASS = {
   // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
   sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.72, bandSoft: 0.12 },
-  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
+  // inside 0.012 to 0 (Dec 6, 2026; the lead's order of 5:59 AM MT): over the hollow the sky is read by the wall's bent
+  // look, which there crosses the horizon's bright band at one height, so the share stood as one pale level band low
+  // across the front body, over the vapour (MEASURED on iPad 01 at frame 600, the lines drawn alone, rows 730 to 760:
+  // 14,20,26 of 255 with it, 5,3,2 without, level from end to end). The picture's clear inside is not lighter than its sky.
+  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0, side: 0.5, under: 0.1, underFloor: 0.7 },
   lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.38, 0.45, 0.6, 0.74],
+  // wallBy: the large cloud's own wall by layout, where the approved pictures differ (the small bodies keep the
+  // shared numbers above). A layout that names nothing draws the shared wall to the bit. What may be named: the first
+  // line's place (lineWall), its peak (linePeak), the sky's line's two gains (sky), the lines' dimming where the face
+  // turns from light()'s sun (facing: the share, the least; as a dress's rimFacing), and how far the wall's look is
+  // bent across it (lookBend, in place of wallLens.bend).
+  // MEASURED Dec 6, 2026, on iPad 01's dome top at frame 600: the first line's share is a level band from the outline
+  // to about 0.45 of the wall; its 4 px bright peak is the sky's COLOUR, not the share: the wall looks down at its
+  // outline, straight through at its middle and up at its inner edge (wallLens.bend 0.8), and crosses the horizon's
+  // bright band at about 0.4 of the wall. With lookBend 0.08 the band is level.
+  // A filled pale band on iPad and iPhone (lineWall [0, 0.08, 0.75, 0.95], lookBend 0.08) was tried and struck by the
+  // lead (5:46 AM MT): the picture's 16 px pale band is several thin bright curves with sky between them, and a
+  // filled band reads as a matt ribbon. The layered lines are the order; until then iPad and iPhone keep the shared wall.
+  wallBy: {
+    desktop: { facing: [0.6, 0.25] },
+    ipad: { facing: [0.6, 0.25] },
+    iphone: { facing: [0.6, 0.25] },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
-  // stands (in walls; at + reach under 1, it stays in the wall), tight how fast it falls (the light at squared
+  // stands (in walls), tight how fast it falls (the light at squared
   // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
   // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
   // to where the picture's two flares stand).
   // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
   // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
   // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
-  sunCore: { gain: 18, halfDeg: 12, at: 0.45, reach: 0.5, tight: 6, end: 0.5, lift: 0.45 },
+  // The rim on iPad and iPhone (Dec 6, 2026: the picture's rim is brightest at the upper left with a white core;
+  // mine stood as a thin warm line 6 to 11 px wide, raised toward the dome's top, cut where the dome meets the left
+  // lobe): before, halfDeg 12, at 0.45, reach 0.5, lift 0.45, and nothing at a seam. Now the spot stands on the
+  // sun's own side (lift 0), shorter along the outline for its width and wider than the wall (at + reach over 1: its
+  // tail runs past the second line into the hollow, as the picture's glare does), and `seam` is the share of it a
+  // seam takes off (0: the heart crosses the join of two lobes whole, where the picture's flare stands).
+  sunCore: { gain: 18, halfDeg: 13, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -113,6 +140,14 @@ export const GLASS = {
   // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
   // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
   arrival: { spread: 1 },
+  // smallArrival: a small body's forming (MOTION 9.1 at the small bodies' size; the lead's ruling of Dec 6, 2026: a
+  // cover of light()'s own colours inside the outline, not the vapour's march). spread: how soft the gathering's and
+  // the clearing's fronts are (as arrival.spread); cover: the most the gathered vapour hides of what is behind; sun:
+  // the sun's share in its colour on the side that looks to it, sunFloor its share of that on the side that does not
+  // (the sky's fill is a share, `fill`, of the milk's, milkFill); mirrorPx: the edge cover, pixels, the sea's image of a forming body is
+  // drawn with where its dress asked none (next to nothing: the image needs an alpha, not a softer outline).
+  // Starting numbers, by eye on one plate; the family's builder fits them on its own bodies.
+  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001 },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
@@ -138,13 +173,20 @@ export const GLASS = {
   // luma 21 to 30 px inside the outline: iPad 01 the picture 99 to 116, without it 40 to 44, with it 81 to 86;
   // iPhone 01 the picture 109 to 174, without 41 to 54, with 82 to 88; Desktop 01 the picture 106 to 122 falling to
   // 50 to 73, without 46, with 80 to 83 (gain 2.0 gave 70 to 75 on iPad). The lead's fault 89 (c), the navy band.
-  faceClear: { gain: 3.0, to: 2.0, soft: 2.0 },
+  faceClear: { gain: 2.0, to: 2.0, soft: 2.0 },
   // wallBehind: the clear wall is never darker than this share of the sky straight behind it (the sky alone, read
   // along the sight: the picture behind holds the rain and the bow, which stood sharp in the lower wall, fault 98). On
   // Desktop 01 the sky behind the cloud is far darker than the wall's own light and little moves (the gaps 44 and 20 to 50 and 32); on iPad 01 and
   // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
   // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
-  wallBehind: 1.6,
+  wallBehind: 1.3,
+  // hollowEdge: the switch from hollow to wall (the ray inside the wall can no longer leave into the hollow) is
+  // decided whole for each pixel and stood as one-pixel stairs in runs of 4 to 12 px under a hard dark dashed line
+  // along the vapour's lower edge (fault 97's last part; proved the shell's by a debug colour, Dec 6, 2026). px: over
+  // how many pixels before the switch the hollow's pixels run into the wall's look (0: the switch as it was, no pixel
+  // moves). most: the ramp's greatest width in the angle's own measure (1 minus the squared sine of the leaving
+  // angle), so a jump of that measure between two lobes is not taken for an edge; nor is a seam.
+  hollowEdge: { px: 1.5, most: 0.1 },
   // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
   // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
   faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
@@ -166,6 +208,29 @@ export const GLASS = {
   // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
   // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
   rimFacing: [0, 0],
+  // rimLit: the lit rim SWELLS on the side turned to light()'s sun, by a dress's one share (GlassDressOptions.rimLit;
+  // `share` here is what a dress that names none has: 0, the lines as they were). On a face whose outer normal's part
+  // toward the sun passes `from` the lines grow, whole at `to`: their power falls by `wide` of itself (a broader
+  // band from the same lobe) and their light is times 1 + `gain`. MEASURED on Clear Night's crescent (Desktop, frame
+  // 240, share 1, Dec 6, 2026, 8:37 PM MT): the left limb's line 19 px wide over 170 of 255 where it was 1 px (the
+  // picture's 35 px is 22 px at our size); the lead's ruling of 8:55 PM MT. Where light() is dark it adds nothing.
+  rimLit: { share: 0, from: 0.45, to: 0.95, wide: 0.8, gain: 12 },
+  // rimFar: the sky's line on the side turned from light()'s sun leaves the sky's own colour, by `share`, for `rgb`
+  // at the line's own brightness (request Q56 and the big cloud's pale frame). A dress may name its own.
+  // A FIRST LOOK, not fitted (Dec 6, 2026): the big cloud's far side goes azure where it stood lavender. MEASURED over
+  // the dome's top at frame 600, the wall's brightest: Desktop the picture 111,138,173, before 115,126,152, this
+  // 106,127,147; iPad the picture 148,173,196, before 178,182,200, this 166,184,200. With it in this look faceClear's
+  // gain 3 to 2 (the clear dome: Desktop the picture 42,72,111, before 56,81,134, this 46,71,122) and wallBehind 1.6
+  // to 1.3 (the wall's darkest: Desktop the picture 6,23,49, before 16,33,68, this 11,29,61).
+  rimFar: { rgb: [0.7, 1.04, 1.45], share: 1 },
+  // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
+  // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
+  // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
+  // face is turned to it; `hoop` the share the rims seen through the body show (innerRim), from either side. Read only while a flash gives light. The light's own level is low so that nothing far from the cloud shows it (LIGHTNING.rgb, D11), and these shares are large for it. Starting numbers, by eye on `thunderstorm`.
+  // `night`: "Long dark, then the cloud lights from within" (MOTION 3.8): the sky's line on the wall and on the hoops
+  // keeps this share of itself once the sun stands `sunDeg[0]` under the horizon, and all of itself from `sunDeg[1]`
+  // up (every frame with the sun over the horizon is as it was).
+  nearLine: { lines: 1.8, hoop: 0.9, night: { share: 0.3, sunDeg: [-6, -1] } },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
@@ -205,10 +270,18 @@ export const GLASS = {
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
   // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
-  lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6 },
+  // hold: the lens's face is held from turning past the place where a ray can no longer enter the hollow (see
+  // lensHeld): most the share of that limit the turn is held under, knee the share of it the hold comes in over.
+  // Starting numbers, Dec 6, 2026.
+  lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6, hold: { most: 0.85, knee: 0.3 } },
   // The share of the bow's light the glass shows of the bow behind it (the picture's bow stands below and behind the
   // cloud and is not drawn through its body). A starting number, by eye against the approved picture.
   bowThrough: 0.25,
+  // A body of the glass pass counts as standing behind the sculpture when every object of it stands this share of
+  // the frame's glass's width, or more, behind the glass's own middle (toward the far side). Such a body is drawn
+  // before the cloud and the scene is copied into the picture behind, so the clear glass shows it (the lead's ruling
+  // of Dec 6, 2026, 6:06 PM MT: the sun of partly cloudy and showers behind the cloud's shoulder).
+  behindShare: 0.1,
   // The vapour's half-size route keeps each start's distance from the eye less (the middle's distance less this share
   // of the sculpture's width), so a start reads about this share of the width and a place with no start, 0, reads far.
   vapourKey: { backShare: 1 },
@@ -267,17 +340,35 @@ export const GLASS = {
   // eye against the approved close-up.
   // backBeside: the lobes of the back row beside those: inside their discs a back lobe's rim is not drawn (the row is
   // one body, as the front row is; the dome's right foot lies inside the shoulder).
-  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
+  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
   // wall shows on the straight ray; floor: the share of the wall's floor of sky light that the mass's cover takes off;
-  // inner: the share of the inner wall's mirror that it takes off. Starting numbers (1: all).
-  seamMass: { wall: 1, floor: 1, inner: 1 },
+  // inner: the share of the inner wall's mirror that it takes off. Starting numbers (1: all). innerFull: the seam's
+  // share from which the inner wall's mirror is taken off whole (by trial on the Rainbow close-up, frame 240, the
+  // saddle at the cloud's upper left: at 1 a dotted dark outline of 98 px stood there, at 0.25 a few px, at 0.125 none).
+  seamMass: { wall: 1, floor: 1, inner: 1, innerFull: 0.125 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
+  // The cloud's meshes on a page (fault 163). `meshRungs`: shares of `meshDetail` (44 makes 40,500 triangles, 31 makes
+  // 20,480, 21 makes 9,680, 16 makes 5,780). `meshBy`: for a layout and a level, three rungs: of the glass's own draw, which sets the
+  // outline; of the mirror in the sea; of the three other draws (the vapour's half-size pair and the back wall), whose
+  // edges the outline's draw covers. By look (the live page beside the tree's at 1:1, the outline at 2x, Dec 7): on
+  // iPhone at `low` (393 px wide) the outline stands on the third rung, at `high` on the first with the four on the
+  // second; on iPad at `low` the four on the third. THE MIRROR on iPhone at `low` keeps the second rung: on the third
+  // the left third of the cloud's warm pool on the sea went out (its few steps of vapour there read the mesh's own
+  // faces). THE THREE OTHERS on iPhone at `low` take the fourth rung (fault 185: 11,700 triangles fewer on the page;
+  // by look on the live page at 1:1 nothing of the outline, the rim or the body moves, and in capture a faint strip
+  // at the cloud's lower left edge alone). Desktop is as it was. A capture keeps one mesh for all.
+  meshRungs: [1, 0.7, 0.48, 0.36],
+  meshBy: {
+    desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 1] },
+    ipad: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 2, 2] },
+    iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 3] },
+  } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
-  routes: ['full', 'single', 'light', 'three-transmission'],
+  routes: ['full', 'single', 'light'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
   piecesMost: 8,
   // The most lights of its own one dressed body may be given for a draw (GlassDress.inner): the length of the
@@ -303,3 +394,27 @@ export const CLOUD_LOBES = [
   [0.0, 0.36, 0.05, 0.118],
   [-0.03, 0.4, -0.02, 0.11],
 ];
+
+/**
+ * The swirl inside a body of fire (the family's sheets 47 to 49, its numbers as they ran; the lead's order of Dec 7,
+ * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).
+ * Light added inside the body alone: fine threads along two layers of spirals about the fire's core, a knot at the
+ * core, sparks. These are the numbers no dress names. Lengths are shares of the body's radius.
+ * `bend`, `waves`: the place is bent before its angle is taken, by slow waves of the other coordinate (their amount and
+ * how many stand across a radius), each layer by its own, so the layers cross. `twist`: a layer's turn per e-fold of
+ * the radius. `second`: the second layer's share of the first's light. `width`, `cell`: a thread's width and the most
+ * of its own cell it may take. A thread is never finer in drawn pixels than its twist (finer than a pixel it
+ * dims to its mean and does not flicker). `along`: steps of a thread's strength per e-fold. `broad`: a broad soft arm
+ * under the first layer. `fade`: the bell under which the threads fade to the rim. `knot`: the bell at the core and
+ * its light, times the amount. `arms`: the threads' strength is gathered into this many broad arms along the first layer's own turn (a
+ * squared cosine), and the least share of it between them; `broad` is the soft light of those arms.
+ * `sparks` (along the threads, no grid): cells per thread spacing along a thread, the share of cells with none, a dot's
+ * least size as a share of the spacing and in drawn pixels, and its light, times the amount; a dot held wider than its
+ * least size by the pixels dims as it widens, the threads' own law (the family's mend of Dec 7, 2026, 4:25 AM MT: at
+ * Now's size the floored dots were fat white grains). The threads' own floor in pixels is their twist alone
+ * (a term `pixel` beside it went out: by the family's measure of the same hour frames 600 and 601 differ no more with
+ * 0 than with 0.16, and the lead's word of 4:29 AM MT took the term out with it).
+ */
+export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;
+/** The ball's wall by dress (./shaders.ts, uFireWall; the family's measures of the approved Sunny, Dec 7, 2026, 5:42 AM MT: the band is whole below 105 degrees from the top and the outer line alone within 75). `top`: the height round the outline, as a share of the radius, the band thins over. */
+export const FIRE_WALL = { top: [-0.3, 0.6] } as const;

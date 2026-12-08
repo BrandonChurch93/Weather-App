@@ -5,8 +5,8 @@
 import type { GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh, Scale } from '../family/geometry';
 import { GRADE, SMALL_GLASS } from '../family/settings';
-import { crescentHalf, crescentMesh, crescentMiddle, mirrorMesh, pointOn, type Point } from './geometry';
-import { CLEAR, EDGE_PX, FROST, MOON, MOON_SHAPES, RIM_LIGHT } from './settings';
+import { crescentArc, crescentHalf, crescentMesh, crescentMiddle, mirrorMesh, pointOn, type Point } from './geometry';
+import { CLEAR, EDGE_PX, EDGE_RING_PX, FROST, MOON, MOON_SHAPES, RIM_LIGHT } from './settings';
 
 const ROOT_PI = Math.sqrt(Math.PI);
 
@@ -15,12 +15,13 @@ export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
   const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: EDGE_PX, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
   return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
 }
-export const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}) });
+export const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number; /** The share of the sun the body takes evenly, not by the side light()'s sun stands on (the glass's `sunEven`). */ sunEven?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}), ...(look.sunEven ? { sunEven: look.sunEven } : {}) });
 export type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number]; facet?: number };
-export type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number };
+export type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number; sunEven?: number };
 /** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
-export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
-  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
+export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[], ring = false): GlassDressOptions {
+  const tint = (look as { tint?: readonly [number, number, number] }).tint; // a look may name the bright lines' tint (the glass's `rimTint`)
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(tint ? { rimTint: tint } : {}), ...(ring ? { edgeRingPx: EDGE_RING_PX.moon } : {}), milk: milky(massM, look, at) };
 }
 /** A mirrored body's masses change sides with it. */
 export const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
@@ -35,14 +36,18 @@ export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' 
  * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
  */
 export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
-  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
+  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : scale === 'small' ? RIM_LIGHT.silver : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
   for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
-    const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
+    const u = (k + 0.5) / count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + side * look.inset * crescentHalf(u, shape)) / arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
   }
-  const dress = rimDress(scale, look.mass * shape.thick * spanM * share, look, at), wider = (look as { innerTimes?: number }).innerTimes;
+  const dress = rimDress(scale, look.mass * crescentHalf(0.5, shape) * spanM * share, look, at, EDGE_RING_PX.moon > 0 && where !== 'title'), // the list's and the ring's moons ask the grown ring (settings: EDGE_RING_PX)
+     wider = (look as { innerTimes?: number }).innerTimes;
   // Where a look names `innerTimes`, the masses along the inner outline are that many times the outer ones' size (a wider glow inside the crescent's hollow).
   if (wider && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe, k) => (k < look.outer ? lobe : ([lobe[0], lobe[1], lobe[2], lobe[3] * wider] as const))) } } };
+  // Where a look names `core`, the body itself is a row of larger masses on the crescent's middle line (`count` of them, `mass` of the half width, `at` that share of the half width outward of the middle line), inside the two rows at the outlines: a pale face inside a bright line all round, with a darker line of clear glass between.
+  const core = (look as { core?: { count: number; mass: number; at: number } }).core;
+  if (core && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: [...dress.milk.lobes, ...Array.from({ length: core.count }, (_, k) => { const u = (k + 0.5) / core.count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + core.at * crescentHalf(u, shape)) / arc; return [p[0] * far * spanM * share, p[1] * far * spanM * share, 0, core.mass * crescentHalf(0.5, shape) * spanM * share] as const; })] } } };
   return { mesh: () => crescentMesh(spanM * share, shape), dress };
 }
 

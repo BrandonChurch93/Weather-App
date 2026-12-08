@@ -15,10 +15,13 @@ export interface HitsSetup { loopS: number; lean: readonly [number, number]; g: 
  * (the time) and `aSlot.y + slotLean() * slotY0()` (the place), without the sculpture's hover.
  */
 export function landings(slots: readonly Slot[], o: HitsSetup): Landing[] {
-  const hang = o.hangShownS ?? RAIN.hangShownS, n = Math.min(slots.length, o.inUse ?? slots.length);
+  // The list's own slots only: a pool's further lists (`Slot.tier`) fall by the frame's rate, and their landings are
+  // not in this list (the rings' buffer is sized for the list; said to the water's builder).
+  const firstFurther = slots.findIndex((slot) => (slot.tier ?? 0) > 0), count = firstFurther < 0 ? slots.length : firstFurther;
+  const hang = o.hangShownS ?? RAIN.hangShownS, n = Math.min(count, o.inUse ?? count);
   const out: Landing[] = [];
-  for (let id = 0; id < slots.length; id++) {
-    if (!slotInUse(id, n, slots.length)) continue; // the slots a layout draws, spread through the loop
+  for (let id = 0; id < count; id++) {
+    if (!slotInUse(id, n, count)) continue; // the slots a layout draws, spread through the loop
     const s = slots[id];
     const landS = (((s.birth * o.loopS + hang + s.fallShownS) % o.loopS) + o.loopS) % o.loopS;
     out.push({ x: s.x + leanTan(s.sizeMm, s.beadY, o.lean, o.g) * s.beadY, z: s.z, landS, sizeMm: s.sizeMm, id });

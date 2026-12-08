@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
-import { GLASS_PASSES, pieceCount } from '../src/world/glass/dress';
-import { GLASS } from '../src/world/glass/settings';
+import type { ShaderMaterial, WebGLRenderer } from 'three';
+import { GLASS_OVER_PASS, GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
+import { FIRE_SWIRL, GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
   it('is the cloud\'s own shader with two switches, not a second one', () => {
@@ -41,7 +42,8 @@ describe('glass dressed on any closed mesh', () => {
   it('softens a small body\'s outline in the sea by the blend, reading nothing of the frame', () => {
     const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
     expect(dress).toContain('const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;');
-    expect(dress).toContain("transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms, ...pieced })"); // a minus before it on the mirror's material alone
+    expect(dress).toContain('const mirrorCover = { value: -mirrorCoverPx };'); // a minus before it on the mirror's material alone
+    expect(dress).toContain("transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })");
     const small = glassFrag(1, false, 'solid', false, { small: true });
     const mine = small.slice(small.indexOf('  if(uEdgeCover < 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(mine).toBe('  if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }\n');
@@ -139,5 +141,402 @@ describe('glass dressed on any closed mesh', () => {
     expect(white).toBeLessThanOrEqual(1); expect(back).toBeGreaterThanOrEqual(1);
     const pipe = readFileSync(join(__dirname, '..', 'src', 'world', 'pipeline.ts'), 'utf8');
     expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
+  });
+
+  // A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT; named by the family's builder).
+  it('compiles a slab\'s further options only for a dress that names one, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    for (const word of ['uSlabEdgeFill', 'uSlabBand', 'uSlabSun', 'uSlabSpark', 'slabSpark(']) { expect(small).not.toContain(word); expect(more).toContain(word); }
+    const uniforms = more.slice(more.indexOf('uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'), more.indexOf('\n}\n', more.indexOf('float slabSpark(')) + 3);
+    expect(uniforms).not.toContain('texture2D'); expect(uniforms).not.toContain('uTime'); expect(uniforms.length).toBeLessThan(940);
+    expect(more.split(uniforms).length).toBe(2);
+    // The edge's own fill takes the top's place only by its own switch; the edge's amount and reach are as before.
+    expect(more).toContain('mix(mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z, ');
+    // The band and the sun's side are each one line behind its own amount: at 0 nothing is reckoned.
+    const band = more.slice(more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){'), more.indexOf('\n', more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){')) + 1);
+    const sun = more.slice(more.indexOf('      if(uSlabSun.x > 0.0){'), more.indexOf('\n', more.indexOf('      if(uSlabSun.x > 0.0){')) + 1);
+    expect(band).toContain('trans *= 1.0 - uSlabBand.x * exp(-sbn * sbn);'); expect(band.length).toBeLessThan(160);
+    expect(sun).toContain('uSlabSun.z * safePow('); expect(sun.length).toBeLessThan(520);
+    const spark = more.slice(more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){'), more.indexOf('\n', more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){')) + 1);
+    // The points are lit by the one sun and the zenith of light() alone, and stand in the body's own axes.
+    expect(spark).toContain('trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark('); expect(spark).toContain('normalize(modelMatrix[0].xyz)'); expect(spark.length).toBeLessThan(480);
+    expect(more.split(band).length).toBe(2); expect(more.split(sun).length).toBe(2); expect(more.split(spark).length).toBe(2);
+    // Taking the additions out gives the plain small text back, to the letter.
+    const back = more.replace(uniforms, '').replace(band, '').replace(spark, '').replace(sun, '')
+      .replace('uSlabLineMore.y > 0.0 || uSlabSun.x > 0.0)', 'uSlabLineMore.y > 0.0)')
+      .replace('mix(trans, mix(mix(skyLight', 'mix(trans, mix(skyLight').replace('fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z', 'fillOn) * uSlabEdge.z');
+    expect(back).toBe(small);
+    // The sun's side is the one sun of light() alone (dark when the light is dark), and reads nothing of the frame.
+    expect(sun).toContain('trans += sunNow * ('); expect(sun).not.toContain('texture2D'); expect(band).not.toContain('texture2D');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);');
+  });
+
+  // A slab's rolled rim (the lead's order of Dec 6, 2026, 5:27 AM MT; asked by the family's builder).
+  it('compiles a slab\'s rolled rim only for a dress that names `slabRoll` or `slabLine.inward`, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    const roll = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true });
+    // Unnamed, neither text knows the rim's shares; named, the text is the further options' with four places changed.
+    for (const text of [small, more, glassFrag(0, true), glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, bubbles: true })]) { expect(text).not.toContain('uSlabRoll'); expect(text).not.toContain('slIn'); }
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true, slabRoll: true })).toBe(roll);
+    expect(roll.split('uniform vec2 uSlabRoll;\n').length).toBe(2);
+    // The rolled faces take a named share of the top's fill and mirror; a slab's flat face (isSlab) is not in that arm.
+    expect(roll).toContain('float slabUp = max(N.y, 0.0) * (isSlab ? 1.0 : step(1e-6, uSlabFill.x + uSlabFill.y + uSlabFill.z) * smoothstep(0.2, 0.8, N.y) * uSlabRoll.x);');
+    // The faces that look out carry the lines whole; those that look in a named share, the sun's side with them; at 0 they are not entered.
+    expect(roll).toContain(' && !isSlab && (dot(N.xz, so.xz) > 0.0 || uSlabRoll.y > 0.0)){ float slIn = dot(N.xz, so.xz) > 0.0 ? 1.0 : uSlabRoll.y;');
+    expect(roll).toContain('float slBell = slIn * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * mix(uSlabLineMore.x, 1.0, ');
+    expect(roll).toContain('trans += sunNow * (slIn * uSlabSun.x * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * (');
+    // Taking the four places back gives the further options' text, to the letter (and that one gives the plain small text back, above).
+    const back = roll.replace('uniform vec2 uSlabRoll;\n', '').replace('smoothstep(0.2, 0.8, N.y) * uSlabRoll.x);', 'smoothstep(0.2, 0.8, N.y));')
+      .replace(' && (dot(N.xz, so.xz) > 0.0 || uSlabRoll.y > 0.0)){ float slIn = dot(N.xz, so.xz) > 0.0 ? 1.0 : uSlabRoll.y;', ' && dot(N.xz, so.xz) > 0.0){')
+      .replace('float slBell = slIn * (', 'float slBell = (').replace('trans += sunNow * (slIn * uSlabSun.x * (', 'trans += sunNow * (uSlabSun.x * (');
+    expect(back).toBe(more);
+    // It reads nothing of the frame and no clock: two numbers of the dress.
+    expect(roll.split('uSlabRoll').length).toBe(5);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);');
+    // Where the dress names only one of the two, the other stands at what the glass had before: the whole fill, no inward line.
+    expect(dress).toContain('if (slabRoll) own.uSlabRoll = { value: new THREE.Vector2(opts.slabRoll?.wet ?? 1, opts.slabLine?.inward ?? 0) };');
+    expect(dress).toContain('if (slabMore || slabRoll) {');
+  });
+
+  // The foot's line's own numbers (the lead's orders of Dec 6, 2026, 10:05 and 10:35 AM MT; asked by the family's builder).
+  it('compiles the foot\'s own sun share, sky share and width only for a dress that names one of them, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    const roll = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true });
+    const takeBack = (text: string): string => text.replace('uniform vec3 uSlabFoot;\n', '')
+      .replace('    if((uSlabLine.x > 0.0 || uSlabFoot.y > 0.0 || ', '    if((uSlabLine.x > 0.0 || ')
+      .replace('float sl2 = (N.y - uSlabLine.w) / uSlabFoot.z;', 'float sl2 = (N.y - uSlabLine.w) / uSlabLine.z;')
+      .replace('      float slBoth = max(exp(-sl1 * sl1) + exp(-sl2 * sl2), 1e-6); float slFoot = (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) / slBoth;\n      skyShare += slBell * (uSlabLine.x * exp(-sl1 * sl1) + uSlabFoot.y * exp(-sl2 * sl2)) / slBoth;\n', '      skyShare += uSlabLine.x * slBell;\n')
+      .replace('(uSlabLineMore.y * slBell * slFoot);', '(uSlabLineMore.y * slBell);').replace('uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(', 'exp(-sl2 * sl2)) * (safePow(');
+    // Unnamed, no text knows the foot's numbers; named, the text is the other options' with them in it, and taking them back gives that text to the letter.
+    for (const text of [small, more, roll, glassFrag(0, true)]) { expect(text).not.toContain('uSlabFoot'); expect(text).not.toContain('slFoot'); expect(text).not.toContain('slBoth'); }
+    for (const [own, under] of [[{ slabFoot: true }, small], [{ slabMore: true, slabFoot: true }, more], [{ slabRoll: true, slabFoot: true }, roll]] as const) {
+      const foot = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, ...own });
+      expect(foot).not.toBe(under);
+      expect(foot.split('uniform vec3 uSlabFoot;\n').length).toBe(2);
+      expect(takeBack(foot)).toBe(under);
+      // The foot's bell (the second: the tilt of uSlabLine.w) has its own width; the sky's line takes the rim's bell by the rim's share and the foot's by its own; the warm takes the foot's bell by the sun's share.
+      expect(foot).toContain('float sl1 = (N.y - uSlabLine.y) / uSlabLine.z; float sl2 = (N.y - uSlabLine.w) / uSlabFoot.z;');
+      expect(foot).toContain('      skyShare += slBell * (uSlabLine.x * exp(-sl1 * sl1) + uSlabFoot.y * exp(-sl2 * sl2)) / slBoth;\n      trans += (L.horizon + sunNow) * (uSlabLineMore.y * slBell * slFoot);');
+    }
+    // The sun's side is in the further options' text only: there the foot's bell takes the sun's share too, the rim's bell whole.
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabFoot: true })).not.toContain('uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true, slabFoot: true })).toContain('trans += sunNow * (uSlabSun.x * (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true, slabFoot: true })).toContain('trans += sunNow * (slIn * uSlabSun.x * (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    // Three numbers of the dress, nothing of the frame and no clock; a number left out is the rim's, so naming one moves only that one.
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);');
+    expect(dress).toContain('if (slabFoot) own.uSlabFoot = { value: new THREE.Vector3(opts.slabLine?.footSun ?? 1, opts.slabLine?.footShare ?? opts.slabLine?.share ?? 0, opts.slabLine?.footWidth ?? opts.slabLine?.width ?? 1) };');
+    expect(dress).toContain('...(slabFoot ? { slabFoot: true } : {})');
+  });
+
+  // The arrival's front reads the facing (the lead's order of Dec 6, 2026, 6:33 AM MT, item 6; accepted 10:05 AM MT).
+  it('reads the arrival\'s front by the face\'s turn to the eye whichever way the view\'s line is signed', () => {
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    // V runs from the eye to the point, so on a face turned to the eye dot(N, V) is under 0: clamped at 0 the front stood
+    // at one place on the whole body and the spread only held the body back to the last 1 / (1 + spread) of the ramp.
+    expect(forms).toContain(': abs(dot(N, V));\n    arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
+    const cloud = glassFrag(0, true, 'shell', false, { arrival: true });
+    expect(cloud).toContain('float turn = abs(dot(N, V));\n    float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);');
+    for (const text of [forms, cloud]) { expect(text).not.toContain('max(dot(N, V), 0.0);\n    arrGlass'); expect(text).not.toContain('float turn = max(dot(N, V), 0.0);'); }
+  });
+
+  // A plain arrival (the lead's order of Dec 6, 2026, 10:05 AM MT: a plate's top has one turn to the eye all over).
+  it('hands a plain arrival the share whose ease is the stage\'s own number, with no front and the ends whole', () => {
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    expect(plainShare(0)).toBe(0); expect(plainShare(1)).toBe(1); expect(plainShare(-0.2)).toBe(0); expect(plainShare(1.3)).toBe(1); expect(plainShare(Number.NaN)).toBe(0);
+    expect(plainShare(0.5)).toBeCloseTo(0.5, 12);
+    let last = 0;
+    for (let i = 1; i < 200; i++) {
+      const x = i / 200, handed = plainShare(x);
+      expect(ease(handed)).toBeCloseTo(x, 10);
+      expect(handed).toBeGreaterThan(last); expect(handed).toBeLessThan(1); last = handed;
+    }
+    // Over seven even steps of a ramp the eased mix's largest step is 0.21 of the whole; the plain one's is a seventh.
+    const steps = (f: (x: number) => number) => Math.max(...[0, 1, 2, 3, 4, 5, 6].map((i) => f((i + 1) / 7) - f(i / 7)));
+    expect(steps(ease)).toBeGreaterThan(0.2); expect(steps((x) => ease(plainShare(x)))).toBeCloseTo(1 / 7, 10);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    // No front: the spread and the radius are not read, so the text's share is one number on every pixel of the body.
+    expect(dress).toContain('own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.plain ? 0 : opts.arrival?.spread ?? GLASS.smallArrival.spread) };');
+    expect(dress).toContain('GLASS.smallArrival.sunFloor, opts.arrival?.plain ? 0 : opts.arrival?.radiusM ?? 0) };');
+    expect(dress).toContain('const share = opts.arrival?.plain ? plainShare : (x: number) => x;');
+    expect(dress).toContain('set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;');
+    // Whole and not whole are still told by the stage's own numbers, not by the handed share.
+    expect(dress).toContain('const whole = forming.glass >= 1 && forming.opacity >= 1;');
+  });
+
+  it('compiles a small body\'s forming only for a dress that names `arrival`: a cover of light()\'s colours, cover out, nothing of the frame', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    expect(small).not.toContain('uSmallArrival'); expect(small).not.toContain('arrGlass');
+    expect(glassFrag(0, true)).not.toContain('uSmallArrival'); // the large cloud keeps its own arrival
+    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n').length).toBe(2);
+    // Whole (glass 1 and opacity 1) the block is not entered: the glass is all of the pixel and the cover is nothing.
+    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
+    const block = forms.slice(from, to);
+    expect(block).not.toContain('texture2D'); // it reads nothing of the frame
+    expect(block).toContain('L.zenith * uSmallArrivalFill.x'); expect(block).toContain('L.sun * ('); // light()'s own colours: dark when it is
+    // the vapour gathers inward (the outline first), the glass clears from the core outward
+    expect(block).toContain('arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
+    expect(block).toContain('float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;');
+    // cover out, the colour times its cover; in the sea's image by the straight alpha that image is laid with
+    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);\n');
+    expect(forms).not.toContain('  gl_FragColor = vec4(col, 1.0);\n');
+    expect(forms).toContain('/ max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain("if (!arrives) throw new Error('GlassDress.arrival: the dress named no `arrival`');");
+    expect(dress).toContain('...(small && opts.arrival ? { smallArrival: true } : {})');
+    expect(dress).toContain('own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, '); // whole until it is told otherwise
+  });
+
+  // A shell's forming (the lead's order of Dec 6, 2026, 6:06 PM MT): the large cloud's own text, not a second one.
+  it('hands a shell that names `arrival` the large cloud\'s own forming, and leaves every other shell\'s text as it was', () => {
+    const plain = glassFrag(0, false, 'shell', false, {}), forms = glassFrag(0, false, 'shell', false, { arrival: true });
+    expect(plain).not.toContain('uArrival');
+    expect(forms.split('uniform vec3 uArrival;\n').length).toBe(2);
+    expect(forms).not.toContain('uSmallArrival'); // the small solid's forming is another text
+    // it has no vapour: half formed it is clearing glass alone, the colour times its cover, the cover out
+    expect(forms).toContain('    col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;\n    cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;');
+    expect(forms).toContain('  gl_FragColor = vec4(col, cover);\n');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain("const shellArrives = opts.body === 'shell' && opts.arrival !== undefined;");
+    expect(dress).toContain("...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}),");
+    expect(dress).toContain('if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };'); // whole until told
+    expect(dress).toContain('if (shellArrives) { forming.glass = unit(glass); forming.opacity = unit(opacity); (own.uArrival!.value as THREE.Vector3).set(forming.glass, forming.opacity,');
+    expect(GLASS.arrival.spread).toBeGreaterThan(0);
+  });
+
+  it('swells the lit rim on the side turned to light()\'s sun by a dress\'s ONE share, and at share 0 changes no number', () => {
+    const read = (file: string) => readFileSync(join(__dirname, '..', 'src', 'world', file), 'utf8');
+    const dress = read('glass/dress.ts'), pipeline = read('pipeline.ts');
+    for (const src of [glassFrag(0, true), glassFrag(1, false, 'solid', false), glassFrag(0, false, 'shell', false)]) {
+      expect(src).toContain('uniform vec4 uRimLit; uniform float uRimLitGain;');
+      // The side: light()'s own direction against the face's outer normal, nothing by vertex; the share times it.
+      expect(src).toContain('  float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));');
+      // Share 0: the branch is not entered and the lines are times exactly 1.
+      expect(src).toContain('  if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }');
+      expect(src).toContain('  lines *= 1.0 + uRimLitGain * litSide;');
+      // Before the lines are summed, and after the dress's dimming: once each.
+      expect(src.indexOf('float litSide =')).toBeLessThan(src.indexOf('  vec3 lines = sunNow'));
+      expect(src.indexOf('lines *= 1.0 + uRimLitGain * litSide;')).toBeGreaterThan(src.indexOf('lines *= mix(1.0, max(uRimFacing.y'));
+      expect(src.split('uRimLitGain * litSide').length).toBe(2);
+    }
+    // The glass's own share is none; a dress hands its own only where it names one; the gain is the glass's alone.
+    expect(GLASS.rimLit.share).toBe(0);
+    expect(pipeline).toContain('uRimLit: { value: rimLitOf(GLASS.rimLit.share) }, uRimLitGain: { value: GLASS.rimLit.gain },');
+    expect(dress).toContain('  if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };');
+    expect(rimLitOf(0).toArray()).toEqual([0, GLASS.rimLit.from, GLASS.rimLit.to, GLASS.rimLit.wide]);
+    expect(rimLitOf(1).x).toBe(1); expect(rimLitOf(7).x).toBe(1); expect(rimLitOf(-1).x).toBe(0);
+    // The band at share 1, on a face turned whole to the sun: the lines' share of the light (0 to 1, thin toward the
+    // outline) is raised to at most a quarter of its power, so the line's skirt at a hundredth of its top stands at
+    // a third of it or more (the hairline becomes a band), and the light is several times as much. The far side is
+    // left alone: the swell begins at a facing over 0, well under the facing at which it is whole.
+    expect(1 - GLASS.rimLit.wide).toBeGreaterThan(0); expect(1 - GLASS.rimLit.wide).toBeLessThanOrEqual(0.25);
+    expect(Math.pow(0.01, 1 - GLASS.rimLit.wide)).toBeGreaterThan(1 / 3);
+    expect(GLASS.rimLit.gain).toBeGreaterThanOrEqual(4);
+    expect(GLASS.rimLit.from).toBeGreaterThan(0); expect(GLASS.rimLit.to).toBeGreaterThan(GLASS.rimLit.from + 0.25); expect(GLASS.rimLit.to).toBeLessThanOrEqual(1);
+  });
+
+  it('has a door behind the preloader: one program a call by a draw of no triangles, nothing cleared, "more" until all are made', () => {
+    // A renderer that only writes down what it is asked to draw: the dress's mesh, its material, how many of its indices, and whether a clear would come first.
+    const drawn: { material: ShaderMaterial; count: number; autoClear: boolean }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial; geometry: { drawRange: { count: number } } }[] }) { const mesh = scene.children[0]!; drawn.push({ material: mesh.material, count: mesh.geometry.drawRange.count, autoClear: renderer.autoClear }); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const plain = dressGlass(card, tetra, { body: 'solid', grade: 'light' }), ringed = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 });
+    // No pipeline stands on the renderer: nothing to make a program from, nothing drawn, and the part is to be met again.
+    expect(plain.warmBuffers()).toBe(true); expect(plain.warmBuffers()).toBe(true);
+    expect(drawn.length).toBe(0);
+    publishGlass(card, {});
+    try {
+      // Three programs (the mirror's, the back's, the glass's), one a call; then the door is shut and draws nothing.
+      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, false, false, false]);
+      expect(drawn.length).toBe(GLASS_PASSES.length);
+      expect(new Set(drawn.map((d) => d.material)).size).toBe(GLASS_PASSES.length);
+      // A dress with a grown ring has the ring's program as a fourth.
+      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, false, false]);
+      expect(drawn.length).toBe(2 * GLASS_PASSES.length + 1);
+      expect(drawn[drawn.length - 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
+      // Every draw is of no triangles and clears nothing; after it the renderer and the mesh are as they were.
+      for (const d of drawn) { expect(d.count).toBe(0); expect(d.autoClear).toBe(false); }
+      expect(renderer.autoClear).toBe(true);
+      // The door's materials are the ones a frame's draw takes: the first draw of a pass makes none anew.
+      const before = drawn.length;
+      expect(plain.draw({ name: 'glass', camera: {} as never }, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])).toBe(true);
+      expect(drawn.length).toBe(before + 1);
+      expect(drawn[before]!.count).toBe(Infinity);
+      expect(drawn.slice(0, GLASS_PASSES.length).map((d) => d.material)).toContain(drawn[before]!.material);
+      // BY THE PASS'S NAME (the family's count of Dec 7, 2026, 9:21 AM MT): the door asked with a pass meets that pass's
+      // material alone (the ring with the glass's, and `over-glass` is the glass's), so a dress drawn in one pass links
+      // nothing no frame draws; what a pass's call met, the whole door does not meet again.
+      const one = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 }), at = drawn.length;
+      try {
+        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, false, false]);
+        expect(drawn.length).toBe(at + 2);
+        expect(drawn[at + 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
+        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([false, false]);
+        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([false, false]);
+        expect(new Set(drawn.slice(at).map((d) => d.material)).size).toBe(GLASS_PASSES.length + 1);
+      } finally { one.dispose(); }
+    } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
+  });
+
+  it('hands the floor as a value, no word of the text: two dresses that differ by their floor alone are drawn by the same texts, each with its own floor', () => {
+    // The lead's ruling of Dec 7, 2026, 1:54 PM MT: a floor written into the text made two programs for every radius.
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const dresses = [dressGlass(card, tetra, { body: 'solid', grade: 'light', floorM: 0.001 }), dressGlass(card, tetra, { body: 'solid', grade: 'light', floorM: 0.004 }), dressGlass(card, tetra, { body: 'solid', grade: 'light' })];
+    publishGlass(card, {});
+    try {
+      for (const dress of dresses) { while (dress.warmBuffers()) { /* one program a call */ } }
+      const count = GLASS_PASSES.length, of = (at: number) => drawn.slice(at * count, (at + 1) * count);
+      expect(drawn.length).toBe(3 * count);
+      expect(of(0).map((material) => material.fragmentShader)).toEqual(of(1).map((material) => material.fragmentShader));
+      const bent = (at: number) => of(at).filter((material) => material.fragmentShader.includes('max(vR'));
+      for (const [at, floorM] of [[0, 0.001], [1, 0.004], [2, GLASS.floorM]] as const) {
+        expect(bent(at).length).toBe(2); // the glass's and the mirror's
+        for (const material of bent(at)) { expect(material.fragmentShader).toContain('float R = max(vR, uFloorM);'); expect(material.uniforms.uFloorM!.value).toBe(floorM); }
+      }
+    } finally { publishGlass(card, null); for (const dress of dresses) dress.dispose(); }
+  });
+
+  it('meets a forming dress at its door once: the forming draw takes the door\'s own material at the door\'s own version, so the forming state has no program of its own to make', () => {
+    // three asks the card for a program when a material is first drawn and again only when its version moves
+    // (WebGLRenderer `setProgram`); a dress sets its forming state (the blend, `transparent`) on the material in hand
+    // and moves no version. So the door's list is the whole of it for a dress that names `arrival`, shell or solid.
+    const drawn: { material: ShaderMaterial; version: number; transparent: boolean }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { const m = scene.children[0]!.material; drawn.push({ material: m, version: m.version, transparent: m.transparent }); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const unit = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    publishGlass(card, {});
+    for (const body of ['solid', 'shell'] as const) {
+      const dress = dressGlass(card, tetra, body === 'solid' ? { body, grade: 'light', blur: 1, arrival: {} } : { body, grade: 'light', arrival: {} });
+      try {
+        drawn.length = 0;
+        while (dress.warmBuffers()) { /* one program a call */ }
+        const door = new Map(drawn.map((d) => [d.material, d.version]));
+        expect(door.size).toBe(GLASS_PASSES.length);
+        for (const [glass, whole] of [[0.4, false], [1, true], [0.2, false]] as const) {
+          dress.arrival(glass, glass, glass);
+          for (const name of ['mirror', 'glass'] as const) {
+            drawn.length = 0;
+            expect(dress.draw({ name, camera: {} as never }, unit)).toBe(true);
+            expect(door.get(drawn[0]!.material)).toBe(drawn[0]!.version); // the door's material, its version unmoved
+            if (name === 'glass') expect(drawn[0]!.transparent).toBe(!whole); // and the state did change
+          }
+        }
+      } finally { dress.dispose(); }
+    }
+    publishGlass(card, null);
+  });
+
+  // The swirl about a fire's core (the lead's order of Dec 7, 2026, 3:38 AM MT and ruling of 4:06 AM MT; the family's sheets 47 to 49): the seam, not the look.
+  it('carries the fire\'s swirl by dress as uniforms, 0 where a dress names none, and its text stands inside the core\'s braces with one guarded arctangent a layer', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1, coreReach: 0.5, coreLeast: 0.1 };
+    const of = (swirl?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(swirl ? { swirl } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const glass = drawn[drawn.length - 1]!.uniforms;
+      dress.dispose();
+      return { swirl: (glass.uFireSwirl.value as { toArray(): number[] }).toArray(), tint: (glass.uFireSwirlTint.value as { toArray(): number[] }).toArray() };
+    };
+    publishGlass(card, {});
+    try {
+      // No swirl named: the amount is 0, and the text's one guard (`uFireSwirl.x > 0.0`) runs nothing of it.
+      expect(of()).toEqual({ swirl: [0, 0, 0, 0], tint: [1, 1, 1, 2] });
+      expect(of({ amount: 16, threads: [24, 58], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] })).toEqual({ swirl: [16, 24, 58, 0.45], tint: [1, 0.97, 0.85, 4] });
+      expect(of({ amount: 4, threads: [24, 0], white: 0, ridge: 2 })).toEqual({ swirl: [4, 24, 0, 0], tint: [1, 1, 1, 2] });
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    // Declared with the fire's own uniforms, and so in no text that compiles no fire.
+    expect(fired).toContain('uniform vec4 uFireSwirl, uFireSwirlTint;');
+    expect(plain).not.toContain('uFireSwirl'); expect(plain).not.toContain('fireHash');
+    // Inside the core's braces: after the core's own row, before the brace that shuts it, so it is met only where a dress names a core.
+    const rows = fired.split('\n'), core = rows.findIndex((row) => row.trim().startsWith('if(uFireCore.x > 0.0){')), from = rows.findIndex((row) => row.trim() === 'if(uFireSwirl.x > 0.0){');
+    expect(core).toBeGreaterThan(0); expect(from).toBeGreaterThan(core);
+    const to = rows.findIndex((row, n) => n > from && row === '      }'), text = rows.slice(from, to + 1).join('\n');
+    expect(rows[to + 1]).toBe('    }'); // the core's own brace shuts right after the swirl's
+    expect(rows.slice(core + 1, from).filter((row) => /^ {4}\}/.test(row))).toEqual([]);
+    // One arctangent in the text, the guarded one, inside the loop of the two layers; no bare one, no bare power, no sine of a large number for chance.
+    expect(text.match(/safeAtan\(/g)!.length).toBe(1);
+    expect(text).not.toMatch(/[^A-Za-z]atan\(|[^A-Za-z]pow\(|fract\(sin\(/);
+    expect(text).toContain('for(int k = 0; k < 2; k++){');
+    expect(text).toContain('if(n < 1.0) continue;'); // a layer with no threads is left out
+    // The arms gather the threads' strength along the first layer's own turn; the sparks stand along the threads and there is no grid of them.
+    expect(text).toContain(`if(k == 0){ e = 0.5 + 0.5 * cos(6.2831853 * u * ${FIRE_SWIRL.arms[0].toFixed(1)} / n + 1.0); e *= e; }`);
+    expect(text).toContain('fireHash(floor(q) * 37.7 + id * 91.3 + c)');
+    expect(text).not.toContain('vec2 sg = ');
+    expect(FIRE_SWIRL.arms[1]).toBeGreaterThan(0); expect(FIRE_SWIRL.arms[1]).toBeLessThan(1);
+    // It only adds to the fire, times the dress's amount.
+    expect(text).toContain('fire += uFire.rgb * uFireSwirlTint.rgb * ');
+    expect(text).toContain(' * uFireSwirl.x * (thr + ');
+  });
+
+  // A line of light along a ray's middle (the family's ask; the lead's yes of Dec 7, 2026, 5:22 AM MT): the seam alone, two numbers by dress. The glass's own text reads neither.
+  it('hands a ray\'s line by dress to the solid\'s text as two numbers, 0 and 0 where a dress names none, declared only where a fire is compiled', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1 };
+    const of = (rayLine?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(rayLine ? { rayLine } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const line = (drawn[drawn.length - 1]!.uniforms.uFireRayLine.value as { toArray(): number[] }).toArray();
+      dress.dispose();
+      return line;
+    };
+    publishGlass(card, {});
+    try {
+      expect(of()).toEqual([0, 0]);
+      expect(of({ amount: 2.5, thin: 0.125 })).toEqual([2.5, 0.125]);
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    expect(fired).toContain('uniform vec2 uFireRayLine;');
+    expect(plain).not.toContain('uFireRayLine');
+  });
+
+  // The ball's wall by dress (the lead's ruling of Dec 7, 2026, 6:32 AM MT): the soft rise at the ball's outline cut inside a named share of the radius, thinned over the top, in its own colour. Five numbers and a colour by dress.
+  it('hands the ball\'s wall by dress to the solid\'s text, 0 and white where a dress names none (the text then leaves the rise as it was), declared only where a fire is compiled', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1 };
+    const of = (wall?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(wall ? { wall } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const u = drawn[drawn.length - 1]!.uniforms, told = [(u.uFireWall.value as { toArray(): number[] }).toArray(), (u.uFireWallTint.value as { toArray(): number[] }).toArray()];
+      dress.dispose();
+      return told;
+    };
+    publishGlass(card, {});
+    try {
+      expect(of()).toEqual([[0, 0, 0, 0], [1, 1, 1]]);
+      expect(of({ in: 0.875, rise: 0.125, topIn: 0.9375, top: 0.25, tint: [1, 0.75, 0.5] })).toEqual([[0.875, 0.125, 0.9375, 0.25], [1, 0.75, 0.5]]);
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    expect(fired).toContain('uniform vec4 uFireWall; uniform vec3 uFireWallTint;');
+    // No wall named (.y 0): the one branch is not entered, so the rise and the lines' colour are as they were.
+    expect(fired).toContain('if(uFireWall.y > 0.0){');
+    expect(fired).toContain('vec3 fireWall = vec3(1.0);');
+    expect(fired).toContain('lines *= fireWall;');
+    expect(plain).not.toContain('uFireWall');
+    expect(plain).not.toContain('fireWall');
   });
 });

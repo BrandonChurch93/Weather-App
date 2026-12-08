@@ -3,7 +3,8 @@
 // their icons are the world's. A day is not a control (R17).
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
-import { DayColumn } from './shared/DayColumn';
+import { limitUnder } from '../frame/ink';
+import { DayColumn, dayColumnInks } from './shared/DayColumn';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { moved } from './shared/move';
 
@@ -29,13 +30,13 @@ function parts(props: ScreenProps): ScreenPart[] {
   for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
+    const day = { high: values.get(`day[${d}].high`), low: values.get(`day[${d}].low`), pop: values.get(`day[${d}].pop`), lit: d === 0, rows: col.rows };
     out.push({
       name: `day:${d}`,
       group: 'days',
       at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74 },
-      content: (
-        <DayColumn frame={frame} name={name} high={values.get(`day[${d}].high`)} low={values.get(`day[${d}].low`)} pop={values.get(`day[${d}].pop`)} lit={d === 0} width={col.width} form="stack" rows={col.rows} />
-      ),
+      block: { limit: limitUnder(...dayColumnInks(day)) },
+      content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
     });
   }
   return out;

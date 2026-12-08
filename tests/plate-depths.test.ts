@@ -6,7 +6,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { CameraConfig } from '../src/scenes/camera';
-import { PLATE_DRAUGHT_SHARE, PLATE_THICK_SHARE } from '../src/scenes/now/settings';
+import { PLATE_DRAUGHT_SHARE, PLATE_THICK_SHARES } from '../src/scenes/now/settings';
 import { DOME_PLATE_DRAUGHT_SHARE, PLATE_THICK_M } from '../src/scenes/places/settings';
 import { PLATE_PART_DRAUGHT_SHARE, plateDepths } from '../src/scenes/plates';
 import { plateAt } from '../src/world/family';
@@ -49,11 +49,11 @@ describe('the plates handed on from the staged frame', () => {
     const plates = camera.plates[layout];
     // The camera's height over the resting water is the rest value's (`at rest [0, heightM, distanceM]`).
     const heightM = frame.camera.position[1];
-    const nearer = heightM / (heightM + PLATE_THICK_SHARE * (1 - PLATE_DRAUGHT_SHARE) * plates.widthM);
+    const nearer = heightM / (heightM + PLATE_THICK_SHARES[layout] * (1 - PLATE_DRAUGHT_SHARE) * plates.widthM);
     for (const plate of handed.plates) {
       expect(plate.depthM).toBeCloseTo(plates.distanceM * nearer, 9);
       expect(plate.radiusM).toBeCloseTo((plates.widthM * nearer) / 2, 9);
-      expect(plate.thickM).toBeCloseTo(plate.radiusM * 2 * PLATE_THICK_SHARE, 9);
+      expect(plate.thickM).toBeCloseTo(plate.radiusM * 2 * PLATE_THICK_SHARES[layout], 9);
       expect(plate.draughtM).toBeCloseTo(plate.thickM * PLATE_DRAUGHT_SHARE, 9);
       expect(plate.topM).toBeCloseTo(plate.thickM - plate.draughtM, 9);
       expect(plate.nearM).toBeCloseTo(plate.depthM - plate.radiusM, 9);

@@ -18,6 +18,8 @@ import { NEAR } from './settings';
  * the places left, in its own order (the week row's suns, in the frame's order), and what it drops is counted.
  */
 export const NEAR_ORDER = [
+  // The weather's own short-lived lights (./lightning.ts): entered by the pipeline at the frame's start (the part `light`), before any draw.
+  { name: 'lightning', parts: ['light'], named: true },
   { name: 'ring', parts: ['hour-ring'], named: true },
   { name: 'suns', parts: ['platforms', 'small-icons'], named: false },
 ] as const;

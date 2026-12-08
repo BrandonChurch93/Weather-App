@@ -22,7 +22,8 @@ const RIM_MISREAD_MOST = 12;
 
 describe('the rain under the glass', () => {
   it('draws every live mark at the far end of depth, with the depth test on, so none shows over glass', () => {
-    expect(RAIN_VERT).toMatch(/if \(live > 0\.5\) gl_Position\.z = gl_Position\.w \* \(1\.0 - uBehindAll\);/);
+    // every mark of a rain in the open (turned is 0 there); a boxed rain's marks that have turned keep their own depth (fault 184, tests/rain-coat.test.ts)
+    expect(RAIN_VERT).toMatch(/if \(live > 0\.5 && turned < 0\.5\) gl_Position\.z = gl_Position\.w \* \(1\.0 - uBehindAll\);/);
     expect(RAIN.behindAll).toBeGreaterThan(0);
     expect(RAIN.behindAll).toBeLessThan(1e-3);
     expect(rainUniforms({ shutterS: 1 / 120, minDrawPx: 1, focalPx: 1000 }).uBehindAll.value).toBe(RAIN.behindAll);
@@ -37,9 +38,11 @@ describe('the rain under the glass', () => {
     expect(own).not.toMatch(/uSunCol/);
     expect(own).toMatch(/Light sunLight = light\(/);
     const uses = own.match(/sunLight\.sun\b/g) ?? [];
-    // Two uses: the marks' own sun, and the brown the dark half of a drop's lens keeps. Each is a product with it.
-    expect(uses.length).toBe(2);
-    expect((own.match(/sunLight\.sun \* /g) ?? []).length).toBe(2);
+    // Three uses: the marks' own sun, the brown the dark half of a drop's lens keeps, and the one drop's rim, glint
+    // and brown (the lead's order of Dec 6, 4:20 AM MT). Each is a product with it.
+    expect(uses.length).toBe(3);
+    expect((own.match(/sunLight\.sun \* /g) ?? []).length).toBe(3);
+    expect(own).toMatch(/\+ sunLight\.sun \* lit \* \(mix\(uDropDir\.w \* dropLit, uDropDir\.z, wedge\) \+ uDrop\.w \* dropRim \+ uBeadGlint\.w \* dropGlint\)/);
     expect(own).toMatch(/col \+= sunLight\.sun \* /);
     expect(own).toMatch(/\+ sunLight\.sun \* lit \* uLensB\.x \* coreHid/);
   });

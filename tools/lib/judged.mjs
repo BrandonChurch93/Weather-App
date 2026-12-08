@@ -12,6 +12,8 @@ export const rowsPathOf = (unit) => join('tools', 'judged', `${unit}.json`);
 export const unitFolder = (unit) => join(WORK, 'unit', unit);
 export const SIZES = ['desktop', 'ipad', 'iphone'];
 export const COMPARES = ['camera', 'look', 'none'];
+/** The one word a region's `against` may say: our region magnified beside the approved picture whole (tools/crops.py, `AGAINST_WHOLE`). */
+export const REGION_AGAINST = 'whole';
 
 function fail(message) {
   throw new Error(message);
@@ -114,6 +116,10 @@ export function readRows(unit, path = null, config = readJson('config/showcase.j
       const box = region.box;
       if (!/^[a-z0-9-]+$/.test(region.name ?? '') || !Array.isArray(box) || box.length !== 4 || box.some((v) => !(v >= 0 && v <= 1)) || box[2] <= box[0] || box[3] <= box[1]) {
         fail(`${where}: a region is { "name": "plain-name", "box": [x0, y0, x1, y1] } in shares of the frame, 0 to 1.`);
+      }
+      // A region may stand against the whole approved picture (tools/crops.py): its one word, on a row that has a picture to stand against.
+      if (region.against !== undefined && (region.against !== REGION_AGAINST || compare === 'none')) {
+        fail(`${where}: a region's "against" is "${REGION_AGAINST}" and nothing else, on a still that is compared with an approved picture.`);
       }
     }
     const made = {

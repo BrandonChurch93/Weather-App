@@ -171,7 +171,8 @@ describe('Places to Now (9.4): the weather inside the chosen dome is the showcas
 
   it('the other domes, their weather and every plate leave by unform in the first half, as before', () => {
     const others = real(places).objects.filter((one) => one.id.startsWith('places.') && one.id !== DOME && one.id !== WEATHER).map((one) => one.id);
-    expect(others.length).toBe(SAVED.length * 3 - 2);
+    // Four objects a place: its plate, its dome, and the weather's two boxes (the body and the fall under it).
+    expect(others.length).toBe(SAVED.length * 4 - 2);
     for (const { share, staged } of walk.slice(1)) {
       for (const id of others) {
         const one = byId(staged, id);

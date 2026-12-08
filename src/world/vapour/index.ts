@@ -1,10 +1,12 @@
 // The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
-// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
+// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uVLoop, uVSteps).
 import * as THREE from 'three';
-import { VAPOUR, kindOf } from './settings';
+import { VAPOUR, kindOf, kindSet } from './settings';
+import type { VapourKind } from './settings';
 import { buildVapourNoiseData, buildBlueTile } from './noise';
 
-export { VAPOUR, kindOf } from './settings';
+export { VAPOUR, kindOf, kindSet } from './settings';
+export type { VapourKind, VapourKindSet } from './settings';
 export { buildVapourNoiseData, buildBlueTile } from './noise';
 export { VAPOUR as VAPOUR_GLSL, VAPOUR_FRAG } from '../glass/vapour';
 
@@ -39,13 +41,30 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
   return tex;
 }
 
-const kindVec = (name: string | undefined, into: THREE.Vector4): THREE.Vector4 => { const k = kindOf(name); return into.set(k.dense, k.darkBase, k.fill, k.bright); };
+/**
+ * A kind's row into the uniforms that carry it: uVKind (dense, darkBase, fill, bright), uVGain (sunGain, sunFloor,
+ * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near).
+ * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
+ */
+const setKind = (name: string | undefined, u: VapourUniforms): void => {
+  const k: VapourKind = kindOf(name);
+  (u.uVKind.value as THREE.Vector4).set(k.dense, k.darkBase, k.fill, k.bright);
+  (u.uVGain.value as THREE.Vector3).set(k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain);
+  u.uVShade.value = k.skyShade ?? VAPOUR.skyShade;
+  (u.uVFill.value as THREE.Vector4).set(k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth);
+  (u.uVLit.value as THREE.Vector2).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0);
+};
 
-/** Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed. */
-export function vapourUniforms(ctx: VapourContext): VapourUniforms {
+/**
+ * Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed, or it is the
+ * one handed (`made`: the two uniforms of a set built before from the same seed, the very objects), so a second body
+ * of one frame builds no second noise.
+ */
+export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
-  return {
-    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
+  const u: VapourUniforms = {
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
@@ -54,16 +73,38 @@ export function vapourUniforms(ctx: VapourContext): VapourUniforms {
     uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W) },
     uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * H, VAPOUR.massHalf[2] * W) },
   };
+  setKind(ctx.kind, u);
+  return u;
 }
 
-/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
+/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
-  kindVec(frame.kind, u.uVKind.value as THREE.Vector4);
+  setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
   const a = frame.arrival;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The loop's length in seconds, where the drawer knows it (in the film a loop is 2 bars of the music): the flow keeps its metres a second.
   if (frame.loopSeconds !== undefined) u.uVLoopSec.value = frame.loopSeconds;
+}
+
+/**
+ * The program a frame draws by (the lead's seam of 3:46 PM MT, Dec 6). The read of light()'s nearby lights (a flash
+ * inside the cloud) is compiled only where the frame's own share `near` is over 0: the define VAPOUR_NEAR on each
+ * material that holds the vapour's text. Called once a frame beside updateVapourUniforms with the same frame. It
+ * touches nothing of a material but that one define and the mark for a new program, and only where the share crosses
+ * 0: never inside a held kind. The frame holds one kind today; when it holds two (a weather change), either one over
+ * 0 keeps the block in on both sides of the change. A program once made is kept by the renderer with its material, so
+ * going back to a kind without the share and forward again compiles nothing.
+ */
+export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
+  const want = kindSet(frame.kind).near > 0 || (frame.kinds ?? []).some((k) => kindSet(k).near > 0);
+  for (const m of materials) {
+    if (!m) continue;
+    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined;
+    if (has === want) continue;
+    if (want) m.defines = { ...(m.defines ?? {}), VAPOUR_NEAR: 1 }; else { const d = { ...m.defines }; delete d.VAPOUR_NEAR; m.defines = d; }
+    m.needsUpdate = true;
+  }
 }
 
 /** The march's steps for a layout and a level (METHOD part 2). */

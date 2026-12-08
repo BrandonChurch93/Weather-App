@@ -3,6 +3,7 @@
 // the host's root for `/favicon.ico`. The source page is read here; the built page's icon by tests/frame-checks.mjs.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { STAND_IN_PAGE_ICON } from '../src/app/pageIcon';
 
 /** Every address a tag of the markup names by `href`, `src`, `srcset`, `poster`, `action`, `data` or `content="...url=..."`. */
 export function addressesOf(html: string): string[] {
@@ -39,6 +40,11 @@ describe('the page asks nothing outside its own folder', () => {
     const declared = icons(readFileSync('index.html', 'utf8'));
     expect(declared).toHaveLength(1);
     expect(addressesOf(declared[0]!).map(leavesFolder)).toEqual([null]);
+  });
+  it('index.html: the empty icon and the stand-in\'s flag stand together (src/app/pageIcon.ts, the row page-icon of parts/PARTS.json)', () => {
+    const empty = icons(readFileSync('index.html', 'utf8')).flatMap(addressesOf).every((address) => address === 'data:,');
+    // When the page names the build's own render of its glass cloud, the flag and the row go in the same change.
+    expect(empty).toBe(STAND_IN_PAGE_ICON);
   });
   it('the reading itself: a root path, a host, a climb and a scheme are caught; a data address and a path beside the page are not', () => {
     expect(['/favicon.ico', '//host/x.js', 'https://host/x.css', '../x.png', './a/../../x.png'].map(leavesFolder).every((why) => why !== null)).toBe(true);

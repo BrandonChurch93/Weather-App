@@ -9,11 +9,11 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
-const stagedAt = (path: string) => {
+const stagedAt = (path: string, values: Parameters<typeof stageFrame>[0]['values'] = null) => {
   const size = config.sizes.desktop;
   return stageFrame({
     address: parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config), format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
-    motionBars: 0, worldMs: 0, place: { id: parseAddress('/now?mode=capture', config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 }, values: null, config,
+    motionBars: 0, worldMs: 0, place: { id: parseAddress('/now?mode=capture', config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 }, values, config,
   });
 };
 
@@ -156,7 +156,7 @@ describe('the staged object under a point of the frame (9.6, for the frame\'s po
     expect(motion.objectUnder(frame.objects, frame.camera, height, gap, at('now.plate.3').yPx)).toBeNull();
   });
   it('on the Map: a cell or a cloud, never the slab, which a drag turns', () => {
-    const frame = stagedAt('/map');
+    const frame = stagedAt('/map', { get: (name) => (name === 'storm[one].lat' ? { raw: 33.77 } : name === 'storm[one].lon' ? { raw: -84.3 } : undefined), count: () => 0, ids: (of) => (of === 'storm' ? ['one'] : []) });
     const slab = motion.pointOnFrame(frame.objects.find((one) => one.id === 'map.slab')!.at.position, frame.camera, height)!;
     const found = motion.objectUnder(frame.objects, frame.camera, height, slab.xPx, slab.yPx);
     expect(found === null || found.startsWith('map.c')).toBe(true);

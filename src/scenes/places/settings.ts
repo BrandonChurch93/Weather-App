@@ -29,15 +29,24 @@ export const DOME_PLATE_DRAUGHT_SHARE = 0;
 export const DOME_HEIGHT_SHARE = 1.655;
 
 /**
- * The weather inside each dome (SCREENS section 4), a named stand-in: one box inside the glass, its width and height as shares of the
- * dome's, its middle this share of the dome's height over the plate. Its `kind` is null until the values of every saved place reach a
- * scene (today a scene has the values of the place in view only). MEASURED on Desktop 16 with a grid, about 10 px either way (the floor
- * round R4 blockout, fault 18): a dome 330 px high from the plate at row 620, the cloud, the sun and the moon inside it with their middles
- * near row 400 to 410 and 90 to 135 px high.
+ * The weather inside each dome (SCREENS section 4), a named stand-in in two boxes (the lead's ruling b of Dec 6, 2026, 6:20 AM MT),
+ * as the Storm page stages its sculpture and its curtain:
+ *   the BODY's, `places.dome.<n>.weather`, `values.piece` "body": where the cloud, the sun or the moon stands. It is the showcase
+ *     (MOTION 12.6: "the weather inside is the 0.60 m showcase", 0.70 of the dome's 0.84 m), so its width is `world.sculptureWidthM`
+ *     of the config and its depth the showcase's share of its width; its height is a share of the dome's, its middle this share of
+ *     the dome's height over the plate. How each body fills its box is its drawer's.
+ *   the FALL's, `places.dome.<n>.fall`, `values.piece` "fall": from the body's base down to the plate's top, for the rain, the bolt
+ *     or the pooled fog. Its width and depth are shares of the body's.
+ * Both are of the part `dome-weather`. Their `kind` is null until the values of every saved place reach a scene (today a scene has
+ * the values of the place in view only). MEASURED on Desktop 16 with a grid, about 10 px either way (the floor round R4 blockout,
+ * fault 18): a dome 330 px high from the plate at row 620, the cloud, the sun and the moon inside it with their middles near row
+ * 400 to 410 and 90 to 135 px high.
  */
-export const DOME_WEATHER_WIDTH_SHARE = 0.5;
+export const DOME_WEATHER_DEPTH_SHARE = 0.5;
 export const DOME_WEATHER_HEIGHT_SHARE = 0.3;
 export const DOME_WEATHER_MIDDLE_SHARE = 0.64;
+export const DOME_FALL_WIDTH_SHARE = 1;
+export const DOME_FALL_DEPTH_SHARE = 1;
 
 /**
  * The rows a base keeps clear above its cell's label row (fault 61, the lead's ruling of Dec 5, 2026), CSS px of the reference frame:

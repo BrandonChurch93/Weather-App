@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -92,6 +92,13 @@ export const SHELL = AIR.earthRadiusM / AIR.scaleHeightM;
 export function airMass(y: number): number {
   const a = SHELL * Math.max(y, 0);
   return Math.sqrt(a * a + 2 * SHELL + 1) - a;
+}
+
+/** The share of its own air mass a line of sight crosses of the ozone, by the sun's height in degrees (AIR.ozoneSeen). */
+export function ozoneSeen(sunAltitudeDeg: number): number {
+  const o = AIR.ozoneSeen;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - o.sunDeg[0]) / (o.sunDeg[1] - o.sunDeg[0])));
+  return o.low + (o.high - o.low) * t * t * (3 - 2 * t);
 }
 
 /** The sky's fall once the sun is under the horizon. */
@@ -193,6 +200,7 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   // The sun on the scene's air has crossed the far low air first (AIR.sunFarHazeKm): the same held sun as light()'s.
   const far = AIR.sunFarHazeKm / AIR.hazeLayerKm;
   const own = hazeOwnLight(sun[1]!, heightM, visibilityKm, ownLight);
+  const seenOzone = ozoneSeen(Math.asin(Math.min(1, Math.max(-1, sun[1]!))) / RAD);
   return [0, 1, 2].map((i) => {
     // The haze lies in its own shallow layer, so a line of sight crosses its own multiple of each: the long way at
     // the horizon stays hazy and bright, the air above goes clean.
@@ -202,12 +210,90 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
     const more = many * (1 - Math.exp(-d.rayleigh[i] * ms * AIR.manyTimesPath)) * ((d.rayleigh[i] * mv) / seen) * (1 - Math.exp(-seen));
     // The haze's own light is seen as far as the line of sight is filled with haze.
     const glow = own[i]! * (1 - Math.exp(-d.haze[i] * mvH));
-    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * 0.5)) * (once * onceShare + more + glow);
+    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * seenOzone)) * (once * onceShare + more + glow);
   }) as Rgb;
 }
 
+// The mean of the night's ground (NIGHT) between two heights and round the whole compass, even by solid angle.
+function nightMean(lowDeg: number, highDeg: number): [number, number, number] {
+  const sum = [0, 0, 0];
+  const N = 2000, B = 360;
+  const lo = Math.sin(lowDeg * RAD), hi = Math.sin(highDeg * RAD);
+  let side = 0;
+  for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
+  for (let i = 0; i < N; i += 1) {
+    const h = lo + ((hi - lo) * (i + 0.5)) / N;
+    const band = Math.exp(-h / NIGHT.bandUp);
+    const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
+    for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
+  }
+  return [sum[0]!, sum[1]!, sum[2]!];
+}
+/** Over the whole dome: what lights a cloud or a fog by night. */
+export const nightAround = nightMean(0, 90);
+/** Over the heights the day's fills read: the sky overhead (30 to 90 degrees) and the ring of the horizon (0 to 15). */
+export const nightOverhead = nightMean(30, 90);
+export const nightRing = nightMean(0, 15);
+/** What the sea throws up of the night's own: its albedo of the sky overhead and of the ring by the day's shares, NIGHT.seaLit times over. No sea light stands under it. */
+export const nightSea = [0, 1, 2].map((i) => FILL.seaAlbedo * NIGHT.seaLit * (nightOverhead[i]! * 0.75 + nightRing[i]! * 0.25)) as [number, number, number];
+
+/** The night's share at a sun height: 0 to the end of civil twilight, 1 from the end of astronomical twilight (as the sky's shader reads it). */
+export function nightShare(sunAltitudeDeg: number): number {
+  const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - NIGHT.full) / (NIGHT.from - NIGHT.full)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. */
+export function duskShare(sunAltitudeDeg: number): number {
+  const step = (from: number, to: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from))); return t * t * (3 - 2 * t); };
+  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
+}
+
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+/**
+ * The sun through the deck's sheet (DECK_SHEET): the share of the sun where it meets the layer that stands on the
+ * sheet's under side with the sun `sunY` up (its height's sine), for a kind. The two-stream pass of the kind's
+ * optical depth on the sun's slant way, on a level face (the sine), thrown evenly (1 / pi). 0 in a kind with no
+ * depth named and with the sun on or under the horizon.
+ */
+export function deckThrough(kind: string | null | undefined, sunY: number): number {
+  const depth = (kind ? DECK_SHEET.depthByKind[kind] : undefined) ?? 0;
+  const mu = Math.max(sunY, 0);
+  if (!(depth > 0) || !(mu > 0)) return 0;
+  return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+}
+
+/**
+ * The sheet at twilight (DECK_SHEET.duskByKind): by channel, how many times the clear zenith's light a kind's sheet
+ * sends more from its under side with the sun `sunAltitudeDeg` up. All of the kind's shares with the sun on or under
+ * the horizon, none from DECK_SHEET.duskDayDeg's upper height up, and 0, 0, 0 in a kind not named.
+ */
+export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
+  const shares = kind ? DECK_SHEET.duskByKind[kind] : undefined;
+  if (!shares) return [0, 0, 0];
+  const [from, to] = DECK_SHEET.duskDayDeg;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from)));
+  const w = 1 - t * t * (3 - 2 * t);
+  return [shares[0] * w, shares[1] * w, shares[2] * w];
+}
+
+/** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */
+export function deckSeen(kind: string | null | undefined): Rgb {
+  const t = kind ? DECK_SHEET.seenByKind[kind] : undefined;
+  return t ? [t[0], t[1], t[2]] : [1, 1, 1];
+}
+
+/** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
+export function deckShare(kind: string | null | undefined): number {
+  return (kind ? DECK_SHEET.shareByKind[kind] : undefined) ?? 1;
+}
+
+/**
+ * The fills of the frame. `through`: the sun through the deck's sheet (deckThrough) as a share of the sun where it
+ * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
+ * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
+ */
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -222,11 +308,24 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // Overhead: the clear air in the gaps, and under cloud only the light scattered many times.
   const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0, visibilityKm, ownLight);
   const top = skyAir([0, 1, 0], sun, heightM, 1, visibilityKm, ownLight);
-  const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
-  const horizon = mean(0, 15);
+  // By night the day's air above gives next to nothing, and the night's own ground (NIGHT) is the light there is:
+  // its mean over the same heights is the sky overhead and the horizon's ring then, and through them what the sea
+  // throws up.
+  // The night's ground is there at every hour and only drowned by day, so no fill stands under the night's own: each
+  // is the greater of the day's and the night's. This closed air loses the dusk's light sooner than the night's share
+  // came in (the sea's light stood at 0.004 of its light at sunset with the sun 7.5 degrees under, against 0.034 at
+  // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
+  // day's, to the bit.
+  const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
+  const horizonDay = mean(0, 15);
+  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
-  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
-  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
+  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
+  // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
+  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * 0.75 + horizonDay[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 
@@ -241,6 +340,36 @@ export function exposureOf(sunAltitudeDeg: number): number {
     }
   }
   return c[c.length - 1][1];
+}
+
+/**
+ * A kind's glow with a light of its own (LOW_GLOW.ownByKind): its light at this sun height, its place (the sun's own
+ * bearing from the heading in degrees, then its reach and its height), and its mean over the horizon's ring (0 to 15
+ * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
+ */
+/** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, the fall's power). */
+const streakTall = (heightDeg: number): number => {
+  let sum = 0;
+  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.fall)) / 100;
+  return sum;
+};
+/** The own glow's two means over the horizon's ring by kind: the streak's, and the wide bell's by channel. Worked once. */
+const OWN_OF_RING = Object.fromEntries(Object.entries(LOW_GLOW.ownByKind).map(([kind, g]) => {
+  const wide = [1, 2, 3].map((c) => {
+    let sum = 0;
+    for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow((i + 0.5) / 100 / LOW_GLOW.wideDeg[c]!, 2)) / 100;
+    return (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * sum) / (360 * 15);
+  });
+  return [kind, { streak: (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * streakTall(g.heightDeg)) / (360 * 15), wide }];
+})) as Readonly<Record<string, { streak: number; wide: number[] }>>;
+export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb; wide: Rgb } {
+  const g = kind ? LOW_GLOW.ownByKind[kind] : undefined;
+  if (!g || !kind) return { light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] };
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = step(g.sunDeg[0], g.sunDeg[1], sunAltitudeDeg) * (1 - step(g.sunDeg[2], g.sunDeg[3], sunAltitudeDeg));
+  const light = g.light.map((v) => v * share) as Rgb;
+  const of = OWN_OF_RING[kind]!;
+  return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v, i) => v * of.streak + g.wide[i]! * share * of.wide[i]!) as Rgb, wide: g.wide.map((v) => v * share) as Rgb };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */
@@ -271,4 +400,14 @@ export function sunShare(sunDirection: readonly number[], cover: number, kind?: 
   const open = breakOpen(sunDirection, breakOf(kind, sunDirection));
   const bare = 1 - Math.max(0, Math.min(1, cover * DECK.coverThick));
   return open + (1 - open) * bare;
+}
+
+/**
+ * The northern lights' strength by the aurora number A (MOTION 3.25 Data; AURORA.gainAt): 0.5 at A = 30, 2 at
+ * A = 100, straight between and held outside; the Showcase set's A where none is given.
+ */
+export function auroraGain(a: number | null | undefined = AURORA.a): number {
+  const [[a0, g0], [a1, g1]] = AURORA.gainAt;
+  const t = Math.min(1, Math.max(0, ((a ?? AURORA.a) - a0) / (a1 - a0)));
+  return g0 + (g1 - g0) * t;
 }

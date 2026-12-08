@@ -8,6 +8,9 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { T } from '../shared/Type';
 import { onTheHour } from '../shared/words';
+import { limitUnder } from '../../frame/ink';
+import { lineWide, roleSize } from '../../frame/typeBox';
+import { TYPE_ROLES } from '../../type/roles';
 
 export interface Ring {
   /** Centre and the reach of the type's centres, px of the frame. */
@@ -29,15 +32,113 @@ export interface Ring {
   sides?: number;
   /** How far one hour's type stands from where the reach, the shift and the drop put it, by the hour of the clock face (0 to 11), px of the frame: read off the picture, whose type is set by hand clear of the ring's own things. */
   nudge?: Readonly<Record<number, readonly [number, number]>>;
-  /** Where the word NOW starts from the lit mark on the ring, px of the frame. */
+  /**
+   * The word NOW as the picture sets it at its own instant (7:42 PM, `MARK_READ_AT`): where the word starts from the
+   * point `cx`, `cy` and the ring's radius give for that instant, px of the frame. It is read as a step from the point
+   * of light as the world draws it to the word's middle, so far inward along the radius and so far round the ring, and
+   * held at every time: the seat turns with the hand (`nowSeat`; the lead's ruling of Dec 6, 2026, 7:27 AM MT).
+   */
   mark: readonly [number, number];
+  /** The ring's radius where `mark` was read, px of the frame: the step grows and shrinks with the radius. Left out: `radius`. */
+  markRadius?: number;
   /** The room between an hour's label and its temperature, px of the frame. The pictures set 5.5 px on iPad and 4 px on iPhone. */
   gap?: number;
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
   hours: readonly number[];
+  /**
+   * iPhone (the lead's ruling of Dec 6, 2026, 7:09 AM MT): the first hour is always named, so with an odd first hour the
+   * six names stand at the odd clock positions, where the picture set none by hand. An hour's type is then seated by
+   * rule: from where the reach puts it, straight out from the ring's centre until its box is clear of its own hour
+   * sculpture's box and of the ring's drawn tube, then sideways into the frame's side margins. A seat that is already
+   * clear and inside is left where it is, so the picture's own six stay to the pixel.
+   */
+  fit?: RingFit;
+}
+
+export interface RingFit {
+  /** The side margins: no type's box left of `left` or right of `right`, px of the frame. */
+  left: number;
+  right: number;
+  /** Half the side of an hour sculpture's box as seen, px of the frame: the box stands upright on the ring's centre line at its hour. */
+  box: number;
+  /** How high an hour's type stands as set, px of the frame, from its hang point: two lines, and three with a chance of rain. */
+  two: number;
+  three: number;
+}
+
+/** How far out, at most, an hour's type is moved to stand clear, and the step it is tried in, px of the frame. */
+const FIT_MOST = 48;
+const FIT_STEP = 0.25;
+
+/** True where the box `x0..x1`, `y0..y1` lies over an hour sculpture's box or over the ring's drawn tube. */
+function overRing(x0: number, y0: number, x1: number, y1: number, face: number, ring: Ring, half: number): boolean {
+  const [cx, cy] = ring.centre;
+  const bx = cx + Math.sin(face * TURN) * ring.radius, by = cy - Math.cos(face * TURN) * ring.radius;
+  if (x0 < bx + half && x1 > bx - half && y0 < by + half && y1 > by - half) return true;
+  // The tube: the box's nearest and farthest points from the ring's centre against the tube's two edges.
+  const nx = Math.min(Math.max(cx, x0), x1) - cx, ny = Math.min(Math.max(cy, y0), y1) - cy;
+  const fx = Math.max(Math.abs(x0 - cx), Math.abs(x1 - cx)), fy = Math.max(Math.abs(y0 - cy), Math.abs(y1 - cy));
+  return Math.hypot(nx, ny) < ring.radius + ring.tube / 2 && Math.hypot(fx, fy) > ring.radius - ring.tube / 2;
+}
+
+/**
+ * The seat of an hour's type by the fit: `x` is its middle and `y` its hang point (its top) as the reach gives them; the box of
+ * its type is `wide` across and `high` down from there. The answer is the hang point to use, and whether the box there is clear
+ * of its sculpture and the tube and inside the margins (false: no seat was found within `FIT_MOST`, or the margin pushed it
+ * back over the sculpture).
+ */
+export function ringSeat(ring: Ring, fit: RingFit, face: number, x: number, y: number, wide: number, high: number): { x: number; y: number; clear: boolean } {
+  const dx = Math.sin(face * TURN), dy = -Math.cos(face * TURN);
+  const at = (px: number, py: number): boolean => overRing(px - wide / 2, py, px + wide / 2, py + high, face, ring, fit.box);
+  let out = 0;
+  while (out < FIT_MOST && at(x + dx * out, y + dy * out)) out += FIT_STEP;
+  const px = Math.min(Math.max(x + dx * out, fit.left + wide / 2), fit.right - wide / 2), py = y + dy * out;
+  return { x: px, y: py, clear: !at(px, py) && px - wide / 2 >= fit.left - 1e-9 && px + wide / 2 <= fit.right + 1e-9 };
 }
 
 const TURN = Math.PI / 6;
+
+/** Where on the clock face the approved pictures' point of light stands: iPad 01 and iPhone 01 are drawn at 7:42 PM. */
+export const MARK_READ_AT = 7.7;
+/** An hour sculpture's box as the stage sets it, a share of the ring's radius (`RING_HOUR_BOX` of src/scenes/now/settings.ts; a test holds the two equal). */
+export const HOUR_BOX = 0.27;
+/** The word NOW's line of type as set, px of the reference frame high (MEASURED in the browser on iPhone, the box of its line: 11 px). */
+export const NOW_HIGH = 11;
+
+/** True where the box `x0..x1`, `y0..y1` lies over any of the twelve hour sculptures' boxes or over the ring's drawn tube. */
+function overAnyHour(x0: number, y0: number, x1: number, y1: number, ring: Ring): boolean {
+  const half = (HOUR_BOX / 2) * ring.radius;
+  for (let hour = 0; hour < 12; hour += 1) if (overRing(x0, y0, x1, y1, hour, ring, half)) return true;
+  return false;
+}
+
+/**
+ * The seat of the word NOW: the middle of its box, `wide` by `high`, px of the frame, with the hand at `face` (0 to 12
+ * on the clock face). From the point of light as the world draws it, the picture's own step turned with the hand (so
+ * far inward, so far round), then further inward along the radius in steps of `FIT_STEP` until the box is clear of
+ * every hour sculpture's box and of the tube. Never outward, so it never meets an hour's type. `clear` is false where
+ * no clear seat was found before the ring's centre.
+ */
+export function nowSeat(ring: Ring, face: number, wide: number, high: number): { x: number; y: number; clear: boolean } {
+  const [cx, cy] = ring.centre;
+  const read = MARK_READ_AT * TURN;
+  // The picture's step, from the point of light at the picture's instant to the word's middle.
+  const stepX = ring.cx - cx + ring.mark[0] + wide / 2, stepY = ring.cy - cy + ring.mark[1];
+  const inward = stepX * -Math.sin(read) + stepY * Math.cos(read);
+  const round = stepX * Math.cos(read) + stepY * Math.sin(read);
+  const grown = ring.radius / (ring.markRadius ?? ring.radius);
+  const turn = face * TURN;
+  const inX = -Math.sin(turn), inY = Math.cos(turn);
+  const at = (more: number): [number, number] => [
+    cx + Math.sin(turn) * ring.radius + grown * (inward * inX + round * Math.cos(turn)) + more * inX,
+    cy - Math.cos(turn) * ring.radius + grown * (inward * inY + round * Math.sin(turn)) + more * inY,
+  ];
+  const over = ([x, y]: [number, number]): boolean => overAnyHour(x - wide / 2, y - high / 2, x + wide / 2, y + high / 2, ring);
+  let more = 0;
+  while (more < ring.radius && over(at(more))) more += FIT_STEP;
+  const [x, y] = at(more);
+  return { x, y, clear: !over([x, y]) };
+}
 /** R50: the band is every point within this many px of the ring's centre line, at every scale. */
 export const BAND_HALF = 22;
 /** How far a pointer may travel on the band and still be a tap, px. A starting number. */
@@ -245,6 +346,12 @@ function onFace(text: string): number | null {
   return found ? (Number(found[1]) % 12) + (found[2] ? Number(found[2]) / 60 : 0) : null;
 }
 
+/** The most a line of the label role takes, CSS px: small capitals, its letters spread by the role's tracking. */
+function labelWide(text: string, frame: ScreenProps['frame']): number {
+  const size = roleSize('label', frame.layout);
+  return frame.px(lineWide(text.toUpperCase(), size) + (TYPE_ROLES.label.tracking ?? 0) * size * text.length);
+}
+
 export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   const { frame, values } = props;
   const out: ScreenPart[] = [];
@@ -257,15 +364,18 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     if (!label || !temp || face === null) continue;
     const pop = values.get(`hour[${k}].pop`);
     const [nudgeX, nudgeY] = ring.nudge?.[face] ?? [0, 0];
+    // The box of the label's type, for the scene's shade (`block`, contract.ts): as wide as its widest line, hung as
+    // the part is (centred on its point), from 2 px over its top (the label's line box) down its two or three lines.
+    const wide = Math.max(labelWide(label.text, frame), frame.px(lineWide(temp.text, roleSize('value', frame.layout))), pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0);
+    const high = frame.px(pop ? 60 : 41);
+    const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
+    const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
+    const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, pop ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: {
-        x: ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX,
-        y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY,
-        space: 'frame',
-        hang: ['centre', 'top'],
-      },
+      block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
+      at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label">{label.text}</T>
@@ -281,10 +391,15 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const hours = props.hours;
     const turned = hourShown(props) !== null;
     // Under the type and under the word NOW, so that inside the word's target a tap returns to now (R50).
-    out.unshift({ name: 'own:ring', arrives: 'hours', at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
+    out.unshift({ name: 'own:ring', arrives: 'hours', block: false, at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
+    const nowWide = labelWide(copy.nowLabel, frame);
+    const seat = nowSeat(ring, face, nowWide, frame.px(NOW_HIGH));
     out.push({
       name: 'own:now-mark',
-      at: { x: ring.cx + Math.sin(face * TURN) * ring.radius + ring.mark[0], y: ring.cy - Math.cos(face * TURN) * ring.radius + ring.mark[1], space: 'frame', hang: ['left', 'middle'] },
+      // The word's box, hung as the part is (its middle on the seat's): the label's line and 2 px over and under it.
+      // Lit at rest; while the hours are turned the word is a control in the label's own ink.
+      block: { width: nowWide, height: frame.px(16), limit: limitUnder(turned && hours ? 'label' : 'label.lit') },
+      at: { x: seat.x - nowWide / 2, y: seat.y, space: 'frame', hang: ['left', 'middle'] },
       content: (
         <span data-touch="now">
           {turned && hours ? (

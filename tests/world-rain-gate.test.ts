@@ -12,7 +12,7 @@ describe('the rain is drawn while the frame holds a rain object', () => {
 
   it('the rain and the water draw by the frame\'s rain object', () => {
     expect(lines).toContain("rainHere = frame.objects.some((object) => object.part === 'rain');");
-    expect(lines).toContain("if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);");
+    expect(lines).toContain("if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);");
     expect(lines).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);");
   });
 
@@ -40,8 +40,8 @@ describe('the rain is drawn while the frame holds a rain object', () => {
     expect(crownVert).toContain('vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);');
   });
 
-  it('only the bow still waits on the sculpture', () => {
+  it('only the bow and the cap of snow, which stands on the cloud, still wait on the sculpture', () => {
     const gated = lines.filter((line) => line.startsWith('if (') && line.includes('sculptureHere'));
-    expect(gated).toEqual(["if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {"]);
+    expect(gated).toEqual(["if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {", "if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {"]);
   });
 });

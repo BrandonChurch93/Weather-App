@@ -39,9 +39,12 @@ export function ringSizePx(layout: keyof typeof RINGS.sizePx, level: string, dra
  * The stamp's shape: a flat ring of `RINGS.stampSides` sides, each corner as (cos, sin, 0 on the inner edge and 1 on
  * the outer). The shader puts the inner corners on the ring's tail and the outer ones just outside its front, so the
  * calm disc inside a spread ring is not drawn at all. `out` is how far the outer corners stand out for the sides to
- * clear the front's circle.
+ * clear the front's circle. With `card` the stamp is the four corners of the square round the front and the calm
+ * disc is drawn (it adds 0): sixteen triangles a stamp become two, where triangles are the budget (./cost.ts).
  */
-export function ringStampShape(): { position: Float32Array; index: number[]; out: number } {
+export function ringStampShape(card = false): { position: Float32Array; index: number[]; out: number } {
+  // A card (./cost.ts, seaLight): the square round the front's circle, two triangles, every corner an outer one.
+  if (card) return { position: new Float32Array([-1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1]), index: [0, 1, 2, 0, 2, 3], out: 1 };
   const n = Math.max(3, Math.round(RINGS.stampSides)), position = new Float32Array(n * 2 * 3), index: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a);

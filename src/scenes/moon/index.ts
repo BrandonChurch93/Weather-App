@@ -5,7 +5,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { MOON_STARS, MOON_STARS_NEARER_SHARE } from '../instruments.settings';
+import { MOON_LIT_WHOLE, MOON_STARS, MOON_STARS_NEARER_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'moon';
@@ -18,7 +18,10 @@ export default defineScene({
     const ball = cameraConfig(config).heroes.ball;
     const place = instrumentPlace(config, format.layout, UNIT);
     const objects = worldOf(input);
-    objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, ball.hoverM + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0 }));
+    // The moon's lit share (0 dark to 1 full) and whether it is growing, from the place's values (`moon.lit`, a percent, and
+    // `moon.phase`, whose raw is the growing): what the ball's drawer cuts its lit side by. Null with no value.
+    const lit = input.values?.get('moon.lit')?.raw, waxing = input.values?.get('moon.phase')?.raw;
+    objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, ball.hoverM + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0, lit: typeof lit === 'number' ? lit / MOON_LIT_WHOLE : null, waxing: typeof waxing === 'boolean' ? waxing : null }));
     // The glass stars inside the ball (SCREENS section 4), named stand-ins: where `MOON_STARS` puts each, nearer the camera than the ball's middle.
     // Each is first put in the ball's own plane, then drawn along the camera's line to it, so it is seen where the plane's point is.
     const camera = instrumentCamera(config, format, kindOf(address, config).kind.headingDeg);

@@ -2,6 +2,7 @@
 // the static site in dist/, then checks what was made.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { devProblems } from './lib/built.mjs';
 import { ROOT, gatherFacts, loadSource, readJson } from './lib/facts.mjs';
 
 const full = process.argv.includes('--hash-pictures');
@@ -40,12 +41,86 @@ const STRICT_FAILS_THE_BUILD = false;
   console.log(`strict: ${found.fails.length} fail, ${found.warns.length} warn in ${found.shaders.length} fragment shader texts${found.fails.length > 0 ? ' (NOT failing the build: STRICT_FAILS_THE_BUILD is off; npm run strict lists them)' : ''}`);
 }
 
+// The product is a production build whatever ran before it in this process (fault 122). The loader above is a
+// Vite dev server, and a dev server leaves NODE_ENV at "development" after it closes; Vite's build reads NODE_ENV
+// before its own mode, so the product was a development build: React's development code, a record of the file
+// and line of every element, this machine's folders. The mode is stated here, at the build, and the check of what
+// was made (tools/lib/built.mjs) fails the build on any mark of it.
+process.env.NODE_ENV = 'production';
 const { build } = await import('vite');
-await build({ root: ROOT, logLevel: 'warn' });
+// The shaders' text is shipped lean (fault 122 again, the lead's order of Dec 6, 2026, 4:56 PM MT): their notes,
+// the spaces at each line's two ends and their empty lines are taken out here, in the product's build alone
+// (tools/lib/lean.mjs says what is shader text and what is never touched). For one run, BUILD_LEAN=0 in the
+// environment leaves the text as written: the proof that both builds draw the same is tests/build-lean.mjs.
+const lean = process.env.BUILD_LEAN === '0' ? null : await (async () => {
+  const { leanShaders } = await import('./lib/lean.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return leanShaders(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})();
+if (lean && lean.searched.unread.length > 0) {
+  // A search of shader text whose words cannot be read from the code could be for words the step takes out.
+  console.error(`the shaders' text cannot be made lean: ${lean.searched.unread.length} search(es) in files of shader text whose words are not read:`);
+  for (const line of lean.searched.unread) console.error(`- ${line}`);
+  process.exit(1);
+}
+// The rows of parts/PARTS.json are shipped with the two fields the product reads (fault 122, the lead's word of
+// Dec 6, 2026, 7:14 PM MT; tools/lib/lean.mjs, `leanParts`): their words, files and stamps stay in the repo, and
+// the file itself, its keeper's tools and parts/restamp.mjs are read whole as before. Off with the shaders' step
+// by BUILD_LEAN=0; BUILD_LEAN=shaders leaves this step alone out, for the measure of each step's own share.
+const leanRows = lean && process.env.BUILD_LEAN !== 'shaders' ? (await import('./lib/lean.mjs')).leanParts(ROOT) : null;
+// The Sun's and the Moon's library is shipped without the tables of seven planets and Pluto, which the app never
+// reads (the lead's ruling of Dec 6, 2026, 10:37 PM MT; tools/lib/lean.mjs, `leanAstro`). The build FAILS first if
+// any file under src/ names a body but the Sun and the Moon, or asks the library for anything outside the ten
+// functions the emptied text is proven for (tests/astro-lean.test.mjs). BUILD_LEAN=0 and BUILD_LEAN=shaders ship
+// the library whole.
+const leanSky = lean && leanRows ? await (async () => {
+  const { astroUse, leanAstro } = await import('./lib/lean.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  const use = astroUse(sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+  if (use.faults.length > 0) {
+    console.error(`the library of the Sun and the Moon cannot be shipped without its planets: ${use.faults.length} use(s) outside the ruled ones:`);
+    for (const line of use.faults) console.error(`- ${line}`);
+    process.exit(1);
+  }
+  return leanAstro();
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : [])] } : {}) });
+if (leanSky) {
+  if (leanSky.totals.tables === 0) {
+    console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
+    process.exit(1);
+  }
+  console.log(`lean: ${leanSky.totals.tables} tables of astronomy-engine never read (seven planets and Pluto) shipped empty, ${(leanSky.totals.saved / 1024).toFixed(1)} kB as written`);
+}
+console.log(lean
+  ? `lean: ${lean.totals.literals} pieces of shader text in ${lean.totals.files} files, ${(lean.totals.saved / 1024).toFixed(1)} kB of notes, spaces and empty lines taken out as written; ${lean.searched.words.length} searched words kept whole, ${lean.searched.patterns.length} searched patterns`
+  : 'lean: OFF (BUILD_LEAN=0), the shader text is shipped as written');
+if (leanRows) {
+  if (leanRows.totals.rows === 0) {
+    console.error('lean: parts/PARTS.json did not pass through the build: the step that ships its rows lean found no file');
+    process.exit(1);
+  }
+  console.log(`lean: ${leanRows.totals.rows} rows of parts/PARTS.json shipped as name and state, ${(leanRows.totals.saved / 1024).toFixed(1)} kB of their words, files and stamps left in the repo`);
+} else if (lean) console.log('lean: the rows of parts/PARTS.json are shipped whole (BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');
 const problems = [];
+// The library's own notice ships beside the program as a text file (fault 167; kit/spec/DATA.md line 1330; the
+// lead's ruling of Dec 6, 2026, 11:15 PM MT; tools/lib/lean.mjs, `shipAstroNotice`): read from the file the product
+// was built from, so it cannot drift from the installed version. The build FAILS when the library's head comment is
+// not whole, and when the product does not hold the file with that text.
+{
+  const { astroNoticeProblems, shipAstroNotice } = await import('./lib/lean.mjs');
+  try {
+    const shipped = shipAstroNotice(ROOT, dist, Boolean(leanSky));
+    console.log(`notice: ${shipped.file}, ${shipped.bytes} B, the head comment of astronomy-engine ${shipped.version} as it stands in the library; outside the program's count`);
+  } catch (error) {
+    console.error(`the library of the Sun and the Moon cannot be shipped: ${error.message}`);
+    process.exit(1);
+  }
+  problems.push(...astroNoticeProblems(ROOT, dist));
+}
 // Hosts named anywhere in the built text. Named, not called: the proof that capture calls nothing outside is `npm run determinism`.
 const hosts = new Set();
 if (!existsSync(join(dist, 'index.html'))) problems.push('dist/index.html is missing.');
@@ -63,6 +138,10 @@ for (const file of files) {
     }
   }
   if (/perplexity/i.test(text)) problems.push(`${name} carries the maker's name.`);
+  if (name.endsWith('.js')) problems.push(...devProblems(name, text));
+  // The config's checker is the build's and the tests' (src/core/config/index.ts, `loadConfig`): the product does
+  // not carry it. Its own words in the built text mean it came back.
+  if (name.endsWith('.js') && text.includes('config/showcase.json failed')) problems.push(`${name} carries the config's checker (src/core/config/validate.ts): the product reads the config the build has checked.`);
   for (const found of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.add(found[1].toLowerCase());
 }
 if (problems.length > 0) {
@@ -70,5 +149,5 @@ if (problems.length > 0) {
   for (const line of [...new Set(problems)]) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(`dist: ok, ${files.length} files, ${(bytes / 1024).toFixed(0)} kB, relative paths, no server code`);
+console.log(`dist: ok, ${files.length} files, ${(bytes / 1024).toFixed(0)} kB, relative paths, no server code, a production build`);
 console.log(`hosts named in the built text (none is called in capture; see determinism): ${[...hosts].sort().join(', ') || 'none'}`);

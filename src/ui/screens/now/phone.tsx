@@ -2,9 +2,11 @@
 // numbers here are px of the reference frame measured from a band's top.
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
-import { ringType } from './ring';
+import { hoursShown } from './hoursFrom';
+import { HOUR_BOX, ringType } from './ring';
 import { ringSeen } from './ringSeen';
 
 const ROW = 23.5;
@@ -28,6 +30,17 @@ export const PHONE_HOUR_NUDGE: Readonly<Record<number, readonly [number, number]
 };
 /** iPhone 01: the room between an hour's label and its temperature, px of the reference frame. */
 export const PHONE_HOUR_GAP = 3.5;
+/**
+ * The fit of the hours' type (ring.tsx, `RingFit`; the lead's ruling of Dec 6, 2026, 7:09 AM MT). An hour sculpture's box as the
+ * stage sets it, a share of the ring's radius (`RING_HOUR_BOX` of src/scenes/now/settings.ts: 0.27, seen 32 px on iPhone); a test
+ * holds the two equal. How high the type stands as set, px of the reference frame, from its hang point (MEASURED in the
+ * browser, the boxes of its lines, which hold the ink): 29.5 px its two lines, 45 px with a chance of rain.
+ */
+export const PHONE_HOUR_BOX = HOUR_BOX;
+/** The ring's radius on iPhone 01, px of the reference frame: where the word NOW's step was read. */
+export const PHONE_MARK_RADIUS = 120;
+export const PHONE_HOUR_TWO = 29.5;
+export const PHONE_HOUR_THREE = 45;
 
 /** The four readings in one column: label left, value right. One control for the four (R14). */
 function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
@@ -37,6 +50,7 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
+    block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: (
       <Box fill>
         <Put frame={frame} x={0} y={6.5}><T role="label">{r.label}</T></Put>
@@ -65,11 +79,16 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   return [
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
-    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
+    // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
+    // still: its ink's top at 252.33 px, iPhone 01's at 252.00; at 28 it stood at 250.33. The page sets a line of type on
+    // whole px, so 251.33 and 252.33 are the two tops within reach. The warning line of R12 below keeps its own place.
+    // The line's stated box is 22.33 px tall, so the hero's box ends where it has always ended (52 px under the
+    // condition's top; MEASURED 7.3 px under the line's ink): no reader of that box moves (the lead's ruling, 6:35 AM MT).
+    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit }),
     // R12: one label line under the feels line.
     ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: [1, 3, 5, 7, 9, 11] }),
+    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];

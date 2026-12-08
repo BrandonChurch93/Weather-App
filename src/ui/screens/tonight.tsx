@@ -3,6 +3,8 @@
 // The points are not controls.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
+import { roleHigh } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
@@ -205,6 +207,8 @@ function parts(props: ScreenProps): ScreenPart[] {
       name: `hour:${k}`,
       group: 'hours',
       at: { x: at[0], y: at[1], width: WIDTH[layout], hang: ['centre', 'top'] },
+      // The box of its type, for the scene's shade (`block`, contract.ts): a label's line over a value's, from 2 px over the point.
+      block: { y: -2, height: 2 + roleHigh('label', layout) + roleHigh('value', layout), limit: limitUnder(k === 0 ? 'label.lit' : 'label', 'value') },
       content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,
     });
   });

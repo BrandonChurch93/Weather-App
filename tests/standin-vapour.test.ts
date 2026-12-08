@@ -9,7 +9,7 @@ import type { Staged } from '../src/scenes/contract';
 import { SCULPTURE_ID } from '../src/scenes/plates';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { Color } from 'three';
-import { standInEdge, standInHere, standInPale } from '../src/world/standin';
+import { standInEdge, standInHere, standInPale, standInThin } from '../src/world/standin';
 import { EDGE_SHARE, THIN_SEEN_SHARES, VAPOUR_SEEN_SHARE } from '../src/world/standin/settings';
 import { config } from './camera-shared';
 
@@ -133,7 +133,8 @@ describe("the stand-in's vapour state", () => {
     expect(leaving.length).toBeGreaterThan(0);
     for (const one of leaving) {
       expect(one.id.startsWith('places.'), one.id).toBe(true);
-      expect(standInHere(one), one.id).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
+      // A thin piece (the fall's box of air under a dome's weather) is seen at its own share of that.
+      expect(standInHere(one), one.id).toBeGreaterThanOrEqual((standInThin(one) ?? 1) * VAPOUR_SEEN_SHARE - 1e-9);
     }
     // Three quarters in: Now's sculpture and plates are handed, and seen.
     const arriving = at((move.lengthBeats * 3) / 4);

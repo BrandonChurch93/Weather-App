@@ -8,7 +8,7 @@
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
 import { SHEET, type Group3Layout } from './group3/places';
-import { Sheet } from './group3/sheet';
+import { Sheet, sheetLimit } from './group3/sheet';
 import { rodParts } from './group3/storm';
 import { moved } from './shared/move';
 
@@ -39,6 +39,7 @@ const warning: ScreenDefinition = {
           : layout === 'iphone'
             ? { x: 0, y: frame.y(box.top, 'top'), width: frame.W, height: Math.max(0, frame.H - frame.y(box.top, 'top')), space: 'frame', from: ['left', 'top'] }
             : { x: box.left, y: box.top, width: box.width, height: box.height, from: ['left', 'top'] },
+        block: { limit: sheetLimit(props) },
         content: <Sheet {...props} layout={layout} px={px} />,
       },
     ];

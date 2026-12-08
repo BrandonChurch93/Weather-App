@@ -6,6 +6,8 @@
 import { loadConfig } from '../../core/config';
 import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
+import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { LAYOUT_RULES } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
@@ -85,6 +87,19 @@ const map: ScreenDefinition = {
         name: 'headline',
         title: true,
         at: place.headline,
+        // The box of its type, for the scene's shade (`block`, contract.ts): the stamp, the headline and the line, from 1.5 px over the block.
+        // On a phone the block is as wide as it is set and the line may take two lines, as the chips' room has it.
+        block: {
+          ...(phone
+            ? { y: -1.5, width: place.headline.width ?? at.headline.width ?? 0, height: 1.5 + (headline === undefined && line === undefined ? at.headline.stamp + roleHigh('label', layout) : at.headline.line + 2 * body * LINE_PITCH) }
+            : {
+                y: -1.5,
+                width: Math.max(labelWide(stamp, layout), roleWide(headline, 'headline', layout), roleWide(line, 'line', layout)),
+                height: 1.5 + (line !== undefined ? at.headline.line + roleHigh('line', layout) : headline !== undefined ? at.headline.headline + roleHigh('headline', layout) : at.headline.stamp + roleHigh('label', layout)),
+              }),
+          // The stamp is lit; the line under the headline is the pictures' 88% (HEADLINE_LINE_WHITE).
+          limit: limitUnder('label.lit', headline !== undefined ? 'headline' : null, line !== undefined ? HEADLINE_LINE_WHITE : null),
+        },
         content: (
           <>
             <h1 style={HIDDEN}>{copy.screen.map}</h1>
@@ -99,6 +114,8 @@ const map: ScreenDefinition = {
     parts.push({
       name: 'place',
       at: place.title,
+      // The view's name over the date, from 5 px over the block: the name's line stands over its own top.
+      block: { y: -5, width: Math.max(roleWide(title, 'title', layout), roleWide(date, 'body', layout)), height: 5 + at.title.date + roleHigh('body', layout), limit: limitUnder('title', 'body') },
       content: <TitleBlock title={title} date={date} at={at.title} px={px} map={mapSpoken(title, layer)} />,
     });
     parts.push({
@@ -106,11 +123,15 @@ const map: ScreenDefinition = {
       role: 'tablist',
       spoken: copy.readAloud.layerRow,
       at: place.row,
+      // The four words and the lit word's rule.
+      block: { y: -1, width: LAYER_ORDER.reduce((sum, word) => sum + roleWide(copy.layer[word], 'rowWord', layout), 0) + (LAYER_ORDER.length - 1) * at.row.gap, height: 1 + at.row.rule + 2, limit: limitUnder('rowWord.lit', 'rowWord') },
       content: <LayerRow lit={layer} onLayer={(next) => nav.set({ layer: next })} at={at.row} size={TYPE_ROLES.rowWord.size[layout]} px={px} />,
     });
     parts.push({
       name: 'own:legend',
       at: place.legend,
+      // The bar over its labels.
+      block: { width: at.legend.width, height: at.legend.labels + roleHigh('label', layout), limit: limitUnder('label') },
       content: <Legend layer={layer} at={at.legend} px={px} />,
     });
 
@@ -121,6 +142,8 @@ const map: ScreenDefinition = {
     parts.push({
       name: 'time-bar',
       at: place.bar,
+      // The step in view is lit; the others are the label's own ink.
+      block: { limit: limitUnder('label.lit', 'label') },
       content: (
         <TimeBar
           at={at.bar}

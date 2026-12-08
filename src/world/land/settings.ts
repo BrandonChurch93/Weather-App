@@ -1,0 +1,472 @@
+// The land's named settings (kit/03-METHOD.md part 13). Each is a start, tuned by the pictures; none is a config key.
+
+/** METHOD 13: the relief is raised this many times over the land's own east to west scale. */
+export const RELIEF_TIMES = 30;
+
+/**
+ * The mesh's lattice inland: one node every this many texels of the country's 2048 x 1206 picture. The body is a Large object
+ * (kit/03-METHOD.md line 243: at most 120,000 triangles); what the mesh cannot carry at that size is carried by the picture
+ * on the top (the normal and the lines).
+ */
+export const MESH_STEP_TEXELS = 8;
+
+/**
+ * THE SLAB BY THE LEVEL (kit/03-METHOD.md, the table of levels; `config/showcase.json` `tiers.budgets.maxTriangles`): the
+ * lattice inland of the body a layout's frame draws at a level the device runs at, texels a node. The body is drawn in
+ * three passes (its top and wall once, its foot and wall twice): at 8 that is about 167,000 triangles a frame, over
+ * iPhone `low`'s 150,000 by itself; at 12 about 100,000, at 16 about 71,000, at 24 about 44,000 (MEASURED in a page on
+ * iPhone, Dec 6, 2026; at 24 the frame differs from `high`'s in 1.3% of its pixels by more than 24 of 255, the coast
+ * being cut fine at every step). `MESH_STEP_TEXELS` where the table has room; a capture is drawn as `high`. Each layout's other bodies are made ahead, after the first, in
+ * slices, so a step of level makes nothing (./index.ts). No config key; STARTS of Dec 6, 2026.
+ */
+export const SLAB_STEP = {
+  desktop: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: MESH_STEP_TEXELS },
+  ipad: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: 12 },
+  iphone: { high: MESH_STEP_TEXELS, medium: 12, low: 24 },
+} as const;
+
+/**
+ * The lattice along the coast: `innerTimes` finer than inland (a power of 2), over the bevel and `bandTexels` further in, so
+ * the wall follows the shore's line. `rootTimes` (a power of 2): the widest square of the foot, which is flat, in fine nodes.
+ */
+export const LATTICE = { innerTimes: 4, rootTimes: 64, bandTexels: 0 } as const;
+
+/**
+ * The outline is softened under a bell this wide before the mesh is made (texels, about 2.6 km each): a cast coast, not every
+ * inlet. At 3 the arm of Cape Cod was lost and Maine's corner fell 4 px short on Desktop; at 1.2 the islands and channels of
+ * Puget Sound and the Cape stood as blades of wall a pixel wide (both MEASURED by a look, Dec 6, 2026).
+ */
+export const SOFTEN = { coastTexels: 2 } as const;
+
+/**
+ * The relief's base and the mesh's share of it: the top is a broad base (the ground under a bell `baseTexels` wide) kept by
+ * `baseShare`, plus what `RELIEF_BAND` raises on it; the mesh carries the top softened under `meshTexels` and the picture on
+ * the top the rest. The ridge numbers are the first kind's (the ground less itself under a bell `ridgeOverTexels` wide, above
+ * `floorM` with a knee `kneeM`, kept by `ridgeShare`, softened under `ridgeTexels`): read only where no band is given.
+ * Each is a start, tuned by the pictures; the baked files keep the ground.
+ */
+export const RELIEF_KIND = { baseTexels: 14, baseShare: 0.35, ridgeOverTexels: 8, ridgeShare: 1.5, floorM: 80, kneeM: 150, ridgeTexels: 1, meshTexels: 3 } as const;
+
+/**
+ * The relief's kind (the lead's ruling of 10:05 AM, Dec 6, by a look against Desktop 09: long ranges, each with one lit edge):
+ * ranges between two widths (the ground under a bell `narrowTexels` wide less itself under `wideTexels`, about 10 and 62 km,
+ * above `floorM` with a knee `kneeM`), and on them the crests' own lines: found by the ground's bend at `findTexels`, each
+ * piece shorter than `shorterTexels` (about 74 km) or nowhere as strong as `strong` left out, drawn as a lip `lipM` of ground
+ * high under a bell `lipTexels` wide on a flank `flankM` under `flankTexels`. `near`: a crest is judged against the ground
+ * near it, so the East's low long ridges stand as the West's high ones do. A lip twice as high and wider drew as worms with
+ * broad dark sides (MEASURED by a look, Dec 6, 2026).
+ */
+export const RELIEF_BAND = {
+  narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150,
+  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45 } },
+} as const;
+
+/** The whole reading, as the baked land's samplers take it. */
+export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, band: RELIEF_BAND } as const;
+
+/**
+ * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. In the
+ * picture a state line and the shore's line (standing `shoreAtTexels` in from the outline) are one soft bell, e to the minus
+ * the square of the distance over `bellTexels`, so the distance to the line's middle can be read back between texels with no
+ * beads. As drawn a line's width is the screen's and not the texel's: whole within `linePx[0]` pixels of its middle, none
+ * beyond `linePx[1]`, so it is as fine on a phone as on a desk. `tilt`: below the first upward part of the mesh's normal a
+ * face is not a top, above the second it wholly is. `normalSpread`: the most texels the normal's picture is read along
+ * where the top lies flat to the eye (anisotropy).
+ * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
+ * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
+ * middle is taken to it.
+ * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
+ * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east). Over every point where a line reads on the picture and
+ * on ours (105 on Desktop, 80 on iPad, 38 on iPhone), the picture's middle width is 2.2, 2.5 and 2.2 device px.
+ * THE BELL'S REACH (fault 177's tail, Dec 7, 2026): the picture holds 255 steps, so the farthest it can say of a line is
+ * `bellTexels` times the root of ln 255 (2.354) texels. Where a pixel of the frame holds more texels than that reach over
+ * `linePx[1]`, "no line near" reads as on a line and the whole top is lit as one. At 1.2 (2.82 texels) that was the far
+ * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
+ * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
+ */
+export const TOP_PICTURE = { bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+
+/**
+ * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
+ * the land keeps at a place, by the sun's height there at the instant shown. The line between day and night is the data's
+ * own number (-0.833 degrees, DATA 5.6) and is not written here. `bandEndDeg`: the warm band runs from that line to where the
+ * sun is this far down (the kit's 6 degrees; no config key); beyond it the land is `night`, cool and dim. `line`: the light
+ * on the line itself. `pink` at `pinkDeg` up: the band's day side. `day` from `dayDeg` up: the day side, which takes the
+ * sun of light() whole. Between two of them the light runs smoothly. Each is red, green, blue and, fourth, the share of
+ * their own light the state lines keep there (approved Desktop 09: a line is near white in the west and dim in the east,
+ * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
+ * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
+ * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * `held` (kit/FAULTS.md 155; ./night.ts, heldLight): stops of the frame's own sun's height, degrees, and the share of
+ * red, green and blue the whole land's light keeps there, smooth between two stops, whole under the first and the last
+ * one's over it. The colours above are set at the approved moment, the sun 7.5 degrees up at Denver; the frame's light
+ * grows several times over as the sun climbs, and unheld the top stood at 255, 246, 255 of 255 before the grade under
+ * rain at 1:00 PM. The first stop is over that moment's sun, so the approved frame is as it was. No config key.
+ * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
+ * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
+ * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
+ * 1:04 PM MT, taken by the lead at 1:09 PM): the day and the band keep more red than blue and less green, which is the rose
+ * and mauve of the picture's west; the night is navy. Over 13 patches of the land the mean distance to the picture is 15.4 of
+ * 255 a channel, where the first numbers stood at 30.4 (MEASURED on the look's build, the place under the sun given).
+ */
+export const NIGHT = {
+  bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
+  night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
+  held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
+  picture: [160, 94],
+  lineLeast: 0.3,
+} as const;
+
+/** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
+export const FOOT_UNDER_M = 0.02;
+
+/**
+ * The bevel at the coast: the top falls by `dropM` over `widthM` in from the outline (a round-over that ends level), so the
+ * straight wall begins `dropM` under the land's own height at the coast.
+ */
+export const BEVEL = { widthM: 0.007, dropM: 0.006 } as const;
+
+/**
+ * A state line: a groove `depthM` deep at its middle and `halfWidthM` to each side, with round shoulders. It is the land's
+ * and so as wide as the land is shown (on iPhone the country stands about 2.3 device px to a texel): narrow and shallow, a
+ * texel and a half to a side, so its lit flank does not thicken the line where the Map is shown large. A groove 4.2 mm to a
+ * side and 1.6 mm deep read as a line 3.1 device px wide on iPhone against the picture's 2.2 (MEASURED Dec 6, 2026).
+ */
+export const GROOVE = { halfWidthM: 0.0022, depthM: 0.0005 } as const;
+
+/** A lake: a flat at its own level (the bake lays it), sunk by `sinkM` with a shore `shoreM` wide, so the shore catches the light. */
+export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
+
+/** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
+export const FLAT_RADIUS_M = 100;
+
+/**
+ * How the slab is dressed: one solid of cast glass at the full grade, a slab between its top and its foot, with the glass's own
+ * slab options. Set beside approved Desktop 09 with the edge of night (NIGHT), by the look of Dec 6, 2026, 1:04 PM MT:
+ * `slabMirror` the least share of the sky's mirror on a face that looks up (under 1: at 1 what stands over the land is not
+ * seen through its top); `slabFill` the shares of the zenith's and the horizon's light the top scatters, the body's own
+ * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
+ * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
+ * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
+ */
+export const LAND_GLASS = {
+  body: 'solid', grade: 'full',
+  slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
+  glint: { gain: 6, tight: 10 },
+  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
+} as const;
+
+/**
+ * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
+ * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. `aheadSlices`: slices of the
+ * work ahead after a frame at rest. No config key; STARTS of Dec 6, 2026.
+ * THE BUDGET OF TIME (./budget.ts; the lead's ruling 3 of Dec 6, 2026, 4:10 PM MT): a live frame's slices may take
+ * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
+ * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
+ * frame before it was not as long (a page that slept).
+ * THE DOOR BEHIND THE PRELOADER (./door.ts, doorPiece; ./index.ts, ./storm.ts, `warmBuffers`; part 16: a slice of the
+ * warm-up is 50 ms at most): `doorSlices` slices of the land's work in one call of the door, by count. MEASURED in node,
+ * Dec 6, 2026: with 1 the Map's door on iPhone is 392 calls (18 of them the dresses' own), the longest 21 to 23 ms; the
+ * Storm's 303 calls, the longest 28 to 34 ms run alone and 44 to 62 ms beside other test files; with 2 the Storm's
+ * longest call is 50 ms run alone. Each of these figures is a door's LONGEST single call in node, not its mean call.
+ */
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
+
+/**
+ * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
+ * the build and is drawn. A slice gives way after about `sliceNodes` nodes of the lattice read, or `sliceVertices` vertices
+ * made, or `sliceTexels` texels of the top's pictures (each about the time of a slice of the reading, MEASURED in node).
+ * No config key; STARTS of Dec 6, 2026.
+ */
+export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 30_000 } as const;
+
+/**
+ * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
+ * the resting water its highest point starts, metres, so no crest shows in a wave's trough before it comes (no config key;
+ * a START of Dec 6, 2026).
+ */
+export const COME = { underM: 0.02 } as const;
+
+/**
+ * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the
+ * same on every layout): the stage starts the slab this much deeper, so the first peak touches the water as the rise begins
+ * (no config key; MEASURED on the body built on the stage's own laying, tests/map-relief.test.ts).
+ */
+export const LAND_HIGH_SHARE = 0.013512;
+
+/**
+ * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
+ * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
+ * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
+ * and the land at rest ends at the waterline (its foot lies `FOOT_UNDER_M` under it). `softPx`: the waterline's soft edge,
+ * pixels of the frame. No config key; STARTS of Dec 6, 2026.
+ */
+export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
+
+/**
+ * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
+ * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
+ * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's
+ * lattice, one node every this many of the country's texels inland (the country's own body: MESH_STEP_TEXELS).
+ * `noLineTexels`: how far the nearest state line is held to be, everywhere: beyond any groove. No config key; STARTS of
+ * Dec 6, 2026.
+ */
+export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
+
+/**
+ * THE READING BAKED (./baked.ts; scripts/land/read.mjs writes its files): the steps the reading's three summed fields end
+ * on, which are the steps their files keep in two bytes a texel. `topOffsetM` and `topStepM`: the top's height, in the
+ * ground's metres (a sixteenth of a metre a step, from 100 m under the sea to 3,995 m over it; the tallest top read is
+ * 2,239 m, MEASURED Dec 6, 2026). `coastOffsetTexels` and `coastStepTexels`: the softened distance to the outline (a
+ * 1,024th of a texel a step, 32 texels to each side; the picture's own reach is 16). `folder` and the three names: where
+ * the files lie under the land's folder. No config key; STARTS of Dec 6, 2026.
+ */
+export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels: -32, coastStepTexels: 1 / 1024, folder: 'read/', tops: 'tops.png', mesh: 'mesh.png', coasts: 'coasts.png' } as const;
+
+/** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
+export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
+
+/**
+ * THE TOWNS' LIGHTS (kit/spec/MOTION.md 8.2, the edge of night: "dark with city lights beyond"; ./towns.ts). The night side's
+ * towns as small warm specks of light on the top. No config key holds any of these: the kit names the specks, their
+ * turns to brighten and their fade as the edge passes, and no number of their look.
+ * A town of `perSpeckThousands` people is one speck and the count grows as the root of the people, `most` at most. The
+ * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
+ * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
+ * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
+ * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
+ * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
+ * `light`: a speck's colour as the scene's light (before the exposure), `gain` times at a town's brightest speck.
+ * `soft`: the share of a speck's half side inside which it is whole (it falls to nothing at its side); `core`: inside this
+ * share of its half side a speck is brighter, by this many times at its very middle.
+ * `lit`: the sun's share of a place (the fourth number of NIGHT, as the light's picture holds it) at which a speck is
+ * out and at which it is whole: the specks fade up between the line of day and night and the band's end. `twinkle`:
+ * how many times brighter the town whose turn it is stands at its peak (an event `twinkle` of the frame's, MOTION 8.2),
+ * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
+ * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
+ */
+export const TOWNS = {
+  perSpeckThousands: 8, most: 40,
+  spreadKm: [4, 7],
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
+  smallShare: 0.6, wholeThousands: 1000,
+  light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
+  lit: [0.22, 0.1],
+  twinkle: 1.5, among: 120, turns: 8,
+  swell: 0.2, loopBars: 2,
+} as const;
+
+/**
+ * THE STORM'S PIECE OF THE LAND (kit/spec/MOTION.md 8.3: "a wet glass map slab"; 12.8: "a piece of the map ... cut by both
+ * side edges"; ./piece.ts, ./storm.ts). No config key holds any of these; STARTS of Dec 6, 2026.
+ * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that
+ * picture (the machine's picture has no land on its rim). `stepTexels`: the mesh's lattice inland, one node every this
+ * many of the piece's texels (finer along its edge by `LATTICE`). `reliefTimes`: the ground's heights over the laying's
+ * own scale: the Map's own `RELIEF_TIMES` (the lead's word of Dec 6, 2026, 4:10 PM MT: the picture wins over the rod's
+ * true measure, the relief is drawn raised, by the Map's factor if it reads). At 1 the highest ground under Atlanta's
+ * box stood 7.3 mm over the slab and the plate read as flat; at the Map's factor the hills north of Atlanta read as low
+ * ridges at the slab's far side on Desktop, iPad and iPhone (MEASURED by looks beside approved 13, Dec 6, 2026, 4:08 to
+ * 4:20 PM MT). `shoreAtTexels`: where the shore's line stands from the outline (TOP_PICTURE has it inside): far
+ * outside, so the box's cut edges carry no line.
+ * `valleyCells`: the fine lines over the face (approved 13: fine pale lines) are the ground's own valleys: a texel of
+ * the country's reading that gathers the water of this many texels or more is on a line (./piece.ts); 0: no such line.
+ * No state line lies in the box about Atlanta, and the app ships no line finer than a state's.
+ */
+export const STORM_SLAB = {
+  texelM: 0.006, rimTexels: 3, stepTexels: 12, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
+  /**
+   * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
+   * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `dark`: the line
+   * is a crack, and `colour` is what it leaves of the face's light along its middle (approved Desktop 13's cracks,
+   * MEASURED Dec 6, 2026 at three of them: 15,22,38 and 22,37,61 and 32,51,75 on a face of about 128,144,166).
+   * `leastPx`: a line is never drawn narrower than this many pixels of the frame (it is as much fainter instead), so
+   * far off it stays a line.
+   */
+  valley: { widthM: 0.004, liftM: 0.007, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true, uneven: [0.45, 1.7], unevenM: 0.17, crinkleM: 0.006 },
+  /**
+   * THE CRACKS' LIGHT SIDE (approved 13: a dark crack with a thin glint on one side): the same lines once more, thin and
+   * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
+   */
+  valleyGlint: { widthM: 0.0012, liftM: 0.0072, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  /**
+   * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
+   * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
+   * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long. Few, of uneven
+   * size and level, and next to none on the far half (the lead's eye, Dec 6, 2026, 6:04 PM MT: the first read as salt).
+   */
+  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.05, 2.0], unevenM: 0.045, everyM: 0.03, growM: 0.15, share: 0.2, longM: 0.002 },
+  /**
+   * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
+   * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
+   */
+  swell: { slope: 0.12, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 2 },
+  /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
+  footFan: true,
+  /**
+   * BY THE LEVEL (kit/03-METHOD.md, the table of levels; fault 144: the Storm frame over the table, and `medium` the same
+   * frame as `high`). What the piece sheds at a level the device runs at; a capture is drawn as `high`. `lineCuts`: the
+   * parts a valley's piece is cut in (`valley.cuts` at `high`); `glints`: whether the cracks' light side is drawn.
+   * The lattice inland stays `stepTexels` at every level: at 16 the near edge moves and thickens (SEEN, Dec 6, 2026).
+   */
+  byLevel: { high: { lineCuts: 4, glints: true }, medium: { lineCuts: 2, glints: true }, low: { lineCuts: 1, glints: false } },
+  /** THE NEAR EDGE BY THE SIZE (./piece.ts, NearEdgeSet): a size named here has its near edge an outline of bays; a size not named: the box's straight side. */
+  nearEdgeBy: { iphone: { depthM: 0.05, ground: 0.3, bayM: 0.15, sharp: 1.6 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { depthM: number; ground: number; bayM: number; sharp: number }>>,
+  /**
+   * THE LIGHT BY THE SIZE (approved iPhone 13: the face is brightest round the tower's foot and falls off toward the
+   * near edge and toward the far). A size named here has its face's light times `times`, and by the way from the far
+   * edge to the near: `far` of it at `farReach` (of the depth) and more before the foot's row, whole at the foot's row,
+   * `near` of it at the near edge; and across, `lean` more at `leanReach` (of the width) left of the foot and as much
+   * less right of it. A size not named: the light as it is.
+   */
+  lightBy: { iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
+  /**
+   * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
+   * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along
+   * the near side of the box from `fromShare` of the way across, `insetTexels` in from the outline, a part every
+   * `everyTexels` of the piece's texels.
+   */
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
+  /**
+   * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
+   * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
+   * and a deeper blue at the right, where the sky's own fill gives one even blue (MEASURED by the lead on approved
+   * Desktop 13, 4:21 PM MT: the face 130,132,152 at the left, 106,134,159 in the middle, 47,83,111 at the right).
+   * `size`: the picture, texels (across, then from the far edge to the near). `most`: the greatest share a byte holds.
+   * `least`: the share of its own colour the face keeps everywhere, red, green and blue. `lobes`: what is added, each a
+   * bell `reach` of the piece's width wide about `at` of the way across from the left. `from`: left of this share of
+   * the way across the light is as it is there. `edge`: the same for the last `rows` rows, the near edge's wall and the
+   * top beside it (the picture's clear edge: dark clear glass). It holds no bell: the picture's warm lights in the wall
+   * are thin, broken and seen through glass, and twelve narrow bells read as flat cream bars (the look of Dec 7, 2026,
+   * 9:56 AM MT, beside approved 13 at 1:1), further from the picture than the dark wall alone.
+   */
+  light: {
+    size: [1024, 256], most: 36, from: 0.42,
+    least: [0.41, 0.62, 0.54],
+    lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
+    edge: { rows: 2, least: [0.2, 0.42, 0.4], lobes: [] },
+  },
+} as const;
+/**
+ * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a glossy
+ * pale steel blue face, lit). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13. `slabEdge`: the
+ * near wall leads out half the top's light (the Map's a tenth: dark under the top's line). The face differs from the
+ * Map's land by the sheen alone (STORM_SLAB.light): a top that mirrors the sky wholly (`slabMirror` 1) with less
+ * of its fill read as dark water under the Storm's dusk (a quarter of the picture's level on the face, MEASURED by the
+ * lead, 4:21 PM MT).
+ */
+export const STORM_GLASS = {
+  slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  } as const;
+
+/**
+ * THE MAP'S GLASS CLOUDS (./clouds.ts: the parts `map-clouds` and `storm-cells`; kit/spec/MOTION.md 8.2; approved 09: a
+ * clear glass cloud with white vapour inside over Denver, a darker grey one over each warned storm). The body is the
+ * world's own cloud by import (the glass's lobes and its builder), fitted to the box the stage hands; these are its
+ * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
+ * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
+ * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
+ * level may make nothing new (kit/03-METHOD.md part 16).
+ * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
+ * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body: 0.372 here, the
+ * 0.44 it stood at times 88 over 104, so that the cell is seen 88 px tall on Desktop from the stage's seat as the picture's
+ * is, where it was seen 104; the lead's ruling of Dec 7, 2026). `seamShare`: how round a join between two lobes is, a share of the body's
+ * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
+ * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
+ * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
+ * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
+ * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
+ * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
+ * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming, handed how far the body has come
+ * (./clouds.ts, `cloudCome`): `cover`, `fill`, `sun`: the plain vapour that may stand in for a body not yet clear (cover
+ * 0: none, the cloud's own vapour is its body); `spread`: how soft the clearing's front is, from where the body faces the
+ * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body clears, its bright
+ * lines rise and its light on the land and in itself rises; `light`: the window over which its vapour comes from
+ * `milkFrom` (the sculpture's level and tone) to `milk`; `rimFrom`: the share of the kind's bright lines a body has
+ * before they rise; `stand`, `leanFromDeg`: the window over which a handed body comes from the sculpture's stand (upright
+ * at `leanFromDeg`, as high as the stage's box) to its own (`leanDeg`, its own height; ./clouds.ts, `cloudStand`).
+ * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
+ * it stands in the body (shares of the width from the middle) and its amount at rest.
+ * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
+ * turns a place's own toward (red, green, blue in the body's own colour's measure, as NIGHT.day) and how far at its middle,
+ * its radius as a share of the body's width, and how far toward the near edge of the place right under the body its middle
+ * lies (a share of the width).
+ * `cell.burst`: the grain of the cell's light on the land (./burst.ts; approved 09: a burst of fine violet points, white at
+ * its middle): `specks` specks within `reachShare` of the cell's width of the place under it (`deepShare`: its depth as a
+ * share of its width; `gather`: over 1, thicker at the middle), each a square `sizeM` from middle to side, the dimmest
+ * `least` of the brightest, dimmer by `fall` at the reach; `cores`: the wide soft ones at the middle (half side as a share
+ * of the cell's width, share of the brightest). `light`, `gain`, `soft`, `core`, `leastPx`: as the towns' (TOWNS).
+ * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
+ * the cell's middle as the eye sees it).
+ */
+export const MAP_CLOUDS = {
+  detail: 14, grade: 'full',
+  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
+  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
+  cloud: {
+    height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // Its lobes: the glass's own cloud (null).
+    lobes: null as readonly (readonly [number, number, number, number])[] | null,
+    // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
+    // away from the hard white outline): the bright lines low and broad, a clear band of glass inside the outline,
+    // so the cloud the stage carries onto the Map and this one are one cloud to the eye where the part changes.
+    // THE SHELL AND THE TWO SIDES (the lead's ruling of Dec 7, 2026, 8:08 AM MT, by a look beside approved 09 at 1:1 on
+    // Desktop and iPhone): the shell a fine clear wall with a second line inside it where it was one soft pale outline
+    // (the bright lines higher and thinner, the clear band wider with a thin strong inner line), the vapour's soft start
+    // at the wall short so the wall stays clear.
+    rim: 40, rimThin: 4, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 3, wideShare: 0.015, bandShare: 0.1, widthShare: 0.08, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
+    // is as bright as the picture's, lit from the sun's side; its tone the picture's pink to lavender (the sun's share low,
+    // the zenith's and the sea's fill high: the lead's order of 1:49 AM MT).
+    // THE TWO SIDES (the same ruling): a cream side toward the sun and a blue far side (the sun's share, the shade and
+    // the billow up, the light taken to 1/e sooner across), the masses larger and drawn further in so the lower half lets
+    // less of the land through. The noise's amount stays 1: over it the thin places turn to dark smudges (1.3) and to
+    // black (1.4 and over), MEASURED by drawing.
+    milk: { softShare: 0.9, leastShare: 0.2, drawIn: 0.6, depthAcross: 2.5, cover: 0.97, tileShare: 0.45, noise: 1, bright: 3.45, sun: 1, fill: [3, 0.6, 3], thinBright: 0.1, rimSoft: 0.02, billow: 4, shade: 10 },
+    // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
+    // by the share of its way (./clouds.ts, `cloudLight`).
+    milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
+  },
+  cell: {
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
+    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
+    // the two kinds are drawn by one program.
+    lobes: [
+      [-0.25, 0.33, 0, 0.045], [-0.15, 0.335, 0.015, 0.065], [-0.04, 0.34, 0.03, 0.075], [0.08, 0.34, 0.03, 0.075], [0.19, 0.335, 0.01, 0.065],
+      [-0.09, 0.41, -0.01, 0.07], [0.02, 0.435, -0.01, 0.075], [0.12, 0.4, -0.01, 0.06],
+    ] as readonly (readonly [number, number, number, number])[] | null,
+    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+    milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
+    // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
+    milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    burst: {
+      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
+      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+    },
+  },
+} as const;
+
+/**
+ * THE BELL JARS OF PLACES (./domes.ts; approved 16), first making. `steps`: the turns of the lathe about the vertical;
+ * `arc`: the rings of the half ball over the wall (triangles a jar: twice `steps` times `arc` and two more rings).
+ * `footShare`: how far the face under the foot lies under the jar's box and how far its edge is cut, as a share of the
+ * jar's radius: it lies in the plate, so the wall stands straight in its light down to the plate's top.
+ * `wall`: the glass's wall as a share of the jar's radius (thin blown glass: 8 mm on a jar 0.84 m wide); `grade`: the
+ * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
+ * no picture and the weather inside was gone, SEEN Dec 7, 2026).
+ */
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.02, grade: 'full' } as const;

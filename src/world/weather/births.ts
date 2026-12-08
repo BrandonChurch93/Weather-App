@@ -11,11 +11,15 @@ import type { Slot } from './slots';
 /**
  * The births on one frame, in the loop's shown seconds. `stoppedS`: how long ago the births stopped (0 while they go
  * on). `startedS`: how long ago they began (Infinity: long ago). `countK`: the share of the layout's slots this
- * frame's rate keeps, 0 to 1. `rateK`: the frame's rate as a multiple of the table's row the slots were counted for
+ * frame's rate keeps: 0 to 1 of the list, and over 1 where the rate asks more than the list holds (the pool's
+ * further lists, `Slot.tier`, fall then: 2.5 is the list, the next list whole and half of the one after), never
+ * over the pool (`poolK`). `rateK`: the frame's rate as a multiple of the table's row the slots were counted for
  * (over 1: the frame asks for more drops than the list holds). `reduced`: the device asks for reduced motion (law
  * M10): the count is already halved in `countK`; whoever draws the crowns reads this to lower them to dimples.
+ * `atSea`: false for a boxed rain (RAIN.box): its drops land on their box's floor and none on the sea, so nobody
+ * enters a ring or a crown for it (`slotBorn` answers no for every slot).
  */
-export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean }
+export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean; atSea?: boolean }
 
 /** The rain as it is with nobody saying otherwise: born all along, at the rate the slots were counted for. */
 export const BIRTHS_WHOLE: RainBirths = { stoppedS: 0, startedS: Infinity, countK: 1, rateK: 1, reduced: false };
@@ -35,7 +39,12 @@ export function bornAtRate(rateMmH: number): number {
 /** The frame's rate as a multiple of the row the slot list was counted for (`RAIN.rate.listMmH`). A frame with no rate keeps the list's. */
 export const rateK = (rateMmH: number | null | undefined): number => (rateMmH == null || !(rateMmH > 0) ? 1 : bornAtRate(rateMmH) / bornAtRate(RAIN.rate.listMmH));
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+/** The most the pool holds, as a multiple of the list: the table's births at `RAIN.rate.poolMmH` over the list's. */
+export const poolK = (): number => bornAtRate(RAIN.rate.poolMmH) / bornAtRate(RAIN.rate.listMmH);
+/** How many lists the pool is: the list itself and one more for each further multiple, whole or in part. */
+export const poolTiers = (poolMmH: number = RAIN.rate.poolMmH): number => Math.max(1, Math.ceil(bornAtRate(poolMmH) / bornAtRate(RAIN.rate.listMmH) - 1e-9));
+
+export const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 /**
  * Reads the births from the frame's object of part `rain`, as the frame gives it. In order:
@@ -64,7 +73,7 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   const k = rateK(num(rain.values.rateMmH));
   // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
   const share = born > 0 ? born : 1;
-  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, 1) * (reduced ? RAIN.reduced.countK : 1), rateK: k, reduced };
+  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, poolK()) * (reduced ? RAIN.reduced.countK : 1), rateK: k, reduced };
 }
 
 /** A slot's place in the order the rate thins by, 0 to 1: the same line as the shaders' `slotRank()`. */
@@ -78,8 +87,9 @@ export const slotAgeS = (slot: Slot, loop: number, loopS: number): number => (((
 
 /** Whether the drop of this slot was born while the births went on: the same lines as the shaders' `slotLive()`. */
 export function slotBorn(slot: Slot, loop: number, loopS: number, births: RainBirths): boolean {
+  if (births.atSea === false) return false; // a boxed rain lands on its box's floor: no landing at the sea
   const age = slotAgeS(slot, loop, loopS);
-  return age >= Math.min(births.stoppedS, loopS) && age <= loopS - Math.max(loopS - births.startedS, 0) && slotRank(slot) >= 1 - births.countK;
+  return age >= Math.min(births.stoppedS, loopS) && age <= loopS - Math.max(loopS - births.startedS, 0) && slotRank(slot) >= 1 - births.countK + (slot.tier ?? 0);
 }
 
 /** The share of the veil that stands: it thins as the last drops land and gathers as the first ones fall. */

@@ -21,14 +21,17 @@ const DARK = [0, 0, 0, 0];
 /** The places as they should stand: these lights in this order, as many as there are places, the rest dark. */
 const filled = (lights: NearLight[]) => Array.from({ length: NEAR.count }, (_, i) => (lights[i] ? at(lights[i]) : DARK));
 const RING_ASKS = 2; // the NOW mark and the runner
+const NO_FLASH = { name: 'lightning', named: true, places: 0, dropped: 0 }; // the weather's own lights while no flash gives light: no place
+const HEART: NearLight = { centreM: [0, 0.4, 0], radiusM: 0.05, colour: [2.1, 1.75, 2.8] }; // a flash's light inside the cloud
+const FOOT: NearLight = { centreM: [0, 0.02, 0], radiusM: 0.02, colour: [1.26, 1.05, 1.68] }; // a strike's, at the water
 const SUNS_PLACED = Math.min(SUNS.length, NEAR.count - RING_ASKS), SUNS_DROPPED = SUNS.length - SUNS_PLACED; // 2 and 2 while light() has four places; 4 and 0 from six
 
 describe('the small lights enter in a stated order', () => {
-  it('the order names the ring first and the week\'s suns last; every part stands in one group', () => {
-    expect(NEAR_ORDER.map((group) => [group.name, group.named])).toEqual([['ring', true], ['suns', false]]);
+  it('the order names the weather\'s own lights first, then the ring, and the week\'s suns last; every part stands in one group', () => {
+    expect(NEAR_ORDER.map((group) => [group.name, group.named])).toEqual([['lightning', true], ['ring', true], ['suns', false]]);
     const parts = NEAR_ORDER.flatMap((group) => [...group.parts]);
     expect(new Set(parts).size).toBe(parts.length);
-    expect(parts).toEqual(['hour-ring', 'platforms', 'small-icons']);
+    expect(parts).toEqual(['light', 'hour-ring', 'platforms', 'small-icons']);
   });
 
   it('with no ring (Desktop) the suns hold every place, as they did: nothing is dropped', () => {
@@ -37,7 +40,7 @@ describe('the small lights enter in a stated order', () => {
     setNear(book.deskOf('platforms'), SUNS); setNear(book.deskOf('small-icons'), SUNS);
     setNear(plain, SUNS);
     expect(real).toEqual(plain);
-    expect(book.count()).toEqual({ places: NEAR.count, groups: [{ name: 'ring', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count, dropped: 0 }], namedDropped: 0 });
+    expect(book.count()).toEqual({ places: NEAR.count, groups: [NO_FLASH, { name: 'ring', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count, dropped: 0 }], namedDropped: 0 });
   });
 
   it('with the ring (iPhone, iPad) the mark and the runner are entered whoever draws first; the suns take the rest, and each sun with no place is counted', () => {
@@ -52,7 +55,26 @@ describe('the small lights enter in a stated order', () => {
       expect(real.uGlowCol.value.slice(0, entered.length * 3)).toEqual(entered.flatMap((light) => [...light.colour]));
       const count = book.count();
       expect(count.namedDropped).toBe(0); // a named light is never dropped: this line fails when the mark or the runner has no place
-      expect(count.groups).toEqual([{ name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count - RING_ASKS, dropped: SUNS_DROPPED }]);
+      expect(count.groups).toEqual([NO_FLASH, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count - RING_ASKS, dropped: SUNS_DROPPED }]);
+    }
+  });
+
+  it('a flash takes the first places while it gives light (the pipeline enters it before any draw); the ring keeps its own and the suns take the rest', () => {
+    for (const flash of [[HEART], [HEART, FOOT]]) {
+      const real = nearUniforms(), book = nearBook(real), held = new Map<number, string>();
+      book.open({ lightning: flash.length, ring: RING_ASKS });
+      setNear(book.deskOf('light'), flash); setNear(book.deskOf('platforms'), SUNS); // the frame's start: the flash, and the suns by the family's own formula
+      enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held); setNear(book.deskOf('platforms'), SUNS); setNear(book.deskOf('small-icons'), SUNS);
+      const left = Math.max(0, NEAR.count - flash.length - RING_ASKS), placed = Math.min(SUNS.length, left);
+      expect(places(real)).toEqual(filled([...flash, MARK, RUNNER, ...SUNS.slice(0, placed)]));
+      const count = book.count();
+      expect(count.namedDropped).toBe(0);
+      expect(count.groups).toEqual([{ name: 'lightning', named: true, places: flash.length, dropped: 0 }, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'suns', named: false, places: left, dropped: SUNS.length - placed }]);
+      // The flash is over: its places go back, and nothing of it stays lit.
+      book.open({ lightning: 0, ring: RING_ASKS });
+      enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held); setNear(book.deskOf('platforms'), SUNS);
+      expect(places(real)).toEqual(filled([MARK, RUNNER, ...SUNS.slice(0, SUNS_PLACED)]));
+      expect(real.uGlowCol.value.slice(0, 3)).toEqual([...MARK.colour]);
     }
   });
 
@@ -68,7 +90,7 @@ describe('the small lights enter in a stated order', () => {
     const real = nearUniforms(), book = nearBook(real), held = new Map<number, string>();
     book.open({ ring: 2 }); setNear(book.deskOf('platforms'), SUNS); enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held);
     book.open({ ring: 2 }); setNear(book.deskOf('platforms'), SUNS.slice(0, 2)); enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held);
-    expect(book.count().groups[1].dropped).toBe(0);
+    expect(book.count().groups[2].dropped).toBe(0);
     book.open({ ring: 0 });
     expect(real).toEqual(nearUniforms());
     setNear(book.deskOf('platforms'), SUNS);
@@ -103,5 +125,8 @@ describe('the small lights enter in a stated order', () => {
     expect(pipeline.indexOf('nearDesks.open({ ring: ringLightsAsked(')).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
     expect(pipeline).toContain('shared: { ...shared, near: nearDesks.deskOf(d.part) }');
     expect(pipeline).toContain('near: nearDesks.count(),');
+    // The flash is entered at the frame's start while it gives light; the week's suns at every frame's start, by the family's own formula of the frame: the glass reads light() in the mirror pass.
+    expect(pipeline).toContain("    if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);\n    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));\n");
+    expect(pipeline.indexOf("setNear(nearDesks.deskOf('light'), bolts)")).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
   });
 });

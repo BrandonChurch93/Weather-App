@@ -7,8 +7,8 @@ import type { AppConfig } from '../core/config';
 import type { Vec3, WorldCamera, WorldFormat, WorldObject } from '../core/frame';
 import type { SceneInput, Staged } from './contract';
 import { cameraConfig } from './camera';
-import { mapGround, mapStagingOf } from './map/chips';
-import { SLAB_THICK_M, STORM_POINTS_DEG } from './map/settings';
+import { mapGround, mapStagingOf, mapStormDeg } from './map/chips';
+import { DENVER_DEG, SLAB_THICK_M } from './map/settings';
 import { cameraBetween, closeupShare, travelOf } from './closeup.share';
 import { CLOSEUP_LAYOUT, CLOSEUP_LOWEST_M, CLOSEUP_MIDDLE_ROW_SHARE, CLOSEUP_PASSES, CLOSEUP_SUBJECTS, CLOSEUP_UNDER_MOST_FILL, CLOSEUP_VIEW, CLOSEUP_WIDEST_SHARE, MAP_SPOT, MAP_UNIT } from './closeup.settings';
 
@@ -22,7 +22,7 @@ export function screenCloseupAsked(format: WorldFormat, unit: string): boolean {
 }
 
 /** The eight corners of a staged box in the world, turned as the stage turns it (z, then y, then x). */
-function corners(at: { position: Vec3; rotation: Vec3; scale: Vec3 }, size: Vec3): Vec3[] {
+export function corners(at: { position: Vec3; rotation: Vec3; scale: Vec3 }, size: Vec3): Vec3[] {
   const [w, h, d] = [size[0] * at.scale[0], size[1] * at.scale[1], size[2] * at.scale[2]];
   const [rx, ry, rz] = [at.rotation[0] * RAD, at.rotation[1] * RAD, at.rotation[2] * RAD];
   const out: Vec3[] = [];
@@ -54,11 +54,17 @@ export function seenBox(camera: WorldCamera, format: WorldFormat, points: readon
   return { x0: Math.min(...seen.map((p) => p.x)), x1: Math.max(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), y1: Math.max(...seen.map((p) => p.y)) };
 }
 
-/** The corners of a unit's subject in the world; empty where the frame stages none of it. */
-export function closeupSubject(input: Pick<SceneInput, 'format' | 'config'>, unit: string, staged: { camera: WorldCamera; objects: readonly WorldObject[] }): Vec3[] {
+/** What the close-up reads of a scene's input: the frame's format and the config, and the values where the frame has them. */
+export type CloseupInput = Pick<SceneInput, 'format' | 'config'> & Partial<Pick<SceneInput, 'values'>>;
+
+/**
+ * The corners of a unit's subject in the world; empty where the frame stages none of it. The Map's is a spot of the slab about the
+ * place of the storm in view as the values tell it (`storm.lat`, `storm.lon`); where they tell none, about Denver, the spot the
+ * screen's own camera looks at.
+ */
+export function closeupSubject(input: CloseupInput, unit: string, staged: { camera: WorldCamera; objects: readonly WorldObject[] }): Vec3[] {
   if (unit === MAP_UNIT) {
-    const point = Object.values(STORM_POINTS_DEG)[0];
-    if (!point) return [];
+    const point = mapStormDeg(input.values) ?? DENVER_DEG;
     const ground = mapGround(input.config, mapStagingOf(input.format, input.config), point.lat, point.lon);
     const across = cameraConfig(input.config).map.slabWidthM * MAP_SPOT.widthShare;
     return corners({ position: [ground[0], SLAB_THICK_M + MAP_SPOT.heightM * HALF, ground[2]], rotation: [0, 0, 0], scale: [1, 1, 1] }, [across, MAP_SPOT.heightM, across]);
@@ -120,7 +126,7 @@ export function closeupCamera(config: AppConfig, format: WorldFormat, camera: Wo
  * solver's, as far as `travelOf` says by the depth of the subject's middle: at share 0 the staging is the one given, untouched, and
  * at share 1 the solver's, as before the share. Lens, tilt, axis column and horizon row are the screen's at every share.
  */
-export function closeupOf(input: Pick<SceneInput, 'format' | 'config'>, unit: string, staged: Staged): Staged {
+export function closeupOf(input: CloseupInput, unit: string, staged: Staged): Staged {
   if (!screenCloseupAsked(input.format, unit)) return staged;
   const share = closeupShare(input.format);
   if (share <= 0) return staged;

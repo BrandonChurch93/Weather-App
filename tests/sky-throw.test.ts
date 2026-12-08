@@ -67,7 +67,7 @@ describe('the sky behind shown through the thin cloud of the bank (D119)', () =>
   it('is one term of the shader, held to the bank and shut in the thick cloud of the shower', () => {
     expect(SKY).toContain('float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));');
     expect(SKY).toContain('/ max(seen, 1e-4)');
-    expect(SKY).toContain('float hide = seen * smoothstep(');
+    expect(SKY).toContain('float hide = seen * mix(smoothstep(');
   });
 
   it('stands on the base of METHOD part 4 and on the clear air ruled for the kind (D131)', () => {

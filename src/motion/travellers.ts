@@ -18,14 +18,26 @@ export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
 export interface SeaThing { traveller: string; id: string; beneath: string | null }
 
-/** 9.4, Now to This week: "The seven icons of the platforms row rise". */
+/**
+ * 9.4, Now to This week: "The seven icons of the platforms row rise".
+ * 9.4, Now to Map: "The showcase sculpture is seen smaller and smaller and becomes the map's cloud over the place now on
+ * screen." Its two ends are two parts (the kind's sculpture and the Map's cloud), both glass clouds of one width: it goes
+ * whole all the way with its glass on, and its part changes where the move's words change hands (stageMove.ts, the pair
+ * carried; the lead's ruling of Dec 7, 2026, 12:08 AM MT, on a strip of both hand-overs). Where the Map stages no cloud (a
+ * layer that is not the rain's) there is no pair and the sculpture leaves with the old screen's rest.
+ */
 export const CARRIED: readonly CarriedPair[] = [
   { traveller: 'platform-icons-rise', one: 'now.plate.#.icon', other: 'week.pillar.#.icon' },
+  { traveller: 'showcase-to-map-cloud', one: 'now.sculpture', other: 'map.cloud.denver' },
 ];
-/** 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water." */
+/**
+ * 9.4, Now to This week: "their pillars rise out of the sea beneath them as rigid wholes. The plates sink under the water."
+ * 9.4, Now to Map: "The slab rises out of the sea as a rigid whole."
+ */
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
   { traveller: 'plates-sink', id: 'now.plate.#', beneath: null },
+  { traveller: 'slab-rises', id: 'map.slab', beneath: null },
 ];
 
 /** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */

@@ -1,8 +1,10 @@
 // Now on the Short and Glance layouts (SCREENS.md 2). No picture shows them:
 // they are built from the words of the spec, in px of the frame.
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { heroPart, placePart, readings, weekRow } from './desktop';
+import { firstHourShown } from './hoursFrom';
 
 const COLUMN = 300;
 
@@ -21,6 +23,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `reading:${r.name}` as const,
       at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,
       content: (
@@ -36,19 +39,23 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   // Two controls keep 8 px between their boxes (SCREENS 9): a row shows as many as stand 52 px apart in its room, six hours and seven days at most.
   const fits = (most: number, width: number) => Math.max(1, Math.min(most, Math.floor((width + 8 * s) / (52 * s))));
   const hours = fits(6, room);
-  for (let k = 1; k <= hours && k < values.count('hour'); k += 1) {
+  // From the first whole hour after now (hoursFrom.ts; SCREENS 4, Equal 28): `i` is the place in the row, `k` the hour.
+  const firstHour = firstHourShown(values);
+  for (let i = 1; i <= hours && firstHour + i - 1 < values.count('hour'); i += 1) {
+    const k = firstHour + i - 1;
     const label = values.get(`hour[${k}].label`);
     const temp = values.get(`hour[${k}].temp`);
     if (!label || !temp) continue;
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: { x: from + ((k - 0.5) * room) / hours, y: 68 * s, width: 44 * s, height: 44 * s, space: 'frame', hang: ['centre', 'top'] },
+      at: { x: from + ((i - 0.5) * room) / hours, y: 68 * s, width: 44 * s, height: 44 * s, space: 'frame', hang: ['centre', 'top'] },
+      block: { limit: limitUnder(i === 1 ? 'label.lit' : 'label', 'value') },
       press: () => nav.go('tonight'),
       spoken: `${label.spoken}, ${temp.spoken}`,
       content: (
         <Box fill>
-          <Put frame={frame} x={22} y={6} align="centre"><T role="label" lit={k === 1}>{label.text}</T></Put>
+          <Put frame={frame} x={22} y={6} align="centre"><T role="label" lit={i === 1}>{label.text}</T></Put>
           <Put frame={frame} x={22} y={23} align="centre"><T role="value">{temp.text}</T></Put>
         </Box>
       ),

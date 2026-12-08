@@ -6,6 +6,8 @@ import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { Press } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
+import { roleHigh, roleWide } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
@@ -320,6 +322,8 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
     name: `cell:${id}`,
     group: 'cells',
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
+    // The place's time is a label, its name and temperature the title's white, its condition and its high and low the second line's.
+    block: { limit: limitUnder(time ? 'label' : null, 'title', condition || (high && low) ? 'secondLine' : null) },
     press: () => nav.go('now', { place: id }),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
     content: type,
@@ -340,11 +344,16 @@ function parts(props: ScreenProps): ScreenPart[] {
   const under = state.slot === 'line' ? said : stated.slice(1);
   const lines = written ? (size === 'iphone' ? sentences(written.text) : [written.text]) : [];
   const storms = values.count('storm') > 0 && state.name !== 'no-storm' ? values.ids('storm') : [];
+  const unit = inFrame ? s : 1;
+  const headUnder = Math.max(under.length, lines.length);
+  const headWide = Math.max(roleWide(headline?.text ?? stated[0], 'title', layout), ...under.map((line) => roleWide(line, 'body', layout)), ...lines.map((line) => roleWide(line, 'body', layout)));
   const out: ScreenPart[] = [
     {
       name: 'headline',
       at: inFrame ? { x: frame.margin, y: frame.top + (layout === 'short' ? 56 : 0), space: 'frame' } : { x: head.x, y: head.y },
       title: true,
+      // The box of its type, for the scene's shade (`block`, contract.ts): the headline's line and the lines under it, from 3 px over.
+      block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit, limit: limitUnder(headline || stated.length > 0 ? 'title' : null, headUnder > 0 ? 'body' : null) } : false,
       content: (
         <Box>
           {headline ? <Put frame={frame} y={0}><T role="title" heading>{headline.text}</T></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
@@ -367,6 +376,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:storm',
       at: inFrame ? { x: frame.margin, y: frame.top + 56, width: (EDIT.iphone.x - EDIT_ROOM) * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: EDIT[size].x - EDIT_ROOM, height: 44 },
+      // A touch area over the headline: it holds no type of its own.
+      block: false,
       press: () => nav.go('storm', { storm: storms[0] }),
       spoken: `${headline.spoken} ${copy.readAloud.opens(copy.screen.storm)}`,
       content: <Box fill />,
@@ -401,6 +412,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:edit',
       at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + EDIT[size].x, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
+      // One word of the row word's type, the longer of its two words.
+      block: { width: Math.max(roleWide(copy.action.edit, 'rowWord', layout), roleWide(copy.action.done, 'rowWord', layout)) * unit, height: roleHigh('rowWord', layout) * unit },
       content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
     });
   }
@@ -421,6 +434,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `own:remove:${id}`,
       at: { x: at.x + (at.width - REMOVE.in) * k, y: at.y - REMOVE.over * k, space: at.space, hang: ['centre', 'middle'] },
+      // A drawn button, in edit state only: no type.
+      block: false,
       content: <Remove props={props} id={id} name={own.get('place.name')?.spoken ?? id} size={REMOVE.size * s} />,
     });
   });
@@ -431,6 +446,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:dots',
       at: { x: frame.area.x + frame.area.width / 2, y: footY, space: 'frame', hang: ['centre', 'middle'] },
+      // Drawn dots: no type.
+      block: false,
       content: <PageDots s={s} count={pages} page={page - 1} spoken={copy.readAloud.pageOf(page, pages)} onPage={onPage} />,
     });
   }
@@ -440,6 +457,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     press: () => nav.go('sources'),
     spoken: copy.readAloud.sourcesLink,
     role: 'link',
+    block: { width: roleWide(copy.sources, 'secondLine', layout) * s, height: roleHigh('secondLine', layout) * s, limit: limitUnder('secondLine') },
     content: <T role="secondLine">{copy.sources}</T>,
   });
   return out;

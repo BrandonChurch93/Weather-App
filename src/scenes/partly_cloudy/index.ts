@@ -5,7 +5,7 @@
 // Every part is a stand-in until its look sample builds it.
 
 import { defineScene } from '../contract';
-import { inSculpture } from '../now/boxes';
+import { behindSculpture, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN } from './settings';
 
@@ -13,7 +13,7 @@ const UNIT = 'partly_cloudy';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'partly-cloudy-cloud', 'partly-cloudy-sun'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'partly-cloudy-sun'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -21,8 +21,8 @@ export default defineScene({
       sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'partly-cloudy-cloud', SCULPTURE, { phase: 0 }),
-          inSculpture(ctx, 'now.sun', 'partly-cloudy-sun', SUN, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
+          behindSculpture(ctx, 'now.sun', 'partly-cloudy-sun', SUN, { phase: 0 }),
         ];
       },
     });

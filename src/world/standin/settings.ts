@@ -9,36 +9,17 @@ export const BOB_SHARE = 0.04;
 
 /** How each part's stand-in moves. A part not named here bobs. */
 export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
-  sky: 'still',
-  water: 'still',
-  rain: 'still',
-  'hour-ring': 'still',
-  'small-icons': 'turn',
   'hour-sculptures': 'turn',
   ribbon: 'still',
-  pillars: 'still',
   arch: 'still',
-  rod: 'still',
   domes: 'still',
   'dome-plates': 'still',
-  'map-slab': 'still',
-  'wind-arrow': 'still',
-  'pressure-needle': 'still',
-  'pressure-ticks': 'still',
   'arch-sun': 'still',
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
-  'sunny-horizon-cloud': 'still',
-  overcast: 'still',
-  'heavy-rain-dark-sky': 'still',
-  'thunderstorm-bolt': 'still',
-  snow: 'still',
-  'ice-fall': 'still',
-  'ice-plate': 'still',
   'fog-bank': 'still',
   'haze-band': 'still',
   'smoke-billows': 'still',
-  'smoke-embers': 'still',
   'dust-air': 'still',
   'windy-high-cloud': 'still',
   'hot-haze': 'still',
@@ -46,119 +27,48 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'cold-sea-smoke': 'still',
   'tornado-funnel': 'still',
   'tornado-spray': 'still',
-  'clear-night-small-stars': 'turn',
   'milky-way': 'still',
-  'stars-small-stars': 'turn',
-  'partly-cloudy-night-small-stars': 'turn',
   'partly-cloudy-night-sky-cloud': 'still',
-  'full-moon-small-stars': 'turn',
-  'northern-lights-curtains': 'still',
-  'northern-lights-shoreline': 'still',
 };
 
 /** The flat colour of each part's box. A part not named here takes `OTHER_COLOUR`. */
 export const PART_COLOURS: Readonly<Record<string, number>> = {
-  glass: 0xd9e4ee,
-  rain: 0x7f9fc0,
-  rainbow: 0xe0a060,
   // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
-  'hour-ring': 0x4a5670,
-  platforms: 0xb8c4d0,
-  'small-icons': 0xf2c14e,
   ribbon: 0xc9a0dc,
   'hour-sculptures': 0xf2a65a,
-  pillars: 0x9fd8cb,
   'instrument-ring': 0xe8d5b7,
   drop: 0x6fb1e0,
   arch: 0xf0b070,
   'moon-ball': 0xd8d8f0,
   domes: 0xcfe8f0,
   'dome-plates': 0x8fa0b0,
-  'storm-sculpture': 0x9a8fc0,
-  rod: 0xe6e6e6,
-  'map-slab': 0x6f9f8f,
-  'map-clouds': 0xeeeeee,
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
   'arch-sun': 0xf7c948,
-  'wind-arrow': 0x7fd0e8,
-  'pressure-needle': 0xe86a5a,
-  'pressure-ticks': 0xf4efe4,
   'moon-stars': 0xfff4c8,
-  'storm-cells': 0x9a6fe0,
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
-  'sunny-rays': 0xf7dc8a,
-  'sunny-orb': 0xf2c14e,
-  'sunny-core': 0xf08a2a,
-  'sunny-horizon-cloud': 0xf0f0f0,
-  'partly-cloudy-cloud': 0xd9e4ee,
-  'partly-cloudy-sun': 0xf2c14e,
-  'cloudy-front-cloud': 0xd9e4ee,
-  'cloudy-back-cloud': 0x8a96a4,
-  overcast: 0x8a94a0,
-  'rain-cloud': 0xd9e4ee,
-  'showers-cloud': 0xd9e4ee,
-  'showers-sun': 0xf2c14e,
-  'heavy-rain-cloud': 0xd9e4ee,
-  'heavy-rain-dark-sky': 0x4a525e,
-  'thunderstorm-cloud': 0xd9e4ee,
-  'thunderstorm-lightning': 0xc8a8ff,
-  'thunderstorm-bolt': 0xd9c8ff,
-  'snow-cloud': 0xd9e4ee,
-  'snow-cap': 0xffffff,
-  snow: 0xf2f2f8,
-  'blizzard-cloud': 0xd9e4ee,
   'blizzard-plume': 0xf4f8fc,
-  'ice-cloud': 0xd9e4ee,
   'ice-icicles': 0xbfe0f0,
-  'ice-fall': 0x7f9fc0,
-  'ice-plate': 0xcfe8f0,
-  'fog-cloud': 0xd9e4ee,
   'fog-bank': 0xb0b8c0,
-  'haze-rays': 0xf7dc8a,
-  'haze-orb': 0xf2c14e,
   'haze-band': 0x9a8a60,
-  'smoke-rays': 0xf7dc8a,
-  'smoke-orb': 0xf2c14e,
   'smoke-billows': 0x5a4030,
-  'smoke-embers': 0xd06030,
   'dust-streams': 0xd9e4ee,
   'dust-heap': 0x8a6a40,
   'dust-air': 0xb08a5a,
   'windy-streams': 0xd9e4ee,
   'windy-vapour': 0xffffff,
   'windy-high-cloud': 0xf4f4f8,
-  'hot-rays': 0xf7dc8a,
-  'hot-orb': 0xf2c14e,
-  'hot-thermometer': 0xd04030,
   'hot-haze': 0xe8b070,
-  'cold-crystal': 0xd9e4ee,
   'cold-halo': 0xf8f8ff,
-  'cold-thermometer': 0x4080d0,
   'cold-sea-smoke': 0xdfe8f0,
-  'tornado-cloud': 0xd9e4ee,
   'tornado-spiral': 0x504860,
   'tornado-funnel': 0x707880,
   'tornado-spray': 0xe0e8f0,
   'hurricane-spiral': 0x504860,
   'hurricane-eye': 0x304050,
-  'clear-night-crescent': 0xd9e4ee,
-  'clear-night-mist': 0xc0c8d8,
-  'clear-night-small-stars': 0xf0f0ff,
   'milky-way': 0x8088b0,
-  'stars-star': 0xd9e4ee,
-  'stars-small-stars': 0xf0f0ff,
-  'partly-cloudy-night-crescent': 0xd9e4ee,
-  'partly-cloudy-night-cloud': 0xd9e4ee,
-  'partly-cloudy-night-small-stars': 0xf0f0ff,
   'partly-cloudy-night-sky-cloud': 0x30384a,
-  'full-moon-sphere': 0xd9e4ee,
-  'full-moon-small-stars': 0xf0f0ff,
-  'northern-lights-crescent': 0xd9e4ee,
-  'northern-lights-ice-crystals': 0xbfe0f0,
-  'northern-lights-curtains': 0x60d090,
-  'northern-lights-shoreline': 0x101418,
 };
 export const OTHER_COLOUR = 0xa0a0a0;
 
@@ -197,21 +107,19 @@ export const SEA_REACH = 0.95;
  */
 export const SLAB_SHARE = 0.02;
 
-/** The parts that lie on the water: their depth is their shape, and they keep it. */
-export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'dome-plates', 'platforms', 'ice-plate']);
+/**
+ * The parts that keep their depth. Those that lie on the water: their depth is their shape. And the Map's storm cell (the lead's
+ * word of Dec 6, 2026, 9:24 AM MT): a round body over the slab, seen from the Map's camera 60 degrees up, where an upright slab
+ * shows half the height its box is seen at (51.5 px on Desktop and 49 on iPad where the pictures' cloud is 92 and 100).
+ */
+export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab', 'dome-plates', 'platforms', 'ice-plate', 'storm-cells']);
 
 /** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
   'tornado-funnel': 'cone',
-  'full-moon-sphere': 'sphere',
   'moon-ball': 'sphere',
   'sunrise-glow': 'sphere',
   'arch-sun': 'sphere',
-  'storm-cells': 'sphere',
-  'sunny-orb': 'sphere',
-  'haze-orb': 'sphere',
-  'smoke-orb': 'sphere',
-  'hot-orb': 'sphere',
   'cold-halo': 'ring',
   'instrument-ring': 'ring',
 };
@@ -243,31 +151,22 @@ export const VAPOUR_COLOUR = 0xe8eef6;
  * behind or on it reads. The staged box is not changed. The lines are the box's corners (`THIN_CORNER_SHARE`).
  */
 export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
-  'northern-lights-curtains': 0.25,
   'milky-way': 0.25,
-  'thunderstorm-bolt': 0.25,
   // Fault 85 and Q48 (the lead's walk of the deployed bytes, Dec 5, 2026): the far parts and the wide parts of air. Each is a deck, a
   // bank, a band or the air itself, staged across the whole frame; its solid slab lay behind the white type (the fog's bank under
   // "Feels like" and the four facts, an overcast deck under the header at night, where the frame's light turns a pale slab white).
   // Found by a run of `tests/standin-type.mjs` on the 25 kinds, by day and by night, on the three layouts.
-  overcast: 0.25,
   'windy-high-cloud': 0.25,
   'partly-cloudy-night-sky-cloud': 0.25,
-  'heavy-rain-dark-sky': 0.25,
-  'sunny-horizon-cloud': 0.25,
   'smoke-billows': 0.25,
   'haze-band': 0.25,
-  'northern-lights-shoreline': 0.25,
   'cold-sea-smoke': 0.25,
   'hot-haze': 0.25,
   'fog-bank': 0.25,
   'dust-air': 0.25,
-  'smoke-embers': 0.25,
-  snow: 0.25,
   // The blizzard's plume is blown east of the sculpture, across the hours' first column on Desktop ("2 PM" to "5 PM" at 1.09 to 1 by night).
   'blizzard-plume': 0.25,
   // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.
-  'ice-fall': 0.25,
 };
 
 /**
@@ -277,6 +176,15 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
  * share of that edge long. A part wider than the frame has its corners outside it and leaves nothing in the frame; it is still
  * staged, named and flagged in code, and listed in parts/PARTS.json.
  */
+/**
+ * A box of air inside a solid part: an object of the part named here whose `values.piece` is the word named is drawn thin, as a
+ * part of `THIN_SEEN_SHARES` is, at this share. Today the fall's box under the weather in a dome of Places (the lead's ruling b of
+ * Dec 6, 2026, 6:20 AM MT: the room from the body's base down to the plate, for the rain, the bolt or the pooled fog): the picture
+ * has air there under a sun or a moon, so a solid slab from every body down to its plate would be a pillar no picture has.
+ */
+export const THIN_PIECES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  'dome-weather': { fall: 0.25 },
+};
 export const THIN_CORNER_SHARE = 0.12;
 
 /**
@@ -299,10 +207,10 @@ export const BODY_LIFT = { most: 0.5, night: 0.3, fallDeg: 6 } as const;
 /**
  * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
  * `STRIKE_PARTS` is lit toward `STRIKE_COLOUR` by the event's strength times what is left of it (whole at its start, none at its
- * end), and a plain bar, the bolt, stands under its box: `STRIKE_BOLT.lengthShare` of the box's height long and
- * `STRIKE_BOLT.widthShare` of its width across. A stand-in of the strike, as the box is of the sculpture.
+ * end). A stand-in of the strike, as the box is of the sculpture. No bolt: the plain bar that stood under the box (0.6 of its
+ * height long, 0.04 of its width across) read as a grey pillar under the Storm page's sculpture and is left out until a sculpture
+ * can hold a bolt (the lead's ruling b of Dec 6, 2026, 6:14 AM MT).
  */
 export const STRIKE_EVENT = 'lightning.strike';
 export const STRIKE_PARTS: ReadonlySet<string> = new Set(['storm-sculpture']);
 export const STRIKE_COLOUR = 0xffffff;
-export const STRIKE_BOLT = { lengthShare: 0.6, widthShare: 0.04 } as const;

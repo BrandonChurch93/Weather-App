@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { glassByCanvas, glassByCanvasAt, interfacePanels, panelsForCanvas, searchCoversCanvas, STAND_IN_SEARCH_PILL_ON_PHONE, underCut, type InterfacePanel } from '../src/ui/frame/panels';
+import { glassByCanvas, glassByCanvasAt, interfacePanels, panelsForCanvas, searchCoversCanvas, underCut, type InterfacePanel } from '../src/ui/frame/panels';
 import { frameLayout } from '../src/ui/layout/layout';
 import { PANELS_BY } from '../src/ui/frame/settings';
 import { PAGE_FILLS_PANELS } from '../src/ui/screens/contract';
@@ -40,18 +40,16 @@ describe('the switch between the canvas\'s glass and the page\'s fill', () => {
   it('the switch reads no stand-in flag and no view of capture: the drawer draws every panel it is handed', () => {
     const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
     for (const path of ['src/ui/frame/panels.ts', 'src/world/panels/index.ts', 'src/world/panels/settings.ts']) {
-      // The stand-ins these files name, which the switch does not read: the ring of light of a press (MOTION 9.6) in
-      // the drawer's settings, and the iPhone Search pill's flat fill (the row `search-pill-on-phone`, the lead's order
-      // of Dec 5, 2026, 9:34 PM MT) beside `glassByCanvasAt`, the one screen the canvas is covered on.
-      expect(read(path), path).not.toMatch(/STAND_IN_(?!RING_OF_LIGHT\b|SEARCH_PILL_ON_PHONE\b)/);
+      // The one stand-in these files name, which the switch does not read: the ring of light of a press (MOTION 9.6)
+      // in the drawer's settings. The iPhone Search pill's flag is gone: its fill is fitted to the picture.
+      expect(read(path), path).not.toMatch(/STAND_IN_(?!RING_OF_LIGHT\b)/);
       expect(read(path), path).not.toMatch(/format\.diagnostic\s*===/);
     }
     // The switch itself, `glassByCanvas`, reads no flag at all: its whole body is the setting and the drawer.
     const body = read('src/ui/frame/panels.ts').match(/export function glassByCanvas\([^{]*\{([^}]*)\}/)?.[1] ?? '';
     expect(body.trim()).toBe("return by === 'canvas' && drawer === 'pipeline';");
-    // The iPhone Search pill's flag stands, and is read where that one screen is handed to the page's fill.
-    expect(STAND_IN_SEARCH_PILL_ON_PHONE).toBe(true);
-    expect(read('src/ui/frame/panels.ts')).toMatch(/return canvasGlass && !\(STAND_IN_SEARCH_PILL_ON_PHONE && searchCoversCanvas\(route, layout\)\);/);
+    // The one screen the canvas is covered on is handed to the page's fill by the screen alone, with no flag.
+    expect(read('src/ui/frame/panels.ts')).toMatch(/return canvasGlass && !searchCoversCanvas\(route, layout\);/);
     expect(read('src/app/main.tsx')).toMatch(/glassByCanvas\(drawerOf\(/);
   });
 });

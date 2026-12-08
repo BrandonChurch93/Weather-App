@@ -1,0 +1,320 @@
+// The weather's built parts, registered with the world (src/world/index.ts, the seam the lead granted Dec 6, 2026,
+// 3:29 PM MT). The snow: the part of this name of the kinds that carry it (the falling snow, and the blizzard's driving snow by
+// the object's own wind), drawn as small glass bodies through the glass's own dress (src/world/glass/dress.ts), so
+// it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp, no tint.
+// The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
+// Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
+import { Matrix4, Vector3 } from 'three';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import { dressGlass, GLASS_PASSES, type GlassDress } from '../glass/dress';
+import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { fireShare, kindSunDress } from '../family';
+import { lightOf } from '../light/frame';
+import { MOTION } from '../shared/motion';
+import { ICE_PLATE } from '../water/ice';
+import { num, poolK, rainBirths, rateK } from './births';
+import { flakesMesh } from './flake';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
+import { EMBERS, ICE, SNOW } from './settings';
+import { slotInUse, slotsAlone, type SlotAlone } from './slots';
+import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
+
+const middle = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
+
+/** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */
+export function snowBox(object: WorldObject): SnowBox {
+  const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
+  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2 };
+}
+
+/**
+ * Whether a driven fleck stands nearer the eye than its own object's box (the eye looks down the z axis): such a fleck
+ * is drawn after the glass (SNOW.driving.nearPass), never before it. The stage may stand the snow's box behind the
+ * sculpture, and the snow is then drawn before the sculpture; a fleck in front of it would write its depth over its
+ * whole outline, also where its cover is nothing, and cut a hole of its own shape in the glass drawn after (fault 156).
+ */
+export function fleckNear(z: number, box: SnowBox): boolean { return z > box.z + box.d / 2; }
+
+/** The flecks of the driving snow a layout keeps in the air at a level (SNOW.driving.count, levelCount; capture's `final` is `high`). */
+export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount.desktop): number {
+  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[layout][tier === 'final' ? 'high' : tier]);
+}
+
+/**
+ * What a level eye sees of a frame, as tangents (./snow.ts, SnowAir.view): half the frame across (its wider side of
+ * the axis), the frame's top over the horizon, and the view's turn. None where the eye is not level (the Map).
+ */
+export function snowView(frame: WorldFrame): readonly [number, number, number] | undefined {
+  const { camera, format } = frame;
+  if (camera.pitchDeg !== 0 || camera.horizonY === null) return undefined;
+  return [Math.max(camera.axisX, format.width - camera.axisX) / camera.focalPx, camera.horizonY / camera.focalPx, Math.tan((camera.yawDeg * Math.PI) / 180)];
+}
+
+/**
+ * Which flakes of the list a frame shows (MOTION 3.9, Data and Reduced motion; 9.1, 9.2 by the rain's own reader of
+ * the births, ./births.ts): the count by the snow's word, halved under reduced motion, times the object's `born`.
+ */
+export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high')): { list: Flake[]; stoppedS: number; startedS: number } {
+  const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1);
+  const word = typeof object.values.snowWord === 'string' ? object.values.snowWord : null;
+  const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
+  const list = driving
+    ? [...small, ...large].slice(0, Math.round(flecks * k))
+    : [...large.slice(0, Math.round(snowCount(word) * k)), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k))];
+  return { list, stoppedS: births.stoppedS, startedS: births.startedS };
+}
+
+/** A make of flake: the large flake, the small grain, or the driving snow's fleck of one layer (SNOW.driving.layers, by its number). */
+type Make = 'large' | 'small' | number;
+const makeSizeM = (make: Make): number => middle(make === 'large' ? SNOW.large.sizeM : make === 'small' ? SNOW.small.sizeM : SNOW.driving.sizeM);
+
+/** The makes in the order they are drawn: the driving snow's layers far to near (a near fleck is laid over a far one and never cuts it), the falling snow's as they stand. */
+const farFirst = (groups: Map<Make, Matrix4[]>): [Make, Matrix4[]][] => [...groups].sort(([a], [b]) => (typeof a === 'number' && typeof b === 'number' ? b - a : 0));
+
+/** The snow's drawer. */
+export function createSnowDrawer(context: PartContext): PartDrawer {
+  const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
+  const flakes = buildFlakes(context.seed, loopS);
+  const dresses = new Map<Make, { dress: GlassDress; triangles: number }>();
+  const dressOf = (make: Make) => {
+    let one = dresses.get(make);
+    if (!one) {
+      const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
+      const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw);
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
+      if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
+      dresses.set(make, one);
+    }
+    return one;
+  };
+  // The frame's flakes, placed once a frame (on its first pass) and drawn in each pass from the same places.
+  // The flecks nearer the eye than their box are kept apart (fleckNear): they are drawn after the glass.
+  const groups = new Map<Make, Matrix4[]>(), nearGroups = new Map<Make, Matrix4[]>();
+  const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4(), toEye = new Vector3(), path = new Vector3(), up = new Vector3();
+  let placedFor: WorldFrame | null = null, last = { flakes: 0, shown: 0, draws: 0, driving: false };
+  const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
+    for (const list of groups.values()) list.length = 0;
+    for (const list of nearGroups.values()) list.length = 0;
+    let shown = 0, asked = 0, driving = false;
+    const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
+    for (const object of objects) {
+      const box = snowBox(object);
+      if (!(box.top > 0) || !(box.w > 0)) continue;
+      const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
+      const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving, reduced, loopS, drivingCount(frame.format.layout, frame.format.tier));
+      driving = driving || air.driving;
+      asked += list.length;
+      for (const flake of list) {
+        const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced);
+        // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
+        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
+        const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown;
+        const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups, list = of.get(make) ?? [];
+        of.set(make, list);
+        // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
+        if (air.driving) {
+          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
+          // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
+          toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
+          path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
+          up.crossVectors(toEye, path);
+          list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+        }
+        else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
+        shown += 1;
+      }
+    }
+    last = { flakes: asked, shown, draws: 0, driving };
+  };
+  return {
+    passes: [...GLASS_PASSES, SNOW.driving.nearPass],
+    draw(pass: PartPass) {
+      if (pass.objects.length === 0) return;
+      if (placedFor !== pass.frame) { place(pass.frame, pass.objects); placedFor = pass.frame; }
+      // The near flecks' pass is the glass's own pass drawn later: the same dress, the same material, over what the glass pass left.
+      const near = pass.name === SNOW.driving.nearPass, as = near ? { name: SNOW.driving.passes[0]!, camera: pass.camera } : pass;
+      let draws = 0;
+      for (const [make, places] of farFirst(near ? nearGroups : groups)) {
+        // A fleck is drawn in the glass's one pass (SNOW.driving.passes): a draw holds few of them, and the table of draws is law.
+        if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(as.name))) continue;
+        const { dress } = dressOf(make);
+        for (let from = 0; from < places.length; from += SNOW.perDraw) {
+          const some = places.slice(from, from + SNOW.perDraw);
+          while (some.length < SNOW.perDraw) some.push(none);
+          dress.draw(as, model, some);
+          draws += 1;
+        }
+      }
+      last.draws = near ? last.draws + draws : draws; // the frame's last passes: the glass's, then the near flecks'
+    },
+    info: () => ({ part: 'snow', ...last, trianglesEach: Object.fromEntries([...dresses].map(([make, one]) => [String(make), one.triangles])) }),
+    dispose() { for (const one of dresses.values()) one.dress.dispose(); dresses.clear(); },
+  };
+}
+
+/** The most drips and pellets together any rate asks: the rain's own most (its pool) by the ice's count. */
+export const iceCountMost = (): number => Math.ceil((ICE.fall.count * poolK()) / rateK(ICE.fall.atMmH));
+
+/**
+ * Which slots of the list a frame shows (MOTION 3.11, Numbers, Data and Reduced motion; 9.1, 9.2 by the rain's own
+ * reader of the births): the named count at 2.5 mm/h, by the rain's count at the object's own rate, times its `born`;
+ * under reduced motion the drips and the drops stay and every second pellet is left out.
+ */
+export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number } {
+  const births = rainBirths(object, { loopSeconds: loopS });
+  const some = slots.slice(0, Math.round((ICE.fall.count * births.countK) / rateK(ICE.fall.atMmH)));
+  let pellets = 0;
+  const list = reduced ? some.filter((slot) => !slot.pellet || (pellets++ * ICE.pellet.reduced.countK) % 1 === 0) : some;
+  return { list, stoppedS: births.stoppedS, startedS: births.startedS };
+}
+
+/** The plate of ice a frame carries, as the sea's pass reads it (the object of the part `ice-plate`; its top by the water's own named thickness): no plate, a radius of 0. */
+export function icePlateOf(objects: readonly WorldObject[]): IcePlate {
+  const plate = objects.find((object) => object.part === 'ice-plate');
+  if (!plate) return { x: 0, z: 0, r: 0, top: 0 };
+  const r = 0.5 * plate.box[0] * plate.at.scale[0];
+  return { x: plate.at.position[0], z: plate.at.position[2], r, top: ICE_PLATE.thick * r };
+}
+
+type IceMake = 'clear' | 'frost';
+const ICE_MAKES: Record<IceMake, number> = { clear: middle(ICE.drip.sizeM), frost: middle(ICE.pellet.sizeM) };
+
+/** The drawer of the ice's fall. */
+export function createIceFallDrawer(context: PartContext): PartDrawer {
+  const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
+  const slots = buildIceFall(context.seed, iceCountMost()), beads = buildIceBeads(context.seed);
+  const dresses = new Map<IceMake, GlassDress>();
+  const dressOf = (make: IceMake) => {
+    let one = dresses.get(make);
+    if (!one) {
+      const mesh = flakesMesh(ICE_MAKES[make], 'small', ICE.perDraw), glass = make === 'frost' ? SNOW.glass : ICE.glass, frost = SNOW.glass.frost;
+      one = dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, frost.massM]] as const, sigmaPerM: frost.perM, tileM: 1, noise: 0, bright: frost.bright, cover: make === 'frost' ? frost.cover : ICE.glass.cover, sun: frost.sun, fill: frost.fill, facet: frost.facet } });
+      dresses.set(make, one);
+    }
+    return one;
+  };
+  const groups = new Map<IceMake, Matrix4[]>([['clear', []], ['frost', []]]);
+  const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
+  let placedFor: WorldFrame | null = null, last = { slots: 0, shown: 0, beads: 0, draws: 0, plate: false };
+  const put = (body: IceBody): void => {
+    if (!(body.grown > 0)) return;
+    const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown;
+    groups.get(make)!.push(new Matrix4().makeTranslation(body.x, body.y, body.z).multiply(turn.makeScale(k, k * body.high, k)));
+  };
+  const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
+    for (const list of groups.values()) list.length = 0;
+    const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true, plate = icePlateOf(frame.objects);
+    let asked = 0, shown = 0, lying = 0;
+    for (const object of objects) {
+      const box = snowBox(object);
+      if (!(box.top > 0) || !(box.w > 0)) continue;
+      const { list, stoppedS, startedS } = iceShown(slots, object, reduced, loopS);
+      asked += list.length;
+      for (const slot of list) {
+        const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
+        // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
+        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS) continue;
+        for (const body of now.bodies) put(body);
+        shown += now.bodies.length > 0 ? 1 : 0;
+      }
+      if (plate.r > 0) for (const bead of beads) { put(beadAt(bead, plate)); lying += 1; }
+    }
+    last = { slots: asked, shown, beads: lying, draws: 0, plate: plate.r > 0 };
+  };
+  return {
+    passes: GLASS_PASSES,
+    draw(pass: PartPass) {
+      if (pass.objects.length === 0) return;
+      if (placedFor !== pass.frame) { place(pass.frame, pass.objects); placedFor = pass.frame; }
+      let draws = 0;
+      for (const [make, places] of groups) {
+        if (places.length === 0) continue;
+        const dress = dressOf(make);
+        for (let from = 0; from < places.length; from += ICE.perDraw) {
+          const some = places.slice(from, from + ICE.perDraw);
+          while (some.length < ICE.perDraw) some.push(none);
+          dress.draw(pass, model, some);
+          draws += 1;
+        }
+      }
+      last.draws = draws;
+    },
+    info: () => ({ part: 'ice-fall', ...last }),
+    dispose() { for (const one of dresses.values()) one.dispose(); dresses.clear(); },
+  };
+}
+
+/**
+ * One ember of smoke at a share of the loop (MOTION 1.3, Slot; 3.14): its slot is born again `floor(loop / life)`
+ * times a loop, each birth a stride further across the stage's box; it rises at its own speed, drifts with the wind's
+ * across share and swings, so its path is never a straight line; its width flickers and goes out at its life's end.
+ */
+export function emberAt(slot: SlotAlone, loop: number, loopS: number, box: SnowBox, across: number): { x: number; y: number; z: number; wideM: number; ageS: number; lifeS: number } {
+  const E = EMBERS, TAU = Math.PI * 2, lifeS = mix(E.lifeS, slot.seedA), every = loopS / Math.max(Math.floor(loopS / lifeS), 1);
+  const t = ((((loop - slot.birth) % 1) + 1) % 1) * loopS, nth = Math.floor(t / every), ageS = t - nth * every;
+  const u = (slot.x + 0.5 + nth * E.stride) % 1, v = (slot.seedB + nth * E.stride) % 1, turn = E.wander.hz * ageS;
+  return {
+    x: box.x + (u - 0.5) * box.w + across * E.driftMS * ageS + E.wander.m * (Math.sin(TAU * (turn + slot.seedA)) - Math.sin(TAU * slot.seedA)),
+    y: box.top * mix([E.bornOver, 1], v) + mix(E.riseMS, slot.seedB) * ageS,
+    z: box.z + slot.z * box.d + E.wander.m * (Math.cos(TAU * (turn * E.wander.deep + slot.seedB)) - Math.cos(TAU * slot.seedB)),
+    wideM: ageS > lifeS ? 0 : slot.sizeMm * E.perMm * smooth((lifeS - ageS) / (E.dieShare * lifeS)) * (1 - E.flicker.share * (0.5 + 0.5 * Math.sin(TAU * (E.flicker.hz * ageS + slot.seedB)))),
+    ageS, lifeS,
+  };
+}
+
+/** How many embers a level shows: its count by the object's own share born, half under reduced motion (MOTION 3.14). */
+export function embersShown(tier: 'final' | keyof typeof EMBERS.count, bornK: number, reduced: boolean): number {
+  return Math.round(EMBERS.count[tier === 'final' ? 'high' : tier] * Math.min(bornK, 1) * (reduced ? EMBERS.reducedK : 1));
+}
+
+/**
+ * The drawer of smoke's embers (`smoke-embers`): each a crumb of the smoke sun's own coal, a small glass ball through
+ * the family's own dress of that sun (kindSunDress; its colour and its light are the sun's, nothing is laid over them
+ * but a small body's own edge cover). The dress reckons its coal from the mesh's own origin, so a grain is a draw of
+ * its own. The door makes the one dress of the frame's light and its program; nothing is made at the first draw.
+ */
+export function createEmbersDrawer(context: PartContext): PartDrawer {
+  const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
+  const slots = slotsAlone(context.seed, EMBERS.count.high, EMBERS.slots, undefined, 'smoke.embers'), model = new Matrix4();
+  const dresses = new Map<number, { dress: GlassDress; wideM: number }>();
+  const dressOf = (sunDeg: unknown) => {
+    const fire = fireShare(sunDeg);
+    let one = dresses.get(fire);
+    if (!one) {
+      const sun = kindSunDress('smoke', EMBERS.sunM, fire), wideM = sun.piece.acrossM!, { piece: _none, ...mesh } = flakesMesh(wideM, 'small', 1);
+      dresses.set(fire, one = { dress: dressGlass(context.renderer, mesh, { ...sun.dress, edgeCoverPx: EMBERS.edgeCoverPx }), wideM });
+    }
+    return one;
+  };
+  let shown = 0;
+  return {
+    passes: EMBERS.passes,
+    draw(pass: PartPass) {
+      const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, tier = frame.format.tier, one = dressOf(lightOf(frame).sunAltitudeDeg);
+      for (const object of pass.objects) {
+        const box = snowBox(object), across = snowAir(frame.air, frame.camera.headingDeg, null).across;
+        shown = embersShown(tier, rainBirths(object, { loopSeconds: loopS }).countK, frame.reducedMotion);
+        slots.forEach((slot, id) => {
+          if (!slotInUse(id, shown, slots.length)) return;
+          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1);
+          if (k > 0) one.dress.draw(pass, model.makeScale(k, k, k).setPosition(now.x, now.y, now.z));
+        });
+      }
+    },
+    info: () => ({ part: 'smoke-embers', slots: slots.length, shown }),
+    warmBuffers(_renderer, _layout, frame, step) {
+      if (!frame || step === 'fill') return false;
+      const { dress } = dressOf(lightOf(frame).sunAltitudeDeg);
+      return EMBERS.passes.some((name) => dress.warmBuffers(name));
+    },
+    dispose() { for (const one of dresses.values()) one.dress.dispose(); dresses.clear(); },
+  };
+}
+
+/** Gives the weather's built parts their drawers. */
+export function registerWeatherParts(register: (name: string, factory: PartFactory) => void): void {
+  register('snow', createSnowDrawer);
+  register('ice-fall', createIceFallDrawer);
+  register('smoke-embers', createEmbersDrawer);
+}

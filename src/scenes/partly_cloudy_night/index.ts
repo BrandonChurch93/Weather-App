@@ -13,7 +13,7 @@ const UNIT = 'partly_cloudy_night';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'partly-cloudy-night-crescent', 'partly-cloudy-night-cloud', 'partly-cloudy-night-small-stars', 'partly-cloudy-night-sky-cloud'],
+  parts: [...SHARED_PARTS, 'partly-cloudy-night-crescent', 'glass', 'glass-cloud', 'partly-cloudy-night-small-stars', 'partly-cloudy-night-sky-cloud'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,7 +22,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'partly-cloudy-night-crescent', SCULPTURE, { phase: 0 }),
-          inSculpture(ctx, 'now.cloud', 'partly-cloudy-night-cloud', CLOUD, { phase: 0 }),
+          inSculpture(ctx, 'now.cloud', 'glass', CLOUD, { phase: 0 }),
           farAway(ctx, 'world.night-cloud', 'partly-cloudy-night-sky-cloud', NIGHT_CLOUD, {}),
           ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'partly-cloudy-night-small-stars', star, { index, phase: 0 })),
         ];

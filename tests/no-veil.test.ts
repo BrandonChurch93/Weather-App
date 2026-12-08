@@ -23,6 +23,16 @@ const DESKTOP = { width: 1408, height: 792, pixelRatio: 2 };
 // The brightest a sun the stage hands on has been MEASURED at the opening scene, in display white (its red part,
 // printed by the sky's builder: 3.010 before the low sun was reddened). The flares are held at twice that.
 const SUN_MOST = 3.01, HEADROOM = 2;
+// The picture's own two flares, measured on the approved screens (Dec 6, 2026): the white core of each (every channel
+// over 200), its bounding box in pixels, and the frame. By the measure the test holds the glass's cores to (two
+// ellipses, a share of the frame): iPad 36 by 102 and 34 by 85 of 2388 by 1668, 1.29 thousandths; iPhone 42 by 100
+// and 70 by 104 of 1179 by 2556, 2.99 thousandths. The bound is the larger of the picture's two, not a trial's figure.
+const PICTURE_CORES = {
+  ipad: { boxes: [[36, 102], [34, 85]], frame: [2388, 1668] },
+  iphone: { boxes: [[42, 100], [70, 104]], frame: [1179, 2556] },
+} as const;
+const pictureCoreShare = (of: { boxes: readonly (readonly [number, number])[]; frame: readonly [number, number] }): number => of.boxes.reduce((sum, [w, h]) => sum + Math.PI * (w / 2) * (h / 2), 0) / (of.frame[0] * of.frame[1]);
+const CORE_FRAME_MOST = Math.max(pictureCoreShare(PICTURE_CORES.ipad), pictureCoreShare(PICTURE_CORES.iphone)); // the most of the frame the two flares' whole bounds may take together
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 
 function readImage(file: string): { width: number; height: number; rgb: Buffer } {
@@ -54,8 +64,12 @@ describe('no-veil: the glow does not veil the frame', () => {
     const rise = glowMeanRise(look, (2 * corePx * bell) / framePx, GLASS.sunCore.gain * SUN_MOST * HEADROOM);
     expect(rise).toBeGreaterThan(0);
     expect(rise).toBeLessThan(look.maxVeil);
-    // and a core is a small thing: under a thousandth of the frame for the two together
-    expect((2 * corePx) / framePx).toBeLessThan(1e-3);
+    // and a core is a small thing: its whole bound (the tail to nothing, far wider than what clips pale) no more of
+    // the frame than the picture's own two white cores take (PICTURE_CORES: 1.29 thousandths on iPad, 2.99 on iPhone).
+    // Until the rim on iPad and iPhone (Dec 6, 2026) the bound was a thousandth and the core stood at 0.95 of it, a
+    // thin line 6 to 11 px wide where the picture's is 12 to 25.
+    expect(pictureCoreShare(PICTURE_CORES.ipad)).toBeCloseTo(1.29e-3, 5); expect(pictureCoreShare(PICTURE_CORES.iphone)).toBeCloseTo(2.99e-3, 5);
+    expect((2 * corePx) / framePx).toBeLessThan(CORE_FRAME_MOST);
   });
 
   it.skipIf(!FULL)('the same on a drawn frame: with the glow and without it, the frame\'s mean and the hero\'s glass (pixels, desktop, frame 600)', () => {

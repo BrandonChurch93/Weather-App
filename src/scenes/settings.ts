@@ -55,6 +55,15 @@ export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 160
  */
 export const PLACE_AT_VALUES = { lat: 'place.lat', lon: 'place.lon', height: 'place.elevation_m' } as const;
 /**
+ * The screens whose world stands at the storm's own place and not at the place in view (fault 111; the lead's order of Dec 6, 2026,
+ * 6:14 AM MT): Storm, and Warning, which lies over Storm's world. Their address names a storm, not a place, so the place in view
+ * (Denver on the showcase day) is not where the storm is: Atlanta's sun is down at an instant when Denver's is still up. The values
+ * the storm's place is read from are the storm's own point (src/data/load.ts: `storm.lat` and `storm.lon`, degrees, north and east
+ * positive; the centre of area of its warning). They hold no height: the ground stands at `HEIGHT_WHEN_ABSENT_M`.
+ */
+export const STORM_PLACE_ROUTES: readonly Route[] = ['storm', 'warning'];
+export const STORM_AT_VALUES = { lat: 'storm.lat', lon: 'storm.lon' } as const;
+/**
  * The value that names the kind of weather a place has now (`now.kind` of src/data/values.ts: one of the 25 kinds of
  * `config.kinds`, worked from the place's own condition). An address that names no kind shows this one, so the hero and the
  * world's weather are the arrived place's after a place change (the floor round R4 blockout, fault 4).

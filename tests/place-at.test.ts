@@ -9,7 +9,7 @@ import type { WorldFrame, WorldPlace } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { placeOnEarth } from '../src/scenes/place';
-import { FIRST_PLACE_AT, HEIGHT_WHEN_ABSENT_M, PLACE_AT_VALUES } from '../src/scenes/settings';
+import { FIRST_PLACE_AT, HEIGHT_WHEN_ABSENT_M, PLACE_AT_VALUES, STORM_AT_VALUES, STORM_PLACE_ROUTES } from '../src/scenes/settings';
 import { sunInStage } from '../src/world/light/bodies';
 import { createSource } from '../src/data/source';
 import { SHOWCASE, fromDisk } from './dataSet';
@@ -126,5 +126,61 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('place-at, through
 
   it("Denver's own values are the first place's three numbers, so Denver's frames are the frames they were", () => {
     expect(staged('denver-co').place).toEqual(handed('denver-co'));
+  });
+  // Fault 111 (the lead's order of Dec 6, 2026, 6:14 AM MT): the world's place for a frame is the place its address names.
+  it('the place handed for each of the sixteen screens\' addresses: Storm and Warning stand at the storm, every other screen at the place in view', () => {
+    // The sixteen approved screens (Desktop 01 to 16) by their addresses, as the judged list names them, and Sources after them.
+    const SCREENS = ['', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'map?layer=temperature', 'map?layer=wind', 'map?layer=cloud', 'storm', 'warning', 'search?q=Sea', 'places'];
+    expect(SCREENS.length).toBe(16);
+    const stormAt = { lat: 33.77, lon: -84.3 };
+    const lines: string[] = [];
+    for (const screen of [...SCREENS, 'sources']) {
+      const address = parseAddress(`/${screen}${screen.includes('?') ? '&' : '?'}mode=capture`, config);
+      const route = address.route;
+      expect(route, screen).toBe(screen === '' ? 'now' : screen.split('?')[0]);
+      const values = source.scene(address, WORLD_MS);
+      expect(values, route).not.toBeNull();
+      const frame = stageFrame({
+        address,
+        format: { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+        motionBars: 0,
+        worldMs: WORLD_MS,
+        place: handed(address.place),
+        values,
+        config,
+      });
+      const sun = sunInStage(WORLD_MS, frame.place, frame.camera.headingDeg);
+      lines.push(`${screen || 'now'}: ${frame.place.latDeg}, ${frame.place.lonDeg}, ${frame.place.heightM} m; sun ${sun.altitudeDeg.toFixed(2)} up`);
+      // The id, the clock and the instant are the place in view's and the frame's on every screen.
+      expect(frame.place.id, route).toBe('denver-co');
+      expect(frame.place.utcOffsetMinutes, route).toBe(-360);
+      expect(frame.worldMs, route).toBe(WORLD_MS);
+      if (STORM_PLACE_ROUTES.includes(route)) {
+        // The storm's own point, read from the day's values and equal to the day's Atlanta storm; its sun is down at 9:42 PM EDT.
+        expect([values!.get(STORM_AT_VALUES.lat)?.raw, values!.get(STORM_AT_VALUES.lon)?.raw], route).toEqual([stormAt.lat, stormAt.lon]);
+        expect(frame.place, route).toEqual({ ...handed('denver-co'), latDeg: stormAt.lat, lonDeg: stormAt.lon, heightM: HEIGHT_WHEN_ABSENT_M });
+        expect(sun.altitudeDeg, route).toBeLessThan(0);
+      } else {
+        // Denver, to the last bit: the frames of every other screen are the frames they were.
+        expect(frame.place, route).toEqual(handed('denver-co'));
+        expect(sun.altitudeDeg, route).toBeGreaterThan(0);
+      }
+    }
+    if (process.env.STAGE_OFFSETS) console.log(`place-at, the sixteen screens:\n${lines.join('\n')}`);
+    expect(STORM_PLACE_ROUTES).toEqual(['storm', 'warning']);
+  });
+
+  it('a Storm address whose values hold no storm stands at the place in view; a storm\'s point beyond the poles is refused', () => {
+    const given = handed('denver-co');
+    const denver = { [PLACE_AT_VALUES.lat]: FIRST_PLACE_AT.latDeg, [PLACE_AT_VALUES.lon]: FIRST_PLACE_AT.lonDeg, [PLACE_AT_VALUES.height]: FIRST_PLACE_AT.heightM };
+    expect(placeOnEarth(given, valuesOf(denver), 'storm')).toEqual(given);
+    expect(placeOnEarth(given, valuesOf({ ...denver, [STORM_AT_VALUES.lat]: 33.77 }), 'storm')).toEqual(given);
+    expect(placeOnEarth(given, valuesOf({ ...denver, [STORM_AT_VALUES.lat]: 91, [STORM_AT_VALUES.lon]: -84.3 }), 'storm')).toEqual(given);
+    expect(placeOnEarth(given, null, 'storm')).toBe(given);
+    // The storm's values on another screen move nothing (the Map holds them too).
+    const both = valuesOf({ ...denver, [STORM_AT_VALUES.lat]: 33.77, [STORM_AT_VALUES.lon]: -84.3 });
+    expect(placeOnEarth(given, both, 'map')).toEqual(given);
+    expect(placeOnEarth(given, both)).toEqual(given);
+    expect(placeOnEarth(given, both, 'warning')).toMatchObject({ latDeg: 33.77, lonDeg: -84.3, heightM: HEIGHT_WHEN_ABSENT_M, id: 'denver-co', utcOffsetMinutes: -360 });
   });
 });

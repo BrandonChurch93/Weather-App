@@ -15,6 +15,8 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 /** A kind that falls, and the one id it falls under. */
 const FALLS: Record<string, string> = { rain: 'world.rain', heavy_rain: 'world.rain', snow: 'world.snow', blizzard: 'world.snow', ice: 'world.sleet' };
 const DRY = 'sunny';
+/** The kind whose fall is driven through the air and hangs from no cloud (`FALL_DRIVEN_VALUE`, src/scenes/map/settings.ts). */
+const DRIVEN = 'blizzard';
 const SHOWN = ['', 'map', 'map?layer=rain', 'storm', 'warning', 'sources'];
 const NOT_SHOWN = ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'places', 'map?layer=temperature', 'map?layer=wind', 'map?layer=cloud'];
 
@@ -46,7 +48,12 @@ describe('where the weather falls', () => {
     for (const layout of LAYOUTS) for (const [kind, id] of Object.entries(FALLS)) {
       const own = falling(frameOf('', kind, layout));
       expect(own.map((object) => object.id), `${kind} ${layout}`).toEqual([id]);
-      for (const route of SHOWN) expect(falling(frameOf(route, kind, layout)), `${kind} /${route} ${layout}`).toEqual(own);
+      for (const route of SHOWN) {
+        const there = falling(frameOf(route, kind, layout));
+        // The Map alone stages a fall its own way: in its own box under Denver's cloud (the lead's ruling of Dec 6, 2026, 8:10 PM MT; tests/stage-boxes-seen.test.ts pins the box), the snow and the sleet as the rain (his word of Dec 7, 2026, 9:10 AM MT; tests/stage-carry.test.ts pins them). The same object under the same id. The blizzard's driven snow hangs from no cloud and is as Now stages it there too.
+        if (route.split('?')[0] === 'map' && kind !== DRIVEN) expect(there.map(({ id, part }) => ({ id, part })), `${kind} /${route} ${layout}`).toEqual(own.map(({ id, part }) => ({ id, part })));
+        else expect(there, `${kind} /${route} ${layout}`).toEqual(own);
+      }
       for (const route of NOT_SHOWN) expect(falling(frameOf(route, kind, layout)), `${kind} /${route} ${layout}`).toEqual([]);
     }
   });

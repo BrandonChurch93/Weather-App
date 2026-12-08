@@ -1,0 +1,197 @@
+// The boxed rain (the lead's ruling of Dec 6, 2026, 6:37 AM MT, fault 113): "a rain object that states its box is
+// kept in it (born at the box's top, across its width and depth, landing on its floor)". "The shaft hangs from the
+// base's box: its width at the top is the base's, and it reaches the slab." "A rain with no box draws as now."
+// The rule is pinned and not the sizes: the ids and the slab's top are read from the stage's exports.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig, Layout } from '../src/core/config';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_OPEN } from '../src/scenes/map/settings';
+import { SCULPTURE_BOXES, SLAB_TOP_M } from '../src/scenes/storm/settings';
+import { GLASS } from '../src/world/glass/settings';
+import type { Lobe } from '../src/world/glass/shape';
+import { BIRTHS_WHOLE, slotBorn } from '../src/world/weather/births';
+import { RAIN } from '../src/world/weather/settings';
+import { rainHeld, rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
+import { RAIN_VERT, SLOT } from '../src/world/weather/shaders';
+import { buildSlots } from '../src/world/weather/slots';
+
+const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+const frameOf = (address: string, layout: Layout): WorldFrame => {
+  const parsed = parseAddress(address, config);
+  return stageFrame({
+    address: parsed,
+    format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config,
+  });
+};
+const own = () => rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+const at = { bars: 0, loopSeconds: 8 };
+const air = { visibilityM: 9000, windFromDeg: 270, windMph: 9, headingDeg: 0 };
+const under = (o: WorldObject) => o.at.position[1] - o.box[1] / 2;
+const STORMS: [string, Layout][] = [...LAYOUTS.map((l): [string, Layout] => ['/storm', l]), ...LAYOUTS.map((l): [string, Layout] => ['/warning', l])];
+
+describe('the boxed rain', () => {
+  it('hangs from the lowest box of the storm\'s sculpture and reaches the slab, on every size of Storm and Warning', () => {
+    for (const [address, layout] of STORMS) {
+      const ids = SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`); // the layout's own make: the rule, not the sizes
+      const frame = frameOf(address, layout), held = rainHeld(frame.objects);
+      expect(held, `${address} ${layout}`).not.toBeNull();
+      const boxes = frame.objects.filter((o) => ids.includes(o.id));
+      expect(boxes.length).toBe(ids.length);
+      const lowest = boxes.reduce((a, b) => (under(b) < under(a) ? b : a));
+      expect(held!.over?.id).toBe(lowest.id);
+      const u = own(); updateRainUniforms(u, { ...air, objects: frame.objects });
+      const births = updateRainWeather(u, frame.objects.find((o) => o.part === 'rain'), at);
+      const [fall, floor, on, half] = u.uBox.value.toArray(), [shareX, shareZ, x, z] = u.uBoxFoot.value.toArray();
+      expect(on).toBe(1);
+      expect(floor + fall).toBeCloseTo(under(lowest), 6); // born at the under face of the base
+      expect(floor).toBeCloseTo(SLAB_TOP_M, 6); // landing on the slab
+      // Its width at the top is the base's and never more: the oval the drops are born across stands inside the base.
+      const bornWide = shareX * RAIN.areaM[0], bornDeep = shareZ * RAIN.areaM[1];
+      expect(bornWide).toBeLessThanOrEqual(lowest.box[0]); expect(bornWide).toBeGreaterThan(0.5 * lowest.box[0]);
+      expect(bornDeep).toBeLessThanOrEqual(lowest.box[2]); expect(bornDeep).toBeGreaterThan(0.5 * lowest.box[2]);
+      expect(bornWide).toBeCloseTo(RAIN.box.under * lowest.box[0], 6);
+      // Kept in its box, and standing where the box stands.
+      expect(half).toBeCloseTo(held!.rain.box[0] / 2, 6);
+      expect([x, z]).toEqual([held!.rain.at.position[0], held!.rain.at.position[2]].map(Math.fround));
+      expect(u.uVeil.value.x).toBe(0);
+      expect(births.atSea).toBe(false);
+    }
+  });
+
+  it('enters no landing at the sea: the rings\' list is empty for a boxed rain', () => {
+    const frame = frameOf('/storm', 'desktop'), u = own(); updateRainUniforms(u, { ...air, objects: frame.objects });
+    const births = updateRainWeather(u, frame.objects.find((o) => o.part === 'rain'), at);
+    const lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
+    const slots = buildSlots(7, 400, lobes, GLASS.smoothK, RAIN, 9.81, 0.5).list;
+    for (const loop of [0, 0.31, 0.77]) expect(slots.filter((slot) => slotBorn(slot, loop, at.loopSeconds, births)).length).toBe(0);
+  });
+
+  it('is told by the stage\'s own word and by two faces, with no id and no size of a scene in the rain\'s code', () => {
+    const base = { id: 'a.thing', part: 'x', unit: 'u', at: { position: [0.2, 0.5, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.1, 0.2, 0.06], values: {} } as unknown as WorldObject;
+    const mk = (values: Record<string, number>, y = 0.3): WorldObject => ({ id: 'a.rain', part: 'rain', unit: 'u', at: { position: [0.2, y, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.14, 0.2, 0.08], values }) as unknown as WorldObject;
+    expect(rainHeld([base, mk({ rateMmH: 1.5, born: 1 })])).toBeNull(); // a rain that does not state its box
+    const held = rainHeld([mk({ rateMmH: 1.5, born: 1 }), base, mk({ [RAIN.box.states]: 0.2 })]);
+    expect(held?.rain.values[RAIN.box.states]).toBe(0.2);
+    expect(held?.over).toBe(base);
+    expect(rainHeld([base, mk({ [RAIN.box.states]: 0.2 }, 0.25)])?.over).toBeNull(); // nothing stands on its top: its own width
+    for (const file of ['setup.ts', 'shaders.ts', 'births.ts', 'settings.ts']) {
+      const code = readFileSync(`src/world/weather/${file}`, 'utf8');
+      expect(code).not.toMatch(/storm\.|scenes\//);
+    }
+  });
+
+  // The eased share (the lead's order of Dec 7, 2026, 1:00 AM MT; the stage's word of src/scenes/map/settings.ts): the
+  // world's rain says by how much it is boxed, 0 on every screen but the Map, 1 on the Map, and the move's fold eases
+  // the number between. The rain reads it under RAIN.box: at 0 it is the open rain to the bit, at 1 the boxed rain
+  // to the bit, and between every drop stands at the mix of its two places.
+  it('reads the stage\'s share of the box: none at 0, whole at 1 and where a rain states its gap alone, and the share itself between', () => {
+    expect(RAIN.box.share).toBe(FALL_BOXED_VALUE);
+    const base = { id: 'a.thing', part: 'x', unit: 'u', at: { position: [0.2, 0.5, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.1, 0.2, 0.06], values: {} } as unknown as WorldObject;
+    const mk = (values: Record<string, number>): WorldObject => ({ id: 'a.rain', part: 'rain', unit: 'u', at: { position: [0.2, 0.3, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.14, 0.2, 0.08], values }) as unknown as WorldObject;
+    const drawn = (rain: WorldObject) => { const u = own(); updateRainUniforms(u, { ...air, objects: [base, rain] }); const births = updateRainWeather(u, rain, at); return { u, births }; };
+    // 0: the open rain, whether or not a gap is said beside it
+    for (const values of [{ [RAIN.box.share]: FALL_OPEN }, { [RAIN.box.share]: FALL_OPEN, [RAIN.box.states]: 0.2 }]) {
+      expect(rainHeld([base, mk(values)])).toBeNull();
+      const { u, births } = drawn(mk(values)), plain = own(); updateRainUniforms(plain, air);
+      expect(births).toEqual(updateRainWeather(plain, mk(values), at)); expect(births.atSea).toBeUndefined();
+      expect(u.uBox.value.toArray()).toEqual([0, 0, 0, 0]); expect(u.uBoxFoot.value.toArray()).toEqual([1, 1, 0, 0]);
+      for (const name of Object.keys(u) as (keyof typeof u)[]) expect(JSON.stringify(u[name].value), name).toBe(JSON.stringify(plain[name].value)); // every uniform the open rain's own
+    }
+    // 1, said or by the gap alone: the same uniforms
+    const whole = drawn(mk({ [RAIN.box.share]: FALL_BOXED, [RAIN.box.states]: 0.2 })), gap = drawn(mk({ [RAIN.box.states]: 0.2 }));
+    for (const name of ['uBox', 'uBoxFoot', 'uVeil'] as const) expect(whole.u[name].value.toArray(), name).toEqual(gap.u[name].value.toArray());
+    expect(whole.u.uBox.value.z).toBe(1); expect(whole.u.uVeil.value.x).toBe(0); expect(whole.births.atSea).toBe(false);
+    // between: the share itself, with the box of the frame, the veil thinned by what is left, and the landings at the sea standing until the rain is boxed whole
+    for (const share of [0.25, 0.5, 0.75]) {
+      const { u, births } = drawn(mk({ [RAIN.box.share]: share }));
+      expect(u.uBox.value.z).toBe(share);
+      expect(u.uBox.value.x).toBeCloseTo(0.2, 6); expect(u.uBox.value.w).toBeCloseTo(0.07, 6);
+      const open = own(); updateRainUniforms(open, air);
+      expect(u.uVeil.value.x).toBeCloseTo(open.uVeil.value.x * (1 - share), 9);
+      expect(births.atSea).toBeUndefined();
+    }
+    // a share past its ends is held to them
+    expect(rainHeld([base, mk({ [RAIN.box.share]: -0.2 })])).toBeNull(); expect(rainHeld([base, mk({ [RAIN.box.share]: 1.4 })])?.share).toBe(1);
+    // the shader: each value is its open one by what is left of the share and its boxed one by the share, written out, so 1 is the boxed value to the bit
+    for (const text of ['y0 = y0 * openBy + uBox.x * boxedBy;', 'born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy;', 'place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy;', 'live *= step(abs(c.x) * boxedBy, uBox.w);']) expect(RAIN_VERT, text).toContain(text);
+    expect(RAIN_VERT).not.toMatch(/mix\([^;]*boxedBy/); // no mix() by the share: a driver may write it as a + (b - a) * t, which is not b at 1
+  });
+
+  // The depth of birth (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's measure of the Map).
+  it('is born across its own box\'s depth where a stage gives it one less deep than the share under what it hangs from, else as it was', () => {
+    const base = { id: 'a.thing', part: 'x', unit: 'u', at: { position: [0.2, 0.5, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.1, 0.2, 0.06], values: {} } as unknown as WorldObject;
+    const mk = (deep: number): WorldObject => ({ id: 'a.rain', part: 'rain', unit: 'u', at: { position: [0.2, 0.3, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.14, 0.2, deep], values: { [RAIN.box.states]: 0.2 } }) as unknown as WorldObject;
+    const bornDeep = (objects: WorldObject[]) => { const u = own(); updateRainUniforms(u, { ...air, objects }); return u.uBoxFoot.value.y * RAIN.areaM[1]; };
+    const asItWas = RAIN.box.under * base.box[2];
+    expect(bornDeep([base, mk(0.02)])).toBeCloseTo(0.02, 6); // a box given, less deep: its depth is read
+    expect(bornDeep([base, mk(0.01)])).toBeCloseTo(0.01, 6);
+    for (const deep of [asItWas, 0.06, 0.08, 0.3]) expect(bornDeep([base, mk(deep)]), `${deep}`).toBeCloseTo(asItWas, 6); // as deep or deeper: under what it hangs from, as it was
+    expect(bornDeep([mk(0.08)])).toBeCloseTo(RAIN.box.under * 0.08, 6); // nothing over it: the share of its own box, as it was
+    // The width is not read from the fall's own box by this: the share under what it hangs from, whatever the depth.
+    for (const deep of [0.01, 0.3]) { const u = own(); updateRainUniforms(u, { ...air, objects: [base, mk(deep)] }); expect(u.uBoxFoot.value.x * RAIN.areaM[0]).toBeCloseTo(RAIN.box.under * base.box[0], 6); }
+    // Storm's and Warning's curtain is born as deep as it was (deeper than its base's share), on every size.
+    for (const [address, layout] of STORMS) {
+      const frame = frameOf(address, layout), held = rainHeld(frame.objects);
+      expect(held?.over, `${address} ${layout}`).toBeTruthy();
+      expect(bornDeep([...frame.objects]), `${address} ${layout}`).toBeCloseTo(RAIN.box.under * held!.over!.box[2], 6);
+    }
+    // The Map's fall is born across the lesser of the two, whatever depth the stage names for it.
+    for (const layout of LAYOUTS) {
+      const frame = frameOf('/map?kind=rain', layout), held = rainHeld(frame.objects);
+      expect(held?.over, `map ${layout}`).toBeTruthy();
+      expect(bornDeep([...frame.objects]), `map ${layout}`).toBeCloseTo(Math.min(held!.rain.box[2], RAIN.box.under * held!.over!.box[2]), 6);
+    }
+  });
+
+  it('a rain with no box draws as it did: nothing of the box is read', () => {
+    // The Map is not in this list since Dec 6, 2026, 8:10 PM MT (the lead's ruling): its rain states a box of its own under Denver's cloud (tests/stage-boxes-seen.test.ts).
+    // Every row is a frame where an unboxed rain does fall (the lead's ruling of Dec 6, 9:38 PM MT: Week, where none falls, was a weak row).
+    for (const [address, layout] of [['/', 'desktop'], ['/', 'iphone'], ['/?kind=rain', 'ipad'], ['/?kind=thunderstorm', 'desktop']] as [string, Layout][]) {
+      const frame = frameOf(address, layout);
+      expect(rainHeld(frame.objects), address).toBeNull();
+      const a = own(), b = own(); updateRainUniforms(a, { ...air, objects: frame.objects }); updateRainUniforms(b, air);
+      const rain = frame.objects.find((o) => o.part === 'rain');
+      expect(rain, address).toBeDefined(); expect(Number(rain?.values.rateMmH), address).toBeGreaterThan(0);
+      const with_ = updateRainWeather(a, rain, at), without = updateRainWeather(b, rain, at);
+      expect(with_).toEqual(without);
+      expect(a.uBox.value.toArray()).toEqual([0, 0, 0, 0]); expect(a.uBoxFoot.value.toArray()).toEqual([1, 1, 0, 0]);
+      for (const name of Object.keys(a) as (keyof typeof a)[]) expect(JSON.stringify(a[name].value), name).toBe(JSON.stringify(b[name].value));
+    }
+    const none = own(); updateRainUniforms(none, { ...air, objects: [] });
+    expect(updateRainWeather(none, undefined, at)).toBe(BIRTHS_WHOLE);
+    // The box is this frame's and never an earlier one's: the frame after a boxed one, with no box, is plain again.
+    const next = own(), storm = frameOf('/storm', 'desktop'), plain = frameOf('/', 'desktop');
+    updateRainUniforms(next, { ...air, objects: storm.objects }); expect(updateRainWeather(next, undefined, at).atSea).toBe(false);
+    updateRainUniforms(next, { ...air, objects: plain.objects }); expect(updateRainWeather(next, undefined, at).atSea).toBeUndefined();
+    expect(next.uBox.value.toArray()).toEqual([0, 0, 0, 0]);
+    // The pipeline hands the frame's objects on the one line given leave, beside the air (the other lines are pinned).
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('headingDeg: frame.camera.headingDeg, objects: frame.objects });');
+    // The shader: every line of the box stands behind the one test of uBox, and the plain path keeps its own values.
+    expect(RAIN_VERT).toContain('bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;');
+    const lines = RAIN_VERT.split('\n').filter((line) => /uBox/.test(line) && !/^\s*\/\//.test(line) && !/^uniform /.test(line));
+    for (const line of lines) expect(line).toMatch(/boxed/);
+    expect(SLOT).toContain('float slotLean(){ return slotLeanAt(aSlot2.x); }'); // the lean's law is one function, read over the fall
+    expect(RAIN_VERT).toContain('lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy;'); // and through a move the mix of the two leans, each by the same law
+  });
+
+  // The longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT): a high box draws its drops' runs longer by its
+  // height past RAIN.box.run[0], and a box no higher draws as it did. The Storm's and the Warning's strokes are held
+  // (nothing built on them), so their boxes stand under that height on every size, and the Map's stand over it.
+  it('draws longer runs in a box higher than RAIN.box.run says, and none in the Storm\'s', () => {
+    const fall = (address: string, layout: Layout) => { const u = own(); updateRainUniforms(u, { ...air, objects: frameOf(address, layout).objects }); return u.uBox.value.x; };
+    const [from, share] = RAIN.box.run;
+    for (const [address, layout] of STORMS) { expect(fall(address, layout), `${address} ${layout}`).toBeGreaterThan(0); expect(fall(address, layout), `${address} ${layout}`).toBeLessThan(from); }
+    for (const layout of LAYOUTS) expect(fall('/map?kind=rain', layout), layout).toBeGreaterThan(2 * from);
+    expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
+    // One line, behind the box's own test, after the open rain's streak: at a height under the first number the max keeps the streak as it was.
+    expect(RAIN_VERT).toContain(`if (boxed) streak = max(streak, (uBox.x - ${from}) * boxedBy * ${share});`);
+    expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeGreaterThan(RAIN_VERT.indexOf('float streak = max('));
+    expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeLessThan(RAIN_VERT.indexOf('float hairLen = '));
+  });
+});

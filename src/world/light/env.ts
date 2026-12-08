@@ -22,6 +22,45 @@ vec3 lightNear(vec3 p, vec3 n){
   }
   return sum;
 }
+// The same small lights read all round, for what has no one facing (a drop of rain is a ball of water and shows a
+// light that stands on any side of it). The mean of the cosine over every facing is one quarter, whatever the
+// direction the light stands in: so this is the same lights and the same fall with distance as lightNear above,
+// line for line, with no cosine, times 0.25. One loop. Unwritten, every ball has radius 0 and it gives nothing.
+vec3 lightNearRound(vec3 p){
+  vec3 sum = vec3(0.0);
+  for(int i = 0; i < ${NEAR.count}; i++){
+    vec3 to = uGlowAt[i].xyz - p;
+    float r = uGlowAt[i].w;
+    float d = max(length(to), r);
+    sum += uGlowCol[i] * (r * r / max(d * d, 1e-8)) * 0.25;
+  }
+  return sum;
+}
+// seam (light), the vapour's builder by the lead's grant of Dec 6, 2026, 4:52 PM MT: the same small lights read once
+// for a body that has no face and shades itself (vapour in a cloud). What it returns is the lights whole: the same
+// lights and the same fall with distance as lightNear above, line for line, with no cosine (four times
+// lightNearRound). With them, each light counted by its own strength at p: way, the direction they come from, and
+// far, how far off they stand, to the ball's own centre: the mean of one over the distance, turned back (so the
+// nearest light tells most, and at any ball's heart it is nothing: what the eight reads gave). One loop, in place of
+// the eight reads of light() the vapour took to find the same three. Unwritten, every ball has radius 0: nothing, and far 0.
+vec3 lightNearWay(vec3 p, out vec3 way, out float far){
+  vec3 sum = vec3(0.0), dir = vec3(0.0);
+  float inv = 0.0, all = 0.0;
+  for(int i = 0; i < ${NEAR.count}; i++){
+    vec3 to = uGlowAt[i].xyz - p;
+    float r = uGlowAt[i].w;
+    float d = max(length(to), r);
+    vec3 one = uGlowCol[i] * (r * r / max(d * d, 1e-8));
+    float k = one.r + one.g + one.b;
+    sum += one;
+    dir += safeNormalize(to) * k;
+    inv += k / max(length(to), 1e-6);
+    all += k;
+  }
+  way = safeNormalize(dir);
+  far = all / max(inv, 1e-9);
+  return sum;
+}
 `;
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}

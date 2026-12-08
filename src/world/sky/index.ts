@@ -1,10 +1,14 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, sunAfterAir, sunDirect, sunShare } from './air';
-import { DECK, LOW_GLOW, NEAR_SUN } from './constants';
+import { auroraGain, breakOf, ownGlow, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
+import type { WorldCamera, WorldShade } from '../../core/frame';
+import { mixDeg } from '../../motion/stageMove';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
+export { SKY_PARTS, registerSkyParts } from './parts';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
 export { PANORAMA } from './constants';
@@ -25,18 +29,30 @@ export interface SkyState {
   kind?: string | null;
   /** The cloud cover, 0 to 1; the named setting's where none is given. */
   cover?: number | null;
+  /** The set's aurora number A (kit/spec/DATA.md 4.5), for the northern lights' strength; the Showcase set's where none is given. */
+  aurora?: number | null;
   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
   layout?: string | null;
+  /** The whole sky's turn, degrees (fault 180): the camera's heading less the frame's rest heading (skyRestDeg); 0 where none is given. */
+  turnDeg?: number | null;
 }
 
 const writable = (): number[] => [0, 0, 0];
 
 /**
- * Every uniform the sky and the light own, as plain `{ value }` holders of three numbers each.
+ * Every uniform the sky and the light own, as plain `{ value }` holders of three numbers each, and after them the
+ * soft shade's (`setSkyShade`): the shared field's own holders by its own names (../shared/shade.ts, shadeHolders).
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() } };
+  const shade: SkyUniforms = shadeHolders();
+  // The need by block (SHADE_NEED): its picture is the panorama's own, given at its first draw; here the blocks'
+  // limits, which blocks are of one zone (a table, one row a block), the camera the blocks' rays are worked by and
+  // the frame's exposure.
+  shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
+  shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
+  shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
+  return { uSkyTurn: { value: [1, 0] }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -46,31 +62,171 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 
 /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
 export function setSky(u: SkyUniforms, state: SkyState): void {
+  // The sky's turn (fault 180) and the sun in the sky's rest frame, turned as the shader turns it (skyTurn): the
+  // break and a kind's own glow are laid out by it. With no turn it is the stage's sun, the same numbers.
+  const turn = ((state.turnDeg ?? 0) * Math.PI) / 180, tc = Math.cos(turn), ts = Math.sin(turn), [sx, sy, sz] = state.sunDirection;
+  const held = u.uSkyTurn.value as number[];
+  held[0] = tc; held[1] = ts;
+  const sunRest: readonly number[] = turn ? [sx * tc - sz * ts, sy, sx * ts + sz * tc] : state.sunDirection;
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
   const ownLight = ownLightOf(state.kind);
-  const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm, ownLight);
+  // A clear kind (NIGHT.clearKinds) has no deck by day either: no cover over the fills and none before the sun.
+  const kind = state.kind ?? BREAK_KIND_DEFAULT;
+  const clear = NIGHT.clearKinds.includes(kind);
+  const cover = state.cover ?? (clear ? 0 : DECK.cover);
+  // The sun through the deck's sheet and how much of the deck the kind has (DECK_SHEET): none and all of it in a kind
+  // that names neither, so its sky and its fills are as they were.
+  const through = clear ? 0 : deckThrough(kind, Math.sin((state.sunAltitudeDeg * Math.PI) / 180));
+  const deck = clear ? 0 : deckShare(kind);
+  u.uDeckThrough.value = through;
+  // The sheet at twilight (DECK_SHEET.duskByKind): shares of the clear zenith's light, 0, 0, 0 in a kind not named.
+  const dusk = clear ? ([0, 0, 0] as [number, number, number]) : deckDusk(kind, state.sunAltitudeDeg);
+  put(u.uDeckDusk, dusk);
+  put(u.uDeckSeen, clear ? [1, 1, 1] : deckSeen(kind));
+  // A day sheet's relief and its band (DECK_RELIEF): 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
+  const relief = clear ? undefined : DECK_RELIEF.byKind[kind];
+  put(u.uDeckRelief, relief ? [relief.dark, relief.light, relief.up] : [0, 0, 0]);
+  put(u.uDeckBand, relief ? relief.band : [0, 0, 0]);
+  u.uDeckLit.value = relief ? relief.lit : 1;
+  const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk);
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
   put(u.uSunSeen, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
   // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.
   put(u.uSunBand, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
   put(u.uHaze, hazeDepth(visibilityKm));
+  // The ozone on a line of sight: the fitted share while the sun is low, none of it once the sun stands high (AIR.ozoneSeen).
+  u.uOzoneSeen.value = ozoneSeen(state.sunAltitudeDeg);
+  // The dusk's own ground (DUSK, fault 116): its share at this sun height, 0 by day and from 13.4 degrees under down.
+  u.uDusk.value = duskShare(state.sunAltitudeDeg);
+  // The frame's exposure, for the soft shade's amount by block (the last number of uSoftShadeCam): the last pass's own.
+  const shadeCam = u.uSoftShadeCam?.value as number[] | undefined;
+  if (shadeCam) shadeCam[3] = exposureOf(state.sunAltitudeDeg);
   // The haze's own many-times light (Q38): 0, 0, 0 in a kind that does not enter it, so its sky does not move.
   put(u.uHazeOwn, hazeOwnLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
-  const brk = breakOf(state.kind, state.sunDirection);
+  const brk = breakOf(state.kind, sunRest);
   put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);
-  const share = sunShare(state.sunDirection, state.cover ?? DECK.cover, state.kind);
+  // A kind of broken cloud has its share of the cover before the sun too.
+  const share = sunShare(sunRest, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);
   put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
   put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
-  // How much of the glow the bank's cloud on the line of sight hides (the first number; the other two are not used).
-  put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.streaks, glow.leftReach] : [0, 0, 1]);
+  // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
+  // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
+  put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
+  // A kind's glow with a light of its own (LOW_GLOW.ownByKind, a stand-in named there): at the sun's own bearing, in
+  // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
+  const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
+  put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
+  if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
+  // How much of the sky's cloud this kind shows by night (the first number).
+  const nightCloud = clear ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;
+  // The second number: 1 in a kind whose deck is shut all round (DECK_SHUT), 0 in every other. The third: how much of
+  // the deck the kind has at any hour, 0 in a clear kind (its sky is the clear air alone), the kind's share in a
+  // kind of broken cloud (DECK_SHEET.shareByKind), 1 in every other.
+  put(u.uNightCloud, [nightCloud, DECK_SHUT.kinds.includes(kind) ? 1 : 0, deck]);
+  // The northern lights (AURORA) and the dark shoreline under them (SHORE): the curtains' strength and the sine of
+  // the shore's highest top; both 0 in every other kind, whose sky is then as it was to the bit.
+  put(u.uAurora, [kind === AURORA.kind ? AURORA.level * auroraGain(state.aurora) : 0, kind === SHORE.kind ? Math.sin((SHORE.highDeg * Math.PI) / 180) : 0, 0]);
+  // The clear day's authored blue (CLEAR_DAY): a clear kind's seen air by channel, none of it while the sun is low.
+  const high = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.sunDeg[0]) / (CLEAR_DAY.sunDeg[1] - CLEAR_DAY.sunDeg[0])));
+  // A kind of broken cloud shows the same clear air between its cloud, so it takes the same blue there.
+  const deep = deck < 1 ? high * high * (3 - 2 * high) : 0;
+  u.uClearDay.value = CLEAR_DAY.deepen.map((v) => v * deep + (1 - deep));
+  const band = (state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1;
+  u.uClearDayLow.value = CLEAR_DAY.deepenLow.map((v, i) => (CLEAR_DAY.deepen[i]! + (v - CLEAR_DAY.deepen[i]!) * band) * deep + (1 - deep));
+  // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
+  const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
+  put(u.uHeaps, [(DAY_HEAPS.byKind[kind ?? ''] ?? 0) * deep, heaps[0]!, heaps[1]!]);
 }
 
 /** The exposure of the last pass for this sun height. */
 export const exposureFor = exposureOf;
+
+/** What the soft shade reads of the frame's camera: its turn and its projection, CSS px of the frame. */
+export type ShadeCamera = Pick<WorldCamera, 'yawDeg' | 'pitchDeg' | 'focalPx' | 'axisX' | 'horizonY'>;
+
+/**
+ * The ray of a place of the frame (CSS px from its top left) by the frame's camera, unit, stage space: the camera's
+ * own ray, pitched down and then turned. The amount's pass works the same lines (`shadeRay` of ./panorama.ts). Null
+ * where the view has no horizon (the Map looking down): no sky stands behind its type.
+ */
+export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, number, number] | null {
+  if (camera.horizonY == null) return null;
+  const yaw = (camera.yawDeg * Math.PI) / 180, pitch = (camera.pitchDeg * Math.PI) / 180;
+  const axisY = camera.horizonY + camera.focalPx * Math.tan(pitch);
+  const cx = x - camera.axisX, cy = axisY - y, cz = -camera.focalPx;
+  const py = cy * Math.cos(pitch) + cz * Math.sin(pitch), pz = cz * Math.cos(pitch) - cy * Math.sin(pitch);
+  const dx = cx * Math.cos(yaw) + pz * Math.sin(yaw), dz = pz * Math.cos(yaw) - cx * Math.sin(yaw);
+  const l = Math.hypot(dx, py, dz) || 1;
+  return [dx / l, py / l, dz / l];
+}
+
+/** What the field's share by kind reads of the frame's air: its kind, and in a move the two kinds and the move's share. */
+export interface ShadeAir { kind?: unknown; kindFrom?: unknown; kindTo?: unknown; kindShare?: unknown }
+/**
+ * THE REST HEADING OF A FRAME (fault 180), degrees: the heading the frame's kind is laid out at, which the sky's turn
+ * is counted from. In a move between two kinds it is eased between the two kinds' headings by the air's own share,
+ * by the same function and the same short way round as the camera's heading (../../motion/stageMove.ts,
+ * cameraBetween and airBetween share one place), so on Now the two are one number in every frame and the turn is 0.
+ * It is never read from the air's kind alone in a move: that word changes hands in one frame. headingOf: a kind's
+ * heading of config/showcase.json; a kind it does not know, or no air, leaves the camera's own heading (no turn).
+ */
+export function skyRestDeg(air: ShadeAir | null | undefined, headingOf: (kind: string) => number | undefined, cameraDeg: number): number {
+  const of = (kind: unknown) => (typeof kind === 'string' ? headingOf(kind) : undefined);
+  const from = of(air?.kindFrom), to = of(air?.kindTo);
+  if (from !== undefined && to !== undefined && typeof air?.kindShare === 'number') return mixDeg(from, to, air.kindShare);
+  return of(air?.kind) ?? cameraDeg;
+}
+
+/** The field's share for a frame's air (SHADE_KIND_SHARE): its kind's, and in a move from the one kind's to the other's by the move's share. No air: 1. */
+export function shadeKindShare(air?: ShadeAir | null): number {
+  if (!air) return 1;
+  const of = (kind: unknown): number => (typeof kind === 'string' ? SHADE_KIND_SHARE.byKind[kind] : undefined) ?? SHADE_KIND_SHARE.other;
+  if (typeof air.kindFrom === 'string' && typeof air.kindTo === 'string' && typeof air.kindShare === 'number') {
+    const t = Math.min(Math.max(air.kindShare, 0), 1);
+    return of(air.kindFrom) + (of(air.kindTo) - of(air.kindFrom)) * t;
+  }
+  return of(air.kind);
+}
+
+/**
+ * The frame's soft shade (kit/spec/SCREENS.md 8; kit/03-METHOD.md part 15; the scene's field of ../shared/shade.ts):
+ * where a bright kind stands behind type the scene gives up a share of its own light, in its own colour, with the
+ * field's own wide fall, only as far as the limit asks: the field is one smooth form over the whole frame and the
+ * blocks only fit its depths (SHADE_FORM, ./shade.ts); with no block over its limit nothing is touched (SHADE_NEED).
+ * `widthCss` is the frame's width in CSS px: a frame wider than tall has the oval, a taller one the pool. Once a
+ * frame, beside `setSky` and before the panorama is drawn: this fills the shared holders every layer behind type
+ * reads, and the sky's own for the need picture. `heightPx` is the height in device px of the target the layers are
+ * drawn into and `pxPerCss` its device px a CSS px: the field's pixel is `(gl_FragCoord.x, heightPx -
+ * gl_FragCoord.y) / pxPerCss`, CSS px of the frame from its top left, as the frame's rectangles are. `camera` is the
+ * frame's own: the blocks' rays are worked by it. The shade's `depth` is its word alone here: over 0 the shade
+ * stands, and its amount is the limit's. No shade, a depth of 0, no camera or a view with no horizon: the scene is
+ * drawn as it was, to the bit. No mirror, no blurred copy and no light reads it. `on` is the field's switch
+ * (SHADE_FIELD_ON, the app's own word): off, this is the call with no shade. `air` is the frame's own: its kind's
+ * share of the field (SHADE_KIND_SHARE, `shadeKindShare`) is laid on every block's share, so a kind at 0 is the call
+ * with no shade, to the bit, and a kind at 1 the shade as it is given; no air: 1.
+ */
+export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON, air?: ShadeAir | null): void {
+  const kindShare = shadeKindShare(air);
+  const given = on && kindShare > 0 && shade && camera && camera.horizonY != null ? shade : null;
+  const seen = given && kindShare < 1 ? { ...given, blocks: given.blocks.map((block) => ({ ...block, share: (block.share ?? 1) * kindShare })) } : given;
+  // The oval where the frame is wider than tall; the pool's form where it is not, or where the width is not given.
+  const sideFallPx = widthCss > heightPx / Math.max(pxPerCss, 1e-6) ? widthCss * SHADE_FORM.sideFallShare : 0;
+  const sideOpenPx = sideFallPx > 0 ? widthCss * SHADE_FORM.sideOpenShare * 0.5 : 0;
+  setShadeHolders(u, seen, heightPx, pxPerCss, seen && camera && camera.horizonY != null ? shadeFormOf(seen, camera.horizonY, sideFallPx, sideOpenPx) : null, SHADE_FORM.poolMost);
+  const limits = new Array<number>(SHADE_BLOCKS_MOST).fill(0);
+  seen?.blocks.forEach((block, i) => { limits[i] = block.limit; });
+  u.uSoftShadeLimits.value = limits;
+  if (seen && camera && camera.horizonY != null) {
+    const yaw = (camera.yawDeg * Math.PI) / 180, pitch = (camera.pitchDeg * Math.PI) / 180;
+    const cam = u.uSoftShadeCam.value as number[];
+    cam[0] = camera.focalPx; cam[1] = camera.axisX; cam[2] = camera.horizonY + camera.focalPx * Math.tan(pitch);
+    u.uSoftShadeTurn.value = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
+  }
+}

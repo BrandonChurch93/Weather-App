@@ -1,0 +1,69 @@
+// Behind Search: the flat layer (the named fallback, D214) is reached where the canvas draws no panels, and in no
+// other case. This is the test the row `search-dim` of parts/PARTS.json stood for as a stand-in.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { SearchDim, searchDimBy, SEARCH_DIM_FILL } from '../src/ui/frame/dim';
+import { glassByCanvas, glassByCanvasAt } from '../src/ui/frame/panels';
+import { SEARCH_DIM_BRIGHTNESS, SEARCH_PLAIN_DARK } from '../src/ui/frame/settings';
+import { LAYOUTS } from '../src/ui/layout/layout';
+import { ROOT } from './helpers';
+
+const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
+const isWide = (layout: string): boolean => layout === 'desktop' || layout === 'ipad';
+
+describe('the dim behind Search', () => {
+  it('is the flat layer on Desktop and iPad where the canvas draws no panels, and nowhere else', () => {
+    const cases: { layout: string; by: 'canvas' | 'page'; drawer: 'pipeline' | 'standins'; webgl2: boolean; means: string }[] = [];
+    for (const layout of LAYOUTS) for (const by of ['canvas', 'page'] as const) for (const drawer of ['pipeline', 'standins'] as const) for (const webgl2 of [true, false]) {
+      // What the page is told (src/app/main.tsx): the switch, and false where the browser cannot draw the picture.
+      const asked = webgl2 ? glassByCanvas(drawer, by) : false;
+      // What the frame hands the layer (src/ui/frame/Frame.tsx): the switch at this screen and layout.
+      const canvas = glassByCanvasAt(asked, 'search', layout);
+      cases.push({ layout, by, drawer, webgl2, means: searchDimBy(isWide(layout), canvas) });
+    }
+    expect(cases.length).toBe(LAYOUTS.length * 8);
+    for (const one of cases) {
+      const noPanels = !one.webgl2 || one.drawer === 'standins' || one.by === 'page';
+      const wanted = !isWide(one.layout) ? 'plain' : noPanels ? 'flat' : 'canvas';
+      expect(one.means, JSON.stringify(one)).toBe(wanted);
+    }
+    // The flat layer: on the two wide layouts, in the three named cases (seven of the eight rows of each), and in no row else.
+    const flat = cases.filter((one) => one.means === 'flat');
+    expect(flat.length).toBe(2 * 7);
+    expect(new Set(flat.map((one) => one.layout))).toEqual(new Set(['desktop', 'ipad']));
+    expect(flat.some((one) => one.webgl2 && one.drawer === 'pipeline' && one.by === 'canvas')).toBe(false);
+  });
+
+  it('each means lays its own fill: none under the canvas\'s dim, the flat share, the plain dark screen', () => {
+    expect(SEARCH_DIM_FILL).toEqual({ canvas: 'none', flat: `rgb(0 0 0 / ${(1 - SEARCH_DIM_BRIGHTNESS).toFixed(2)})`, plain: SEARCH_PLAIN_DARK });
+    const html = (plain: boolean, canvas: boolean) => renderToStaticMarkup(createElement(SearchDim, { plain, canvas, onLeave: () => undefined }));
+    expect(html(false, true)).toMatch(/data-dim-by="canvas"/);
+    expect(html(false, true)).toMatch(/data-dim="canvas"/);
+    expect(html(false, true)).toMatch(/background:none/);
+    expect(html(false, false)).toMatch(/data-dim-by="page"/);
+    expect(html(false, false)).toMatch(/data-dim="flat"/);
+    expect(html(false, false)).toMatch(/background:rgb\(0 0 0 \/ 0\.28\)/);
+    // The plain dark screen is the same whatever the canvas does.
+    for (const canvas of [true, false]) {
+      expect(html(true, canvas)).toMatch(/data-dim="plain"/);
+      expect(html(true, canvas)).toMatch(/background:#0b1626/);
+    }
+  });
+
+  it('the page and the frame hand the layer what this test stands on', () => {
+    // The frame: wide is Desktop or iPad, and the layer is told the switch at this screen.
+    const frame = read('src/ui/frame/Frame.tsx');
+    expect(frame).toMatch(/const wide = frame\.layout === 'desktop' \|\| frame\.layout === 'ipad';/);
+    expect(frame).toMatch(/const canvasGlass = glassByCanvasAt\(canvasGlassAsked, route, frame\.layout\);/);
+    expect(frame).toMatch(/<SearchDim key="dim" plain=\{!wide\} canvas=\{canvasGlass\} /);
+    // The page: the switch by the drawer asked, and no canvas glass where the runtime could not be made (no WebGL2).
+    const main = read('src/app/main.tsx');
+    expect(main).toMatch(/let canvasGlass = glassByCanvas\(drawerOf\(window\.location\.href\) === 'standins' \? 'standins' : 'pipeline'\);/);
+    expect(main).toMatch(/\} catch \(error\) \{\s*note = error instanceof NoWebGL2Error [^\n]*\n\s*canvasGlass = false;/);
+    // No flag is left: the layer is a means with a name, and its row is a fallback.
+    expect(read('src/ui/frame/dim.tsx')).not.toMatch(/STAND_IN/);
+  });
+});

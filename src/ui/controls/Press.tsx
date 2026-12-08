@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookAt, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, type Look, type LookMove, type PressState } from './look';
+import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookOf, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookOf, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, wornAt, wornWith, type Look, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -39,6 +39,14 @@ export interface PressProps {
   part?: string;
   /** True where the control is itself a glass panel (the Back pill, the round search button): the glass brightens with it. */
   glass?: boolean;
+  /**
+   * How far the hover of a thing the control is one with has come, 0 to 1, read from the app's own state at the
+   * frame being drawn (the staged plate under a day's label: src/ui/frame/touched.ts). The control wears the
+   * larger of this and its own hover. 0 or left out: its own alone.
+   */
+  hoverShared?: number;
+  /** The same for the press of that thing, 0 to 1 and whole while it is held: the control dims as under its own press (D295). */
+  pressShared?: number;
   children?: ReactNode;
 }
 
@@ -98,7 +106,7 @@ export function useLookWorn(control: string | undefined): Look {
   return lookAt(move, bars);
 }
 
-export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
+export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, hoverShared = 0, pressShared = 0, children }: PressProps) {
   const [state, setPressState] = useState<PressState>('rest');
   const bars = useContext(LookTime);
   const focusShown = useContext(FocusShown);
@@ -121,8 +129,10 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
   }, [book, part]);
   const lookShown = useContext(LookShown);
   const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
-  const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookAt(move.current, bars);
-  const glassLook = !glass ? null : worn === 'pressed' ? PRESSED_GLASS_LOOK : worn === 'hover' ? HOVER_GLASS_LOOK : glassLookAt(move.current, bars);
+  // What the control wears at this frame: its own, with the hover and the press of the thing it is one with where they are the larger.
+  const wornNow = wornWith(wornAt(move.current, bars), hoverShared, pressShared);
+  const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookOf(wornNow);
+  const glassLook = !glass ? null : worn === 'pressed' ? PRESSED_GLASS_LOOK : worn === 'hover' ? HOVER_GLASS_LOOK : glassLookOf(wornNow);
   const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share, ...(glassLook ? { [GLASS_LOOK_HOVER_VARIABLE as string]: glassLook.hover, [GLASS_LOOK_PRESS_VARIABLE as string]: glassLook.press } : null) };
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (

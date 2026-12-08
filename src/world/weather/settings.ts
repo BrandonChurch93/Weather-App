@@ -24,17 +24,42 @@ export const RAIN = {
   // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
   // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts. `airShownS`: the longest a drop of the list is in the air, shown seconds, hang and fall
-  // (MEASURED on Desktop's list: 0.6 and 0.617); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.22 },
+  // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
+  // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
+  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.224 },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
   reduced: { countK: 0.5 },
+  // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT, fault 113): a rain object that states the gap it falls
+  // through (the stage's value of this name) is kept in its own box: born at the box's top, landing on its floor,
+  // and never seen outside the box's width. It hangs from whatever stands on the box's top (the object whose
+  // under face meets it within meetM), across this share of that object's width and depth: a storm cell's rain
+  // hangs from the flat of the base's under side, not from its round rim (approved Desktop 13).
+  // The eased share (the lead's order of Dec 7, 2026, 1:00 AM MT, the stage's word): a rain that carries the stage's
+  // value of the name `share` is boxed by that much, from 0 (the open rain, as if it said nothing) to 1 (the boxed
+  // rain whole); between, every drop stands at the mix of its two places, so a move from the open rain to a boxed
+  // one and back has no step. A rain that states its gap and says no share is boxed whole, as it always was.
+  // `own`: the fold of a drop's seed that orders the marks through a move (fault 184): a mark whose fold is under
+  // the share stands at its own depth as the boxed rain's marks do, the rest at the open rain's far depth.
+  // `run`: the longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT, toward approved 09, where the strokes stand
+  // long from the cloud's rim to the land). A streak of the open rain's length, a few centimetres, fills the
+  // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
+  // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
+  // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
-  rate: { listMmH: 1.5, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
+  // `poolMmH`: the heaviest rate the pool of slots holds drops for (the lead's ruling of Dec 6, 6:37 AM MT, fault
+  // 114: every count is the table's, by the rate). The pool is the list at `listMmH`, today's slots, and after it one
+  // more list for each further multiple of the list's births that rate asks (`poolTiers`). Its size is ruled by the
+  // costs (the lead, Dec 6, 8:05 AM MT: 15 unless 50 costs nothing seen): 15 mm/h, `thunderstorm`'s and `tornado`'s
+  // rate in config/showcase.json (pinned to it by test). At 50 the frame of `thunderstorm` on Desktop cost 2.7 to
+  // 5.6 % more than at 15 (MEASURED, capture, Dec 6). The kinds over the pool (`heavy_rain` 25, `hurricane` 50)
+  // fall at the pool's count until the lead rules a larger pool.
+  rate: { listMmH: 1.5, poolMmH: 15, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
@@ -83,8 +108,8 @@ export const RAIN = {
   // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
-  layoutSun: { desktop: 1.0, ipad: 2.5, iphone: 2.1 },
-  layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: -3.2, iphone: -2.0 },
+  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
+  layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: 4.0, iphone: -2.0 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.3, 0.012, 0.75],
@@ -102,7 +127,7 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
-  hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0 },
+  hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0, swell: { share: 0.6, wide: 0.4 } },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
   // while the shutter is open. Its light against the light the floor's law leaves it (a drop at the floor is a lens
@@ -132,20 +157,33 @@ export const RAIN = {
   // dash with a tail (`speckShutter`, `speckRound`, `speckTail`), under half its former light (`speckLight`,
   // `speck`), and it takes more of the sun (`sunRim[1]`). The round bright dot of D193 is what the critics faulted.
   // The second ruling (9:38 PM MT, see `lead`): a speck is a small round drop in the sun's colour with a short tail.
+  // The mix of marks (the lead's ruling of Dec 7, 2026, 6:12 AM MT, settings only; MEASURED on rainbow's four stills
+  // beside the pictures, tree f4d2885b, by counting the lit marks over a 21 px median ground): ours held fewer specks
+  // and more, longer, wider and brighter lines than the pictures (close-up: specks 198 against 338, the longest tenth
+  // of the lines 81 px against 61; Desktop: specks 77 against 127, lines 77 against 55, the longest tenth 59 px against
+  // 43, the widest tenth 4.0 px against 2.6; iPad: specks 31 against 103, lines 69 against 38). So fewer drops lead a
+  // thread (`lead.fromMm`, `lead.fullMm`) and a thread is thinner (`lead.wide`), the threads' lengths reach less far
+  // by seed (`lenBy.share`, still five to one) and the shutter draws less (`shutterShare`, `speckShutter`: a speck is
+  // nearer a dot), a speck shows more (`speck`, `layoutSpeck`), a fat drop draws smaller (`bead.draw`, `drawSmall`),
+  // and the iPad's threads are the Desktop's length while the iPhone's keep theirs (`layoutLen`).
+  // The iPhone after it (the lead's order of Dec 7, 2026, 6:42 AM MT: its lines and peak toward the picture by the
+  // layout's own numbers; MEASURED the same way on rainbow's iPhone still, frame 240, tree a3090d58): specks 80, lines
+  // 46 and peak 81 against the picture's 88, 62 and 96. With the phone's thread as wide as the tablet's
+  // (`lead.layoutWide`) and its specks showing more (`layoutSpeck`): specks 85, lines 51, peak 90.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
-    speckShutter: 0.5, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.38, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
+    speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
     // length from the shortest to the longest, and how far the seed leans to the short (1: even).
-    lenBy: { share: [0.3, 1.7], skew: 1.3 },
+    lenBy: { share: [0.25, 1.25], skew: 1.3 },
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.4, iphone: 1.7 },
+    layoutLen: { desktop: 1.0, ipad: 1.0, iphone: 2.9 },
     // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.45, iphone: 0.42 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -242,7 +280,25 @@ export const RAIN = {
   // sun and the sky in the threads' own ratio (`sunRim[1]`: one colour), and a drop alone is a teardrop
   // (`bead.round`) with one dark mark (`bead.mark`: its place toward the sun's side and upward, and its half
   // sizes, in the ball's radii), not a cap.
-  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.6, sky: 5.8, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.4, to: 1.2 }, foot: { share: 0.12, wide: [3.5, 7.0], rim: 0.15, swell: 0.3, lens: { core: 0.7, coreAt: 0.3, glint: 1.6, sun: 1.2, brown: 0.04, sky: 0.6 } },
+  // The lead's order of Dec 6, 2:25 AM MT (the swell, peach with an orange edge, no white balls). A thread that
+  // ends in a drop grows wider toward it, as a thread of syrup with its bead: over the last `foot.swell` of its
+  // length, by the power `foot.swellPow` (over one: slim for long, wide at the drop), and there it is one body of
+  // water, with no parts, keeping `foot.swellLight` of its light. `foot.share` of the long threads end so. A drop
+  // that draws its thread out of the belly does the same over `hair.swell.share`, up to `hair.swell.wide` of its
+  // radius. The edges of a thread keep `edge.sky` of the sky's fill and take `edge.sun` times the sun: a darker
+  // orange edge about a peach core (`sun` up, `sky` down). A drop alone is glass: where it is not lit it keeps
+  // `bead.glass` of its cover, so it is seen through, and one bright point of the one sun stands in it
+  // (`bead.glint`: its place and size in the drop's radii, x toward the sun's side, and its light). The lens at a
+  // thread's foot hides less (`foot.lens.core`) and its dark is brown (`foot.lens.brown`), so over a pale ground
+  // it is not a black cap.
+  // The lead's order of Dec 6, 3:37 AM MT (the foot is glass, not a lamp). Where a thread swells it has a drop's
+  // clean outline and no glow: inside it keeps `foot.swellLight` of its light, so it is seen through, and its
+  // light is whole only along its edge on the sun's side, one rim (from `edge.from` to `edge.to` across it). The
+  // ball at the foot is lit the same way, low on the sun's side. The swelling keeps the sky's fill whole: its
+  // colour is the sky's seen through it, and it takes no more of the sun than its thread. The warmth comes down
+  // at its source on every size: `sun`, `edge.sun`, `foot.lens.sun`, `bead.sun` and `bead.glint.light` are lower,
+  // `sky` and `edge.sky` are tree 32's again, and `layoutSun.iphone` is 1.
+  lead: { fromMm: 1.15, fullMm: 1.35, wide: 0.55, sun: 0.45, sky: 7.0, cover: 3.2, top: [0.5, 0.4], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -253,7 +309,42 @@ export const RAIN = {
     // drew its foot drop as a white ball at the pairs' size.
     // The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 0.31, iphone: 0.27 }, card: 16.0,
+    // `cardBare`: the widths of its line a full streak's card keeps where the light shows no body (the lead's ruling
+    // of Dec 6, 9:10 AM MT): its line at its widest part is 0.9 of a width to each side, so 8 holds it with its soft
+    // edge (under a hundred-millionth of its light falls outside) and draws half the pixels of the whole card.
+    // `cardBareFloors`: the cut card is never under this many widths of the floor. A line narrower than a pixel is
+    // drawn `core.floorPx` of a pixel wide, so its soft edge there is a pixel's and not its own. On the desktop the
+    // floor is two pixels of the frame and one of the water's mirror (drawn at half the frame's size), so 6 floors
+    // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
+    // is not cut at all.
+    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
+    // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
+    // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
+    // full streak is drawn so. `wide`: its width at its low end against the line's; `taper`: the share of its length,
+    // from its top, over which it comes to that width; `fade`: the share over which it comes to its full light;
+    // `shown`: the share of the streaks drawn, by the drop's seed. It stands at 1, every drop of the list: the 328
+    // streaks counted on the close-up against the picture's 237 were the dashes of fewer threads, and unbroken the
+    // same drops count 239, with 8.06 % of the window lit to the picture's 8.21 %; `lightBy`: a thread's own light, the least share and the
+    // skew of the seed toward it; `light`: the thread's light against the line's by day. No lamp and no tint: it is
+    // the thread's own light. The first make of the thread's end was a head set on a thin even line (a round one
+    // read as a pin's head, a drawn out one as a comet's): the end is now the stroke's own wide end.
+    // By eye and by the streak measure on the close-up beside the picture: 2.0 wide with 0.72 shown read as darts,
+    // too few (173) and too wide.
+    // The second look (the lead's order of Dec 6, 11:05 AM MT: the first read as darts, wide at the low end and a
+    // needle above, all near one light, and too long): `top`: the stroke's width at its top, as a share of its width
+    // below, so it holds one width over most of its length; `end`: its low end falls over this many of its half
+    // widths, a soft end and not a blunt one; `soft`: the share of the line's narrow bright core taken off, so its
+    // edge is soft; `long`: a streak's length against the same drop's by day (the picture's p50 and p90 are 27 and
+    // 59 px on the close-up to our 36 and 78). Measured so on the close-up: 244 streaks, 28 and 57 px, 7.14 % of
+    // the window lit; by eye thinner and more unlike in light than at 1.8 wide from 0.12 (235, 30 and 62, 8.67 %).
+    // The third look (the lead's order of Dec 6, 11:40 AM MT: ours read as even grains of one kind at about 3 px,
+    // the picture has a few long near white strokes among many short faint ones at about 2 px): `long` is now the
+    // least and the most of a streak's length against the same drop's by day, and a stroke stands between them by
+    // the same seed and the same skew (`lightBy[1]`) its light goes by, so the long ones are the bright ones.
+    // Measured so on the close-up: 261 streaks, 26 and 57 px, 6.05 % of the window lit (the picture 237, 27 and
+    // 59, 8.21 %); by eye about 2 px, a few long and near white among many short and faint.
+    night: { wide: 1.0, taper: 0.33, fade: 0.35, shown: 1.0, lightBy: [0.06, 3.5], light: 2.6, top: 0.6, end: 2.0, soft: 1.0, long: [0.36, 1.2] },
     parts: { cellFloors: 1.6, most: 4, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 0.33, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
@@ -291,17 +382,84 @@ export const RAIN = {
   // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
   // the drop's seed.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
-  bead: { fromMm: 1.0, draw: 2.1, dark: 0.2, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.8, point: 1.5, low: 0.8, sun: 0.2, lens: 1.0, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
+  // The share of large to small (the lead's order of Dec 6, 5:14 AM MT): the sizes come from the one law of the
+  // slots, where a lone drop is 1 mm and over and half of them are under 1.25 mm, so one `draw` made even beads.
+  // A lone drop of `drawMm[0]` is drawn `drawSmall` times its size and one of `drawMm[1]` and over `draw` times:
+  // most are fine sparks and a few are large drops.
+  // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
+  // make, a small body of glass. `horizon` and `sea`: how much of the horizon's light stands at the foot of its
+  // inside and of the sea's light over its upper part (what is behind it, turned over, dark). `brown`: the share of
+  // the one sun of light() the inside keeps, so its dark is red brown and not black. `hide`: the share of
+  // the ground it hides. The second look (the lead's order of Dec 6, 4:54 AM MT): the body is bright, the
+  // horizon's light (`horizon`) and this share of the one sun (`warm`), and its dark is a narrow soft wedge in its
+  // upper middle (`wedge`: its foot `at` in the drop's radii, x toward the sun's side; its half width at its foot
+  // (`wide`) and its height (`tall`) in radii; `soft`, the share of its width over which it fades, and `ends`, the share of its height;
+  // `taper`, how much thinner it is at its top; `dark`, how far it goes to the dark). `edge`: the outline, soft and broken (the lead's order
+  // of Dec 6, 5:14 AM MT): `far`, the share of its hiding the far side keeps, so the outline is lost there; `soft`,
+  // the power its edge falls by; `slim`, the lone drop's width against its ball's, so it is narrower for its height.
+  // `seen`: the bright body's light (the horizon's of light() times `horizon`, the greatest of its three) from under which the body is not
+  // drawn at all, the drop being its thread's end only, to over which it is whole: by night no dark body stands.
+  // `far`: the share of the
+  // body's light its far side keeps, so the body is brightest on the sun's side and is no flat patch. `rim`: its light from the one sun (`light`), from where to where across the drop's radius
+  // it stands (`from`, `to`), the fall round the drop from the far side to the sun's side (`side`, the cosine of
+  // the angle from `dir`, the rim's middle, x toward the sun's side and y upward). `swell`: from which share of the
+  // thread's swelling to which the body of glass begins. `swellOwn`: the share of the swelling's older make that is
+  // kept under it. `on`: 1, the whole drop; 0 leaves the older make, for a look side by side.
+  // `bodyPx`: a body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
+  // own water in px of the layout's frame, from which (no body: the drop is its thread's end only) to which (the
+  // whole body). One rule for every size and scene: the three sizes and the Map's far cloud fall under it alike.
+  // The scene's small lights on the rain (the lead's rulings of Dec 6, 2026, 6:37 and 11:40 AM MT: a short-lived
+  // light such as the bolt's enters through light() and only there, in its falling places, and a stroke takes the
+  // flash by its own distance from them). The rain takes the light's own all-round reading of them (lightNearRound,
+  // ../light/env.ts; the ruling of 1:46 PM MT) at each drop's own place and adds it to the mark's light (`thread`)
+  // and to the body's (`body`), in the light's own colour: the share of that light a mark shows. No lamp is the
+  // rain's: with no small light by the rain the reading is 0 and the rain is as it was.
+  // The share is the rain's part of a flash (the lead's ruling of 9:10 AM MT: 0.5 of the 10 in 100 the frame's mean
+  // may rise by a stroke, law M10). MEASURED on thunderstorm's close-up, frame 1321 of the natural timetable, as
+  // the frame's mean luma, on the round reading (Dec 6, 2:27 PM MT, over the light's seam 79c5df5a): 24.33 at
+  // frame 242 with no flash, 25.30 in the flash with none of the rain's light; at 1.6 the rain's light adds 0.13,
+  // which is 0.53 in 100 of the frame with no flash. With the six faced readings that stood before it, at noon:
+  // 0.12 at 1.6, 0.15 at 2, 0.28 at 4 and 1.58 at 40, where the eye reads every mark as a white grain.
+  // The lead's eye on the merged tree, Dec 6, 3:29 PM MT: at 1.6 on the body fat lilac grains stood among the
+  // threads in a flash, and a dense white fringe in the first 60 px under the belly; neither is in the picture.
+  // `body` is lowered alone, by eye, until no grain reads at 1:1; the threads' share is not moved. `under`: how far
+  // a mark has fallen, metres, where it takes none of the small lights and where it takes them whole. `seen`: by
+  // night, where the light shows no body, how far it has fallen where it is not seen yet and where it is seen whole.
+  near: { thread: 1.6, body: 0.2, under: [0.03, 0.1], seen: [0.01, 0.09] },
+  // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
+  // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
+  // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
+  land: { from: 0.8 },
+  drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
+  bead: { fromMm: 1.0, draw: 2.6, drawSmall: 1.3, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
-  levelCount: { high: 1, medium: 1, low: 0.75 }, // starting numbers
-  // The drops in flight (./flight.ts): the slot list is cut by birth into `parts` runs, and a draw takes only the
-  // runs that hold a drop the frame can show (about one slot in eight; the picture is the same to the pixel).
+  // The share of the layout's drops a level keeps, one number for every size (the lead's ruling of Dec 6, 2026,
+  // fault 144 b): it reaches every list of the pool (./slots.ts, `slotInUse`), and the veil thickens by what is lost
+  // (`veil.lost`).
+  levelCount: { high: 1, medium: 1, low: 0.5 },
+  // The drops in flight (./flight.ts): the slot list is cut by birth into at most `parts` runs, and a draw takes only
+  // the runs that hold a drop the frame can show (about one slot in seven; the picture is the same to the pixel).
   // `marginShare`: the share of the loop a run is taken early and kept late, against the rounding of the shader's
-  // own clock.
-  flight: { parts: 64, marginShare: 0.0005 },
+  // own clock. `runTriangles`: the least triangles a run holds (the lead's ruling of Dec 7, 2026, 1:07 AM MT; it
+  // takes the place of fault 144's count of runs by level): one number for every list, level and size. A frame
+  // takes the runs its window touches, about the window's share of them and one more, so short runs spend draws
+  // and long ones spend triangles out of flight; this number is where the two meet the fall's share of a frame.
+  // `runMarks`: the least marks a run holds (the lead's ruling of Dec 7, 2026, 6:12 AM MT): the crowns, 64 triangles
+  // a mark, were cut by `runTriangles` alone into more runs at `low` than the 32 the tree before it made of them.
+  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
+  // The coats of a mark (fault 185, the lead's ruling of Dec 7, 2026, 8:29 AM MT). The picture behind the glass is
+  // the scene's ground and the front pass lays the same marks over it again, so a mark in the open is laid twice,
+  // and once, bent, inside a glass. `oneCoat` names the live page (never a capture) that leaves the marks out of
+  // the picture behind and lets the front coat count for two: in the open the sum is the same (two coats of a
+  // premultiplied mark of cover a are one of cover a * (2 - a), its light by the same factor), inside a glass no
+  // mark shows, and the page spends the behind pass's draws and triangles no more. MEASURED on a live iPhone at
+  // `low`, 75 s: the page's median 101 draws and 158,658 triangles came to 90 and 140,638; 0 px differ in the open.
+  // One page is named, by its size and its level in one word (the lead's word of Dec 7, 2026, 10:13 AM MT: the
+  // table of nine given back for the one name).
+  oneCoat: 'iphone low',
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the
@@ -322,5 +480,190 @@ export const RAIN = {
     // the sea up, over which it comes to its full density; `top`: the share of its height from which it thins away
     // toward the belly.
     // `hide`: the share of what stands behind it the veil hides (none: it only adds light, as the marks do).
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0 },
+    // `lost`: the veil by level (kit/spec/MOTION.md 2.1: where the count is cut the veil thickens to keep the rain
+    // reading as dense). ONE RULE: the veil's thickness a metre is taken 1 + lost * (1 / share - 1) times, `share`
+    // the level's of the count (`levelCount`). At 1 the drops not drawn stand in the veil whole: half the drops, twice
+    // the veil. At 0, or with every drop kept, the veil is the frame's visibility's alone. Fitted so the column under
+    // the cloud returns at `low` the light it returns with every drop (MEASURED on iPhone's Now in thunderstorm,
+    // frame 600, the mean of the column's box: 38.4 with every drop; at `low` 35.9 at 0, 37.3 at 1, 39.7 at 3).
+    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0 },
+};
+
+/**
+ * The falling snow (kit/spec/MOTION.md 3.9, and 3.10 for the driving snow): the part `snow`, one thing under one id for
+ * the kinds `snow` and `blizzard` (D48), drawn by ./parts.ts through the glass's own dress and so lit by light() alone.
+ * Lengths are metres and times shown seconds unless a name says otherwise. Starting numbers, by eye beside the approved
+ * picture `Showcase Snow` where a line says so; the others are MOTION 3.9's.
+ */
+export const SNOW = {
+  /** Large flakes in the air by the snow's word (MOTION 3.9, Data). A frame with no word, or a word not listed, takes `word`. */
+  count: { light: 15, moderate: 28, heavy: 50 } as Readonly<Record<string, number>>,
+  word: 'moderate',
+  /** Small flakes behind for each large one (MOTION 3.9: twice as many). */
+  smallPer: 2,
+  /**
+   * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
+   * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
+   */
+  large: { sizeM: [0.024, 0.038] as const, depth: [-0.25, 0.5] as const },
+  small: { sizeM: [0.005, 0.009] as const, depth: [-0.5, 0.1] as const },
+  /** The fall's steady speed (MOTION 3.9: 0.2 to 0.4 m/s shown). A flake takes the whole number of falls a loop nearest its own. */
+  fallMS: [0.2, 0.4] as const,
+  /** The sway side to side: its reach as a share of the flake's size (MOTION: 6 mm on a flake of 8 to 15) and its period (0.6 to 1.2 s real, at S 0.5). */
+  sway: { perSize: 0.5, periodS: [1.2, 2.4] as const },
+  /** The rock about the sight's line, degrees each way, and its period. */
+  rock: { deg: 20, periodS: [1.6, 3.2] as const },
+  /** The spin about the flake's own upright: turns a shown second (MOTION: 0.2 to 1 a real second), so it shows its six arms and then its edge. */
+  spinPerS: [0.1, 0.5] as const,
+  /** How far a flake at rest is turned from facing the eye, degrees each way: the turn it keeps under reduced motion, which has no spin. */
+  restTurnDeg: 35,
+  /** Reduced motion (MOTION 3.9): half the count, no spin. */
+  reduced: { countK: 0.5 },
+  /**
+   * The lean (MOTION 3.9, Data): tan = the wind at the sculpture over the fall's speed, never over `mostDeg`. `share`:
+   * how much of that tangent the path takes. The kit's law whole (1) leans every flake of the test instant's 6 mph
+   * at the cap; the picture's flakes fall under their cloud with no lean to be seen, and the share is set by it.
+   */
+  lean: { mostDeg: 60, share: 0.05, calmMph: 6 },
+  /** A flake comes out of the cloud and goes into the water by its own size: the shares of its fall over which it grows from nothing and goes to nothing. */
+  ends: { grow: 0.1, melt: 0.08 },
+  /**
+   * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
+   * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
+   * shown), which goes by the wind; `vary`: a flake's own share more or less; `scatterDeg`: about the wind, in depth;
+   * `dropDeg`: under the level (the kit starts at 5 to 15; the approved Blizzard's streaks measure 18 to 20); `sizeM`: tip to tip. A driven flake is drawn as the
+   * fleck the shutter leaves of it, a flat round soft body of `sides` sides turned to the eye: `wide` of its size
+   * across, and along its path its size and its layer's `streak` of the way it goes in the shutter's time
+   * (MOTION.shutterS); `blunt`: its outline (./flake.ts, `fleckTriangles`). The lead's eye on the first driving snow,
+   * Dec 6, 7:56 PM MT: a near fleck was hard, bright and pointed at both ends, where the picture's near flake is a
+   * soft blurred oval about three times as long as wide and the far ones soft dots. So a fleck is wider, shorter,
+   * blunt, and whole over more of its body; the picture's shutter is shorter than a sixtieth for the near ones.
+   * `layers` (MOTION 3.10: "6 depth layers", "flakes pass both in front of and behind the cloud", "far flakes cross
+   * the frame slowly because they are far"): the object's box is the stream's section at its own distance from the
+   * eye, and each layer is that section carried along the sight's lines to `atM` metres from the eye, so a near
+   * layer's flakes are large and cross fast and a far one's are small and slow. The kit's starting 1 m to 30 m is
+   * 0.7 m to 9 m here: by the picture the nearest flecks are larger than a flake at 1 m, and at 30 m a flake is
+   * under a pixel. `share`: of the count; `deep`: a flake's own distance about its layer's, a share each way;
+   * `sharp`: how soon from its edge inward the fleck is whole (1: only at its middle, the lens far from its focus;
+   * 3: over its inner two thirds), by the glass's own forming with no vapour, so it blends with whatever is behind
+   * it, the cloud too; `opacity`: the whole fleck's; `blurM`: what the lens adds to its size both ways; `bright`:
+   * the frost's light, as a share of the falling flake's. By eye beside the picture, none exact.
+   * `count`: the flecks a layout keeps in the air, and `levelCount` the share of them a layout keeps at a level: by
+   * the table of draws a frame (config `tiers.budgets`, `maxDrawCalls`), since a fleck is a piece of the glass's dress
+   * and a draw holds `perDraw` of them; so a fleck is drawn in the glass's one pass and not in the water's mirror.
+   * MEASURED by the page's own counter at frame 240 of Now in the kind blizzard (Dec 6, 2026, 10 PM MT, the tree at
+   * 895695a5): the frame without the snow draws 86 on Desktop and 121 on iPad and iPhone at every level, so Desktop
+   * stands at 215, 177 and 139 of its 220, 180 and 140, iPad at 174 and 150 of its 180 and 150 and iPhone at 139 of
+   * its 140 at `high`. On iPad at `low` and on iPhone at `medium` and `low`
+   * the frame without the snow is over the table (121 of 120, 110 and 90): there the snow keeps the least
+   * that still reads as a snowfall, about forty to fifty flecks, and the frame is over by the snow's nine to eleven
+   * draws and by what was over before it. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
+   * in, after the glass, as in the glass's own pass (fault 156: drawn before the glass it cut a hole of its own shape
+   * in it); it may add one draw to a frame, where a layer stands on both sides of the box's front. `view`: the
+   * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
+   * share of the section's width and height a fleck comes and goes over at its sides, its top and the water.
+   */
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
+      sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5 } },
+  /**
+   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
+   * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
+   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thick enough that the two
+   * sides of each ridge take the light apart: a lit side and a shaded side. The small snow is round grains, each of
+   * twenty faces split `grainSplit` times into four (twenty alone reads as a six-sided chip at the close-up).
+   */
+  shape: { arms: 6, wide: 0.06, thick: 0.16, waist: 0.3, barbs: [[0.26, 0.1], [0.4, 0.2], [0.55, 0.17], [0.7, 0.12], [0.85, 0.07]] as const, barbDeg: 60, barbWide: 0.045, hub: 0.14, grainSplit: 1 },
+  /**
+   * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
+   * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
+   * soft light and no image; `edgeCoverPx`: its soft outline; `glint`: the sun of light() on its faces; `reachM`: how
+   * far behind it the picture is read. `frost`: the body, the glass's own vapour by formula as one mass that fills the
+   * air the snow falls in (`massM`, its soft radius about the stage's origin; `perM`, what a metre of it takes), so
+   * every flake holds the same frost: `cover`, the most it hides of what is behind the flake; `bright`, its light;
+   * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
+   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone.
+   */
+  glass: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
+  /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
+  perDraw: 8,
+};
+
+/**
+ * The ice's fall (kit/spec/MOTION.md 3.11; the part `ice-fall` of the unit `ice`): the drips of the icicles and the sleet's
+ * pellets, counted together, and the beads that lie on the plate of ice. Lengths are metres and times shown seconds
+ * unless a name says otherwise. MOTION 3.11's starting numbers where it gives one; the others by eye beside the
+ * approved picture `Showcase Freezing Rain and Sleet`, and none is exact.
+ */
+export const ICE = {
+  /**
+   * How many drips, drops and pellets together the loop carries at `atMmH` ("the 2.5 row of the table in 2.2, drips
+   * and pellets counted together"); at another rate the count goes as the rain's own count does (./births.ts). By eye
+   * on the picture: about 18 beads and twice as many streaks stand in the air of one still.
+   */
+  fall: { count: 80, atMmH: 2.5 },
+  /**
+   * The share of them that are pellets: "a mix gives 40%". Of the rest ("freezing rain alone gives drips and rain"),
+   * `dripShare` of the whole are the icicles' drips (a dozen, about 16 icicles) and what is left is the freezing rain's drops.
+   */
+  pelletShare: 0.4, dripShare: 0.15,
+  /** A drop of the freezing rain: `sizeM` across, "falling as rain does here (about 2.1 m/s at the plate)", seen as the fleck the shutter leaves of it; it is gone where it lands. */
+  rain: { sizeM: [0.0006, 0.0014] as const, fallMS: 2.1 },
+  /** Real gravity, m/s2; the picture's time runs at MOTION.S, so what is shown falls by this times S squared. */
+  gravityMS2: 9.81,
+  /**
+   * A drip: a bead `sizeM` across swells at the top of its box, falls from rest, and where it lands on the plate
+   * "spreads into a small star 6 to 10 mm wide that dulls over 2 beats". `falls`: how many a slot sheds a loop (a tip
+   * bead "takes 1.5 to 4 s real to swell"); `long`: how much longer than wide the bead is while it falls; `starFlat`:
+   * the star's height as a share of its width.
+   */
+  drip: { sizeM: [0.006, 0.012] as const, falls: 2, long: 1.25, starM: [0.006, 0.01] as const, starBeats: 2, starFlat: 0.12 },
+  /**
+   * A pellet: "1 to 4 mm, falling as rain does here (about 2.1 m/s at the plate), first bounce 30% of the fall", it
+   * bounces "2 to 4 times, each bounce lower" (`lower`: each bounce's height as a share of the one before), then
+   * skitters `skitterS` along its own way at `driftMS` and slower, lies "2 to 4 beats" and melts over `meltS`. In the
+   * fall it is the fleck the shutter leaves of it. Under reduced motion "half the count with one bounce". `grow`: the
+   * share of its fall over which it comes in at the top.
+   */
+  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
+  /**
+   * The beads that lie on the plate: `count` of them, `sizeM` across and `flat` high for their width, within `reach`
+   * of the plate's radius of its middle. They lie still (the plate does not ride the swell yet).
+   */
+  beads: { count: 96, sizeM: [0.003, 0.01] as const, flat: 0.55, reach: 0.9 },
+  /** A pellet or a drip that comes down further than this share of the plate's radius from its middle meets the open water and is gone. */
+  onPlate: 0.96,
+  /**
+   * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
+   * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
+   * snow's frost whole.
+   */
+  glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
+  /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
+  perDraw: 8,
+};
+
+/**
+ * Smoke's embers (MOTION 3.14: "20 to 40 embers in the air, rising and drifting at 0.3 to 1.0 m/s, each living 1 to
+ * 3 s", "half the embers" under reduced motion; "embers rise, wander, flicker and die" and "do not rise in straight
+ * lines"). Each is a crumb of the smoke sun's own coal: a small glass ball through the family's own dress of that sun
+ * (METHOD line 73), so its colour and its light are the sun's and none of these numbers is a colour. `count`: slots a
+ * level; `reducedK`: the share kept under reduced motion; `slots`: the slots' law (./slots.ts, slotsAlone), its
+ * `crownShare` here only how far apart the sizes stand; `lifeS`, `riseMS`: the kit's lives and the rise; `driftMS`:
+ * how fast the wind's across share carries them; `stride`: how far across the box each next birth of a slot stands;
+ * `bornOver`: the lowest share of the box's height an ember is born at, so that none stands so near the water that it
+ * would light it by a level of 255 (reckoned Dec 7, 2026: under one level, so none is entered in light()); `wander`:
+ * the path's swing, its rate and how much faster it swings in depth; `flicker`: the share of its width an ember loses
+ * and how often; `dieShare`: the last share of its life over which it goes out; `sunM`: the width asked of the
+ * family's sun, wide enough that the widest grain lies whole inside that sun's coal (a grain is the sun's ball made
+ * smaller about its middle, so a grain is coal all through); `perMm`: a grain's width for a slot's size (the widest
+ * about 10 px on Desktop, the least over 2 px before it dies); `edgeCoverPx`: its soft outline; `passes`: where it is
+ * drawn.
+ */
+export const EMBERS = {
+  count: { high: 24, medium: 16, low: 8 }, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
+  wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
+  sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
 };

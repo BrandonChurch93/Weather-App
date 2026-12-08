@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { dressOf, iconPieces } from '../src/world/family';
+import { dressOf, iconPieces, plateSparkleAmount } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, KIND_SUNS, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -59,18 +59,65 @@ describe('family shapes: closed bodies for the one glass', () => {
     }
   });
 
-  it('the plate has a rolled rim standing proud of a dished top, and one fine ring inside the rim', () => {
+  it('the plate has a wide rolled lip standing over a sunk flat top, with no crease and nothing standing on the top', () => {
     const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), top = plateTop(w, t);
-    expect(top.lip - top.dish).toBeCloseTo(w * PLATE.dishDepthShare, 9);
-    // Heights on the top face by distance from the middle: the dish's floor, the ring's crest, the rim's crown.
-    let crown = -Infinity, ring = -Infinity;
+    expect(top.lip - top.floor).toBeCloseTo(w * PLATE.dishDepthShare, 9);
+    // The icons' stand is unmoved by the dish's depth: a named share under the crown, over the floor.
+    expect(top.lip - top.dish).toBeCloseTo(w * PLATE.standDepthShare, 9);
+    expect(top.dish).toBeGreaterThanOrEqual(top.floor);
+    // Heights on the top face by distance from the middle: the rim's crown, and the flat floor everywhere inside the lip (nothing stands on it).
+    let crown = -Infinity, inside = -Infinity, low = Infinity;
     for (let v = 0; v < mesh.positions.length; v += 3) {
       const r = Math.hypot(mesh.positions[v], mesh.positions[v + 2]), y = mesh.positions[v + 1];
       if (r > w / 2 - w * PLATE.rimWidthShare) crown = Math.max(crown, y);
-      if (Math.abs(r - (w / 2 - w * PLATE.ringAtShare)) < 1e-7) ring = Math.max(ring, y);
+      if (y > 0 && r <= w / 2 - w * PLATE.ringAtShare + 1e-9) { inside = Math.max(inside, y); low = Math.min(low, y); }
     }
     expect(crown).toBeCloseTo(t / 2, 6);
-    expect(ring).toBeCloseTo(top.dish + w * PLATE.ringHeightShare, 6);
+    expect(inside).toBeCloseTo(top.floor, 6);
+    expect(low).toBeCloseTo(top.floor, 6);
+    // The rolled lip hollows into the top with no crease: it ends flat on the floor, inside the reach the drops and the icons keep.
+    const rr = (w * PLATE.rimWidthShare) / 2, turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = (w * PLATE.dishDepthShare) / (1 - Math.sin(turn)) - rr;
+    expect(hollow).toBeGreaterThan(0);
+    expect(rr - (rr + hollow) * Math.cos(turn)).toBeLessThan(w * PLATE.ringAtShare);
+    // The plate takes no cover at its outline: that cover fades the rim's edge-on crown into the sea behind the glass, inside the plate (the dashed dark line of the lead's order of Dec 6, 2026, 4:11 AM MT).
+    expect(PLATE.edgeCoverPx).toBe(0);
+  });
+
+  it('the wall\'s warm points are Desktop\'s and iPad\'s: none on a plate whose icon is small, the iPhone\'s (gate 18\'s iPhone still: coarse crumbs where approved iPhone 01 has clean plates)', () => {
+    expect(PLATE.sparkle.smallAmount).toBe(0);
+    expect(PLATE.sparkle.amount).toBeGreaterThan(0);
+    for (const layout of LAYOUTS) {
+      const widthPx = (plates[layout].widthM * focal[layout]) / plates[layout].distanceM;
+      expect(plateSparkleAmount(widthPx)).toBe(layout === 'iphone' ? PLATE.sparkle.smallAmount : PLATE.sparkle.amount);
+    }
+    // The iPhone's plate itself is over 48 CSS px wide (medium): the plate's own scale would not tell it from the others (the first mend's fault).
+    expect((plates.iphone.widthM * focal.iphone) / plates.iphone.distanceM).toBeGreaterThan(BUDGET.smallPx);
+    // No points on the top anywhere.
+    expect(PLATE.sparkle.top.times).toBe(0);
+    // The points stand as upright ticks (the lead's order 1 of 1:59 PM MT, (b)): a cell taller than wide, by the glass's one number, which stands in the slab's point line.
+    expect(PLATE.sparkle.tall).toBeGreaterThan(1);
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true })).toContain('q.y /= uSlabSparkTall;');
+  });
+
+  it('the plate\'s wall carries its named shallow rounds one over the other, each widest at its middle and drawn in where two meet, and the plate is no wider for them', () => {
+    const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), rounds = PLATE.wallRounds;
+    const h = t / 2, from = -(h - t * PLATE.footRoundShare), to = h - (w * PLATE.rimWidthShare) / 2, each = (to - from) / rounds.count;
+    // The lead's order of Dec 6, 2026, 4:47 AM MT, A (two or three level lines on the wall), then his six points of 8:27 AM MT, (1) "the mid wall line OUT": one round, so no two meet on the wall.
+    expect(rounds.count).toBeGreaterThanOrEqual(1); expect(rounds.count).toBeLessThanOrEqual(3);
+    expect(rounds.steps % 2).toBe(0); expect(to).toBeGreaterThan(from);
+    const widestAt = (y: number): number => {
+      let r = 0;
+      for (let v = 0; v < mesh.positions.length; v += 3) if (Math.abs(mesh.positions[v + 1] - y) < 1e-7) r = Math.max(r, Math.hypot(mesh.positions[v], mesh.positions[v + 2]));
+      return r;
+    };
+    let widest = 0;
+    for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 2]));
+    expect(widest).toBeCloseTo(w / 2, 7);
+    const turn = rounds.turnDeg * (Math.PI / 180), drawnIn = (each / (2 * Math.sin(turn))) * (1 - Math.cos(turn));
+    for (let k = 0; k < rounds.count; k++) expect(widestAt(from + each * (k + 0.5))).toBeCloseTo(w / 2, 7);
+    for (let k = 1; k < rounds.count; k++) expect(widestAt(from + each * k)).toBeCloseTo(w / 2 - drawnIn, 7);
+    // Shallow: each turns less than a quarter turn from the level, and what it is drawn in by is finer than the rim's bead.
+    expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
   it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
@@ -129,7 +176,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);
-    expect(ball.blur).toBe(1); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
+    // The lead's order eight, item 2 (Dec 6, 2026: "flat beige rays that read as paper; the picture's are rays of clear glass with bright edges"): the sun keeps most of the picture behind it, so a ray is seen through; the ball's amber body covers its own middle.
+    expect(ball.blur).toBe(SUN.blur); expect(SUN.blur).toBeLessThan(0.5); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
     expect(ball.fire!.bodyShare).toBeLessThan(1); // The first look's fault 67 (Dec 5, 2026, 8:27 PM MT): the rays carry a named share of the ball's ONE inner light again (the glass's `fire.root`), under a third of it; no second lamp.
     expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
     // The lead's order of Dec 5, 2026, 9:12 PM MT: the led light is pale (a named share left uncoloured) and gathered at a ray's edges (a named share), both shares of one.
@@ -140,8 +188,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     for (const b of ball.bubbles!.at) { expect(Math.hypot(b[0], b[1], b[2]) + b[3]).toBeLessThan(ball.fire!.radiusM * SUN.bodyShare); expect(b[3]).toBeGreaterThan(0); }
     expect(ball.bubbles!.gain * Math.max(1, ball.bubbles!.rim + ball.bubbles!.fill)).toBeLessThanOrEqual(SMALL_GLASS.glint.gain * 1.1 + 1e-9);
     expect(of('I12', 'cloud').bubbles).toBeUndefined();
-    expect(ball.fire!.coreAt).toEqual(SUN.coreAt); expect(Math.hypot(...SUN.coreAt)).toBeGreaterThan(0); expect(Math.hypot(...SUN.coreAt)).toBeLessThan(SUN.bodyShare);
-    expect(ball.fire!.arms).toEqual(SUN.arms); expect(SUN.arms.share).toBeGreaterThan(0); expect(SUN.arms.share).toBeLessThan(1);
+    expect(ball.fire!.coreAt).toEqual(KIND_SUNS.sunny.fire.coreAt); expect(Math.hypot(...SUN.coreAt)).toBeGreaterThan(0); expect(Math.hypot(...SUN.coreAt)).toBeLessThan(SUN.bodyShare);
+    expect(ball.fire!.arms).toEqual(KIND_SUNS.sunny.fire.arms); expect(ball.fire!.swirl).toEqual(SUN.swirl); expect(SUN.arms.share).toBeGreaterThan(0); expect(SUN.arms.share).toBeLessThan(1);
     expect(of('I12', 'cloud').glint).toEqual(CLOUD.glint); expect(CLOUD.glint.gain).toBeLessThan(SMALL_GLASS.glint.gain); expect(ball.glint).toEqual(SMALL_GLASS.glint);
     // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
     expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
@@ -158,11 +206,11 @@ describe('family shapes: closed bodies for the one glass', () => {
 
   it('the small bodies\' glass leaves every large body\'s shader as it was: no word of it where a dress names none of its settings', () => {
     for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'shell', false)]) {
-      expect(src).toContain('float R = max(vR, 0.02);'); expect(src).not.toContain('uSlabM'); expect(src).not.toContain('isSlab');
+      expect(src).toContain('float R = max(vR, uFloorM);'); expect(src).not.toContain('uSlabM'); expect(src).not.toContain('isSlab');
     }
     expect(GLASS.floorM).toBe(0.02);
     const small = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true });
-    expect(small).toContain(`float R = max(vR, ${SMALL_GLASS.floorM});`); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
+    expect(small).toContain('float R = max(vR, uFloorM);'); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
     // One glass still: the small solid differs from the large one between the two marks of the solid branch, and by
     // its own cover at the outline (D127 item 4: one block before the colour is written, behind `uEdgeCover`), only.
     // A leaned body's own normal matrix (D111, D127 item 5): one line after the normal, taken only where the model is sheared.
@@ -171,7 +219,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
     // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
     const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });

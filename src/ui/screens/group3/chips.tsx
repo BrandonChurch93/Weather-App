@@ -510,6 +510,8 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
     ? fade.leaving.map((chip) => ({
         name: `own:chip-leaving:${chip.id}` as const,
         at: chipAt(chip),
+        // A chip's type stands on the chip's own glass, not on the open scene (`block`, contract.ts).
+        block: false as const,
         content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={1 - fade.share} swell={swell(chip)} /></span>,
       }))
     : [];
@@ -519,6 +521,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       name: `chip:${chip.id}` as const,
       group: 'chips' as const,
       at: chipAt(chip),
+      block: false as const,
       press: () => press(chip),
       spoken: chip.words.spoken,
       content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} />,
