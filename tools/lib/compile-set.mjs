@@ -126,6 +126,18 @@ export function gateOf(list, letOut = LET_OUT) {
 export const EXIT_LIST_STALE = 2;
 
 /**
+ * The subject of a commit that is one of the lead's takes into the tree, in the two forms the tree's history holds:
+ * "Take (37) into tree 34: ..." (to take 95) and "Take 96: ..." (from take 96). The older subjects with no number
+ * ("Take the stage's gated head: ...") are no numbered take and are not counted. One text for git's own search
+ * (`git log --extended-regexp --grep`) and for `takeOf`, so the two cannot part.
+ */
+export const TAKE_SUBJECT = '^Take \\(?([0-9]+)\\)?[: ]';
+/** The number of the take a subject names, as text; null where it names none. */
+export function takeOf(subject) {
+  return new RegExp(TAKE_SUBJECT).exec(subject)?.[1] ?? null;
+}
+
+/**
  * How a judged run ends: 0 green; 2 where every fail is a name of LET_OUT (the list is stale: a name links a text
  * no kept step links, or is no step of the set), so a seat can tell it from a failed program; 1 where any program,
  * page or text failed. `words` end the last line.
