@@ -365,6 +365,14 @@ texels held still on the scene).
   the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
   no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
   is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
+- On the way to the Map (`WATER.steepCam.fromDeg`, `byDeg`: 16 and 30; the lead's ruling of Dec 8, 2:10 AM MT):
+  the steep light comes in with the camera's own pitch, and it came in late (20 and 45), so the sea stood near
+  black while the camera had tilted over it. The camera's pitch on the way from Now to the Map is 12.96, 21.12 and
+  30.00 deg at shares 0.3, 0.4 and 0.5 on every size. MEASURED on Desktop, the open sea's box at share 0.4, luma
+  of 255 before and with it: cloudy 14.7 and 62.5, the showcase day's dusk 13.8 and 20.8. 16 is the least a level
+  camera leaves (tests/water-steep-camera.test.ts); the Map at rest, at 60, is past both ends and does not move.
+  Carried: at share 0.3 the gate is shut and the sea is near black (12.9 under cloudy). A floor on the sky's fall
+  reaches it only under a bright sky and moves the Map at rest: tried in the lab, not taken.
 - Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
   falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
   to fit either to.
