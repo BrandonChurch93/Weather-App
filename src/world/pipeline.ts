@@ -683,10 +683,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let lit: FrameLight | null = null; // the frame's light by the one reckoning (./light/frame.ts): what every pass is handed, and what a door asked before the frame reckons for itself
   const black = new THREE.Color(0, 0, 0);
 
-  // The two skies of a move in which the sky crosses over (WorldFrame.skyEnds; ./sky, setSkyCross), null outside one, each
-  // end's sun and the frame's own, which stands again once the skies are drawn.
+  // The two skies of a move in which the sky crosses over (WorldFrame.skyEnds; ./sky, setSkyCross), null outside one, and each
+  // end's sun.
   let skyCross: SkyCross | null = null;
-  const sunTo = new THREE.Vector3(), sunFrom = new THREE.Vector3(), sunOwn = new THREE.Vector3();
+  const sunTo = new THREE.Vector3(), sunFrom = new THREE.Vector3();
+  // The world's (O27): ONE sun for what is drawn once in a cross-over, never the frame's own gliding one (its instant runs through
+  // other days between the ends). It is the leaving end's until the hands change (`at`, a share of the leaving sky, in the beat the
+  // sculpture is all vapour) and the arriving end's after it, with that end's light, moon and height; where the two suns stand more
+  // than `apartDeg` apart the direct light goes through nothing at the change, over `wide` of the share to either side.
+  const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }, SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];
+  const sunOne = new THREE.Vector3(); let altTo = 0, altFrom = 0;
+  const byAlt = (of: (altitudeDeg: number) => number): number => (skyCross ? of(altFrom) * skyCross.fromPart + of(altTo) * (1 - skyCross.fromPart) : of(sunAt.altitudeDeg));
   function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uVLoop.value = envU.uLoop.value = p;
@@ -709,12 +716,20 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       // height are the two ends' mixed, as the light is.
       const end = (e: WorldSkyEnd) => {
         const l = lightOf({ worldMs: e.worldMs, place: e.place, camera: e }), kind = e.air.kind ?? null, far = miles(e.air);
-        return { sky: { ...own, sunDirection: l.sunDirection, sunAltitudeDeg: l.sunAltitudeDeg, visibilityMiles: far, kind, turnDeg: e.headingDeg - restOf(e.air, e.headingDeg) }, deep: deepShare(l.sunAltitudeDeg, kind, far), lift: farLiftRise(l.sunAltitudeDeg) };
+        return { e, l, sky: { ...own, sunDirection: l.sunDirection, sunAltitudeDeg: l.sunAltitudeDeg, visibilityMiles: far, kind, turnDeg: e.headingDeg - restOf(e.air, e.headingDeg) }, deep: deepShare(l.sunAltitudeDeg, kind, far), lift: farLiftRise(l.sunAltitudeDeg) };
       };
       const to = end(ends.to), from = end(ends.from);
       skyCross = setSkyCross(skyU, to.sky, from.sky, ends.share);
-      sunOwn.copy(sunDir); sunTo.fromArray(to.sky.sunDirection); sunFrom.fromArray(from.sky.sunDirection);
-      const part = skyCross.fromPart;
+      sunTo.fromArray(to.sky.sunDirection); sunFrom.fromArray(from.sky.sunDirection);
+      const part = skyCross.fromPart, holds = ends.share > SUN_HANDS.at, held = holds ? from : to;
+      if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {
+        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide);
+        for (const name of SUN_NAMES) skyCross.light[name] = (of[name] as number[]).map((v) => v * k);
+        skyGive(skyU, skyCross.light);
+        sunOne.copy(holds ? sunFrom : sunTo);
+      } else sunOne.copy(sunTo).lerp(sunFrom, part).normalize();
+      sunDir.copy(sunOne); altTo = to.l.sunAltitudeDeg; altFrom = from.l.sunAltitudeDeg;
+      lit = held.l; moon = moonInStage(held.e.worldMs, held.e.place, held.e.headingDeg); sunAt = { altitudeDeg: held.l.sunAltitudeDeg, azimuthDeg: held.l.sunAzimuthDeg };
       deep = from.deep * part + to.deep * (1 - part);
       lift = from.lift * part + to.lift * (1 - part);
     } else setSky(skyU, own);
@@ -722,7 +737,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);
     (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = lift;
     (glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value; // the grown ring's colour is never over white after the exposure
-    const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
+    const alt = rad(Math.max(SUN_LOWEST_DEG, sunAt.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
     const turn = rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (p + hover.y - 0.25));
@@ -900,7 +915,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         // The arriving sky whole, then the leaving one over it by its part; the holders are left with the mixed light and the frame's own sun.
         skyGive(skyU, skyCross.to); sunDir.copy(sunTo); r.render(sBg, c);
         skyGive(skyU, skyCross.from); sunDir.copy(sunFrom); mixBy(bgMat, skyCross.fromPart); r.render(sBg, c); mixBy(bgMat);
-        skyGive(skyU, skyCross.light); sunDir.copy(sunOwn);
+        skyGive(skyU, skyCross.light); sunDir.copy(sunOne);
       } else r.render(sBg, c);
     }
     if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {
@@ -1085,7 +1100,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
-    const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
+    const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
@@ -1103,7 +1118,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pano.draw(renderer, envU, undefined, undefined, cross && ends ? {
         to: () => { skyGive(skyU, cross.to); sunDir.copy(sunTo); envU.uLoop.value = loop; },
         from: (first) => { skyGive(skyU, cross.from); sunDir.copy(sunFrom); if (first) envU.uLoop.value = (((ends.startBars / MOTION.loopBars) % 1) + 1) % 1; },
-        back: () => { skyGive(skyU, cross.light); sunDir.copy(sunOwn); },
+        back: () => { skyGive(skyU, cross.light); sunDir.copy(sunOne); },
         fromPart: cross.fromPart, key: `${ends.startBars} ${ends.from.place.id} ${ends.from.air.kind}`,
       } : null); }
     publishGlass(renderer, glassU);
@@ -1134,7 +1149,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // lights before those drawers, and must not read the suns of the frame drawn before. Every pass of a frame reads
     // that frame's own lights (the lead's ruling of Dec 6, 12:40 PM MT).
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
-    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));
+    setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
     ringsNow(); call('stamp', rtRings, true);
     bowMirrored = false;
     call('mirror', rtMirror, true);
