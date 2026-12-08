@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
+import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, RING_JOIN, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -165,6 +165,10 @@ describe('the small things: the later codes', () => {
     expect(WIND_CLOUD.x < 0 && WIND_CLOUD.up > 0 && WIND_CLOUD.low < 0).toBe(true);
     expect(triangleCount(ribbons.mesh()) <= 1200).toBe(true);
     expect([drawsOf(piecesOf('I26', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I26', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+    // On the ring the ribbons' own pale mass in the joined draw is the row's, smaller than the table's (so it stands under the cloud and not in it); the blizzard's stays the table's.
+    const lastMass = (code: string): number => { const lobes = piecesOf(code, SPAN, 'small', PX, 'ring')![0].join!.dress.milk!.lobes; return lobes[lobes.length - 1][3] / SPAN; };
+    expect([lastMass('I26'), lastMass('I21')]).toEqual([expect.closeTo(WIND_CLOUD.mass, 9), expect.closeTo(RING_JOIN.mass.ribbons, 9)]);
+    expect(WIND_CLOUD.mass).toBeLessThan(RING_JOIN.mass.ribbons);
   });
   it('I37 Half moon and I38 Gibbous: rows of BALL_MOONS: TWO draws, the clear ball in the family\'s own dress and before it the family\'s pearl for the code, turned to the eye, with the moon\'s own light; they stand still and the gleam crosses once a loop (MOTION 4.5), kept with the reduced-motion word', () => {
     for (const code of ['I37', 'I38'] as const) {

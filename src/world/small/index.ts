@@ -204,14 +204,14 @@ const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times
  * cloud's glass, each by its share of the cloud's pale mass and of its colour (settings: RING_JOIN), and their lights are the body's, in the cloud's lights' colour.
  * A thing whose other piece is not named there (a moon: the lead's ruling of Dec 7, 2026, 3:19 AM MT) stays as it was. Joined only where the level asks (`joinedAt`).
  */
-function withCloud(pieces: Piece[], spanM: number, scale: Scale): Piece[] {
+function withCloud(pieces: Piece[], spanM: number, scale: Scale, ownMass?: number): Piece[] {
   const sun = pieces.findIndex((piece) => piece.key === 'sun');
   if (sun >= 0) return sunWithCloud(pieces, sun, spanM, scale);
   const at = pieces.findIndex((piece) => piece.key === 'cloud'), looks = RING_JOIN.looks, mass = RING_JOIN.mass;
   if (at < 0 || pieces.length < 2 || pieces.some((piece, n) => n !== at && !looks[piece.key])) return pieces;
-  // A pale piece keeps its pale glass by a mass of its own at its place (settings: RING_JOIN.mass), as the snow's balls do (SNOW.ballMass): the cloud's masses stand in the cloud alone.
+  // A pale piece keeps its pale glass by a mass of its own at its place (settings: RING_JOIN.mass), as the snow's balls do (SNOW.ballMass): the cloud's masses stand in the cloud alone. `ownMass`: a code's own radius for it in place of the table's (settings: WIND_CLOUD.mass).
   const rest: Moment = { loop: 0, px: 0, windMph: null }, cloud = pieces[at].pose(rest), milk = pieces[at].dress.milk;
-  const more = pieces.flatMap((piece, n) => (n === at || !mass[piece.key] ? [] : (piece.lanes ? piece.lanes(rest) : [piece.pose(rest)]).flatMap((pose) => (pose && cloud ? [[(pose.x - cloud.x) * spanM, (pose.y - cloud.y) * spanM, (pose.z - cloud.z) * spanM, mass[piece.key] * spanM] as const] : []))));
+  const more = pieces.flatMap((piece, n) => (n === at || !mass[piece.key] ? [] : (piece.lanes ? piece.lanes(rest) : [piece.pose(rest)]).flatMap((pose) => (pose && cloud ? [[(pose.x - cloud.x) * spanM, (pose.y - cloud.y) * spanM, (pose.z - cloud.z) * spanM, (ownMass ?? mass[piece.key]) * spanM] as const] : []))));
   const dress: GlassDressOptions = { ...pieces[at].dress, inner: pieces[at].dress.inner ?? {}, ...(milk && more.length ? { milk: { ...milk, lobes: [...milk.lobes, ...more] } } : {}) };
   return pieces.map((piece, n): Piece => ({ ...piece, join: { dress, look: n === at ? ONE_DRAW.whole : looks[piece.key], anchor: n === at } }));
 }
@@ -568,12 +568,12 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   if (code === 'I21' || code === 'I26') {
     // Blizzard (settings: BLIZZARD; MOTION 4.5, I21, small: light runs along the ribbons): the cloud, and under it the three ribbons and the three flakes, a flake three tubes across one another, merged as one mesh (a mesh of pieces holds eight at most); on the ring ONE draw with the cloud (settings: RING_JOIN.looks), pale by one mass of its own at the piece's place, `low` under the icon's middle, so the mass stands under the cloud and not in it.
     // Wind and cloud (settings: WIND_CLOUD; MOTION 4.5, I26, small: light runs along the ribbons) is the same making with its own row: two ribbons, no flake, its passes by the wind as the windy hour's.
-    const B: { readonly cloud: number; readonly up: number; readonly x: number; readonly low: number; readonly tube: number; readonly sides: number; readonly passes: number; readonly flakeTube: number; readonly ribbons: readonly NonNullable<Parameters<typeof ribbonPath>[1]>[]; readonly flakes: readonly (readonly number[])[] } = code === 'I21' ? BLIZZARD : WIND_CLOUD, paths = B.ribbons.map((r) => ribbonPath(0, r));
+    const B: { readonly cloud: number; readonly up: number; readonly x: number; readonly low: number; readonly tube: number; readonly sides: number; readonly passes: number; readonly flakeTube: number; readonly mass?: number; readonly ribbons: readonly NonNullable<Parameters<typeof ribbonPath>[1]>[]; readonly flakes: readonly (readonly number[])[] } = code === 'I21' ? BLIZZARD : WIND_CLOUD, paths = B.ribbons.map((r) => ribbonPath(0, r));
     const made: Piece[] = [
       ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
       lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, (moment) => B.passes || ribbonPasses(moment.windMph), B.low)),
     ];
-    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+    return where === 'ring' ? withCloud(made, spanM, scale, B.mass) : made;
   }
   if (code === 'I33') {
     // Tornado (settings: TORNADO; MOTION 4.5, I33, small: funnel turns): the cloud, and under it the funnel and its rings as one mesh; a light crosses each ring in turn, the funnel's turning; on the ring ONE draw with the cloud, as the blizzard's ribbons are.

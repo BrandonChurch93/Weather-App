@@ -685,10 +685,13 @@ export const BLIZZARD = {
  * MEASURED on the cut at 512 px (rows of alpha 128 and over, and the paths laid over the cut and LOOKED AT; 1 span 426 px, from the icon's middle): the cloud x -0.514 to 0.26, top 0.404, foot about
  * -0.04; the upper ribbon from about (-0.355, -0.02) to its curl about (0.375, 0.015), 0.105 out, reaching x 0.505; the lower from about (-0.25, -0.063) to its curl about (0.225, -0.272), 0.11 out,
  * reaching y -0.404; a ribbon about 0.05 across near its curl.
+ * `mass` (Dec 8, 2026, 5:16 AM MT): on the ring, the radius of the ribbons' own pale mass in the joined draw, in place of RING_JOIN.mass.ribbons (0.33): with that the mass stood in the cloud too, which
+ * drew blown white with a glow about it. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630): 0.33 with the ribbons' share of it at 1 in place of 3: the cloud white still;
+ * 0.25: its foot white with a glow at the left; 0.2: the cloud clear with its own lights, as the storm's cloud beside it. The upper ribbon's curl, outside the mass, is grey violet and not white.
  * NOT the picture's: even pale lines where the cut's are clear ribbons that taper to their tails, bright at the rim.
  */
 export const WIND_CLOUD = {
-  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0,
+  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0, mass: 0.2,
   ribbons: [
     { tail: [-0.355, -0.02], end: [0.362, -0.089], r0: 0.105, r1: 0.05, up: true },
     { tail: [-0.25, -0.063], end: [0.251, -0.16], r0: 0.11, r1: 0.05, up: false },
