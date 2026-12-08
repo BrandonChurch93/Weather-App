@@ -6,6 +6,12 @@ export const STAND = {
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
 };
 
+/**
+ * How far a thing is here as glass, 0 to 1: whole at rest; in a move its fade times its glass (the stage's `opacity`
+ * alone stays 1 while a thing forms, unforms or clouds over, so what the sea holds of it goes by its glass).
+ */
+export const glassHere = (o: { arrival?: { opacity: number; glass: number } }): number => (o.arrival ? o.arrival.opacity * o.arrival.glass : 1);
+
 export interface StoodObject { part: string; at: { position: readonly [number, number, number] }; box?: readonly [number, number, number] }
 
 /**
