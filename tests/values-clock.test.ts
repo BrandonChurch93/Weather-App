@@ -15,8 +15,8 @@ const config = readJson<AppConfig>('config/showcase.json');
 const HOUR_MS = 3600000;
 /** 13:00 on the set's date is 9 hours before its own 10:00 PM. */
 const BACK_MS = 9 * HOUR_MS;
-/** The names the clock writes: every other name is the weather's and stays. */
-const OF_THE_CLOCK = /^(place\.(date|time)|hour\[\d+\]\.label|bar\[\d+\]\.label|sun\.|moon\.|tonight\.(summary|rain_ends)$)/;
+/** The names the clock writes: every other name is the weather's and stays. An hour's icon is the clock's too: its sun or moon is the sky's at the hour its label names. */
+const OF_THE_CLOCK = /^(place\.(date|time)|hour\[\d+\]\.(label|icon)|bar\[\d+\]\.label|sun\.|moon\.|tonight\.(summary|rain_ends)$)/;
 
 let raw: RawSet;
 let own: SetValues;
