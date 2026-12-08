@@ -9,6 +9,9 @@
 // config's figure, the picture's and the blockout's side by side, with
 // stand-in minus picture. `--all` writes out/work/framing.json and one sheet a
 // layout, out/work/framing-<layout>.jpg.
+// Exit 0: measured. Exit 2: a bad call. Exit 3: a screen's hero pattern (tools/lib/framing-screens.mjs) matches no staged
+// object, so nothing of its stand-in's box was measured; each is named on a line that begins NO HERO, the rest is still
+// measured and written.
 //
 // HOW IT COUNTS, and what that is worth.
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -52,6 +55,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
+import { NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
 const WEAK_AGREE = 0.35;
@@ -94,24 +98,6 @@ const HAND_MARKS = {
   '4 iphone': { y0: 369 },
 };
 
-const SCREENS = [
-  { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
-  { n: 3, label: 'This Week', route: '/week', key: 'week', hero: /^week\.pillar\.\d+$/ },
-  { n: 4, label: 'Wind', route: '/wind', key: 'wind', hero: /^wind\.ring$/ },
-  { n: 5, label: 'Humidity', route: '/humidity', key: 'humidity', hero: /^humidity\.drop$/ },
-  { n: 6, label: 'Pressure', route: '/pressure', key: 'pressure', hero: /^pressure\.ring$/ },
-  { n: 7, label: 'Sun', route: '/sun', key: 'sun', hero: /^sun\.arch\./ },
-  { n: 8, label: 'Moon', route: '/moon', key: 'moon', hero: /^moon\.ball$/ },
-  { n: 9, label: 'Map Rain', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture$/ },
-  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture$/ },
-  { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
-];
 const LAYOUTS = ['desktop', 'ipad', 'iphone'];
 const FOLDER_WORD = { desktop: 'Desktop', ipad: 'iPad', iphone: 'iPhone' };
 
@@ -296,6 +282,9 @@ for (const layout of LAYOUTS) for (const screen of SCREENS) {
   if (all || (wanted[1] === layout && (wanted[0] === screen.key || wanted[0] === screen.label.toLowerCase().replace(/ /g, '-') || Number(wanted[0]) === screen.n))) jobs.push({ screen, layout });
 }
 if (jobs.length === 0) { console.error(`nothing matches ${wanted.join(' ')}`); process.exit(2); }
+/** The exit code when a hero's pattern matches no staged object (2 stays the bad call), and the lines said of it. */
+const NO_HERO_EXIT = 3;
+const noHero = [];
 
 const vite = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
 const { browser } = await launch();
@@ -346,6 +335,14 @@ try {
       place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: null, config: app,
     });
     const standIn = standInBox(frame, screen, size);
+    // A hero's pattern that matches no staged object measures nothing of the stand-in's box. It is said by name and the tool
+    // ends with NO_HERO_EXIT, unless the pair is named in NO_HERO (no hero is staged there by rule).
+    const ruledOut = NO_HERO[`${screen.n} ${layout}`];
+    if (standIn === null && !ruledOut) {
+      const line = `NO HERO: ${layout} ${String(screen.n).padStart(2, '0')} ${screen.label}: the pattern ${String(screen.hero)} matches none of the ${frame.objects.length} staged objects (${frame.objects.map((object) => object.id).join(', ')}); nothing of the stand-in's box is measured`;
+      console.error(line);
+      noHero.push(line);
+    }
     const mark = HAND_MARKS[`${screen.n} ${layout}`] ?? {};
     const picture = { horizon: null, horizonHow: 'no horizon in frame', box: null };
     if (counted.horizon) {
@@ -422,4 +419,8 @@ try {
 } finally {
   await browser.close();
   await vite.close();
+}
+if (noHero.length > 0) {
+  console.error(`framing: ${noHero.length} of ${jobs.length} screen(s) with a hero's pattern that matches no staged object (tools/lib/framing-screens.mjs); exit ${NO_HERO_EXIT}`);
+  process.exit(NO_HERO_EXIT);
 }
