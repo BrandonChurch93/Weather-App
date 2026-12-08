@@ -10,8 +10,12 @@ import { openCapture, formatFor, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 import { steps } from './motion-steps.mjs';
 
-/** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-const LIMIT_MINUTES = 6;
+/**
+ * The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). It is a wait, not a pass
+ * limit of a check: 600 s by the lead's ruling of Dec 7, 2026, 3:57 PM MT, after the script used 324 s of 360 s on the
+ * build machine (tree c035bead). No check's pass limit is touched.
+ */
+const LIMIT_MINUTES = 10;
 const { failures, check, lap } = steps(LIMIT_MINUTES);
 const any = process.argv.includes('--any');
 const config = readJson('config/showcase.json');

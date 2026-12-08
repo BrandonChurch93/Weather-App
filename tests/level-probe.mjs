@@ -71,8 +71,10 @@ function countMade() {
   count('createTexture', 'textures');
   count('createBuffer', 'buffers');
   count('createFramebuffer', 'targets');
-  // The NAMES of the programs made, in the order made: the name each vertex shader's text carries
-  // (`#define SHADER_NAME`, written by the library for every material), so a count has its owners beside it.
+  // The programs made, in the order made, each told by its FRAGMENT shader's text: the library's own
+  // `#define SHADER_TYPE` and `#define SHADER_NAME` (the name is empty where a material carries none, as the
+  // world's do: MEASURED Dec 6, 2026, nine of nine), and the first uniforms the text declares after the library's
+  // own three, so a count has its owners beside it.
   const names = [];
   window.__madeNames = names;
   const kinds = new WeakMap();
@@ -83,8 +85,15 @@ function countMade() {
     return shader;
   };
   const shaderSource = WebGL2RenderingContext.prototype.shaderSource;
+  const LIBRARY = ['viewMatrix', 'cameraPosition', 'isOrthographic', 'modelMatrix', 'modelViewMatrix', 'projectionMatrix', 'normalMatrix'];
   WebGL2RenderingContext.prototype.shaderSource = function named(shader, source) {
-    if (kinds.get(shader) === 0x8b31) names.push(/#define SHADER_NAME (\S+)/.exec(String(source))?.[1] ?? 'unnamed');
+    if (kinds.get(shader) === 0x8b30) {
+      const text = String(source);
+      const type = /#define SHADER_TYPE (\S+)/.exec(text)?.[1] ?? 'no type';
+      const name = /#define SHADER_NAME ([^\s]+)/.exec(text.replace(/#define SHADER_NAME *\n/, ''))?.[1] ?? 'no name';
+      const uniforms = [...text.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)/g)].map((found) => found[1]).filter((one) => !LIBRARY.includes(one));
+      names.push(`${type} (${name}; ${uniforms.length} uniforms: ${uniforms.slice(0, 6).join(' ') || 'none'})`);
+    }
     return shaderSource.call(this, shader, source);
   };
 }
@@ -112,7 +121,7 @@ await withApp(async ({ browser, origin }) => {
       return {
         level: window.drawn.level(), frames: info.framesDrawn, tier: info.tier, pixelRatio: info.format.pixelRatio, layout: info.format.layout,
         triangles: info.world?.last?.triangles ?? null, calls: info.world?.last?.calls ?? null,
-        pipelines: pipeline ? pipeline.made : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
+        pipelines: pipeline ? pipeline.made : null, targetsResized: pipeline ? pipeline.targetsResized ?? null : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
         shown: document.getElementById('root').style.visibility !== 'hidden',
         made: { ...window.__made }, opening: (info.opening ?? null) !== null, bars: info.motionTime,
       };
@@ -286,22 +295,27 @@ await withApp(async ({ browser, origin }) => {
       console.log(`     after it, a frame at medium:      ${b.triangles} triangles and ${b.calls} calls; alive ${b.level.counts.programs} programs, ${b.level.counts.geometries} geometries, ${b.level.counts.textures} textures`);
       console.log(`     MADE across the step: ${told(made)}`);
       const programNames = (await namesOf()).slice(namedBefore);
-      console.log(`     the programs made across the step, by the name in each vertex shader's text (${programNames.length}): ${programNames.join(', ') || 'none'}`);
+      console.log(`     the programs made across the step, each by its fragment shader's type, name and first uniforms (${programNames.length}): ${programNames.join(', ') || 'none'}`);
       check(made.pipelines === 0, `a step of level makes no pipeline (${made.pipelines} made; src/world/pipeline.ts, \`madeFor\` and \`createFramePipeline\`)`);
       check(made.buffers === 0, `a step of level builds no mesh (${made.buffers} buffers made; ${b.level.counts.geometries - a.level.counts.geometries} geometries more alive)`);
       check(made.programs === 0, `a step of level makes no program (${made.programs} made)`);
       check(made.textures === 0, `a step of level makes no texture (${made.textures} made)`);
       check(made.targets === 0, `a step of level makes no target (${made.targets} made)`);
+      // The storage re-made: the sized targets handed a new size (the world's own count, `info().world.pipeline.targetsResized`;
+      // the card makes each one's storage again and nothing else). Counted here, across the step and across the step back.
+      const resized = Number.isFinite(a.targetsResized) && Number.isFinite(b.targetsResized) ? b.targetsResized - a.targetsResized : null;
+      check(resized !== null && resized >= 0, `the storage re-made across the step is counted: ${resized === null ? 'the world gives no count' : `${resized} targets handed a new size (${a.targetsResized} before, ${b.targetsResized} after)`}`);
       // The step back: the level the page came from is drawn again, and what that makes is told beside it.
       await app.page.evaluate(() => window.drawn.stepLevel('high'));
       const back = await app.until((one) => one.tier === 'high' && one.frames >= b.frames + 2);
       const madeBack = less(madeAt(back.last), madeAt(b));
-      console.log(`     MADE across the step back to high: ${told(madeBack)}`);
+      const resizedBack = Number.isFinite(back.last.targetsResized) && Number.isFinite(b.targetsResized) ? back.last.targetsResized - b.targetsResized : null;
+      console.log(`     MADE across the step back to high: ${told(madeBack)}; storage re-made: ${resizedBack ?? 'no count'} targets handed a new size`);
       const programNamesBack = (await namesOf()).slice(namedBefore + programNames.length);
       console.log(`     the programs made across the step back (${programNamesBack.length}): ${programNamesBack.join(', ') || 'none'}`);
       check(back.held && KINDS.every((kind) => madeBack[kind] === 0), `a step back to a level already drawn makes nothing (${told(madeBack)})`);
       check(app.problems.length === 0, `${app.address}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-      record.step = { before: a, after: b, made, programNames, back: back.last, madeBack, programNamesBack, trail };
+      record.step = { before: a, after: b, made, resized, programNames, back: back.last, madeBack, resizedBack, programNamesBack, trail };
       await app.close();
     }
   }

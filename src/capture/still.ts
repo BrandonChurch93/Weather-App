@@ -20,6 +20,13 @@ export interface Still {
    * The colour is in bytes, as `OPENING_BLUE` is written.
    */
   tint(colour: readonly [number, number, number], share: number): void;
+  /**
+   * THE TINT'S DOOR (the lead's ruling of Dec 7, 2026, 7:52 PM MT; kit/FAULTS.md 169): the tint's quad drawn once at
+   * share 0, so its program is made here and not in the first frame's draw (MEASURED: the one program a live page's
+   * first frame made was this one). No pixel changes: at share 0 the card's blending leaves the canvas as it stood.
+   * What was bound is bound again.
+   */
+  door(): void;
   dispose(): void;
 }
 
@@ -107,6 +114,11 @@ export function createStill(three: WebGLRenderer): Still {
       tintMaterial.uniforms.share.value = Math.min(1, Math.max(0, share));
       three.render(tintScene, camera);
       three.autoClear = cleared;
+    },
+    door() {
+      const kept = three.getRenderTarget();
+      this.tint([0, 0, 0], 0);
+      three.setRenderTarget(kept);
     },
     dispose() {
       tintMaterial.dispose();

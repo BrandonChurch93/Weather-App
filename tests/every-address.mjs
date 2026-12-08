@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { waitReady, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -121,8 +121,9 @@ await withApp(async ({ browser, origin }) => {
       if (!target.startsWith(origin) && !target.startsWith('data:') && !target.startsWith('blob:')) problems.push(`outside call: ${target}`);
     });
     await page.goto(`${origin}${url}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
-    await page.evaluate(() => window.drawn.ready);
+    // The tools' ready helper (tools/lib/browser.mjs): one limit for the whole wait, and a page not ready by then ends
+    // red by its doors' own words, with this page's first error beside them.
+    await waitReady(page, { what: url, errors: problems });
     await page.evaluate(() => window.drawn.frame(0));
     return { page, context, problems };
   };
@@ -382,31 +383,93 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(message.text());
     });
     page.on('pageerror', (error) => problems.push(String(error)));
+    // LOGGED, not asserted (the lead's line of Dec 7, 2026, 1:52 PM MT): the programs the card is asked for, each
+    // told by its fragment text's length and first uniforms, so a step's count has its owners beside it.
+    await page.addInitScript(() => {
+      const names = [];
+      window.__programs = names;
+      const kinds = new WeakMap();
+      const createShader = WebGL2RenderingContext.prototype.createShader;
+      WebGL2RenderingContext.prototype.createShader = function typed(type) { const shader = createShader.call(this, type); if (shader) kinds.set(shader, type); return shader; };
+      const shaderSource = WebGL2RenderingContext.prototype.shaderSource;
+      const LIBRARY = ['viewMatrix', 'cameraPosition', 'isOrthographic', 'modelMatrix', 'modelViewMatrix', 'projectionMatrix', 'normalMatrix'];
+      WebGL2RenderingContext.prototype.shaderSource = function named(shader, source) {
+        if (kinds.get(shader) === 0x8b30) {
+          const text = String(source);
+          const uniforms = [...text.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)/g)].map((found) => found[1]).filter((one) => !LIBRARY.includes(one));
+          names.push(`${text.length} chars (${uniforms.slice(0, 5).join(' ') || 'no uniform'})`);
+        }
+        return shaderSource.call(this, shader, source);
+      };
+    });
+    const programsNow = () => page.evaluate(() => window.__programs.slice());
     // Fault 154's tail (the lead's ruling of Dec 7, 2026, 12:40 PM MT): while no door is walked behind a cover the
     // first frame makes everything in one draw, and this live page holds the thread until it has. MEASURED on the
     // build machine (it draws in software): about 34 s on tree e85ebaf9, 11 s on gate 2's build (tree a3090d58), 3 s
     // with the caller of the doors in. The wait was 60 s for the gate on tree e85ebaf9; with the sky's door head in
-    // the tree (take 41, c035bead) it is 30 s again by the lead's ruling, and the seconds are printed, so the next
-    // growth is seen before it is red.
+    // the tree (take 41, c035bead) it is 30 s again by the lead's ruling, and with the caller of the doors in this
+    // head (src/app/warm.ts and main.tsx walk the doors behind the cover) it stays 30 s; the seconds are printed, so
+    // the next growth is seen before it is red.
     const askedAt = Date.now();
     await page.goto(`${origin}${leveled('/index.html#/map')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 30000 });
     record.wholeWindowAnsweredSeconds = (Date.now() - askedAt) / 1000;
     console.log(`every-address: the whole window's live page ${leveled('/index.html#/map')} at 1194 by 792 answered ${record.wholeWindowAnsweredSeconds.toFixed(1)} s after it was asked for (the wait is 30 s)`);
     await page.evaluate(() => window.drawn.ready);
+    // THE STEPS ARE READ ON A DRAWN PAGE (the lead's ruling of Dec 7, 2026, 1:22 PM MT). A page that answers still
+    // stands behind its cover (src/app/preloader.ts): a size set there draws no layout, so it measured none. The
+    // check waits here for the cover's end and the world's first frame, and says the answer two ways: to the
+    // cover's first paint (the browser's own `first-paint`) and to the first drawn frame of the world. The cover's
+    // end is its list met, never a clock (`PRELOADER_MOST_SECONDS`, 8 s, is what a card is judged by and the log
+    // says whether it was passed; the cover's own limit, `PRELOADER_LEFT_ALONE_SECONDS`, 30 s, takes the hairline
+    // away and the log says whether the end came before it). This wait is the check's own patience and no limit
+    // of the page's: the build machine draws in software. The 30 s of every step below stand as they were.
+    const COVER_WAIT_MS = 120000;
+    const coverEnded = await page.waitForFunction(() => {
+      const pre = typeof window.drawn.preloader === 'function' ? window.drawn.preloader() : null;
+      return (pre === null || pre.ended === true) && document.getElementById('pre') === null && window.drawn.info().framesDrawn >= 1;
+    }, null, { timeout: COVER_WAIT_MS, polling: 100 }).then(() => true, () => false);
+    const drawnSeconds = (Date.now() - askedAt) / 1000;
+    const cover = await page.evaluate(() => {
+      const pre = typeof window.drawn.preloader === 'function' ? window.drawn.preloader() : null;
+      const paint = performance.getEntriesByType('paint').find((entry) => entry.name === 'first-paint');
+      return { firstPaintSeconds: paint ? paint.startTime / 1000 : null, frames: window.drawn.info().framesDrawn, stoodSeconds: pre ? pre.stoodSeconds : null, late: pre ? pre.late : null, listed: pre ? pre.listed.length : null, met: pre ? pre.met.length : null, unmet: pre ? pre.unmet : null, coverMet: pre ? pre.coverMet ?? null : null, firstDrawSeconds: pre ? pre.firstDrawSeconds ?? null : null };
+    });
+    const programsAtCover = await programsNow();
+    record.wholeWindowCover = { ended: coverEnded, drawnSeconds, programs: programsAtCover.length, ...cover };
+    const stood = cover.stoodSeconds === null ? 'no cover on this page' : `the cover stood ${cover.stoodSeconds.toFixed(1)} s of the page's clock (${cover.stoodSeconds <= 8 ? 'inside' : 'over'} the 8 s a card is judged by; ${cover.stoodSeconds <= 30 ? 'before' : 'after'} the cover's own limit of 30 s), ${cover.met} of ${cover.listed} of its list met${cover.unmet && cover.unmet.length > 0 ? ` (not met: ${cover.unmet.join(', ')})` : ''}, coverMet ${cover.coverMet}`;
+    console.log(`every-address: the whole window's page, the answer two ways: the cover's first paint ${cover.firstPaintSeconds === null ? 'not told by the browser' : `${cover.firstPaintSeconds.toFixed(1)} s`}; the first drawn frame of the world ${coverEnded ? `${drawnSeconds.toFixed(1)} s after the page was asked for` : `NOT SEEN in ${COVER_WAIT_MS / 1000} s`} (${cover.frames} frames drawn; the first frame's draw held the page ${cover.firstDrawSeconds === null ? '?' : cover.firstDrawSeconds.toFixed(1)} s); ${coverEnded ? "the wait ended by the cover's end" : "the wait ended by the check's own limit"}; ${stood}`);
+    if (!coverEnded) failures.push(`whole window: the cover had not ended and no frame of the world was drawn ${COVER_WAIT_MS / 1000} s after the page was asked for (${stood})`);
+    const stepSeconds = [];
+    let inHand = null;
+    let programsSeen = programsAtCover.length;
     const layoutAt = async (width, height) => {
+      const from = Date.now();
+      inHand = { size: `${width}x${height}`, from };
       await page.setViewportSize({ width, height });
       await page.waitForFunction((w) => window.innerWidth === w, width);
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const programs = (await programsNow()).slice(programsSeen);
+      programsSeen += programs.length;
+      stepSeconds.push({ size: `${width}x${height}`, seconds: (Date.now() - from) / 1000, programs });
       return page.evaluate(() => `${document.querySelector('[data-interface]').dataset.layout} ${document.querySelector('[data-interface]').dataset.route}`);
     };
-    const steps = [await layoutAt(1194, 792), await layoutAt(1310, 792), await layoutAt(1324, 792), await layoutAt(1290, 792), await layoutAt(1276, 792), await layoutAt(393, 852), await layoutAt(704, 396), await layoutAt(300, 300)];
+    // A step whose wait ends is named with its seconds before the check ends red: the steps before it stay read.
+    const steps = await (async () => [await layoutAt(1194, 792), await layoutAt(1310, 792), await layoutAt(1324, 792), await layoutAt(1290, 792), await layoutAt(1276, 792), await layoutAt(393, 852), await layoutAt(704, 396), await layoutAt(300, 300)])().catch((error) => {
+      console.log(`every-address: the whole window's steps, a wait ended at the step to ${inHand.size} after ${((Date.now() - inHand.from) / 1000).toFixed(1)} s; read before it: ${stepSeconds.map((step) => `${step.size} ${step.seconds.toFixed(1)} s, ${step.programs.length} programs${step.programs.length > 0 ? ` [${step.programs.join(' | ')}]` : ''}`).join('; ') || 'none'}`);
+      throw error;
+    });
     const want = ['ipad map', 'ipad map', 'desktop map', 'desktop map', 'ipad map', 'iphone map', 'short map', 'glance map'];
     if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`whole window: ${JSON.stringify(steps)}`);
     const glance = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part]').length);
     if (glance !== 1) failures.push(`Glance holds ${glance} parts; it has no controls`);
     for (const problem of problems) failures.push(`whole window: ${problem}`);
     record.wholeWindow = steps;
+    record.wholeWindowStepSeconds = stepSeconds;
+    console.log(`every-address: the whole window's eight steps on the drawn page, seconds from the size set until two ticks of the display later (each wait is 30 s): ${stepSeconds.map((step, at) => `${step.size} ${steps[at]} ${step.seconds.toFixed(1)} s`).join('; ')}`);
+    // A program asked for between a step's size set and two ticks later is that step's; one asked for later, in a frame drawn after, is the next step's.
+    const late = (await programsNow()).slice(programsSeen);
+    console.log(`every-address: the whole window's programs, LOGGED: ${programsAtCover.length} asked for until the cover's end and the first frame; then by step: ${stepSeconds.map((step) => `${step.size} ${step.programs.length}${step.programs.length > 0 ? ` [${step.programs.join(' | ')}]` : ''}`).join('; ')}; after the last step ${late.length}${late.length > 0 ? ` [${late.join(' | ')}]` : ''}`);
     await context.close();
   }
   // setAddress moves the interface with the picture.
