@@ -50,12 +50,18 @@ describe('the night\'s broken cloud', () => {
     // By day the night's own share is 0, so nothing of the day's sky is taken or added.
     expect(term).toContain('shred * uNightBroken * skyNightOwn());');
     expect(term).toContain('col = mix(col, vec3(');
-    // Two reads of the one noise: the slow field that says where the cloud gathers, which stands still, and the
-    // finer field at the loop's place, which billows and comes home with the loop.
-    expect(term.split('texture(uNoise, ').length - 1).toBe(2);
-    expect(term.split('uLoop').length - 1).toBe(1);
+    // The slow field that says where the cloud gathers is read in the term and stands still. The pieces' field is
+    // one function of its own, read twice: at the place and a step higher, so a piece's upper side is known.
+    expect(term.split('texture(uNoise, ').length - 1).toBe(1);
     expect(term).toContain(', 0.5)).r');
-    expect(term).toContain('uLoop)).g');
+    expect(term.split('uLoop').length - 1).toBe(0);
+    expect(term.split('skyNightPiece(').length - 1).toBe(2);
+    expect(term).toContain('piece - skyNightPiece(q + vec2(0.0, ');
+    expect(SKY.split('float skyNightPiece(vec2 q){').length - 1).toBe(1);
+    const piece = SKY.slice(SKY.indexOf('float skyNightPiece(vec2 q){')).split('\n')[0];
+    expect(piece.split('texture(uNoise, ').length - 1).toBe(1);
+    // It is read at the loop's place, so it billows and comes home with the loop.
+    expect(piece).toContain(', uLoop)).g;');
     // The sky's turn (fault 180): the cloud stands in the sky's rest frame, as the deck and the stars do.
     expect(term).toContain('vec3 up = skyTurn(d);');
     expect(term).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);
@@ -88,5 +94,15 @@ describe('the night\'s broken cloud', () => {
     expect(NIGHT_BROKEN.lit[2]).toBeGreaterThan(NIGHT_BROKEN.lit[1]);
     expect(NIGHT_BROKEN.lit[1]).toBeGreaterThan(NIGHT_BROKEN.lit[0]);
     expect(NIGHT_BROKEN.rim).toBeGreaterThan(0);
+    // The lit side: the upper side sends more than the plain light and the under side less; a gathering's deep
+    // middle keeps a share of it, never none, at a level over a piece's body.
+    expect(NIGHT_BROKEN.dim).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.dim).toBeLessThan(1);
+    expect(NIGHT_BROKEN.stepKm).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.stepKm).toBeLessThan(NIGHT_BROKEN.tallKm[1]);
+    expect(NIGHT_BROKEN.gain).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.thick).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.thick).toBeLessThan(1);
+    expect(NIGHT_BROKEN.core).toBeGreaterThan(NIGHT_BROKEN.fine[1]);
   });
 });

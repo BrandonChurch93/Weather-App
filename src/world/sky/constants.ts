@@ -688,10 +688,18 @@ export const CIRRUS = {
  * and the hours of Desktop Now (the hours from 6 degrees up at bearing 20 to 35, the tabs at 19: MEASURED by a marker
  * round on the built page) and its base clear of the glow on the line. lit: the light a piece sends, by channel: a
  * pale blue grey, the moon's light on it from behind the eye;
- * rim: how many times that its thin side sends more, the silver edge.
+ * rim: how many times that a piece's upper side sends more, the silver top, and dim: the share its under side
+ * keeps. The upper side is where the piece thins toward the height: stepKm is the step up over which that is read and
+ * gain how fast the light follows it. It is the upper side because the moon stands over the cloud behind the eye: at
+ * the row's instant 18.9 degrees up at azimuth 272 with the view's heading 92 (MEASURED by astronomy-engine,
+ * https://github.com/cosinekitty/astronomy ), and MOTION 2.3 has the heading put the real moon behind the camera in
+ * the clear kinds. thick, core: a gathering's deep middle keeps less of the light, by thick at the sum's level
+ * core, so the large mass reads dim and its edge bright.
  * A piece hides the stars and the night's ground behind it by its own share. A STAND-IN, named as one: how much of
  * it there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
- * cover to the sky yet), and its light is authored, since the night's ground carries no moon's light (NIGHT). All
+ * cover to the sky yet); its light is authored, since the night's ground carries no moon's light (NIGHT); the lit
+ * side is the upper side always, not the side toward where the moon stands at another instant, since the stage does
+ * not hand the sky the moon's place; and the dim middle is authored, not a shade reckoned through the cloud. All
  * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
  * (low by the horizon at the right, dim and large low at the left, clear of the tabs and the hours on Desktop Now).
  */
@@ -699,7 +707,7 @@ export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
   farKm: 30, round: [2, 14] as readonly [number, number], tallKm: [12, 4.5] as readonly [number, number], at: [0.2, 0.125] as readonly [number, number], gather: 2.4, gatherFrom: 0.62,
   fine: [0.6, 0.72] as readonly [number, number], baseKm: [1.5, 1.9] as readonly [number, number], topKm: [2.8, 4] as readonly [number, number],
-  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6,
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 1.2, gain: 2.5, thick: 0.75, core: 1.1,
 };
 
 /**
