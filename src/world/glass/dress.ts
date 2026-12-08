@@ -134,7 +134,7 @@ export interface GlassDressOptions {
   /** A slab's rolled rim: `wet` is the share of the top's fill and mirror its rolled faces take where they look up (1 or none: the whole, as before; less: a darker, clearer lip). The flat faces are not touched. */
   slabRoll?: { wet: number };
   /**
-   * A slab's top by picture (shaders.ts, SLAB_TOP_NORMAL and SLAB_TOP_LINE; the Map's land), in the eye's own pass alone
+   * A slab's top by picture (shaders.ts, SLAB_TOP_NORMAL and SLAB_TOP_LINE_LIT; the Map's land), in the eye's own pass alone
    * (the mirror and the back are as before). `normal`: the top's unit normal on the stage, 0 to 1 a part; `lines`: in red a
    * soft bell about each line's middle, e to the minus the square of the distance over `bellTexels`; both `size` texels,
    * the caller's to make and to dispose. `uv`: a point of the stage (x, z, 1) to the pictures' 0 to 1. `tilt`: under the
@@ -143,7 +143,7 @@ export interface GlassDressOptions {
    * draw. `line`: the line's colour as shares of the frame's white after the exposure, and how far a line's middle is
    * taken to it. None: no picture, and the text and the uniforms are as before.
    */
-  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there and, the same number, the sun's share of the place (the sun of light() on the body falls by it: no glint on the night's side). None: no such light, and the text is as with the two pictures alone. */ light?: { picture: THREE.Texture; most: number; lineLeast?: number } };
+  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there and, the same number, the sun's share of the place (the sun of light() on the body falls by it: no glint on the night's side). Every top hands it: with none the dress stops by name, since the lines are written with it. */ light?: { picture: THREE.Texture; most: number; lineLeast?: number } };
   /**
    * The body is cut at the water's level (shaders.ts, WATER_CUT; the Map's land as it rises out of the sea): what stands
    * under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn in the eye's pass nor in the
@@ -407,6 +407,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
   // A slab's top by picture: its own uniforms, for the eye's pass alone and only where the dress names it. Its white is the scene's (uRing.x: white after the exposure).
+  if (opts.slabTop && !opts.slabTop.light) throw new Error('glass: a slab top with no light (slabTop.light): its lines are written with the light');
   const top: Uniforms | null = opts.slabTop ? {
     uSlabTopNormal: { value: opts.slabTop.normal }, uSlabTopLines: { value: opts.slabTop.lines }, uSlabTopUv: { value: opts.slabTop.uv },
     uSlabTopTilt: { value: new THREE.Vector2(...opts.slabTop.tilt) }, uSlabTopPx: { value: opts.slabTop.linePx },
