@@ -5,7 +5,9 @@
 // glass-back and glass. Its light is the frame's, through the
 // glass. Nothing here keeps anything from one frame to the next but its meshes.
 import { Camera, Matrix4 } from 'three';
+import type { AppConfig } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import { cameraConfig } from '../../scenes/camera';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
@@ -199,7 +201,25 @@ export const glassHere = (object: WorldObject): number => (object.arrival ? unit
 /** What the glass's `arrival(glass, vapour, opacity)` takes for a body: its own numbers, or the whole body's (1, 1, 1), which is the draw of a dress that never heard of an arrival. */
 export const arrivalOf = (object: WorldObject): readonly [number, number, number] => (object.arrival ? [object.arrival.glass, object.arrival.vapour, object.arrival.opacity] : [1, 1, 1]);
 
+/** The config the family's drawers were made with (`wardrobe`): where a view's rest is read (`restPx`). None in a test that makes a drawer with no config. */
+let made: AppConfig | undefined;
+/**
+ * THE SIZE LINE IS READ AT THE VIEW'S STAGED REST (the lead's ruling (b) of Dec 8, 2026, 6:47 and 6:54 AM MT): how many CSS px wide a body `widthM` wide at (x, z) is drawn with the camera at the rest
+ * of the scene that staged the frame, not where this frame's camera stands. A body is small at `BUDGET.smallPx` or under and its dress is kept by that word; read from each live frame's camera, a body near
+ * the line (iPhone: /week's seven icons, 47.35 to 48.05 px; Now's plates, 48.56 to 49.35 px) changed its word when the camera moved 12 mm, and the draw made a body and a program after the door. The rest
+ * is the scenes' own: the distance of `camera.screens[stagedBy]`, or Now's (`camera.now`: a scene with no screen of its own is staged as Now is), from the rest camera's place, [0, height, distance]. The
+ * focal length is the frame's: it is the format's alone (the scenes' `restCamera`) and no live move changes it. The frame's own camera stays where no level rest stands (the Map), in a diagnostic view (the
+ * close view: the format asks for it, and its lens does move) and with no config.
+ */
+export function restPx(frame: WorldFrame, widthM: number, x: number, z: number): number {
+  const { camera, format } = frame, distanceM = made && !format.diagnostic && (cameraConfig(made).screens[frame.stagedBy] ?? cameraConfig(made).now)[format.layout].distanceM;
+  const [cx, , cz] = distanceM ? [0, 0, distanceM] : camera.position;
+  return (widthM * camera.focalPx) / Math.hypot(cx - x, cz - z);
+}
+const scaleAt = (frame: WorldFrame, widthM: number, x: number, z: number): Scale => (restPx(frame, widthM, x, z) <= BUDGET.smallPx ? 'small' : 'medium');
+
 function wardrobe(context: PartContext) {
+  made = context.config;
   const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; arrives: boolean; loose?: boolean }>();
   let frameNo = 0;
   return {
@@ -352,8 +372,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const floats = plate ? plateAt(plate, frame, plates.length) : null;
     const span = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0];
     const [x, y0, z] = icon.at.position;
-    const far = Math.hypot(frame.camera.position[0] - x, frame.camera.position[2] - z);
-    const scale: Scale = (span * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+    const scale = scaleAt(frame, span, x, z);
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
     const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
@@ -394,10 +413,9 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
   const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
     const at = placeOf(plate, frame, count);
     // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
-    const far = Math.hypot(frame.camera.position[0] - at.x, frame.camera.position[2] - at.z);
-    const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+    const px = restPx(frame, at.widthM, at.x, at.z), scale: Scale = px <= BUDGET.smallPx ? 'small' : 'medium';
     // The wall's warm points go by the size of the plate's ICON, not the plate's own (`plateSparkleAmount`): the iPhone's plate is over 48 CSS px wide and so medium, its icon small.
-    const points = plateSparkleAmount((at.widthM * frame.camera.focalPx) / far);
+    const points = plateSparkleAmount(px);
     return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, { rimMostThickShare: whole.rimMostThickShare, ...turned }), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
   };
   return {
@@ -501,8 +519,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // The icon is sized from its plate (agreed with the stager of Now); with no plate under it, from its own box.
         const span = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0];
         const [x, y0, z] = icon.at.position;
-        const far = Math.hypot(frame.camera.position[0] - x, frame.camera.position[2] - z);
-        const scale: Scale = (span * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+        const scale = scaleAt(frame, span, x, z);
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);

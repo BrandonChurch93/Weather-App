@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, tube, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, nightLine, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -325,6 +325,19 @@ describe('the small things: shapes', () => {
       for (const [n, a] of live.entries()) for (const b of live.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `loop ${k / 400}`).toBeGreaterThan(U.size * (a.size + b.size));
     }
     expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, NIGHT_LINE.of.every((name) => (GLYPH_NAMES as readonly string[]).includes(name)), (NIGHT_LINE.of as readonly string[]).includes('drop')]).toEqual([true, true, true, false]);
+  });
+  it('lifts the night moon\'s own line by night alone (the lead\'s ruling of Dec 8, 2026, 7:36 AM MT: ring 6, list 72, no light added), exactly 1 from the horizon up, and no other icon code\'s (settings: MOON_LINE)', () => {
+    expect(MOON_LINE).toEqual({ ring: 6, list: 72 });
+    // Whole from the sun NIGHT_LINE.fullDeg under the horizon downward, half way at half that depth, exactly 1 at the horizon and by day.
+    for (const [where, most] of [['ring', MOON_LINE.ring], ['box', MOON_LINE.list]] as const) {
+      expect([NIGHT_LINE.fullDeg, -20, -90].map((sunDeg) => nightLine('I06', where, sunDeg)), where).toEqual([most, most, most]);
+      expect(nightLine('I06', where, NIGHT_LINE.fullDeg / 2), where).toBeCloseTo(1 + (most - 1) / 2, 12);
+      expect([0, 0.01, 12, 60, undefined].map((sunDeg) => nightLine('I06', where, sunDeg)), where).toEqual([1, 1, 1, 1, 1]);
+    }
+    // The title's moon and every other icon code have no row (0: the drawer leaves their line alone); a thin glyph keeps its own.
+    expect(nightLine('I06', 'title', -20)).toBe(0);
+    for (const code of DRAWN_CODES) if (code !== 'I06' && !(NIGHT_LINE.of as readonly string[]).includes(code)) expect(nightLine(code, 'box', -20) + nightLine(code, 'ring', -20), code).toBe(0);
+    expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {
     const kept = new Map<string, ReturnType<typeof piecesOf>>(), under = (code: string) => (kept.get(code) ?? kept.set(code, piecesOf(code, SPAN, 'small', 30, 'box')).get(code))![1], lanes = (code: string, loop: number, reduced = false) => under(code).lanes!({ loop, px: 30, windMph: 0, reduced } as Moment);
