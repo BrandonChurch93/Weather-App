@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, DUST, FOG, GLYPH, HAZE, ICICLES, REDUCED, SMOKE } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, GLYPH, HAZE, HURRICANE, ICICLES, REDUCED, SMOKE } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { ribbonPasses } from '../src/world/small/motion';
 
@@ -92,5 +92,15 @@ describe('the small things: the later codes', () => {
       expect(lights(loop + 0.5, true)).not.toEqual(lights(loop, true));
     }
     expect([lights(1), lights(1, true)]).toEqual([lights(0), lights(0, true)]);
+  });
+  it('I34 Hurricane is ONE draw of ONE mesh of two arms that turns as one piece, counter-clockwise, half a turn a loop (MOTION 4.4 `spiral`): its second arm is its first turned half round, so the loop closes; still with the reduced-motion word', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I34', SPAN, 'small', PX, where)!), where).toBe(1);
+    const spiral = piece('I34', 'spiral'), turn = (loop: number, reduced = false) => spiral.pose(moment(loop, reduced))!.turn;
+    expect([turn(0), turn(0.25), turn(1), turn(0.4, true)]).toEqual([0, expect.closeTo(Math.PI / 4, 9), expect.closeTo(Math.PI, 9), 0]);
+    expect([spiral.pose(moment(0.3))!.x, spiral.pose(moment(0.3))!.y]).toEqual([...HURRICANE.at]);
+    // The second arm is the first turned half round about the body's own middle: every point of the mesh has its opposite in the other half.
+    const mesh = spiral.mesh(), spots = mesh.positions, half = spots.length / 2;
+    expect(triangleCount(mesh) <= 1200).toBe(true);
+    for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
   });
 });
