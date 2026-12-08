@@ -109,7 +109,7 @@ function watch() {
   const tick = () => {
     const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
     const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
-    if (warm && info) window.__ticks.push({ walking: warm.listed.length > 0 && !warm.ended, frames: info.framesDrawn, at: performance.now() });
+    if (warm && info) window.__ticks.push({ walking: warm.listed.length > 0 && !warm.ended, frames: info.framesDrawn, at: performance.now(), cover: warm.slices.length, second: warm.after ? warm.after.slices.length : 0 });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -190,6 +190,14 @@ await withApp(async ({ browser, origin }) => {
     // The first frame of the new layout: the longest time between two ticks of the display from the walk's end on.
     const after = ticks.slice(Math.max(0, ticks.findLastIndex((tick) => tick.walking)));
     const frameHeld = after.reduce((most, tick, i) => (i === 0 ? most : Math.max(most, (tick.at - after[i - 1].at) / 1000)), 0);
+    // What stood inside that longest time: the frames drawn in it and the slices of either list that ended in it.
+    let gapAt = 0;
+    for (let i = 1; i < after.length; i += 1) if (gapAt === 0 || after[i].at - after[i - 1].at > after[gapAt].at - after[gapAt - 1].at) gapAt = i;
+    const gapIn = gapAt === 0 ? null : await page.evaluate(([a, b]) => {
+      const warm = window.drawn.warm();
+      const names = (list, from, to) => list.slice(to >= from ? from : 0, to).map((slice) => `${slice.part}${slice.step ? ` ${slice.step}` : ''} ${slice.said} ${slice.seconds.toFixed(2)} s`);
+      return { frames: b.frames - a.frames, slices: [...names(warm.slices, a.cover, b.cover), ...names(warm.after ? warm.after.slices : [], a.second, b.second).map((name) => `second list: ${name}`)] };
+    }, [after[gapAt - 1], after[gapAt]]);
     const made = await page.evaluate((start) => window.__programs.slice(start), names);
     check(now.layout === step.to, `${where}: the page took the layout (${now.layout})`);
     check(now.cover.first === 'pipeline' && now.cover.firstSlice !== null && now.cover.firstSlice.part === 'pipeline' && now.cover.firstSlice.step === null, `${where}: the first door called after the step is 'pipeline', whole (${now.cover.firstSlice ? `${now.cover.firstSlice.part}${now.cover.firstSlice.step ? ` ${now.cover.firstSlice.step}` : ''}` : 'no slice'})`);
@@ -207,13 +215,13 @@ await withApp(async ({ browser, origin }) => {
     const held = await page.evaluate((frames) => window.__held.filter((one) => one.frames > frames), before.frames);
     const cardCalls = await page.evaluate(() => Object.entries(window.__gl).map(([name, one]) => ({ name, ...one })).sort((a, b) => b.seconds - a.seconds).slice(0, 6));
     const told = (one) => `${one.seconds.toFixed(2)} s (${one.programs} programs, ${one.textures} textures, ${one.buffers} buffers, ${one.targets} targets made)`;
-    console.log(`     LOGGED ${where}: THE FIRST DRAWN FRAME of the new layout held the page ${held[0] ? told(held[0]) : '?'}; the ${Math.max(0, held.length - 1)} frames after it in 3 s: the longest ${held.length > 1 ? told(held.slice(1).reduce((most, one) => (one.seconds > most.seconds ? one : most))) : 'none'}; the longest time between two ticks of the display from the walk's end on: ${frameHeld.toFixed(2)} s`);
+    console.log(`     LOGGED ${where}: THE FIRST DRAWN FRAME of the new layout held the page ${held[0] ? told(held[0]) : '?'}; the ${Math.max(0, held.length - 1)} frames after it in 3 s: the longest ${held.length > 1 ? told(held.slice(1).reduce((most, one) => (one.seconds > most.seconds ? one : most))) : 'none'}; the longest time between two ticks of the display from the walk's end on: ${frameHeld.toFixed(2)} s, and in it ${gapIn ? `${gapIn.frames} frames were drawn and these slices ended: ${gapIn.slices.join(', ') || 'none'}` : 'nothing was read'}`);
     console.log(`     LOGGED ${where}: the card's calls from the step on, the six that took longest together: ${cardCalls.map((one) => `${one.name} ${one.calls} calls ${one.seconds.toFixed(2)} s, the longest ${one.longest.toFixed(2)} s in ${one.by ?? 'no slice'}`).join('; ')}`);
     console.log(`     LOGGED ${where}: ${made.length} programs asked for${made.length > 0 ? `, by the part whose slice asked: ${[...byPart].map(([part, names]) => `${part}: ${names.join(' | ')}`).join('; ')}` : ''}`);
     // The second list written at the step: begun again behind the page, a 'fill' a slice.
     const filling = await until((one) => one.after.slices >= 1 || one.after.ended, `${where}: the second list's first slice`);
     check(filling.after.listed > 0 && filling.after.gaveUp.length === 0 && filling.after.threw.length === 0 && filling.after.steps.every((word) => word === 'fill'), `${where}: the second list was written again and fills (${filling.after.done} of ${filling.after.listed} filled, ${filling.after.slices} slices; thrown: ${filling.after.threw.join(', ') || 'none'}; given up: ${filling.after.gaveUp.join(', ') || 'none'})`);
-    record.steps.push({ where, row: step.row, seconds, answered, longestAnswer, emptyTicks: walked.length, turns: now.turns - before.turns, slices: now.cover.slices, sliceSeconds: now.cover.seconds, longest: now.cover.longest, frameHeld, held: held.slice(0, 8), cardCalls, programs: made, shots: shots.map((shot) => shot.at) });
+    record.steps.push({ where, row: step.row, seconds, answered, longestAnswer, emptyTicks: walked.length, turns: now.turns - before.turns, slices: now.cover.slices, sliceSeconds: now.cover.seconds, longest: now.cover.longest, frameHeld, gapIn, held: held.slice(0, 8), cardCalls, programs: made, shots: shots.map((shot) => shot.at) });
     if (step.row !== null) {
       // Six of the frames: the first, the last, and four between at even places.
       const picked = shots.length <= 6 ? shots : [0, 1, 2, 3, 4, 5].map((i) => shots[Math.round((i * (shots.length - 1)) / 5)]);
