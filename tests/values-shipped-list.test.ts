@@ -65,9 +65,27 @@ describe('the sets\' own list', () => {
     expect(asked.length).toBe(1);
   });
 
-  it('a listed file the host does not answer is an error, never an empty set', async () => {
+  it('a listed file the host does not answer is an error, never an empty set, and the next ask goes to the host again', async () => {
+    // A file no other test here has read: the reader keeps an answer it was given.
+    const file = `data/showcase/kinds/${Object.keys(config.kinds)[0]!}/manifest.json`;
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, json: async () => null }));
-    await expect(shippedReader('data/showcase/day/manifest.json')).rejects.toThrow(/data\/showcase\/day\/manifest\.json: 404/);
+    await expect(shippedReader(file)).rejects.toThrow(`${file}: 404`);
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (at: string) => { asked.push(at); return { ok: true, status: 200, json: async () => ({ read: at }) }; });
+    expect(await shippedReader(file)).toEqual({ read: list[file] });
+    expect(asked).toEqual([list[file]]);
+  });
+
+  it('a file asked for again, at once or later, is one request and the one answer', async () => {
+    const file = `data/showcase/kinds/${Object.keys(config.kinds)[1]!}/manifest.json`;
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (at: string) => { asked.push(at); return { ok: true, status: 200, json: async () => ({ read: at }) }; });
+    const [first, beside] = await Promise.all([shippedReader(file), shippedReader(file)]);
+    const later = await shippedReader(file);
+    expect(asked).toEqual([list[file]]);
+    expect(first).toEqual({ read: list[file] });
+    expect(beside).toBe(first);
+    expect(later).toBe(first);
   });
 
   it('the page\'s options hand that reader to the source, and ask for the list as they are made', () => {
