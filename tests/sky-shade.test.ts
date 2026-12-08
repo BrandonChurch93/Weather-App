@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrameRect, WorldShade } from '../src/core/frame';
 import { SKY, exposureOf, setSky, setSkyShade, shadeKindShare, shadeRayOf, skyUniforms } from '../src/world/sky';
-import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
+import { SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE, SHADE_NEED } from '../src/world/sky/constants';
 import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeFieldAt, shadeSceneAt, shadeSceneLine, shadeStandsAt, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
@@ -263,9 +263,10 @@ describe('sky-shade', () => {
 
   it('the need\'s pass works the same ray and the last pass\'s own curve, needs nothing under the limit, and reads the sea as the sky mirrored', () => {
     // The ray: the lines of shadeRayOf, in the chunk's own words.
-    expect(SHADE_NEED_FRAG).toContain('vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);');
-    expect(SHADE_NEED_FRAG).toContain('c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);');
-    expect(SHADE_NEED_FRAG).toContain('return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));');
+    // (They stand in the lights' small pass, which the need's pass reads by texel: ../tests/sky-door.test.ts.)
+    expect(SHADE_LIGHTS_FRAG).toContain('vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);');
+    expect(SHADE_LIGHTS_FRAG).toContain('c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);');
+    expect(SHADE_LIGHTS_FRAG).toContain('return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));');
     // The curve: the last pass's own steps in its own order (exposure, tone curve, saturation, contrast), by its own
     // numbers; the luminance is read before the display's transfer, which is what a contrast ratio is worked from.
     for (const step of ['AgXToneMapping(max(c, vec3(0.0)))', 'float l = dot(c, vec3(0.2126, 0.7152, 0.0722));']) { expect(POST_FRAG).toContain(step); expect(SHADE_NEED_FRAG).toContain(step); }
@@ -274,8 +275,9 @@ describe('sky-shade', () => {
     expect(POST_FRAG).toContain('c = vec3(safePow(c.r, uContrast), safePow(c.g, uContrast), safePow(c.b, uContrast));');
     expect(count(SHADE_NEED_FRAG, `safePow(c.r, ${GRADE.contrast.toFixed(4)})`)).toBe(1);
     // A place under the horizon: the sky the sea mirrors there, the sea's share taken as 1 (never too little).
-    expect(SHADE_NEED_FRAG).toContain('vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;');
-    expect(count(SHADE_NEED_FRAG, 'skyBlendWith(vec3(d.x, abs(d.y), d.z)')).toBe(1);
+    expect(SHADE_LIGHTS_FRAG).toContain('lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;');
+    expect(count(SHADE_LIGHTS_FRAG, 'skyBlendWith(vec3(d.x, abs(d.y), d.z)')).toBe(1);
+    expect(SHADE_NEED_FRAG).not.toContain('skyBlendWith');
     expect(SHADE_NEED_FRAG).toContain('#include <tonemapping_pars_fragment>');
     // A block with no limit is not touched.
     expect(SHADE_NEED_FRAG).toContain('if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){');
@@ -299,9 +301,11 @@ describe('sky-shade', () => {
     const own = SHADE_NEED_FRAG.slice(SHADE_NEED_FRAG.indexOf('uniform float uSoftShadeLimits'));
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
-    // No pixel of the frame is read: the pass reads the sky's formula and its noise alone.
+    // No pixel of the frame is read: the pass reads the lights' texels alone, once, and they the sky's formula and its noise.
     expect(own).not.toMatch(/texture\(|texture2D\(|gl_FragCoord\.y/);
-    expect(count(own, 'texelFetch(')).toBe(0);
+    expect(own).toContain('vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);');
+    expect(SHADE_LIGHTS_FRAG.slice(SHADE_LIGHTS_FRAG.indexOf('vec3 shadeRay'))).not.toMatch(/texture\(|texture2D\(|\bpow\(|\bnormalize\(|\batan\(/);
+    expect(count(own, 'texelFetch(')).toBe(1);
     expect(SHADE_NEED_FRAG).not.toMatch(/uTex|uPano|uScene|uMirror/);
     expect(SHADE_NEED.across).toBeGreaterThanOrEqual(3);
     expect(SHADE_NEED.down).toBeGreaterThanOrEqual(3);
