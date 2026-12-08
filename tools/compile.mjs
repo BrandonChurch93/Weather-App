@@ -36,7 +36,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_FLAGS, formatFor, openCapture, withApp } from './lib/browser.mjs';
-import { LET_OUT, LIVE, ONCE, aimWords, endOf, gateOf, judge, provenWords, setOf } from './lib/compile-set.mjs';
+import { LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, endOf, gateOf, judge, provenWords, setOf, takeOf } from './lib/compile-set.mjs';
 import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
@@ -259,13 +259,13 @@ writeJson(join(folder, `compile${kind}.json`), {
   pages: pages.map((page) => ({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad, errors: page.errors, lost: page.lost, steps: page.steps, seconds: page.seconds })),
 });
 const end = endOf(whole);
-/** The numbers of the lead's takes this tree holds past a commit, by their subjects ("Take (37) into ..."); null where git does not know it. */
+/** The numbers of the lead's takes this tree holds past a commit, by their subjects (`takeOf`: "Take (37) into ..." and "Take 96: ..."); null where git does not know it. */
 const takesSince = (tree) => {
-  try { return execFileSync('git', ['log', '--format=%s', `${tree}..HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map((subject) => /^Take \((\d+)\)/.exec(subject)?.[1]).filter(Boolean).reverse(); } catch { return null; }
+  try { return execFileSync('git', ['log', '--format=%s', `${tree}..HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map(takeOf).filter(Boolean).reverse(); } catch { return null; }
 };
 /** The lead's last take this tree holds: the tree a whole set proves the list on. */
 const lastTake = () => {
-  try { return execFileSync('git', ['log', '-1', '--format=%h', '--abbrev=8', '--grep=^Take (', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
+  try { return execFileSync('git', ['log', '-1', '--format=%h', '--abbrev=8', '--extended-regexp', `--grep=${TAKE_SUBJECT}`, 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 };
 for (const line of whole.told) console.log(`told  ${line}`);
 for (const line of whole.fails) console.log(`FAIL  ${line}`);
