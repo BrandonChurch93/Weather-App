@@ -24,6 +24,7 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
+import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
@@ -385,6 +386,23 @@ export function liveMotionBarsOf(clock: InjectedClock, motionClock: InjectedCloc
   return motionAtSeconds((motionClock ?? clock).seconds(), liveBeatSeconds);
 }
 
+/**
+ * The hour ring's instant at a frame of a move (the seam `SceneInput.ring`, src/scenes/contract.ts; the lead's ruling of Dec 8, 2026,
+ * 1:16 PM and 1:19 PM MT): the frame's instant less the start the moves carry (`startNow`), on the start of ONE state for both ends,
+ * the state whose words stand (the leaving end's up to the frame the words change hands, the arriving end's after it: the rule
+ * `moverPlace` names a place by, src/motion/mover.ts). Each end's own instant would have the mover ease the mark between the two for
+ * the whole move. Null with no move running: the ring stands by the frame's instant and a page at rest is asked nothing more.
+ */
+export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, startNow: number, startOf: (shown: Shown) => number): number | null {
+  if (mover.legs.length === 0) return null;
+  let hand = mover.shown;
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) hand = leg.to;
+  }
+  return worldMs - startNow + startOf(hand);
+}
+
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { config, canvas, clock } = options;
   let address = options.address;
@@ -674,8 +692,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   };
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
+  /** The hour ring's word in a move (`ringInstantOf`): the instant, the place's offset at it and the state's values at it; nothing at rest. */
+  const ringOf = (shown: Shown): Pick<Parameters<typeof stageFrame>[0], 'ring'> => {
+    const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
+    return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
+  };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
+      ...ringOf(shown),
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
