@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY, SKY_PARTS, setSky, skyUniforms } from '../src/world/sky';
-import { NIGHT, NIGHT_BROKEN } from '../src/world/sky/constants';
+import { AURORA, NIGHT, NIGHT_BROKEN } from '../src/world/sky/constants';
 import showcase from '../config/showcase.json';
 
 const RAD = Math.PI / 180;
@@ -61,21 +61,29 @@ describe('the night\'s broken cloud', () => {
     expect(term).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);
   });
 
-  it('is a thin low layer of small pieces by named settings: most of the sky clear, the line clear, pale', () => {
+  it('is a low far band of small pieces by named settings: most of the sky clear, the line clear, pale', () => {
     // METHOD part 4: the sky's own clouds stand between 1.5 and 4 km.
-    expect(NIGHT_BROKEN.baseKm).toBeGreaterThanOrEqual(1.5);
-    expect(NIGHT_BROKEN.baseKm).toBeLessThanOrEqual(4);
-    // A piece is many times smaller than a gathering.
-    expect(NIGHT_BROKEN.tileKm[0] / NIGHT_BROKEN.fineKm[0]).toBeGreaterThan(5);
-    expect(NIGHT_BROKEN.tileKm[1] / NIGHT_BROKEN.fineKm[1]).toBeGreaterThan(5);
-    // The cloud comes in over the slow field's middle level, so more of the sky is clear than clouded.
-    expect(NIGHT_BROKEN.cut[0]).toBeGreaterThan(0.5);
-    for (const pair of [NIGHT_BROKEN.cut, NIGHT_BROKEN.fine, NIGHT_BROKEN.lowUp]) {
-      expect(pair[0]).toBeGreaterThan(0);
-      expect(pair[0]).toBeLessThan(pair[1]);
-      expect(pair[1]).toBeLessThan(1);
-    }
-    // Pale and blue grey: every channel far under a day cloud's light, the blue the most; the thin side sends more.
+    expect(NIGHT_BROKEN.baseKm[0]).toBeGreaterThanOrEqual(1.5);
+    expect(NIGHT_BROKEN.topKm[1]).toBeLessThanOrEqual(4);
+    expect(NIGHT_BROKEN.baseKm[0]).toBeLessThan(NIGHT_BROKEN.baseKm[1]);
+    expect(NIGHT_BROKEN.baseKm[1]).toBeLessThanOrEqual(NIGHT_BROKEN.topKm[0]);
+    expect(NIGHT_BROKEN.topKm[0]).toBeLessThan(NIGHT_BROKEN.topKm[1]);
+    // The place (the lead's order of 10:43 PM MT, Dec 7, 2026): low by the horizon, clear of the tabs and the hours
+    // on Desktop Now. The band's top at its distance, the round earth counted, stands under 8 degrees up; the tabs
+    // stand 19 degrees up there and the hours from 6 at the far right (MEASURED by a marker round on the built page).
+    const topDeg = Math.atan((NIGHT_BROKEN.topKm[1] - (NIGHT_BROKEN.farKm * NIGHT_BROKEN.farKm) / (2 * AURORA.earthKm)) / NIGHT_BROKEN.farKm) / RAD;
+    expect(topDeg).toBeLessThan(8);
+    expect(topDeg).toBeGreaterThan(4);
+    // Whole tiles round the horizon, so the round has no seam; a piece is many times smaller than a gathering.
+    for (const n of NIGHT_BROKEN.round) expect(Number.isInteger(n)).toBe(true);
+    expect(NIGHT_BROKEN.round[1] / NIGHT_BROKEN.round[0]).toBeGreaterThan(5);
+    // The slow field takes from a piece under a level over its middle, so more of the sky is clear than clouded.
+    expect(NIGHT_BROKEN.gatherFrom).toBeGreaterThan(0.5);
+    expect(NIGHT_BROKEN.gather).toBeGreaterThan(1);
+    expect(NIGHT_BROKEN.fine[0]).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.fine[0]).toBeLessThan(NIGHT_BROKEN.fine[1]);
+    expect(NIGHT_BROKEN.fine[1]).toBeLessThan(1);
+    // Pale and blue grey: every channel far under a day cloud's light, the blue the most.
     expect(Math.max(...NIGHT_BROKEN.lit)).toBeLessThan(0.1);
     expect(NIGHT_BROKEN.lit[2]).toBeGreaterThan(NIGHT_BROKEN.lit[1]);
     expect(NIGHT_BROKEN.lit[1]).toBeGreaterThan(NIGHT_BROKEN.lit[0]);
