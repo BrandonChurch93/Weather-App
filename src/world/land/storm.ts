@@ -12,10 +12,10 @@ import type { InjectedClock } from '../../core/time';
 import type { FieldGrid } from '../../data/fields';
 import { drawValleys, lot, valleyRibbons, type ValleysDrawn } from './valleys';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
-import type { PartDrawer, PartFactory } from '../index';
+import type { PartDrawer, PartFactory, WarmStep } from '../index';
 import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
 import { sliceBudget } from './budget';
-import { doorPiece, warmPicture } from './door';
+import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
@@ -64,9 +64,9 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * lines and their light side are made for each level's cuts with the body (`byCuts`: one of each for a number of cuts),
  * and a frame draws its level's own; what a level sheds is not drawn at it.
  */
-interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; byCuts: Map<number, { valleys: ValleysDrawn; glints: ValleysDrawn }>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; byCuts: Map<number, { valleys: ValleysDrawn; glints: ValleysDrawn }>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
-function topPicture(bytes: Uint8Array, width: number, height: number, mips: boolean): DataTexture {
+function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
   picture.magFilter = LinearFilter; picture.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; picture.generateMipmaps = mips;
   picture.needsUpdate = true;
@@ -103,6 +103,29 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       if (doorMaking?.key === key) doorMaking = null;
       if (built) scrap(built.body);
       built = { key, body };
+      fillPicture(sheen, body.light);
+    };
+    // THE SHEEN'S PICTURE, kept for the drawer's life (./door.ts, emptyPicture): its storage is made behind the cover with
+    // no file in, and a body lays its numbers into it when it stands.
+    const sheen = emptyPicture(topPicture(null, set.light.size[0], set.light.size[1], false));
+    /** A side's dress, and the top's picture for the glass: a body's and its holder's by the same words, so by the same programs. */
+    const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress });
+    const topOf = (normal: DataTexture, lines: DataTexture, size: readonly [number, number], uv: Matrix3): NonNullable<GlassDressOptions['slabTop']> => ({
+      normal, lines, size, uv, tilt: TOP_PICTURE.tilt, bellTexels: TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!], light: { picture: sheen, most: set.light.most },
+    });
+    // THE HOLDERS (./door.ts, HOLDER): a dress of each side, and a body of one ribbon for each kind of line, kept for the drawer's life.
+    // `held`: their doors still to be met (./door.ts, oneDoor).
+    let holders: { dispose(): void }[] | null = null;
+    const held: (() => boolean)[] = [];
+    /** One piece of the holders: made at the first call, then one program a call. True while one is left. */
+    const hold = (): boolean => {
+      if (!holders) {
+        const front = dressGlass(context.renderer, HOLDER, { ...dressOf(0), slabTop: topOf(sheen, sheen, [1, 1], new Matrix3()) }), under = dressGlass(context.renderer, HOLDER, dressOf(0));
+        const lines = [set.valley, set.valleyGlint, set.edgeLine, set.faceGlints].map((of) => drawValleys(context.renderer, valleyRibbons([0, 0, 1, 0], () => 0, of), of));
+        holders = [front, under, ...lines];
+        held.push(...lines.map((one) => () => one.warm()), () => front.warmBuffers(), () => under.warmBuffers());
+      }
+      return oneDoor(held);
     };
     const ask = (): void => {
       if (asked) return;
@@ -121,11 +144,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       yield;
       const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
-      const slabTop: NonNullable<GlassDressOptions['slabTop']> = {
-        normal: top[0]!, lines: top[1]!, size: [pictures.width, pictures.height],
-        uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1),
-        tilt: TOP_PICTURE.tilt, bellTexels: TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
-      };
+      const slabTop = topOf(top[0]!, top[1]!, [pictures.width, pictures.height], new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1));
       // The sheen: a light of the piece's own over its face and its near edge (settings, STORM_SLAB.light).
       const lit = set.light, lw = lit.size[0], lh = lit.size[1], light = new Uint8Array(lw * lh * 4);
       const lightAt = (of: { least: readonly number[]; lobes: readonly { at: number; reach: number; more: readonly number[] }[] }, u: number, c: number): number => of.lobes.reduce((sum, lobe) => sum + lobe.more[c]! * Math.exp(-(((u - lobe.at) / lobe.reach) ** 2)), of.least[c]!);
@@ -146,10 +165,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (lightAt(of, u, c) * times) / lit.most) * 255);
         light[i + 3] = 255;
       }
-      top.push(topPicture(light, lw, lh, false));
-      slabTop.light = { picture: top[2]!, most: lit.most };
       yield;
-      const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
+      const dress = dressOf(wallM);
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, once
       // for each number of cuts a level asks for (the light side where a level with those cuts shows it).
       const byCuts: Built['byCuts'] = new Map();
@@ -186,7 +203,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, byCuts, edgeLine, sparks };
+      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, byCuts, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -248,7 +265,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // every level, a few slices a call (./door.ts, doorPiece); each of its pictures stored, one a call; then each body of lines
       // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
       // nothing. Last, each dress's buffers and programs by the dress's own door, one program a call.
-      warmBuffers(renderer, layout) {
+      warmBuffers(renderer, layout, _frame?: unknown, step?: WarmStep) {
+        // Behind the cover on a page whose frame at rest holds no slab (`'empty'`): what needs no file, and no file asked.
+        if (step === 'empty') return warmPicture(renderer ?? null, sheen) || hold();
         ask();
         if (failed !== null) return false;
         // The files on their way: nothing is made by this call and more is left, the seam's `'wait'` (the caller yields a frame).
@@ -269,18 +288,21 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
         const one = built.body;
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
+        // The sheen's numbers laid in.
+        if (warmPicture(renderer ?? null, sheen)) return true;
         for (const lines of one.byCuts.values()) if (lines.valleys.warm() || lines.glints.warm()) return true;
         if (one.edgeLine.warm() || one.sparks.warm()) return true;
         // Last, the glass's own (the dress's door): each dress's buffers and programs, one program a call. With no
         // pipeline on the renderer yet a dress does nothing and says more (the world's `warmReady` tells that case).
-        return one.front.warmBuffers() || one.under.warmBuffers();
+        // Before the body's, the holders' where no call met them behind the cover: theirs are the programs that stay.
+        return hold() || one.front.warmBuffers() || one.under.warmBuffers();
       },
       settled: () => reading,
       info() {
         const one = built?.body, shed = set.byLevel[levelNow], lines = one?.byCuts.get(shed.lineCuts);
         return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, level: levelNow, drawn: one ? one.land.front.indices.length / 3 + (GLASS_PASSES.length - 1) * (one.land.under.indices.length / 3) : 0, valleys: lines?.valleys.pieces ?? 0, valleyTriangles: one && lines ? lines.valleys.triangles + (shed.glints ? lines.glints.triangles + one.sparks.triangles : 0) + one.edgeLine.triangles : 0 };
       },
-      dispose() { if (built) scrap(built.body); built = null; },
+      dispose() { if (built) scrap(built.body); built = null; sheen.dispose(); holders?.forEach((one) => one.dispose()); },
     };
   };
 }
