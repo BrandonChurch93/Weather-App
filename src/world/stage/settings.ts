@@ -53,6 +53,18 @@ export const ROD = {
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
+  /**
+   * The dress of a rod with a domed top, This Week's pillars, over the rod's own (./index.ts; the lead's rulings of Dec 7,
+   * 2026, 5:49 and 6:08 PM MT, beside approved 03 at 1:1 and on the whole frame at a third: the crown clear, not black; a
+   * bright warm line down both sides that still reads at a third, where a line at a power of 6 was a hair round nothing).
+   * Words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's. `reachM`: the leaving ray is
+   * landed this far behind the pillar, metres, on the sea and the sky that stand behind it (at the glass's own 2.5 m the
+   * crown read the dark high sky and iPhone's shaft held a straight-sided block). `rim` and `rimThin`: the lit rim's amount
+   * and its power, a narrow bright line where the glass's own is a wide pale band. `rimTint` and `rimFar`: the line's colour
+   * on the side toward the sun and on the side turned from it, ONE warm white read by eye on approved 03's rims, over one
+   * so the line stays bright; written twice (the lead's ruling of 6:29 PM MT) and held equal by tests/stage-pillars.test.ts.
+   */
+  domed: { reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } },
 } as const;
 
 /**
