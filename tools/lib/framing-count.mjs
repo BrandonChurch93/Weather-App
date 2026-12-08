@@ -47,8 +47,22 @@ const LABEL_MOST_PX = 44;
 /** The share of the longer rim that the two rims must hold in common. */
 const LABEL_SHARE = 0.6;
 
+/**
+ * A TOP IS READ DOWN ITS COLUMN TOO. A pixel is loud against its own row made soft, and the top of a ball lies ALONG its
+ * row: rim beside rim, nothing loud, so the top was found from inside, by what the glass shows (our drawn Desktop Moon: 219
+ * for a rim that begins at 207). So for a top, a pixel is also loud against its own COLUMN made soft over the same px.
+ * A LINE OF THE WORLD is no top: a row loud down its columns in WORLD_SHARE or more of the columns of the grown box that
+ * lie beside the config's box (the horizon, a bank of cloud) stays quiet, and so does every row where fewer than
+ * WORLD_LEAST_PX such columns lie beside the box (a hero as wide as the frame is read as before).
+ * THE FOOT is not read so: a hero stands in its own shadow and reflection, which are loud down a column. MEASURED on the 44
+ * approved pictures with a box, the foot read down its column: iPad 09 Map Rain 708 to 720 (the config's 711), iPad 10 700
+ * to 718, Desktop 01 415 to 430 (394), iPhone 14 445 firm to 563 weak (509). The foot's limit stands.
+ */
+const WORLD_SHARE = 0.25;
+const WORLD_LEAST_PX = 8;
+
 /** The settings the counting is run with; `horizonPx` is the config's tolerance of the horizon (config.framing.horizonPx). */
-export const setOf = (horizonPx) => ({ horizonReach: HORIZON_REACH_PX, horizonPx, edgeShare: EDGE_REACH_SHARE, edgeLeast: EDGE_REACH_LEAST_PX, blur: BLUR_PX, run: RUN_PX, quiet: QUIET_PX, contrastStep: CONTRAST_STEP, firmTimes: FIRM_TIMES, firmPx: FIRM_PX, labelLine: LABEL_LINE_PX, labelFlat: LABEL_FLAT, labelLeast: LABEL_LEAST_PX, labelMost: LABEL_MOST_PX, labelShare: LABEL_SHARE, outerShare: OUTER_SHARE, leastLines: LEAST_LINES, outlineShare: OUTLINE_SHARE });
+export const setOf = (horizonPx) => ({ horizonReach: HORIZON_REACH_PX, horizonPx, edgeShare: EDGE_REACH_SHARE, edgeLeast: EDGE_REACH_LEAST_PX, blur: BLUR_PX, run: RUN_PX, quiet: QUIET_PX, contrastStep: CONTRAST_STEP, firmTimes: FIRM_TIMES, firmPx: FIRM_PX, labelLine: LABEL_LINE_PX, labelFlat: LABEL_FLAT, labelLeast: LABEL_LEAST_PX, labelMost: LABEL_MOST_PX, labelShare: LABEL_SHARE, outerShare: OUTER_SHARE, leastLines: LEAST_LINES, outlineShare: OUTLINE_SHARE, worldShare: WORLD_SHARE, worldLeast: WORLD_LEAST_PX });
 
 export function countPixels({ data, width, height, seed, box, set }) {
   const at = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
@@ -95,6 +109,24 @@ export function countPixels({ data, width, height, seed, box, set }) {
         raw[(y - gy0) * gw + (x - gx0)] = light(x, y);
       }
     }
+    // The same down each column of the grown box (A TOP IS READ DOWN ITS COLUMN TOO, above), and the world's lines made quiet.
+    const down = new Float32Array(gw * gh);
+    for (let x = gx0; x < gx1; x += 1) {
+      const sums = [new Float64Array(height + 1), new Float64Array(height + 1), new Float64Array(height + 1)];
+      for (let y = 0; y < height; y += 1) { const p = at(x, y); for (let i = 0; i < 3; i += 1) sums[i][y + 1] = sums[i][y] + p[i]; }
+      for (let y = gy0; y < gy1; y += 1) {
+        const from = Math.max(0, y - set.blur); const to = Math.min(height, y + set.blur + 1);
+        const p = at(x, y);
+        let most = 0;
+        for (let i = 0; i < 3; i += 1) most = Math.max(most, Math.abs(p[i] - (sums[i][to] - sums[i][from]) / (to - from)));
+        down[(y - gy0) * gw + (x - gx0)] = most;
+      }
+    }
+    for (let y = gy0; y < gy1; y += 1) {
+      let loud = 0; let beside = 0;
+      for (let x = gx0; x < gx1; x += 1) { if (x >= bx0 && x < bx1) continue; beside += 1; if (down[(y - gy0) * gw + (x - gx0)] > set.contrastStep / set.firmTimes) loud += 1; }
+      if (beside < set.worldLeast || loud >= beside * set.worldShare) for (let x = gx0; x < gx1; x += 1) down[(y - gy0) * gw + (x - gx0)] = 0;
+    }
     // The labels of the interface in the grown box's rows (LABEL_LINE_PX above): found, named, and made quiet.
     {
       const thin = (x, y) => { const v = light(x, y); return v - Math.min(light(x, y - 1), light(x, y - 2)) >= set.contrastStep && v - Math.min(light(x, y + 1), light(x, y + 2)) >= set.contrastStep; };
@@ -131,7 +163,7 @@ export function countPixels({ data, width, height, seed, box, set }) {
         }
       }
       for (const label of out.labels) {
-        for (let y = Math.max(gy0, label.y0 - 1); y < Math.min(gy1, label.y1 + 1); y += 1) for (let x = Math.max(gx0, label.x0 - 1); x < Math.min(gx1, label.x1 + 1); x += 1) contrast[(y - gy0) * gw + (x - gx0)] = 0;
+        for (let y = Math.max(gy0, label.y0 - 1); y < Math.min(gy1, label.y1 + 1); y += 1) for (let x = Math.max(gx0, label.x0 - 1); x < Math.min(gx1, label.x1 + 1); x += 1) { contrast[(y - gy0) * gw + (x - gx0)] = 0; down[(y - gy0) * gw + (x - gx0)] = 0; }
       }
     }
     // One line (a row or a column of the grown box): the stretch of loud pixels that touches the box, [first, one past last], or null.
@@ -179,7 +211,10 @@ export function countPixels({ data, width, height, seed, box, set }) {
       }
       for (let x = Math.max(bx0, gx0); x < Math.min(bx1, gx1); x += 1) {
         const found = stretch((i) => contrast[i * gw + (x - gx0)], (i) => raw[i * gw + (x - gx0)], gh, by0 - gy0, by1 - gy0, step);
-        if (found) { tops.push(found[0] + gy0); bottoms.push(found[1] + gy0); }
+        if (found) bottoms.push(found[1] + gy0);
+        // The top: loud against its row or its column.
+        const top = stretch((i) => Math.max(contrast[i * gw + (x - gx0)], down[i * gw + (x - gx0)]), (i) => raw[i * gw + (x - gx0)], gh, by0 - gy0, by1 - gy0, step);
+        if (top) tops.push(top[0] + gy0);
       }
       const outer = (list, dir) => { if (list.length < set.leastLines) return null; const sorted = [...list].sort((a, b) => (a - b) * dir); return sorted[Math.floor(sorted.length * set.outerShare)]; };
       return { x0: outer(lefts, 1), x1: outer(rights, -1), y0: outer(tops, 1), y1: outer(bottoms, -1), lines: { x0: lefts.length, x1: rights.length, y0: tops.length, y1: bottoms.length } };

@@ -58,7 +58,12 @@
 //   OUTER_SHARE percentile, so a few stray lines do not set it), in edge
 //   coordinates: the first hero pixel on the left and top, one past the last
 //   on the right and bottom. A flat top or foot has no step along its own
-//   row, so its side is found by what the glass shows inside it, if anything.
+//   row. So A TOP is read down its column too (a pixel loud against its own
+//   column blurred BLUR_PX each way), with the world's lines kept quiet (a row
+//   loud so in a quarter of the columns beside the config's box: the horizon);
+//   until Dec 8, 2026 a ball's top was found by what the glass shows inside it
+//   (our drawn Desktop Moon: 219 for a rim that begins at 207). A FOOT still
+//   is, if by anything: a hero stands in its shadow and its reflection.
 // - A side is `firm` when it stopped by itself inside the reach and does not
 //   move by more than FIRM_PX when the step is made FIRM_TIMES larger and
 //   smaller. Otherwise it is `weak` and the reason is printed: it moves with
