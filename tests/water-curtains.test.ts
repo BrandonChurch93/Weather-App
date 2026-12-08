@@ -17,7 +17,7 @@ describe('the curtains\' image on the sea', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(WATER.curtainsImage.skyLow).toBeGreaterThan(WATER.skyLow[layout]);
   });
   it('is one set line of the background material\'s own uniforms, every frame, by the frame\'s kind and the camera\'s nearness', () => {
-    const line = '{ const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; }';
+    const line = '{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; }';
     expect(pipeline.split(line).length - 1).toBe(1);
     expect(pipeline.split('uSkyLow').length - 1).toBe(2); // where the uniform is made and this line
     expect(pipeline.split('uSteep.').length - 1).toBe(1);
