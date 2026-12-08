@@ -104,7 +104,7 @@ describe('the fall under a funnel', () => {
     expect(RAIN_VERT).toContain(shared); expect(CROWN_VERT).toContain(SLOT);
     expect(RAIN_VERT.replace(shared, '')).not.toContain('uKept'); // no test in the rain's own vertex text
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    expect(pipeline).toContain('uBirths: rainOwn.uBirths, uKept: rainOwn.uKept, uPlace: rainOwn.uPlace,'); // the crowns read the rain's own object (the world's yes of Dec 8, 2026, 5:27 AM MT)
+    expect(pipeline).toContain('uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose:'); // the crowns read the rain's own object (the world's yes of Dec 8, 2026, 5:27 AM MT)
     expect(pipeline.split('uKept').length - 1).toBe(2);
   });
 
