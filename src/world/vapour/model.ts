@@ -18,7 +18,7 @@ export interface ModelScene {
   kind?: string;
   /** A body's own tile of the read (./body.ts: the row's `tile`), metres; left out: VAPOUR.tileM. */
   tileM?: number;
-  /** How far the march's frame has travelled against the body (./body.ts, bodyTravel), metres: the mass's box stands there, as the masses handed do. */
+  /** How far the march's frame has travelled against the body (./body.ts, bodyTravel), metres: the mass's box stands there, as the masses handed do. A body handed one travels: its heads have no round of their own (uVTravel, ../glass/vapour.ts vSway). */
   travelM?: number;
 }
 
@@ -89,18 +89,12 @@ export function makeVapourModel(scene: ModelScene) {
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
   // The heads travel: the still read's place goes once round a small circle a loop (the shader's vSway).
-  const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = VAPOUR.formSway * R[0]; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
+  const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = scene.travelM === undefined ? VAPOUR.formSway * R[0] : 0; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
   /** The curls: the shader's vWind (the place turned about the middle of its own cell). */
   const wind = (p0: Vec3): Vec3 => {
     if (!(VAPOUR.windTurns > 0)) return p0;
     const cm = VAPOUR.windM * R[0];
     const p: Vec3 = [p0[0], p0[1], p0[2]];
-    for (const e of VAPOUR.windEyes) { // the eyes, each named by its place on the mass: the place turned round it
-      const cox = (p0[0] - C[0] - e[0] * R[0]) / cm, coy = (p0[1] - C[1] - e[1] * R[1]) / cm, d2 = (cox * cox + coy * coy) / (e[4] * e[4]);
-      const cw = Math.max(1 - d2 / (VAPOUR.windEyeReach * VAPOUR.windEyeReach), 0);
-      const th = VAPOUR.windEyeTurns * 6.2832 * e[3] * cw * cw, sn = Math.sin(th), cs = Math.cos(th);
-      p[0] += (cs * cox - sn * coy - cox) * cm; p[1] += (sn * cox + cs * coy - coy) * cm;
-    }
     const cgx = (p[0] - C[0]) / cm, cgy = (p[1] - C[1]) / cm, cix = Math.floor(cgx + 0.5), ciy = Math.floor(cgy + 0.5);
     const cox = cgx - cix - (hash2(cix * 1.7 + 3.1, ciy * 1.7 + 3.1) - 0.5) * VAPOUR.windStray, coy = cgy - ciy - (hash2(cix * 2.3 + 7.7, ciy * 2.3 + 7.7) - 0.5) * VAPOUR.windStray;
     const cw = Math.max(1 - (cox * cox + coy * coy) / (VAPOUR.windReach * VAPOUR.windReach), 0);

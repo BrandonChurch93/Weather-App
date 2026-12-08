@@ -1,5 +1,5 @@
 // The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
-// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
+// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uVLoop, uVSteps).
 import * as THREE from 'three';
 import { VAPOUR, kindOf, kindSet } from './settings';
 import type { VapourKind } from './settings';
@@ -63,7 +63,7 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
 export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
-    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: new THREE.Vector4() },
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
     uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
@@ -77,7 +77,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   return u;
 }
 
-/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
+/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uVLoop (its uLoop at full motion; at half rate over two loops under the reduced word). */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
   setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
