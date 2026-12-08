@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -528,7 +528,7 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * 0.2 of the span behind its cloud toward the frame's middle, and under it; on the sight line 62, its top 0.235 of the span up against the cut's 0.25 (MEASURED on the Desktop's list, frame 630).
  * Since Dec 8, 2026, 3:30 AM MT the two storms with a body behind the cloud as well (I18, I19): the same making.
  */
-export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19'] as const;
+export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT
@@ -553,6 +553,22 @@ export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34,
  * ball; the ring's middle hour on iPhone, the list's 2 AM row on Desktop): 0.3: ring 489 and 31, list 147 and 0; 0.17: ring 2 and 11, list 20 and 0; at 0.1 none, and the pearl's outline is lost.
  */
 export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.17, look: [0, 0], bandWide: 2, bandOff: 0.48 } as const;
+/**
+ * The three moons that are a ball (first made: I39 Dec 7, 2026; I37 Half moon and I38 Gibbous Dec 8, 2026, 3:39 AM MT, the twenty-first and twenty-second of the 24; the family's yes of 3:11 AM MT:
+ * `iconPieces(code, span, scale, 'one')` gives the clear ball and the pearl as for I39, the pearl a part of a ball turned by the code, the gleam's `at` 0 to 1 across the lit part). A row is
+ * FULL_MOON with the cut's own `wall`, `at` and `size` (the wall's radius times the same 2.0705, so the pearl's ball is 0.845 of the wall across as I39's).
+ * MEASURED with the tool of SUN_BEHIND's storms (circles through the outline of alpha 128 and over, RANSAC 1.5 px; 1 span 426 px, from the icon's middle): Free half-moon's wall a circle of 0.488
+ * about (-0.024, -0.001); Free gibbous-moon's 0.449 about (-0.064, 0.000); Free full-moon's 0.467 about (-0.006, 0.013), which is FULL_MOON's own row by its own earlier measure.
+ * `two`: a part moon is TWO draws, list and ring: the wall in the family's clear ball's dress alone, then the pearl in the family's own dress with its lights, turned to the eye about the upright
+ * (./index.ts: a piece's `faced`; the family's drawer turns its own pearl so, `towardEye`). LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the
+ * code; Desktop list 51 px at 5x, the iPhone ring's middle hour 112 px at 2.7x, beside the cuts), Dec 8, 2026, 3:43 to 3:49 AM MT, four ways: ONE draw as I39 (the pearl's lights light the wall too,
+ * one dress holding one set of lights: the whole ball stood pale and the part read as a full moon with a faint line: not taken); two draws unturned (the ring's read; the list's half read as a fat
+ * crescent, its box standing about 20 degrees off the camera's axis); two draws turned to the eye (the half reads as a half and the gibbous as a gibbous at both sizes: these); ONE draw with the
+ * pearl a pale mass and the gleam alone (a bright upright band on a dark ball, no white part: not taken).
+ * NOT the picture's: the dark part is clear and dark, the night seen through it, with a thin rim, where the cut's holds bright rims and a warm glint; the pearl's outline on the ring shows its
+ * facets; no warm light at the right limb. It is a draw more for every hour of a part moon (tests/small-share.test.ts names the two with the rows not held when twelve are alike).
+ */
+export const BALL_MOONS = { I39: FULL_MOON, I37: { ...FULL_MOON, size: 1.01, at: [-0.024, 0], wall: 0.488, two: true }, I38: { ...FULL_MOON, size: 0.93, at: [-0.064, 0], wall: 0.449, two: true } } as const;
 /**
  * Hurricane (I34, Free hurricane; first made Dec 7, 2026, 10:04 PM MT, the seventh of the 24 codes). MOTION 4.4 `spiral`: the spiral turns as one rigid piece, counter-clockwise, half a turn a
  * loop; it has two arms, so half a turn closes the loop; with the reduced-motion word it stops turning. 4.5, I34, small: spiral turns. Two arms, each a tube that winds out from beside the eye

@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, FULL_MOON, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -44,7 +44,7 @@ export interface Moment { loop: number; /** Where the lanes' cycles stand (setti
  * own space, metres. `lanes`: for a mesh that names pieces (drops, bars): where each piece stands, by its number, in the
  * icon's own space; a piece that is not out is null. With `lanes` the body itself stands at the icon's middle.
  */
-export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressOptions; pose: (moment: Moment) => Pose | null; lights?: (moment: Moment) => GlassInnerLight[]; /** How much of the body stands before what is behind it (the glass's `arrival`'s opacity; the dress must name `arrival`): under 1 the body is mixed over what is drawn before it, so what is behind is seen through it. None: whole. */ seeThrough?: number; lanes?: (moment: Moment) => (Pose | null)[]; /** One of the pieces of ONE draw (./join.ts): the one dress they wear, this piece's share of its pale mass and of its colour, and whether this is the piece the dress was made for (its middle is the joined body's). A thing's pieces are joined all or none. */ join?: Join }
+export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressOptions; pose: (moment: Moment) => Pose | null; lights?: (moment: Moment) => GlassInnerLight[]; /** Turned to the eye about the upright, on the sight line (settings: ON_SIGHT); a piece alone only. */ faced?: boolean; /** How much of the body stands before what is behind it (the glass's `arrival`'s opacity; the dress must name `arrival`): under 1 the body is mixed over what is drawn before it, so what is behind is seen through it. None: whole. */ seeThrough?: number; lanes?: (moment: Moment) => (Pose | null)[]; /** One of the pieces of ONE draw (./join.ts): the one dress they wear, this piece's share of its pale mass and of its colour, and whether this is the piece the dress was made for (its middle is the joined body's). A thing's pieces are joined all or none. */ join?: Join }
 /** `look`: the piece's share of the dress's pale mass and of its colour (the glass's `pieceLook`). */
 export interface Join { dress: GlassDressOptions; look: readonly [number, number]; anchor: boolean }
 
@@ -458,13 +458,16 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       lit({ key: 'strands', mesh: () => merge(paths.map((path, n) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * S.strands[n][3] * Math.sin(Math.PI * u) ** 0.5, S.sides, 1))), dress: pale, pose: still(0, 0, S.before) }, runs(paths, () => S.climbs)),
     ], [J.amber, J.line], 0);
   }
-  if (code === 'I39') {
+  if (code === 'I39' || code === 'I37' || code === 'I38') {
     // Full moon (settings: FULL_MOON; MOTION 4.5, I39, small: gleam crosses): a ball of clear glass and, before it, the family's pearl, smaller than the ball, so the ball's wall is seen round it as the cut has it, lit as the family lights it. ONE draw.
-    const M = FULL_MOON, [clear, pearl] = iconPieces(code, spanM * M.size, scale, 'one'), inner = pearl.inner!;
-    return joined({ ...dressOf(clear, scale), inner: { own: inner.own } }, [
-      { key: 'moon-wall', mesh: () => ball(spanM * M.wall, M.steps, M.rings), dress: pale, pose: still(...M.at) },
-      lit({ key: pearl.name, mesh: () => pearl.mesh, dress: pale, pose: still(...M.at, M.before) }, (moment) => inner.lights(moonShare(moment.sunDeg, inner.most), { at: bandAcross(moment.loop, M.bandOff), share: moment.reduced ? BALL_MOON.gleam.reducedShare : 1 }).map((light, n) => (n ? { ...light, radiusM: light.radiusM * M.bandWide } : light))),
-    ], [M.look, J.whole]);
+    // Half moon and Gibbous (I37, I38; MOTION 4.5, small: gleam crosses) are the same making with the family's own pearl for the code, a part of a ball turned by the code, at the cut's size and place (settings: BALL_MOONS).
+    const M = BALL_MOONS[code], [clear, pearl] = iconPieces(code, spanM * M.size, scale, 'one'), inner = pearl.inner!;
+    const wall: Piece = { key: 'moon-wall', mesh: () => ball(spanM * M.wall, M.steps, M.rings), dress: pale, pose: still(...M.at) };
+    const lights = (moment: Moment): GlassInnerLight[] => inner.lights(moonShare(moment.sunDeg, inner.most), { at: bandAcross(moment.loop, M.bandOff), share: moment.reduced ? BALL_MOON.gleam.reducedShare : 1 }).map((light, n) => (n ? { ...light, radiusM: light.radiusM * M.bandWide } : light));
+    const body: Piece = { key: pearl.name, mesh: () => pearl.mesh, dress: pale, pose: still(...M.at, M.before) };
+    // A part moon is TWO draws (settings: BALL_MOONS, `two`): joined, the pearl's lights light the wall too (one dress holds one set of lights) and the dark part of the ball stood as pale as the lit; so the wall wears the family's clear ball's dress alone and the pearl its own with its lights.
+    if ('two' in M) return [{ ...wall, dress: dressOf(clear, scale) }, lit({ ...body, dress: dressOf(pearl, scale), faced: true }, lights, inner.own)];
+    return joined({ ...dressOf(clear, scale), inner: { own: inner.own } }, [wall, lit(body, lights)], [M.look, J.whole]);
   }
   if (code === 'I34' || code === 'I35') {
     // Hurricane (settings: HURRICANE; MOTION 4.5, I34, small: spiral turns): two arms that wind out from beside a clear eye, one mesh of frosted glass, turning half a turn a loop; still with the reduced-motion word. ONE draw.
@@ -779,6 +782,8 @@ function workshop(context: PartContext) {
         const pose = piece.pose(moment);
         if (!pose) return;
         model.multiplyMatrices(base, stand(local, pose));
+        // A part moon's pearl is turned to the eye about the upright (as the family's drawer turns its own, `towardEye`): unturned, the list's half read as a crescent from where its box stands.
+        if (piece.faced) model.multiply(turn.makeRotationY(Math.atan(lean[0] / spanM)));
         triangles += one.triangles;
         if (one.dress.draw(pass, model)) draws += 1;
       });

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
+import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -165,6 +165,37 @@ describe('the small things: the later codes', () => {
     expect(WIND_CLOUD.x < 0 && WIND_CLOUD.up > 0 && WIND_CLOUD.low < 0).toBe(true);
     expect(triangleCount(ribbons.mesh()) <= 1200).toBe(true);
     expect([drawsOf(piecesOf('I26', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I26', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+  });
+  it('I37 Half moon and I38 Gibbous: rows of BALL_MOONS: TWO draws, the clear ball in the family\'s own dress and before it the family\'s pearl for the code, turned to the eye, with the moon\'s own light; they stand still and the gleam crosses once a loop (MOTION 4.5), kept with the reduced-motion word', () => {
+    for (const code of ['I37', 'I38'] as const) {
+      const M = BALL_MOONS[code];
+      for (const where of ['box', 'ring'] as const) {
+        const made = piecesOf(code, SPAN, 'small', PX, where)!;
+        expect(made.map((one) => [one.key, one.join === undefined, one.faced === true]), `${code} ${where}`).toEqual([['moon-wall', true, false], ['moon-pearl', true, true]]);
+        expect(drawsOf(made)).toBe(2);
+        const [wall, pearl] = made;
+        for (const loop of [0.1, 0.37, 0.9]) { expect(wall.pose(moment(loop))).toEqual({ x: M.at[0], y: M.at[1], z: 0, turn: 0, size: 1 }); expect(pearl.pose(moment(loop))).toEqual({ x: M.at[0], y: M.at[1], z: M.before, turn: 0, size: 1 }); }
+        // The wall is the cut's ball; the pearl is a part of a ball inside it: no wider than 0.845 of the wall (the full moon's share) and, being a part, narrower across than it is tall.
+        const box = (mesh: { positions: ArrayLike<number> }) => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (let k = 0; k < mesh.positions.length; k += 3) { b[0] = Math.min(b[0], mesh.positions[k]); b[1] = Math.max(b[1], mesh.positions[k]); b[2] = Math.min(b[2], mesh.positions[k + 1]); b[3] = Math.max(b[3], mesh.positions[k + 1]); } return b; };
+        const w = box(wall.mesh()), p = box(pearl.mesh());
+        expect((w[1] - w[0]) / 2 / SPAN).toBeCloseTo(M.wall, 3);
+        expect((p[3] - p[2]) / (w[3] - w[2])).toBeCloseTo(0.845, 2);
+        expect(p[1] - p[0]).toBeLessThan(p[3] - p[2]);
+        // The wall holds no light; the pearl's lights are its own colour, and the gleam moves with the loop and closes with it; kept, not still, with the reduced-motion word.
+        expect(wall.lights).toBeUndefined();
+        const lights = (loop: number, reduced = false) => JSON.stringify(pearl.lights!({ ...moment(loop, reduced), sunDeg: -30 }));
+        expect(pearl.dress.inner?.own).toBeDefined();
+        expect(lights(0.3)).not.toBe(lights(0.5));
+        expect(lights(1)).toBe(lights(0));
+        expect(lights(0.3, true)).not.toBe(lights(0.5, true));
+        expect(triangleCount(wall.mesh()) + triangleCount(pearl.mesh()), `${code} ${where} triangles`).toBeLessThanOrEqual(1200);
+      }
+      expect((ON_SIGHT as readonly string[]).includes(code) && 'two' in M).toBe(true);
+    }
+    // The half is narrower than the gibbous, the gibbous than the full moon's pearl (each at its own size).
+    const across = (code: string) => { const mesh = piecesOf(code, SPAN, 'small', PX)!.find((one) => one.key === 'moon-pearl')!.mesh(); let lo = Infinity, hi = -Infinity, top = -Infinity, foot = Infinity; for (let k = 0; k < mesh.positions.length; k += 3) { lo = Math.min(lo, mesh.positions[k]); hi = Math.max(hi, mesh.positions[k]); top = Math.max(top, mesh.positions[k + 1]); foot = Math.min(foot, mesh.positions[k + 1]); } return (hi - lo) / (top - foot); };
+    expect(across('I37')).toBeLessThan(across('I38'));
+    expect(across('I38')).toBeLessThan(across('I39'));
   });
   it('I35 Tropical storm is the hurricane\'s wheel with its own measures (MOTION 4.5, "the same wheel, lighter"): ONE draw of ONE mesh of two arms round a clear eye wider than the hurricane\'s, half a turn a loop, still with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I35', SPAN, 'small', PX, where)!), where).toBe(1);
