@@ -2,7 +2,8 @@
 // middle of its box. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
-import { ROD } from './settings';
+import { ringMesh } from '../family/geometry';
+import { RING, ROD } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -118,3 +119,33 @@ export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[]): Gl
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;
+
+/**
+ * The instrument ring as ONE mesh about the middle of its box `[wide, high, deep]`: a round hoop (the family's ring, by
+ * import) with a pointed mark out of it and one into it at each quarter (`taperMesh`, a cone), nine closed bodies in one
+ * list, the whole turned about the upright until the circle is as wide as the box (the right side farther, as the pictures
+ * have it). The points stand outside the box: the stage's box is the ring without its pointed marks.
+ */
+export function ringBody(box: readonly [number, number, number]): GlassMesh {
+  const [wide, high] = box, tubeM = (high * RING.tubeShare) / 2, R = high / 2 - tubeM, P = RING.point, long = high * P.lengthShare;
+  const cos = Math.min(1, wide / high), sin = Math.sqrt(1 - cos * cos);
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [], radius: number[] = [];
+  // One mesh into the lists: its upright laid along (px, py) in the ring's plane, its middle `at` along that, fitted by `fit`.
+  const add = (mesh: GlassMesh, px: number, py: number, at: number, fit: number) => {
+    const base = radius.length;
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      for (const [from, into, shift] of [[mesh.positions, positions, at], [mesh.normals, normals, 0]] as const) {
+        const x = from[v] * py + from[v + 1] * px + px * shift, z = from[v + 2];
+        into.push(x * cos + z * sin, from[v + 1] * py - from[v] * px + py * shift, z * cos - x * sin);
+      }
+      radius.push(fit);
+    }
+    for (const index of mesh.indices) indices.push(base + index);
+  };
+  add(ringMesh(R, tubeM, RING.sides, RING.tubeSides), 0, 1, 0, tubeM);
+  for (let q = 0; q < 4; q += 1) for (const out of [1, -1]) {
+    const foot = high * P.radiusShare[out > 0 ? 0 : 1];
+    add(taperMesh(foot, long, 0, P.sides), Math.sin(QUARTER * q) * out, Math.cos(QUARTER * q) * out, out * R + tubeM * P.seatShare + long / 2, foot);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+}

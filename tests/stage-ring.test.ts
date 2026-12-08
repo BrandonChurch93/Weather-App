@@ -1,0 +1,167 @@
+// THE INSTRUMENT RING of Wind and Pressure as glass (the lead's ruling of Dec 7, 2026, about 9:54 PM MT, row 1; approved 04
+// and 06). Held here: the part has a built drawer and a built row; the stage hands ONE box on both screens and the three
+// sizes; the body is one mesh of nine closed bodies that look outward, a hoop as tall and as wide as the box with a point out
+// and a point in at each quarter; and it is drawn by the marks' own drawer, made once for the page, in the pillars' dress.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { WebGLRenderer } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+const dressed: { mesh: { positions: Float32Array; indices: Uint32Array }; options: Record<string, unknown>; draws: number }[] = [];
+vi.mock('../src/world/glass/dress', async (original) => {
+  const real = await original<typeof import('../src/world/glass/dress')>();
+  return {
+    ...real,
+    // A dress that writes down what it was made of and how often it was drawn: no GL is needed to read the makes.
+    dressGlass: (_renderer: unknown, mesh: { positions: Float32Array; indices: Uint32Array }, options: Record<string, unknown>) => {
+      const one = { mesh, options, draws: 0 };
+      dressed.push(one);
+      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers: () => false, dispose() {} };
+    },
+  };
+});
+
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { stageFrame } from '../src/scenes';
+import { cameraConfig } from '../src/scenes/camera';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { builtParts, type PartContext, type PartDrawer, type PartPass } from '../src/world';
+import { GLASS_PASSES, type GlassMesh } from '../src/world/glass/dress';
+import { registerStageParts, rodDress } from '../src/world/stage';
+import { ringBody, taperMesh, triangles } from '../src/world/stage/geometry';
+import { RING, ROD } from '../src/world/stage/settings';
+
+const config = loadConfig();
+const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
+const ROUTES = ['/wind', '/pressure'] as const;
+const renderer = { getRenderTarget: () => null, getDrawingBufferSize: (size: { set(x: number, y: number): void }) => size.set(1, 1), render() {} } as unknown as WebGLRenderer;
+
+function staged(route: string, layout: (typeof LAYOUTS)[number]) {
+  const address = parseAddress(`${route}?mode=capture`, config);
+  const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final' as const, capture: true, diagnostic: null };
+  return stageFrame({ address, format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+}
+const ringOf = (route: string, layout: (typeof LAYOUTS)[number]) => staged(route, layout).objects.filter((object) => object.part === 'instrument-ring');
+
+/** Every edge shared by two triangles, once each way; every face and vertex normal outward. Answers the volume. */
+function closedOutward(mesh: GlassMesh): number {
+  const P = mesh.positions, N = mesh.normals, I = mesh.indices;
+  const edges = new Map<string, number>();
+  let volume = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    for (const [a, b] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) edges.set(`${a}>${b}`, (edges.get(`${a}>${b}`) ?? 0) + 1);
+    const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[3 * v], P[3 * v + 1], P[3 * v + 2]]);
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const face = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    volume += (a[0] * face[0] + a[1] * face[1] + a[2] * face[2]) / 6;
+    for (const v of [I[t], I[t + 1], I[t + 2]]) expect(face[0] * N[3 * v] + face[1] * N[3 * v + 1] + face[2] * N[3 * v + 2]).toBeGreaterThan(0);
+  }
+  for (const [edge, count] of edges) {
+    const [a, b] = edge.split('>');
+    expect(count, edge).toBe(1);
+    expect(edges.get(`${b}>${a}`), edge).toBe(1);
+  }
+  return volume;
+}
+
+describe('the instrument ring: its part', () => {
+  it('has a built drawer, and its row says built and names the drawer\'s file', () => {
+    const rows = (JSON.parse(readFileSync(join(__dirname, '..', 'parts/PARTS.json'), 'utf8')) as { parts: { name: string; state: string; file: string }[] }).parts;
+    const row = rows.find((one) => one.name === 'instrument-ring');
+    expect(builtParts()).toContain('instrument-ring');
+    expect(row?.state).toBe('built');
+    expect(row?.file).toBe('src/world/stage/index.ts');
+  });
+
+  it('is ONE object with ONE box on both screens and the three sizes: the config\'s row, the ring without its points', () => {
+    const row = cameraConfig(config).heroes.instrumentRing;
+    for (const layout of LAYOUTS) for (const route of ROUTES) {
+      const rings = ringOf(route, layout);
+      expect(rings.length, `${route} ${layout}`).toBe(1);
+      expect(rings[0].box.slice(0, 2), `${route} ${layout}`).toEqual([row.widthM, row.heightM]);
+      expect(rings[0].box, `${route} ${layout}`).toEqual(ringOf('/wind', 'desktop')[0].box);
+    }
+  });
+});
+
+describe('the instrument ring: its body', () => {
+  const [ring] = ringOf('/wind', 'desktop'), [wide, high] = ring.box, mesh = ringBody(ring.box);
+  const tubeM = (high * RING.tubeShare) / 2, hoop = RING.sides * RING.tubeSides, long = high * RING.point.lengthShare;
+
+  it('the settings are these: a tube 0.055 of the height across, 96 faces round and 16 round the tube, and the points\' shares', () => {
+    expect(RING).toEqual({ tubeShare: 0.055, sides: 96, tubeSides: 16, point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 } });
+  });
+
+  it('is nine closed bodies in one list that look outward: the hoop and eight cones, counted', () => {
+    const cone = triangles(taperMesh(high * RING.point.radiusShare[0], long, 0, RING.point.sides));
+    expect(triangles(mesh)).toBe(2 * hoop + 8 * cone);
+    expect(mesh.positions.length / 3).toBe((mesh.radius as Float32Array).length);
+    expect(closedOutward(mesh)).toBeGreaterThan(0);
+  });
+
+  it('the hoop is as tall as the box and as wide as the box, turned about its upright; its tube is told to the glass by its own radius', () => {
+    const P = mesh.positions, radius = mesh.radius as Float32Array;
+    let top = 0, side = 0, deep = 0;
+    for (let v = 0; v < hoop; v += 1) {
+      top = Math.max(top, Math.abs(P[3 * v + 1])); side = Math.max(side, Math.abs(P[3 * v])); deep = Math.max(deep, Math.abs(P[3 * v + 2]));
+      expect(radius[v]).toBeCloseTo(tubeM, 6);
+    }
+    expect(top).toBeCloseTo(high / 2, 6);
+    // Turned, the round tube stands a little past the box's side: by its radius times the share the turn took off the width.
+    expect(side).toBeGreaterThanOrEqual(wide / 2 - 1e-6);
+    expect(side).toBeLessThanOrEqual(wide / 2 + tubeM * (1 - wide / high) + 1e-6);
+    // The turn is the one that makes a circle of the height as wide as the box: its depth is what the width lost.
+    expect(deep).toBeCloseTo((high / 2 - tubeM) * Math.sqrt(1 - (wide / high) ** 2) + tubeM, 3);
+  });
+
+  it('a point stands out of the hoop and one into it at each quarter: the outer ones past the box, by their length less their seat', () => {
+    const P = mesh.positions, radius = mesh.radius as Float32Array;
+    let top = -Infinity, foot = Infinity;
+    for (let v = hoop; v < radius.length; v += 1) { top = Math.max(top, P[3 * v + 1]); foot = Math.min(foot, P[3 * v + 1]); }
+    const reach = high / 2 + long - tubeM * (1 - RING.point.seatShare);
+    expect(top).toBeCloseTo(reach, 6);
+    expect(foot).toBeCloseTo(-reach, 6);
+    // Each point is told to the glass by its own foot's radius: the outer ones fatter than the inner.
+    const told = new Set(Array.from(radius.slice(hoop), (r) => Math.round(r * 1e6)));
+    expect([...told].sort((a, b) => a - b)).toEqual(RING.point.radiusShare.map((share) => Math.round(Math.fround(high * share) * 1e6)).sort((a, b) => a - b));
+  });
+});
+
+describe('the instrument ring: its drawer', () => {
+  const makers = new Map<string, (context: PartContext) => PartDrawer>();
+  registerStageParts((part, make) => makers.set(part, make));
+  const drawAll = (drawer: PartDrawer, frame: ReturnType<typeof staged>) => {
+    const objects = frame.objects.filter((object) => object.part === 'instrument-ring');
+    for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
+  };
+
+  it('is the marks\' drawer handed the ring\'s mesh and the pillars\' dress: made once for the page and drawn once a pass', () => {
+    dressed.length = 0;
+    const drawer = makers.get('instrument-ring')!({ renderer, config, seed: 1 } as unknown as PartContext);
+    const frame = staged('/wind', 'desktop'), [ring] = frame.objects.filter((object) => object.part === 'instrument-ring');
+    drawAll(drawer, frame);
+    drawAll(drawer, staged('/pressure', 'iphone'));
+    expect(dressed.length).toBe(1);
+    const [one] = dressed, body = ringBody(ring.box);
+    expect(one.mesh.indices.length).toBe(body.indices.length);
+    expect(Array.from(one.mesh.positions.slice(0, 30))).toEqual(Array.from(body.positions.slice(0, 30)));
+    // The dress: the rod's own words by the tube's radius, the pillars' words over them, and the forming's reach of the whole.
+    const { arrival, ...words } = one.options as { arrival: { radiusM: number } };
+    expect(words).toEqual({ ...rodDress((ring.box[1] * RING.tubeShare) / 2), ...ROD.domed, arrival: undefined });
+    expect(arrival.radiusM).toBeCloseTo(ring.box[1] / 2 + ring.box[1] * RING.point.lengthShare - ((ring.box[1] * RING.tubeShare) / 2) * (1 - RING.point.seatShare), 6);
+    expect(one.draws).toBe(2 * GLASS_PASSES.length);
+    expect(drawer.info?.()).toEqual({ stage: 'marks', rods: 1, triangles: triangles(body), draws: GLASS_PASSES.length });
+  });
+
+  it('the marks\' own drawer stands as it stood: registered for the marks with no word, the rod\'s dress by a mark\'s width', () => {
+    dressed.length = 0;
+    const drawer = makers.get('pressure-ticks')!({ renderer, config, seed: 1 } as unknown as PartContext);
+    const frame = staged('/pressure', 'desktop'), marks = frame.objects.filter((object) => object.part === 'pressure-ticks');
+    for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects: marks, camera: {} as never } as PartPass);
+    expect(dressed.length).toBe(1);
+    const { arrival, ...words } = dressed[0].options as { arrival: { radiusM: number } };
+    expect(words).toEqual({ ...rodDress(marks[0].box[0] / 2), arrival: undefined });
+    expect(arrival.radiusM).toBeGreaterThan(0);
+  });
+});

@@ -10,8 +10,8 @@ import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
-import { marksMesh, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
-import { ROD } from './settings';
+import { marksMesh, ringBody, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
+import { RING, ROD } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -127,13 +127,15 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
 }
 
 /**
- * The drawer of a part whose staged boxes are small marks in one plane (the instrument ring's marks on Wind and on Pressure):
- * all of them ONE mesh (`marksMesh`) and so ONE draw a pass, dressed as the rod is and standing at the middle mark's place.
- * THE PAGE'S ONE BODY: it is made of the marks first met and kept for the page, the same at every level, on every layout and
+ * The drawer of a part that is ONE mesh for the page and so ONE draw a pass: the instrument ring's marks on Wind and on
+ * Pressure (`marksMesh` of their staged boxes, dressed as the rod is), and the instrument ring itself (`body` and `dress`
+ * handed by its registration below). It stands at the middle object's place.
+ * THE PAGE'S ONE BODY: it is made of the objects first met and kept for the page, the same at every level, on every layout and
  * on both screens (the stage stages one set under one set of names, src/scenes/instruments.ts, `ringMarks`; tests/stage-rods.test.ts
- * holds the sets equal). The whole forms as one body about that place, by the middle mark's arrival.
+ * holds the sets equal; the ring's box is one row of the config). The whole forms as one body about that place, by the middle
+ * object's arrival.
  */
-export function createMarksDrawer(context: PartContext): PartDrawer {
+export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2)): PartDrawer {
   const model = new Matrix4();
   let one: { dress: GlassDress; triangles: number } | null = null;
   let last = { rods: 0, triangles: 0, draws: 0 };
@@ -144,11 +146,11 @@ export function createMarksDrawer(context: PartContext): PartDrawer {
       if (first) last = { rods: marks.length, triangles: 0, draws: 0 };
       if (!marks.length) return;
       if (!one) {
-        const mesh = marksMesh(marks);
+        const mesh = body(marks);
         // The reach of the whole about its origin: the forming's core and outline are told by it.
         let radiusM = 0;
         for (let v = 0; v < mesh.positions.length; v += 3) radiusM = Math.max(radiusM, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
-        one = { dress: dressGlass(context.renderer, mesh, { ...rodDress(marks[0].box[0] / 2), arrival: { radiusM } }), triangles: triangles(mesh) };
+        one = { dress: dressGlass(context.renderer, mesh, { ...dress(marks), arrival: { radiusM } }), triangles: triangles(mesh) };
       }
       const middle = marks[marks.length >> 1], arrival = middle.arrival;
       one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
@@ -167,5 +169,7 @@ export function createMarksDrawer(context: PartContext): PartDrawer {
 export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
   register('storm-sculpture', createTowerDrawer);
   register('rod', createRodDrawer);
+  // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
+  register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, false));
 }
