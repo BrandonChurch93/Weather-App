@@ -15,7 +15,7 @@ import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
 import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { ownLightLevel, ownShareOf } from './ownlight';
+import { byNight, ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
@@ -85,14 +85,14 @@ const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLi
 };
 
 /** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
-type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean };
+type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean; /** The share of it that stands by night (settings: NIGHT_LINE's ramp); unset: all of it. */ night?: number };
 function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false, table: readonly StillLight[] = GLEAM.listCloudGlow.lights): Piece {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = (x1 - x0) / spanM, cx = (x0 + x1) / 2 / spanM, cy = (y0 + y1) / 2 / spanM, sliding = cloudLight(spanM, px);
   return lit(piece, (moment) => {
     const share = moment.ownShare ?? 1;
-    return [...table.map((light) => glint(spanM, px, { amount: light.amount, radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
+    return [...table.map((light) => glint(spanM, px, { amount: light.amount * (1 + ((light.night ?? 1) - 1) * byNight(moment.sunDeg)), radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
       ...(slide ? sliding(moment).map((light) => ({ ...light, amount: light.amount * share })) : [])];
   }, GLEAM.listMoon.own);
 }
@@ -237,10 +237,10 @@ function sunWithCloud(pieces: Piece[], sun: number, spanM: number, scale: Scale)
 /** Where a small thing is drawn: in an icon box of the interface, or on the hour ring (whose moons are pearl and whose stars are long sparkles, as iPad 01 and iPhone 01 show them). */
 export type Where = 'box' | 'ring' | 'title';
 
-/** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list); 0: the line is left alone. */
+/** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list and for the crescent behind a cloud, whose row names its one draw); 0: the line is left alone. */
 export function nightLine(code: string, where: Where, sunDeg?: number): number {
-  const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
-  return most && 1 + (most - 1) * (Math.min(1, Math.max(0, (sunDeg as number) / NIGHT_LINE.fullDeg)) || 0);
+  const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code in MOON_LINE.behind ? MOON_LINE.list : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
+  return most && 1 + (most - 1) * byNight(sunDeg);
 }
 
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
@@ -757,7 +757,7 @@ function workshop(context: PartContext) {
       const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
-      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) for (const one of dressed) one?.dress.rimTimes(times);
+      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
       let triangles = 0, draws = 0;

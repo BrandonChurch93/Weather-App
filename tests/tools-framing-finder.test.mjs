@@ -128,3 +128,52 @@ test('the PNG reader gives the pixels a file holds, whatever filter each row was
   assert.throws(() => shrink({ width: 5, height: 2, data: new Uint8ClampedArray(40) }, 2), /whole pixels/);
   assert.throws(() => readPng(join(ROOT, 'package.json')), /not a PNG/);
 });
+
+// A LABEL IS NO SIDE OF THE HERO (the tools' own finding, Dec 8, 2026, 11:48 AM MT, on the lead's question of 11:46). On the
+// Map a city's label is a pill of the interface that stands out past the slab over the sea ("Miami 10%", "New York 30%"), and
+// its loud text joins the slab's stretch in its rows: the finder read the pill's end as the slab's right and called it firm
+// (Desktop 09 to 12: 1231, 1209, 1222, 1217, moving with the label's text, where the slab's furthest pixel, Maine's tip,
+// stands at 1186.5 to 1189.0 on all four, counted on the picture's own pixels, and the config says 1188).
+for (const n of [9, 10, 11, 12]) {
+  test(`approved Desktop ${String(n).padStart(2, '0')} (the Map): the right side is the slab's, at or inside Maine's tip (1189) and within 12 px of it, not a label's end`, () => {
+    const picture = approved(n, 'desktop');
+    const counted = countPixels({ ...picture, seed: null, box: config.camera.screens.map.desktop.box, set });
+    const right = counted.box.x1.at;
+    assert.ok(right !== null && right <= 1190 && right >= 1177, `the right side is counted ${right} (${counted.box.x1.why}); the slab ends at 1186.5 to 1189.0, and the labels' pills end at 1208 to 1245`);
+  });
+}
+
+/** A slab on a smooth sea with a label's pill standing out to its right: a thin rim above and below, a flat fill, round ends, white text. */
+const SLAB = { x0: 60, x1: 200, y0: 60, y1: 180 };
+const PILL = { x0: 196, x1: 268, y0: 100, y1: 124 }; // over the sea from the slab's edge on, as the Map's are; it ends past the finder's reach of 28 px
+const slabAndPill = (x, y, withPill) => {
+  if (withPill && y >= PILL.y0 && y <= PILL.y1) {
+    const r = (PILL.y1 - PILL.y0) / 2; const cy = (PILL.y0 + PILL.y1) / 2;
+    const dx = x < PILL.x0 + r ? PILL.x0 + r - x : x > PILL.x1 - r ? x - (PILL.x1 - r) : 0;
+    const d = Math.hypot(dx, y - cy);
+    if (d <= r) {
+      if (d > r - 1) return y === PILL.y0 ? 86 : 60; // the rim: a thin line, flat along its top and its foot
+      return x > PILL.x0 + 14 && x < PILL.x1 - 12 && y > PILL.y0 + 7 && y < PILL.y1 - 7 && (x * 5 + y * 3) % 7 < 3 ? 230 : 10; // the text on a flat fill
+    }
+  }
+  if (x >= SLAB.x0 && x < SLAB.x1 && y >= SLAB.y0 && y < SLAB.y1) return 120 + ((x * 7 + y * 13) % 60); // the glass, alive
+  return 11 + ((x * 3 + y * 5) % 3); // the sea, dark and a little alive
+};
+
+test('a made slab with a label standing out past it: the right side is the slab\'s own, with the label and without', () => {
+  const without = countPixels({ ...made(320, 240, (x, y) => slabAndPill(x, y, false)), seed: null, box: SLAB, set });
+  assert.ok(Math.abs(without.box.x1.at - SLAB.x1) <= 1, `with no label the right side is counted ${without.box.x1.at}, the slab's is ${SLAB.x1}`);
+  const withIt = countPixels({ ...made(320, 240, (x, y) => slabAndPill(x, y, true)), seed: null, box: SLAB, set });
+  assert.ok(Math.abs(withIt.box.x1.at - SLAB.x1) <= 1, `with a label the right side is counted ${withIt.box.x1.at}, the slab's is ${SLAB.x1} and the label ends at ${PILL.x1}`);
+  assert.deepEqual(withIt.labels, [{ x0: PILL.x0, x1: PILL.x1 + 1, y0: PILL.y0, y1: PILL.y1 + 1 }], 'the label is named by its box');
+  assert.deepEqual(without.labels, []);
+});
+
+test('a bright thin line that is not flat, or has no second line under it, is no label: a wisp beside the slab still sets its side', () => {
+  // A bar as tall as a pill standing 12 px out past the slab, with a living face and one bright line along its top that is
+  // not flat: a body, not a label. (12 px: the finder reaches 28 px past the config's box here, less its blur of 12.)
+  const bar = (x, y) => (x >= 200 && x < 212 && y >= 100 && y <= 124 ? (y === 100 ? 200 + ((x * 11) % 40) : 120 + ((x * 7 + y * 13) % 60)) : slabAndPill(x, y, false));
+  const counted = countPixels({ ...made(320, 240, bar), seed: null, box: SLAB, set });
+  assert.ok(counted.box.x1.at >= 210 && counted.box.x1.at <= 213, `a body standing out past the slab is its side: counted ${counted.box.x1.at}, the body ends at 212`);
+  assert.deepEqual(counted.labels, []);
+});
