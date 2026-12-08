@@ -278,7 +278,7 @@ export const WATER = {
   // away from the eye, by layout; so the waves that run across the view show, slanted on the screen, and cut the
   // level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now (tests/water-measure.mjs,
   // nearLeft and nearRight). 0 is the plain mirror.
-  // The side of the turn is the waves' own (`crestSide` in ./shaders.ts: one sign, made once from the heading the
+  // The side of the turn is the waves' own (`crestSide` in ../pipeline.ts: one sign, made once from the heading the
   // wave list runs toward, the same over the whole screen and under every kind). Until Dec 7 it was the sun's side.
   // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step under the dial on iPad and
   // iPhone, about 50 levels, where the sun's side changed at the column under the sun's bearing; mended then by a

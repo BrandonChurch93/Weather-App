@@ -198,7 +198,7 @@ texels held still on the scene).
   one, and it is the WAVES' (the side on which a face's turn across the view adds to its turn along it); on the
   other side the two cancel and the crests smear into rays. The sun stood on the right side under rainbow alone.
 - So: a side is never taken from the sun, or from any sign that moves with the kind or the pixel. It is one sign
-  made once from the wave list's own heading (`crestSide` in `src/world/water/shaders.ts`), carried by the two
+  made once from the wave list's own heading (`crestSide` in `src/world/pipeline.ts`), carried by the two
   shares' uniforms, the same over the whole screen. No sign changes on the screen, so no seam can stand.
 - The wave list is made ONCE, from rainbow's wind and heading (`src/world/pipeline.ts`, `windTo`): the waves run
   the same way across the screen under every kind. A kind's own wind turns nothing in the sea.

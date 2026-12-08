@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
-import { backgroundFrag, crestSide } from '../src/world/water/shaders';
+import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
 import { joinShare, joinSteepest } from '../src/world/water/join';
 import { DECK } from '../src/world/sky/constants';
@@ -60,7 +60,12 @@ describe('water-close', () => {
     expect(src.split('acrossV').length - 1).toBe(2); // made once, read once: nothing turns it between
     expect(src).not.toContain('acrossV *=');
     expect(src.slice(from, to)).not.toContain('uSunDir');
-    // The sign: 1 or -1 for every heading, and the side on which the turn across adds to the turn along.
+    // The sign is made once, on the water's own line of the pipeline, from the wave list's own heading: 1 or -1 for
+    // every heading, and the side on which the turn across adds to the turn along.
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    const made = /const crestSide = (.+?); \/\/ the water's/.exec(pipeline)?.[1] ?? '';
+    expect(made).toBe('Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1');
+    const crestSide = (windTo: number): number => (Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1); // the line pinned above
     for (let deg = -180; deg <= 180; deg += 1) {
       const a = (deg * Math.PI) / 180, side = crestSide(a);
       expect(Math.abs(side)).toBe(1);
@@ -69,10 +74,10 @@ describe('water-close', () => {
     // The showcase's waves (rainbow's wind and heading: the wave list is made once from them) turn to the left.
     const kind = config.kinds.rainbow;
     expect(crestSide(((kind.windFromDeg + 180 - kind.headingDeg) * Math.PI) / 180)).toBe(-1);
-    // Both shares carry it, on the water's own line of the pipeline, from the wave list's own heading.
-    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    expect(pipeline).toContain('uCrest: { value: WATER.crestAcross[layout] * crestSide(windTo) }');
-    expect(pipeline).toContain('uCloseCrest: { value: WATER.closeCrest * crestSide(windTo) }');
+    // Both shares carry it.
+    expect(pipeline).toContain('uCrest: { value: WATER.crestAcross[layout] * crestSide }');
+    expect(pipeline).toContain('uCloseCrest: { value: WATER.closeCrest * crestSide }');
+    expect(pipeline.indexOf('const crestSide =')).toBeGreaterThan(pipeline.indexOf('const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);'));
     expect(pipeline).toContain('const trains = waveTrains(windTo,');
   });
 

@@ -27,13 +27,6 @@ void main(){
   gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
-/**
- * The side the short crests turn to (see settings, crestAcross), 1 or -1, from the heading the wave list runs toward
- * (`windToRad` as ./trains.ts takes it: 0 away from the eye, positive to screen right). It is the side on which a
- * face's turn across the view adds to its turn along it for the wind's own waves; on the other side the two cancel.
- */
-export const crestSide = (windToRad: number): number => (Math.sin(windToRad) * Math.cos(windToRad) < 0 ? -1 : 1);
-
 export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
@@ -131,7 +124,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
     // D227, the short crests (see settings, crestAcross): a face turned across the view shows as one turned away
     // from the eye by uCrest of that turn. The wind's waves alone: the rings stay round. The side of the turn is
-    // the waves' own, the sign of uCrest (crestSide, below), one for the whole screen: never the sun's (the fan).
+    // the waves' own, the sign of uCrest (crestSide, ../pipeline.ts), one for the whole screen: never the sun's (the fan).
     vec2 acrossV = vec2(-along.y, along.x);
     // The swell with the camera close (see settings, closeSwell): the long set read once more, uSwell.x times
     // longer, turned by its own angle and moved by its own offset so its crests are not the long set's, by the same
