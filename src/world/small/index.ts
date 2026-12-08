@@ -444,9 +444,12 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ], [J.amber, J.line], 0);
   }
   if (code === 'I39') {
-    // Full moon (settings: FULL_MOON; MOTION 4.5, I39, small: gleam crosses): the family's pearl in the family's dress, lit as the family lights it. ONE draw.
-    const pearl = iconPieces(code, spanM * FULL_MOON.size, scale, 'one')[1], inner = pearl.inner!;
-    return [lit({ key: pearl.name, mesh: () => pearl.mesh, dress: dressOf(pearl, scale), pose: still(...FULL_MOON.at) }, (moment) => inner.lights(moonShare(moment.sunDeg, inner.most), { at: moonGleam(moment.loop), share: moment.reduced ? BALL_MOON.gleam.reducedShare : 1 }), inner.own)];
+    // Full moon (settings: FULL_MOON; MOTION 4.5, I39, small: gleam crosses): a ball of clear glass and, before it, the family's pearl, smaller than the ball, so the ball's wall is seen round it as the cut has it, lit as the family lights it. ONE draw.
+    const M = FULL_MOON, [clear, pearl] = iconPieces(code, spanM * M.size, scale, 'one'), inner = pearl.inner!;
+    return joined({ ...dressOf(clear, scale), inner: { own: inner.own } }, [
+      { key: 'moon-wall', mesh: () => ball(spanM * M.wall, M.steps, M.rings), dress: pale, pose: still(...M.at) },
+      lit({ key: pearl.name, mesh: () => pearl.mesh, dress: pale, pose: still(...M.at, M.before) }, (moment) => inner.lights(moonShare(moment.sunDeg, inner.most), { at: moonGleam(moment.loop), share: moment.reduced ? BALL_MOON.gleam.reducedShare : 1 })),
+    ], [M.look, J.whole]);
   }
   if (code === 'I34') {
     // Hurricane (settings: HURRICANE; MOTION 4.5, I34, small: spiral turns): two arms that wind out from beside a clear eye, one mesh of frosted glass, turning half a turn a loop; still with the reduced-motion word. ONE draw.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HURRICANE, ICICLES, REDUCED, SMOKE } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -105,10 +105,16 @@ describe('the small things: the later codes', () => {
     expect(triangleCount(mesh) <= 1200).toBe(true);
     for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
   });
-  it('I39 Full moon is ONE draw, the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
+  it('I39 Full moon is ONE draw, a clear ball and before it the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I39', SPAN, 'small', PX, where)!), where).toBe(1);
     const pearl = piece('I39', 'moon-pearl'), lights = (loop: number, reduced = false) => pearl.lights!(moment(loop, reduced));
-    for (const loop of [0.1, 0.37, 0.9]) expect(pearl.pose(moment(loop))).toEqual({ x: FULL_MOON.at[0], y: FULL_MOON.at[1], z: 0, turn: 0, size: 1 });
+    for (const loop of [0.1, 0.37, 0.9]) expect(pearl.pose(moment(loop))).toEqual({ x: FULL_MOON.at[0], y: FULL_MOON.at[1], z: FULL_MOON.before, turn: 0, size: 1 });
+    // The wall (the cut's clear rim round the pearl): a ball behind the pearl, about the same middle, wider than the pearl by the cut's share, and the pearl stands before the ball's front face.
+    const wall = piece('I39', 'moon-wall'), wide = (mesh: { positions: ArrayLike<number> }) => { let most = 0; for (let k = 0; k < mesh.positions.length; k += 3) most = Math.max(most, Math.hypot(mesh.positions[k], mesh.positions[k + 1])); return most; };
+    expect(wall.pose(moment(0.37))).toEqual({ x: FULL_MOON.at[0], y: FULL_MOON.at[1], z: 0, turn: 0, size: 1 });
+    expect(wide(wall.mesh()) / SPAN).toBeCloseTo(FULL_MOON.wall, 6);
+    expect(wide(pearl.mesh()) / wide(wall.mesh())).toBeCloseTo(0.845, 2); // the cut's share, MEASURED on it at 512 px
+    expect(FULL_MOON.before > 0 && (ON_SIGHT as readonly string[]).includes('I39')).toBe(true);
     // Two lights: the pearl's standing light, the same at every share of the loop, and the gleam, which goes from left of the pearl to right of it as the loop goes.
     expect(lights(0.3).length).toBe(2);
     expect(lights(0.8)[0]).toEqual(lights(0.3)[0]);
@@ -116,6 +122,6 @@ describe('the small things: the later codes', () => {
     expect([across[0] < across[1], across[1] < across[2], across[2] < across[3], across[0] < 0, across[3] > 0, moonGleam(0.3) > moonGleam(0.1)]).toEqual([true, true, true, true, true, true]);
     expect(lights(0.3, true)[1].amount / lights(0.3)[1].amount).toBeCloseTo(BALL_MOON.gleam.reducedShare, 9);
     expect(lights(0.3, true)[1].at).toEqual(lights(0.3)[1].at);
-    expect(triangleCount(pearl.mesh()) <= 1200).toBe(true);
+    expect(triangleCount(pearl.mesh()) + triangleCount(wall.mesh()) <= 1200).toBe(true);
   });
 });
