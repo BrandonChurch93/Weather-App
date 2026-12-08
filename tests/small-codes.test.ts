@@ -133,13 +133,15 @@ describe('the small things: the later codes', () => {
     expect(lights(0.3, true)[1].at).toEqual(lights(0.3)[1].at);
     expect(triangleCount(pearl.mesh()) + triangleCount(wall.mesh()) <= 1200).toBe(true);
   });
-  it('I14 Showers: a row of the clouds with things under them, whose `first` is the sun of the sun and cloud hour behind its cloud, at rest; the three drops fall (MOTION 4.5, small: drops fall); 2 draws on the ring, the list\'s 3 said', () => {
-    const U = UNDER.I14, [of, times, x, y] = U.first;
-    for (const where of ['box', 'ring'] as const) {
-      const made = piecesOf('I14', SPAN, 'small', PX, where)!, sun = made[0], own = piecesOf(of, SPAN * times, 'small', PX, where)![0], rest = own.pose(moment(0))!;
-      expect(made.map((one) => one.key)).toEqual(['sun', 'cloud', 'under']);
+  it('I14 Showers and I15 Showers at night: a row of the clouds with things under them, whose `first` is the sun of the sun and cloud hour (the moon of the moon and cloud hour) behind its cloud, at rest; the three drops fall (MOTION 4.5, small: drops fall); 2 draws on the ring, the list\'s 3 said', () => {
+    for (const code of ['I14', 'I15'] as const) for (const where of ['box', 'ring'] as const) {
+      const U = UNDER[code], [of, times, x, y, z] = U.first;
+      const made = piecesOf(code, SPAN, 'small', PX, where)!, sun = made[0], own = piecesOf(of, SPAN * times, 'small', PX, where)![0], rest = own.pose(moment(0))!;
+      expect(made.map((one) => one.key)).toEqual([own.key, 'cloud', 'under']);
       // The sun stands where its own code has it at its loop's start, smaller and set by the row, at every share of the loop; its lights stand with it.
-      for (const loop of [0, 0.3, 0.8]) { expect(sun.pose(moment(loop))).toEqual({ ...rest, x: rest.x * times + x, y: rest.y * times + y, z: rest.z * times }); expect(sun.lights?.(moment(loop))).toEqual(own.lights?.(moment(0))); }
+      for (const loop of [0, 0.3, 0.8]) { expect(sun.pose(moment(loop))).toEqual({ ...rest, x: rest.x * times + x, y: rest.y * times + y, z: rest.z * times + z }); expect(sun.lights?.(moment(loop))).toEqual(own.lights?.(moment(0))); }
+      // It stands as far behind this cloud as behind its own code's (the family's own places, read here), so the cloud covers it as it does there.
+      expect(sun.pose(moment(0))!.z - made[1].pose(moment(0))!.z).toBeCloseTo((rest.z - piecesOf(of, SPAN * times, 'small', PX, where)![1].pose(moment(0))!.z) * times, 3);
       // The drops fall: four moments are not all alike, and once a period they stand as the cut has them (the row's places), as every row's things do.
       const under = made[2], lanes = (loop: number) => under.lanes!({ ...moment(loop), lane: loop });
       expect(new Set([0.05, 0.3, 0.55, 0.8].map((loop) => JSON.stringify(lanes(loop)))).size).toBeGreaterThan(1);
