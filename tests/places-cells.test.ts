@@ -58,12 +58,13 @@ describe('the Places bases stand clear above their cells (fault 61)', () => {
     expect(after.camera).toEqual(before.camera);
   });
 
-  it('cells low enough move nothing, and at another width the row is read in that frame\'s px', () => {
+  it('cells low enough move nothing, and on a frame 1.2 times the reference the row is read in that frame\'s px', () => {
     const own = frameOf({ layout: 'iphone' });
     const low = frameOf({ layout: 'iphone', places: { cells: [{ id: 'denver-co', x: 20, y: 760, width: 166, height: 64 }] } });
     expect(low.objects).toEqual(own.objects);
-    const width = config.sizes.iphone.width * 1.2;
-    const wide = frameOf({ layout: 'iphone', width, places: { cells: [{ id: 'denver-co', x: 24, y: 685 * 1.2, width: 200, height: 77 }] } });
+    // The kit's scale is the lesser of the two ratios (MOTION 12.11), so the frame is 1.2 times the reference both ways: s is 1.2.
+    const width = config.sizes.iphone.width * 1.2, height = config.sizes.iphone.height * 1.2;
+    const wide = frameOf({ layout: 'iphone', width, height, places: { cells: [{ id: 'denver-co', x: 24, y: 685 * 1.2, width: 200, height: 77 }] } });
     expect(footRow(wide, 'places.plate.0')).toBeCloseTo((685 - BASE_OVER_CELL_PX) * 1.2, 6);
   });
 
