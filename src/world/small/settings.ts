@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -416,7 +416,21 @@ export const UNDER = {
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.48]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
   I14: { cloud: 0.853, up: 0, x: -0.043, first: ['I03', 0.951, -0.01, 0.143, -0.095], size: 0.056, at: [[-0.075, -0.394], [-0.274, -0.356], [0.118, -0.347]], drop: { tall: 0.21, widest: 0.53, tip: 1.3, rings: 5, steps: 8, lean: 0 } },
   I15: { cloud: 0.828, up: 0.007, x: -0.062, first: ['I09', 1, -0.01, 0.036, -0.08], size: 0.056, at: [[-0.075, -0.394], [-0.274, -0.356], [0.118, -0.347]], drop: { tall: 0.21, widest: 0.53, tip: 1.3, rings: 5, steps: 6, lean: 0 } },
+  I16: { cloud: 0.737, up: 0.063, x: -0.133, first: ['bow', 1, 0, 0, -0.1], size: 0.045, at: [[-0.145, -0.275], [-0.296, -0.232], [0.02, -0.215]], drop: { tall: 0.18, widest: 0.5, tip: 1.3, rings: 5, steps: 8, lean: 0 } },
 } as const;
+/**
+ * The bow of Rain and rainbow (I16, Free rain-rainbow; first made Dec 8, 2026, 12:08 to 12:17 AM MT, the eleventh of the 24 codes; MOTION 4.5, I16, small: drops fall): the showers' row (UNDER.I16)
+ * with this bow first, behind the cloud. A glass has ONE colour and its lights one (the glass's own: one `absorbPerM`, one `inner.own` a dress), so the cut's seven bands are not made: `arcs` thin arcs
+ * side by side, one mesh in one gold glass, a bow of three lines.
+ * MEASURED on the cut at 512 px (the outer edge of alpha over 128 at every sixth column and eighth row, a circle fitted, the worst point 4.7 px off; 1 span 426 px): the outer edge a circle of 0.372
+ * about (0.126, 0.011), the band 0.12 wide, from 8 degrees under the level at the right to where it goes behind the cloud near 122 degrees (here to `to`, behind the cloud).
+ * `r`: the outer arc's middle; `tube`: an arc's radius; `across`: what the glass takes of red, green and blue across an arc.
+ * LOOKED AT Dec 8, 2026, 12:12 to 12:18 AM MT (Desktop list at 51 px, iPhone ring at 96 px, in the showers page's places by a scratch line: no shipped page shows I16 small at 1 PM), three looks:
+ * (1) arcs pressed thinner from the outer to the inner with white lights inside read three cream lines, all alike; (2) a red light of its own along the outer arc alone did not show: the three read
+ * gold alike, the glass's lines through its colour; (3) so no light and no pressing, the plain tubes.
+ * NOT the picture's: one gold for the cut's red to violet; three lines with sky between them where the cut is one clear band.
+ */
+export const BOW = { at: [0.126, 0.011], r: 0.352, tube: 0.02, sides: 4, steps: 14, arcs: 3, from: -8, to: 138, across: [0.05, 0.5, 4] } as const;
 /**
  * Cold (I32, Free cold; first made Dec 7, 2026, 8:17 to 8:30 PM MT: the first of the 24 codes this folder did not make, the lead's order of 8:08 PM MT, 4; the commonest of them in the shipped sets' hours and days).
  * MOTION 4.5, I32, small: the crystal turns. ONE draw: this folder's crystal glyph beside a thermometer, a clear plate inside a rim (./glyphs.ts: thermoRimMesh, thermoPlateMesh; the glyphs' body inside a rim), its liquid of the glyph's make, blue and low.
