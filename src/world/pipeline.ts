@@ -59,6 +59,9 @@ import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUnifo
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
+import { rideM } from './land';
+import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
+import { SLAB_PART } from '../scenes/map/settings';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -1001,10 +1004,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
     // seam (pipeline): the plate of ice for the sea (x, z, its radius in metres, how far it is here; all 0 with no plate).
     { const ice = frame.objects.find((object) => object.part === 'ice-plate'); bgMat.uniforms.uIcePlate.value.set(ice ? ice.at.position[0] : 0, ice ? ice.at.position[2] : 0, ice ? 0.5 * ice.box[0] * ice.at.scale[0] : 0, ice ? (ice.arrival ? ice.arrival.opacity * ice.arrival.glass : 1) : 0); } // times `glass`: a plate that leaves or comes in a move (to the Map and back, where it is not staged) thins with its forming; `opacity` alone stays 1 in it
+    // seam (water): the pads and the pans leave the sea as the Map's slab rises through it (the lead's ruling of Dec 7, 2026: squared). Whole with no slab staged and on a move's first frame, where the land's highest point stands as far under the sea as a sunk thing does (the motion's UNDER_SEA_M under, by the slab's own `landHighM` over its top); at nothing when that point meets the water.
+    const slab = frame.objects.find((object) => object.part === SLAB_PART), afloat = slab ? Math.min(1, Math.max(0, -(rideM(slab, 0) + (+(slab.values[OVER_BOX_KEY] as number) || 0)) / UNDER_SEA_M)) ** 2 : 1;
     // The water's: the pads of slush for the sea, under the fall of snow (the x and z of its middle, its width in metres, how far it is here; all 0 with no fall and in every kind but `snow`: a blizzard's sea holds none; see ./water/slush.ts).
-    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? (fall.arrival ? fall.arrival.opacity : 1) : 0); }
+    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) : 0); }
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here; all 0 in every kind but `cold`; see ./water/pans.ts).
-    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
+    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
     { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
     { const times = seaDeepTimes(frame.air.kind), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
