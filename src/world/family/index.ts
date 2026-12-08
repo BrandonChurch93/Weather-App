@@ -197,24 +197,29 @@ export const glassHere = (object: WorldObject): number => (object.arrival ? unit
 export const arrivalOf = (object: WorldObject): readonly [number, number, number] => (object.arrival ? [object.arrival.glass, object.arrival.vapour, object.arrival.opacity] : [1, 1, 1]);
 
 function wardrobe(context: PartContext) {
-  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; arrives: boolean }>();
+  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; arrives: boolean; loose?: boolean }>();
   let frameNo = 0;
   return {
     next() {
       frameNo += 1;
-      if (kept.size <= KEPT_DRESSES) return;
-      for (const [key, one] of kept) if (one.drawn < frameNo - 1) { one.dress.dispose(); kept.delete(key); }
+      // Let go: what the frame before did not ask for, where the kept are past their number or the dress was let loose by its seat (`loose`).
+      for (const [key, one] of kept) if (one.drawn < frameNo - 1 && (one.loose || kept.size > KEPT_DRESSES)) { one.dress.dispose(); kept.delete(key); }
     },
-    get(key: string, make: () => FamilyMesh, opts: GlassDressOptions) {
+    // `make` is called only for a key not kept: a mesh, with its dress's options beside it (`opts`), or a piece with its dress (a kind's sun, a thermometer's part, the crystal: their makers build the
+    // mesh with the options, so asked for the options alone in every pass of every frame they built a mesh each time, 2 to 3 ms a call; the keep, the lead's ruling of Dec 7, 2026, 6:07 PM MT).
+    get(key: string, make: () => FamilyMesh | { piece: IconPiece; dress: GlassDressOptions }, opts?: GlassDressOptions) {
       let one = kept.get(key);
       if (!one) {
-        const mesh = make();
-        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: triangleCount(mesh), drawn: frameNo, arrives: opts.arrival !== undefined };
+        const made = make(), mesh = 'dress' in made ? made.piece.mesh : made, worn = 'dress' in made ? made.dress : opts!;
+        one = { dress: dressGlass(context.renderer, mesh, worn), triangles: triangleCount(mesh), drawn: frameNo, arrives: worn.arrival !== undefined };
         kept.set(key, one);
       }
       one.drawn = frameNo;
+      one.loose = false;
       return one;
     },
+    /** A seat that takes a new key (another code, scale or size) lets its old dresses loose, by the head of their keys: each is disposed once a whole frame has not asked for it (another seat may wear it still). */
+    loose(head: string) { for (const [key, one] of kept) if (key.startsWith(`${head}|`)) one.loose = true; },
     dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
   };
 }
@@ -423,7 +428,7 @@ const DOOR_CAMERA = new Camera();
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
-  const moons = new Map<string, NightMoon>();
+  const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]> }>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; the lead's order of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for it had no
   // door at all). The door walks the frame's icons by the draw's own text (`walk`), so its dresses are the draw's by the one key, and where the draw would draw a dress the door meets the dress's programs instead (the glass's own
@@ -477,7 +482,13 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           continue;
         }
         // The Moon screen's lit part is cut by the frame's level (`pearlFines`): the draw takes its level's pieces, the door those of every level of the layout, each dress by its own key (the mesh's count of points).
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), pieces = (door ? fines : fines.slice(0, 1)).flatMap((fine) => iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined));
+        // THE KEEP (the lead's ruling of Dec 7, 2026, 6:07 PM MT): `iconPieces` builds an icon's meshes anew on every call, and the walk asked it for every icon in every pass of every frame (the Moon
+        // screen's crescent 16.5 ms a call, three calls a frame; a row's icon 0.1 to 0.4 ms), though a dress, once made, never reads its mesh again. An icon's seat keeps its pieces by the dress's own
+        // key (code, scale, size), each cut of the layout's levels once: a new key lets the seat's old pieces go and its old dresses loose (`wardrobe`: disposed once no seat asks for them), so the list is one entry a seat.
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), key = `${code}|${scale}|${size(span)}`;
+        let seat = seats.get(icon.id);
+        if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
+        const cuts = seat.cuts, pieces = (door ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined)).get(fine)!);
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
         const places = (PLACES[code as PlateCode] ?? PLACES.I37) as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
@@ -485,7 +496,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         for (const piece of pieces) {
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
-          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}|${piece.mesh.positions.length}${piece.fire ? `|${fire}` : ''}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, fire, led));
+          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${piece.fire ? `|${fire}` : ''}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, fire, led));
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
@@ -545,7 +556,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
     },
     draw: walk,
     info: () => ({ family: part, icons: last }),
-    dispose: () => { moons.clear(); clothes.dispose(); },
+    dispose: () => { moons.clear(); seats.clear(); clothes.dispose(); },
   };
 }
 
@@ -586,7 +597,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
         for (const object of pass.objects) {
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
-          const one = clothes.get(`${kind}|${size(widthM)}|${fire}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, fire, led).piece.mesh, kindSunDress(kind, widthM, fire, led).dress);
+          const one = clothes.get(`${kind}|${size(widthM)}|${fire}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, fire, led));
           if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
@@ -648,7 +659,7 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
           model.makeTranslation(x, y, z);
           let triangles = 0, drawn = 0;
           for (const part of ['liquid', 'glass'] as const) {
-            const one = clothes.get(`${key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part].piece.mesh, thermometerPieces(kind, widthM, heightM, level)[part].dress);
+            const one = clothes.get(`${key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
             const [glass, vapour, opacity] = arrivalOf(object);
             if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? KIND_THERMOMETERS[kind].glass?.opacity ?? THERMOMETER.glass.opacity : 1)); else if (glassHere(object) <= 0) continue;
             triangles += one.triangles; drawn += one.dress.draw(pass, model) ? 1 : 0;
@@ -686,7 +697,7 @@ export function createCrystalDrawer(): PartFactory {
         for (const object of pass.objects) {
           if (!here(object)) continue;
           const heightM = object.box[1] * object.at.scale[1];
-          const one = clothes.get(`crystal|${size(heightM)}`, () => crystalDress(heightM).piece.mesh, crystalDress(heightM).dress);
+          const one = clothes.get(`crystal|${size(heightM)}`, () => crystalDress(heightM));
           const [glass, vapour, opacity] = arrivalOf(object);
           if (one.arrives) one.dress.arrival(glass, vapour, opacity * CRYSTAL.glass.opacity); else if (glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
