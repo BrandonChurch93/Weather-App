@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { LET_OUT, LIVE, ONCE, gateOf, judge, setOf } from '../tools/lib/compile-set.mjs';
+import { GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, aimWords, gateOf, judge, setOf } from '../tools/lib/compile-set.mjs';
 import { shaderPieces } from '../tools/lib/strict.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'compile-fixture-'));
@@ -161,6 +161,14 @@ test('the two sets: the list of what is let out names steps and live pages of th
   // The gate's set keeps one live level and the page with no word of a level.
   assert.deepEqual(gateOf(LIVE).map((live) => live.name), ['live high', 'live probe']);
   assert.equal(gateOf(set)[0].name, set[0].name);
+});
+
+test('the two sets: the gate\'s set says in its last line what its pages took and when that is over the aim; the whole set and a part say nothing of it', () => {
+  assert.equal(GATE_AIM_SECONDS, 1200);
+  assert.equal(aimWords(1170.4), '; the set\'s pages took 1170 s when drawn, under the aim of 1200 s');
+  assert.equal(aimWords(1235.2), '; the set\'s pages took 1235 s when drawn, OVER the aim of 1200 s by 35 s (an aim, not a limit)');
+  assert.equal(aimWords(1883, { wholeSet: true }), '');
+  assert.equal(aimWords(300, { partial: true }), '');
 });
 
 test('the pages opened once: each names a size, a text of src/ it waits for and how long, and is no name of the list of what is let out', () => {

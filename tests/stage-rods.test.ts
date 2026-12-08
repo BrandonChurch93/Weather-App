@@ -1,7 +1,7 @@
 // The stage's bodies that are rods of their staged boxes (the lead's rulings of Dec 7, 2026, 10:36 and 10:51 AM MT): This
-// Week's pillars, Pressure's needle and its ticks, Wind's arrow. Held here: each part has a built drawer and a built row;
+// Week's pillars, Pressure's needle, Wind's arrow, and the instrument ring's marks on Wind and on Pressure. Held here: each part has a built drawer and a built row;
 // the stage asks for a narrowing rod by one value; the narrowing rod is a closed mesh that looks outward and stands inside
-// its box; the ticks are ONE mesh, each a tube from one end of its staged box to the other.
+// its box; the ring's marks are ONE set on the two screens and ONE mesh, each a plain bar from one end of its staged box to the other.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,13 +9,13 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { ARROW_HEAD_TIP_SHARE, NEEDLE_TIP_SHARE } from '../src/scenes/instruments.settings';
+import { ARROW_HEAD_TIP_SHARE, NEEDLE_TIP_SHARE, TICK_LENGTH_SHARE, TICK_LONG_EVERY, TICK_LONG_SHARE, TICK_RADIUS_SHARE, TICK_STEP_DEG, TICK_THICK_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { PILLAR_TOP_ROUND_SHARE } from '../src/scenes/week/settings';
 import { builtParts } from '../src/world';
 import type { GlassMesh } from '../src/world/glass/dress';
 import { rodBody, rodKey } from '../src/world/stage';
-import { rodMesh, taperMesh, triangles } from '../src/world/stage/geometry';
+import { marksMesh, rodMesh, taperMesh, triangles } from '../src/world/stage/geometry';
 import { ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -151,30 +151,50 @@ describe('the rods: their bodies', () => {
   });
 });
 
-describe('the rods: Pressure\'s ticks', () => {
-  it('are rods: each tick the plain rod of its own box, and the eleven ONE kept body', () => {
+describe('the ring\'s marks, on Wind and on Pressure', () => {
+  it('are 56 hair marks, one each 6 degrees but the four quarters, each fifth longer, their middles on the outline of the ring drawn smaller', () => {
     for (const layout of LAYOUTS) {
-      const ticks = staged('/pressure', layout, 'pressure-ticks');
-      expect(ticks.length, layout).toBe(11);
-      expect(new Set(ticks.map((tick) => rodKey(tick))).size, layout).toBe(1);
-      for (const tick of ticks) {
-        expect(tick.values[ROD.tipValue]).toBeUndefined();
-        expect(tick.values[ROD.roundValue]).toBeUndefined();
-      }
-      for (const shape of [ROD, ROD.less.fewer, ROD.less.fewest]) {
-        const tick = ticks[0], mesh = rodBody(tick, shape), P = mesh.positions;
-        expect(mesh.positions).toEqual(rodMesh(tick.box[0] / 2, tick.box[1], [], shape).positions);
-        expect(closedOutward(mesh)).toBeGreaterThan(0);
-        let low = Infinity, high = -Infinity, widest = 0;
-        for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 1]); high = Math.max(high, P[v + 1]); widest = Math.max(widest, Math.hypot(P[v], P[v + 2])); }
-        expect(low).toBeCloseTo(-tick.box[1] / 2, 6);
-        expect(high).toBeCloseTo(tick.box[1] / 2, 6);
-        expect(widest).toBeCloseTo(tick.box[0] / 2, 6);
+      for (const route of ['/pressure', '/wind']) {
+        const marks = staged(route, layout, 'pressure-ticks'), [ring] = staged(route, layout, 'instrument-ring');
+        expect(marks.length, `${route} ${layout}`).toBe(56);
+        expect(marks.map((mark) => mark.values.deg)).toEqual(Array.from({ length: 60 }, (_, k) => k * TICK_STEP_DEG).filter((deg) => deg % 90 !== 0));
+        for (const mark of marks) {
+          const deg = mark.values.deg as number, long = (mark.values.index as number) % TICK_LONG_EVERY === 0;
+          expect(mark.id).toBe(`ring.tick.${mark.values.index}`);
+          expect(mark.box[1]).toBeCloseTo(ring.box[0] * (long ? TICK_LONG_SHARE : TICK_LENGTH_SHARE), 12);
+          expect(mark.box[0]).toBeCloseTo(ring.box[0] * TICK_THICK_SHARE, 12);
+          expect(mark.at.rotation).toEqual([0, 0, -deg]);
+          // Its middle: on the ring's own outline as it is seen (its box's width across, its height up), drawn smaller by the marks' share less half the mark.
+          const inset = TICK_RADIUS_SHARE - mark.box[1] / ring.box[0] / 2, spoke = (deg * Math.PI) / 180;
+          expect(mark.at.position[0] - ring.at.position[0]).toBeCloseTo(Math.sin(spoke) * ring.box[0] * inset, 9);
+          expect(mark.at.position[1] - ring.at.position[1]).toBeCloseTo(Math.cos(spoke) * ring.box[1] * inset, 9);
+          expect(mark.at.position[2]).toBe(ring.at.position[2]);
+          expect(mark.values[ROD.tipValue]).toBeUndefined();
+        }
       }
     }
   });
 
-  it('the counts: a tick whole, fewer and fewest', () => {
-    expect([ROD, ROD.less.fewer, ROD.less.fewest].map((shape) => triangles(rodMesh(0.01, 0.05, [], shape)))).toEqual([960, 384, 192]);
+  it('are ONE set on the two screens and the three sizes: the same names, boxes and turns, and the same places about the middle mark', () => {
+    const about = (marks: WorldObject[]) => { const middle = marks[marks.length >> 1].at.position; return marks.map((mark) => [mark.id, ...mark.box, ...mark.at.rotation, ...mark.at.position.map((v, axis) => Math.round((v - middle[axis]) * 1e9))].join(' ')); };
+    const first = about(staged('/pressure', 'desktop', 'pressure-ticks'));
+    for (const layout of LAYOUTS) for (const route of ['/pressure', '/wind']) expect(about(staged(route, layout, 'pressure-ticks')), `${route} ${layout}`).toEqual(first);
+  });
+
+  it('are ONE closed mesh that looks outward: each mark a plain round bar of the least count, from one end of its box to the other', () => {
+    const marks = staged('/pressure', 'desktop', 'pressure-ticks'), mesh = marksMesh(marks), P = mesh.positions;
+    expect(triangles(mesh)).toBe(56 * 6 * ROD.markSides);
+    expect(ROD.markSides).toBe(6);
+    expect(closedOutward(mesh)).toBeGreaterThan(0);
+    // Every point of the mesh stands inside the marks' outline at its tallest and no nearer the middle than a long mark reaches at the side, about the ring's middle.
+    const [ring] = staged('/pressure', 'desktop', 'instrument-ring'), middle = marks[marks.length >> 1].at.position;
+    let least = Infinity, most = 0;
+    for (let v = 0; v < P.length; v += 3) { const r = Math.hypot(P[v] + middle[0] - ring.at.position[0], P[v + 1] + middle[1] - ring.at.position[1]); least = Math.min(least, r); most = Math.max(most, r); }
+    const hair = ring.box[0] * TICK_THICK_SHARE;
+    expect(most).toBeLessThanOrEqual(Math.hypot(ring.box[1] * TICK_RADIUS_SHARE, hair / 2) + 1e-6);
+    expect(most).toBeGreaterThan(ring.box[0] * TICK_RADIUS_SHARE);
+    expect(least).toBeGreaterThan(ring.box[0] * (TICK_RADIUS_SHARE - TICK_LONG_SHARE) - 1e-6);
+    expect(least).toBeLessThan(ring.box[0] * (TICK_RADIUS_SHARE - TICK_LENGTH_SHARE));
+    expect(mesh.radius).toBe(hair / 2);
   });
 });
