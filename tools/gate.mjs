@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
+import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
 
 const phase = Number(arg('phase', '0'));
@@ -314,7 +315,6 @@ async function phaseTwo() {
     ['tests/motion-opening-live.mjs', 'the opening, live'], ['tests/motion-touch-live.mjs', 'the touches, live'],
     ['tests/motion-live.mjs', 'the hours dragged, let go and back to NOW, and the Map\'s time bar, twice the same'],
     ['tests/motion-map-live.mjs', 'the Map, live'], ['tests/motion-reduced-live.mjs', 'reduced motion, live'],
-    ...(long ? [['tests/motion-move.mjs', 'the pixel proof of a move (the long form)']] : []),
   ];
   for (const [file, what] of live) {
     if (!there(file)) say('FAIL', `${what} (node ${file})`, `${file} is not on this tree`);
@@ -324,7 +324,20 @@ async function phaseTwo() {
       say(one.status === 0 ? 'PASS' : 'FAIL', `${what} (node ${file})`, `${one.status === 0 ? '' : `exit ${one.status}: `}${lastLine(one.text)}, ${one.seconds}`);
     }
   }
-  if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs` is the long form, run by `--long`');
+  // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
+  // must end 0. The line quotes each part's own count line and their sum (tools/lib/move-parts.mjs).
+  if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
+  else {
+    const file = 'tests/motion-move.mjs';
+    const what = `the pixel proof of a move, the long form in its two parts (node ${file} --part 1, then --part 2)`;
+    if (!there(file)) say('FAIL', what, `${file} is not on this tree`);
+    else if (!built) say('FAIL', what, 'not run: npm run build failed');
+    else {
+      const runs = MOVE_PARTS.map((part) => ({ part, ...timed(() => heavy(file, '--part', part)) }));
+      const line = movePartsLine(runs);
+      say(line.pass ? 'PASS' : 'FAIL', what, line.note);
+    }
+  }
   // Every kind in a browser, over the world: tests/no-magenta.mjs draws every kind of config/showcase.json on Now, on
   // the built app, and fails on a not-a-number in the last pass, a page error or a call outside. What it does not
   // prove is in the line's note, so that no reader takes it for more.

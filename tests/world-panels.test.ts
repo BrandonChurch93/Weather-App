@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldFrame, WorldPanel } from '../src/core/frame';
 import { PASSES, builtParts } from '../src/world';
-import { bellWeights, copySizes, drawnPanels, lookOf, quadOf, tapsFor } from '../src/world/panels';
+import { bellWeights, copySizes, createPanelDrawer, drawnPanels, lookOf, quadOf, tapsFor } from '../src/world/panels';
 import { LOOKS, LOOKS_BY_PANEL, PANEL_PART, PANEL_PASS, RIM, SOFT } from '../src/world/panels/settings';
 import { ICON_BOX_PART } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -97,5 +97,49 @@ describe('the canvas\'s glass panels', () => {
   it('the lit line stays under the glow\'s threshold, so a rim throws no glow of its own', () => {
     expect(RIM.ceiling).toBeLessThan(config.look.bloom.threshold);
     for (const look of Object.values(LOOKS)) expect(Math.min(look.rim, RIM.ceiling)).toBeLessThan(config.look.bloom.threshold);
+  });
+
+  it('the door behind the cover: three programs one a call into a single texel, then the copies stored at the frame\'s sizes, the bound target put back, and nothing left for the first frame', () => {
+    // A renderer that counts: what was drawn into which target, and which targets were handed over to be stored.
+    const bound = { name: 'bound' };
+    let target: unknown = bound;
+    const drawn: { size: [number, number]; fragment: string }[] = [];
+    const stored: [number, number][] = [];
+    const unset: string[] = [];
+    const renderer = {
+      getRenderTarget: () => target,
+      setRenderTarget: (next: unknown) => { target = next; },
+      render: (scene: { children: { material: { fragmentShader: string; uniforms: Record<string, { value: unknown }> } }[] }) => {
+        const into = target as { width: number; height: number }, material = scene.children[0]!.material;
+        drawn.push({ size: [into.width, into.height], fragment: material.fragmentShader });
+        // What the card could not be given: a list with nothing in it, or a value never set (the door of Dec 7, 2026
+        // threw on the panel's two lists of small lights, empty until a frame handed its own).
+        for (const [name, uniform] of Object.entries(material.uniforms)) if (uniform.value === undefined || (Array.isArray(uniform.value) && uniform.value.length === 0)) unset.push(name);
+      },
+      initRenderTarget: (one: { width: number; height: number }) => { stored.push([one.width, one.height]); },
+      extensions: { has: () => true },
+    };
+    const drawer = createPanelDrawer({ renderer, config, seed: 1 } as unknown as Parameters<typeof createPanelDrawer>[0]);
+    const frame = { format: { width: 1408, height: 792, layout: 'desktop' }, panels: [panel()] } as unknown as WorldFrame;
+    const door = (handed?: WorldFrame, step?: 'empty' | 'fill') => (drawer.warmBuffers as (...all: unknown[]) => boolean)(renderer, 'desktop', handed, step);
+    // The world's step `fill`, after the cover: this door makes everything at `empty`, so here it makes nothing and is done.
+    expect([door(frame, 'fill'), drawn.length, stored.length]).toEqual([false, 0, 0]);
+    // One program a call: three calls, each one draw into the single texel, each a text of its own.
+    expect([door(frame), door(frame), door(frame)]).toEqual([true, true, true]);
+    expect(drawn.map((one) => one.size)).toEqual([[1, 1], [1, 1], [1, 1]]);
+    expect(new Set(drawn.map((one) => one.fragment)).size).toBe(3);
+    // Every uniform of the three had a value the card can take, before any frame was drawn.
+    expect(unset).toEqual([]);
+    expect(stored).toEqual([]);
+    // With no frame in hand the copies' sizes are not known: nothing is done and nothing is left to call for.
+    expect(door()).toBe(false);
+    // The fourth call with the frame: the three copies and the spare, stored at the frame's own sizes; no draw.
+    expect(door(frame)).toBe(true);
+    expect(stored).toEqual([...copySizes(1408, 792), copySizes(1408, 792)[2]]);
+    expect(drawn).toHaveLength(3);
+    // Then done, however often it is asked; and the target that was bound is bound.
+    expect([door(frame), door(frame, 'empty'), door(frame, 'fill'), door()]).toEqual([false, false, false, false]);
+    expect(target).toBe(bound);
+    drawer.dispose();
   });
 });

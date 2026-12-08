@@ -7,10 +7,11 @@
 // light behind it and nothing else. Drawn in the pass `over`: after the whole scene, the small icons with it (they
 // are drawn in the pass `glass`), before the glow and the last pass, so a panel takes the frame's exposure, grade and
 // grain as the picture does. The page draws the type, the hairlines and the touch areas over it. Nothing is kept between frames but targets and programs.
-import { Camera, CustomBlending, LinearFilter, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, WebGLRenderTarget, ZeroFactor, type Texture, type TextureDataType } from 'three';
+import { Camera, CustomBlending, HalfFloatType, LinearFilter, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedByteType, WebGLRenderTarget, ZeroFactor, type Texture, type TextureDataType } from 'three';
 import type { FrameRect, WorldFrame, WorldPanel } from '../../core/frame';
 import { mToMiles } from '../../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { nearUniforms } from '../light/bodies';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
 import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
@@ -109,18 +110,25 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   // The light of the frame, by the sky's own call (the pipeline makes the same one from the same sun and air).
   const sky = skyUniforms();
   const sunDir = [0, 1, 0];
+  // The small lights, all dark until a frame hands its own (`pass.shared.near`): the door draws the panel's program
+  // before any frame has, and a list of vectors with nothing in it cannot be given to the card (the door threw there).
+  const dark = nearUniforms();
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
     uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
-    uSunDir: { value: sunDir }, uGlowAt: { value: [] as number[] }, uGlowCol: { value: [] as number[] }, ...sky,
+    uSunDir: { value: sunDir }, uGlowAt: { value: dark.uGlowAt.value }, uGlowCol: { value: dark.uGlowCol.value }, ...sky,
   };
   // Laid over the scene by its own cover; the target's alpha is left as it is.
   const panel = mat({ vertexShader: PANEL_VERT, fragmentShader: PANEL_FRAG, uniforms: panelU, transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
   const sSmaller = one(smaller), sBell = one(bell), sPanel = one(panel);
   let copies: WebGLRenderTarget[] = [], spare: WebGLRenderTarget | null = null, copyType: TextureDataType | null = null;
   let last: { panels: Readout[]; copies: [number, number][]; taps: number; sigmaTexels: number } = { panels: [], copies: [], taps: 0, sigmaTexels: 0 };
+  // The door's own: how many of the three programs it has drawn, whether the copies are stored, and its one texel.
+  let warm = 0, stored = false, corner: WebGLRenderTarget | null = null;
+  /** The type the pipeline's scene is kept in (src/world/pipeline.ts, `floatOk`): the copies are made in it before a frame is drawn. */
+  const sceneType = (): TextureDataType => (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? HalfFloatType : UnsignedByteType);
 
   /** The copies in the scene's own type, at this frame's sizes: made once, sized again when the frame's size changes. */
   const fit = (sizes: [number, number][], type: TextureDataType): void => {
@@ -192,16 +200,37 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       }
       last = { panels: readout, copies: copies.map((c): [number, number] => [c.width, c.height]), taps, sigmaTexels };
     },
+    // THE DOOR BEHIND THE PRELOADER (the world's `warmPart`, ../index.ts; kit/03-METHOD.md part 16, lines 303 and 304):
+    // one program a call, drawn once into a single texel nothing reads; then the copies at the frame's own sizes, made
+    // and stored, so the first frame that draws a panel makes nothing. True while a call is left. All of it is made at
+    // the world's step `empty` or with no step; at `fill` nothing is made and the door is done (../index.ts, WarmStep).
+    warmBuffers(_renderer, _layout, frame, step?: 'empty' | 'fill') {
+      const scene = [sSmaller, sBell, sPanel][warm];
+      if (step === 'fill' || (!scene && (!frame || stored))) return false;
+      const kept = renderer.getRenderTarget();
+      if (scene) {
+        warm += 1;
+        corner ??= new WebGLRenderTarget(1, 1, { depthBuffer: false });
+        renderer.setRenderTarget(corner); renderer.render(scene, eye);
+      } else {
+        stored = true;
+        fit(copySizes(frame!.format.width, frame!.format.height), sceneType());
+        for (const target of [...copies, spare!]) renderer.initRenderTarget(target);
+      }
+      renderer.setRenderTarget(kept);
+      return true;
+    },
     info: () => ({ interface: PANEL_PART, ...last }),
     dispose() {
-      for (const target of [...copies, spare]) target?.dispose();
-      copies = []; spare = null;
+      for (const target of [...copies, spare, corner]) target?.dispose();
+      copies = []; spare = null; corner = null;
       quad.dispose(); smaller.dispose(); bell.dispose(); panel.dispose();
     },
   };
 }
 
 /** Gives the registry this folder's drawer. */
-export function registerPanelParts(register: (name: string, factory: PartFactory) => void): void {
-  register(PANEL_PART, createPanelDrawer);
+export function registerPanelParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
+  // The panels are no staged object: the part draws in a frame that carries a panel (the world's `partsOf`).
+  register(PANEL_PART, createPanelDrawer, (frame) => Array.isArray(frame.panels) && drawnPanels(frame).length > 0);
 }
