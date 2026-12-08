@@ -285,13 +285,16 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   const R = spanM * (screen ? 0.5 : MOON_BALL.radiusShare), nearerM = near * R, core = R * (screen ? screen.share : MOON_BALL.coreShare), look = NIGHT_MOON.light;
   // The half ball's turn: the code's own on a plate; on the screen the turn whose lit share of the face is the code's (the half ellipse past the half), its dome to the left for a moon that wanes.
   const toEye = (Math.asin(-hollow) * 180) / Math.PI, turn = MOON_BALL.turnDeg[code] ?? (lit < 0 ? 180 - toEye : toEye), left = -core * Math.sin((turn * Math.PI) / 180);
-  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: MOON_BALL.light.radius * core, amount: MOON_BALL.light.amount };
+  // At the small size on a plate, the ring or the list the pearl's own bell and colour (`MOON_BALL.small`); the bell's place is the one it has, and the gleam's band keeps the amount it had
+  // (by the brighter bell's it whitened the list's face past the cut's: (238, 233, 233) where the gleam stood).
+  const small = !screen && scale === 'small' ? MOON_BALL.small : null, bell = small ?? MOON_BALL.light;
+  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
   const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : 1), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
   if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.ball.glint }];
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
-    inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
+    inner: { own: small?.rgb ?? look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
 }
 /** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
@@ -375,13 +378,18 @@ export function rowCost(format: { layout: string; tier: string; capture: boolean
   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
 }
 
+/** What a row of plates costs at a frame's format, as its caller says it (`createPlatesDrawer`'s fourth word): the rim's turn (none: the row's whole one; a turn named keeps the row's cap of the roll unless it names
+ * its own) and the passes of the glass its plates are drawn in; null: whole, in every pass. The door asks it at the layout's low, medium and high as well. */
+export type PlatesCost = (format: WorldFrame['format']) => Pick<RowCost, 'plate' | 'platePasses'> | null;
+const LEVELS = ['low', 'medium', 'high'] as const;
+
 /** The plates' drawer. `part`: the row it answers (the Week's `platforms`; the land's `dome-plates` by import, the lead's ruling of Dec 7, 2026, 7:59 and 9:30 PM MT). `placeOf`: where a plate of that row stands (`plateAt`, the Week's, or the row's own
- * of the same words). A row other than the Week's is drawn whole at every level (`ROW_COST` is the Week's row's alone), its plates turned as thin plates are (`PLATE_THIN`: the roll capped by the thickness), and writes no sun: the frame's suns are the Week's drawers' to write. */
-export function createPlatesDrawer(context: PartContext, part = 'platforms', placeOf: typeof plateAt = plateAt): PartDrawer {
+ * of the same words). A row other than the Week's is drawn whole at every level (`ROW_COST` is the Week's row's alone) unless its caller hands `costOf` (`PlatesCost`: the land's dome base, a seam the lead granted Dec 8, 2026, 3:41 and 3:57 AM MT), its plates turned as thin plates are (`PLATE_THIN`: the roll capped by the thickness), and writes no sun: the frame's suns are the Week's drawers' to write. */
+export function createPlatesDrawer(context: PartContext, part = 'platforms', placeOf: typeof plateAt = plateAt, costOf: PlatesCost = (format) => (part === 'platforms' ? rowCost(format) : null)): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
-  const whole: PlateTurn = part === 'platforms' ? PLATE : PLATE_THIN, costOf = (format: WorldFrame['format']): RowCost | null => (part === 'platforms' ? rowCost(format) : null);
+  const whole: PlateTurn = part === 'platforms' ? PLATE : PLATE_THIN;
   // One plate's place and dress in a frame, its rim turned as the row's level says (`ROW_COST`): what the draw takes and what the door makes, by the one key.
   const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
     const at = placeOf(plate, frame, count);
@@ -390,7 +398,7 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
     const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
     // The wall's warm points go by the size of the plate's ICON, not the plate's own (`plateSparkleAmount`): the iPhone's plate is over 48 CSS px wide and so medium, its icon small.
     const points = plateSparkleAmount((at.widthM * frame.camera.focalPx) / far);
-    return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, turned), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
+    return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, { rimMostThickShare: whole.rimMostThickShare, ...turned }), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
   };
   return {
     passes: GLASS_PASSES,
@@ -401,7 +409,7 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
     warmBuffers(_renderer, layout, frame, step?: 'empty' | 'fill') {
       if (!frame || step === 'fill') return false;
       const plates = frame.objects.filter((object) => object.part === part);
-      const turns = new Set<PlateTurn>([costOf(frame.format)?.plate ?? whole, ...(frame.format.capture || part !== 'platforms' ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
+      const turns = new Set<PlateTurn>([frame.format.tier, ...LEVELS].map((tier) => costOf({ ...frame.format, layout, tier })?.plate ?? whole));
       for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
       return false;
     },
