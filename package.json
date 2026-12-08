@@ -30,6 +30,8 @@
     "probe": "node tools/probe.mjs",
     "hostcheck": "node tools/hostcheck.mjs",
     "framing": "node tools/framing.mjs",
+    "drawn-box": "node tools/drawn-box.mjs",
+    "week-wall": "node tools/week-wall.mjs",
     "live-move": "node tools/live-move.mjs",
     "film": "node tools/film.mjs",
     "determinism": "node tools/determinism.mjs",
