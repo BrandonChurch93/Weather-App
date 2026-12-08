@@ -1,6 +1,7 @@
 // Tornado's fall (the lead's rulings of Dec 8, 2026, 3:57 and 4:32 AM MT, on the rain's measure of the approved picture): "the
 // fall stands under the cloud's right edge at the picture's share of the cloud's width (0.14 by the rain's measure) by the
-// cloud's whole depth". "State that box for the rain": settled with the rain's seat (4:30 AM MT), the rain stays OPEN, so it
+// cloud's whole depth"; the depth ruled again at 5:27 AM MT, 0.11 of the cloud's width (0.066 m on Desktop: at the whole 0.3 m the
+// 15 mm/h row gave about 88 marks in the picture's band against the picture's 29, at 0.066 m 32, the rain's measure). "State that box for the rain": settled with the rain's seat (4:30 AM MT), the rain stays OPEN, so it
 // lands on the sea with its rings and keeps its row's density, and says one word of its own, `FALL_SPANNED_VALUE`: 1 where the
 // open rain is kept across its box (Tornado), 0 on every other fall of the world, so a move from kind to kind eases it.
 // The rule is pinned by the staged cloud's own box; the one number is the setting's.
@@ -13,7 +14,7 @@ import { stageFrame } from '../src/scenes';
 import { fallsOfWorld } from '../src/scenes/map/fall';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { FALL_BOXED_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_PARTS, FALL_SPANNED, FALL_SPANNED_VALUE, FALL_UNSPANNED } from '../src/scenes/map/settings';
-import { RAIN_WIDTH_SHARE } from '../src/scenes/tornado/settings';
+import { RAIN_DEPTH_SHARE, RAIN_WIDTH_SHARE } from '../src/scenes/tornado/settings';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
@@ -30,10 +31,10 @@ describe("Tornado's fall", () => {
   for (const layout of LAYOUTS) {
     const frame = frameOf('/now?mode=capture&kind=tornado', layout);
     const cloud = frame.objects.find((o) => o.id === 'now.sculpture')!, rain = frame.objects.find((o) => o.id === 'world.rain')!;
-    it(`${layout}: stands under the cloud's right edge, ${RAIN_WIDTH_SHARE} of the cloud's width by its whole depth`, () => {
+    it(`${layout}: stands under the cloud's right edge, ${RAIN_WIDTH_SHARE} of the cloud's width, ${RAIN_DEPTH_SHARE} of it deep`, () => {
       expect(cloud.part).toBe('glass'); expect(rain.part).toBe('rain');
       expect(rain.box[0]).toBeCloseTo(RAIN_WIDTH_SHARE * cloud.box[0], 9);
-      expect(rain.box[2]).toBeCloseTo(cloud.box[2], 9);
+      expect(rain.box[2]).toBeCloseTo(RAIN_DEPTH_SHARE * cloud.box[0], 9); // the lead's ruling of Dec 8, 2026, 5:27 AM MT: 0.066 m, not the cloud's whole 0.3 m
       expect(rain.at.position[0] + rain.box[0] / 2).toBeCloseTo(cloud.at.position[0] + cloud.box[0] / 2, 9); // its right face is the cloud's
       expect(rain.at.position[2]).toBeCloseTo(cloud.at.position[2], 9);
     });
@@ -57,5 +58,5 @@ describe("Tornado's fall", () => {
       expect(falls).toBeGreaterThan(Object.keys(config.kinds).length / 4);
     });
   }
-  it('the share is the picture\'s by the rain\'s measure', () => { expect(RAIN_WIDTH_SHARE).toBe(0.14); });
+  it('the shares are the picture\'s by the rain\'s measure', () => { expect(RAIN_WIDTH_SHARE).toBe(0.14); expect(RAIN_DEPTH_SHARE).toBe(0.11); });
 });

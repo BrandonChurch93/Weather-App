@@ -20,5 +20,11 @@ export const SPRAY: AirShare = { x: 0, z: 0, w: 0.4, d: 0.4, top: 0.06 };
  * of 0.2 by 0.2 of the width at 0.35 (0.12 by 0.12 m on Desktop), which the open fall did not read.
  */
 export const RAIN_WIDTH_SHARE = 0.14;
-/** The fall's box under the cloud: its right face is the cloud's, its depth the cloud's whole. */
-export const RAIN: UnderShare = { x: SCULPTURE.x + SCULPTURE.w / 2 - RAIN_WIDTH_SHARE / 2, w: RAIN_WIDTH_SHARE, d: SCULPTURE.d };
+/**
+ * The fall's depth as a share of the cloud's width (the lead's ruling of Dec 8, 2026, 5:27 AM MT, on the rain's measure): 0.066 m
+ * on Desktop. At the cloud's whole depth (0.3 m) the 15 mm/h row's density gave about 88 marks in the picture's band against
+ * the picture's 29; at this depth it gives 32.
+ */
+export const RAIN_DEPTH_SHARE = 0.11;
+/** The fall's box under the cloud: its right face is the cloud's, its middle at the cloud's own depth. */
+export const RAIN: UnderShare = { x: SCULPTURE.x + SCULPTURE.w / 2 - RAIN_WIDTH_SHARE / 2, w: RAIN_WIDTH_SHARE, d: RAIN_DEPTH_SHARE };
