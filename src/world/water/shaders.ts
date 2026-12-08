@@ -50,6 +50,7 @@ uniform float uCrest;      // the share of a face's turn across the view that sh
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
+uniform vec3 uDeepFar;     // the deep colour's lift by the sky's own share, by kind and layout: nothing at the frame's foot (see ./sunny.ts, RAINBOW_SEA)
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
@@ -337,7 +338,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
-    col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
     // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
