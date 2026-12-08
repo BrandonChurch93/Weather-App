@@ -121,6 +121,9 @@ test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what this head
   // The tree is read on both sides of the gate's own reading: in a whole gate other tests write files into the tree while
   // this one runs, and a file that lands between two readings changes the count of paths (seen once, Dec 8, 2026: the gate
   // said 43 paths, the reading after it 45). The gate's words must be those of the tree as it stood before or after.
+  // LEFT OVER, known: two files landing one each side of the gate's own reading (one after `before` and before the gate
+  // reads, another after the gate reads and before `after`) give the gate a count that is neither, and the line turns red
+  // for no fault of the head. It is not mended by reading again: a red line stays red and is run alone to say which it was.
   const words = () => `${owedNow(ROOT).map(owedLine).join('\n')}\n`;
   const before = words();
   const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
