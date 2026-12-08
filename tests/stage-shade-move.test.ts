@@ -8,6 +8,8 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import * as motion from '../src/motion';
 import { shadeDepthAt, shadeInMove, stageFrame } from '../src/scenes';
+import type { SceneValues } from '../src/scenes/contract';
+import { KIND_VALUE, PLACE_AT_VALUES } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -91,6 +93,23 @@ describe('the depth of the shade in a move', () => {
     for (const kind of ['rain', 'snow', 'blizzard', 'heavy_rain', 'clear_night']) {
       const state = shown(`/now?kind=${kind}`), at = startOf(state);
       expect(shadeDepthAt(inputOf(state, 0), at), kind).toBe(stageFrame(inputOf(state, at)).shade!.depth);
+    }
+  });
+
+  // The fault of Dec 8, 2026 (the tools' cut of 4:08 AM MT, Denver to Nampa on Desktop: the move's last frame lighter by 6 where the
+  // type stands than Nampa drawn alone, the handed frame and objects equal): the runtime hands every state the first place's
+  // coordinates under the state's own id, and the stage moves the place to where the state's values say it is (src/scenes/place.ts)
+  // and reads the kind the values give where the address names none. The depth read for a move was the first place's sun's.
+  it('is the state\'s own staged depth where its values say its place and its kind: the sun down over Denver and up over Nampa', () => {
+    const DUSK_MS = Date.parse('2026-06-19T02:40:00Z');
+    const held = (rows: Record<string, number | string>): SceneValues => ({ get: (name: string) => (name in rows ? { raw: rows[name] } : undefined), count: () => 0, ids: () => [] }) as unknown as SceneValues;
+    const nampa = { [PLACE_AT_VALUES.lat]: 43.5407, [PLACE_AT_VALUES.lon]: -116.5635 };
+    for (const [path, values] of [['/now?kind=sunny', held(nampa)], ['/now?x=1', held({ ...nampa, [KIND_VALUE]: 'sunny' })]] as const) {
+      const input = { ...inputOf(shown(path), DUSK_MS), values };
+      const alone = stageFrame(input).shade!.depth;
+      expect(alone, path).toBe(most); // Nampa's sun is up: the bright kind's shade is whole
+      expect(stageFrame({ ...input, values: null }).shade!.depth, path).toBe(0); // and over Denver, or with no kind, it is none
+      expect(shadeDepthAt({ ...input, worldMs: 0 }, DUSK_MS), path).toBe(alone);
     }
   });
 
