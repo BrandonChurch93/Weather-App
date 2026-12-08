@@ -29,7 +29,7 @@ import type { WorldAir, WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
 import type { Layout } from '../../core/config';
-import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DEPTH_M, FALL_DRIVEN_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_HEIGHT_SHARE, FALL_OPEN, FALL_PARTS, FALL_TOWARD_EYE_M, FALL_WIDTH_SHARE, MAP_WIND_MPH } from './settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DEPTH_M, FALL_DRIVEN_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_HEIGHT_SHARE, FALL_OPEN, FALL_PARTS, FALL_SPANNED_VALUE, FALL_TOWARD_EYE_M, FALL_UNSPANNED, FALL_WIDTH_SHARE, MAP_WIND_MPH } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -77,7 +77,7 @@ export function fallUnderCloud(object: WorldObject, under: readonly [number, num
     ...object,
     at: { ...object.at, position: [under[0], under[1] - high / 2, under[2] + FALL_TOWARD_EYE_M] },
     box: [cloudWidthM * FALL_WIDTH_SHARE, high, FALL_DEPTH_M],
-    values: { ...object.values, [FALL_GAP_VALUE]: high, [FALL_BOXED_VALUE]: FALL_BOXED },
+    values: { ...object.values, [FALL_GAP_VALUE]: high, [FALL_BOXED_VALUE]: FALL_BOXED, [FALL_SPANNED_VALUE]: FALL_UNSPANNED },
   };
 }
 
@@ -94,11 +94,14 @@ export function mapAir(air: WorldAir, objects: readonly WorldObject[]): WorldAir
 /**
  * A fall of the world (`FALL_PARTS`) as every screen but the Map stages it: open, and saying so by the carry's word (`FALL_BOXED_VALUE` of
  * ./settings.ts), so a fold with the Map's boxed rain has the number on both sides and eases it. A rain that says the word
- * already (the Map's) and any other object are handed back as they are.
+ * already (the Map's) and any other object are handed back as they are. A fall that does not say whether it is kept across
+ * its box (`FALL_SPANNED_VALUE`) says here that it is not, for the same reason: Tornado's alone says that it is.
  */
 export function fallOpen(object: WorldObject): WorldObject {
-  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part) || typeof object.values[FALL_BOXED_VALUE] === 'number') return object;
-  return { ...object, values: { ...object.values, [FALL_BOXED_VALUE]: FALL_OPEN } };
+  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part)) return object;
+  const unsaid = (word: string): boolean => typeof object.values[word] !== 'number';
+  if (!unsaid(FALL_BOXED_VALUE) && !unsaid(FALL_SPANNED_VALUE)) return object;
+  return { ...object, values: { [FALL_BOXED_VALUE]: FALL_OPEN, [FALL_SPANNED_VALUE]: FALL_UNSPANNED, ...object.values } };
 }
 
 /** What the hearer holds after a frame with the slab in which the land said `word`. */
