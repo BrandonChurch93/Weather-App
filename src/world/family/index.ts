@@ -52,8 +52,9 @@ export interface IconPiece {
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout.
  * `drops`: a rain icon's drops as `one` piece (one mesh that names a piece a lane, one draw: what the platforms' drawer draws, the table's 2 draws an object) or `each` its own piece
  * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
+ * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before. */
-export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number): IconPiece[] {
+export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
@@ -73,7 +74,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // I09: I06's moon (moonBody, below), lighter in its mesh and dressed as clear glass (`NIGHT_CLOUD.glass`), drawn first; then I03's cloud with no sun behind it, clear and less than whole
   // (`NIGHT_CLOUD.clear`), so the moon shows through it (the lead's ruling of Dec 6, 2026, 10:14 AM MT).
   if (code === 'I09') return [moonPiece(spanM * NIGHT_CLOUD.moonShare, scale, NIGHT_CLOUD.moon[scale], NIGHT_CLOUD.glass), cloud(NIGHT_CLOUD.cloudShare, false, false, NIGHT_CLOUD.clear)];
-  if (MOON_BALL.codes.includes(code) || !isNaN(moonLit(code))) return moonBallPieces(code, spanM, scale);
+  if (MOON_BALL.codes.includes(code) || !isNaN(moonLit(code))) return moonBallPieces(code, spanM, scale, pearlFine);
   // Group 1 (`PAIRS`): the body behind, by the row's place name (the sun; I06's crescent in I09's lighter mesh; or for I05 the white cloud cut less fine and greyer, `back`), drawn first; then the cloud before it, which takes a sun behind it as light()'s nearby light, as I03's does.
   const pair = PAIRS[code], at = PLACES[code];
   // I05's back cloud: the white cloud cut less fine, its vapour returning a share of the light (`CLOUD.backBright`: grey by day, and by night dark as the row's other clouds are, not a hole).
@@ -267,7 +268,7 @@ export const towardEye = (eye: readonly [number, number, number], x: number, z: 
  * I37, I38, I39, the family's own make (`MOON_BALL`): the whole clear ball, then the pearl (a half ball turned by the code) with the moon's own light within. Two pieces at one place, two draws.
  * The pearl's lights, in the ball's own space: one wide bell at the pearl's middle as the eye has it, and the gleam's upright band (MOTION 4.4) at its place on the way across the pearl.
  */
-export function moonBallPieces(code: string, spanM: number, scale: Scale): IconPiece[] {
+export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlFine: number = MOON_BALL.screen.pearlFine): IconPiece[] {
   // The Moon screen's ball (`MOON_BALL.screen`): the ball fills its box, cut finer; the lit part by the code's lit share of the BALL's face (so of its own smaller disc a little more:
   // `hollow`, the terminator's half width in the lit part's radii), a little smaller than the ball and drawn nearer the eye.
   const lit = moonLit(code), screen = isNaN(lit) ? null : MOON_BALL.screen, hollow = 1 - 2 * Math.min(1, Math.abs(lit) / MOON_BALL.screen.share ** 2);
@@ -280,7 +281,7 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale): IconP
   const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : 1), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
-  if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * screen.pearlFine, around: MOON.around[scale] * screen.pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.ball.glint }];
+  if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.ball.glint }];
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
     inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
@@ -356,6 +357,11 @@ const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass
 /** The amount of the wall's warm points (`PLATE.sparkle`) for a plate drawn `widthPx` CSS px wide: where the icon it carries is small (its span 48 CSS px or less: iPhone), `smallAmount`. */
 export const plateSparkleAmount = (widthPx: number): number => (widthPx * ICON.spanShare <= BUDGET.smallPx ? PLATE.sparkle.smallAmount : PLATE.sparkle.amount);
 
+/** The cuts of the Moon screen's lit part a frame's format wants (`MOON_BALL.screen.pearlLess`): the level's own, first; then, for the door behind the preloader, every other level's of the layout, so a step of level makes no mesh. A capture: the whole alone. */
+export function pearlFines(format: { layout: string; tier: string; capture: boolean }): number[] {
+  const whole = MOON_BALL.screen.pearlFine, less = format.capture ? {} : MOON_BALL.screen.pearlLess[format.layout] ?? {};
+  return [...new Set([less[format.tier] ?? whole, whole, ...Object.values(less)])];
+}
 /** The week row's cost at this frame's layout and level (`ROW_COST`), or null where the row is drawn whole: in a capture, and where the table names no row (Desktop). */
 export function rowCost(format: { layout: string; tier: string; capture: boolean }): RowCost | null {
   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
@@ -470,7 +476,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, model) ? 1 : 0 });
           continue;
         }
-        const pieces = iconPieces(code as PlateCode, span, scale, 'one');
+        // The Moon screen's lit part is cut by the frame's level (`pearlFines`): the draw takes its level's pieces, the door those of every level of the layout, each dress by its own key (the mesh's count of points).
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), pieces = (door ? fines : fines.slice(0, 1)).flatMap((fine) => iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined));
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
         const places = (PLACES[code as PlateCode] ?? PLACES.I37) as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
@@ -478,7 +485,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         for (const piece of pieces) {
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
-          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}${piece.fire ? `|${fire}` : ''}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, fire, led));
+          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}|${piece.mesh.positions.length}${piece.fire ? `|${fire}` : ''}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, fire, led));
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.

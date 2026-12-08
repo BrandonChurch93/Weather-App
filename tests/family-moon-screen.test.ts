@@ -28,7 +28,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartFactory, PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { nearUniforms } from '../src/world/light/bodies';
-import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, registerFamilyParts, type IconPiece } from '../src/world/family/index';
+import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, pearlFines, registerFamilyParts, type IconPiece } from '../src/world/family/index';
 import { triangleCount, type FamilyMesh } from '../src/world/family/geometry';
 import { MOON_BALL, type PlateCode } from '../src/world/family/settings';
 
@@ -116,6 +116,22 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
     // The crescent's cut (`pearlFine` 4, the toothed horn; the lead's fault of Dec 7, 2026, 1:14 PM MT): four times I06's 72 stations and 24 round, so sixteen times its 3,456 triangles.
     expect(MOON_BALL.screen.pearlFine).toBe(4);
     expect(triangleCount(moonBallPieces('0.16', SPAN, 'medium')[1].mesh)).toBe(55296);
+    // THE PEARL BY LEVEL (`pearlLess`; the lead's fault and order of Dec 7, 2026, 5:49 and 6:07 PM MT): a layout's lower levels cut the crescent less; a level not named, `high`, `final` and a capture are whole.
+    expect(MOON_BALL.screen.pearlLess).toEqual({ iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } });
+    for (const layout of LAYOUTS) {
+      for (const tier of ['low', 'medium', 'high', 'final']) expect(pearlFines({ layout, tier, capture: true }), `${layout} ${tier} capture`).toEqual([4]);
+      for (const tier of ['high', 'final']) expect(pearlFines({ layout, tier, capture: false })[0], `${layout} ${tier}`).toBe(4);
+      // The level's own first, then every other level's of the layout, each once: what the door makes.
+      for (const tier of ['low', 'medium', 'high']) expect([...pearlFines({ layout, tier, capture: false })].sort(), `${layout} ${tier}`).toEqual([...new Set([4, ...Object.values(MOON_BALL.screen.pearlLess[layout])])].sort());
+    }
+    expect(pearlFines({ layout: 'iphone', tier: 'low', capture: false })[0]).toBe(1);
+    expect(pearlFines({ layout: 'iphone', tier: 'medium', capture: false })[0]).toBe(2);
+    expect(pearlFines({ layout: 'ipad', tier: 'low', capture: false })[0]).toBe(2);
+    // The kit's table (kit/03-METHOD.md, the live picture: iPhone at low 150,000 triangles a frame, the lead's aim 100,000; at medium 250,000): the ball and the crescent in the glass's three passes.
+    const drawn = (fine: number) => GLASS_PASSES.length * moonBallPieces('0.16', SPAN, 'medium', fine).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0);
+    expect(drawn(1)).toBe(71712);
+    expect(drawn(2)).toBe(102816);
+    expect(drawn(4)).toBe(227232);
   });
 });
 
@@ -154,6 +170,24 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     const row = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0]);
     expect(row.warmBuffers!(renderer, 'iphone', frame)).toBe(false);
     expect(dressed.length).toBe(2);
+  });
+
+  it('a live page at a lower level: the door makes the ball and the crescent of every level of the layout, the draw takes its level\'s own, and a step of level makes no dress', () => {
+    for (const layout of LAYOUTS) {
+      dressed.length = 0;
+      const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], MOON_BALL.screen.row), still = staged(layout, valuesOf({ 'moon.lit': 16, 'moon.phase': true }));
+      const at = (tier: string) => ({ ...still, format: { ...still.format, capture: false, tier } }) as typeof still;
+      let calls = 1;
+      while (one.warmBuffers!(renderer, layout, at('low')) === true) { calls += 1; if (calls > 50) throw new Error('the door never ends'); }
+      const cuts = new Set([MOON_BALL.screen.pearlFine, ...Object.values(MOON_BALL.screen.pearlLess[layout])]).size;
+      expect(dressed.length, layout).toBe(1 + cuts);
+      for (const tier of ['low', 'medium', 'high', 'low']) {
+        const frame = at(tier), objects = frame.objects.filter((object) => object.part === 'moon-ball');
+        for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
+        expect(dressed.length, `${layout} ${tier}`).toBe(1 + cuts);
+        expect((one.info!() as { icons: { triangles: number; draws: number }[] }).icons.map((icon) => [icon.triangles, icon.draws]), `${layout} ${tier}`).toEqual([[20448 + 3456 * pearlFines(frame.format)[0] ** 2, 2]]);
+      }
+    }
   });
 
   // The fault the ball's first gate found (Dec 7, 2026, 3:50 PM MT): the pipeline hands a row of no group of the small lights the real places of every group, and the ball's drawer
