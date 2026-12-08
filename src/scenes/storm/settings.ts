@@ -98,9 +98,8 @@ export const SCULPTURE_BOXES: Readonly<Record<Layout, readonly SculptureBox[]>> 
  * for iPhone's (the lead's ruling of Dec 7, 2026, 11:29 PM MT). So a step of size between the two makes is the one leaving and
  * the other arriving, each whole in its own boxes, and never one object whose box glides from the one make to the other: the
  * tower's meshes are made to their boxes (src/world/stage/tower.ts), and a box between the two was a new tower every frame.
- * DIFFERS from kit/spec/MOTION.md 12.8 SP33 (line 1460), an open fault row: at the half the one make has unformed and the
- * other has not begun to form (SP29's way), where the kit asks the tower to cloud over and clear into the other make. Its mend
- * is the mover's (src/motion/stageMove.ts), a head of its own.
+ * Between the two the tower clouds over and clears into the other make, as in a change of kind (kit/spec/MOTION.md 12.8
+ * SP33, line 1460): the mover's pair of makes (src/motion/travellers.ts, `MAKES`, which names these two words).
  */
 export const SCULPTURE_ID: Readonly<Record<Layout, string>> = { desktop: 'storm.sculpture', ipad: 'storm.sculpture', iphone: 'storm.sculpture.iphone' };
 

@@ -228,11 +228,13 @@ export function guarded(read, guard) {
   };
 }
 
-/** The seven cells of a layout, the picture's and ours read the same way and each under its guard. */
-export function cellsOf(layout, picture, ours, times) {
+/** The seven cells of a layout, the picture's and ours read the same way and each under its guard. `ours` is the still
+ *  read ACROSS; `oursHeight`, where given, the still whose rows are said (`twoOf`). */
+export function cellsOf(layout, picture, ours, times, oursHeight = null) {
   return DAYS.map((day, index) => {
     const cell = cellOf(layout, index, times);
-    return { day, cell, picture: guarded(wallOf(picture, cell, times), guardOf(layout, day, 'picture')), ours: guarded(wallOf(ours, cell, times), guardOf(layout, day, 'ours')) };
+    const read = oursHeight ? twoOf(wallOf(ours, cell, times), wallOf(oursHeight, cell, times)) : wallOf(ours, cell, times);
+    return { day, cell, picture: guarded(wallOf(picture, cell, times), guardOf(layout, day, 'picture')), ours: guarded(read, guardOf(layout, day, 'ours')) };
   });
 }
 
@@ -250,7 +252,7 @@ export function totalOf(layout, cells) {
 const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const wallWords = (px, wall, why) => (px === null ? `NOT READ (${why})` : `${px} px${wall?.colour ? ` (${wall.colour.join(' ')})` : ''}`);
 const words = (read) => (read.found
-  ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows[0]} to ${read.rows[1]}`
+  ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows ? `${read.rows[0]} to ${read.rows[1]}` : `NOT READ (${read.rowsWhy})`}`
   : `NOT READ: ${read.why}`);
 
 /** The frame a still was drawn at, read in the record beside it: a whole number, or null where the record names none.
@@ -258,7 +260,43 @@ const words = (read) => (read.found
  *  2026, 2:31 PM MT), so a sheet and a line say the frame of ours; the approved picture has none. */
 export const frameOf = (record) => (record && Number.isInteger(record.frame) && record.frame >= 0 ? record.frame : null);
 export const frameWords = (frame) => (frame === null ? 'frame UNKNOWN' : `frame ${frame}`);
+/** The two frames of a reading, `{ across, height }` (each `frameOf`), as every line says them. */
+export const framesWords = (frames) => `across ${frameWords(frames.across)}, height ${frameWords(frames.height)}`;
+
+/**
+ * TWO FRAMES (the lead's order of Dec 8, 2026, 2:55 PM MT). The camera breathes (kit/spec/MOTION.md 12.10; in the code
+ * src/motion/view.ts `breathing`): `camera.breathe.sideMm` (2) either way aside by the sine of the loop's turn and
+ * `camera.breathe.heightMm` (1) in height by its cosine, once a loop of LOOP_BARS (MOTION 2.1). A still's record holds
+ * its place in bars (`motionTime`; 240 frames a bar, so a loop is 480 frames). So at frame 600, a quarter of the loop, the
+ * whole row stands the breath's full side (by the stage's sum about 6 px of the picture on Desktop, 7 on iPad, 5 on
+ * iPhone) and no height; at frames 0 and 240 no side and the full height. What is read ACROSS (a wall, the body's ends,
+ * the middle) is read on a still where the side is 0; what is read in HEIGHT (the rows) on one where the height's part is 0.
+ */
+export const LOOP_BARS = 2;
+const REST = 0.02;   // of the breath's whole way: under a tenth of a px of the picture
+/** The breath at a still, as shares of its whole way: `{ side, height }`, each -1 to 1; null where the record holds no bars. */
+export function breathOf(record) {
+  const bars = record?.motionTime;
+  if (typeof bars !== 'number' || !Number.isFinite(bars) || bars < 0) return null;
+  const turn = 2 * Math.PI * ((bars % LOOP_BARS) / LOOP_BARS);
+  return { side: Math.sin(turn), height: Math.cos(turn) };
+}
+/** Why a still does not serve a reading `way` ('across' or 'height'), or null where it does. */
+export function notFor(way, record) {
+  if (way !== 'across' && way !== 'height') throw new Error(`a still is read across or height, not ${way}`);
+  const part = way === 'across' ? 'side' : 'height';
+  const breath = breathOf(record);
+  if (!breath) return `${frameWords(frameOf(record))}: its record holds no bars, so whether the camera's breath is at rest ${way.toUpperCase()} is UNKNOWN`;
+  if (Math.abs(breath[part]) <= REST) return null;
+  return `${frameWords(frameOf(record))} is no frame for ${way.toUpperCase()}: the camera's breath stands ${breath[part].toFixed(2)} of its ${part} there (kit MOTION 12.10); ${way === 'across' ? 'the side is 0 at frames 0 and 240 of the loop\'s 480' : 'the height\'s part is 0 at frames 120 and 360 of the loop\'s 480 (600 is 120)'}`;
+}
+/** One read of two stills of the same cell: the ACROSS still's walls, body's ends and middle; the HEIGHT still's rows
+ *  (`rows`; null and `rowsWhy` where its cell was not read). `rowsAcross` keeps the rows the walls were read on. */
+export function twoOf(across, height) {
+  if (!across.found) return across;
+  return { ...across, rows: height.found ? height.rows : null, rowsAcross: across.rows, ...(height.found ? {} : { rowsWhy: height.why }) };
+}
 
 /** The one line of a day: the picture's three numbers and ours. A side or a cell not read says NOT READ and why.
- *  `frame`: the frame of ours (`frameOf`; null says UNKNOWN); not given, the line names none. */
-export const lineOf = (day, picture, ours, frame) => `${day}: PICTURE ${words(picture)} | OURS${frame === undefined ? '' : `, ${frameWords(frame)},`} ${words(ours)}`;
+ *  `frames`: the two frames of ours, `{ across, height }` (each `frameOf`; null says UNKNOWN); not given, the line names none. */
+export const lineOf = (day, picture, ours, frames) => `${day}: PICTURE ${words(picture)} | OURS${frames === undefined ? '' : `, ${framesWords(frames)},`} ${words(ours)}`;
