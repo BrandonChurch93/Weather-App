@@ -28,11 +28,15 @@
 // (the built app, the set, the flags) is kept and not drawn again (`--fresh` draws it anyway), so a run that is
 // stopped goes on where it was.
 // Exit 0: every program compiled and linked, at least one was linked on every page, no page error stood, no call
-// went outside, and every shader text of src/ was reached. Exit 1: otherwise.
+// went outside, and every shader text of src/ was reached. Exit 2: no program, page or text failed and the list of
+// what is let out is stale (a name let out links a text no kept step links, or is no step of the set); the last
+// line ends THE LIST IS STALE with the names. Exit 1: otherwise. Each name let out carries the tree it was last
+// proven on, and a line before the last says how many of the lead's takes this tree stands past it.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_FLAGS, formatFor, openCapture, withApp } from './lib/browser.mjs';
-import { LET_OUT, LIVE, ONCE, aimWords, gateOf, judge, setOf } from './lib/compile-set.mjs';
+import { LET_OUT, LIVE, ONCE, aimWords, endOf, gateOf, judge, provenWords, setOf } from './lib/compile-set.mjs';
 import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
@@ -254,7 +258,23 @@ writeJson(join(folder, `compile${kind}.json`), {
   tool: 'compile.mjs', key, set: wholeSet ? 'whole' : 'gate', sizes, only, partial, programsLinked: whole.programs, programsFailed: whole.failed, programTexts: whole.texts, srcTexts: whole.src, fails: whole.fails, told: whole.told, seconds,
   pages: pages.map((page) => ({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad, errors: page.errors, lost: page.lost, steps: page.steps, seconds: page.seconds })),
 });
+const end = endOf(whole);
+/** The numbers of the lead's takes this tree holds past a commit, by their subjects ("Take (37) into ..."); null where git does not know it. */
+const takesSince = (tree) => {
+  try { return execFileSync('git', ['log', '--format=%s', `${tree}..HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map((subject) => /^Take \((\d+)\)/.exec(subject)?.[1]).filter(Boolean).reverse(); } catch { return null; }
+};
+/** The lead's last take this tree holds: the tree a whole set proves the list on. */
+const lastTake = () => {
+  try { return execFileSync('git', ['log', '-1', '--format=%h', '--abbrev=8', '--grep=^Take (', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
+};
 for (const line of whole.told) console.log(`told  ${line}`);
 for (const line of whole.fails) console.log(`FAIL  ${line}`);
-console.log(`compile, the ${wholeSet ? 'whole' : 'gate\'s'} set: ${pages.length} pages (${drawn} sizes drawn now), ${whole.programs} programs linked, ${whole.texts} program texts, ${whole.failed} failed; shader texts of src/: ${whole.src.whole} of ${whole.src.counted} reached whole, ${whole.src.partly.length} in part, ${whole.src.never.length} not reached${partial ? ' (a part of the set was asked: a text not reached is told, not failed)' : ''}; ${whole.fails.length} fail, ${seconds.toFixed(0)} s${aimWords(took, { wholeSet, partial })}`);
-process.exit(whole.fails.length === 0 ? 0 : 1);
+const elsewhere = process.env.WEATHER_DIST ? ' (the takes are read from this folder\'s history, not from the build named by WEATHER_DIST)' : '';
+console.log(`${provenWords(LET_OUT, takesSince)}${elsewhere}`);
+if (wholeSet && !partial && whole.stale.length === 0 && !elsewhere) {
+  const tree = lastTake();
+  const behind = LET_OUT.filter((entry) => entry.proven !== tree).length;
+  if (tree && behind > 0) console.log(`the whole set proves the list on this tree: write proven: '${tree}' on ${behind === LET_OUT.length ? 'every name' : `the ${behind} names not yet on it`} of LET_OUT (tools/lib/compile-set.mjs)`);
+}
+console.log(`compile, the ${wholeSet ? 'whole' : 'gate\'s'} set: ${pages.length} pages (${drawn} sizes drawn now), ${whole.programs} programs linked, ${whole.texts} program texts, ${whole.failed} failed; shader texts of src/: ${whole.src.whole} of ${whole.src.counted} reached whole, ${whole.src.partly.length} in part, ${whole.src.never.length} not reached${partial ? ' (a part of the set was asked: a text not reached is told, not failed)' : ''}; ${whole.fails.length} fail, ${seconds.toFixed(0)} s${aimWords(took, { wholeSet, partial })}${end.words}`);
+process.exit(end.exit);
