@@ -12,6 +12,7 @@ import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { ENV_PANO } from '../src/world/light/env';
 import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
+import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
@@ -166,6 +167,66 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
     expect(log).toEqual(['march']);
     publishGlass(renderer, null);
     body.dispose();
+  });
+
+  it("a body free of glass is a layer behind type: the stage's chunk imported and its one line on the body's straight colour, behind the scene's depth, in the frame's own picture alone, with the numbers of the picture the march is drawn into; a body inside glass compiles none of it; the frame's holder is read and never written", () => {
+    // The stage's terms of 8:52 AM MT, Dec 8, 2026 and the lead's rulings of 8:46 and 10:42 AM (SCREENS 8: every layer behind type gives up light under it).
+    const blocks = [...VAPOUR_FRAG.matchAll(/#ifdef VAPOUR_FREE\n([\s\S]*?)#endif/g)].map((m) => m[1]);
+    expect(blocks.length).toBe(2); // the chunk with the body's one word, and the lines in main
+    expect(blocks[0]).toBe(SHADE_GLSL + '\nuniform float uVField;\n'); // imported whole, never copied
+    expect(VAPOUR_FRAG.split(SHADE_GLSL).length - 1).toBe(1);
+    expect(blocks[1]).toContain('if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){');
+    expect(blocks[1]).toContain('vec3 own = gl_FragColor.rgb / gl_FragColor.a;\n    ' + shadeSceneLine('own') + '\n'); // the line as the stage wrote it, on the straight colour, then the cover
+    expect(blocks[1]).toContain('gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - min(need, 1.0));');
+    // THE LIFT UNDER TYPE: the field at the place over the field far out on the same line from the showcase's middle, taken upward, both with no ceiling.
+    expect(blocks[1]).toContain('float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);');
+    // Outside the two blocks the text names nothing of the shade's; a free body reads the scene's field and neither of the two that are not a layer's.
+    const plain = VAPOUR_FRAG.replace(/#ifdef VAPOUR_FREE\n[\s\S]*?#endif/g, '');
+    expect(plain).not.toMatch(/SoftShade|softShade|uVField/);
+    expect(blocks[1]).not.toMatch(/softShadeField|softShadeStands/);
+    expect(blocks[1].replace(/\/\/.*$/gm, '')).not.toContain('`');
+    // The drawer: the define by the body's own row, the word and the numbers by the pass.
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    const holder = [1200, 2]; frame.uSoftShadeFrame = { value: holder };
+    const seen: { field: number; frame: number[]; defines: Record<string, unknown>; holds: boolean }[] = [];
+    let target: unknown = 'pass';
+    const fake = {
+      extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: true,
+      getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget: (to: unknown) => { target = to; },
+      getCurrentViewport: (into: THREE.Vector4) => into.set(8, 4, 1000, 600), getClearAlpha: () => 0, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+      render: (scene: THREE.Scene) => { const m = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; if (m.fragmentShader === VAPOUR_FRAG) seen.push({ field: m.uniforms.uVField?.value as number, frame: [...((m.uniforms.uSoftShadeFrame?.value as number[]) ?? [])], defines: { ...m.defines }, holds: m.uniforms.uSoftShadeFrame === frame.uSoftShadeFrame }); },
+    };
+    const renderer = fake as unknown as THREE.WebGLRenderer;
+    const pass = (name: string, capture: boolean) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: capture ? 'final' : 'high', capture } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    publishGlass(renderer, frame);
+    const free = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist'), walled = createVapourBody({ renderer, seed: 7 }, 'storm-tower');
+    expect(VAPOUR.bodies['clear-night-mist'].free).toBeGreaterThan(0); expect(VAPOUR.bodies['storm-tower'].free).toBe(0);
+    // A capture marches whole in the pass: the frame's own numbers. In the mirror's pass the word is 0 (the water's line shades its copy).
+    expect(free.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(free.draw(pass('mirror', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.map((s) => [s.field, s.frame])).toEqual([[1, [1200, 2]], [0, [1200, 2]]]);
+    for (const s of seen) { expect(s.defines.VAPOUR_FREE).toBe(1); expect(s.holds).toBe(false); }
+    // Live, the march goes into the small target: its own height, and its own device px a CSS px (the frame's times the small height over the pass's).
+    seen.length = 0;
+    expect(free.draw(pass('behind', false), new THREE.Matrix4(), given)).toBe(true);
+    expect(free.draw(pass('mirror', false), new THREE.Matrix4(), given)).toBe(true);
+    const [, h] = bodyHalfPx(1000, 600, VAPOUR.halfSize.desktop);
+    expect(h).toBeLessThan(600);
+    expect(seen.map((s) => [s.field, s.frame])).toEqual([[1, [h, 2 * h / 600]], [0, [h, 2 * h / 600]]]);
+    // Read, never written: the frame's holder keeps its array and its numbers.
+    expect(frame.uSoftShadeFrame.value).toBe(holder); expect(holder).toEqual([1200, 2]);
+    // A body inside glass: no define, so its program holds no line of the shade's.
+    seen.length = 0;
+    expect(walled.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.length).toBe(1); expect('VAPOUR_FREE' in seen[0].defines).toBe(false);
+    // A frame that holds no shade (no such holder): the word stays 0 and nothing is read.
+    const bare: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    publishGlass(renderer, bare); seen.length = 0;
+    expect(free.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.map((s) => s.field)).toEqual([0]);
+    publishGlass(renderer, null);
+    free.dispose(); walled.dispose();
   });
   it("a small target a pass, each at its own pass's size (fault 158: the mirror's picture is the water's share of the frame, `behind` is whole): a second frame makes no target and re-sizes none; a change of the window re-sizes each once", () => {
     const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
