@@ -1,7 +1,8 @@
 // THE TWO MAKES OF STORM'S SCULPTURE THROUGH A STEP OF SIZE (kit/spec/MOTION.md 12.8 SP33: "In a move that crosses between
 // iPhone and the other two layouts the sculpture clouds over and clears into the other make, as in a change of kind (9.3)";
 // the lead's ruling of Dec 8, 2026, 2:48 AM MT: the old make whole to the half, the new whole after, glass 1 minus clouded,
-// no glide of the box). Held here by the part and not by a name, so the case reads the same on a tree that names the two
+// no glide of the box; and his ruling of 9:12 AM MT on the lab's sheet: the glass is held at `MAKES_GLASS_LEAST` at least, so
+// the tower keeps a body with form through the hand-over, where glass gone whole left flat vapour). Held here by the part and not by a name, so the case reads the same on a tree that names the two
 // makes alike: on every frame of the step the sculpture is there, one make whole in its own boxes, under whole vapour;
 // its glass clouds over to the half and clears after it; no frame of the step is without it.
 import { describe, expect, it } from 'vitest';
@@ -13,7 +14,7 @@ import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { moveEndBars, moveState, sizeMove } from '../src/motion/moves';
 import { changedHands, stageMove } from '../src/motion/stageMove';
-import { MAKES } from '../src/motion/travellers';
+import { MAKES, MAKES_GLASS_LEAST } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -26,8 +27,6 @@ const PART = 'storm-sculpture';
 const FRAME_BARS = 1 / 60 / config.motion.liveBeatSeconds / BEATS_PER_BAR;
 const START_BARS = 3 + 0.25 / BEATS_PER_BAR;
 const NEAR = 1e-9;
-/** The most glass a make may hold on the two frames either side of the hand-over: a frame's part of the clouding, and no more. */
-const GLASS_AT_THE_HALF_MOST = 0.1;
 /** The least glass the leaving make holds on the step's first frame and the arriving make on its last: all but a frame's part. */
 const GLASS_AT_THE_ENDS_LEAST = 0.9;
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
@@ -81,7 +80,7 @@ describe('the two makes of the storm through a step of size (MOTION 12.8 SP33)',
     }
   });
 
-  it('it clouds over and clears as in a change of kind: whole vapour on every frame, the glass falling to the half and rising after', () => {
+  it('it clouds over and clears as in a change of kind: whole vapour on every frame, the glass falling to its least by the half and rising after', () => {
     for (const [from, to] of STEPS) {
       const frames = framesOf(from, to);
       const glass: number[] = [];
@@ -104,8 +103,12 @@ describe('the two makes of the storm through a step of size (MOTION 12.8 SP33)',
       }
       expect(glass[0]!, `${from} to ${to} first`).toBeGreaterThanOrEqual(GLASS_AT_THE_ENDS_LEAST);
       expect(glass[glass.length - 1]!, `${from} to ${to} last`).toBeGreaterThanOrEqual(GLASS_AT_THE_ENDS_LEAST);
-      expect(glass[hands - 1]!, `${from} to ${to} the last frame of the old make`).toBeLessThanOrEqual(GLASS_AT_THE_HALF_MOST);
-      expect(glass[hands]!, `${from} to ${to} the first frame of the new make`).toBeLessThanOrEqual(GLASS_AT_THE_HALF_MOST);
+      // Held at the least from where the clouding reaches it to where the clearing leaves it: the two frames either side of the
+      // hand-over stand on it, and no frame of the step is under it.
+      expect(MAKES_GLASS_LEAST).toBe(0.5);
+      expect(glass[hands - 1]!, `${from} to ${to} the last frame of the old make`).toBe(MAKES_GLASS_LEAST);
+      expect(glass[hands]!, `${from} to ${to} the first frame of the new make`).toBe(MAKES_GLASS_LEAST);
+      expect(Math.min(...glass), `${from} to ${to} the least`).toBe(MAKES_GLASS_LEAST);
     }
   });
 

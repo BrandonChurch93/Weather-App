@@ -53,6 +53,13 @@ export const OF_THE_SEA: readonly SeaThing[] = [
 export const MAKES: readonly MakePair[] = [
   { one: 'storm.sculpture', other: 'storm.sculpture.iphone' },
 ];
+/**
+ * The least glass a make holds while it clouds over and clears into the other (the lead's ruling of Dec 8, 2026, 9:12 AM MT, on
+ * the lab's sheet of four looks at shares 0.40, 0.50 and 0.60): with the glass gone whole the two makes met as flat vapour with
+ * no form; held at this least the tower keeps a body with a lit side through the hand-over. An assumption by his eye: no
+ * approved picture shows a step of size.
+ */
+export const MAKES_GLASS_LEAST = 0.5;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
