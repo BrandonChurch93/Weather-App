@@ -5,7 +5,8 @@
 
 Each cell is cut at the picture's own pixels and never scaled. Over each cut a strip of ticks: white at the body's two ends,
 yellow at each wall's inner end (no yellow tick: no wall). Beside it, in the gap, a white tick at the first and last row
-read. Under the pair the three numbers of each, with a patch of the wall's colours and of the middle colour. At most
+read. Under the pair the three numbers of each, with a patch of the wall's colours and of the middle colour. A side or a cell under
+the guard says NOT READ and carries no tick on that side (a cell not read, no tick at all). At most
 SHEET_PX wide, so a layout is cut into sheets a, b. Prints each sheet's path. The label is the still's mark.
 """
 import json, os, sys
@@ -57,18 +58,21 @@ def main():
                 read = c['picture' if who == 'PICTURE' else 'ours']
                 label = f"{c['day']} {who}"
                 if not read['found']:
-                    d.text((x + 2, y + STRIP + high + 3), f"{label}: not read", font=small, fill=INK)
+                    d.text((x + 2, y + STRIP + high + 3), f"{label}: NOT READ", font=small, fill=INK)
                     continue
-                ends = (read['body']['x0'], read['body']['x1'] - 1)
+                ends = (read['body']['x0'], None if read['body']['x1'] is None else read['body']['x1'] - 1)
                 for px in ends:
-                    d.line((x + px - cx0, y + 1, x + px - cx0, y + STRIP - 2), fill=INK)
+                    if px is not None:
+                        d.line((x + px - cx0, y + 1, x + px - cx0, y + STRIP - 2), fill=INK)
                 for px, way, n in ((ends[0], 1, read['left']), (ends[1], -1, read['right'])):
-                    if n:
+                    if n and px is not None:
                         d.line((x + px + way * n - cx0, y + 1, x + px + way * n - cx0, y + STRIP - 2), fill=YELLOW)
                 for row in read['rows']:
                     d.line((x + cut, y + STRIP + row - box['y0'], x + cut + GAP - 3, y + STRIP + row - box['y0']), fill=INK)
                 ty = y + STRIP + high + 3
-                d.text((x + 2, ty), f"{label}: {read['left']} | {read['right']} px", font=bold, fill=INK)
+                said = ['NOT READ' if read[side] is None else str(read[side]) for side in ('left', 'right')]
+                # A narrow cell (iPhone's) with a side not read: the small letters, so the line stays in its cell.
+                d.text((x + 2, ty), f"{label}: {said[0]} | {said[1]}{'' if read['right'] is None else ' px'}", font=small if narrow and 'NOT READ' in said else bold, fill=INK)
                 sx = x + 2
                 for colour in (read['walls']['left']['colour'], read['middle'], read['walls']['right']['colour']):
                     if colour:

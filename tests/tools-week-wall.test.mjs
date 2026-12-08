@@ -94,7 +94,7 @@ test('the line of a cell says the three numbers of the picture and of ours, and 
   const { lineOf } = await lib();
   const one = { found: true, left: 9, right: 2, middle: [141, 124, 130], body: { x0: 335, x1: 504 }, rows: [1140, 1150], walls: { left: { px: 9, colour: [215, 196, 187] }, right: { px: 2, colour: [190, 175, 173] } } };
   const text = lineOf('TODAY', one, { found: false, left: null, right: null, middle: null, why: 'no body stands out of the sea in the cell' });
-  assert.match(text, /^TODAY: PICTURE wall left 9 px \(215 196 187\), right 2 px \(190 175 173\), middle 141 124 130 \(#8d7c82\); body 169 px wide, rows 1140 to 1150 \| OURS not read: no body stands out of the sea in the cell$/);
+  assert.match(text, /^TODAY: PICTURE wall left 9 px \(215 196 187\), right 2 px \(190 175 173\), middle 141 124 130 \(#8d7c82\); body 169 px wide, rows 1140 to 1150 \| OURS NOT READ: no body stands out of the sea in the cell$/);
 });
 
 // THE MEND of Dec 8, 2026, 1:29 PM MT. Our own cloud was misread on its right: inside its rim the body's shade is as dark
@@ -128,4 +128,91 @@ test('the rows read are the middle of the body\'s belly, not its first widest ro
   const read = wallOf(made(300, 180, body(9, 2)), CELL, 1);
   assert.equal(Math.round((read.rows[0] + read.rows[1]) / 2), 80, `rows ${read.rows}`);
   assert.ok(read.rows[1] - read.rows[0] >= 20, `rows ${read.rows}: a band of 4% of the cell's width each way`);
+});
+
+// THE GUARD, ruled by the lead on Dec 8, 2026, 2:18 PM MT: a side that is not a reading prints NOT READ, never a number,
+// by a table of the cell's name and the size (NOT_READ in the library), never by a new rule of brightness.
+// The two fixtures: iPhone FRI, a sun. The picture's shell is two bright lines with a dark one between (250..259 on the left,
+// 299..310 on the right, by hand at rows 2034 to 2046): the ruler alone says 3 | 9. Ours (tests/fixtures/week-wall-iphone-fri-ours.png,
+// the cell cut from the still of tree db66466d, code 05da1701a928) is read on rows that cross the rays: 5 | 10.
+const iphoneNow = () => {
+  const dir = join(ROOT, 'references', 'approved', 'screens', 'iphone');
+  return readPng(join(dir, readdirSync(dir).find((file) => file.startsWith('Weather App - iPhone 01 '))));
+};
+
+test('the guard, iPhone FRI of the picture: the ruler alone reads 3 | 9, which no hand reads; the guarded cell holds no number and its line says NOT READ', async () => {
+  const { wallOf, cellOf, guardOf, guarded, lineOf } = await lib();
+  const alone = wallOf(iphoneNow(), cellOf('iphone', 1, 3), 3);
+  assert.deepEqual([alone.left, alone.right], [3, 9], 'what the ruler alone says today: the fixture of the red test');
+  const read = guarded(alone, guardOf('iphone', 'FRI', 'picture'));
+  assert.equal(read.found, false);
+  assert.deepEqual([read.left, read.right, read.middle, read.body], [null, null, null, null]);
+  assert.match(read.why, /sun/);
+  const line = lineOf('FRI', read, read);
+  assert.match(line, /^FRI: PICTURE NOT READ: .*sun.* \| OURS NOT READ: /);
+  assert.doesNotMatch(line, /\d+ px/, 'never a number');
+});
+
+test('the guard, iPhone FRI of ours: the ruler alone reads 5 | 10 on rows that cross the rays; guarded, NOT READ', async () => {
+  const { wallOf, guardOf, guarded, lineOf } = await lib();
+  const cut = readPng(join(ROOT, 'tests', 'fixtures', 'week-wall-iphone-fri-ours.png'));
+  const alone = wallOf(cut, { x0: 0, x1: cut.width, y0: 0, y1: cut.height }, 3);
+  assert.deepEqual([alone.left, alone.right], [5, 10], 'what the ruler alone says today');
+  const read = guarded(alone, guardOf('iphone', 'FRI', 'ours'));
+  assert.deepEqual([read.found, read.left, read.right], [false, null, null]);
+  assert.doesNotMatch(lineOf('FRI', read, read), /\d+ px/);
+});
+
+test('the guard\'s table: by the cell\'s name and the size; one side guarded leaves the other and the middle standing', async () => {
+  const { guardOf, guarded, lineOf, DAYS } = await lib();
+  const sides = (layout, day, whose) => { const g = guardOf(layout, day, whose); return [Boolean(g.left), Boolean(g.right)]; };
+  // The clouds with no sun are read on every size, both pictures.
+  for (const layout of ['desktop', 'ipad', 'iphone']) for (const day of ['TODAY', 'TUE']) for (const whose of ['picture', 'ours']) assert.deepEqual(sides(layout, day, whose), [false, false], `${layout} ${day} ${whose}`);
+  // The storm: no size, neither picture.
+  for (const layout of ['desktop', 'ipad', 'iphone']) for (const whose of ['picture', 'ours']) assert.deepEqual(sides(layout, 'MON', whose), [true, true], `${layout} MON ${whose}`);
+  // A sun behind a cloud: the sun's side (the right) on every size, both pictures; the cloud's free side stands,
+  // but for ours on iPad, where the body's end was read inside the cloud.
+  for (const layout of ['desktop', 'ipad', 'iphone']) for (const day of ['SAT', 'WED']) {
+    assert.deepEqual(sides(layout, day, 'picture'), [false, true], `${layout} ${day} picture`);
+    assert.deepEqual(sides(layout, day, 'ours'), [layout === 'ipad', true], `${layout} ${day} ours`);
+  }
+  // The suns: read on Desktop, and FRI on iPad; not on iPhone, nor SUN of the picture on iPad.
+  for (const whose of ['picture', 'ours']) {
+    assert.deepEqual(sides('desktop', 'FRI', whose), [false, false]);
+    assert.deepEqual(sides('desktop', 'SUN', whose), [false, false]);
+    assert.deepEqual(sides('ipad', 'FRI', whose), [false, false]);
+    assert.deepEqual(sides('iphone', 'FRI', whose), [true, true]);
+    assert.deepEqual(sides('iphone', 'SUN', whose), [true, true]);
+  }
+  assert.deepEqual(sides('ipad', 'SUN', 'picture'), [true, true]);
+  assert.deepEqual(sides('ipad', 'SUN', 'ours'), [false, false]);
+  assert.throws(() => guardOf('desktop', 'THU', 'ours'), /no day THU/);
+  assert.throws(() => guardOf('watch', 'FRI', 'ours'), /no layout watch/);
+  assert.equal(DAYS.length, 7);
+  // One side guarded.
+  const one = { found: true, why: null, left: 6, right: 21, middle: [141, 124, 130], body: { x0: 991, x1: 1166 }, rows: [1216, 1242], walls: { left: { px: 6, colour: [215, 196, 187], least: 5, most: 7 }, right: { px: 21, colour: [190, 175, 173], least: 3, most: 25 } } };
+  const read = guarded(one, guardOf('desktop', 'SAT', 'picture'));
+  assert.deepEqual([read.found, read.left, read.right], [true, 6, null]);
+  assert.deepEqual(read.middle, [141, 124, 130]);
+  assert.equal(read.walls.right.px, null);
+  assert.equal(read.walls.right.colour, null);
+  assert.match(read.notRead.right, /sun's side/);
+  assert.equal(read.notRead.left, null);
+  assert.deepEqual(read.body, { x0: 991, x1: null }, 'the body\'s end on the guarded side is no number either');
+  assert.match(lineOf('SAT', read, read), /^SAT: PICTURE wall left 6 px \(215 196 187\), right NOT READ \(.*sun's side.*\), middle 141 124 130 \(#8d7c82\); body NOT READ across, rows 1216 to 1242 \| /);
+  // No guard: the read is the ruler's own, and a cell the ruler did not find keeps its own word.
+  assert.deepEqual(guarded(one, guardOf('desktop', 'TODAY', 'ours')).right, 21);
+  const lost = { found: false, why: 'no body stands out of the sea in the cell', left: null, right: null, middle: null, body: null, rows: null, walls: null };
+  assert.equal(guarded(lost, guardOf('desktop', 'TODAY', 'ours')).why, 'no body stands out of the sea in the cell');
+});
+
+test('the seven cells of a layout, guarded, and their one line: the means are taken over the sides read on both and say over how many', async () => {
+  const { cellsOf, totalOf } = await lib();
+  const picture = iphoneNow();
+  const cells = cellsOf('iphone', picture, picture, 3);
+  assert.deepEqual(cells.map((one) => one.day), ['TODAY', 'FRI', 'SAT', 'SUN', 'MON', 'TUE', 'WED']);
+  const said = Object.fromEntries(cells.map((one) => [one.day, [one.picture.left, one.picture.right]]));
+  assert.deepEqual(said, { TODAY: [5, 6], FRI: [null, null], SAT: [3, null], SUN: [null, null], MON: [null, null], TUE: [4, 6], WED: [4, null] });
+  for (const one of cells) assert.deepEqual([one.ours.left, one.ours.right], [one.picture.left, one.picture.right], 'the same picture read twice');
+  assert.equal(totalOf('iphone', cells), 'iphone: the wall\'s mean width over the sides read on both, LEFT over 4 cells: PICTURE 4 px, OURS 4 px | RIGHT over 2 cells: PICTURE 6 px, OURS 6 px; NOT READ by the guard or the ruler: 8 of 14 sides of the picture, 8 of 14 of ours');
 });

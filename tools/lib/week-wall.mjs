@@ -36,6 +36,7 @@
 // - A shade as dark as the sea and wider than GAP_SHARE of the cell still ends the body before its rim.
 // What it reads as a hand does: the clouds (TODAY, TUE, and the cloud's free side on SAT and WED), within 1 px of the
 // hand's rows on Desktop (TODAY ours 6 | 9 at row 1178, TUE ours 6 | 7).
+// So the sides it misreads are NOT READ by a table, never a number: THE GUARD, below (`NOT_READ`, `guarded`).
 
 /** kit/spec/SCREENS.md, the Week row of Now: the first column's centre, the columns' pitch, the plates' row, CSS px. iPad's
  *  first centre is not written there: seven columns 136 apart about the frame's middle (1194 / 2 - 3 * 136). */
@@ -161,11 +162,95 @@ export function wallOf(picture, cell, times) {
   };
 }
 
-const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-const wallWords = (px, wall) => `${px} px${wall?.colour ? ` (${wall.colour.join(' ')})` : ''}`;
-const words = (read) => (read.found
-  ? `wall left ${wallWords(read.left, read.walls?.left)}, right ${wallWords(read.right, read.walls?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x1 - read.body.x0} px wide, rows ${read.rows[0]} to ${read.rows[1]}`
-  : `not read: ${read.why}`);
+/**
+ * THE GUARD (the lead's ruling of Dec 8, 2026, 2:18 PM MT): a side the ruler does not read as a hand does prints NOT READ,
+ * never a number. Decided by THE CELL'S NAME AND THE SIZE alone, never by a rule of brightness: the table is what was
+ * found on the approved pictures of Now and on our stills of tree db66466d, each line with the hand's reading that
+ * showed it. It holds for the week the showcase shows (TODAY rain, FRI sun, SAT a sun behind a cloud, SUN sun, MON
+ * storm, TUE rain, WED a sun behind a cloud); a week of other weather, or icons drawn anew, wants the table read again.
+ * A side not named here is read. `all` is every size.
+ */
+const STORM = 'the storm: a dark cloud on a dark sea with a rainbow behind it; ours is read short or not at all, the picture\'s was never read by a hand';
+const SUN_SIDE = 'the sun\'s side: read where cloud and sun meet, or on the sun';
+const SMALL_SUN = 'a small sun: the rows read cross its rays, and its shell of two thin lines is read to the first';
+const IN_CLOUD = 'ours on iPad: the body\'s end was read inside the cloud';
+const BOTH = (why) => ({ left: why, right: why });
+export const NOT_READ = {
+  all: {
+    MON: { picture: BOTH(STORM), ours: BOTH(STORM) },
+    SAT: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
+    WED: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
+  },
+  desktop: {},
+  ipad: {
+    // The picture's SUN read 4 | 6 on a body of 78 px where its FRI, the same sun, read 20 | 18 on 105.
+    SUN: { picture: BOTH(SMALL_SUN) },
+    // Ours read 110 and 115 px wide where Desktop's, to scale, give 126 and 125: the left end stood in the cloud.
+    SAT: { ours: { left: IN_CLOUD } },
+    WED: { ours: { left: IN_CLOUD } },
+  },
+  iphone: {
+    // FRI: the picture 3 | 9 for a shell of 10 and 10 to 12 by hand; ours 5 | 10 on rows across the rays (74 px wide for
+    // a ball of about 55). SUN: the picture 9 | 5, ours 74 px wide again.
+    FRI: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
+    SUN: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
+  },
+};
 
-/** The one line of a day: the picture's three numbers and ours. */
+/** The guard of one cell: `{ left, right }`, each the reason that side is not read, or null. `whose`: 'picture' or 'ours'. */
+export function guardOf(layout, day, whose) {
+  if (!ROWS[layout]) throw new Error(`no layout ${layout}: desktop, ipad or iphone`);
+  if (!DAYS.includes(day)) throw new Error(`no day ${day}: ${DAYS.join(', ')}`);
+  if (whose !== 'picture' && whose !== 'ours') throw new Error(`whose is 'picture' or 'ours', not ${whose}`);
+  const lines = [NOT_READ.all[day]?.[whose], NOT_READ[layout][day]?.[whose]];
+  const side = (name) => lines.map((line) => line?.[name]).find(Boolean) ?? null;
+  return { left: side('left'), right: side('right') };
+}
+
+/** A read under its guard. Both sides guarded: the cell is not read at all (its body and middle were read at the same
+ *  wrong place), `found` false and `why` the guard's. One side: that side's numbers are null (its wall, and the body's
+ *  end on that side, so the body's width too) and `notRead` says why; the other side and the middle stand. A cell the
+ *  ruler did not find keeps the ruler's word. */
+export function guarded(read, guard) {
+  if (!read.found || (!guard.left && !guard.right)) return read;
+  if (guard.left && guard.right) {
+    const why = guard.left === guard.right ? guard.left : `left, ${guard.left}; right, ${guard.right}`;
+    return { found: false, why, left: null, right: null, middle: null, body: null, rows: null, walls: null };
+  }
+  const empty = { px: null, colour: null, least: null, most: null };
+  return {
+    ...read,
+    left: guard.left ? null : read.left, right: guard.right ? null : read.right,
+    walls: { left: guard.left ? empty : read.walls.left, right: guard.right ? empty : read.walls.right },
+    body: { x0: guard.left ? null : read.body.x0, x1: guard.right ? null : read.body.x1 },
+    notRead: { left: guard.left, right: guard.right },
+  };
+}
+
+/** The seven cells of a layout, the picture's and ours read the same way and each under its guard. */
+export function cellsOf(layout, picture, ours, times) {
+  return DAYS.map((day, index) => {
+    const cell = cellOf(layout, index, times);
+    return { day, cell, picture: guarded(wallOf(picture, cell, times), guardOf(layout, day, 'picture')), ours: guarded(wallOf(ours, cell, times), guardOf(layout, day, 'ours')) };
+  });
+}
+
+/** The last line: the mean wall of each side over the cells where that side is read on both, and how many sides are not. */
+export function totalOf(layout, cells) {
+  const mean = (list) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : null);
+  const side = (name) => {
+    const both = cells.filter((one) => one.picture[name] !== null && one.ours[name] !== null);
+    return `${name.toUpperCase()} over ${both.length} cell${both.length === 1 ? '' : 's'}: ${both.length ? `PICTURE ${mean(both.map((one) => one.picture[name]))} px, OURS ${mean(both.map((one) => one.ours[name]))} px` : 'no number'}`;
+  };
+  const lost = (whose) => cells.reduce((n, one) => n + (one[whose].left === null ? 1 : 0) + (one[whose].right === null ? 1 : 0), 0);
+  return `${layout}: the wall's mean width over the sides read on both, ${side('left')} | ${side('right')}; NOT READ by the guard or the ruler: ${lost('picture')} of ${2 * cells.length} sides of the picture, ${lost('ours')} of ${2 * cells.length} of ours`;
+}
+
+const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+const wallWords = (px, wall, why) => (px === null ? `NOT READ (${why})` : `${px} px${wall?.colour ? ` (${wall.colour.join(' ')})` : ''}`);
+const words = (read) => (read.found
+  ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows[0]} to ${read.rows[1]}`
+  : `NOT READ: ${read.why}`);
+
+/** The one line of a day: the picture's three numbers and ours. A side or a cell not read says NOT READ and why. */
 export const lineOf = (day, picture, ours) => `${day}: PICTURE ${words(picture)} | OURS ${words(ours)}`;
