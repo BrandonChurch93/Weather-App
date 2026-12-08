@@ -762,8 +762,11 @@ function start(): void {
       channel.port1.onmessage = () => { channel.port1.close(); step(); };
       channel.port2.postMessage(null);
     };
-    /** A tick of the display, then a turn: what the page wrote last is painted before `step` runs. A page not shown has no tick: a turn alone. */
-    const painted = (step: () => void): void => { if (document.visibilityState === 'visible') requestAnimationFrame(() => turn(step)); else turn(step); };
+    /**
+     * A tick of the display, then a turn: what the page wrote last is painted before `step` runs. A page not shown has
+     * no tick, and a builder's stepped page (`gate=off`) has only its script's: a turn alone.
+     */
+    const painted = (step: () => void): void => { if (frameGateOn && document.visibilityState === 'visible') requestAnimationFrame(() => turn(step)); else turn(step); };
     /**
      * The first list is walked: `walking`, and the tick draws no frame. `stepWalk`: the walk began at a step of layout
      * (`layoutStep`, below), so it takes slices in one turn until `WARM_STEP_TURN_SECONDS` are used, the first of
@@ -791,7 +794,11 @@ function start(): void {
     /** The first list, written and met: before `ready` in capture, behind the cover on a visitor's page. */
     const warmFirst = (): Promise<void> => { writeWarm(); return warmUp(); };
     // In capture the first list is met before `ready`: no frame is asked for until every part the address draws has been.
-    Promise.all([typeFontReady(), source.load(address)]).then(() => (address.mode === 'capture' ? warmFirst() : undefined)).then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    // A builder's stepped page (`gate=off`) too, and its cover is gone by then: the script that steps it waits for
+    // `ready` on a held clock, where no step has come to walk the list by.
+    let steppedMet: () => void = () => undefined;
+    const stepped = address.mode === 'live' && !frameGateOn ? new Promise<void>((resolve) => { steppedMet = resolve; }) : undefined;
+    Promise.all([typeFontReady(), source.load(address)]).then(() => (address.mode === 'capture' ? warmFirst() : stepped)).then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {
@@ -1120,7 +1127,11 @@ function start(): void {
         });
       } else {
         // A builder's stepped page (`gate=off`) and the film in the page: what the frame in hand draws, then the first tick.
-        void warmFirst().then(() => requestAnimationFrame(tick));
+        void warmFirst().then(() => {
+          if (!frameGateOn) preloader.end(0);
+          steppedMet();
+          requestAnimationFrame(tick);
+        });
       }
     }
   };
