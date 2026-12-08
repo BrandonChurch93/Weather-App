@@ -33,6 +33,13 @@ export type VapourKindSet = Required<VapourKind>;
  */
 const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.from({ length: 8 }, (_, i) => [x + (i - 3.5) * s, y - w * (i - 3.5), 0, r * (1 + t * (i - 3.5)) * (i % 7 ? 1 : 1e-3)] as const);
 
+/**
+ * A row of heaps standing on the floor of the box: the bank's eight places, each of its own radius (a share of the
+ * box's height) with its foot on the box's floor, so the row's top is uneven and, travelling, its heights go by.
+ */
+const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
+const HEAPS = heaps([0.5, 0.5, 0.36, 0.48, 0.4, 0.5, 0.38, 0.5]);
+
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
@@ -598,6 +605,11 @@ export const VAPOUR = {
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
     'fog-bank': { dense: 1.2, darkBase: 0.5, fill: 0.9, bright: 0.09 },
+    // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
+    // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
+    // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
+    'hot-haze': { dense: 0.1, darkBase: 0, fill: 0.9, bright: 1 },
+    'cold-sea-smoke': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
@@ -679,12 +691,37 @@ export const VAPOUR = {
     // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
     // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
     'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
+    // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
+    // way: a row of heaps on the floor of the box as the stage hands it (HEAPS), drawn long so that they join, crossed
+    // through their section, the read travelling by whole lengths a loop, marched small on a live page as the bank.
+    // The fineness keeps a heap's radius near the depth its edge fades over; each was read by stills (Dec 8) on the
+    // boxes first handed (hot 1.54 by 0.06 m, cold 143 by 2.1 m), as `grain` and `long`: hot at grain 12 and long 4.5
+    // stood as four smudges apart, at 7 as one veil; cold at grain 30 and long 12 as four lenses apart, at 48 a ribbon
+    // with a cut edge, at 40 and 16 one soft streak. THE ROWS FOLLOW THEIR BOX (the lead's order of 5:27 AM MT, Dec 8):
+    // those two words went with the box's width over its height (another box asked others), so the rows say the same
+    // fit by the box's own form (./body.ts, bodyScene): `high`, the box's height in metres of the march (0.6 * grain *
+    // height / width: hot 0.2785, cold 0.3516 on the first boxes), and `across`, the share of the box's width a heap
+    // as high as the box reaches each way (long * height / width: 0.2708, 0.2344); on the boxes the lead ruled at
+    // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
+    // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
+    // no taller than their boxes (the stage's numbers, not moved here).
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
 
 };
+
+/**
+ * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half
+ * depth) where a frame marches fewer steps than capture: the ramp's own width times the ratio of capture's steps to the
+ * frame's, less the ramp itself, halved. 0 at capture's count, so capture draws as it drew. By the step's length alone:
+ * no number per kind. The shader reads it as uVFace (../glass/vapour.ts), the model as its own march's count (model.ts).
+ */
+export const vapourFace = (steps: number): number => 0.5 * (VAPOUR.depthOut - VAPOUR.depthIn) * Math.max(VAPOUR.steps.capture / steps - 1, 0);
 
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];

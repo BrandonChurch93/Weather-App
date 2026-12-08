@@ -21,6 +21,11 @@
 //                      recorded with --standins, so the look is still judged; the desk's two small panes are boxes in it
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
 //   --stop             end every recording of this tool, detached or not (by their pid files); the frames recorded stay
+//
+//   The recording page draws nothing but the film's frames, in the film's order: the cue check has a page of its own,
+//   closed before the first frame is recorded. After each shot the ORDER PIN is taken: one frame of the shot is drawn
+//   on a fresh page and must be the recorded frame byte for byte. The first that differs stops the run (exit 1); the
+//   shot, the frame and both hashes stand in the log and in `<the preview's name> - order pin.json`.
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -99,6 +104,9 @@ const REAL_STILLS = join(PREVIEWS, `${NAME} - real stills`);
 const OUT_WITH_PROMPT = join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
 const PROGRESS = join(FRAMES, 'progress.json');
 const PANES = join(FRAMES, 'panes');
+// The order pin: the fresh pages' own pictures, and the record of every pin of the run (written after each one).
+const PIN = join(FRAMES, 'pin');
+const PIN_RECORD = join(PREVIEWS, `${NAME} - order pin.json`);
 const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 const MUSIC = join(ROOT, cut.music.file);
@@ -413,6 +421,17 @@ function framesOfShot(shot) {
   for (let f = Math.ceil(shot.from_frame / every) * every; f < shot.to_frame; f += every) frames.push(f);
   return frames;
 }
+const ORDER_PIN_RULE = 'after each shot one of its frames is drawn on a fresh page, the way the recording takes it, and must be the recorded frame byte for byte (sha256 of the two files); the first that differs stops the run';
+/**
+ * The frame of a shot the order pin is taken on: the middle one of the frames recorded for it where that shows the
+ * app, else the middle one of those that do, else the middle (a shot with no app in it: the street alone).
+ */
+function pinFrameOf(frames, showsTheApp) {
+  const middle = frames[Math.floor(frames.length / 2)];
+  if (showsTheApp[frames.indexOf(middle)]) return middle;
+  const shown = frames.filter((_, i) => showsTheApp[i]);
+  return shown.length > 0 ? shown[Math.floor(shown.length / 2)] : middle;
+}
 const shotFolder = (shot) => join(FRAMES, `shot-${String(shot.shot).padStart(2, '0')}`);
 const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.jpg`);
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
@@ -503,6 +522,8 @@ async function record() {
   const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
   const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
+  // The pins of a run before this one are not this run's: its record is written anew with the first pin.
+  if (!stillsWanted) rmSync(PIN_RECORD, { force: true });
 
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
   if (shotsWanted && shots.length !== shotsWanted.length) throw new Error(`--shots names a shot the cut list does not have. It has 1 to ${cut.shots.length}.`);
@@ -521,19 +542,27 @@ async function record() {
   const recordedDays = [];
   let promptRecord = null;
   const panesLaid = {};
+  const orderPins = [];
   let paneCheck = null;
   const paneSizes = {};
   try {
-    const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: SIZE.scale });
-    const page = await context.newPage();
-    page.on('request', (request) => {
-      const url = request.url();
-      if (!url.startsWith(server.origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
-    });
-    page.on('pageerror', (error) => errors.push(String(error)));
-    await page.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
-    await page.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
-    await page.evaluate(() => window.drawn.ready);
+    // The film page, opened fresh: a context and a page of its own that has drawn no frame yet. `scale` is the drawn
+    // pixels to a CSS px (SIZE.scale for the film's frames, 1 for stills and for the panes' own passes).
+    const openPage = async (scale) => {
+      const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: scale });
+      const page = await context.newPage();
+      page.on('request', (request) => {
+        const url = request.url();
+        if (!url.startsWith(server.origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
+      });
+      page.on('pageerror', (error) => errors.push(String(error)));
+      await page.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
+      await page.evaluate(() => window.drawn.ready);
+      return { context, page };
+    };
+    // The recording page. It draws the film's frames in the film's order and nothing else.
+    const { context, page } = await openPage(SIZE.scale);
     film = await page.evaluate(() => window.drawn.film());
 
     // The page's film is the cut list's film, frame for frame.
@@ -543,7 +572,12 @@ async function record() {
     say(`the app inside the film is drawn by: ${APP_DRAWN_BY}`);
     say(`page ready: ${film.frames} frames, ${film.shots.length} shots, real-data day ${film.realData.day ?? 'none'} on the ${film.realData.screen} screen${film.realData.lineShown ? '' : ' (no recorded day: the real-data line is left out)'}`);
 
-    eventCues = await cueCheck(page, film);
+    // The cue check draws the cues' own frames, close views among them, out of the film's order. It has a page of its
+    // own, closed before the first frame is recorded (the lead's order of Dec 6, 2026, after fault 112: the frames it
+    // drew on the recording page left their view on the plain frames recorded after them).
+    const cues = await openPage(SIZE.scale);
+    eventCues = await cueCheck(cues.page, film);
+    await cues.context.close();
     if (eventCues.handedToTheApp) say(`cues: ${eventCues.cues.length} of ${film.events.cues.length} events fired in the app on their own frames, each by its cue (info().events)`);
     else say('cues: the cue sheet\'s events are not handed to the app (EVENT_CUES_IN_THE_APP is false)');
 
@@ -581,17 +615,8 @@ async function record() {
 
     const openWhole = async () => {
       // The film page again, one drawn pixel to a CSS px: for stills and for the panes' own passes.
-      const wholeContext = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: 1 });
-      const wholePage = await wholeContext.newPage();
-      wholePage.on('request', (request) => {
-        const url = request.url();
-        if (!url.startsWith(server.origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
-      });
-      wholePage.on('pageerror', (error) => errors.push(String(error)));
-      await wholePage.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
-      await wholePage.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
-      await wholePage.evaluate(() => window.drawn.ready);
-      return { wholeContext, wholePage };
+      const whole = await openPage(1);
+      return { wholeContext: whole.context, wholePage: whole.page };
     };
 
     if (stillsWanted) {
@@ -660,6 +685,35 @@ async function record() {
       say(`panes, each in its own pass: ${count} (${fresh} recorded now, in ${((Date.now() - paneStarted) / 1000).toFixed(1)} s), under ${relative(ROOT, PANES)}`);
     }
 
+    // THE ORDER PIN (the lead's order of Dec 6 and Dec 7, 2026). A frame of the film is a function of its number: the
+    // page that draws it after a thousand others and a page that draws it first must give the same picture. After
+    // each shot one of its frames is drawn on a fresh page, taken the same way (JPG 92, the panes laid in), and must
+    // be the recorded frame byte for byte. The first that differs stops the run: the shot, the frame and both hashes
+    // go to the log and to the pin's record. Measured Dec 7, 2026, Preview 05 on main daa23e9d: nine shots' frames
+    // were not the fresh page's (the cloud's vapour held what the page drew before), and nothing stopped the run.
+    const pinShot = async (shot, frames) => {
+      const showsTheApp = await page.evaluate((list) => list.map((n) => window.drawn.filmState(n).address !== null), frames);
+      const frame = pinFrameOf(frames, showsTheApp);
+      const recordedFile = frameFile(shot, frame);
+      const freshFile = join(PIN, `shot-${String(shot.shot).padStart(2, '0')}-f${String(frame).padStart(6, '0')}.jpg`);
+      mkdirSync(PIN, { recursive: true });
+      const began = Date.now();
+      const fresh = await openPage(SIZE.scale);
+      try {
+        if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);
+        await fresh.page.evaluate((n) => window.drawn.frame(n), frame);
+        await fresh.page.screenshot({ path: freshFile, type: 'jpeg', quality: 92 });
+      } finally {
+        await fresh.context.close();
+      }
+      const pin = { shot: shot.shot, starts_on: shot.starts_on, frame, showsTheApp: showsTheApp[frames.indexOf(frame)], recorded: sha256(readFileSync(recordedFile)), fresh: sha256(readFileSync(freshFile)), recordedFile: relative(ROOT, recordedFile), freshFile: relative(ROOT, freshFile), seconds: (Date.now() - began) / 1000 };
+      pin.same = pin.recorded === pin.fresh;
+      orderPins.push(pin);
+      writeJson(PIN_RECORD, { rule: ORDER_PIN_RULE, film: NAME, build: buildHash, commit: here.commit, pins: orderPins, stoppedOn: pin.same ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }, made: now() });
+      if (!pin.same) throw new Error(`ORDER PIN: shot ${pin.shot} (${pin.starts_on}), frame ${pin.frame}: the recorded frame is ${pin.recorded} and the same frame drawn on a fresh page is ${pin.fresh}. The frame hangs on what the page drew before it. Both pictures are kept (${pin.recordedFile}, ${pin.freshFile}); the pins of this run: ${relative(ROOT, PIN_RECORD)}.`);
+      say(`order pin: shot ${pin.shot}, frame ${pin.frame}: byte for byte the frame a fresh page draws (${pin.recorded.slice(0, 12)})`);
+    };
+
     for (const shot of shots) {
       const frames = framesOfShot(shot);
       mkdirSync(shotFolder(shot), { recursive: true });
@@ -668,6 +722,8 @@ async function record() {
         say(`shot ${shot.shot} ${shot.starts_on}: ${frames.length} frames already recorded`);
         progress.shots[shot.shot] = { frames: frames.length, done: true };
         saveProgress();
+        // Frames recorded by a run before this one are pinned too: they are this film's frames.
+        await pinShot(shot, frames);
         continue;
       }
       const shotStarted = Date.now();
@@ -738,6 +794,7 @@ async function record() {
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
+      await pinShot(shot, frames);
     }
     if (flag('panes')) {
       // What the page holds on the last frame recorded that has panes: each laid pane is a picture, not a label.
@@ -849,6 +906,7 @@ async function record() {
     withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
+    orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, record: relative(ROOT, PIN_RECORD) },
     appDrawnBy: APP_DRAWN_BY,
     events: { ...eventCues, framesRunning: eventFrames, framesWaiting: eventWaits },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',

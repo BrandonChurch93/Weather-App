@@ -41,7 +41,7 @@ interface Record {
   madeWith: { command: string };
   unicodes: string[];
 }
-const record = JSON.parse(readFileSync(join(ROOT, 'public/fonts/InterVariable.record.json'), 'utf8')) as Record;
+const record = JSON.parse(readFileSync(join(ROOT, 'scripts/fonts/InterVariable.record.json'), 'utf8')) as Record;
 
 /** The rows of the table of roles in section 8: role, Desktop, iPad, iPhone, weight, colour, used for. */
 const tableRows = section8

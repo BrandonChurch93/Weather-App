@@ -14,9 +14,9 @@ import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
-import { shadeOf } from './shade';
+import { shadeDepth, shadeOf } from './shade';
 import { seeStormPlace } from './storm/place';
-export { shadeWithBlocks } from './shade';
+export { shadeInMove, shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -134,12 +134,18 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[], fallOf?: Scene
   return held.length ? [...own, ...held] : own;
 }
 
+/**
+ * The input a frame is staged from. The place stands where its own values say, and on Storm and Warning where the storm's say
+ * (src/scenes/place.ts); the scene and the world are handed the same one. The kind is the address's, or the one the values of the
+ * place in view give (`kindShown`). Said once, for the staging and for every read of a state beside it (`shadeDepthAt`).
+ */
+function asStaged(given: SceneInput): SceneInput {
+  return withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
+}
+
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
 export function stageFrame(given: SceneInput): WorldFrame {
-  // The place stands where its own values say, and on Storm and Warning where the storm's say (src/scenes/place.ts); the scene and
-  // the world are handed the same one.
-  // The kind is the address's, or the one the values of the place in view give (`kindShown`).
-  const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
+  const input = asStaged(given);
   // The storm's place, for the land's work ahead of the Storm (./storm/index.ts): told at every staging, of any screen.
   seeStormPlace(given.values);
   const unit = unitOf(input);
@@ -171,6 +177,18 @@ export function stageFrame(given: SceneInput): WorldFrame {
     // The soft shade behind the type (SCREENS 8): the stage's word, by the kind and the hour (`./shade.ts`).
     shade: shadeOf(input, sceneAddress(input).kind, { camera: staged.camera, objects }),
   };
+}
+
+/**
+ * The depth of a state's shade at an instant named (./shade.ts, `shadeDepth`), by the kind the state is staged as. A move carries
+ * its two ends' depths, each read at that end's OWN instant: read at the frame's, a move between two days stepped with every
+ * night the instant glides through (the lead's ruling of Dec 8, 2026, 12:40 AM MT). The state is read as it is staged (`asStaged`):
+ * its place where its values say, its kind the one it shows; read from the runtime's input as handed, a move to another place ended
+ * on the first place's sun (the tools' cut of Dec 8, 2026, 4:08 AM MT: Denver to Nampa, the last frame lighter by 6 than Nampa alone).
+ */
+export function shadeDepthAt(given: SceneInput, worldMs: number): number {
+  const input = asStaged(given);
+  return shadeDepth({ config: input.config, worldMs, place: input.place }, sceneAddress(input).kind);
 }
 
 /** The opening's glass cloud and the object of the same staging it becomes. */

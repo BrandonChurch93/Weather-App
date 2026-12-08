@@ -354,12 +354,13 @@ describe('glass dressed on any closed mesh', () => {
     expect(drawn.length).toBe(0);
     publishGlass(card, {});
     try {
-      // Three programs (the mirror's, the back's, the glass's), one a call; then the door is shut and draws nothing.
-      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, false, false, false]);
+      // Three programs (the mirror's, the back's, the glass's), one a call, each answered true: the dress DREW (the
+      // lead's ruling of Dec 7, 2026, 7:52 PM MT); then the door is shut, draws nothing and answers false.
+      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, true, false, false]);
       expect(drawn.length).toBe(GLASS_PASSES.length);
       expect(new Set(drawn.map((d) => d.material)).size).toBe(GLASS_PASSES.length);
       // A dress with a grown ring has the ring's program as a fourth.
-      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, false, false]);
+      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, true, false]);
       expect(drawn.length).toBe(2 * GLASS_PASSES.length + 1);
       expect(drawn[drawn.length - 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
       // Every draw is of no triangles and clears nothing; after it the renderer and the mesh are as they were.
@@ -376,14 +377,49 @@ describe('glass dressed on any closed mesh', () => {
       // nothing no frame draws; what a pass's call met, the whole door does not meet again.
       const one = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 }), at = drawn.length;
       try {
-        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, false, false]);
+        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, true, false]);
         expect(drawn.length).toBe(at + 2);
         expect(drawn[at + 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
-        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([false, false]);
-        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([false, false]);
+        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([true, false]);
+        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([true, false]);
         expect(new Set(drawn.slice(at).map((d) => d.material)).size).toBe(GLASS_PASSES.length + 1);
       } finally { one.dispose(); }
     } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
+  });
+
+  // seam (world), the lead's ruling of Dec 7, 2026, 10:57 PM MT: a thing forming through its levels wears a dress a
+  // level, and each dress made the mesh's four or five buffers again at its first draw, in sight.
+  it('keeps one geometry to a mesh object however many dresses it wears, and ends it once, with the mesh\'s last dress', () => {
+    const seen: { addEventListener(name: string, heard: () => void): void; drawRange: { count: number } }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { geometry: (typeof seen)[number] }[] }) { seen.push(scene.children[0]!.geometry); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = () => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 });
+    const mesh = tetra(), copy = tetra();
+    const first = dressGlass(card, mesh, { body: 'solid', grade: 'light' }), second = dressGlass(card, mesh, { body: 'solid', grade: 'light', blur: 1, arrival: {} }), other = dressGlass(card, copy, { body: 'solid', grade: 'light' });
+    publishGlass(card, {});
+    try {
+      const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], pass = { name: 'glass', camera: {} as never };
+      for (const dress of [first, second, other]) expect(dress.draw(pass, identity)).toBe(true);
+      // Two dresses of one mesh object draw the same geometry (its buffers go to the card once); a copy of equal numbers is another mesh.
+      expect(seen[1]).toBe(seen[0]);
+      expect(seen[2]).not.toBe(seen[0]);
+      let ended = 0; seen[0]!.addEventListener('dispose', () => { ended += 1; });
+      // The door's range on the shared geometry is given back inside its call: the other dress still draws the mesh whole.
+      while (first.warmBuffers()) { /* one program a call */ }
+      expect(second.draw(pass, identity)).toBe(true);
+      expect(seen[seen.length - 1]!.drawRange.count).toBe(Infinity);
+      // Ended once, with the last dress: the first let go (and let go again) leaves the second its buffers.
+      first.dispose(); first.dispose();
+      expect(ended).toBe(0);
+      expect(second.draw(pass, identity)).toBe(true);
+      expect(seen[seen.length - 1]).toBe(seen[0]);
+      second.dispose();
+      expect(ended).toBe(1);
+      // A dress made after the last one went starts a geometry of its own.
+      const again = dressGlass(card, mesh, { body: 'solid', grade: 'light' });
+      try { expect(again.draw(pass, identity)).toBe(true); expect(seen[seen.length - 1]).not.toBe(seen[0]); } finally { again.dispose(); }
+      expect(ended).toBe(1);
+    } finally { publishGlass(card, null); first.dispose(); second.dispose(); other.dispose(); }
   });
 
   it('hands the floor as a value, no word of the text: two dresses that differ by their floor alone are drawn by the same texts, each with its own floor', () => {

@@ -9,6 +9,7 @@
 //                    out/work/determinism-proof.json, never over the real one.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
+import { mustBeWhole } from './lib/build-mark.mjs';
 import { readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
@@ -84,18 +85,23 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
     const info = await app.page.evaluate(() => window.drawn.info());
     out.outsideCalls.push(...app.outside);
     out.pageErrors.push(...app.errors);
+    // The mark of the build the page was served (tools/lib/build-mark.mjs): two pages of one run on two builds prove
+    // nothing of either, so the run ends by a mark that is not whole.
+    const build = mustBeWhole(await app.mark(info));
     await app.close();
-    return { hashes, info };
+    return { hashes, info, build };
   };
   for (const size of sizes) {
     const format = formatFor(config, size);
     const first = {};
     const second = {};
     let info = null;
+    let build = null;
     for (const n of frames) {
       const one = await drawFresh(format, [n]);
       first[n] = one.hashes[0];
       info = one.info;
+      build = one.build;
     }
     for (const n of frames) second[n] = (await drawFresh(format, [n])).hashes[0];
     const after = (await drawFresh(format, [frameA, frameB])).hashes[1];
@@ -107,7 +113,7 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
       first, second, twiceSame,
       bAfterA: { a: frameA, b: frameB, afterA: after, fresh: first[frameB], same: orderFree },
       framesDiffer,
-      record: recordOf(info),
+      record: recordOf(info, { build }),
     };
     if (!twiceSame || !orderFree || !framesDiffer) out.ok = false;
     console.log(`${size} ${out.sizes[size].pixels}: twice-same ${twiceSame ? 'pass' : 'FAIL'}, frame ${frameB} after ${frameA} against fresh ${orderFree ? 'pass' : 'FAIL'}, frames differ ${framesDiffer ? 'pass' : 'FAIL'}`);

@@ -117,10 +117,12 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  *     kinds snow and blizzard) and the sleet (the kind ice). Each stands in this box on the Map and says the carry's word (the
  *     lead's word of Dec 7, 2026, 9:10 AM MT, fault 184: "`FALL_PART` becomes a list"). The snow and the sleet stood in Now's box
  *     on the Map until then. The gap's word is read by the rain's drawer alone; the others carry it unread.
- *   - `FALL_DRIVEN_VALUE`: A CASE LEFT (the same word, (d): a fall with no cloud over it keeps the word open). A fall that tells its
- *     wind is driven through the air and hangs from no cloud: the blizzard's snow (src/scenes/blizzard/index.ts, `inAir`). It
- *     keeps the box its kind staged on the Map too. SEEN on Desktop, frame 600: boxed, it was one narrow column of flecks that ran
- *     from the frame's top through Denver's cloud.
+ *   - `FALL_DRIVEN_VALUE`: the word by which a fall tells its wind and so is driven through the air: the blizzard's snow
+ *     (src/scenes/blizzard/index.ts, `inAir`). On the Map it stands in this box as the others do and says the carry's word
+ *     (the lead's word of Dec 8, 2026, 8:29 AM MT: the Map's driven fall travels by the model's scale); the rain's drawer
+ *     draws it there as flecks born at the box's top that land on its floor (src/world/weather/parts.ts, `RAIN.box.share`).
+ *     Its frame keeps the kind's air (`mapAir`, ./fall.ts). It was A CASE LEFT until then: boxed before the drawer knew the
+ *     box, it was one narrow column of flecks from the frame's top through Denver's cloud (SEEN on Desktop, frame 600).
  */
 export const FALL_PARTS: readonly string[] = ['rain', 'snow', 'ice-fall'];
 export const FALL_DRIVEN_VALUE = 'windMph';
@@ -166,6 +168,17 @@ export const MAP_WIND_MPH = 0;
 export const FALL_BOXED_VALUE = 'boxed';
 export const FALL_OPEN = 0;
 export const FALL_BOXED = 1;
+/**
+ * THE OPEN FALL KEPT ACROSS ITS BOX (the lead's rulings of Dec 8, 2026, 3:57 and 4:32 AM MT on Tornado's fall, "the open rain
+ * reads that box"; the word settled with the rain's seat, 4:30 AM MT): a share from 0 to 1 on a fall of the world, read by the
+ * rain's drawer. 1 (`FALL_SPANNED`): an OPEN rain whose drops are kept to its box's width and depth about its own place, so it
+ * still lands on the sea with its rings and keeps its row's density (Tornado's, src/scenes/tornado). 0 (`FALL_UNSPANNED`): every
+ * other fall, and every fall on the Map, where the box is the Map's and the rain is boxed whole. Said on every fall, as the
+ * carry's word is, so the mover's fold has the number on both sides of a move and eases it.
+ */
+export const FALL_SPANNED_VALUE = 'spanned';
+export const FALL_UNSPANNED = 0;
+export const FALL_SPANNED = 1;
 
 /**
  * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,

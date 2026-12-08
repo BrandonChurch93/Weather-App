@@ -8662,7 +8662,7 @@
         ]
       },
       "ball": {
-        "widthM": 0.66,
+        "widthM": 0.648,
         "hoverM": 0.084
       },
       "domes": {
@@ -9371,6 +9371,9 @@
         "showers",
         "windy",
         "cold"
+      ],
+      "nightKinds": [
+        "northern_lights"
       ],
       "depthMost": 0.5,
       "wholeSunDeg": 3

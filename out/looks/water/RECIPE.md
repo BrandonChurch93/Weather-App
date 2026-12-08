@@ -38,6 +38,21 @@ water read from the mirror target.
    texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
    with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
    `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+   The crowns' light follows the rain's (the lead's ruling of Dec 8, 6:05 AM MT): `CROWN_FRAG` multiplies its
+   colour and cover by `uLand`, the rain's own share of its light (`rainOwn.uLand`, the same object the marks
+   are multiplied by; the water sets nothing). It is 1 where a rain keeps its light, so a crown is never brighter
+   than the fall that raised it; the rain dims its fall and its crowns in one place.
+   THE RINGS AT THE FEET (`feet.ts`, `FEET`; the lead's ruling of Dec 7, 9:24 PM MT and Dec 8, 12:22 AM MT).
+   What stands in the sea (the parts named in `FEET.parts`, today the week's seven pillars) sends rings from
+   its foot by one more stamp of the same ring maker: its material, its shape, the same slope texture, drawn
+   in the stamp pass by a flag read once a frame (`feetHere`, beside `rainHere`; the seam is the world's).
+   Two packets a beat at each foot (`perLoop` 16 a loop), each of 2 broad soft crests `crestGapM` 0.07 m
+   apart; `heightM` 0.0055, 0.013, 0.009 and `reachM` 0.2, 0.2, 0.12 m on Desktop, iPad and iPhone, fitted to
+   approved 03; a hollow about the rim that never fills (`dark`: 0.06 m, depth 0.6). The feet's places are read
+   off the frame's objects, never kept; the stamps close on the loop and use no clock. A frame with no feet
+   draws nothing more. To make it again: put a part's name in `FEET.parts`; its box gives the foot's place and
+   rim. Carried as differences: the picture's three or four rings for our two; the bright lip where the water
+   climbs the glass; the dark shelf under the row is the week's, not the rings'.
 6. THE PLATE OF ICE (`ice.ts`, `ICE_PLATE`). A body that lies in the sea is drawn by the sea itself: masks
    worked where the ray meets the plate's top (`thick` over the water), the waves' slope held (`rigid`), the
    ice's own colour from the frame's light (`fill`, `key`, `albedo`), frost by the world's noise at two sizes
@@ -185,17 +200,29 @@ texels held still on the scene).
   pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
 
 
-## A straight step in the sea (fault 166)
+## A straight step in the sea, and a fan of rays (fault 166, the fan)
 
 - A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
   it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
   count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
   KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
   `crestAcross` is not 0.
-- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
-  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
-  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
-- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- The first cause was a side picked by a flip of the sun's bearing (`x < 0.0 ? -1.0 : 1.0`), mended by a turn
+  through nothing over 2 degrees. That hid the step and left the true fault: THE FAN, rays from the dial toward
+  the eye over half the sea (all of it under fog at noon). The short crests' turn has a right side and a wrong
+  one, and it is the WAVES' (the side on which a face's turn across the view adds to its turn along it); on the
+  other side the two cancel and the crests smear into rays. The sun stood on the right side under rainbow alone.
+- So: a side is never taken from the sun, or from any sign that moves with the kind or the pixel. It is one sign
+  made once from the wave list's own heading (`crestSide` in `src/world/pipeline.ts`), carried by the two
+  shares' uniforms, the same over the whole screen. No sign changes on the screen, so no seam can stand.
+- The wave list is made ONCE, from rainbow's wind and heading (`src/world/pipeline.ts`, `windTo`): the waves run
+  the same way across the screen under every kind. A kind's own wind turns nothing in the sea.
+- Prove a cause by a trial that can tell. Leaving the sun's line out was equal by hash under fog and read as
+  "not the cause": without the line the turn is to the right, where fog's sun already put it. The trials that
+  told: fog with the turn forced left (the fan gone), rainbow with it forced right (the fan there).
+- What to look at after such a mend: every kind whose sun stood on the other side moves (iPhone fog 37% of px,
+  cloudy, rain and sunny 20%); rainbow's judged stills stay equal by hash, but for one pixel by one level in the
+  iPhone Map's foot row, where the steep camera's lowest rows reach past the sun's bearing.
 - On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
   shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
 
@@ -347,6 +374,20 @@ texels held still on the scene).
   by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
   MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
 - Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- The hue's share is by layout (`WATER.steepCam.hueBy`, baked in each layout's text, no uniform): a layout whose
+  steep light is the dimmer (iPhone's `light`) has less of it bent by the knee, so the same share leaves its sea
+  grey beside the others. Fit the share, not the light: MEASURED on iPhone's Map under cloudy, blue over red in
+  the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
+  no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
+  is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
+- On the way to the Map (`WATER.steepCam.fromDeg`, `byDeg`: 16 and 30; the lead's ruling of Dec 8, 2:10 AM MT):
+  the steep light comes in with the camera's own pitch, and it came in late (20 and 45), so the sea stood near
+  black while the camera had tilted over it. The camera's pitch on the way from Now to the Map is 12.96, 21.12 and
+  30.00 deg at shares 0.3, 0.4 and 0.5 on every size. MEASURED on Desktop, the open sea's box at share 0.4, luma
+  of 255 before and with it: cloudy 14.7 and 62.5, the showcase day's dusk 13.8 and 20.8. 16 is the least a level
+  camera leaves (tests/water-steep-camera.test.ts); the Map at rest, at 60, is past both ends and does not move.
+  Carried: at share 0.3 the gate is shut and the sea is near black (12.9 under cloudy). A floor on the sky's fall
+  reaches it only under a bright sky and moves the Map at rest: tried in the lab, not taken.
 - Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
   falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
   to fit either to.
@@ -377,3 +418,73 @@ texels held still on the scene).
   move the long set's reads too (nothing gained, MEASURED).
 - Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
 - Cost, MEASURED: see the head's report (under 100 B in the program; the same count of reads).
+
+## What lies in the sea across a change of kind (the glitter, the pans, the pads of slush)
+
+Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's rulings of Dec 7, 11:29 PM, and Dec 8, 12:22 AM MT).
+
+- The kit's row (kit/spec/MOTION.md, "Kind to kind"), by the lead's reading: the sea state crosses over the whole
+  bar; the glitter is the image of its light's source and goes and comes with it; the pads lie under a fall and the
+  pans about a crystal, the kind's weather: the old lands in beats 1 and 2, the new begins on beat 3.
+- The stage's `opacity` alone is NOT how far a thing is there: it stays 1 while a thing forms, unforms or clouds
+  over. What the sea holds of a sculpture goes by `glassHere` (`src/world/water/stand.ts`): the fade times the
+  glass, 1 at rest. Read so, the glitter goes over the orb's own half beat and the pans as the crystal clouds over.
+- A fall says its own going and coming in two words (`bornStoppedBeats`, `bornStartedBeats`, the stage's): the
+  pads lie by them (`slushLies`, `STAND.fallBeats`, held equal to the stage's hold of a stopped fall by the test),
+  at nothing on the frame the stage lets the held fall go. The Map's live stop and start of the fall write the
+  same two words, so the pads follow them with no change of kind; on the way to the Map that share is times the
+  share by the land's rise (`afloat`, the world's), each going to nothing without a step.
+- MEASURED on the mover's frames, 60 a second, 240 a move (`tests/water-kind-cross.test.ts`): no share of the
+  three moves by more than 0.05 in a frame. Before: the glitter stepped at frames 60 and 121, the pans at 120, the
+  pads at 75 and 120. At rest every share is 1: no still at rest moves (proved by hash on the head).
+- THE SEA STATE BY KIND (the deep colour's times and the cosine the sky's share falls over, for `sunny`; the low
+  sky's read for `northern_lights`) moved whole on the one frame the word changes hands (frame 120 of 240; the near
+  sea on Desktop by 29.5 to 37.1 levels in that frame, MEASURED; the lead's fault of Dec 8, 1:03 AM MT). It is now
+  crossed by the air's own share between the two kinds (`acrossKinds` in `curtains.ts`, the motion's `kindFrom`,
+  `kindTo`, `kindShare`), in the two set lines of the pipeline; no shader text. A new number of the sea by kind goes
+  through `acrossKinds` the same way, never straight from `frame.air.kind`.
+- What is left on the picture, MEASURED Dec 8 on the head (Desktop Now, the two near-sea boxes, luma of 255 moved
+  on frame 120): sunny to cloudy 11.9 and 8.9, sunny to rain 4.2 and 0.6, cloudy to sunny 11.9 and 8.9; 1.0 or
+  less on every other frame read. It is not the sea's: the sky and the frame's light change whole on that frame
+  (the sky's box by 16.0, 13.2 and 14.8 there, 0.04 or less elsewhere) and the sea is their image. From cloudy to
+  northern_lights the boxes read the same with the cross and without it; the sky's box moves 83.7 and then 40.6.
+  The sea leads the sky by half a bar until the sky crosses: it is not chased here (D88: no second read of a sky).
+- NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
+  sky's crossing is built, so that the deep is not built twice.
+
+## The pads of slush keep off the type (Dec 8, 2026)
+
+- The fault (the lead, 8:05 AM MT; the tools' judge): iPhone Now under snow, frame 600, the ring's label 80% at
+  hour 10 stood on a pad, 0.176 over its ink's 0.099. MEASURED on the tree: three pads stood on or against a
+  label's block on iPhone (pads 4, 10, 12), two on iPad (4, 12), none within 65 px on Desktop.
+- The way: a pad gives up its SIZE, one number for the whole pad (never by pixel: no pad is cut by an edge), where
+  type stands at its own middle on the frame. `slushSizes` (`slush.ts`) puts each pad's mean middle through the
+  frame's camera once a frame and reads the stage's one reader, `shadeStandsAt` of `src/world/shared/shade.ts`, with
+  the pad's own reach on the frame plus `SLUSH.clearPx` as the fall. So the size is 0 with the middle on a block,
+  1 from the pad's reach and `clearPx` off it, level at both ends between, and it goes by the block's own share:
+  a label that arrives takes the pad down as it comes. The sea's text multiplies a pad's three half sizes and its
+  water line by `uPadSize[i]` and passes over a pad under `SLUSH.sizeLeast`.
+- Nothing is held from frame to frame (frames are drawn in any order). At a size step the whole frame is laid
+  again in one frame and a pad's size changes with its place on the frame.
+- To see it: `node tests/type-ground.mjs --layouts=iphone,ipad,desktop --route=now --kinds=snow --frame=600`, and
+  the two stills it leaves in `out/work/type-ground/`. The case: `tests/water-slush-type.test.ts`.
+- The import line: the slush's line in `src/world/pipeline.ts` stays AFTER `./water/shaders`. Before it, the file
+  came 68 kB earlier into the page and 4,754 pieces took new short names: the pair read 789 B as sent, 490 B with
+  the line where it is (MEASURED, one worktree, tree e7133835). Pinned in `tests/water-slush-type.test.ts`.
+- Bytes, MEASURED on tree e7133835 (take 118): as sent 591,761 to 592,251 (490 B: the stage's reader's body 203 B,
+  paid once in the page, and the slush's own lines 289 B by lab pairs); as written 1,817,960 to 1,819,006.
+- Proofs, MEASURED on the head 838c7ecb against that tree: the judge's line for iPhone Now under snow exit 0 (hour
+  10's 80% on 0.048 of 0.099); the judge whole under snow on three sizes at frames 0, 240, 480 and 600 shows no
+  fault whose ground is a pad; 36 of 36 stills of other kinds equal by hash, and Desktop's snow at frame 600 equal;
+  iPhone's snow differs by 2,454 px of 3,013,524 and iPad's by 1,290 of 3,983,184 (the pads under type only).
+  Sizes at frame 600: iPhone 20 pads whole of 24, one at 0.81, one at 0.02, two gone; iPad 22 whole, one at 0.33,
+  one gone; Desktop 24 whole.
+- The opening (`/now?kind=snow&opening=4.5` to `6.5`, the hours arrived by 0, 0.25, 0.5, 0.75, 1): the pale pad
+  under hour 10 reads 105, 58, 23, 4, 0 px on the head (105, 100, 97, 91, 90 on the tree): it goes with the label,
+  no step in one frame.
+- The sheets (not in this folder, which holds its eight): the lead's sheet of iPhone at frames 600 and 0, tree
+  beside head, with hours 2 and 10 at four times; the opening at five shares; unit snow beside the approved Snow.
+  Drawn by `node tests/type-ground.mjs` stills of the tree and the head, cut by rows 400 to 700 of the frame.
+- The whole gate, MEASURED on 838c7ecb with tree e7133835: `npm run test` exit 0 (417 files, 4,474 passed, 1,051 s),
+  `npm run determinism` exit 0 (790 s), `npm run compile -- --whole` exit 0 (16 pages, 2,174 programs linked, 0
+  failed, 1,746 s). The frame on iPhone at `level=low` under snow: tree 7.915 and 8.121 s, head 7.878 and 7.747 s.

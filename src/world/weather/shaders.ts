@@ -8,6 +8,8 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 // Slots: one buffer, every drop a formula of its age (METHOD part 5).
 // The lean (MOTION 2.3): uLeanK is [the across-screen share of the wind, the wind at the sculpture in m/s], written
 // each frame from the frame's air (./setup.ts, ./lean.ts). slotLean() is the same lines as leanTan() in ./lean.ts.
+// The span (RAIN.box.spans, uKept): an open rain kept across its box draws only the drops born inside the box's
+// width and depth about its own place (one over each half, times the share said). At 0 every drop is kept.
 export const SLOT = /* glsl */ `
 attribute vec4 aSlot; attribute vec4 aSlot2;
 uniform float uLoopSec, uS, uHang, uG, uCount;
@@ -29,6 +31,7 @@ float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x +
 // the births stopped (its age is no less than the seconds since), after they began, and its place in the rate's
 // order is kept. With uBirths all 0 every slot in use is live.
 uniform vec4 uBirths;
+uniform vec2 uKept;
 float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f(RAIN.rate.rank[1])} + aSlot.w * ${f(RAIN.rate.rank[2])}); }
 // The pool (./slots.ts; the lead's ruling of Dec 6, fault 114): a slot of a further list carries its list's number
 // whole in its birth. The list itself is 0. A frame's rate of K lists keeps the list by its rank as it always did,
@@ -36,7 +39,7 @@ float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f
 float slotTier(){ return floor(aSlot.x); }
 float slotLive(){
   float age = slotAge(); float tier = slotTier();
-  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank());
+  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
 `;
 
@@ -523,4 +526,34 @@ void main(){
   // step of its own along the horizon or at its foot.
   gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
   ${COAT('uCoat')}
+}`;
+
+// The bubbles' text: a small round a speck (one triangle about it), turned to the eye. Its width is the speck's own in
+// metres, carried to the frame's pixels by the camera and the frame's height (uRT, the glass's), so it is one speck on
+// every size; under one pixel it is drawn one pixel wide with its share of the light, and it falls off round and soft
+// to nothing at its own width times the soft fall's. Its light is light()'s sun where the speck stands to the sun's
+// side of its pillar; on the other side light()'s zenith with a lesser share of that sun. It adds light and hides nothing.
+export const BUBBLE_VERT = /* glsl */ `${GUARD}${ENV_PANO}
+attribute vec3 aAt; // the speck's place
+attribute vec4 aBub; // from the pillar's axis across and in depth, width in metres, light
+uniform vec4 uBub; // the lift toward the eye in metres, the zenith's share, the sun's share, the soft fall's width in speck's widths
+uniform float uFar; // the sun's share on the wall away from the sun
+uniform vec2 uRT;
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  vec4 at = viewMatrix * vec4(aAt, 1.0);
+  float px = aBub.z * uRT.y * projectionMatrix[1][1] * 0.5 / max(-at.z, 1e-4);
+  at.xyz *= 1.0 - uBub.x / max(length(at.xyz), 1e-4);
+  gl_Position = projectionMatrix * at;
+  gl_Position.xy += position.xy * (max(px, 1.0) * uBub.w + 1.0) / uRT * gl_Position.w;
+  Light L = light(aAt, vec3(aBub.x, 0.0, aBub.y));
+  float lit = step(0.0, dot(aBub.xy, L.sunDir.xz));
+  vBub = mix(L.zenith * uBub.y + L.sun * uFar, L.sun * uBub.z, lit) * aBub.w * min(px * px, 1.0);
+  vAt = position.xy;
+}`;
+export const BUBBLE_FRAG = /* glsl */ `
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  float fall = max(1.0 - dot(vAt, vAt), 0.0);
+  gl_FragColor = vec4(vBub * fall * fall, 0.0);
 }`;

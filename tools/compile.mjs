@@ -3,6 +3,8 @@
 // npm run compile -- --sizes desktop --only kinds   a part of it (names of `--list`; the count of texts is then not whole)
 // npm run compile -- --size desktop --query "kind=rain" [--route map] [--frame 120]   one address, as a seat asks it
 // npm run compile -- --list                         the set
+// npm run compile -- --whole --full-pixels --only <the walk's parts>   the capture walks at each size's own pixels (the proof's other half)
+// npm run compile -- --whole --same-as-full         the proof: the walks at pixel ratio 1 against the same at full pixels; draws nothing
 //
 // The compile read over a set of pages (tools/lib/links.mjs): what the graphics driver said of every program the
 // built app links. A shader that does not compile throws nothing, draws nothing and passes a build; this asks
@@ -10,6 +12,13 @@
 // the close view, the raw view, a move, a fade, a strike) on one page, then the live pages are opened (each level,
 // and one with no word of a level, where the probe runs), since a live page holds what a capture never makes.
 // After each step the programs linked so far are counted.
+//
+// THE WALK IS DRAWN AT PIXEL RATIO 1 (the lead's ruling of Dec 8, 2026, 11:25 AM MT), in the size's own viewport:
+// the read asks the driver and reads no pixel, and the pixels are what a step costs on the software card. Its proof
+// is `--same-as-full`: each walk's linked texts the same TO THE LETTER (by the hash of each text's two sources) as
+// the walk at the size's own pixels (`--full-pixels`, kept beside it as <size>...-full.json) of the same built app;
+// exit 0 the same, 1 not or not drawn.
+// The live pages were at ratio 1 before and are not touched. Each page's record says the ratio as the page read it.
 //
 // How the set is known to be whole: every string of shader text under src/ (as `npm run strict` finds them) is cut
 // into its pieces (tools/lib/strict.mjs, `shaderPieces`), and every piece must be found in the text of a shader the
@@ -36,7 +45,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_FLAGS, formatFor, openCapture, withApp } from './lib/browser.mjs';
-import { LET_OUT, LIVE, ONCE, aimWords, endOf, gateOf, judge, provenWords, setOf } from './lib/compile-set.mjs';
+import { CAPTURE_PIXEL_RATIO, LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, captureFormat, endOf, gateOf, judge, provenWords, sameLinked, setOf, takeOf } from './lib/compile-set.mjs';
 import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
@@ -78,6 +87,9 @@ const groups = [...new Set(SET.map((step) => step.group)), 'live'];
 /** The whole set where it is asked for; else the gate's. */
 const wholeSet = flag('whole');
 const inSet = (list) => (wholeSet ? list : gateOf(list));
+/** The capture walk at each size's own pixels, for the proof of the walk at ratio 1; its records are kept apart. */
+const fullPixels = flag('full-pixels');
+const full = fullPixels ? '-full' : '';
 
 if (flag('list')) {
   const out = new Set(LET_OUT.map((entry) => entry.name));
@@ -124,7 +136,8 @@ const told = (links, before) => ({ programs: links.programs, texts: links.texts.
 /** One capture of a size, walking the steps. */
 async function walk(browser, origin, size) {
   const began = Date.now();
-  const app = await openCapture(browser, origin, formatFor(config, size), `kind=${KINDS[0]}`, '', KEEP_TEXTS);
+  const app = await openCapture(browser, origin, captureFormat(formatFor(config, size), { fullPixels }), `kind=${KINDS[0]}`, '', KEEP_TEXTS);
+  const ratio = await app.page.evaluate(() => window.devicePixelRatio);
   const bars = await app.page.evaluate((n) => window.drawn.barsOfFrame(n), FRAME);
   const walked = [];
   let before = 0;
@@ -143,7 +156,7 @@ async function walk(browser, origin, size) {
   }
   const links = await readLinks(app.page);
   const reached = await piecesReached(app.page);
-  const out = { page: `${size} capture`, size, programs: links.programs, lost: links.lost, texts: links.texts, bad: links.bad, errors: [...app.errors], outside: [...app.outside], steps: walked, reached, seconds: (Date.now() - began) / 1000 };
+  const out = { page: `${size} capture`, size, ratio, programs: links.programs, lost: links.lost, texts: links.texts, bad: links.bad, errors: [...app.errors], outside: [...app.outside], steps: walked, reached, seconds: (Date.now() - began) / 1000 };
   await app.close();
   return out;
 }
@@ -202,14 +215,45 @@ if (one) {
   process.exit(failed ? 1 : 0);
 }
 
-const key = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, pieces: pieces.map((text) => text.pieces) }));
+// The proof of the walk at ratio 1: the records of both ways are read, nothing is drawn.
+if (flag('same-as-full')) {
+  const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+  let failed = false;
+  let saved = 0;
+  for (const size of sizes) {
+    const one = read(join(folder, `${size}${kind}.json`));
+    const other = read(join(folder, `${size}${kind}-full.json`)) ?? read(join(folder, `${size}-part-full.json`));
+    if (!one || !other) { console.log(`FAIL  ${size}: ${!one ? `no record at pixel ratio 1 (${size}${kind}.json)` : 'no record at full pixels'}: nothing is proven`); failed = true; continue; }
+    const walks = (record) => record.pages.filter((page) => page.steps.length > 0);
+    const wrong = [];
+    if (!one.dist || one.dist !== other.dist) wrong.push(`the two records are not of one built app (${one.dist ?? 'not said'} and ${other.dist ?? 'not said'})`);
+    for (const page of walks(one)) if (page.ratio !== CAPTURE_PIXEL_RATIO) wrong.push(`${page.page}: the page read pixel ratio ${page.ratio}, not ${CAPTURE_PIXEL_RATIO}`);
+    for (const page of walks(other)) if (page.ratio !== config.sizes[size].pixelRatio) wrong.push(`${page.page}: at full pixels the page read pixel ratio ${page.ratio}, not the size's ${config.sizes[size].pixelRatio}`);
+    const same = sameLinked(one.pages, walks(other));
+    for (const line of [...wrong, ...same.fails]) console.log(`FAIL  ${line}`);
+    for (const line of same.told) console.log(`told  ${line}`);
+    for (const page of same.pages) {
+      const mine = one.pages.find((entry) => entry.page === page.page);
+      const theirs = other.pages.find((entry) => entry.page === page.page);
+      saved += theirs.seconds - mine.seconds;
+      console.log(`${page.page}: ${page.texts} texts of ${page.names} names at pixel ratio ${mine.ratio}, ${page.textsFull} at ratio ${theirs.ratio}; ${page.sameKeys} of them the same text to the letter (the hash of its two sources); ${mine.steps.length} steps and ${theirs.steps.length}; ${mine.seconds.toFixed(0)} s and ${theirs.seconds.toFixed(0)} s`);
+    }
+    if (same.notCompared.length > 0) console.log(`${size}: not drawn at full pixels and not compared (a live page is at ratio 1 either way): ${same.notCompared.length} page(s)`);
+    failed = failed || wrong.length > 0 || !same.same;
+  }
+  console.log(`compile, the walks at pixel ratio ${CAPTURE_PIXEL_RATIO} against full pixels, ${sizes.join(', ')}: ${failed ? 'NOT THE SAME, or not proven' : 'each walk\'s linked texts the same to the letter'}; the walks took ${saved.toFixed(0)} s less at ratio ${CAPTURE_PIXEL_RATIO}`);
+  process.exit(failed ? 1 : 0);
+}
+
+const dist = distHash();
+const key = sha256(JSON.stringify({ dist, flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, ratio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, pieces: pieces.map((text) => text.pieces) }));
 const pages = [];
 const started = Date.now();
 let drawn = 0;
 /** The seconds the set's pages took when they were drawn, now or when their record was kept. */
 let took = 0;
 for (const size of sizes) {
-  const file = join(folder, `${size}${kind}.json`);
+  const file = join(folder, `${size}${kind}${full}.json`);
   const kept = !flag('fresh') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (kept && kept.key === key) {
     pages.push(...kept.pages);
@@ -223,8 +267,8 @@ for (const size of sizes) {
     if (steps.length > 0) mine.push(await walk(browser, origin, size));
     for (const one of lives) mine.push(await livePage(browser, origin, size, one));
   });
-  for (const page of mine) console.log(JSON.stringify({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad.map((bad) => bad.words), errors: page.errors, outside: page.outside.length, lost: page.lost, seconds: page.seconds }));
-  writeJson(file, { tool: 'compile.mjs', key, size, seconds: (Date.now() - began) / 1000, browser: { flags: LAUNCH_FLAGS }, pages: mine });
+  for (const page of mine) console.log(JSON.stringify({ page: page.page, ...(page.ratio ? { ratio: page.ratio } : {}), programs: page.programs, texts: page.texts.length, bad: page.bad.map((bad) => bad.words), errors: page.errors, outside: page.outside.length, lost: page.lost, seconds: page.seconds }));
+  writeJson(file, { tool: 'compile.mjs', key, dist, size, seconds: (Date.now() - began) / 1000, browser: { flags: LAUNCH_FLAGS }, pages: mine });
   pages.push(...mine);
   took += (Date.now() - began) / 1000;
   drawn += 1;
@@ -254,18 +298,18 @@ if (onces.length > 0) {
 const partial = Boolean(only) || sizes.length < SIZES.length;
 const whole = judge({ pages, pieces, partial, notLinked: NOT_LINKED, letOut: LET_OUT, wholeSet });
 const seconds = (Date.now() - started) / 1000;
-writeJson(join(folder, `compile${kind}.json`), {
-  tool: 'compile.mjs', key, set: wholeSet ? 'whole' : 'gate', sizes, only, partial, programsLinked: whole.programs, programsFailed: whole.failed, programTexts: whole.texts, srcTexts: whole.src, fails: whole.fails, told: whole.told, seconds,
-  pages: pages.map((page) => ({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad, errors: page.errors, lost: page.lost, steps: page.steps, seconds: page.seconds })),
+writeJson(join(folder, `compile${kind}${full}.json`), {
+  tool: 'compile.mjs', key, dist, walkRatio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, set: wholeSet ? 'whole' : 'gate', sizes, only, partial, programsLinked: whole.programs, programsFailed: whole.failed, programTexts: whole.texts, srcTexts: whole.src, fails: whole.fails, told: whole.told, seconds,
+  pages: pages.map((page) => ({ page: page.page, ratio: page.ratio ?? null, programs: page.programs, texts: page.texts.length, bad: page.bad, errors: page.errors, lost: page.lost, steps: page.steps, seconds: page.seconds })),
 });
 const end = endOf(whole);
-/** The numbers of the lead's takes this tree holds past a commit, by their subjects ("Take (37) into ..."); null where git does not know it. */
+/** The numbers of the lead's takes this tree holds past a commit, by their subjects (`takeOf`: "Take (37) into ..." and "Take 96: ..."); null where git does not know it. */
 const takesSince = (tree) => {
-  try { return execFileSync('git', ['log', '--format=%s', `${tree}..HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map((subject) => /^Take \((\d+)\)/.exec(subject)?.[1]).filter(Boolean).reverse(); } catch { return null; }
+  try { return execFileSync('git', ['log', '--format=%s', `${tree}..HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map(takeOf).filter(Boolean).reverse(); } catch { return null; }
 };
 /** The lead's last take this tree holds: the tree a whole set proves the list on. */
 const lastTake = () => {
-  try { return execFileSync('git', ['log', '-1', '--format=%h', '--abbrev=8', '--grep=^Take (', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
+  try { return execFileSync('git', ['log', '-1', '--format=%h', '--abbrev=8', '--extended-regexp', `--grep=${TAKE_SUBJECT}`, 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 };
 for (const line of whole.told) console.log(`told  ${line}`);
 for (const line of whole.fails) console.log(`FAIL  ${line}`);

@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, tube, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, isStandIn, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, nightLine, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -45,7 +45,7 @@ describe('the small things: shapes', () => {
       expect(to[0]).toBeCloseTo(end[0], 9); expect(to[1]).toBeCloseTo(end[1], 9);
     });
   });
-  it('every code this piece draws has pieces at both scales; an icon code not made has the stand-in body (tests/small-standin.test.ts), any other name none', () => {
+  it('every code this piece draws has pieces at both scales; a name that is no made code has none (tests/small-standin.test.ts)', () => {
     for (const code of DRAWN_CODES) for (const scale of ['small', 'medium'] as Scale[]) {
       const pieces = piecesOf(code, SPAN, scale, scale === 'small' ? 30 : 96);
       expect(pieces, code).not.toBeNull();
@@ -53,7 +53,7 @@ describe('the small things: shapes', () => {
       // At 48 CSS px and under the glass is light (ruling D77).
       for (const piece of pieces!) expect(piece.dress.grade).toBe(scale === 'small' ? 'light' : 'full');
     }
-    expect(piecesOf('I33', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
+    expect(piecesOf('I40', SPAN, 'small', 30)).toBeNull();
     expect(piecesOf('no-such-glyph', SPAN, 'small', 20)).toBeNull();
   });
   it('the ten boxes of Desktop Now are small, and every one has a code this piece draws', () => {
@@ -259,6 +259,14 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length + 1);
     expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
+    // By night the two low ones stand at the share their rows name (`night`; the lead's ruling of Dec 8, 2026, 10:47 AM MT, a look of the eye: a level pair of round lights in a dark cloud read as a face),
+    // by NIGHT_LINE's ramp; the high one has no mark and stays, and from the horizon up every one is exactly the table's.
+    const low = CLEAR_CLOUD.ring.glints.map((light) => light.at[1] < 0);
+    expect([low, CLEAR_CLOUD.ring.glints.map((light) => light.night)]).toEqual([[true, true, false], [0, 0, undefined]]);
+    const amounts = (sunDeg?: number): number[] => piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0, sunDeg } as Moment).map((light) => light.amount);
+    for (const sunDeg of [0, 0.01, 30, undefined]) expect(amounts(sunDeg), `${sunDeg}`).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount));
+    expect(amounts(-20)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (light.night ?? 1)));
+    expect(amounts(NIGHT_LINE.fullDeg / 2)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (1 + ((light.night ?? 1) - 1) / 2)));
   });
   it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
     expect(NIGHT_CLOUD.passes).toBe(1);
@@ -280,23 +288,26 @@ describe('the small things: shapes', () => {
     const rest = { loop: 0, px: 30, windMph: 0 } as Moment;
     for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
       const own = piecesOf('I05', SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, at = own[0].pose(rest)!, theirs = rain.pose(rest)!;
-      expect([own.map((one) => one.key), drawsOf(own), isStandIn('I05')], where).toEqual([['cloud'], 1, false]);
+      expect([own.map((one) => one.key), drawsOf(own)], where).toEqual([['cloud'], 1]);
       expect([own[0].mesh().positions, own[0].dress], where).toEqual([rain.mesh().positions, rain.dress]);
       expect([at.x, at.y, at.z], where).toEqual([theirs.x * CLOUDY.cloud, CLOUDY.cloudUp, theirs.z]);
     }
   });
   it('makes snow (I20), sleet (I23) and drizzle (I11) the rain hour\'s cloud with the cut\'s things under it, ONE draw on the ring and two in the list as the fog is: each thing a lane that falls and fades, and once a period all stand as the cut has them (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads`)', () => {
     for (const [code, U] of Object.entries(UNDER)) for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
-      const own = piecesOf(code, SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
+      // (A row that names `first` has that piece before its cloud, a draw of its own: tests/small-codes.test.ts reads it; here the cloud and the things alone.)
+      const own = piecesOf(code, SPAN, scale, px, where)!.slice('first' in U ? 1 : 0), rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
       const at = (loop: number, reduced = false) => under.lanes!({ loop, px, windMph: 0, reduced } as Moment), cloudAt = own[0].pose({ loop: 0, px, windMph: 0 } as Moment)!;
-      expect([own.map((one) => one.key), drawsOf(own), isStandIn(code)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2, false]);
+      expect([own.map((one) => one.key), drawsOf(own)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2]);
       // The cloud is the rain hour's at the cut's width and height; at the small scale the whole thing keeps the table's count for a Small thing (kit/03-METHOD.md: 1,200 triangles).
       expect([own[0].mesh().positions, cloudAt.y], code).toEqual([rain.mesh().positions, U.up]);
       if (scale === 'small') expect(own.reduce((sum, one) => sum + one.mesh().indices.length / 3, 0), code).toBeLessThanOrEqual(1200);
       expect([openEdges(under.mesh()), volume(under.mesh()) > 0], code).toEqual([0, true]);
       // The cut's moment, once a period (the loop's start is one): every thing whole at its own height, and a ball at its own place across (a flake within its sway).
       for (const loop of [0, 1 / (MOTION.loopBars * MOTION.beatsPerBar)]) for (const [n, pose] of at(loop).entries()) {
-        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual([1, expect.closeTo(U.at[n][1], 6)]);
+        // (A tear's third number is its own size, in times the row's: the showers' three drops are the cut's three sizes; a rod's is its length.)
+        const times = (U.at[n] as readonly (number | string)[])[2];
+        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual(['drop' in U && !('rod' in U.drop) && typeof times === 'number' ? times : 1, expect.closeTo(U.at[n][1], 6)]);
         // (A leaned drop has slid along its lean by then: heavy rain's rods, MOTION 4.5.)
         const slid = 'drop' in U && !('flake' in U) ? (Math.max(...U.at.map((place) => place[1])) - U.at[n][1]) * Math.tan(U.drop.lean) : 0;
         expect(Math.abs(pose!.x - U.at[n][0] - slid), `${code} ${n}`).toBeLessThanOrEqual('flake' in U ? FLAKE.sway : 1e-9);
@@ -322,6 +333,26 @@ describe('the small things: shapes', () => {
       for (const [n, a] of live.entries()) for (const b of live.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `loop ${k / 400}`).toBeGreaterThan(U.size * (a.size + b.size));
     }
     expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, NIGHT_LINE.of.every((name) => (GLYPH_NAMES as readonly string[]).includes(name)), (NIGHT_LINE.of as readonly string[]).includes('drop')]).toEqual([true, true, true, false]);
+  });
+  it('lifts the night moon\'s own line by night alone (the lead\'s ruling of Dec 8, 2026, 7:36 AM MT: ring 6, list 72, no light added), exactly 1 from the horizon up, and no other icon code\'s (settings: MOON_LINE)', () => {
+    expect(MOON_LINE).toEqual({ ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } });
+    // Whole from the sun NIGHT_LINE.fullDeg under the horizon downward, half way at half that depth, exactly 1 at the horizon and by day.
+    for (const [where, most] of [['ring', MOON_LINE.ring], ['box', MOON_LINE.list]] as const) {
+      expect([NIGHT_LINE.fullDeg, -20, -90].map((sunDeg) => nightLine('I06', where, sunDeg)), where).toEqual([most, most, most]);
+      expect(nightLine('I06', where, NIGHT_LINE.fullDeg / 2), where).toBeCloseTo(1 + (most - 1) / 2, 12);
+      expect([0, 0.01, 12, 60, undefined].map((sunDeg) => nightLine('I06', where, sunDeg)), where).toEqual([1, 1, 1, 1, 1]);
+    }
+    // The title's moon and every other icon code have no row (0: the drawer leaves their line alone); a thin glyph keeps its own.
+    expect(nightLine('I06', 'title', -20)).toBe(0);
+    for (const code of DRAWN_CODES) if (code !== 'I06' && !(code in MOON_LINE.behind) && !(NIGHT_LINE.of as readonly string[]).includes(code)) expect(nightLine(code, 'box', -20) + nightLine(code, 'ring', -20), code).toBe(0);
+    // The crescent behind a cloud (the lead's ruling of Dec 8, 2026, 10:08 AM MT: showers at night and thunder at night together, the list's number at either place, on the crescent's draw alone):
+    // a row names the draw that holds the piece `moon`, the piece's own where it stands alone and the joined one where it is joined; the moon and cloud hours have no row.
+    for (const [code, draw] of Object.entries(MOON_LINE.behind)) for (const where of ['box', 'ring'] as const) {
+      expect([nightLine(code, where, -20), nightLine(code, where, NIGHT_LINE.fullDeg / 2), nightLine(code, where, 0), nightLine(code, where, 30)], `${code} ${where}`).toEqual([MOON_LINE.list, 1 + (MOON_LINE.list - 1) / 2, 1, 1]);
+      expect(piecesOf(code, SPAN, 'small', 30, where)!.find((piece) => piece.key === 'moon')!.join ? 'joined' : 'moon', `${code} ${where}`).toBe(draw);
+    }
+    expect(['I09', 'I08', 'I10'].map((code) => code in MOON_LINE.behind)).toEqual([false, false, false]);
+    expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {
     const kept = new Map<string, ReturnType<typeof piecesOf>>(), under = (code: string) => (kept.get(code) ?? kept.set(code, piecesOf(code, SPAN, 'small', 30, 'box')).get(code))![1], lanes = (code: string, loop: number, reduced = false) => under(code).lanes!({ loop, px: 30, windMph: 0, reduced } as Moment);

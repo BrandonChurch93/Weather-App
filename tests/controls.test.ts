@@ -184,8 +184,15 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(drawn).toContain('width="5" height="40" viewBox="0 0 2.5 20"');
     expect(drawn).toContain('<rect x="0.5" y="0.5" width="1.5" height="19" rx="0.75" fill="#fff"');
     expect(drawn).toContain('data-caret=""');
-    // With nothing typed it stands where the first letter will: the placeholder is still read.
-    expect(field(true, '', true)).toContain('<span></span>');
+    // With nothing typed the placeholder is still read, and the bar stands clear BEFORE it: its right edge as far
+    // before the letters' start (1.7) as its left edge stands after a word's end; the box begins 1.7 + 1.5 + 0.5
+    // before the start, at scale 2.
+    const bare = field(true, '', true);
+    expect(bare).toContain('<span></span>');
+    expect(bare).toContain('data-caret-before=""');
+    expect(bare).toMatch(/style="margin-left:-7\.4px"/);
+    expect(drawn).not.toContain('data-caret-before');
+    expect(drawn).toMatch(/style="margin-left:2\.4px"/);
   });
   it('the iPhone\'s field stands its glyph 3 px and its letters 4 px nearer the left edge, the typed word a third of a px above the middle (approved iPhone 15)', () => {
     const phone = renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value: 'Sea', inUse: true, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret: true, phone: true }));

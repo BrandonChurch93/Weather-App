@@ -54,7 +54,14 @@ export const RAIN = {
   // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
   // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
   // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
+  // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
+  // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
+  // (0: the small drops show nothing, the threads alone are seen). `foot`: the foot of a thread as a multiple of its
+  // line, from and to (1: no wedge at its end). `light`: the share of the mark's light and cover that is left
+  // (0.1 and 0.05 stood beside the picture; at 0.05 the feet were lost. Fitted again when the sky under Tornado moves).
+  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -69,8 +76,10 @@ export const RAIN = {
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
-  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
-  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
+  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), the wind from which the lean is the
+  // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
+  // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
@@ -508,6 +517,15 @@ export const SNOW = {
   /** Small flakes behind for each large one (MOTION 3.9: twice as many). */
   smallPer: 2,
   /**
+   * The snow gives way to type (kit/spec/SCREENS.md 8, "Legibility over any sky"; `flakeKeeps` of ./parts.ts). `reach`: how many
+   * of its own sizes about its middle a flake asks clear of a block of type, about its seen length along its path; that many
+   * sizes on the frame is the fall its share is read by. `px`: a reach under the first, CSS px, keeps the flake whole on type,
+   * from the second it gives way whole. One pair for every layout (the lead's ruling of Dec 8, 2026, 11:17 AM MT: 6 and 12): on
+   * Blizzard at frames 0, 240, 480 and 600 the type's judge reads no run over its limit with it on the three sizes, and the
+   * small far flecks still cross the type, so no box is cut in the stream.
+   */
+  type: { reach: 2, px: [6, 12] as const },
+  /**
    * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
    * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
    */
@@ -568,8 +586,20 @@ export const SNOW = {
    * in it); it may add one draw to a frame, where a layer stands on both sides of the box's front. `view`: the
    * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
    * share of the section's width and height a fleck comes and goes over at its sides, its top and the water.
+   * `boxed`: the driven snow where the stage stands it in a box under a cloud (the Map; the lead's rulings of Dec 8,
+   * 2026, 12:22 AM MT, on the rain's lab sheet): it falls from the box's top to the box's floor at `dropDeg` under the
+   * level, in the world (on the Map's pitched view it reads about 19 degrees on screen), born across the upwind share
+   * of the top only, so no fleck passes the box's downwind end; `size`: a fleck's size there as a share of the open
+   * stream's (the kit's word for the Map's fall is fine, MOTION 8.2); `times`: the count by the snow's word (`count`,
+   * `smallPer`: 84 at moderate) so many times at a level. The open stream's `dropDeg` is not this one. No approved
+   * picture shows a driven fall under a cloud: the numbers are the lead's pick by eye, an assumption.
+   * `streamM`: the width of the stream its speed is stated for, Now's box under the blizzard. A fleck travels its box by
+   * the box's scale, its width over this one (the Map's 0.444 m of 3.6 m: 0.123 of Now's travel), so it can be followed
+   * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
+   * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
    */
   driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+    boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 1 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5 } },
   /**
@@ -672,4 +702,34 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+};
+
+/**
+ * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
+ * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
+ * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
+ * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
+ * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
+ * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
+ * `climbBeats`: the beats of one climb, foot to the dome's crown; a slot is born as many times a loop as whole climbs
+ * fit in it, so the loop closes. `slow`: how the climb slows toward the crown (1: even; higher: the specks gather
+ * under it). `wall`: how the specks crowd to the wall of the round section (2: even over the section; higher: to the
+ * wall), `inner`: the wall's own radius as a share of the pillar's; `rim`: how they crowd round it to the two walls
+ * the eye sees (1: even round the pillar; higher: into its left and right rims, few across its face); `soft`: the
+ * width of a speck's soft round fall, in its own widths. `sizeM`: a speck's width, least to most, `light`: its light,
+ * faintest to brightest, by the same seed (the larger the brighter) and `skew`: how far that seed leans to the small
+ * and faint. A speck narrower than a pixel of the screen is drawn one pixel wide with its light taken down by the
+ * square of its share of that pixel (BUBBLE_VERT), so where a pixel is wider than `sizeM` (0.7 to 0.8 mm at the
+ * pillars' depth on the three layouts) the smaller speck reads as the fainter one: a dust.
+ * `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
+ * part one birth from the next and one pillar from its neighbour. `key`: the share of light()'s sun a speck gives
+ * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
+ * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
+ * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
+ */
+export const BUBBLES = {
+  perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };

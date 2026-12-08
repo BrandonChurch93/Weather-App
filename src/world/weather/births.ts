@@ -19,7 +19,7 @@ import type { Slot } from './slots';
  * `atSea`: false for a boxed rain (RAIN.box): its drops land on their box's floor and none on the sea, so nobody
  * enters a ring or a crown for it (`slotBorn` answers no for every slot).
  */
-export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean; atSea?: boolean }
+export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean; atSea?: boolean; kept?: { x: number; y: number } }
 
 /** The rain as it is with nobody saying otherwise: born all along, at the rate the slots were counted for. */
 export const BIRTHS_WHOLE: RainBirths = { stoppedS: 0, startedS: Infinity, countK: 1, rateK: 1, reduced: false };
@@ -88,6 +88,7 @@ export const slotAgeS = (slot: Slot, loop: number, loopS: number): number => (((
 /** Whether the drop of this slot was born while the births went on: the same lines as the shaders' `slotLive()`. */
 export function slotBorn(slot: Slot, loop: number, loopS: number, births: RainBirths): boolean {
   if (births.atSea === false) return false; // a boxed rain lands on its box's floor: no landing at the sea
+  if (births.kept && (Math.abs(slot.x) * births.kept.x > 1 || Math.abs(slot.z) * births.kept.y > 1)) return false; // born outside its box's span
   const age = slotAgeS(slot, loop, loopS);
   return age >= Math.min(births.stoppedS, loopS) && age <= loopS - Math.max(loopS - births.startedS, 0) && slotRank(slot) >= 1 - births.countK + (slot.tier ?? 0);
 }

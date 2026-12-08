@@ -19,19 +19,12 @@ import type { MoonShape, StarShape } from './geometry';
  */
 export const STAND_IN_ICON_BOX_DRAWS = true;
 /**
- * STAND-IN, flagged (part `icon-codes-not-made`, unit `icons`; the lead's order of Dec 6, 2026, 12:44 AM MT): an hour
- * whose icon code this folder does not make showed nothing, in the hours' list and on the hour ring (sunny by day gave
- * six suns and gaps; fog's, the blizzard's and a cloudy night's lists stood empty). The kit's rule is that a thing not
- * yet built shows a named stand-in, never nothing. So every icon code (`ICON_CODE`: I01 to I39, the codes of
- * src/data/codes.ts) that is not in `DRAWN_CODES` draws ONE body, the same for all of them: a plain bead of this
- * folder's pale glass (`NOT_MADE`), still, with no light of its own, in one draw. It says nothing of the weather; each
- * drawer's info() lists the codes it stood for (`standIns`). Struck code by code as each is made.
+ * The stand-in for the icon codes not made (part `icon-codes-not-made`, unit `icons`; the lead's order of Dec 6, 2026, 12:44 AM MT: one plain bead of pale glass for every code this folder did not
+ * make) ENDED Dec 8, 2026, 4:08 AM MT with the last of the 24 codes (I08): every icon code of src/data/codes.ts (I01 to I39) is in `DRAWN_CODES` and has a make of its own. Its flag, its bead
+ * and its path are out of the code (tests/small-standin.test.ts holds that every code the data layer names is made); a name that is no made code draws nothing.
  */
-export const STAND_IN_CODES_NOT_MADE = true;
 /** What an icon code looks like (kit/spec/SCREENS.md: icons are named by icon code, I01 to I39, glyphs by a name). */
 export const ICON_CODE = /^I\d\d$/;
-/** The stand-in bead: its radius as a share of the span, and its faces round and up. */
-export const NOT_MADE = { radius: 0.28, round: 16, up: 8 } as const;
 /** The reduced forms of MOTION 4.4, 4.5 and 7.1 (M10), where the tables give a number: the bars slide half the distance, the moon's gleam is half as bright, the ribbons' light makes 1 pass a loop, and the still needle's tip and the still half sun show a light once per loop. */
 export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: { amount: 0.8, radius: 0.03 }, dome: { amount: 0.5, radius: 0.12 } } as const;
 
@@ -51,15 +44,14 @@ export const KEPT_PX_STEP = 0.5;
 /**
  * The door behind the preloader (./door.ts; kit/FAULTS.md 162). A program does not read a body's width, so the door asks a
  * code's dresses at one width for each size: `smallPx` (under SMALL_PX) and `mediumPx` (over it), `metresAPx` the span
- * that goes with a px there (any; no text reads it). `iconCodes`: how many icon codes there are to look through for one
- * this folder does not make (src/data/codes.ts numbers them I01 on). `titleCodes`: the codes the Moon page's title
+ * that goes with a px there (any; no text reads it). `titleCodes`: the codes the Moon page's title
  * glyph is drawn from, mirrored (./index.ts: the shape `title`). `ringM`: a radius for the ring's own bodies' dresses,
  * the stage's own today; the test holds that the tube's bend at the stage's radius is over the glass's floor, so no
  * text reads it. `looks`: how many of the dresses a drawer can ever wear the door looks at in one call where it has
  * nothing to make (a look builds no mesh). `through`: how much of a body stands in the door's draw of it not whole (any
  * share under 1: no pixel is drawn).
  */
-export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, iconCodes: 40, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
+export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
@@ -112,6 +104,20 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * 146, 174 and 199; at 12 the glyph read as a white outline round a dark tube. `of`: the thirteen glyphs that are thin tubes in the pale dress, and no other (the ruling: the thin tubes alone): the amber glyphs, hail's cloud and the drop (a body and no tube, which took a pale wash over its whole box from 6 on) stay at 1. The search's lens, the gauge's needle and the star's core are ONE draw with their tubes and go with them (the lens's box moved 26.8 to 27.1 at 6: MEASURED). Not the picture's: the cut's
  * tubes are pale silver glass all through and ours stay dark slate; this closes the dimness alone.
  */
+/**
+ * THE NIGHT MOON'S OWN LINE (the lead's ruling of Dec 8, 2026, 7:36 AM MT; the fault of the dark night moons: I06, Clear night, dark on dark where the Free clear-night cut is a lit outline). The glass's own
+ * line (`rimTimes`, as NIGHT_LINE's: light() alone with a named multiplier, no lamp, no light added, no shader text) is this many times from the sun `NIGHT_LINE.fullDeg` under the horizon downward and
+ * falls evenly to exactly 1 at the horizon; the ring's moon and the list's each its own number, since the list's dress answers far less (MEASURED, one tool, numpy on the still: iPhone ring and Desktop
+ * list, `view=now&kind=full_moon&time=23:00`, frame 630, pixels over 200 of 255 in the moon's box: the ring at 1, 3, 6, 10 and 12: 11, 60, 197, 331 and 399, the body washing pale from 10 on, the cut at
+ * the same size 435 to 483; the list at 1, 6, 24 and 72: 0, 0, 14 and 32, the cut 102). I06 alone, on the ring and in the list: the title's moon and every other code stay as they stood.
+ * Not the picture's: the line is cold (201,204,219 where the cut's is 233,210,196) and its two limbs are equal where the cut's outer limb is the brighter.
+ */
+/**
+ * `behind` (the lead's ruling of Dec 8, 2026, 10:08 AM MT): the crescent behind a cloud of showers at night and of thunder at night takes the list's number by night at either place, on the ONE draw
+ * that holds it (a row: the code and that draw's key; tests/small-shapes.test.ts holds each row to the make). At 6 on every draw the cloud's outline went white and the moon did not move: refused.
+ * Not the picture's: a pale cold hairline on both limbs of a navy shape, where the cut's moon is clear glass with a fat warm rim; the night clouds stay dark on dark.
+ */
+export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
@@ -152,7 +158,7 @@ export const GLYPH = {
    * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
    * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
    */
-  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32'],
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32', 'I30', 'I31', 'I36'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -183,7 +189,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'I10', 'I08', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -232,7 +238,7 @@ export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, b
  * steps it is drawn in under that height.
  */
 /** `codes` (the lead's order of Dec 6, 2026, 2:46 AM MT: on Clear Night at 11 PM the hour ring's five suns burned white with a wide orange glow): every code that holds a fire, the whole suns with the half ones; tests/small-ownlight.test.ts holds the list to the makes. */
-export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'I28', 'sunset', 'sunrise', 'uv'] } as const;
+export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'I28', 'I29', 'I14', 'I31', 'I04', 'I02', 'I18', 'sunset', 'sunrise', 'uv'] } as const;
 export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
@@ -316,8 +322,8 @@ export const GLEAM = {
 /** Dec 6, 2026, 1:05 PM MT (the lead's order of 12:17 PM MT, 3: the list's cloud toward clear glass with a pale line round each form). The list's cloud is this folder's own mesh (`plateMesh`, geometry.ts), not the family's: the family's cloud at 52 device px stands with its left lump 5 px lower than the picture's, a flat foot with square corners and 1 px wider on the right (MEASURED by a cut of the pale pixels, Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud), and its union gives the glass no line round a form. `outline.of`: the picture's forms fitted to that cut, each x, y, rx, ry in shares of the cloud's width about its box's middle, and 1 where it is a round form the glass's line goes round (0: the foot, which only closes the outline): the foot, the shoulder, the left lump, the right lobe, the tall dome. `centre`: where the outline is seen whole from; `steps` round; the rim rolls over `roll` to a flat face `thick` before the outline (shares of the width); `fit`: the radius the glass bends it by. Only the family's cloud's width and top are read, so the list's cloud stands where the family's stood. `forms`: the glass's tube draws its pale line in from the round forms (the family's own way with its cloud), the milk's masses stand in them. MEASURED after (same tool, the upper box, the low box, the pale mean, the pale count, the box): the picture 92, 101, 117; 131, 132, 147; 116, 119, 133; 1,170; x 2244 to 2295, y 311 to 344 (with the drops' tops); the gated head before 96, 99, 121 and 128, 124, 137; now (1:18 PM MT) 91, 96, 123; 138, 131, 140; 120, 119, 133; 1,164; x 2243 to 2295, y 312 to 344. With it: the glass's outer rim down (`rim` 4 to 1: at 4 the outline's pixels were white teeth), the tube's line 1.5 px in from the outline (`forms.rim` 0.03 of the width, `amount` 3.8, `wideShare` 0.07), less blue taken (`absorb` 0.9 to 0.6), every form `outline.grow` larger so the pale pixels' box is the picture's (the dim outer pixel is not pale in the cut), and two more still lights (GLEAM.listCloudGlow: one on the dome's upper left where the picture's line is brightest, one faint upright one in the middle, the picture's pale streak). Not the picture's: the body is flatter than the picture's glass, the dome's second inner line is not there, the left rim is yellower, the low band 7 too red and 7 short of blue. Tried and left (stills j1 to j4): the forms as four or five separate pressed balls, each with its own rim: every ball showed whole, a ball before balls, where the picture has a line only round the outline. */
 /** Dec 6, 2026, 3:05 PM MT (the lead's order of 2:40 PM MT, 5, and his ruling of 3:00 PM MT, 1). A trial of the milk alone (a thinner body with more of it covered, each form shaded by itself and palest where thin) made the middle greyer and a blue patch at the right the head lacked (MEASURED, Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud, medians of 10 px boxes left, middle, right: the picture 100, 109, 124; 91, 100, 116; 107, 110, 126; the head 104, 102, 122; 94, 98, 125; 84, 93, 124; the trial 113, 112, 123; 95, 105, 126; 72, 96, 123): the body's numbers stand as they were, since settings of the milk do not reach the picture's clear body. `noise` is out (the glass's `milky` passes none). */
 export const LIST_CLOUD = { depthAcross: 3.2, bright: 0.3, cover: 0.42, sun: 1, fill: SILVER.listCloud, blur: 0.3, rim: 1, rimThin: 0.5, tint: [0.8, 1.1, 1.7] as const, far: { rgb: [1.44, 0.8, 0.69] as const, share: 1 }, absorb: [0.45, 0, 0.6] as const, outline: { of: [[0.01, -0.192, 0.365, 0.087, 0], [0.192, -0.058, 0.173, 0.221, 1], [-0.327, -0.087, 0.173, 0.173, 1], [0.356, -0.144, 0.135, 0.135, 1], [-0.077, 0, 0.269, 0.279, 1]] as const, centre: [-0.03, -0.1] as const, steps: 80, roll: 0.17, thick: 0.1, fit: 0.2, grow: 0.015 }, forms: { drawIn: 1, soft: 1.2, least: 0.05, rim: 0.03, rimSoft: 0.1, billow: 0.35, amount: 3.8, wideShare: 0.07, band: 0.15, foot: 0.5, lean: 0, join: 0.02 } } as const;
-/** Dec 6, 2026, 3:25 PM MT (the lead's ruling of 3:00 PM MT, 2: the small cloud as clear glass, a dark inside with what is behind it seen through, a bright line at each fold, a little vapour low in the body, no milk at full cover; the leave given there: this folder dresses the ring's cloud itself, as it does the list's, and the mesh stays the family's by import). The ring's cloud keeps the family's dress for its own mesh (its forming, its glint, its masses and its tube's widths) and takes this table over it. `cover`: the most the vapour hides of what is behind (a breath of it); `blur`: the share of what is seen through that is soft light and no image; `rim`, `rimThin`, `tint`, `far`: the outline's bright line, its thinning, its colour and its colour on the side turned from the sun; `line`, `band`: the tube's inner line (the line at each fold) and the share of it the pale band between the two lines keeps; `wide`, `join`: the clear rim's width and the roundness the forms are joined by, times the family's (a wider rim with a tighter join draws the inner line into each fold; MEASURED by eye, iPad and iPhone 01 Now, frame 600, view /, 4x: at 2.2 and 0.4 the forms part into rings, a fault); `stands`: how much of the body stands before what is behind it (the glass's `arrival`'s opacity: under 1 the tube and the sea behind are seen through it; no other path of the solid dress shows what is behind at this size, where the `light` grade reads the sky's soft copy); `absorb`: the colour the body takes from what is seen through it, per span; `bright`, `fill`: the vapour's own light. Not reached (Dec 6, 2026, 3:55 PM MT): the picture's grey body with light and dark places and the lines between the forms inside the body: the solid dress has no term by the face's normal inside the outline, and a shell (trial k6) shows the forms but mirrors the sky pink, has a dark outline and no forming. `list`: the list's cloud in the same dress: these stand over LIST_CLOUD's `cover` and its forms' `amount`, `wideShare`, `band`, `rim` and `join`, which keep the numbers of the head `21add134` to go back to. MEASURED (Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud's middle, box 2258,318..2282,334, median): the picture 96,104,121; the head 94,98,124; at `stands` 0.55 and `cover` 0.2: 52,57,80, too dark, so the list's body stands nearly whole. The ring's `stands` (4:10 PM MT): at 0.5 the ring's tube is plainly seen through the cloud where both pictures hide it behind the body, and the body is darker (iPad 113,91,104; iPhone 106,81,103; the picture 155,136,138 and 146,130,136, medians of one box inside the body); at 0.8 it is faintly seen (117,95,107; 123,90,110). RULED Dec 6, 2026, 4:14 PM MT (the picture wins over the words: the ring's cloud is NOT seen through; a filled body, its middle inside 10 levels a channel of the picture's, the wall half as wide or less with the bright line at the very edge, light and dark by the masses, glints as the list's): the ring has no `stands` now (whole). `cover`, `coverLight`: the vapour's cover on the `full` and on the `light` grade (iPhone's ring, where what is seen through is the sky's soft copy, pink at dusk); `absorbLight`: the same for `absorb`; `shrink`: the masses' radii times this, so each stands apart as a pale mass with a darker crease between (the tube's inner line is held where it was: its `radiusTimes` over `shrink`); `billow`: each mass's near face lit by its own slope; `shade`: the body's own shade on the side turned from the sun; `glints`: still lights low in the body, as the list's (x, y in shares of the cloud's width about its box's middle). MEASURED at trial k34 (frame 600, view /, numpy over the PNG, median of the box inside the body): iPad 148,130,138 (the picture 155,136,138); iPhone 142,121,136 (the picture 146,130,136). `fillLight`, `sunLight`: as `fill` and `sun` on the `light` grade; they changed the body's colour by under 4 levels (k31, k32) and stand at the `full` grade's numbers. */
-export const CLEAR_CLOUD = { list: { stands: 0.92, cover: 0.42, line: 3, band: 0.2, soft: 0.07, wide: 0.07, join: 0.04 }, ring: { glints: [{ at: [0.144, -0.125], amount: 2, radius: 0.02 }, { at: [-0.22, -0.165], amount: 1.5, radius: 0.02 }, { at: [-0.3, 0.15], amount: 1.5, radius: 0.015 }] as readonly { at: readonly [number, number]; amount: number; radius: number }[], shrink: 0.78, cover: 0.52, coverLight: 0.95, bright: 7.6, sun: 0.5, sunLight: 0.5, fill: [0.15, 1.6, 0.1] as const, fillLight: [0.15, 1.6, 0.1] as const, billow: 3, shade: 0.8, thinBright: 0.3, absorb: [0, 0, 0.3] as const, absorbLight: [0.7, 0, 0] as const, reachM: 0.06, blur: 0.1, rim: 30, rimThin: 4, tint: [1.9, 1.35, 1.2] as const, far: { rgb: [1.25, 1.05, 1.02] as const, share: 0.85 }, line: 0.5, band: 0.25, soft: 0.03, wide: 0.7, join: 1 } } as const;
+/** Dec 6, 2026, 3:25 PM MT (the lead's ruling of 3:00 PM MT, 2: the small cloud as clear glass, a dark inside with what is behind it seen through, a bright line at each fold, a little vapour low in the body, no milk at full cover; the leave given there: this folder dresses the ring's cloud itself, as it does the list's, and the mesh stays the family's by import). The ring's cloud keeps the family's dress for its own mesh (its forming, its glint, its masses and its tube's widths) and takes this table over it. `cover`: the most the vapour hides of what is behind (a breath of it); `blur`: the share of what is seen through that is soft light and no image; `rim`, `rimThin`, `tint`, `far`: the outline's bright line, its thinning, its colour and its colour on the side turned from the sun; `line`, `band`: the tube's inner line (the line at each fold) and the share of it the pale band between the two lines keeps; `wide`, `join`: the clear rim's width and the roundness the forms are joined by, times the family's (a wider rim with a tighter join draws the inner line into each fold; MEASURED by eye, iPad and iPhone 01 Now, frame 600, view /, 4x: at 2.2 and 0.4 the forms part into rings, a fault); `stands`: how much of the body stands before what is behind it (the glass's `arrival`'s opacity: under 1 the tube and the sea behind are seen through it; no other path of the solid dress shows what is behind at this size, where the `light` grade reads the sky's soft copy); `absorb`: the colour the body takes from what is seen through it, per span; `bright`, `fill`: the vapour's own light. Not reached (Dec 6, 2026, 3:55 PM MT): the picture's grey body with light and dark places and the lines between the forms inside the body: the solid dress has no term by the face's normal inside the outline, and a shell (trial k6) shows the forms but mirrors the sky pink, has a dark outline and no forming. `list`: the list's cloud in the same dress: these stand over LIST_CLOUD's `cover` and its forms' `amount`, `wideShare`, `band`, `rim` and `join`, which keep the numbers of the head `21add134` to go back to. MEASURED (Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud's middle, box 2258,318..2282,334, median): the picture 96,104,121; the head 94,98,124; at `stands` 0.55 and `cover` 0.2: 52,57,80, too dark, so the list's body stands nearly whole. The ring's `stands` (4:10 PM MT): at 0.5 the ring's tube is plainly seen through the cloud where both pictures hide it behind the body, and the body is darker (iPad 113,91,104; iPhone 106,81,103; the picture 155,136,138 and 146,130,136, medians of one box inside the body); at 0.8 it is faintly seen (117,95,107; 123,90,110). RULED Dec 6, 2026, 4:14 PM MT (the picture wins over the words: the ring's cloud is NOT seen through; a filled body, its middle inside 10 levels a channel of the picture's, the wall half as wide or less with the bright line at the very edge, light and dark by the masses, glints as the list's): the ring has no `stands` now (whole). `cover`, `coverLight`: the vapour's cover on the `full` and on the `light` grade (iPhone's ring, where what is seen through is the sky's soft copy, pink at dusk); `absorbLight`: the same for `absorb`; `shrink`: the masses' radii times this, so each stands apart as a pale mass with a darker crease between (the tube's inner line is held where it was: its `radiusTimes` over `shrink`); `billow`: each mass's near face lit by its own slope; `shade`: the body's own shade on the side turned from the sun; `glints`: still lights low in the body, as the list's (x, y in shares of the cloud's width about its box's middle). MEASURED at trial k34 (frame 600, view /, numpy over the PNG, median of the box inside the body): iPad 148,130,138 (the picture 155,136,138); iPhone 142,121,136 (the picture 146,130,136). `fillLight`, `sunLight`: as `fill` and `sun` on the `light` grade; they changed the body's colour by under 4 levels (k31, k32) and stand at the `full` grade's numbers. A glint's `night` (the lead's ruling of Dec 8, 2026, 10:47 AM MT): the share of it that stands by night, by NIGHT_LINE's ramp; none: all of it. The two low ones stand at nought by night: A LOOK OF THE EYE, NOT A MEASURE'S (two round lights, level with each other, in a cloud that is dark by night read as a face; MEASURED the same day on the cuts thunder-night and showers-night at the ring's size, the glass steps +39 to +93 of 255 at those two places, fold lines and fine sparkle in a pale body, where ours stepped +76 to +123: so by night our cloud has no light low in its body where the cut has some). The high left one sits on the cut's bright outline (+144, +159; ours +157 to +169) and stays. */
+export const CLEAR_CLOUD = { list: { stands: 0.92, cover: 0.42, line: 3, band: 0.2, soft: 0.07, wide: 0.07, join: 0.04 }, ring: { glints: [{ at: [0.144, -0.125], amount: 2, radius: 0.02, night: 0 }, { at: [-0.22, -0.165], amount: 1.5, radius: 0.02, night: 0 }, { at: [-0.3, 0.15], amount: 1.5, radius: 0.015 }] as readonly { at: readonly [number, number]; amount: number; radius: number; night?: number }[], shrink: 0.78, cover: 0.52, coverLight: 0.95, bright: 7.6, sun: 0.5, sunLight: 0.5, fill: [0.15, 1.6, 0.1] as const, fillLight: [0.15, 1.6, 0.1] as const, billow: 3, shade: 0.8, thinBright: 0.3, absorb: [0, 0, 0.3] as const, absorbLight: [0.7, 0, 0] as const, reachM: 0.06, blur: 0.1, rim: 30, rimThin: 4, tint: [1.9, 1.35, 1.2] as const, far: { rgb: [1.25, 1.05, 1.02] as const, share: 0.85 }, line: 0.5, band: 0.25, soft: 0.03, wide: 0.7, join: 1 } } as const;
 
 /** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
@@ -397,14 +403,113 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * once a beat. Their heights are therefore NOT the cuts' either: each is where the lane stands whole at its period's start, typed here and held fixed, so that the lanes begin about a third of a
  * period apart (snow 0.1, 0.41, 0.7; sleet 0.1, 0.48, 0.81; the mix 0.1, 0.39, 0.7) and drizzle's five a fifth (0.1, 0.3, 0.5, 0.7, 0.9): a thing is coming in or fading over 0.28 of a flake's period and
  * 0.195 of a drop's, so no two of a row are ever small together. `x` is the cut's.
+ * SHOWERS (I14, Free sun-shower; first made Dec 7, 2026, 11:41 to 11:59 PM MT, the ninth of the 24 codes; MOTION 4.5, I14, small: drops fall). A row that names `first` has, behind its cloud
+ * and as a draw of its own, the first piece of the code named, made `times` the span and set right, up and nearer of its place there (shares of the span), at rest, as far behind this cloud as it stands behind its own (the row's cloud stands at depth 0): the sun of the sun and cloud hour. `x`: the
+ * cloud's middle right of the icon's. `rings`, `steps`: a tear's, so the whole icon stays under the small thing's 1,200 triangles (COUNTED: sun 504, cloud 480, three tears 192). On the ring the cloud
+ * and the drops are ONE draw as every row's, the sun the other: 2 draws (METHOD part 15, Medium); in the list 3 (the sun, the cloud, the drops), over the table's 1: STAND_IN_ICON_BOX_DRAWS.
+ * MEASURED on the cut at 512 px (joined areas of alpha 128 and over; 1 span 426 px; from the icon's middle): sun and cloud one body x -0.481 to 0.479, y -0.223 to 0.514, the cloud's foot from -0.46 to
+ * about 0.39; the drops 0.101 by 0.183 about (0.118, -0.347), 0.108 by 0.197 about (-0.274, -0.356) and 0.12 by 0.239 about (-0.075, -0.394): here all three are `tall`, the cut's mean. The sun: the
+ * cut's body ends 0.479 right and 0.514 up where Free partly-cloudy's ends 0.515 and 0.39 (the sun's rays in both), and the two bodies are 0.969 and 1.019 wide: 0.951 times, 0.01 left, 0.143 up.
+ * SHOWERS AT NIGHT (I15, Free showers-night; first made Dec 8, 2026, 12:00 AM MT, the tenth of the 24; MOTION 4.5, I15, small: drops fall): the same row with the moon of the moon and cloud hour first.
+ * MEASURED on the cut likewise (alpha over 40, by rows): its cloud 0.845 wide about (-0.065, 0.035); its drops stand where sun-shower's do (the centre one's box the same within 0.01); its moon's upper
+ * edge follows Free cloudy-night's 0.036 higher and 0.01 left, at the same size. Its tears have 6 steps for 8: the moon's 564 triangles leave 156 (COUNTED: 564, 480, 144).
+ * (Dec 8, 12:35 AM MT: I15's moon is now `SHOWER_MOON`, not the moon and cloud hour's, and its drops' places its own cut's, measured below; the two lines over this one say how it first stood.)
+ * THE DROPS' THREE SIZES (the lead's order of Dec 8, 2026, 12:22 AM MT, 3: one size where the cut's middle drop is larger and lower). A tear's third number in `at` is its size in times the row's
+ * `drop.tall`, which is the middle drop's. MEASURED on the three cuts with the tool of `CLOUDY` (alpha over 128 under the cloud's foot, by joined regions; 1 span 426 px): Free sun-shower's drops
+ * 0.237, 0.195 and 0.181 tall (middle, left, right), 0.118, 0.105 and 0.099 wide; Free showers-night's middle 0.230 tall and 0.115 wide, its left and right 0.092 and 0.096 wide with their feet at
+ * -0.406 and -0.390 and their heads in the cloud's rim (their heights by the middle's share of wide to tall: STATED, not measured); Free rain-rainbow's 0.228, 0.174 (its head in the rim) and 0.164.
  */
+/**
+ * A sun behind a cloud at the cut's own sizes (first made Dec 8, 2026, 1:40 AM MT, the thirteenth and fourteenth of the 24): Mostly cloudy (I04, Free mostly-cloudy; MOTION 4.5: light slides in the cloud) and
+ * Mostly sunny (I02, Free mostly-sunny; MOTION 4.5). Both are plate codes of the family, whose pair follows its plate's picture (a sun 0.52 of the hour's behind a whole cloud): the small icon's picture is the
+ * cut (the lead's ruling of Dec 8, 2026, 1:28 AM MT), so each is made as the showers are: `first`, the sun of the sun and cloud hour (code, times, then x, y, z from where that hour has it), and the cloudy
+ * hour's cloud (`cloud` times the span, `up` and `x` from the icon's middle) with its sliding light. No piece of its own.
+ * MEASURED on each cut at 512 px (1 span 426 px, from the icon's middle): the sun's ball by a circle fitted to its bright rim where the cloud does not cross it: mostly-cloudy's about (0.183, 0.057) of
+ * radius 0.193, mostly-sunny's about (0.055, 0.010) of radius 0.275; the family's ball of that hour is 0.205 of the span in radius at (0.17, 0.1) (read from its piece, not typed in a test). The clouds by
+ * their boxes (alpha 128 and over, the sun's part left out): mostly-cloudy's x -0.505 to 0.467, y -0.376 to 0.202; mostly-sunny's x -0.514 to 0.113, y -0.42 to -0.094.
+ * THE TWO STORMS are rows of this table (first made Dec 8, 2026, 3:20 to 3:30 AM MT, the eighteenth and nineteenth of the 24): Thunderstorm with sun (I18, Free thunder-sun) and Thunderstorm at night
+ * (I19, Free thunder-night); MOTION 4.5, small, both: bolt glow swells. A row's `bolt` is the thunder hour's own bolt (the family's piece through this folder's call, with its swelling glow): times,
+ * x, y of its middle. The cloud's light stands still: the icon's one motion is the bolt's. I19's `first` is this folder's `crescent` (the showers' moon, SHOWER_MOON) at the cut's size and place.
+ * TWO DRAWS, list and ring: the cloud, then ONE draw of the bolt with the body behind the cloud (./join.ts; the joined draw comes after the cloud's): the bolt a line of pale glass (`frost`: how wide
+ * a piece the pale mass is made for, a share of the span) in the dress of the sun or the moon, with the bolt's own light; `look`: the first piece's look in the joined body where it is not the sun's
+ * (ONE_DRAW.amber): the crescent takes MOONRISE's share of the pale mass and none of a colour.
+ * LOOKED AT Dec 8, 2026, 3:21 to 3:28 AM MT, Desktop list at 51 px and the iPhone ring at 96 px beside the cuts at 4x and 2.5x, frame 630, three ways: three draws (the bolt in the family's own
+ * dress: a pale bolt, the moon clear with a thin line); joined with no pale mass (the bolt a dull grey: not taken); joined with the pale mass (the bolt white as the cut's is bright; these).
+ * NOT the picture's: the bolt is a flat white body where the cut's is clear glass with a bright rim, upright where the cut's leans, and smaller than I19's cut's; I19's moon is a pale flat crescent
+ * where the cut's is clear glass with a bright rim (joined it wears the pale mass; alone and clear it read thin and dark at the list's size), its lean SHOWER_MOON's 17.7 degrees where this cut's is
+ * about 12; the sun and the moon are drawn AFTER the cloud, so nothing of them shows through the cloud's glass where the cut lets the sun's amber through.
+ * THE NIGHT'S TWO are rows of this table too. Mostly cloudy night (I10, Free mostly-cloudy-night; first made Dec 8, 2026, 3:53 to 4:05 AM MT, the twenty-third of the 24; MOTION 4.5, small: light
+ * slides in the cloud): the moon and cloud hour's own moon (I09's first piece, the list's and the ring's each as that hour has it) at rest behind the cloudy hour's cloud. MEASURED with the storms'
+ * tool: the cut's moon's outer limb a circle of 0.212 about (0.280, 0.143), its box x 0.068 to 0.493, y -0.069 to 0.359, its horns' line about 28 degrees off the upright; its cloud x -0.502 to
+ * 0.49, y -0.357 to about 0.225. Ours by the meshes' boxes (read in a scratch test, shares of the span): the ring's moon x 0.079 to 0.502, y -0.072 to 0.376; the list's x 0.055 to 0.398, y -0.09
+ * to 0.325 (the list's moon is another shape than the ring's, taller than wide, and one row holds one size: it stands about 0.05 left of the cut's); the cloud x -0.515 to 0.495 on the list, -0.501
+ * to 0.489 on the ring. `list` (Dec 8, 2026, 5:23 AM MT): the list's moon's own times, x and y, so its box's right, top and foot are the cut's (by the same scratch read at 51 px: x 0.139 to
+ * 0.493, y -0.070 to 0.359; the list's shape is narrower than the cut's, so its left stands 0.07 inside); the lower horn shows beside the cloud now, dark as the rest. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
+ * LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the code; Desktop list 51 px, the iPhone ring's middle hour 112 px, beside the cut).
+ * NOT the picture's: at that hour the moon is dark glass with a thin line (a moon's own light is shown by the hour's share, ./ownlight.ts; I06 itself draws so on that page) where the cut's is
+ * clear glass with a bright warm rim; on the list hardly more than a horn's tip shows over the cloud; the cloud is the matte cloud of the other codes.
+ * Mostly clear night (I08, Free mostly-clear-night; first made Dec 8, 2026, 3:55 to 4:10 AM MT, the last of the 24; MOTION 4.5, small: gleam crosses; "Moon first, a cloud passing by"): the
+ * clear night's own moon (I06's first piece, `live`: its gleam crosses as in its own hour, and the cloud's light stands), turned by the row's sixth number, degrees, about its own middle, behind
+ * the cloudy hour's cloud, small and low to the right. MEASURED with the same tool: the cut's crescent's outer limb a circle of 0.437 about (-0.051, -0.003), its box x -0.491 to about 0.17, y
+ * -0.439 to 0.441, its horns' line about 2 degrees off the upright (the clear night's own cut: 16; ours 16 on the list and 28 on the ring: so the turn, -20); its cloud x -0.12 to 0.50, y -0.42
+ * to -0.07. Ours by the meshes' boxes: the list's moon x -0.507 to 0.243, y -0.483 to 0.526; the ring's x -0.462 to 0.181, y -0.401 to 0.354 (the list's moon is 1.3 times the ring's in its
+ * box, as the pictures have the clear night's, and one row holds one size: the list's stands 0.13 taller than the cut's, the ring's 0.12 shorter); the cloud x -0.129 to 0.504, y -0.413 to -0.049
+ * on the list. LOOKED AT as I10, two rounds (unturned: the lower horn ran right under the cloud; turned: the cloud sits in the crescent's hollow as on the cut).
+ * NOT the picture's: the moon at that hour is dark glass with a thin line and a pale gleam where the cut's is clear glass with a bright warm rim; the cloud is the matte cloud, drawn after the
+ * moon, so the horn behind it does not show through as on the cut.
+ * MEASURED with the same tool (alpha 128 and over by rows 24 px apart, and circles through the outline by RANSAC at 1.5 px for the moon; 1 span 426 px, from the icon's middle): thunder-sun's cloud
+ * x -0.46 to 0.37, top 0.33, foot -0.16; its sun's ball about (0.168, 0.248), radius 0.16; its bolt x -0.176 to 0.05, y -0.16 to -0.514. thunder-night's cloud x -0.458 to 0.30, top about 0.35,
+ * foot -0.09; its moon's outer limb a circle of 0.224 about (0.254, 0.289), the inner 0.168 to 0.180 about (0.39, 0.32); its bolt x -0.188 to 0.021 at its widest, down to -0.514.
+ */
+/**
+ * The storms' bolt's look in its one draw with the sun or the moon (I18, I19; Dec 8, 2026, 7:27 AM MT): its share of the draw's frost and none
+ * of its colour. At the whole share (`ONE_DRAW.line`) the bolt was a flat white shape where the cut's (Free thunder-sun) is clear glass a little
+ * paler than the sky. MEASURED by one tool (numpy; Desktop list, showers at 1 PM, frame 630; the 22 px box under the cloud, pixels over the
+ * ground by more than 10, their mean over the ground): the cut at 51 px 52.0; ours 83.0 at 1, 70.6 at 0.3, 59.6 at 0.2, 55.5 at 0.1, 50.4 at
+ * 0.05. `box`: the nearest of those. `ring`: by eye, not by the cut: at 0.05 the bolt is lost against the hour ring's tube behind it.
+ * The bolt's own glow is held to the hour as the amber glyphs' lights are (GLYPH.hourHeld; the bolt's lights alone: the sun behind holds its own): by night
+ * (full moon, 11 PM) it stood as a flat white bolt in a white halo as wide as its box; held, it stays in the bolt. By day nothing changes (the share is 1).
+ */
+export const STORM_BOLT = { box: [0.05, 0], ring: [0.2, 0] } as const;
+export const SUN_BEHIND = {
+  I04: { first: ['I03', 0.94, 0.023, -0.037, -0.095], cloud: 0.972, up: -0.087, x: -0.019 },
+  I02: { first: ['I03', 1.34, -0.173, -0.124, -0.02], cloud: 0.627, up: -0.258, x: -0.2 },
+  I18: { first: ['I03', 0.78, 0.035, 0.17, -0.095], cloud: 0.83, up: 0.085, x: -0.045, bolt: [0.85, -0.063, -0.327], frost: 0.1 },
+  I19: { first: ['crescent', 0.827, 0.254, 0.289, -0.1], cloud: 0.758, up: 0.13, x: -0.079, bolt: [0.92, -0.085, -0.312], frost: 0.1, look: [0.3, 0] },
+  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006, list: [0.64, 0.196, 0.075] },
+  I08: { first: ['I06', 0.96, -0.1, -0.024, -0.1, -20], cloud: 0.62, up: -0.25, x: 0.19, live: true },
+} as const;
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.32, -0.19], [0.3, -0.29]], flake: true },
   I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.28]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, from: 0.39, at: [[-0.04, -0.254], [-0.31, -0.24], [0.22, -0.297], [-0.18, -0.368], [0.09, -0.467]] },
   I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.252, 0.331], [-0.152, -0.453, 0.406], [-0.002, -0.297, 0.319], [0.134, -0.244, 0.345], [0.27, -0.381, 0.345]], drop: { lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.48]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
+  I14: { cloud: 0.853, up: 0, x: -0.043, first: ['I03', 0.951, -0.01, 0.143, -0.095], size: 0.056, at: [[-0.075, -0.394], [-0.274, -0.356, 0.82], [0.118, -0.347, 0.76]], drop: { tall: 0.237, widest: 0.53, tip: 1.3, rings: 5, steps: 8, lean: 0 } },
+  I15: { cloud: 0.828, up: 0.007, x: -0.062, first: ['crescent', 1, 0.257, 0.23, -0.1], size: 0.056, at: [[-0.078, -0.39], [-0.245, -0.319, 0.76], [0.09, -0.3, 0.79]], drop: { tall: 0.23, widest: 0.53, tip: 1.3, rings: 5, steps: 6, lean: 0 } },
+  I16: { cloud: 0.737, up: 0.063, x: -0.133, first: ['bow', 1, 0, 0, -0.1], size: 0.045, at: [[-0.144, -0.276], [-0.295, -0.216, 0.76], [0.022, -0.216, 0.72]], drop: { tall: 0.228, widest: 0.5, tip: 1.3, rings: 5, steps: 8, lean: 0 } },
 } as const;
+/**
+ * The showers' moon (I15; the lead's order of Dec 8, 2026, 12:22 AM MT, 3: a fat grey pearl stood where the cut's crescent is clear). The ring's crescent of two discs (`MOON_SHAPES`, `lune`) with the
+ * cut's own two discs, in the list's clear glass with its lit rim (`RIM_LIGHT.list`) at every place, behind the row's cloud (`UNDER.I15.first`: its outer disc's middle).
+ * MEASURED on Free showers-night at 512 px with the tool of `MOON_SHAPES.ringMedium` (a circle through the outer limb and one through the inner, RANSAC 1.5 px, on the outline of alpha over 128; 1 span
+ * 426 px): the outer limb two circles of 111.4 and 119.6 px about (367.8, 153.4) and (363.0, 163.1), their mean 115.5 px (0.271 span) about (0.257, 0.230) from the icon's middle; the inner 85.2 px
+ * about (428.6, 138.0): 0.156 span from the outer's middle, 17.7 degrees over level. `size`: the outer disc's width; `lune`: in shares of that width. `thick` as `MOON_SHAPES.ringSmall`'s.
+ */
+export const SHOWER_MOON = { tiltDeg: 17.7, thick: 0.1995, size: 0.542, lune: { outer: 0.5, inner: 0.369, offset: 0.288 } } as const;
+/**
+ * The bow of Rain and rainbow (I16, Free rain-rainbow; first made Dec 8, 2026, 12:08 to 12:17 AM MT, the eleventh of the 24 codes; MOTION 4.5, I16, small: drops fall): the showers' row (UNDER.I16)
+ * with this bow first, behind the cloud. A glass has ONE colour and its lights one (the glass's own: one `absorbPerM`, one `inner.own` a dress), so the cut's seven bands are not made: `arcs` thin arcs
+ * side by side, one mesh in one gold glass, a bow of three lines.
+ * MEASURED on the cut at 512 px (the outer edge of alpha over 128 at every sixth column and eighth row, a circle fitted, the worst point 4.7 px off; 1 span 426 px): the outer edge a circle of 0.372
+ * about (0.126, 0.011), the band 0.12 wide, from 8 degrees under the level at the right to where it goes behind the cloud near 122 degrees (here to `to`, behind the cloud).
+ * `r`: the outer arc's middle; `tube`: an arc's radius; `across`: what the glass takes of red, green and blue across an arc.
+ * LOOKED AT Dec 8, 2026, 12:12 to 12:18 AM MT (Desktop list at 51 px, iPhone ring at 96 px, in the showers page's places by a scratch line: no shipped page shows I16 small at 1 PM), three looks:
+ * (1) arcs pressed thinner from the outer to the inner with white lights inside read three cream lines, all alike; (2) a red light of its own along the outer arc alone did not show: the three read
+ * gold alike, the glass's lines through its colour; (3) so no light and no pressing, the plain tubes.
+ * NOT the picture's: one gold for the cut's red to violet; three lines with sky between them where the cut is one clear band.
+ */
+export const BOW = { at: [0.126, 0.011], r: 0.352, tube: 0.02, sides: 4, steps: 14, arcs: 3, from: -8, to: 138, across: [0.05, 0.5, 4] } as const;
 /**
  * Cold (I32, Free cold; first made Dec 7, 2026, 8:17 to 8:30 PM MT: the first of the 24 codes this folder did not make, the lead's order of 8:08 PM MT, 4; the commonest of them in the shipped sets' hours and days).
  * MOTION 4.5, I32, small: the crystal turns. ONE draw: this folder's crystal glyph beside a thermometer, a clear plate inside a rim (./glyphs.ts: thermoRimMesh, thermoPlateMesh; the glyphs' body inside a rim), its liquid of the glyph's make, blue and low.
@@ -418,6 +523,15 @@ export const UNDER = {
  * strong blue, the crystal is pale glass where the cut's is clear inside a rim, and the cut's ticks are not made.
  */
 export const COLD = { crystal: { share: 0.83, at: [-0.147, 0], sides: 4 }, thermo: { x: 0.38, foot: -0.413, top: 0.415, bulb: 0.118, tube: 0.075, steps: 10, rings: 4, liquidBulb: 0.056, liquidTube: 0.02, level: -0.01 }, rim: 0.022, liquid: [12, 2, 0.05], own: [0.02, 0.4, 1], ember: { amount: 3, radius: 0.12 } } as const;
+/**
+ * Hot (I31, Free hot; first made Dec 8, 2026, 12:20 AM MT, the twelfth of the 24 codes; MOTION 4.5, I31, small: rays turn). ONE draw: the family's own sun (this folder's call to I01, as Haze's), its
+ * rays turning as I01's, and beside it Cold's thermometer (./glyphs.ts: thermoRimMesh, thermoPlateMesh; the liquid of the glyph's make), its liquid standing high. The body is the sun's glass, so the
+ * liquid has no colour of its body (the family's fire reads its amber's path within its ball alone; tried Dec 8, 12:23 AM MT: a path ten times as long changed no pixel), so its red is its light alone, a pale red where the cut's is full: named, not the picture's; `own`, `ember`: its standing light, red, and its look (as COLD's).
+ * MEASURED on the cut at 512 px with the tool of `CLOUDY` (alpha 128 and over; 1 span 426 px; from the icon's middle): the sun with its rays x -0.514 to 0.336, y -0.401 to 0.448 (the family's I01 at
+ * span 1 is 1.005 by 1.064 with its rays: 0.82 times); the thermometer x 0.251 to 0.507 with its glow, y -0.444 to 0.394, its tube 0.127 across and its bulb 0.199; the red liquid (255, 32, 20) a
+ * ball 0.094 across low in the bulb and a column 0.021 to 0.028 wide whose top stands 0.129 over the icon's middle.
+ */
+export const HOT = { sun: 0.82, sunAt: [-0.094, 0.017], thermo: { x: 0.415, foot: -0.444, top: 0.394, bulb: 0.0995, tube: 0.0635, steps: 10, rings: 4, liquidBulb: 0.05, liquidTube: 0.013, level: 0.129 }, rim: COLD.rim, own: [1, 0.12, 0.08], ember: COLD.ember } as const;
 /**
  * Freezing rain (I24, Free freezing-rain; first made Dec 7, 2026, 8:33 to 8:37 PM MT, the second of the 24 codes). MOTION 4.5, I24: `icicles`, 5 as drawn; small: one bead runs down the icicles in turn.
  * The rain hour's cloud with five icicles hung from its foot, made as UNDER's rows are (the things one mesh in the frosted glass of thin pieces; ONE draw with the cloud on the ring), but they do not
@@ -447,9 +561,126 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * The codes whose pieces' depth runs along the line of sight through the icon's middle (./index.ts: sightLean), not along the camera's own axis. FOUND Dec 7, 2026, 9:06 PM MT on the Desktop's
  * list (51 px, the box about 20 degrees right of the camera's axis): the haze's bars, 0.34 of the span before the sun's middle, stood 6.4 px right of their place on the cut (MEASURED at 8 times size, the
  * upper bar's left end). Every other code stands as it stood: its places were fitted with the camera's own axis.
+ * Since Dec 8, 2026, 1:39 AM MT the five codes with a thing BEHIND a cloud too (I04, I02; I14, I15, I16): there the list showed 5 amber pixels of Mostly cloudy's sun, the view's angle carrying a sun
+ * 0.2 of the span behind its cloud toward the frame's middle, and under it; on the sight line 62, its top 0.235 of the span up against the cut's 0.25 (MEASURED on the Desktop's list, frame 630).
+ * Since Dec 8, 2026, 3:30 AM MT the two storms with a body behind the cloud as well (I18, I19): the same making.
  */
-export const ON_SIGHT = ['I28'] as const;
+export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
+/**
+ * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT
+ * (by import, read only: `iconPieces('I39', ...)`, `dressOf`, `moonShare`, `moonGleam`, its `MOON.gleam`): its pearl with the moon's own light within and the gleam crossing it once a loop
+ * (MOTION 4.4 `gleam`; 4.5, I39, small: gleam crosses; with the reduced-motion word kept, half as bright: the family's `reducedShare`).
+ * THE WALL (the lead's finding of Dec 7, 2026, 10:37 PM MT: no rim, where the cut has a clear rim round the pearl; MEASURED on the cut at 512 px by rings about its middle: the pearl to 0.845 of the
+ * disc's radius, a paler wall to 0.92, a bright line to the edge; the disc 0.934 of the span across about `at`). ONE draw (METHOD: a small icon is one draw): a ball of clear glass (`wall`: its
+ * radius, of the span; `steps`, `rings`: its cut, round at the ring's size) joined with the family's pearl, which stands `before` it by this share of the span along the sight (ON_SIGHT), since the
+ * glass writes its depth and a pearl inside the ball is hidden by the ball's front face (the family's finding, its `MOON_BALL`). The one dress is the family's clear ball's (its bright line at an
+ * outline) with the pearl's lights; `look`: the wall's share of the dress's pale mass and of its colour (none: clear glass). `size`: the family's span times this, so its pearl is 0.845 of the wall
+ * across (the family's pearl is 0.816 of its span). Weighed against two draws, the family's ball in its own dress and then its pearl (four trial stills, 11:20 to 11:31 PM MT): there the wall is
+ * clear and dark, the night seen through it, where the cut's is pale; and it is a draw more for every full moon hour.
+ * THE BAND (the lead's ruling of Dec 7, 2026, 11:36 PM MT, on a lab cell of three widths and two gains: at the family's width the band stood as a hard upright seam down the ring's pearl; MOTION 4.4: "a soft
+ * band of light"). `bandWide`: the band's radius, times the family's (its `MOON.gleam.width`, which stays as it is). `bandOff`: how far of the way across the pearl the band is carried before the body and
+ * past it (./motion.ts: bandAcross; the family's `moonGleam` carries 2.5 of ITS width, 0.4 of the way): at the loop's two ends the wider band must be wholly off the WALL too, whose edge lies 1.18 pearl
+ * radii out (one dress's lights light every joined piece), so nothing jumps once a loop (tests/small-codes.test.ts: under 1 of 255 of the band's most at the wall's edge at the first frame and the last).
+ * The band is on the body for 51% of the loop, the family's for 56%.
+ * NOT the picture's: the wall is lit by the pearl's own wide light as far as that reaches (one dress holds one set of lights), so it is paler toward the upper right and greyer low and left; the
+ * pearl is not turned to the eye from where its box stands (the family's `towardEye`: this folder's pose has no such turn), so on the list it stands about a pixel off the wall's middle.
+ * `before` 0.3 to 0.17 (the lead's ruling of Dec 8, 2026, 2:10 AM MT, the sunk pearl): at 0.3 the pearl's middle stood outside the wall (whose radius is 0.234 of the span) and a ring of dark dots
+ * stood inside the wall where the two meet, jumping from frame to frame on the ring. MEASURED on frames 630 to 637 of the full moon's night (pixels under 80, and pixels that jump by over 40, in the
+ * ball; the ring's middle hour on iPhone, the list's 2 AM row on Desktop): 0.3: ring 489 and 31, list 147 and 0; 0.17: ring 2 and 11, list 20 and 0; at 0.1 none, and the pearl's outline is lost.
+ */
+export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.17, look: [0, 0], bandWide: 2, bandOff: 0.48 } as const;
+/**
+ * The three moons that are a ball (first made: I39 Dec 7, 2026; I37 Half moon and I38 Gibbous Dec 8, 2026, 3:39 AM MT, the twenty-first and twenty-second of the 24; the family's yes of 3:11 AM MT:
+ * `iconPieces(code, span, scale, 'one')` gives the clear ball and the pearl as for I39, the pearl a part of a ball turned by the code, the gleam's `at` 0 to 1 across the lit part). A row is
+ * FULL_MOON with the cut's own `wall`, `at` and `size` (the wall's radius times the same 2.0705, so the pearl's ball is 0.845 of the wall across as I39's).
+ * MEASURED with the tool of SUN_BEHIND's storms (circles through the outline of alpha 128 and over, RANSAC 1.5 px; 1 span 426 px, from the icon's middle): Free half-moon's wall a circle of 0.488
+ * about (-0.024, -0.001); Free gibbous-moon's 0.449 about (-0.064, 0.000); Free full-moon's 0.467 about (-0.006, 0.013), which is FULL_MOON's own row by its own earlier measure.
+ * `two`: a part moon is TWO draws, list and ring: the wall in the family's clear ball's dress alone, then the pearl in the family's own dress with its lights, turned to the eye about the upright
+ * (./index.ts: a piece's `faced`; the family's drawer turns its own pearl so, `towardEye`). LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the
+ * code; Desktop list 51 px at 5x, the iPhone ring's middle hour 112 px at 2.7x, beside the cuts), Dec 8, 2026, 3:43 to 3:49 AM MT, four ways: ONE draw as I39 (the pearl's lights light the wall too,
+ * one dress holding one set of lights: the whole ball stood pale and the part read as a full moon with a faint line: not taken); two draws unturned (the ring's read; the list's half read as a fat
+ * crescent, its box standing about 20 degrees off the camera's axis); two draws turned to the eye (the half reads as a half and the gibbous as a gibbous at both sizes: these); ONE draw with the
+ * pearl a pale mass and the gleam alone (a bright upright band on a dark ball, no white part: not taken).
+ * NOT the picture's: the dark part is clear and dark, the night seen through it, with a thin rim, where the cut's holds bright rims and a warm glint; the pearl's outline on the ring shows its
+ * facets; no warm light at the right limb. It is a draw more for every hour of a part moon (tests/small-share.test.ts names the two with the rows not held when twelve are alike).
+ */
+export const BALL_MOONS = { I39: FULL_MOON, I37: { ...FULL_MOON, size: 1.01, at: [-0.024, 0], wall: 0.488, two: true }, I38: { ...FULL_MOON, size: 0.93, at: [-0.064, 0], wall: 0.449, two: true } } as const;
+/**
+ * Hurricane (I34, Free hurricane; first made Dec 7, 2026, 10:04 PM MT, the seventh of the 24 codes). MOTION 4.4 `spiral`: the spiral turns as one rigid piece, counter-clockwise, half a turn a
+ * loop; it has two arms, so half a turn closes the loop; with the reduced-motion word it stops turning. 4.5, I34, small: spiral turns. Two arms, each a tube that winds out from beside the eye
+ * and thins to a horn, the second the first turned half round; the eye between them is clear. ONE mesh in frosted glass, ONE draw.
+ * FITTED to the cut at 512 px (/tmp/s79/hur4.py: the two arms as discs along their middle lines against the cut's alpha of 128 and over, 3,000 steps of a seeded search, the horn's tip held to the
+ * cut's at (-0.27, 0.395); the outline laid over the cut at twice size and LOOKED AT; 1 span 426 px): `at` the middle the arms wind about; `from`, `sweep`: the angle an arm starts at and how far it
+ * winds, clockwise, degrees; `r`: its middle line's distance at its start and at its tip, rising as the share of the way to the power `out`; `wide`: its half width at its start, times
+ * (1 - u ^ thin[0]) ^ thin[1] along it, and never nearer the middle than `eye`. `flat`: its section pressed toward the camera. `bright`: its frost's own share of light() (FROST.bright otherwise). `cover`: how much of what lies
+ * behind it its frost hides; `glass`: the lines of the dress that are its own in place of the clear glass's (CLEAR), none for the hurricane.
+ * NOT the picture's: a frosted body where the cut's is clear glass with white cloud inside and bright rims; no ring round the eye; no grooves along the arms.
+ */
+export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3, cover: FROST.cover, glass: {} } as const;
+/**
+ * Tropical storm (I35, Free tropical-storm; first made Dec 8, 2026, 3:14 AM MT, the seventeenth of the 24 codes). MOTION 4.5, I35, small: spiral turns ("the same wheel, lighter"): the hurricane's
+ * making and motion with the cut's own measures: two arms, each more than half a ring round a wide clear eye, ending in a short blunt horn, so the two close a whole ring with a horn at the upper
+ * right and one at the lower left. The same names as `HURRICANE`. ONE mesh in frosted glass, ONE draw.
+ * FITTED to the cut at 512 px (the two arms as discs along their middle lines against the cut's alpha of 24 and over at 256 px, 900 steps of a seeded search from measures read off the cut's rows:
+ * 0.81 of the two shapes' union shared; the outline laid over the cut and LOOKED AT; 1 span 426 px); `thin` is by eye between the fit's (14, 0.32: horns as blunt as the ring is wide, the cut's
+ * glow counted in) and a point.
+ * THE LOOK (Dec 8, 2026, 5:05 AM MT; the frost at the hurricane's `bright` 3 and FROST's cover drew a blown white wheel, on the list and on the ring): its frost thin and no brighter than light() (`bright`,
+ * `cover`), the body clearer and its line brighter than the clear glass's (`glass`). By eye, the third of four looked at beside the cut on the showers' day at 13:00, the list at 4 times and the ring
+ * (bright 1 with cover 0.3: a flat white wheel still; cover 0.08: a flat grey blue wheel with no line; then these; `rimThin` 0.7: a white glow round the ring's).
+ * NOT the picture's: a flat pale grey blue body where the cut's is clear glass with bright rims within and a warm light at its right; on the list no bright line at all; the horns are the ring's own
+ * ends, where the cut's are two leaves laid on the ring with a notch between.
+ */
+export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 1, cover: 0.08, glass: { blur: 0.12, rim: 30, rimThin: 1.6 } } as const;
+/**
+ * Smoke (I29, Free smoke; first made Dec 7, 2026, 10:06 PM MT, the sixth of the 24 codes). MOTION 4.4 `strands`: small, a band of light climbs the strands, 2 climbs a loop, 1 with the reduced-motion
+ * word; 4.5, I29: `strands`, 3, across the sun. The family's own sun, still, and before it three frosted strands that wave as they rise, pointed at both ends. ONE draw.
+ * MEASURED on the cut at 512 px (the strands' paths laid over the cut as a red outline at twice size, /tmp/s79/smoke.py; 1 span 426 px, from the icon's middle): the ball 102 px in radius about
+ * (256, 250), where Free sun's is 128 px: `sun` 0.8; each strand: its middle line's x, its foot, its top, its widest radius, and a height where its wave crosses its middle line going right.
+ * `wave`, `long`: how far a strand swings to each side and the height of one whole wave; `before`: how far before the sun's middle the strands stand, a share of the span.
+ * `bright`: the strands' frost's own share of light() (FROST.bright otherwise; with FROST's own the strands stood grey-brown before the sun, and at 1.5 as dim: two stills, Dec 7, 2026).
+ * NOT the picture's: the strands are flat grey-white bodies, darker than the cut's, where the cut's are frosted glass that takes the sun's warmth where they cross it; each wave is a sine where the
+ * cut's are freer.
+ */
+export const SMOKE = { sun: 0.8, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
+/**
+ * Tornado (I33, Free tornado; first made Dec 8, 2026, 2:12 AM MT, the sixteenth of the 24; MOTION 4.5, I33, small: funnel turns). The cloudy hour's cloud at the cut's size and height (`cloud`, `up`,
+ * `x`), and under it the funnel and its rings as ONE mesh, pale glass: `funnel`, its middle line from inside the cloud to its tail; `wide`, its radius at its top and at its tail, falling as the square
+ * of the way left; `flat`, its section pressed toward the camera; `rings`, each ring seen edge on as a bar: its middle and its half width; `tube`, a ring's radius. A light crosses each ring in turn,
+ * `turns` a loop: the funnel's turning. `low`: the height the piece hangs from, so its pale mass in the ring's one draw stands under the cloud (as BLIZZARD.low).
+ * MEASURED on the cut at 512 px (alpha 128 and over; 1 span 426 px, from the icon's middle): the cloud's box x -0.371 to 0.364, y 0.15 to 0.516; the funnel 0.41 wide under the cloud, 0.28 at 0,
+ * 0.21 at -0.1, 0.155 at -0.2, 0.11 at -0.3, 0.05 at -0.44 with its middle at -0.09 there (the tail swings left); the rings' rows the widest at 0.085 (0.38), -0.04 (0.29), -0.15 (0.232) and -0.254 (0.169).
+ */
+export const TORNADO = { cloud: 0.72, up: 0.31, x: 0, low: -0.15, behind: -0.08, funnel: [[0, 0.16], [0.01, 0], [0.025, -0.2], [0, -0.35], [-0.085, -0.45], [-0.095, -0.5]], wide: [0.2, 0.01], flat: 0.08, sides: 8, rings: [[0.01, 0.085, 0.19], [0.02, -0.04, 0.145], [0.03, -0.15, 0.116], [0.025, -0.254, 0.085]], tube: 0.017, ringSides: 4, turns: 2 } as const;
+/**
+ * Northern lights (I36, Free aurora; first made Dec 8, 2026, 2:00 AM MT, the fifteenth of the 24; MOTION 4.5, I36, small: light slides along the curtain). The curtain's panels, each a band pressed
+ * flat (`flat`) from its foot to the curtain's `top`, the folds where two cross; ONE mesh, ONE draw, in one green glass (`green`: what the glass takes across a panel). `panels`: a panel's middle at its
+ * foot, at the icon's middle height and at the top, and its foot's height; `wide`: its half width at its foot and at its top. A light slides up each panel (`passes` a loop), in `own`, held to the hour
+ * (GLYPH.hourHeld).
+ * MEASURED on the cut at 512 px (alpha 128 and over; 1 span 426 px, from the icon's middle): its box x -0.509 to 0.514, y -0.484 to 0.486; the top edge at 0.47, from -0.42 to 0.42; the folds at the
+ * top at about -0.13 and 0.13, at the foot at about -0.16 and 0.17; the foot waves between -0.39 and -0.48.
+ */
+export const AURORA = { top: 0.47, end: 0.012, wide: [0.21, 0.175], flat: [0.2, 0.34], sides: 8, passes: 1, green: [9, 0.4, 5], own: [0.25, 1, 0.5], panels: [[-0.335, -0.3, -0.278, -0.46], [0.005, 0, 0, -0.41], [0.34, 0.305, 0.278, -0.45]] } as const;
+/**
+ * Dust (I30, Free dust; first made Dec 7, 2026, 9:56 PM MT, the fifth of the 24 codes). MOTION 4.4 `grains`: as `ribbons`; 4.5, I30, small: light runs along the ribbons, the wind's passes.
+ * Four amber ribbons that lean down to the right; three end in a curl that winds up (./geometry.ts: ribbonPath, the wind's make with a leaning run), the third after a level `lead`, and the
+ * `short` one runs into the third. Each is thin at its tail (`thin`) and grows to `tube` over its first `1 / grow` of the way. ONE mesh in amber glass, ONE draw. `amber`: what the glass takes across a
+ * ribbon (as GLYPH.amberAcross is the glyphs'; with theirs the ribbons were a dark brown at 51 px). `embers`: two standing lights in the glyphs' amber (GLYPH.ember, GLYPH.amber), [x, y, size], held to
+ * the hour with the running lights (GLYPH.hourHeld).
+ * MEASURED on the cut at 512 px (the paths laid over the cut as a red outline at twice size, /tmp/s79/dust.py; 1 span 426 px, from the icon's middle): the tails at x -0.49 to -0.47, y 0.27, 0.14,
+ * 0.04 and -0.1; the curls about (0.165, 0.265), (0.39, 0.03) and (0.325, -0.265), 0.115 out.
+ * NOT the picture's: a flat amber with no bright line along each ribbon's upper side; straight leaning runs where the cut's sag; no grains inside or beside the ribbons (the cut's are under a pixel
+ * at 51 px); the third ribbon is two straight runs where the cut's is one S.
+ */
+export const DUST = {
+  tube: 0.045, thin: 0.022, grow: 5, sides: 6, amber: [0.05, 0.8, 3], embers: [[-0.15, 0.1, 0.45], [0.15, -0.1, 0.45]],
+  ribbons: [
+    { lead: [], tail: [-0.49, 0.27], end: [0.17, 0.185], r0: 0.075, r1: 0.06, up: true },
+    { lead: [], tail: [-0.48, 0.14], end: [0.375, -0.045], r0: 0.075, r1: 0.06, up: true },
+    { lead: [[-0.47, 0.04]], tail: [-0.25, 0.01], end: [0.29, -0.33], r0: 0.075, r1: 0.06, up: true },
+  ],
+  short: [[-0.47, -0.1], [-0.2, -0.11], [0.02, -0.24]],
+} as const;
 /**
  * Blizzard (I21, Free blizzard; first made Dec 7, 2026, 8:40 to 8:52 PM MT, the third of the 24 codes). MOTION 4.5, I21: `ribbons`, 8 passes per loop; small: light runs along the ribbons.
  * A smaller cloud up and to the left, three wind ribbons that lean down to the right from under it and curl (./geometry.ts: ribbonPath, the wind's make with a leaning run), and three flakes, each
@@ -462,15 +693,39 @@ export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34,
  * LOOKED AT Dec 7, 2026, 8:45 to 8:51 PM MT (Desktop list at 51 px and the iPhone ring at 96 px, `view=now&kind=blizzard&time=13:00`, frame 630): it reads as the cloud, the ribbons and the flakes.
  * NOT the picture's: the ribbons are even pale lines where the cut's are clear ribbons that taper, bright at the rim; the flakes are plain six-armed stars where the cut's arms carry barbs;
  * the left flake touches the ribbons' tails. On the ring joined with look [1, 0] the ribbons read dark with a warm line; with the icicles' look [3, 0] and a mass of their own they read pale.
+ * `mass` (Dec 8, 2026, 5:30 AM MT; the lead's yes of 5:26 AM): on the ring, the radius of that mass in place of RING_JOIN.mass.ribbons (0.33), as the wind and cloud's row has it: with 0.33 the mass
+ * stood in the cloud, which drew blown white. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630, 96 px): 0.33: the cloud flat white; 0.25: the cloud pale with its own
+ * lights, the flakes and ribbons white; 0.2: the cloud a little clearer, but the left and the lowest flake go grey where they leave the mass. 0.25 is taken. NOT the picture's: the cloud is pale
+ * still where the cut's is clear glass; the upper ribbon's curl, outside the mass, is grey.
  */
 export const BLIZZARD = {
-  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02,
+  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02, mass: 0.25,
   ribbons: [
     { tail: [-0.333, -0.014], end: [0.333, -0.207], r0: 0.117, r1: 0.05, up: true },
     { tail: [-0.423, -0.028], end: [0.373, -0.315], r0: 0.07, r1: 0.03, up: false },
     { tail: [0.045, -0.284], end: [0.162, -0.35], r0: 0.052, r1: 0.02, up: false },
   ],
   flakes: [[-0.277, -0.178, 0.087], [-0.038, -0.315, 0.1], [0.169, -0.08, 0.078]],
+} as const;
+/**
+ * Wind and cloud (I26, Free wind-cloud; first made Dec 8, 2026, 3:34 AM MT, the twentieth of the 24 codes). MOTION 4.5, I26: `ribbons`; small: light runs along the ribbons. The blizzard's making
+ * with a row of its own and the same names: a cloud up and to the left, and from under it two ribbons that lean down to the right, the upper curled up at the right, the lower curled down; no flake.
+ * `passes` 0: by the wind, as the windy hour's (./motion.ts: ribbonPasses). The ribbons are ONE mesh in the glyphs' pale glass: two draws in the list; on the ring ONE with the cloud.
+ * MEASURED on the cut at 512 px (rows of alpha 128 and over, and the paths laid over the cut and LOOKED AT; 1 span 426 px, from the icon's middle): the cloud x -0.514 to 0.26, top 0.404, foot about
+ * -0.04; the upper ribbon from about (-0.355, -0.02) to its curl about (0.375, 0.015), 0.105 out, reaching x 0.505; the lower from about (-0.25, -0.063) to its curl about (0.225, -0.272), 0.11 out,
+ * reaching y -0.404; a ribbon about 0.05 across near its curl.
+ * `mass` (Dec 8, 2026, 5:16 AM MT): on the ring, the radius of the ribbons' own pale mass in the joined draw, in place of RING_JOIN.mass.ribbons (0.33): with that the mass stood in the cloud too, which
+ * drew blown white with a glow about it. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630): 0.33 with the ribbons' share of it at 1 in place of 3: the cloud white still;
+ * 0.25: its foot white with a glow at the left; 0.2: the cloud clear with its own lights, as the storm's cloud beside it. The upper ribbon's curl, outside the mass, is grey violet and not white.
+ * NOT the picture's: even pale lines where the cut's are clear ribbons that taper to their tails, bright at the rim.
+ */
+export const WIND_CLOUD = {
+  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0, mass: 0.2,
+  ribbons: [
+    { tail: [-0.355, -0.02], end: [0.362, -0.089], r0: 0.105, r1: 0.05, up: true },
+    { tail: [-0.25, -0.063], end: [0.251, -0.16], r0: 0.11, r1: 0.05, up: false },
+  ],
+  flakes: [],
 } as const;
 /** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;

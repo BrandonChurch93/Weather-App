@@ -2,6 +2,7 @@
 // What the world's pipeline reads of the mover, each proved on the built app in capture at a small size (D93):
 //   1. `arrival`: the middle of a kind change shows the form move (kit/spec/MOTION.md, 9.3 Kind to kind): as beat 1
 //      ends the old glass has clouded over into vapour, so the sculpture's place on the frame has lost its hard edge;
+//      and where both kinds hold the same sculpture the glass stays (9.3, its last sentence): no arrival, the hard edge kept;
 //   2. `touch`: a hovered plate's rim brightens, and the sculpture's (9.6: the rim 15% brighter);
 //   3. `horizonY`: the horizon follows a scroll (9.7: the frame behind the panels shifts by 30% of the scroll).
 // Every measure is of one build's own pixels. With a label the numbers are kept under out/work/motion/, and a run
@@ -21,7 +22,10 @@ const label = process.argv[2] ?? 'run';
 const work = 'out/work/motion';
 mkdirSync(work, { recursive: true });
 const FROM = '/now?kind=rainbow';
-const TO = '/now?kind=thunderstorm';
+/** The kind change between two sculptures (9.3, Kind to kind): rainbow's is the part `glass`, sunny's the part `sunny-rays`. */
+const TO = '/now?kind=sunny';
+/** The kind change with one sculpture at both ends (9.3's last sentence: the glass stays): thunderstorm's is the part `glass` too. */
+const TO_SAME = '/now?kind=thunderstorm';
 const STARTED_AT_BARS = 3;
 const BEAT = 0.25;
 /** The scroll of the proof, CSS px, and the share of it the frame behind moves (9.7). */
@@ -78,23 +82,34 @@ await withApp(async ({ browser, origin }) => {
     }
     return sum / n;
   };
-  const move = { from: FROM, to: TO, startedAtBars: STARTED_AT_BARS };
-  const moveRuns = [];
-  // The start; the middle and the end of beat 1 (the old glass half clouded, then all vapour); the middle of beat 2 and of beat 3; the end.
-  for (const beats of [0, 0.5, 1, 1.5, 2.5, 4]) {
-    const one = await picture({ move }, STARTED_AT_BARS + beats * BEAT);
-    await shot(`move-${beats}`);
-    const arriving = one.objects.filter((o) => o.arrival !== null);
-    const sculpture = one.objects.find((o) => o.id === 'now.sculpture') ?? null;
-    moveRuns.push({ beats, hash: one.hash, edges: edges(one, place), arriving: arriving.length, part: sculpture?.part ?? null, arrival: sculpture?.arrival ?? null, glass: arriving.map((o) => `${o.id} as ${o.part}: ${o.arrival.way}, vapour ${o.arrival.vapour.toFixed(2)}, glass ${o.arrival.glass.toFixed(2)}`) });
-  }
-  for (const one of moveRuns) console.log(`     kind change at ${one.beats} beats: edges in the sculpture's place ${one.edges.toFixed(3)} of 255; ${one.arriving} objects carry an arrival${one.glass.length ? ` (${one.glass.join('; ')})` : ''}; pixels ${one.hash.slice(0, 12)}`);
+  /** A kind change from the left address, drawn at six instants: what the world is handed and how hard the edges are in the sculpture's place. */
+  const kindChange = async (to, name) => {
+    const move = { from: FROM, to, startedAtBars: STARTED_AT_BARS };
+    const runs = [];
+    // The start; the middle and the end of beat 1 (the old glass half clouded, then all vapour); the middle of beat 2 and of beat 3; the end.
+    for (const beats of [0, 0.5, 1, 1.5, 2.5, 4]) {
+      const one = await picture({ move }, STARTED_AT_BARS + beats * BEAT);
+      await shot(`${name}-${beats}`);
+      const arriving = one.objects.filter((o) => o.arrival !== null);
+      const sculpture = one.objects.find((o) => o.id === 'now.sculpture') ?? null;
+      runs.push({ beats, hash: one.hash, edges: edges(one, place), arriving: arriving.length, clouds: arriving.filter((o) => o.arrival.way === 'cloud').length, part: sculpture?.part ?? null, arrival: sculpture?.arrival ?? null, glass: arriving.map((o) => `${o.id} as ${o.part}: ${o.arrival.way}, vapour ${o.arrival.vapour.toFixed(2)}, glass ${o.arrival.glass.toFixed(2)}`) });
+    }
+    for (const one of runs) console.log(`     kind change to ${to} at ${one.beats} beats: edges in the sculpture's place ${one.edges.toFixed(3)} of 255; ${one.arriving} objects carry an arrival${one.glass.length ? ` (${one.glass.join('; ')})` : ''}; pixels ${one.hash.slice(0, 12)}`);
+    return runs;
+  };
+  const moveRuns = await kindChange(TO, 'move');
   const [start, half, vapour, , , end] = moveRuns;
   const whole = (one) => one.arrival === null || (one.arrival.glass === 1 && one.arrival.vapour === 1 && one.arrival.opacity === 1);
   lap(`the sculpture's place on the frame: columns ${place.x0} to ${place.x1}, rows ${place.y0} to ${place.y1}`);
   check(whole(start) && whole(end) && half.part === start.part && vapour.part === start.part && half.arrival?.glass === 0.5 && vapour.arrival?.glass === 0 && vapour.arrival?.vapour === 1, `the kind change hands the world the old sculpture (${start.part}) whole at its start, its glass half clouded in the middle of beat 1 and all vapour as beat 1 ends`);
   check(vapour.edges < HALF * start.edges && half.edges < start.edges, `the form move is on the frame: as beat 1 ends the sculpture's place holds less than half the hard edge of the start (${vapour.edges.toFixed(3)} against ${start.edges.toFixed(3)}; the middle of beat 1 ${half.edges.toFixed(3)})`);
   record.move = moveRuns;
+  // One sculpture at both ends (9.3, Kind to kind, its last sentence): the glass stays, and only the weather, the light and the water change.
+  const sameRuns = await kindChange(TO_SAME, 'same');
+  const [sameStart, , sameVapour] = sameRuns;
+  check(sameRuns.every((one) => one.part === sameStart.part && one.arrival === null && one.clouds === 0), `with one sculpture at both ends (${TO_SAME}) the glass stays: now.sculpture is the part ${sameStart.part} with no arrival at each of the ${sameRuns.length} instants, and no object clouds over`);
+  check(sameVapour.edges > HALF * sameStart.edges, `and the glass is on the frame: as beat 1 ends the sculpture's place holds more than half the hard edge of the start (${sameVapour.edges.toFixed(3)} against ${sameStart.edges.toFixed(3)})`);
+  record.same = sameRuns;
 
   // ---- 2. `touch`: a hovered thing's rim. The plate is the family's drawer, the sculpture the glass pipeline's.
   /** The brightest of a box: the mean brightness of its brightest twentieth, its brightest pixel and its mean. The box is grown by the rise, so the risen thing is whole inside it. */

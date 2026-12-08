@@ -4,7 +4,7 @@
 // and throw a wide glow over the dark ground. So the light is held to what it is on the screen at the sun height it
 // was fit at: under that height it falls as the exposure rises; at and over it, it is as it was. Pure numbers.
 import { exposureOf } from '../sky/air';
-import { OWN_LIGHT } from './settings';
+import { NIGHT_LINE, OWN_LIGHT } from './settings';
 
 /** The share of its fitted own light a small thing shows at a sun height: 1 at the fit's height and over, less under it, so that light times exposure never passes the fit's. */
 export const ownLightShare = (sunDeg: number): number => Math.min(1, exposureOf(OWN_LIGHT.fitSunDeg) / exposureOf(sunDeg));
@@ -15,3 +15,5 @@ export function ownLightLevel(sunDeg: unknown): number {
 }
 /** The share for a light given anew each draw (a gleam with a colour of its own): the true share, not stepped; with no sun height told, all of it. */
 export const ownShareOf = (sunDeg: unknown): number => typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? ownLightShare(sunDeg) : 1;
+/** How far it is night at a height of the sun (settings: NIGHT_LINE.fullDeg; the line by night, the ring cloud's low glints and a forming night body's vapour go by it): 0 from the horizon up and where no height is handed, 1 from `fullDeg` down. */
+export const byNight = (sunDeg: unknown): number => Math.min(1, Math.max(0, (sunDeg as number) / NIGHT_LINE.fullDeg)) || 0;

@@ -56,6 +56,64 @@ export function setOf(kinds) {
   ];
 }
 
+/**
+ * The pixel ratio the capture walk is drawn at (the lead's ruling of Dec 8, 2026, 11:25 AM MT). The read asks the
+ * driver what it said of each program and reads no pixel, and on the software card the pixels are what a step
+ * costs; so the walk is drawn at 1, not at the size's own 2 or 3. The viewport is the size's own: the layout, the
+ * level and the doors are as on the size. Proven by `sameLinked` on the whole set (`--same-as-full`).
+ */
+export const CAPTURE_PIXEL_RATIO = 1;
+
+/** The format the capture walk is opened with: the size's own (tools/lib/browser.mjs, `formatFor`) at `CAPTURE_PIXEL_RATIO`, or as it is where full pixels are asked for. */
+export function captureFormat(format, { fullPixels = false } = {}) {
+  return fullPixels ? format : { ...format, scale: CAPTURE_PIXEL_RATIO };
+}
+
+/**
+ * Whether the pages drawn at pixel ratio 1 linked the same texts as the same pages at full pixels, page by page:
+ * the same texts TO THE LETTER (a text's key is the hash of its two sources), and so the same count and the same
+ * names (a text's name is its `#define SHADER_NAME`). The built app's shaders carry no name (MEASURED Dec 8, 2026:
+ * every one of Desktop's 144 texts is named ''), so name and count alone would say only the count; the hash is
+ * the proof. `{ same, fails, told, pages, notCompared }`: a page of both whose count, names or texts differ fails
+ * by its name and the text's; a page drawn at full pixels only fails; one drawn at ratio 1 only (a live page: it
+ * was at 1 before) is listed in `notCompared`. Told and not failed: a step of the walk whose count so far differs.
+ * Each page says how many of its texts are the same to the letter (`sameKeys`). No page of both is no proof.
+ */
+export function sameLinked(one, full) {
+  const fails = [];
+  const told = [];
+  const pages = [];
+  const notCompared = [];
+  const count = (texts) => {
+    const names = new Map();
+    for (const text of texts) names.set(text.name, (names.get(text.name) ?? 0) + 1);
+    return names;
+  };
+  for (const page of one) {
+    const other = full.find((entry) => entry.page === page.page);
+    if (!other) { notCompared.push(page.page); continue; }
+    const mine = count(page.texts);
+    const theirs = count(other.texts);
+    if (page.texts.length !== other.texts.length) fails.push(`${page.page}: ${page.texts.length} texts at pixel ratio 1, ${other.texts.length} at full pixels`);
+    for (const name of [...new Set([...mine.keys(), ...theirs.keys()])].sort()) {
+      if ((mine.get(name) ?? 0) !== (theirs.get(name) ?? 0)) fails.push(`${page.page}: "${name}" linked ${mine.get(name) ?? 0} time(s) at pixel ratio 1, ${theirs.get(name) ?? 0} at full pixels`);
+    }
+    const keys = new Set(other.texts.map((text) => text.key));
+    const here = new Set(page.texts.map((text) => text.key));
+    const say = (text) => `${text.key} (${text.name || 'no name'})`;
+    for (const text of page.texts) if (!keys.has(text.key)) fails.push(`${page.page}: a text linked at pixel ratio 1 and not at full pixels: ${say(text)}`);
+    for (const text of other.texts) if (!here.has(text.key)) fails.push(`${page.page}: a text linked at full pixels and not at pixel ratio 1: ${say(text)}`);
+    for (const step of page.steps ?? []) {
+      const same = (other.steps ?? []).find((entry) => entry.name === step.name);
+      if (same && (same.programs !== step.programs || same.texts !== step.texts)) told.push(`${page.page}: step ${step.name} linked ${step.programs} program(s), ${step.texts} text(s) so far at pixel ratio 1; ${same.programs} and ${same.texts} at full pixels`);
+    }
+    pages.push({ page: page.page, texts: page.texts.length, textsFull: other.texts.length, names: mine.size, sameKeys: page.texts.filter((text) => keys.has(text.key)).length });
+  }
+  for (const page of full) if (!one.some((entry) => entry.page === page.page)) fails.push(`${page.page}: drawn at full pixels and not at pixel ratio 1`);
+  if (pages.length === 0 && fails.length === 0) fails.push('no page was drawn both ways: nothing is proven');
+  return { same: fails.length === 0, fails, told, pages, notCompared };
+}
+
 /** The aim for the gate's set on this machine, seconds (the lead's ruling of Dec 7, 2026: an aim, not a limit). */
 export const GATE_AIM_SECONDS = 1200;
 
@@ -87,26 +145,39 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // PROVEN AGAIN, Dec 7, 2026, 7:32 PM MT, by the whole set on tree 34 at d8cffe97 (join 32's frozen tree; the tools'
 // merge 55d0bfc0): 16 pages, 604 programs linked, 150 program texts, 0 failed; no name of the list failed. Each line's
 // `measure` stands as it was written when the name was let out (the counts in it are of 3ef31b1e).
+// BACK IN, Dec 7, 2026, by the whole set on the world's head agent/world-tornado at 3c8a6c0d (tree d8cffe97 and that head):
+// `kind tornado` (4 texts no kept step linked, on the three sizes: the funnel's and the spiral's, src/world/glass/tornado.ts)
+// failed by name, and its line was struck.
+// BACK IN, Dec 8, 2026, by a seat's whole set on its own merge of tree 34 (the rain's head 4f74d80a over the tree at
+// 53cacc0b, ended near 1:50 AM MT: 16 pages, 648 programs linked, 159 program texts, 0 failed): `kind haze` (2 texts no
+// kept step linked, on the three sizes), `kind smoke` (1, on iPad) and `kind dust` (1, on iPad) failed by name, and their
+// lines are struck. A second seat's whole set (the water's, on its head taken as take 84) ended with exit 2 on three lines
+// of the list as well. Whose the texts are (which take gave the three kinds them) is UNKNOWN: no one has walked them on the
+// tree's own build. The 16 names left were walked by those runs and did not fail, but on a seat's merge and not on a commit
+// of the tree: their `proven` stays d8cffe97 until a whole set runs on the tree itself.
+// With `kind tornado` struck as well (the line of Dec 7 above), 15 names are left.
+// PROVEN AGAIN, Dec 8, 2026, 4:47 AM MT, by the world's whole set in its Tornado gate (STATED by the world, not run by
+// the tools): `npm run compile -- --whole` on agent/world-tornado at 8c71ae2a (tree 34 at 25c5f514, take 93, with main
+// 44a964cf and that head's own commits), exit 0: "16 pages (3 sizes drawn now), 664 programs linked, 154 program texts,
+// 0 failed", no FAIL line, no name of the list told. The tool named 25c5f514, the last take in that head's history, and
+// the lead ruled the write when the head stood whole in the tree (take 98, bc189c09). So `proven` here says: walked on
+// take 93 and the world's head over it; the takes past 93 are counted behind it by the tool until a whole set runs again.
 export const LET_OUT = [
-  { name: 'kind fog', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'kind haze', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'kind smoke', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind dust', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind tornado', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
-  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
-  { name: 'screen tonight', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'screen humidity', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
-  { name: 'map temperature', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
-  { name: 'map wind', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'map cloud', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
-  { name: 'warning', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'places edit', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
-  { name: 'search', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
-  { name: 'sources', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'move now to map', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
-  { name: 'close view', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
-  { name: 'live medium', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
-  { name: 'live low', date: 'Dec 7, 2026', proven: 'd8cffe97', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
+  { name: 'kind fog', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
+  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
+  { name: 'screen tonight', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'screen humidity', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
+  { name: 'map temperature', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
+  { name: 'map wind', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'map cloud', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
+  { name: 'warning', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'places edit', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
+  { name: 'search', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
+  { name: 'sources', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'move now to map', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
+  { name: 'close view', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
+  { name: 'live medium', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
+  { name: 'live low', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
 ];
 
 /** The gate's set of a list of steps or of live pages: those not let out. */
@@ -117,6 +188,18 @@ export function gateOf(list, letOut = LET_OUT) {
 
 /** The exit of a run whose only fails are of the list: no program failed, the list of what is let out is stale. */
 export const EXIT_LIST_STALE = 2;
+
+/**
+ * The subject of a commit that is one of the lead's takes into the tree, in the two forms the tree's history holds:
+ * "Take (37) into tree 34: ..." (to take 95) and "Take 96: ..." (from take 96). The older subjects with no number
+ * ("Take the stage's gated head: ...") are no numbered take and are not counted. One text for git's own search
+ * (`git log --extended-regexp --grep`) and for `takeOf`, so the two cannot part.
+ */
+export const TAKE_SUBJECT = '^Take \\(?([0-9]+)\\)?[: ]';
+/** The number of the take a subject names, as text; null where it names none. */
+export function takeOf(subject) {
+  return new RegExp(TAKE_SUBJECT).exec(subject)?.[1] ?? null;
+}
 
 /**
  * How a judged run ends: 0 green; 2 where every fail is a name of LET_OUT (the list is stale: a name links a text

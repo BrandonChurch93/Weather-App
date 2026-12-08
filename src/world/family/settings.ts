@@ -58,7 +58,7 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
  * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13'] as const;
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18'] as const;
 /**
  * GROUP 1 OF THE 28 (the lead's ruling of Dec 7, 2026, 10:13 AM MT: "a row of shares each as I03 and I09"): a cloud with one body behind it, all of bodies that stand. A row: the share of the span of the body behind,
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
@@ -82,6 +82,24 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
   I11: { lanes: [{ x: -0.009, start: 0, reach: 1, head: 1 }, { x: -0.174, start: 0.1, reach: 1, head: 1 }, { x: 0.171, start: 0.2, reach: 1, head: 1 }, { x: -0.063, start: 0.68, reach: 1, head: 1 }, { x: -0.228, start: 0.66, reach: 1, head: 1 }, { x: 0.113, start: 0.7, reach: 1, head: 1 }], bead: 0.047 },
   I13: { lanes: [{ x: 0.002, start: 0, reach: 1.09, head: 0.6 }, { x: -0.114, start: 0.05, reach: 0.88, head: 0.6 }, { x: 0.113, start: 0.1, reach: 0.82, head: 0.6 }, { x: -0.206, start: 0.15, reach: 0.64, head: 0.6 }, { x: 0.212, start: 0.2, reach: 0.72, head: 0.6 }], leanDeg: 16, bright: 0.45 },
 };
+
+/**
+ * GROUP 2 OF THE 28, THE THREE OF THREE BODIES (the same ruling): I14 (Showers: the sun behind I12's cloud and its three drops), I15 (Showers at night: I06's crescent behind them) and I18 (Thunderstorm
+ * with sun: the sun behind I17's dark cloud and bolt). A row: [the body behind's share of the span (the sun's as `PAIRS` has it, the moon's as I09's `moonShare`), the cloud's width as a share of the span,
+ * and, where the three bodies would pass the table's 6,000 triangles (I14: the sun 2,208, three drops 1,080 and the cloud 3,380 are 6,668), how fine the cloud is cut at medium size in place of
+ * `CLOUD.detail`'s 12 (10: 2,420 triangles, so 5,708)].
+ * THREE BODIES IN THREE DRAWS, one more than the table's two (the lead's ruling of Dec 7, 2026, 4:18 PM MT: the first making, the body behind and what hangs under the cloud as one mesh under the body
+ * behind's dress, met four programs no other icon has): the body behind is drawn first as a pair's is (`PAIRS`), then I12's cloud and drops or I17's dark cloud and bolt as they stand on their own
+ * plates, each in the dress it has there. No dress of the three's own, so no program of their own.
+ * FIRST MAKING, by measure on the three approved platform pictures at their full 2,816 px (+-10 px), the span taken as the icon's own width (cloud's left edge to the body behind's right edge):
+ *   I14: span 850; the cloud 814 wide, its middle 0.02 left of the icon's; the sun's ray tips 220 from its middle (0.52 of the span across them), the ball 100; the sun's middle 0.246 right of the
+ *   icon's and 0.16 over the cloud's. I15: span 841; the cloud 790 wide, 0.018 left; the crescent's outer circle (through its two horn tips and its left side) 175 in radius (I09's meaning: 0.495),
+ *   its middle 0.292 right and 0.149 over the cloud's. I18: span 934; the cloud 800 wide, 0.072 left; the sun's ray tips 246 from its middle (0.53), the ball 126; its middle 0.243 right and 0.086
+ *   over the cloud's; the bolt's middle under the cloud's.
+ * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
+ * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ */
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -197,7 +215,7 @@ export const BUDGET = {
 } as const;
 
 /** How finely a plate is turned: the steps round it, over its foot's rounding and over its rolled rim (PLATE's own three numbers where none is given). */
-export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number }
+export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number; /** The most the rolled rim's radius may be, as a share of the plate's thickness; none: half the rim's width whatever the thickness (the Week's plates). */ readonly rimMostThickShare?: number }
 /** The week row at one layout and level: the plate's turning (none: PLATE's own, the whole plate), and the glass's passes the plates and the icons are drawn in. */
 export interface RowCost { readonly plate?: PlateTurn; readonly platePasses: readonly string[]; readonly iconPasses: readonly string[] }
 // The week row's cost on a live page, by the layout and the level (the lead's order of Dec 7, 2026, 12:20 AM MT, fault 163: the row's share is 21% of the cell's
@@ -449,6 +467,13 @@ export const PLATE = {
   /** MOTION 2.5, reduced motion: rise and tip at half size. */
   reducedShare: 0.5,
 } as const;
+/**
+ * THE TURN OF A PLATE OF A ROW OTHER THAN THE WEEK'S (the land's `dome-plates`, by import of the plates' drawer; the lead's ruling of Dec 7, 2026, 9:30 PM MT, B, on the land's sheet beside approved 16): the Week's whole
+ * turn, and the rolled rim's radius never more than a third of the plate's thickness. A dome's plate is 0.05 of its width thick: with the Week's roll (0.05 of the width) the roll was as high as the whole plate, a fat round
+ * tube with no wall; capped, it is a thin clear disc with a wall and a fine rolled lip. THE WEEK'S PLATES DO NOT TAKE THE CAP: they are 0.13, 0.149 and 0.153 of their width thick (src/scenes/now/settings.ts,
+ * `PLATE_THICK_SHARES`), so a third of the thickness is 0.0433, 0.0497 and 0.051 of the width against the roll's 0.05: the cap would thin Desktop's lip by 13% and iPad's by 0.7%, on plates fitted to their pictures.
+ */
+export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSteps, rimSteps: PLATE.rimSteps, rimMostThickShare: 1 / 3 };
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
@@ -961,6 +986,12 @@ export const MOON_BALL = {
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
   light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
+  // AT THE SMALL SIZE (an icon's span 48 CSS px or less: the hour ring, the list, the iPhone's week row; never the Moon screen's ball), by the lead's ruling of Dec 8, 2026, 3:41 AM MT beside the cut
+  // (approved Free full-moon, its face (232, 225, 225)): the bell above left the full moon's left third dark at a few px (it read as a phase) and the face grey, (198, 197, 195) on the iPhone ring. The bell as
+  // wide as the pearl, brighter, in a rose of its own in place of the moon's light: (229, 222, 222) on the ring, (235, 228, 228) on the Desktop list, red over green by the cut's 7. The list reads 6 over
+  // the ring at any one setting, so the pair sits 3 under and 3 over the cut; the amount moves the face, the colour its tint (at 1.3 the list stood (236, 230, 230), at 1.0 the ring (224, 216, 216)).
+  // At bell 1.4 the wall was lost; a tan (0.40, 0.30, 0.21) at the old amount read tan; with blue under green, cream (229, 223, 217). No cloud at this size (ruled): round lights read as spots, lines as bands.
+  small: { rgb: [0.45, 0.34, 0.34] as readonly [number, number, number], radius: 1, amount: 1.25 },
   /**
    * THE MOON SCREEN'S BALL (the stage's row `moon-ball`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; kit/spec/MOTION.md 6.5; approved Desktop 8, iPad 8, iPhone 8): the same clear ball as wide as its
    * box, cut `fine` times finer (a large body of METHOD's table, hundreds of px across), and in it the lit part at the day's own share of the ball's face by area, on the right of a moon that
@@ -977,12 +1008,15 @@ export const MOON_BALL = {
    * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
+   * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline (the tools' outline box). The plate icons keep theirs.
+   * The box's own size and place beside approved 08 are the stage's, open (the lead's ruling of Dec 8, 2026, 10:27 AM MT: the picture decides, not the outline).
    * `pearlLess`: THE PEARL BY LEVEL (the lead's fault and order of Dec 7, 2026, 5:49 and 6:07 PM MT: the Moon screen on iPhone at low drew 227,858 triangles where the kit's table has 150,000; "the fewest
    * that holds the horns at that size's own pixels"): the cut at a layout's lower levels, where the page draws fewer pixels (the level's pixel ratio: 1 at low, 1.25 or 1.5 at medium); a level not named,
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
@@ -998,6 +1032,10 @@ export const PLACES = {
   I12: { cloud: [0, 0.16, 0] },
   // Group 2 (`RAINS`): the cloud where I12's stands.
   I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
+  // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
+  I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
+  I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
+  I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
