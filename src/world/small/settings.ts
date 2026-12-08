@@ -399,13 +399,13 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * 0.195 of a drop's, so no two of a row are ever small together. `x` is the cut's.
  */
 export const UNDER = {
-  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.3, -0.19], [0.28, -0.29]], flake: true },
+  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.32, -0.19], [0.3, -0.29]], flake: true },
   I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.28]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, from: 0.39, at: [[-0.04, -0.254], [-0.31, -0.24], [0.22, -0.297], [-0.18, -0.368], [0.09, -0.467]] },
   I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.252, 0.331], [-0.152, -0.453, 0.406], [-0.002, -0.297, 0.319], [0.134, -0.244, 0.345], [0.27, -0.381, 0.345]], drop: { lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.48]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
-/** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.3, 0.22 to 0.28) so two flakes never touch, the flake's size the cut's; its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
+/** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
