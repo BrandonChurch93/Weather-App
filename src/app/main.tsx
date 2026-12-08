@@ -724,7 +724,10 @@ function start(): void {
     const skyOver = (sky: string | null): void => {
       skyStands = sky !== null;
       canvas.style.visibility = skyStands ? 'hidden' : '';
-      (canvas.parentElement ?? canvas).style.background = sky ?? '';
+      const frame = canvas.parentElement ?? canvas;
+      frame.style.background = sky ?? '';
+      // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
+      frame.toggleAttribute('data-sky', skyStands);
     };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
