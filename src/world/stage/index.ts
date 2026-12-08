@@ -9,7 +9,7 @@ import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
-import type { PartContext, PartDrawer, PartPass } from '../index';
+import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { marksMesh, ringBody, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
 import { RING, ROD } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
@@ -66,10 +66,11 @@ export function rodWarmed(only?: Layout): RodShape[] {
 
 /**
  * The drawer of every body of the stage that is a rod: the Storm page's rod, and (the lead's ruling of Dec 7, 2026, 10:36 AM
- * MT) This Week's pillars, Pressure's needle and Wind's arrow, each object its own body by `rodBody`. `door`: whether this
- * drawer makes the Storm page's rod behind the preloader; the others' bodies are told by values and are made when first met.
+ * MT) This Week's pillars, Pressure's needle and Wind's arrow, each object its own body by `rodBody`. `part`: with none,
+ * this drawer's door makes the Storm page's rod from the config alone; with a part's name, the door makes the rods of that
+ * part the frame it is named with holds (the others' bodies are told by their staged objects).
  */
-export function createRodDrawer(context: PartContext, door = true): PartDrawer {
+export function createRodDrawer(context: PartContext, part: string | null = null): PartDrawer {
   const kept = new Map<string, { dress: GlassDress; triangles: number }>();
   const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let last = { rods: 0, triangles: 0, draws: 0 };
@@ -92,14 +93,16 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
     // that is not made yet (the layout in hand's, where the world hands it), from the config alone; it answers true, "more",
     // while one is left. As the tower's: the mesh and its dress are made here, and when no mesh is left a call is handed on
     // to the dress's own door (./tower.ts says how), the shapes' dresses in order.
-    warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
-      if (!door) return false;
-      const rod = { box: stormRodBox(context.config), values: {} };
+    // A NAMED PART'S DOOR (the lead's order of Dec 8, 2026, 2:10 AM MT; MEASURED by the world on live This Week: the pillars'
+    // 56 buffers and their program were made in a shown frame): it is met by name with the frame that will be drawn
+    // (`World.warmPart`) and makes that frame's own rods of the part the same way, behind the cover alone (`step`); with no
+    // frame named it has nothing to make.
+    warmBuffers(_renderer?: unknown, layout?: Layout, frame?: { objects: readonly WorldObject[] }, step?: WarmStep): boolean {
+      const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = part === null ? [{ box: stormRodBox(context.config), values: {} }] : step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === part);
       const shapes = rodWarmed(layout);
-      const left = shapes.find((shape) => !kept.has(rodKept(rod, shape)));
       // A call that made a mesh is spent: the dresses wait for the next.
-      if (left) { made(rod, left); return true; }
-      for (const shape of shapes) if (kept.get(rodKept(rod, shape))!.dress.warmBuffers()) return true;
+      for (const rod of rods) for (const shape of shapes) if (!kept.has(rodKept(rod, shape))) { made(rod, shape); return true; }
+      for (const rod of rods) for (const shape of shapes) if (kept.get(rodKept(rod, shape))!.dress.warmBuffers()) return true;
       return false;
     },
     draw(pass: PartPass) {
@@ -174,5 +177,5 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('rod', createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
-  for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, false));
+  for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
 }

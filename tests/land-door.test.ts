@@ -233,7 +233,7 @@ describe('the land\'s door behind the preloader', () => {
     expect(made.dresses - dresses).toBe(4);
     expect(made.lines - lines).toBe(4 + 4);
     // THE DOOR'S OWN MAKING (as the Map's): at a new layout, a live frame between every two calls whose slab is in a
-    // move (another box each frame, so another body than the door's): the door ends, in no more calls than alone.
+    // move (another box each frame, which begins no body of its own: tests/land-storm-step.test.ts): the door ends, in no more calls than alone.
     const moved = (call: number): void => {
       for (const name of ['a', 'b', 'c']) drawer.draw({ name, objects: [{ ...slab, at: { ...slab.at, position: [call * 0.001, 0.015, -0.9] } }], frame: { format: { capture: false, pixelRatio: 1, layout: 'ipad', tier: 'high' }, motionBars: 10 }, seen: [], camera: null } as never);
     };

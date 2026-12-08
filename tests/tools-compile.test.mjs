@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { EXIT_LIST_STALE, GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, aimWords, endOf, gateOf, judge, provenWords, setOf } from '../tools/lib/compile-set.mjs';
+import { EXIT_LIST_STALE, GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, endOf, gateOf, judge, provenWords, setOf, takeOf } from '../tools/lib/compile-set.mjs';
 import { shaderPieces } from '../tools/lib/strict.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'compile-fixture-'));
@@ -182,6 +182,17 @@ test('the two sets: each name let out carries the tree it was last proven on, an
     'the list: 3 names let out; 2 (kind fog, kind haze) last proven at 3ef31b1e, 1 take behind this tree (36): UNKNOWN on this tree until the whole set runs on it; 1 (warning) proven at a98bf4d9, the take this tree stands on');
   assert.equal(provenWords([{ name: 'kind fog', date: 'd', measure: 'm' }], () => []), 'the list: 1 name let out; all 1 carry no tree: UNKNOWN');
   assert.equal(provenWords([], () => []), 'the list of what is let out is empty');
+});
+
+test('a take is read from its subject in both forms the tree holds, and an unnumbered one is no take', () => {
+  assert.equal(takeOf('Take (95) into tree 34: the vapour\'s ring'), '95');
+  assert.equal(takeOf('Take 96: the tools framing tool finds the hero'), '96');
+  assert.equal(takeOf('Take 100: the stage\'s shade end'), '100');
+  assert.equal(takeOf('Take the stage\'s gated head: fault 144 (1)'), null);
+  assert.equal(takeOf('Merge tree 34 at 460b7dca (take 99) into the tools\' branch'), null);
+  assert.equal(takeOf('Takes 3 and 4'), null);
+  // git's own search takes the same text (extended): a group and no shorthand class, so the two readers agree.
+  assert.ok(!/\\[dws]/.test(TAKE_SUBJECT), TAKE_SUBJECT);
 });
 
 test('the two sets: the list of what is let out names steps and live pages of the set, each with its date and its measure, and the gate\'s set is the rest', () => {
