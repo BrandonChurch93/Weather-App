@@ -123,8 +123,8 @@ export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;
 /**
  * The instrument ring as ONE mesh about the middle of its box `[wide, high, deep]`: a round hoop (the family's ring, by
  * import) with a pointed mark out of it and one into it at each quarter (`taperMesh`, a cone), nine closed bodies in one
- * list, the whole turned about the upright until the circle is as wide as the box (the right side farther, as the pictures
- * have it). The points stand outside the box: the stage's box is the ring without its pointed marks.
+ * list, the whole turned about the upright until the circle is as wide as the box (the right side nearer the eye, as the
+ * pictures have it: approved 04 and 06). The points stand outside the box: the stage's box is the ring without its pointed marks.
  */
 export function ringBody(box: readonly [number, number, number]): GlassMesh {
   const [wide, high] = box, tubeM = (high * RING.tubeShare) / 2, R = high / 2 - tubeM, P = RING.point, long = high * P.lengthShare;
@@ -136,7 +136,7 @@ export function ringBody(box: readonly [number, number, number]): GlassMesh {
     for (let v = 0; v < mesh.positions.length; v += 3) {
       for (const [from, into, shift] of [[mesh.positions, positions, at], [mesh.normals, normals, 0]] as const) {
         const x = from[v] * py + from[v + 1] * px + px * shift, z = from[v + 2];
-        into.push(x * cos + z * sin, from[v + 1] * py - from[v] * px + py * shift, z * cos - x * sin);
+        into.push(x * cos - z * sin, from[v + 1] * py - from[v] * px + py * shift, z * cos + x * sin);
       }
       radius.push(fit);
     }

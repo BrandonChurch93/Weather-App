@@ -131,7 +131,8 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
 /**
  * The drawer of a part that is ONE mesh for the page and so ONE draw a pass: the instrument ring's marks on Wind and on
  * Pressure (`marksMesh` of their staged boxes, dressed as the rod is), and the instrument ring itself (`body` and `dress`
- * handed by its registration below). It stands at the middle object's place.
+ * handed by its registration below). It stands at the middle object's place, aside of it to the east by that object's value
+ * `asideM` where the stage hands one (the ring's: src/scenes/instruments.ts, `ringAsideM`; the marks hand none).
  * THE PAGE'S ONE BODY: it is made of the objects first met and kept for the page, the same at every level, on every layout and
  * on both screens (the stage stages one set under one set of names, src/scenes/instruments.ts, `ringMarks`; tests/stage-rods.test.ts
  * holds the sets equal; the ring's box is one row of the config). The whole forms as one body about that place, by the middle
@@ -156,7 +157,7 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
       }
       const middle = marks[marks.length >> 1], arrival = middle.arrival;
       one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
-      if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model.makeTranslation(...middle.at.position))) last.draws += 1;
+      if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]))) last.draws += 1;
       if (first) last.triangles = one.triangles;
     },
     info: () => ({ stage: 'marks', ...last }),

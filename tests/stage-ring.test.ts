@@ -7,16 +7,17 @@ import { join } from 'node:path';
 import type { WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-const dressed: { mesh: { positions: Float32Array; indices: Uint32Array }; options: Record<string, unknown>; draws: number }[] = [];
+const dressed: { mesh: { positions: Float32Array; indices: Uint32Array }; options: Record<string, unknown>; draws: number; at: number[] }[] = [];
 vi.mock('../src/world/glass/dress', async (original) => {
   const real = await original<typeof import('../src/world/glass/dress')>();
   return {
     ...real,
     // A dress that writes down what it was made of and how often it was drawn: no GL is needed to read the makes.
     dressGlass: (_renderer: unknown, mesh: { positions: Float32Array; indices: Uint32Array }, options: Record<string, unknown>) => {
-      const one = { mesh, options, draws: 0 };
+      const one = { mesh, options, draws: 0, at: [] as number[] };
       dressed.push(one);
-      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers: () => false, dispose() {} };
+      // The place it was last drawn at: the model's own translation.
+      return { draw: (_pass: unknown, model?: { elements: ArrayLike<number> }) => { one.draws += 1; if (model) one.at = Array.from(model.elements).slice(12, 15); return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers: () => false, dispose() {} };
     },
   };
 });
@@ -24,7 +25,9 @@ vi.mock('../src/world/glass/dress', async (original) => {
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
-import { cameraConfig } from '../src/scenes/camera';
+import { cameraConfig, screenRest } from '../src/scenes/camera';
+import { seenBy } from '../src/scenes/closeup';
+import { ringAsideM } from '../src/scenes/instruments';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts, type PartContext, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_PASSES, type GlassMesh } from '../src/world/glass/dress';
@@ -115,6 +118,16 @@ describe('the instrument ring: its body', () => {
     expect(deep).toBeCloseTo((high / 2 - tubeM) * Math.sqrt(1 - (wide / high) ** 2) + tubeM, 3);
   });
 
+  it('is turned with its right side nearer the eye and its left side farther, as approved 04 and 06 have it', () => {
+    const P = mesh.positions;
+    let right = 0, left = 0;
+    for (let v = 0; v < hoop; v += 1) { if (P[3 * v] > P[3 * right]) right = v; if (P[3 * v] < P[3 * left]) left = v; }
+    // The eye stands on +z and looks along -z (src/scenes/camera.ts): nearer is the greater z. Half of what the turn gives is asked.
+    const turned = (high / 2 - tubeM) * Math.sqrt(1 - (wide / high) ** 2);
+    expect(P[3 * right + 2]).toBeGreaterThan(turned / 2);
+    expect(P[3 * left + 2]).toBeLessThan(-turned / 2);
+  });
+
   it('a point stands out of the hoop and one into it at each quarter: the outer ones past the box, by their length less their seat', () => {
     const P = mesh.positions, radius = mesh.radius as Float32Array;
     let top = -Infinity, foot = Infinity;
@@ -152,6 +165,39 @@ describe('the instrument ring: its drawer', () => {
     expect(arrival.radiusM).toBeCloseTo(ring.box[1] / 2 + ring.box[1] * RING.point.lengthShare - ((ring.box[1] * RING.tubeShare) / 2) * (1 - RING.point.seatShare), 6);
     expect(one.draws).toBe(2 * GLASS_PASSES.length);
     expect(drawer.info?.()).toEqual({ stage: 'marks', rods: 1, triangles: triangles(body), draws: GLASS_PASSES.length });
+  });
+
+  // THE BODY ASIDE OF ITS BOX (the lead's ruling of Dec 7, 2026, 10:47 PM MT; src/scenes/instruments.ts, `ringAsideM`): turned, the
+  // near half of the hoop is seen wider than the far half, so a body on the box's middle shows its outline aside of the box.
+  it('stands aside of its box\'s middle by the stage\'s value, to the west, so that its outline as seen stands on the box', () => {
+    for (const layout of LAYOUTS) for (const route of ROUTES) {
+      const at = `${route} ${layout}`, frame = staged(route, layout), [ring] = frame.objects.filter((object) => object.part === 'instrument-ring');
+      const [wide, high] = ring.box, aside = ring.values.asideM as number;
+      const distanceM = screenRest(config, route.slice(1), layout).distanceM;
+      expect(aside, at).toBe(ringAsideM(wide, high, distanceM));
+      expect(aside, at).toBeCloseTo((-(wide / 2) * (high / 2) * Math.sqrt(1 - (wide / high) ** 2)) / distanceM, 12);
+      expect(aside, at).toBeLessThan(0);
+      // The drawer stands the body there: the box's own middle, east by the value.
+      dressed.length = 0;
+      const drawer = makers.get('instrument-ring')!({ renderer, config, seed: 1 } as unknown as PartContext);
+      drawAll(drawer, frame);
+      const [x, y, z] = ring.at.position;
+      expect(dressed[0].at, at).toEqual([x + aside, y, z]);
+      // As seen: the hoop's outline, left to right, about the box's middle column, within 1 CSS px; on the box's middle it stood
+      // further off than that, toward its near side.
+      const body = ringBody(ring.box), hoop = RING.sides * RING.tubeSides;
+      const outline = (east: number) => {
+        let left = Infinity, right = -Infinity;
+        for (let v = 0; v < hoop; v += 1) {
+          const seen = seenBy(frame.camera, frame.format, [x + east + body.positions[3 * v], y + body.positions[3 * v + 1], z + body.positions[3 * v + 2]]);
+          left = Math.min(left, seen.x); right = Math.max(right, seen.x);
+        }
+        return (left + right) / 2;
+      };
+      const middle = seenBy(frame.camera, frame.format, [x, y, z]).x;
+      expect(Math.abs(outline(aside) - middle), at).toBeLessThan(1);
+      expect(outline(0) - middle, at).toBeGreaterThan(1);
+    }
   });
 
   it('the marks\' own drawer stands as it stood: registered for the marks with no word, the rod\'s dress by a mark\'s width', () => {
