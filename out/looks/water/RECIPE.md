@@ -359,6 +359,12 @@ texels held still on the scene).
   by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
   MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
 - Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- The hue's share is by layout (`WATER.steepCam.hueBy`, baked in each layout's text, no uniform): a layout whose
+  steep light is the dimmer (iPhone's `light`) has less of it bent by the knee, so the same share leaves its sea
+  grey beside the others. Fit the share, not the light: MEASURED on iPhone's Map under cloudy, blue over red in
+  the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
+  no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
+  is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
 - Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
   falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
   to fit either to.
