@@ -285,13 +285,16 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale, pearlF
   const R = spanM * (screen ? 0.5 : MOON_BALL.radiusShare), nearerM = near * R, core = R * (screen ? screen.share : MOON_BALL.coreShare), look = NIGHT_MOON.light;
   // The half ball's turn: the code's own on a plate; on the screen the turn whose lit share of the face is the code's (the half ellipse past the half), its dome to the left for a moon that wanes.
   const toEye = (Math.asin(-hollow) * 180) / Math.PI, turn = MOON_BALL.turnDeg[code] ?? (lit < 0 ? 180 - toEye : toEye), left = -core * Math.sin((turn * Math.PI) / 180);
-  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: MOON_BALL.light.radius * core, amount: MOON_BALL.light.amount };
+  // At the small size on a plate, the ring or the list the pearl's own bell and colour (`MOON_BALL.small`); the bell's place is the one it has, and the gleam's band keeps the amount it had
+  // (by the brighter bell's it whitened the list's face past the cut's: (238, 233, 233) where the gleam stood).
+  const small = !screen && scale === 'small' ? MOON_BALL.small : null, bell = small ?? MOON_BALL.light;
+  const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: bell.radius * core, amount: bell.amount };
   const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale, screen ? screen.fine : 1), draws: 1, lane: 0, ...MOON_BALL.ball, ...screen?.ball };
   if (screen && Math.abs(lit) < screen.least) return [ball];
   // Under the half: I06's crescent at the phase's own form (`crescentForm`), its hollow to the left for a moon that grows.
   if (screen && Math.abs(lit) < screen.half) return [ball, { ...moonPiece(core / MOON.radiusShare, scale, { stations: MOON.stations[scale] * pearlFine, around: MOON.around[scale] * pearlFine }, screen.glass, { hollow, openDeg: lit < 0 ? 0 : 180 }), name: 'moon-pearl', nearerM, glint: screen.ball.glint }];
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin, nearerM,
-    inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
+    inner: { own: small?.rgb ?? look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: MOON_BALL.light.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
 }
 /** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
