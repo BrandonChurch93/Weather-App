@@ -60,8 +60,14 @@ describe('the night\'s broken cloud', () => {
     expect(SKY.split('float skyNightPiece(vec2 q){').length - 1).toBe(1);
     const piece = SKY.slice(SKY.indexOf('float skyNightPiece(vec2 q){')).split('\n')[0];
     expect(piece.split('texture(uNoise, ').length - 1).toBe(1);
-    // It is read at the loop's place, so it billows and comes home with the loop.
-    expect(piece).toContain(', uLoop)).g;');
+    // MOTION 2.3's table, sky cloud in motion time: "Billows: edges and inner shading change by a stream that
+    // returns each loop; no drift". The field moves through its depth and back by the loop's sine, under one small
+    // cell of the noise (12 to the tile), and the place it is read at across and up does not move with the loop.
+    expect(piece).toContain(' * sin(6.28318530718 * uLoop))).g;');
+    expect(piece.split('uLoop').length - 1).toBe(1);
+    expect(piece).toMatch(/vec3\(q\.x \* [0-9.]+, q\.y \/ [0-9.]+, 0\.5 \+ /);
+    expect(NIGHT_BROKEN.swell).toBeGreaterThan(0);
+    expect(NIGHT_BROKEN.swell).toBeLessThanOrEqual(1 / 12);
     // The sky's turn (fault 180): the cloud stands in the sky's rest frame, as the deck and the stars do.
     expect(term).toContain('vec3 up = skyTurn(d);');
     expect(term).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);

@@ -695,6 +695,9 @@ export const CIRRUS = {
  * https://github.com/cosinekitty/astronomy ), and MOTION 2.3 has the heading put the real moon behind the camera in
  * the clear kinds. thick, core: a gathering's deep middle keeps less of the light, by thick at the sum's level
  * core, so the large mass reads dim and its edge bright.
+ * swell: how far the pieces' field moves through its depth and back in a loop, half a small cell of the noise (12
+ * cells to the tile, src/world/shared/noise.ts), so a piece keeps its place and its edges and inner shading change
+ * and come home with the loop (MOTION 2.3's table, sky cloud in motion time: billows, no drift).
  * A piece hides the stars and the night's ground behind it by its own share. A STAND-IN, named as one: how much of
  * it there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
  * cover to the sky yet); its light is authored, since the night's ground carries no moon's light (NIGHT); the lit
@@ -707,7 +710,7 @@ export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
   farKm: 30, round: [2, 14] as readonly [number, number], tallKm: [12, 4.5] as readonly [number, number], at: [0.2, 0.125] as readonly [number, number], gather: 2.4, gatherFrom: 0.62,
   fine: [0.6, 0.72] as readonly [number, number], baseKm: [1.5, 1.9] as readonly [number, number], topKm: [2.8, 4] as readonly [number, number],
-  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 1.2, gain: 2.5, thick: 0.75, core: 1.1,
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 1.2, gain: 2.5, thick: 0.75, core: 1.1, swell: 1 / 24,
 };
 
 /**

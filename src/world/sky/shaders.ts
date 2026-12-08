@@ -789,8 +789,9 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
 vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 // The night's broken cloud's pieces (NIGHT_BROKEN): the finer field at a place q, a turn round the horizon and a
-// height in km. It is read at the loop's place, so it billows and comes home with the loop.
-float skyNightPiece(vec2 q){ return texture(uNoise, vec3(q.x * ${f(NIGHT_BROKEN.round[1])}, q.y / ${f(NIGHT_BROKEN.tallKm[1])}, uLoop)).g; }
+// height in km. It moves a little way through its depth and back in a loop, so a piece keeps its place and its
+// edges and inner shading change and come home with the loop (MOTION 2.3: billows, no drift).
+float skyNightPiece(vec2 q){ return texture(uNoise, vec3(q.x * ${f(NIGHT_BROKEN.round[1])}, q.y / ${f(NIGHT_BROKEN.tallKm[1])}, 0.5 + ${f(NIGHT_BROKEN.swell)} * sin(6.28318530718 * uLoop))).g; }
 // The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
 // the soft shade's share of its own light, in its own colour (SCREENS 8), block by block as far as the block's limit
 // asks and no further; with no depth it is the sky to the bit.
