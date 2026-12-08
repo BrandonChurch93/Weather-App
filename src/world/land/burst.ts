@@ -51,7 +51,11 @@ export function burstLook(set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.bu
   return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx } as unknown as typeof TOWNS;
 }
 
-/** A burst's drawer for a body `widthM` wide, on a ground where one is given: the towns' own, over the same picture of the light and the same matrix. */
+/**
+ * A burst's drawer for a body `widthM` wide, on a ground where one is given: the towns' own, over the same picture of
+ * the light and the same matrix. Its buffers hold every speck a burst can have, so a cell that moves or changes its
+ * width has its own burst laid again (`fill` with `burstSpecks`) and none made.
+ */
 export function drawBurst(renderer: WebGLRenderer | null, widthM: number, light: Texture, uv: Matrix3, ground: BurstGround | null = null, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): TownsDrawn {
-  return drawTowns(renderer, burstSpecks(widthM, set, ground), light, uv, burstLook(set));
+  return drawTowns(renderer, burstSpecks(widthM, set, ground), light, uv, burstLook(set), set.specks + set.cores.length);
 }
