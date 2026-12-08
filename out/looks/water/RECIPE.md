@@ -451,3 +451,20 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   The sea leads the sky by half a bar until the sky crosses: it is not chased here (D88: no second read of a sky).
 - NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
   sky's crossing is built, so that the deep is not built twice.
+
+## The pads of slush keep off the type (Dec 8, 2026)
+
+- The fault (the lead, 8:05 AM MT; the tools' judge): iPhone Now under snow, frame 600, the ring's label 80% at
+  hour 10 stood on a pad, 0.176 over its ink's 0.099. MEASURED on the tree: three pads stood on or against a
+  label's block on iPhone (pads 4, 10, 12), two on iPad (4, 12), none within 65 px on Desktop.
+- The way: a pad gives up its SIZE, one number for the whole pad (never by pixel: no pad is cut by an edge), where
+  type stands at its own middle on the frame. `slushSizes` (`slush.ts`) puts each pad's mean middle through the
+  frame's camera once a frame and reads the stage's one reader, `shadeStandsAt` of `src/world/shared/shade.ts`, with
+  the pad's own reach on the frame plus `SLUSH.clearPx` as the fall. So the size is 0 with the middle on a block,
+  1 from the pad's reach and `clearPx` off it, level at both ends between, and it goes by the block's own share:
+  a label that arrives takes the pad down as it comes. The sea's text multiplies a pad's three half sizes and its
+  water line by `uPadSize[i]` and passes over a pad under `SLUSH.sizeLeast`.
+- Nothing is held from frame to frame (frames are drawn in any order). At a size step the whole frame is laid
+  again in one frame and a pad's size changes with its place on the frame.
+- To see it: `node tests/type-ground.mjs --layouts=iphone,ipad,desktop --route=now --kinds=snow --frame=600`, and
+  the two stills it leaves in `out/work/type-ground/`. The case: `tests/water-slush-type.test.ts`.

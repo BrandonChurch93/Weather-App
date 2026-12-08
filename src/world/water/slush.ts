@@ -6,10 +6,17 @@
 // uSlush (the x and z of the fall's middle, the fall's width in metres, and how far the fall is here, 0 to 1); with
 // 0 there nothing of this is read, so every other kind's sea is what it was, to the bit.
 //
+// THE TYPE (the lead's fault and ruling of Dec 8, 2026, 8:05 AM MT: "the pads keep off the type. No pad is cut by an
+// edge and none pops in one frame"): a pad gives up its SIZE where type stands at its own middle on the frame
+// (`slushSizes`, below), one number a pad, handed by a second uniform (uPadSize).
+//
 // THE PLAIN LEVEL. What it lacks: a flake that lands and sinks into a pad (the rain's landings are not read), the
 // pads' push against each other (they pass through one another), their ride on the sea's own height (each rides a
 // cycle of its own), the pads seen through the water at their edge, and their images broken by the waves.
 
+import { Vector3, type Camera } from 'three';
+import type { WorldShade } from '../../core/frame';
+import { shadeStandsAt } from '../shared/shade';
 import { f, placeHash } from './num';
 
 export const SLUSH = {
@@ -67,6 +74,14 @@ export const SLUSH = {
   // The field's bound: no pad is read farther than this from the field's own box, m (across; behind; before, where
   // the images lie toward the eye).
   boundM: [0.06, 0.2, 0.45] as [number, number, number],
+  // The type. A pad is whole where its middle stands its own reach on the frame (half its width with its lumps) and
+  // `clearPx` more, CSS px, from the nearest block of type, and gone where its middle stands on a block's edge or
+  // inside it; between, its size follows the stage's own curve, level at both ends, times the block's share (a
+  // label that arrives takes the pad down as it comes). `clearPx` is never under an eighth of a pad's reach, so a
+  // pad that shrinks never lies over the block it shrinks for (the curve's steepest is 9 / 8 of a straight fall).
+  // FITTED by the judge (tests/type-ground.mjs, Now under snow at frames 0, 240, 480 and 600 on the three sizes).
+  // `sizeLeast`: a pad smaller than this share of itself is passed over (far under a pixel on every size).
+  clearPx: 6, sizeLeast: 0.02,
   // The pads' own numbers come from this whole number (a hash, the same on every machine: no clock, no random number).
   seed: 9173,
 } as const;
@@ -88,14 +103,41 @@ export function slushPads(): [number, number, number, number][] {
   return out;
 }
 
+/** Every pad whole: the list the sea's material is made with. */
+export const slushWhole = (): number[] => Array(SLUSH.pads).fill(1);
+
+/** A pad's outline reaches this many times its half width at most, with its lumps (the sea's own bound, below). */
+const REACH = 1 + (SLUSH.lump + SLUSH.lumpFine) / 2;
+const PADS = slushPads(), middle = new Vector3(), side = new Vector3();
+
+/**
+ * Each pad's size under the frame's type, 0 to 1, into `out` (see SLUSH.clearPx). `field`: the fall's middle (x and
+ * z as its x and y) and its width, m, as uSlush carries them; `cam`: the frame's own camera; `width`, `height`: the
+ * frame, CSS px. A pad's middle is its mean place, without its ride, so its size does not breathe with the loop.
+ * The type is read through the stage's one reader with the pad's own reach as the fall: where the type stands, by
+ * each block's own share. No state and no clock: the same frame gives the same sizes.
+ */
+export function slushSizes(shade: WorldShade | null | undefined, field: { x: number; y: number; z: number }, cam: Camera, width: number, height: number, out: number[]): number[] {
+  cam.updateMatrixWorld();
+  PADS.forEach((pad, i) => {
+    middle.set(field.x + pad[0] * field.z, 0, field.y + pad[1] * field.z);
+    side.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(pad[2] * REACH).add(middle).project(cam);
+    middle.project(cam);
+    const reach = Math.hypot((side.x - middle.x) * width, (side.y - middle.y) * height) / 2;
+    out[i] = shade ? 1 - shadeStandsAt({ ...shade, fallPx: reach + SLUSH.clearPx }, (middle.x + 1) / 2 * width, (1 - middle.y) / 2 * height) : 1;
+  });
+  return out;
+}
+
 /** The pads' list and the meeting of a ray with one pad (functions of the sea's fragment). */
 export const SLUSH_PADS_GLSL = /* glsl */ `
+uniform float uPadSize[${SLUSH.pads}]; // each pad's size under the frame's type, 0 to 1 (see settings, clearPx)
 const vec4 SLUSH_PADS[${SLUSH.pads}] = vec4[${SLUSH.pads}](${slushPads().map((p) => `vec4(${f(p[0], 5)}, ${f(p[1], 5)}, ${f(p[2], 5)}, ${f(p[3], 5)})`).join(', ')});
 // A pad's middle now (it rides a cycle of its own) and its three half sizes, m.
 void slushPad(int i, out vec3 c, out vec3 rad){
   vec4 pad = SLUSH_PADS[i]; float ph = 6.2831853 * (pad.w + ${f(SLUSH.turns, 1)} * uLoop);
   c = vec3(uSlush.x + pad.x * uSlush.z + ${f(SLUSH.nudgeM, 5)} * cos(ph), ${f(SLUSH.bobM, 5)} * sin(ph), uSlush.y + pad.y * uSlush.z + ${f(SLUSH.nudgeM, 5)} * sin(ph));
-  rad = vec3(pad.z, ${f(SLUSH.tall[0], 5)} + ${f(SLUSH.tall[1])} * pad.z, pad.z * ${f(SLUSH.deep)});
+  rad = vec3(pad.z, ${f(SLUSH.tall[0], 5)} + ${f(SLUSH.tall[1])} * pad.z, pad.z * ${f(SLUSH.deep)}) * uPadSize[i];
 }
 // The ray from 'ro' along 'rd' against the pad at 'c' of half sizes 'rad': how far inside the pad's outline the ray
 // passes (0: clear of it; 1: through its heart), the way to the meeting, and the pad's lump there.
@@ -124,6 +166,7 @@ export const SLUSH_COLOUR_GLSL = /* glsl */ `
         float sImage = 0.0; float sLine = 0.0;
         vec3 sUp = vec3(d.x, -d.y, d.z);
         for(int i = 0; i < ${SLUSH.pads}; i++){
+          if(uPadSize[i] < ${f(SLUSH.sizeLeast)}) continue; // under type (see settings, clearPx)
           vec3 c; vec3 rad; slushPad(i, c, rad);
           // The ray's track over the sea passes this far from the pad's middle: clear of it, nothing of it is read.
           if(abs(dot(c.xz - uCamPos.xz, sAcross)) > rad.x * ${f(1 + (SLUSH.lump + SLUSH.lumpFine) / 2)} + ${f(SLUSH.lineM * SLUSH.lineReach, 5)}) continue;
@@ -135,7 +178,7 @@ export const SLUSH_COLOUR_GLSL = /* glsl */ `
           float insideI = slushMeet(p, sUp, c, vec3(rad.x, rad.y * ${f(SLUSH.imageTall, 2)}, rad.z), own, wayI, sizeI);
           if(wayI > 0.0) sImage = max(sImage, insideI);
           vec2 e = (p.xz - c.xz) / rad.xz;
-          sLine = max(sLine, exp(-max(length(e) - 1.0, 0.0) * rad.x / ${f(SLUSH.lineM, 5)}));
+          sLine = max(sLine, uPadSize[i] * exp(-max(length(e) - 1.0, 0.0) * rad.x / ${f(SLUSH.lineM, 5)}));
         }
         Light sL = light(p, vec3(0.0, 1.0, 0.0));
         vec3 sFill = 0.5 * (sL.zenith + sL.horizon) * ${f(SLUSH.fill, 3)};
