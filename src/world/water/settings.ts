@@ -468,8 +468,9 @@ export const WATER = {
   // apart across the view. The level's own grid showed as a lattice of dots in the mid sea of iPhone (fog at noon
   // most plainly): the waves that are left near a level's limit, softened along the view and not across it. With
   // two reads both sides are 0, so the shader keeps the old read there (`#if FOOTB > 2`): Desktop and iPad stay
-  // as they were, to the bit, and pay nothing (written without the switch, Desktop's frame was 1.0 percent
-  // slower, MEASURED on two alternated pairs at 2816x1584).
+  // as they were, to the bit, and compile the old text, so they pay nothing by construction. (A frame's time
+  // cannot settle it: two alternated pairs at 2816x1584 stood 1.0 percent apart without the switch and 1.2
+  // percent apart with it, on text that is the same. The switch costs 29 B of the program, MEASURED.)
   // MEASURED on iPhone, fog at noon, frame 240, the band of 4 to 12 px in the mid sea: its highest peak over its
   // median 15 before, 2 at 1.5; 4 at 1 and at 2, 15 again at 3.
   footAcross: 1.5,
