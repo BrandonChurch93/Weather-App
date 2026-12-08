@@ -29,7 +29,7 @@ import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units'
 import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
-import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedStateLines } from './shipped';
+import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedStateLines, shippedTowns } from './shipped';
 import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
 
 type RainCells = NonNullable<MapRead['rain']>;
@@ -278,9 +278,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
 
   /** PLACES, read once and only when a set holds a warning: a storm's place, the next town, the names in its words. */
   let gazetteer: Promise<Places | null> | null = null;
-  const placesFor = (raw: RawSet): Promise<Places | null> => {
+  /**
+   * A SHIPPED SET READS ITS TOWNS, not the whole list (`shippedTowns`: the headline cities and what its storms can ask for, a
+   * small piece of the site), so the page of a shipped set does not fetch the whole list. Null for any other set (a recorded
+   * day, Live: `reader` is not the shipped sets' own) and where a list is handed in (`options.places`: that list is then all).
+   */
+  let towns: Promise<Places | null> | null = null;
+  const townsFor = (reader?: ReadJson): Promise<Places | null> | null => (reader === shipped && !options.places ? (towns ??= shippedTowns().catch(() => null)) : null);
+  const placesFor = (raw: RawSet, reader?: ReadJson): Promise<Places | null> => {
     const alerts = raw.files[path.alerts] as { features?: unknown[] } | null | undefined;
     if (!alerts || !Array.isArray(alerts.features) || alerts.features.length === 0) return Promise.resolve(null);
+    const baked = townsFor(reader);
+    if (baked) return baked;
     gazetteer ??= (options.places ?? shippedPlaces)()
       .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
       .catch(() => {
@@ -328,13 +337,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const index = (await readJson(`${base}index.json`)) as { families?: Record<string, unknown> } | null;
       // A set with no field of its own (a kind) asks for neither the place list nor the state lines.
       if (instantMs === null || !index?.families || (!index.families.now && !index.families.forecast)) return null;
-      gazetteer ??= (options.places ?? shippedPlaces)()
+      const asked = townsFor(readJson) ?? (gazetteer ??= (options.places ?? shippedPlaces)()
         .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
-        .catch(() => null);
+        .catch(() => null));
       stateLines ??= (options.stateLines ?? shippedStateLines)()
         .then(parseStateLines)
         .catch(() => null);
-      const places = await gazetteer;
+      const places = await asked;
       const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
       return await mapReadOf(cities, await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {
@@ -351,10 +360,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const index = (await readJson(`${base}index.json`)) as { families?: Record<string, unknown> } | null;
       if (instantMs === null || !index?.families?.forecast) return null;
       // The place list is asked for here too: in Live the steps can be read before the fields at NOW have asked for it.
-      gazetteer ??= (options.places ?? shippedPlaces)()
+      const places = await (townsFor(readJson) ?? (gazetteer ??= (options.places ?? shippedPlaces)()
         .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
-        .catch(() => null);
-      const places = (await gazetteer) ?? null;
+        .catch(() => null)));
       const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
       return await mapStepsOf(cities, [layer], instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {
@@ -393,7 +401,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    const made: SetOptions = { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) };
+    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) };
     held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
   }
 
@@ -718,8 +726,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
     return loadSet(address, worldMs)
       .then(() => loadSteps(address))
-      .then(() => loadRain(address));
+      .then(() => loadRain(address))
+      .then(() => (opensList(address) ? (listForSearch(), gazetteer) : null))
+      .then(() => undefined);
   }
+  /**
+   * SEARCH AND PLACES OPEN THE WHOLE PLACE LIST: it is asked for when either opens, so the first text typed finds it on its
+   * way, and whoever waits for the set of such an address waits for the list too (capture: the rows are held before the frame is drawn).
+   */
+  const opensList = (address: Readonly<Address>): boolean => address.route === 'search' || address.route === 'places';
 
   function loadSet(address: Readonly<Address>, worldMs?: number): Promise<void> {
     const key = setKeyOf(address);
@@ -939,6 +954,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const key = keyOf(address);
     const live = key === 'live';
     inView = key;
+    if (opensList(address)) listForSearch();
     if (live) lastMs = Math.max(lastMs, worldMs);
     if (live) view(address);
     if (live && locationGiven() !== givenBefore) {
