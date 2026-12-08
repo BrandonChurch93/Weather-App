@@ -47,8 +47,8 @@ export const OF_THE_SEA: readonly SeaThing[] = [
  * over and clears into the other make, as in a change of kind (9.3)." The two words are what the pieces of each make are
  * named by, before a dot and the piece's own name (src/scenes/storm/settings.ts, `SCULPTURE_ID`). The old make stands whole
  * in its own boxes until the move's words change hands and the new make whole in its own from then, under whole vapour, the
- * glass clouding over to that frame and clearing after it; no box glides from the one make to the other (stageMove.ts, the
- * pair of makes; the lead's ruling of Dec 8, 2026, 2:48 AM MT).
+ * glass clouding over to that frame and clearing after it, never under `MAKES_GLASS_LEAST`; no box glides from the one make to
+ * the other (stageMove.ts, the pair of makes; the lead's ruling of Dec 8, 2026, 2:48 AM MT).
  */
 export const MAKES: readonly MakePair[] = [
   { one: 'storm.sculpture', other: 'storm.sculpture.iphone' },

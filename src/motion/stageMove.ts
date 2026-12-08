@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, LIFTED, MAKES, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CARRIED, CHOSEN, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -443,9 +443,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const made = next ? undefined : makes.get(old.id);
     if (made) {
       // Two makes of one thing: it clouds over and clears as one name with two things does below, the old make whole in its own
-      // box until the words change hands and the new make whole in its own from then, with no frame between them empty.
+      // box until the words change hands and the new make whole in its own from then, with no frame between them empty. Its
+      // glass is held at the makes' least (`MAKES_GLASS_LEAST`), so the two forms meet as bodies and not as flat vapour.
       const clouded = late ? 1 - arriving : leaving;
-      objects.push(withArrival(late ? made : old, { way: 'cloud', share: state.share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: true }));
+      objects.push(withArrival(late ? made : old, { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(MAKES_GLASS_LEAST, 1 - clouded), opacity: 1, weatherBorn: true }));
       continue;
     }
     const one = next ? undefined : chosen.get(old.id);
