@@ -80,12 +80,13 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // BACK IN, Dec 7, 2026, by the whole set on tree 34 at 3ef31b1e (the tools' merge d859c017): `kind heavy_rain` (3 texts
 // no kept step linked, on iPad and iPhone), `screen week` (2, on the three sizes) and `places` (2, on the three sizes)
 // failed by name, and their lines were struck. They had linked nothing new at 363cba20; the tree's takes since gave them texts.
+// BACK IN, Dec 7, 2026, by the whole set on the world's head agent/world-tornado at 3c8a6c0d: `kind tornado` (4 texts no kept
+// step linked, on the three sizes: the funnel's and the spiral's, src/world/glass/tornado.ts) failed by name, and its line was struck.
 export const LET_OUT = [
   { name: 'kind fog', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
   { name: 'kind haze', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
   { name: 'kind smoke', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
   { name: 'kind dust', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind tornado', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
   { name: 'kind hurricane', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
   { name: 'screen tonight', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
   { name: 'screen humidity', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
