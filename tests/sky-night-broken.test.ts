@@ -1,0 +1,84 @@
+// The night's broken cloud (PARTS row partly-cloudy-night-sky-cloud; MOTION 3.23: "night cloud in the sky billows
+// with silver edges; sky stars twinkle where the cloud leaves them clear"). Small cloud in one thin layer, a term
+// of the one sky's program by one uniform. It stands in `partly_cloudy_night` alone and at night alone; it is in
+// the sharp sky alone, so no mirror and no light takes it; it hides what is behind it by its own share.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { SKY, SKY_PARTS, setSky, skyUniforms } from '../src/world/sky';
+import { NIGHT, NIGHT_BROKEN } from '../src/world/sky/constants';
+import showcase from '../config/showcase.json';
+
+const RAD = Math.PI / 180;
+const at = (deg: number): [number, number, number] => [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)];
+const amount = (kind: string, sunDeg: number, loop01 = 0): number => {
+  const u = skyUniforms();
+  setSky(u, { sunDirection: at(sunDeg), sunAltitudeDeg: sunDeg, loop01, kind, layout: 'desktop' });
+  return u.uNightBroken.value as number;
+};
+
+describe('the night\'s broken cloud', () => {
+  it('stands in partly_cloudy_night alone: 0 in every other kind, and 0 before a kind is set', () => {
+    expect(Object.keys(NIGHT_BROKEN.byKind)).toEqual(['partly_cloudy_night']);
+    for (const kind of Object.keys(showcase.kinds)) for (const deg of [-30, 0, 60]) {
+      if (kind === 'partly_cloudy_night') continue;
+      expect(amount(kind, deg), `${kind} ${deg}`).toBe(0);
+    }
+    expect(skyUniforms().uNightBroken.value).toBe(0);
+    expect(amount('partly_cloudy_night', -30)).toBe(1);
+    // The loop does not change how much of it there is: the billow is the field's own, read at the loop's place.
+    expect(amount('partly_cloudy_night', -30, 0.25)).toBe(1);
+    // It is a kind of broken cloud by night already (NIGHT.partKinds), not a clear one: the veil stays as it stood.
+    expect(NIGHT.partKinds).toContain('partly_cloudy_night');
+    expect(NIGHT.clearKinds).not.toContain('partly_cloudy_night');
+  });
+
+  it('is one term of the sharp sky alone, as the stars are: no mirror, no blurred copy and no light reads it', () => {
+    const sharpAt = SKY.indexOf('vec3 skySharp(vec3 d){');
+    expect(SKY.split('if(uNightBroken > 0.0 && d.y > 0.0){').length - 1).toBe(1);
+    expect(SKY.indexOf('if(uNightBroken > 0.0 && d.y > 0.0){')).toBeGreaterThan(sharpAt);
+    // Before the sharp sky the program only declares it; the panorama and the water's program do not name it.
+    expect(SKY.slice(0, sharpAt).split('uNightBroken').length - 1).toBe(1);
+    expect(SKY.split('uNightBroken').length - 1).toBe(3);
+    expect(readFileSync('src/world/sky/panorama.ts', 'utf8')).not.toContain('uNightBroken');
+    expect(readFileSync('src/world/water/shaders.ts', 'utf8')).not.toContain('uNightBroken');
+    expect(SKY_PARTS['partly-cloudy-night-sky-cloud']).toBe('NIGHT_BROKEN');
+  });
+
+  it('comes with the night\'s own share and hides what is behind it by its own share', () => {
+    const from = SKY.indexOf('if(uNightBroken > 0.0 && d.y > 0.0){');
+    const term = SKY.slice(from, SKY.indexOf('float open = 0.0;', from));
+    // By day the night's own share is 0, so nothing of the day's sky is taken or added.
+    expect(term).toContain('shred * uNightBroken * skyNightOwn());');
+    expect(term).toContain('col = mix(col, vec3(');
+    // Two reads of the one noise: the slow field that says where the cloud gathers, which stands still, and the
+    // finer field at the loop's place, which billows and comes home with the loop.
+    expect(term.split('texture(uNoise, ').length - 1).toBe(2);
+    expect(term.split('uLoop').length - 1).toBe(1);
+    expect(term).toContain(', 0.5)).r');
+    expect(term).toContain('uLoop)).g');
+    // The sky's turn (fault 180): the cloud stands in the sky's rest frame, as the deck and the stars do.
+    expect(term).toContain('vec3 up = skyTurn(d);');
+    expect(term).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);
+  });
+
+  it('is a thin low layer of small pieces by named settings: most of the sky clear, the line clear, pale', () => {
+    // METHOD part 4: the sky's own clouds stand between 1.5 and 4 km.
+    expect(NIGHT_BROKEN.baseKm).toBeGreaterThanOrEqual(1.5);
+    expect(NIGHT_BROKEN.baseKm).toBeLessThanOrEqual(4);
+    // A piece is many times smaller than a gathering.
+    expect(NIGHT_BROKEN.tileKm[0] / NIGHT_BROKEN.fineKm[0]).toBeGreaterThan(5);
+    expect(NIGHT_BROKEN.tileKm[1] / NIGHT_BROKEN.fineKm[1]).toBeGreaterThan(5);
+    // The cloud comes in over the slow field's middle level, so more of the sky is clear than clouded.
+    expect(NIGHT_BROKEN.cut[0]).toBeGreaterThan(0.5);
+    for (const pair of [NIGHT_BROKEN.cut, NIGHT_BROKEN.fine, NIGHT_BROKEN.lowUp]) {
+      expect(pair[0]).toBeGreaterThan(0);
+      expect(pair[0]).toBeLessThan(pair[1]);
+      expect(pair[1]).toBeLessThan(1);
+    }
+    // Pale and blue grey: every channel far under a day cloud's light, the blue the most; the thin side sends more.
+    expect(Math.max(...NIGHT_BROKEN.lit)).toBeLessThan(0.1);
+    expect(NIGHT_BROKEN.lit[2]).toBeGreaterThan(NIGHT_BROKEN.lit[1]);
+    expect(NIGHT_BROKEN.lit[1]).toBeGreaterThan(NIGHT_BROKEN.lit[0]);
+    expect(NIGHT_BROKEN.rim).toBeGreaterThan(0);
+  });
+});
