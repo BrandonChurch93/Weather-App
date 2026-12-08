@@ -461,10 +461,15 @@ export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34,
  * outline) with the pearl's lights; `look`: the wall's share of the dress's pale mass and of its colour (none: clear glass). `size`: the family's span times this, so its pearl is 0.845 of the wall
  * across (the family's pearl is 0.816 of its span). Weighed against two draws, the family's ball in its own dress and then its pearl (four trial stills, 11:20 to 11:31 PM MT): there the wall is
  * clear and dark, the night seen through it, where the cut's is pale; and it is a draw more for every full moon hour.
+ * THE BAND (the lead's ruling of Dec 7, 2026, 11:36 PM MT, on a lab cell of three widths and two gains: at the family's width the band stood as a hard upright seam down the ring's pearl; MOTION 4.4: "a soft
+ * band of light"). `bandWide`: the band's radius, times the family's (its `MOON.gleam.width`, which stays as it is). `bandOff`: how far of the way across the pearl the band is carried before the body and
+ * past it (./motion.ts: bandAcross; the family's `moonGleam` carries 2.5 of ITS width, 0.4 of the way): at the loop's two ends the wider band must be wholly off the WALL too, whose edge lies 1.18 pearl
+ * radii out (one dress's lights light every joined piece), so nothing jumps once a loop (tests/small-codes.test.ts: under 1 of 255 of the band's most at the wall's edge at the first frame and the last).
+ * The band is on the body for 51% of the loop, the family's for 56%.
  * NOT the picture's: the wall is lit by the pearl's own wide light as far as that reaches (one dress holds one set of lights), so it is paler toward the upper right and greyer low and left; the
  * pearl is not turned to the eye from where its box stands (the family's `towardEye`: this folder's pose has no such turn), so on the list it stands about a pixel off the wall's middle.
  */
-export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.3, look: [0, 0] } as const;
+export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.3, look: [0, 0], bandWide: 2, bandOff: 0.48 } as const;
 /**
  * Hurricane (I34, Free hurricane; first made Dec 7, 2026, 10:04 PM MT, the seventh of the 24 codes). MOTION 4.4 `spiral`: the spiral turns as one rigid piece, counter-clockwise, half a turn a
  * loop; it has two arms, so half a turn closes the loop; with the reduced-motion word it stops turning. 4.5, I34, small: spiral turns. Two arms, each a tube that winds out from beside the eye

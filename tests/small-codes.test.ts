@@ -6,7 +6,7 @@ import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HURRICANE, ICICLES, 
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
-import { ribbonPasses } from '../src/world/small/motion';
+import { bandAcross, ribbonPasses } from '../src/world/small/motion';
 
 const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
 const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
@@ -120,6 +120,15 @@ describe('the small things: the later codes', () => {
     expect(lights(0.8)[0]).toEqual(lights(0.3)[0]);
     const across = [0.05, 0.3, 0.6, 0.95].map((loop) => lights(loop)[1].at[0]);
     expect([across[0] < across[1], across[1] < across[2], across[2] < across[3], across[0] < 0, across[3] > 0, moonGleam(0.3) > moonGleam(0.1)]).toEqual([true, true, true, true, true, true]);
+    // The band is twice the family's wide (the lead's ruling of Dec 7, 2026, 11:36 PM MT: a soft band with no edge) and is WHOLLY OFF the body at the loop's two ends, so nothing jumps once a loop:
+    // at the loop's first frame and its last the band's bell at the wall's nearer edge is under 1 of 255 of its own most, and so is the step from the last frame to the first at either edge.
+    const edge = wide(wall.mesh()), bell = (x: number, at: number, radiusM: number): number => Math.exp(-(((x - at) / radiusM) ** 2)), first = lights(0)[1], last = lights(1 - 1 / (60 * BEATS))[1];
+    expect(first.radiusM / (BALL_MOON.gleam.width * wide(pearl.mesh()))).toBeCloseTo(FULL_MOON.bandWide, 2);
+    expect([bell(-edge, first.at[0], first.radiusM), bell(edge, last.at[0], last.radiusM)].map((b) => b < 1 / 255)).toEqual([true, true]);
+    for (const x of [-edge, edge]) expect(Math.abs(bell(x, last.at[0], last.radiusM) - bell(x, first.at[0], first.radiusM)) < 1 / 255, `step at ${x}`).toBe(true);
+    // The family's own carry (its `moonGleam`, 2.5 of ITS width past each side) would leave the wider band on the wall at the loop's start: the reason this folder carries it farther (motion.ts: bandAcross).
+    const perWay = (lights(0.75)[1].at[0] - lights(0.25)[1].at[0]) / (bandAcross(0.75, FULL_MOON.bandOff) - bandAcross(0.25, FULL_MOON.bandOff));
+    expect(bell(-edge, first.at[0] + (moonGleam(0) - bandAcross(0, FULL_MOON.bandOff)) * perWay, first.radiusM) > 1 / 255).toBe(true);
     expect(lights(0.3, true)[1].amount / lights(0.3)[1].amount).toBeCloseTo(BALL_MOON.gleam.reducedShare, 9);
     expect(lights(0.3, true)[1].at).toEqual(lights(0.3)[1].at);
     expect(triangleCount(pearl.mesh()) + triangleCount(wall.mesh()) <= 1200).toBe(true);
