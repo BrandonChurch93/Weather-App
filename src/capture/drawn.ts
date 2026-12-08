@@ -325,6 +325,22 @@ export interface Runtime {
    */
   setLevel(next: Level): void;
   level(): Level;
+  /**
+   * The door behind the preloader (kit/03-METHOD.md, part 16; the seam granted to the frame's builder by the lead,
+   * Dec 6, 2026, 9:09 PM MT): the world's own `warmBuffers(layout)`, one call a slice, for the layout in hand (this
+   * runtime's own, with its give), and its number, how many parts are left. 0 where the view has no world.
+   */
+  warmBuffers(): number;
+  /**
+   * The world's doors one part at a time, through the runtime (the seam agreed with the world's builder, Dec 7, 2026,
+   * 3:45 AM MT; these lines by the lead's order of 3:48 AM MT): `partsOf()` the parts the address draws, the reserved
+   * name of the pipeline first; `warmPart(part, step?)` one call of that part's door. The frame handed to both is the
+   * address AT REST, staged alone with its face, every object whole (the lead's ruling of 4:06 AM MT; kit/03-METHOD.md,
+   * line 304), and the opening's first frame beside it for what the opening alone draws. No part, and 'done', where
+   * the view has no world.
+   */
+  partsOf(): string[];
+  warmPart(part: string, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
 
@@ -551,7 +567,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // In capture `diag=heavy` shows the heavy test scene and `diag=interface` shows no world (D19). Everything else is the stage.
   const view = (): View => {
     if (address.mode !== 'capture') return 'stage';
-    return diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
+    return import.meta.env.DEV && diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
   };
   let built: View = 'stage';
   let world: World | null = null;
@@ -562,7 +578,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     built = view();
     if (built === INTERFACE_VIEW) return;
     unsealRandom();
-    if (built === HEAVY_VIEW) {
+    if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio(), capture: address.mode === 'capture' });
     } else {
       // `drawer` (the seam's `WorldOptions.drawer`): spread, so it stands before and after the world's options hold the name.
@@ -918,6 +934,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
     return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
+  /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
+  let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
+  const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
+    const key = [built, formatAddress(faceAddress()), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
+    if (warmHeld?.key === key) return warmHeld.frames;
+    // A live page: the layout the mover is told at the next drawn frame. A step of layout walks the doors before that frame.
+    const shown = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
+    const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
+    const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
+    const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];
+    warmHeld = { key, frames: [rest, ...opened].map((frame) => ({ frame, parts: world!.partsOf(frame) })) };
+    return warmHeld.frames;
+  };
   /**
    * Whether the world laid the icon's blue itself on the frame it drew last, behind the glass, so that the opening's
    * cloud stands on it (kit/spec/SCREENS.md, R47: "the deep blue of the icon fills the frame, the glass cloud holds
@@ -1005,6 +1034,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return heldLate.pixels;
   };
   const still = createStill(renderer.three);
+  /** The tint's door was met (`warmPart`): once a page. */
+  let tintMet = false;
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
     return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
@@ -1012,7 +1043,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const worldInfo = (): object => {
     if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
-    if (built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
+    if (import.meta.env.DEV && built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
     return { view: built, ...world!.info() };
   };
 
@@ -1065,7 +1096,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       renderer.three.setRenderTarget(null);
       renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
       renderer.three.clear(true, true, false);
-    } else if (built === HEAVY_VIEW) {
+    } else if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy!.render(motionBars, localMinutes(worldMs));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
@@ -1099,7 +1130,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const was = renderer.size();
     const sized = was.width !== size.width || was.height !== size.height || was.pixelRatio !== size.pixelRatio;
     if (sized) renderer.resize(size);
-    if (view() !== built || (sized && built === HEAVY_VIEW)) {
+    if (view() !== built || (import.meta.env.DEV && sized && built === HEAVY_VIEW)) {
       disposeWorld();
       buildWorld();
     }
@@ -1459,6 +1490,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     level: () => level,
+    warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
+    partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
+    warmPart: (part, step) => {
+      if (!world) return 'done';
+      // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
+      // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
+      if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
+      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+    },
   };
 }
 
