@@ -259,6 +259,14 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length + 1);
     expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
+    // By night the two low ones stand at the share their rows name (`night`; the lead's ruling of Dec 8, 2026, 10:47 AM MT, a look of the eye: a level pair of round lights in a dark cloud read as a face),
+    // by NIGHT_LINE's ramp; the high one has no mark and stays, and from the horizon up every one is exactly the table's.
+    const low = CLEAR_CLOUD.ring.glints.map((light) => light.at[1] < 0);
+    expect([low, CLEAR_CLOUD.ring.glints.map((light) => light.night)]).toEqual([[true, true, false], [0, 0, undefined]]);
+    const amounts = (sunDeg?: number): number[] => piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0, sunDeg } as Moment).map((light) => light.amount);
+    for (const sunDeg of [0, 0.01, 30, undefined]) expect(amounts(sunDeg), `${sunDeg}`).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount));
+    expect(amounts(-20)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (light.night ?? 1)));
+    expect(amounts(NIGHT_LINE.fullDeg / 2)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (1 + ((light.night ?? 1) - 1) / 2)));
   });
   it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
     expect(NIGHT_CLOUD.passes).toBe(1);
@@ -327,7 +335,7 @@ describe('the small things: shapes', () => {
     expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, NIGHT_LINE.of.every((name) => (GLYPH_NAMES as readonly string[]).includes(name)), (NIGHT_LINE.of as readonly string[]).includes('drop')]).toEqual([true, true, true, false]);
   });
   it('lifts the night moon\'s own line by night alone (the lead\'s ruling of Dec 8, 2026, 7:36 AM MT: ring 6, list 72, no light added), exactly 1 from the horizon up, and no other icon code\'s (settings: MOON_LINE)', () => {
-    expect(MOON_LINE).toEqual({ ring: 6, list: 72 });
+    expect(MOON_LINE).toEqual({ ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } });
     // Whole from the sun NIGHT_LINE.fullDeg under the horizon downward, half way at half that depth, exactly 1 at the horizon and by day.
     for (const [where, most] of [['ring', MOON_LINE.ring], ['box', MOON_LINE.list]] as const) {
       expect([NIGHT_LINE.fullDeg, -20, -90].map((sunDeg) => nightLine('I06', where, sunDeg)), where).toEqual([most, most, most]);
@@ -336,7 +344,14 @@ describe('the small things: shapes', () => {
     }
     // The title's moon and every other icon code have no row (0: the drawer leaves their line alone); a thin glyph keeps its own.
     expect(nightLine('I06', 'title', -20)).toBe(0);
-    for (const code of DRAWN_CODES) if (code !== 'I06' && !(NIGHT_LINE.of as readonly string[]).includes(code)) expect(nightLine(code, 'box', -20) + nightLine(code, 'ring', -20), code).toBe(0);
+    for (const code of DRAWN_CODES) if (code !== 'I06' && !(code in MOON_LINE.behind) && !(NIGHT_LINE.of as readonly string[]).includes(code)) expect(nightLine(code, 'box', -20) + nightLine(code, 'ring', -20), code).toBe(0);
+    // The crescent behind a cloud (the lead's ruling of Dec 8, 2026, 10:08 AM MT: showers at night and thunder at night together, the list's number at either place, on the crescent's draw alone):
+    // a row names the draw that holds the piece `moon`, the piece's own where it stands alone and the joined one where it is joined; the moon and cloud hours have no row.
+    for (const [code, draw] of Object.entries(MOON_LINE.behind)) for (const where of ['box', 'ring'] as const) {
+      expect([nightLine(code, where, -20), nightLine(code, where, NIGHT_LINE.fullDeg / 2), nightLine(code, where, 0), nightLine(code, where, 30)], `${code} ${where}`).toEqual([MOON_LINE.list, 1 + (MOON_LINE.list - 1) / 2, 1, 1]);
+      expect(piecesOf(code, SPAN, 'small', 30, where)!.find((piece) => piece.key === 'moon')!.join ? 'joined' : 'moon', `${code} ${where}`).toBe(draw);
+    }
+    expect(['I09', 'I08', 'I10'].map((code) => code in MOON_LINE.behind)).toEqual([false, false, false]);
     expect([nightLine('wind', 'box', -20), nightLine('wind', 'box', 0)]).toEqual([NIGHT_LINE.times, 1]);
   });
   it('draws a thing under a cloud by its own kind: heavy rain\'s five are rods leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s rulings of Dec 7, 2026, 11:03 AM and 1:00 PM MT)', () => {
