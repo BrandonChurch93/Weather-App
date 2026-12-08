@@ -4,6 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL } from '../src/world/glass/vapour';
 import { box, eye, lightOfTheMoment, model } from './cloud-shared';
+import { VAPOUR as S } from '../src/world/vapour/settings';
+
+const fl = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
 const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
@@ -51,6 +54,42 @@ describe('cloud-lit', () => {
     // The sun's term alone is the difference, and it scales with light().sun exactly: half the sun, half the term.
     const half = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [L.sun[0] / 2, L.sun[1] / 2, L.sun[2] / 2] });
     expect(half[0] - covered[0]).toBeCloseTo((lit[0] - covered[0]) / 2, 9);
+  });
+  it('the mounds have a side of their own: the carried read\'s rise toward the light is shade, its fall that much less (the lead\'s ruling of 12:45 PM MT, Dec 8, 2026)', () => {
+    // The text: ONE function is the carried read, the march reads it twice (here, and slopeShadeM toward the light), and
+    // the shade's depth takes the slope with the fold; never under 0.
+    expect(GLSL.split('vCarried(').length - 1).toBe(3);
+    expect(GLSL).toContain(`vSlope += (1.0 - abs(2.0 * fk - 1.0)) * (vCarried(qc + vSunWay * (${fl(S.slopeShadeM)} * uVMassR.x / ${fl(S.massRefM)})).r - c.r);`);
+    expect(GLSL).toContain(`float tau = max(tau6 * sigma * fk.w + ${fl(S.foldShade)} * fold + ${fl(S.slopeShade)} * slope, 0.0);`);
+    // The glass's body alone: in a body free of glass the read is not compiled (fog's bank read worse by it: the look of 1:51 PM), so the free bodies stand as they stood and pay nothing.
+    expect(GLSL).toMatch(/#ifndef VAPOUR_FREE\n    vSlope \+= [^\n]*\n    #endif\n/);
+    expect(GLSL).toContain('vSunWay = ln;');
+    expect(S.slopeShade).toBe(8); expect(S.slopeShadeM).toBe(0.03);
+    // The model sees the setting: the same rays with the slope's shade and with none.
+    const L = lightOfTheMoment(); const nx = 36, ny = 22;
+    const grid = (): number[] => { const m = model(), out: number[] = [];
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const x = box.x0 + ((i + 0.5) / nx) * (box.x1 - box.x0), y = box.y0 + ((j + 0.5) / ny) * (box.y1 - box.y0);
+        const d = [x - eye[0], y - eye[1], box.z1 - eye[2]], len = Math.hypot(d[0], d[1], d[2]);
+        const c = m.march([x, y, box.z1], [d[0] / len, d[1] / len, d[2] / len], 24, 0.5, 0, L);
+        out.push(c[3] > 0.3 ? luma(c) / c[3] : NaN, c[3]);
+      }
+      return out; };
+    const w = S as { slopeShade: number }; const kept = S.slopeShade;
+    const withIt = grid(); w.slopeShade = 0; let without: number[]; try { without = grid(); } finally { w.slopeShade = kept; }
+    let n = 0, up = 0, down = 0, sumA = 0, sumB = 0, sqA = 0, sqB = 0;
+    for (let k = 0; k < withIt.length; k += 2) {
+      expect(withIt[k + 1]).toBe(without[k + 1]); // the cover is the body's: the shade moves none of it
+      if (Number.isNaN(withIt[k])) continue;
+      n++; const a = withIt[k], b = without[k]; sumA += a; sumB += b; sqA += a * a; sqB += b * b;
+      if (a > b * 1.02) up++; if (a < b * 0.98) down++;
+    }
+    const meanA = sumA / n, meanB = sumB / n, relA = Math.sqrt(sqA / n - meanA * meanA) / meanA, relB = Math.sqrt(sqB / n - meanB * meanB) / meanB;
+    console.log(`cloud-lit, the slope's shade on the model: ${n} rays on the body; brighter by over 2% on ${up}, darker on ${down}; mean ${meanB.toFixed(4)} to ${meanA.toFixed(4)}; relief (spread over mean) ${relB.toFixed(3)} to ${relA.toFixed(3)}`);
+    expect(n).toBeGreaterThan(100);
+    expect(up).toBeGreaterThan(0.1 * n); expect(down).toBeGreaterThan(0.1 * n); // both ways: a lit side and a shaded side, not a dimming
+    expect(Math.abs(meanA / meanB - 1)).toBeLessThan(0.1); // no gain on the whole body
+    expect(relA).toBeGreaterThan(relB);
   });
   it.todo('drawn: the same count on the app\'s still, the cloud\'s box split at the mass\'s middle (waits for a test that draws on a graphics card)');
   it.todo('cloud-inside-light: at a lightning event the mean brightness inside the shell rises by at least 50% (waits for the lightning sources of light(), METHOD part 6: light() carries none yet)');
