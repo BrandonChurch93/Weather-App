@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I27', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I24', 'I27', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -418,6 +418,21 @@ export const UNDER = {
  * strong blue, the crystal is pale glass where the cut's is clear inside a rim, and the cut's ticks are not made.
  */
 export const COLD = { crystal: { share: 0.83, at: [-0.147, 0], sides: 4 }, thermo: { x: 0.38, foot: -0.413, top: 0.415, bulb: 0.118, tube: 0.075, steps: 10, rings: 4, liquidBulb: 0.056, liquidTube: 0.02, level: -0.01 }, rim: 0.022, liquid: [12, 2, 0.05], own: [0.02, 0.4, 1], ember: { amount: 3, radius: 0.12 } } as const;
+/**
+ * Freezing rain (I24, Free freezing-rain; first made Dec 7, 2026, 8:33 to 8:37 PM MT, the second of the 24 codes). MOTION 4.5, I24: `icicles`, 5 as drawn; small: one bead runs down the icicles in turn.
+ * The rain hour's cloud with five icicles hung from its foot, made as UNDER's rows are (the things one mesh in the frosted glass of thin pieces; ONE draw with the cloud on the ring), but they do not
+ * fall: an icicle is this folder's tear turned point down (`shape`: `widest` of its length across near its round head, which stands in the cloud's foot), and the one moving thing is a bead, a ball
+ * `bead` of the span in radius, set `before` the icicle: it swells in at an icicle's head, runs to its tip through a beat and fades there (./motion.ts: turnOf, fadeAtFoot), one icicle a beat in
+ * turn, one per 2 beats with the reduced-motion word (as hail's balls).
+ * MEASURED on the cut at 512 px (rows of alpha 128 and over under the cloud's foot at row 262, each icicle's two rim lines followed down; 1 span 426 px, from the icon's middle): the five stand
+ * 0.254 and 0.134 left, 0.005 left, 0.148 and 0.275 right; 32, 30, 40, 35 and 29 px across at the foot; their tips 0.484, 0.362, 0.507, 0.423 and 0.338 under the middle; the cloud 409 px wide, its
+ * middle 0.249 over the icon's. `at`: an icicle's x, its head's height and its length.
+ * LOOKED AT at 8x beside the cut (Desktop list and iPhone ring, view=now, kind=ice, 13:00, frames 600 and 630), two looks: (1) heads at the middle's height, `tip` 4: on the list a gap of 2 px stood
+ * between the cloud's foot and the icicles (the list's cloud is this folder's own and its foot stands higher than the ring's), and an icicle was a head with a hairline under it. (2) Heads 0.04 higher
+ * with the tips where the cut has them, `tip` 2, `widest` 0.18: they hang from the foot on both. STILL NOT THE CUT'S: the icicles are frosted white where the cut's are clear ice with a warm rim, and
+ * on the list (3 to 5 px across) their edges are uneven at 8x.
+ */
+export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.134, 0.04, 0.402], [-0.005, 0.04, 0.547], [0.148, 0.04, 0.463], [0.275, 0.04, 0.378]], shape: { widest: 0.18, tip: 2, rings: 5, steps: 6 }, bead: 0.035, before: 0.03 } as const;
 /** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;
 
