@@ -4,11 +4,14 @@
 // `camera.screens`), and `hero`, the pattern of the staged ids whose boxes are the hero's stand-in.
 // A pattern that matches no staged object measures nothing of the stand-in's box: the tool names it and ends with exit 3,
 // and the test asks each pattern to match at least one staged id on each of the three layouts.
+// Tonight's hero is the ribbon alone, and its box is cut at the frame (`cut: true`): the kit's box is "ribbon 0 to 1408 by
+// 372 to 580, cut by both side edges" (kit/spec/MOTION.md lines 1358, 1375 and 1392), and the nine hour sculptures over it have
+// no box in the kit (the lead's ruling of Dec 8, 2026, 8:05 AM MT: the pattern's, not the staging's).
 // Storm's hero is its sculpture's pieces, `storm.sculpture.<part>`, and on iPhone `storm.sculpture.iphone.<part>` where the
 // stage gives that make its own ids (the pattern the camera's tests take).
 export const SCREENS = [
   { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
+  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.ribbon\./, cut: true },
   { n: 3, label: 'This Week', route: '/week', key: 'week', hero: /^week\.pillar\.\d+$/ },
   { n: 4, label: 'Wind', route: '/wind', key: 'wind', hero: /^wind\.ring$/ },
   { n: 5, label: 'Humidity', route: '/humidity', key: 'humidity', hero: /^humidity\.drop$/ },
@@ -32,3 +35,9 @@ export const SCREENS = [
 export const NO_HERO = {
   '15 iphone': 'Search on iPhone has no scene (kit/spec/SCREENS.md, screen 15, the row Behind): no hero is staged',
 };
+
+/** A box cut at the frame's four edges, CSS px: what of it a visitor can see. `size`: { width, height }. Null stays null. */
+export function cutAtFrame(box, size) {
+  if (!box) return null;
+  return { x0: Math.max(0, box.x0), x1: Math.min(size.width, box.x1), y0: Math.max(0, box.y0), y1: Math.min(size.height, box.y1) };
+}

@@ -57,7 +57,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
-import { NO_HERO, SCREENS } from './lib/framing-screens.mjs';
+import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
 const WEAK_AGREE = 0.35;
@@ -174,7 +174,10 @@ function heroBoxes(frame, screen, size) {
   return frame.objects.filter((object) => screen.hero.test(object.id)).map((object) => ({ id: object.id, object, box: objectBox(frame.camera, object, size) }));
 }
 
-/** The hero's box as the staged camera sees it, CSS px: the box around the boxes of every object the pattern takes. */
+/**
+ * The hero's box as the staged camera sees it, CSS px: the box around the boxes of every object the pattern takes; where the
+ * screen's hero is cut by the frame in the kit's own words (`cut`, tools/lib/framing-screens.mjs: Tonight's ribbon), cut at the frame.
+ */
 function standInBox(frame, screen, size) {
   const heroes = heroBoxes(frame, screen, size);
   if (heroes.length === 0) return null;
@@ -182,7 +185,7 @@ function standInBox(frame, screen, size) {
   for (const hero of heroes) {
     box.x0 = Math.min(box.x0, hero.box.x0); box.x1 = Math.max(box.x1, hero.box.x1); box.y0 = Math.min(box.y0, hero.box.y0); box.y1 = Math.max(box.y1, hero.box.y1);
   }
-  return box;
+  return screen.cut ? cutAtFrame(box, size) : box;
 }
 
 /** Runs in the page: counts pixels on one picture drawn at the frame's size. */
@@ -397,7 +400,7 @@ try {
       // the sides of the whole stand-in's box that it sets (so an excess or a lack is named by the object that makes it).
       const heroes = heroBoxes(frame, screen, size);
       row.standIn.objects = heroes.map((hero) => ({ id: hero.id, box: { x0: round(hero.box.x0), x1: round(hero.box.x1), y0: round(hero.box.y0), y1: round(hero.box.y1) }, positionM: hero.object.at.position, sizeM: hero.object.box.map((side, i) => side * hero.object.at.scale[i]), rotationDeg: hero.object.at.rotation }));
-      console.log(`  pattern ${String(screen.hero)}: ${heroes.length} of the ${frame.objects.length} staged objects; config's box ${show(held.box)}, tolerance ${round(tol) ?? 'none'}`);
+      console.log(`  pattern ${String(screen.hero)}: ${heroes.length} of the ${frame.objects.length} staged objects${screen.cut ? `, their box cut at the frame (${size.width} x ${size.height}); each object's own box below is whole` : ''}; config's box ${show(held.box)}, tolerance ${round(tol) ?? 'none'}`);
       for (const hero of row.standIn.objects) {
         const sets = standIn ? ['x0', 'x1', 'y0', 'y1'].filter((sideName) => Math.abs(hero.box[sideName] - round(standIn[sideName])) < 0.05) : [];
         const off = sides(hero.box, held.box);
