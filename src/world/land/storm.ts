@@ -60,11 +60,12 @@ type Level = keyof typeof STORM_SLAB.byLevel;
 const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
 
 /**
- * A body as built, ONE FOR EVERY LEVEL (kit/03-METHOD.md part 16: a change of level makes nothing new): the valleys'
- * lines and their light side are made for each level's cuts with the body (`byCuts`: one of each for a number of cuts),
- * and a frame draws its level's own; what a level sheds is not drawn at it.
+ * A body as built, ONE FOR EVERY LEVEL (kit/03-METHOD.md part 16: a change of level makes nothing new; kit/FAULTS.md
+ * 149): the valleys' lines are ONE body and their light side another, each holding every level's cuts as a run of its
+ * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
+ * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; byCuts: Map<number, { valleys: ValleysDrawn; glints: ValleysDrawn }>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -82,6 +83,8 @@ export function pieceBoxOf(object: WorldObject): PieceBox {
 export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<PartFactory>) => PartDrawer {
   return (context) => {
     const set = { ...STORM_SLAB, ...given.set } as typeof STORM_SLAB;
+    // The numbers of cuts the levels draw the valleys' lines at, each once: the runs of the lines' one body, in this order.
+    const everyCuts = [...new Set(LEVELS.map((level) => set.byLevel[level].lineCuts))];
     let asked = false, failed: string | null = null, reading: Promise<void> | null = null;
     let baked: LandBaked | null = null;
     let built: { key: string; body: Built } | null = null;
@@ -96,7 +99,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const lines of one.byCuts.values()) { lines.valleys.dispose(); lines.glints.dispose(); } one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     /** A body made stands in the last one's place: a making of it is over, whoever held it. */
     const stand = (key: string, body: Built): void => {
       if (making?.key === key) making = null;
@@ -167,18 +170,15 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       }
       yield;
       const dress = dressOf(wallM);
-      // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, once
-      // for each number of cuts a level asks for (the light side where a level with those cuts shows it).
-      const byCuts: Built['byCuts'] = new Map();
-      for (const level of LEVELS) {
-        const cuts = set.byLevel[level].lineCuts;
-        if (byCuts.has(cuts)) continue;
-        const lineSet = { ...set.valley, cuts }, lightSet = { ...glintSet, cuts }, lit = LEVELS.some((other) => set.byLevel[other].lineCuts === cuts && set.byLevel[other].glints);
-        const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), lineSet), lineSet);
-        yield;
-        byCuts.set(cuts, { valleys, glints: drawValleys(context.renderer, valleyRibbons(lit ? piece.valleyLines : [], (x, z) => mesh.topAt(...piece.gridOf(x, z)), lightSet), lightSet) });
-        yield;
-      }
+      // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, each
+      // ONE body that holds every number of cuts a level asks for (`everyCuts`), a run of its index each.
+      const topAt = (x: number, z: number): number => mesh.topAt(...piece.gridOf(x, z));
+      const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, topAt, set.valley, everyCuts), set.valley);
+      yield;
+      const glints = drawValleys(context.renderer, valleyRibbons(anyGlints ? piece.valleyLines : [], topAt, glintSet, everyCuts), glintSet);
+      yield;
+      // A number of cuts' run: where it starts in the index and how long it is (./valleys.ts, valleyRibbons, `all`).
+      const runs = new Map(everyCuts.map((cuts, at) => [cuts, [everyCuts.slice(0, at).reduce((sum, n) => sum + n, 0) * piece.valleys * 6, cuts * piece.valleys * 6] as const]));
       // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
       const along: number[] = [], rim = set.rimTexels + set.edgeLine.insetTexels;
       for (let u = Math.max(rim, set.edgeLine.fromShare * piece.width); u < piece.width - rim; u += set.edgeLine.everyTexels) {
@@ -203,7 +203,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, byCuts, edgeLine, sparks };
+      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, glints, runs, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -252,9 +252,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
         if (eye) {
           // The frame's level's own lines (a capture is drawn as `high`); what the level sheds is not drawn.
-          const lines = one.byCuts.get(shedNow.lineCuts)!;
-          lines.valleys.draw(pass.camera, model, come);
-          if (shedNow.glints) lines.glints.draw(pass.camera, model, come);
+          const run = one.runs.get(shedNow.lineCuts);
+          one.valleys.draw(pass.camera, model, come, run);
+          if (shedNow.glints) one.glints.draw(pass.camera, model, come, run);
           one.edgeLine.draw(pass.camera, model, come);
           if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
         }
@@ -263,8 +263,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
       // files asked (`'wait'` until they are in: a call does no work then); where the stage tells the layout's laying (`layingOf`), the one body of
       // every level, a few slices a call (./door.ts, doorPiece); each of its pictures stored, one a call; then each body of lines
-      // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
-      // nothing. Last, each dress's buffers and programs by the dress's own door, one program a call.
+      // (the valleys' and their light side's, each every level's in one; the edge's; the sparks'), its buffers and its
+      // program, one a call. A step of level makes nothing, here or where a frame made the body (`runs`). Last, each dress's buffers and programs by the dress's own door, one program a call.
       warmBuffers(renderer, layout, _frame?: unknown, step?: WarmStep) {
         // Behind the cover on a page whose frame at rest holds no slab (`'empty'`): what needs no file, and no file asked.
         if (step === 'empty') return warmPicture(renderer ?? null, sheen) || hold();
@@ -290,7 +290,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
         // The sheen's numbers laid in.
         if (warmPicture(renderer ?? null, sheen)) return true;
-        for (const lines of one.byCuts.values()) if (lines.valleys.warm() || lines.glints.warm()) return true;
+        if (one.valleys.warm() || one.glints.warm()) return true;
         if (one.edgeLine.warm() || one.sparks.warm()) return true;
         // Last, the glass's own (the dress's door): each dress's buffers and programs, one program a call. With no
         // pipeline on the renderer yet a dress does nothing and says more (the world's `warmReady` tells that case).
@@ -299,8 +299,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       },
       settled: () => reading,
       info() {
-        const one = built?.body, shed = set.byLevel[levelNow], lines = one?.byCuts.get(shed.lineCuts);
-        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, level: levelNow, drawn: one ? one.land.front.indices.length / 3 + (GLASS_PASSES.length - 1) * (one.land.under.indices.length / 3) : 0, valleys: lines?.valleys.pieces ?? 0, valleyTriangles: one && lines ? lines.valleys.triangles + (shed.glints ? lines.glints.triangles + one.sparks.triangles : 0) + one.edgeLine.triangles : 0 };
+        const one = built?.body, shed = set.byLevel[levelNow], lines = (one?.runs.get(shed.lineCuts)?.[1] ?? 0) / 3;
+        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, level: levelNow, drawn: one ? one.land.front.indices.length / 3 + (GLASS_PASSES.length - 1) * (one.land.under.indices.length / 3) : 0, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? lines + (shed.glints ? lines + one.sparks.triangles : 0) + one.edgeLine.triangles : 0 };
       },
       dispose() { if (built) scrap(built.body); built = null; sheen.dispose(); holders?.forEach((one) => one.dispose()); },
     };

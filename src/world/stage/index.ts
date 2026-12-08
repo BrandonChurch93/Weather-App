@@ -79,7 +79,8 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
     let one = kept.get(key);
     if (!one) {
       const mesh = rodBody(rod, shape);
-      one = { dress: dressGlass(context.renderer, mesh, rodDress(rod.box[0] / 2)), triangles: triangles(mesh) };
+      // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
+      one = { dress: dressGlass(context.renderer, mesh, { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
