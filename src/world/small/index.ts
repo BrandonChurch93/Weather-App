@@ -127,8 +127,8 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   return {
     ...clearDress(scale), arrival: { plain: true }, blur: LIST_CLOUD.blur, rim: LIST_CLOUD.rim, rimThin: LIST_CLOUD.rimThin, rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, absorbPerM: [LIST_CLOUD.absorb[0] / wide, LIST_CLOUD.absorb[1] / wide, LIST_CLOUD.absorb[2] / wide], ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}),
     milk: { ...milky(Math.max(...masses.map((m) => m[3])), LIST_CLOUD), cover: clear.cover, lobes: masses, ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}) },
-    // `inShare` 0: the glass does not read it while a width is named.
-    tube: { inShare: 0, amount: clear.line, wideShare: clear.soft, bandShare: clear.band, widthM: wide * clear.wide, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * clear.join } },
+    // `inShare` 0: the glass does not read it while a width is named. `sunShare` 0 (the lead's rulings of Dec 7, 2026, 4:42, 5:03 and 5:46 PM MT; picked of 0.15 and 0 beside the picture): the inner line takes none of the sun's part, which stood a yellow block on the cloud's left end where the picture's is grey.
+    tube: { sunShare: 0, inShare: 0, amount: clear.line, wideShare: clear.soft, bandShare: clear.band, widthM: wide * clear.wide, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * clear.join } },
   };
 }
 /** The ring's cloud as clear glass (settings: CLEAR_CLOUD; the lead's ruling of Dec 6, 2026, 3:00 PM MT, 2): the family's mesh and the family's dress for it, with this folder's own body over it: a breath of vapour, the outline's line and the line at each fold. */
