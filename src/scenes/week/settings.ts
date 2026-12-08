@@ -21,6 +21,13 @@ export const HEIGHT_SHARES = [0.73, 0.82, 0.88, 1, 0.78, 0.34, 0.54] as const;
 export const PILLAR_TOP_ROUND_SHARE = 1;
 
 /**
+ * iPhone's pillar as a share of the config's width, the width alone: its centre and its top stay (the lead's ruling of Dec 7, 2026,
+ * 5:49 PM MT). MEASURED on iPhone 03 at rows 1,430 to 1,470: the picture's shaft is 108 to 110 px wide (x 535 to 645), the built one
+ * 126 px at the config's width and 108 px at this share. The icon over it keeps the config's width.
+ */
+export const IPHONE_PILLAR_WIDTH_SHARE = 0.85;
+
+/**
  * The icon over a pillar: its side and the gap under it, as shares of the pillar's width. MEASURED with a grid, about 5 px either way
  * (fault 16): on Desktop 03 icons 95 to 120 px wide over pillars 70 px wide, 25 px over the pillar's top; on iPhone 03 icons 40 to 45 px
  * wide over a pitch of 51 px (this stand-in's pillar is 42 px wide there). One share on every layout: the glass is one real size (SP35,
