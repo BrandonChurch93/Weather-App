@@ -15,6 +15,7 @@
     "build": "node tools/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "still": "node tools/still.mjs",
+    "build-mark": "node tools/build-mark.mjs",
     "kinds-sheet": "node tools/kinds-sheet.mjs",
     "unit": "node tools/unit.mjs",
     "sheet": "python3 tools/sheet.py",

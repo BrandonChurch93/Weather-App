@@ -1,10 +1,13 @@
 // npm run still -- --size desktop|ipad|iphone|3840x2160|WxH [--frame 0] [--out name] [--edge 1200] [--route places]
 // Draws one frame of the built app in capture and saves a PNG under out/work/
 // with a record beside it. `--edge` also saves a copy that many px on its longest edge.
+// The record carries the mark of the build the page was served (`build`: tools/lib/build-mark.mjs), and the tool prints its
+// line. A mark that is not whole (bytes the folder no longer holds) ends the run with exit 1 after the record is written.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
+import { markLine, mustBeWhole } from './lib/build-mark.mjs';
 import { readJson } from './lib/facts.mjs';
 import { WORK, arg, recordOf, writeJson } from './lib/record.mjs';
 
@@ -33,11 +36,13 @@ await withApp(async ({ browser, origin, executablePath, version }) => {
     small = join(folder, `${name}-${edge}.png`);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-vf', `scale='if(gt(iw,ih),${edge},-2)':'if(gt(iw,ih),-2,${edge})':flags=lanczos`, small]);
   }
+  const build = await app.mark(info);
   writeJson(join(folder, `${name}.json`), recordOf(info, {
     file: png, small, pixelSha256, secondsToDraw: seconds, browser: { executablePath, version, flags: LAUNCH_FLAGS },
-    outsideCalls: app.outside, pageErrors: app.errors,
+    outsideCalls: app.outside, pageErrors: app.errors, build,
   }));
   await app.close();
   if (app.errors.length > 0) throw new Error(`The page threw: ${app.errors.join('; ')}`);
-  console.log(`${png}\n${info.format.pixelWidth}x${info.format.pixelHeight} ${info.tier} frame ${frame} in ${seconds.toFixed(2)} s, pixels ${pixelSha256.slice(0, 16)}, stand-ins ${info.standIns}`);
+  mustBeWhole(build);
+  console.log(`${png}\n${info.format.pixelWidth}x${info.format.pixelHeight} ${info.tier} frame ${frame} in ${seconds.toFixed(2)} s, pixels ${pixelSha256.slice(0, 16)}, stand-ins ${info.standIns}\n${markLine(build)}`);
 });
