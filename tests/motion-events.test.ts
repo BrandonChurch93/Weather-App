@@ -109,12 +109,27 @@ describe('bow.shoot is part of the move that brings the rainbow (3.6, the ruling
     expect(motion.bowShootAt(short, short.endBars - motion.barsOfBeats(1))!.share).toBe(0);
     expect(motion.bowShootAt(short, short.endBars - motion.barsOfBeats(1) - FRAME)).toBeNull();
   });
-  it('a move that leaves the rainbow, or stays on it, shoots no bow', () => {
+  it('a move that leaves the rainbow takes the bow away over its first travel (3.6: it leaves by thinning away from its end); one that stays on it shoots no bow', () => {
     const move = into(motion.MOVES['kind-to-kind'], 3);
-    for (let b = 2; b < 6; b += FRAME) {
-      expect(motion.bowShootAt({ ...move, fromKind: 'rainbow', toKind: 'snow' }, b)).toBeNull();
-      expect(motion.bowShootAt({ ...move, fromKind: 'rainbow' }, b)).toBeNull();
-    }
+    // The run back: from the move's first frame over the beat in which the old sculpture goes, whole from there to the move's end, nothing before or after the move.
+    const leaves = (spec: motion.MoveSpec, beats: number) => {
+      const away = into(spec, 3, { fromKind: 'rainbow', toKind: 'snow' });
+      for (let b = 2; b < 6; b += FRAME) {
+        const bow = motion.bowShootAt(away, b);
+        if (b < away.startBars || b >= away.endBars) expect(bow).toBeNull();
+        else {
+          expect(bow).toMatchObject({ name: 'bow.shoot', by: 'move', fade: false, leaving: true });
+          expect(bow!.share).toBeCloseTo(Math.min((b - away.startBars) / motion.barsOfBeats(beats), 1), 9);
+        }
+      }
+    };
+    leaves(motion.MOVES['kind-to-kind'], 1);
+    // The short move under the finger: its first beat of two. A change of place: the beat in which the old sculpture slides off.
+    leaves(motion.kindShortMove('rainbow', 'snow'), 1);
+    leaves(motion.MOVES['place-to-place'], 1);
+    // Under reduced motion no run: the move's own fade takes the bow with the picture that leaves.
+    expect(motion.bowShootAt(into(motion.reducedMove(motion.MOVES['kind-to-kind']), 3, { fromKind: 'rainbow', toKind: 'snow', reduced: true }), 3)).toBeNull();
+    for (let b = 2; b < 6; b += FRAME) expect(motion.bowShootAt({ ...move, fromKind: 'rainbow' }, b)).toBeNull();
   });
   it('reduced motion: a fade of 2 beats that starts when the move has ended', () => {
     const fade = motion.reducedMove(motion.MOVES['kind-to-kind']);
