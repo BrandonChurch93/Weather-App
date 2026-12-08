@@ -313,7 +313,13 @@ function start(): void {
   const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
   /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
   let keepVisit: (() => void) | null = null;
-  const preloader = createPreloader(coverOf(document.getElementById(PRELOADER_ID)), () => liveClock?.seconds() ?? 0);
+  const cover = coverOf(document.getElementById(PRELOADER_ID));
+  const preloader = createPreloader(cover, () => liveClock?.seconds() ?? 0);
+  // A tap or a key while the cover stands is dropped whole (the lead's rulings of Dec 8, 2026, 2:41 and 5:18 AM MT):
+  // the first of the window's listeners, so no other hears it, and the opening plays from its start when the page is shown.
+  const underCover = (event: Event) => { if (cover !== null && !preloader.read().ended) event.stopImmediatePropagation(); };
+  window.addEventListener('keydown', underCover, true);
+  window.addEventListener('pointerdown', underCover, true);
   // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
   window.addEventListener('error', () => preloader.end(0));
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.

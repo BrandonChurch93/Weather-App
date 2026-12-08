@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { watchEnd, withEnd } from './browser-ended.mjs';
+import { watchBuild } from './build-mark.mjs';
 import { ROOT } from './facts.mjs';
 import { LINK_HOOK, readLinks } from './links.mjs';
 
@@ -115,6 +116,8 @@ export function formatFor(config, name) {
  * `init` is a script run in the page before any of its own (a check's own probe; the app's files are not changed).
  * Every capture carries the compile read (tools/lib/links.mjs), before `init`: a program that did not compile or
  * link is in `errors` with the driver's own words and which program it was, and `links()` gives the whole list.
+ * `mark(info)` gives the mark of the build this page was served (tools/lib/build-mark.mjs): the folder, index.html and
+ * every script as the page received them, and the tree's commit where the folder says it. Nothing of it is read until asked.
  */
 export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
@@ -123,6 +126,7 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   const page = await context.newPage();
   const outside = [];
   const errors = [];
+  const mark = watchBuild(page, origin, DIST);
   page.on('request', (request) => {
     const url = request.url();
     if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
@@ -131,7 +135,7 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
   await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
   await waitReady(page, { what: `/?${query}${route ? `#/${route}` : ''} at ${format.name ?? `${format.viewport.width}x${format.viewport.height}`}`, errors });
-  return { page, context, outside, errors, links: () => readLinks(page), close: () => context.close() };
+  return { page, context, outside, errors, links: () => readLinks(page), mark, close: () => context.close() };
 }
 
 /**
