@@ -1,0 +1,80 @@
+diff --git a/src/world/family/geometry.ts b/src/world/family/geometry.ts
+index 7950902e..ad679f73 100644
+--- a/src/world/family/geometry.ts
++++ b/src/world/family/geometry.ts
+@@ -76,7 +76,7 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
+ 
+ /** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
+ export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PLATE): FamilyMesh {
+-  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
++  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3), flat = SMALL_GLASS.flatRadiusM;
+   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
+   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
+   for (let s = 1; s <= turned.arcSteps; s++) { const t = (Math.PI / 2) * (s / turned.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
+@@ -113,7 +113,7 @@ export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PL
+ /** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */
+ export const plateTop = (widthM: number, thickM: number): { dish: number; floor: number; lip: number } => ({
+   // `dish`: where the icons stand (a named share under the crown, unmoved by the dish's depth); `floor`: the dished top's own floor.
+-  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, (widthM * PLATE.rimWidthShare) / 2), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2,
++  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3)), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3)), lip: thickM / 2,
+ });
+ 
+ /** A closed ring (a torus) in the plane that faces the camera. */
+diff --git a/src/world/family/index.ts b/src/world/family/index.ts
+index 4a4029e3..af40b6bb 100644
+--- a/src/world/family/index.ts
++++ b/src/world/family/index.ts
+@@ -357,13 +357,13 @@ export function rowCost(format: { layout: string; tier: string; capture: boolean
+   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
+ }
+ 
+-export function createPlatesDrawer(context: PartContext): PartDrawer {
++export function createPlatesDrawer(context: PartContext, part = 'platforms', placeOf: typeof plateAt = plateAt): PartDrawer {
+   const clothes = wardrobe(context);
+   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
+   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
+   // One plate's place and dress in a frame, its rim turned as the row's level says (`ROW_COST`): what the draw takes and what the door makes, by the one key.
+   const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
+-    const at = plateAt(plate, frame, count);
++    const at = placeOf(plate, frame, count);
+     // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
+     const far = Math.hypot(frame.camera.position[0] - at.x, frame.camera.position[2] - at.z);
+     const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+@@ -379,7 +379,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
+     // Dec 7, 2026, 4:41 AM MT): everything is made at 'empty' (or with no step named) and NOTHING at 'fill', so the door asked a second time makes no geometry again.
+     warmBuffers(_renderer, layout, frame, step?: 'empty' | 'fill') {
+       if (!frame || step === 'fill') return false;
+-      const plates = frame.objects.filter((object) => object.part === 'platforms');
++      const plates = frame.objects.filter((object) => object.part === part);
+       const turns = new Set<PlateTurn>([rowCost(frame.format)?.plate ?? PLATE, ...(frame.format.capture ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
+       for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
+       return false;
+@@ -402,7 +402,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
+         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };
+       }
+     },
+-    info: () => ({ family: 'platforms', ...last }),
++    info: () => ({ family: part, ...last }),
+     dispose: () => clothes.dispose(),
+   };
+ }
+diff --git a/src/world/index.ts b/src/world/index.ts
+index 392408b6..2fe15fad 100644
+--- a/src/world/index.ts
++++ b/src/world/index.ts
+@@ -28,6 +28,7 @@ import { registerWeatherParts } from './weather/parts';
+ import { registerVapourParts } from './vapour/parts';
+ import { registerStageParts } from './stage';
+ import { domesPart } from './land/domes';
++import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
+ 
+ const RAD = Math.PI / 180;
+ 
+@@ -465,6 +466,7 @@ registerPart('map-clouds', mapCloudPart('cloud'));
+ registerPart('storm-cells', mapCloudPart('cell'));
+ // THE BELL JARS OF PLACES (src/world/land/domes.ts), hung in place of the stage's boxes: the family's lathe and the glass's dress by import.
+ registerPart('domes', domesPart);
++registerPart(DOME_PLATES, domePlatesPart);
+ // THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
+ registerStageParts(registerPart);
+ registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons

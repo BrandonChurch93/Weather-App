@@ -1,0 +1,22 @@
+diff --git a/src/world/family/geometry.ts b/src/world/family/geometry.ts
+index 7950902e..ad679f73 100644
+--- a/src/world/family/geometry.ts
++++ b/src/world/family/geometry.ts
+@@ -76,7 +76,7 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
+ 
+ /** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
+ export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PLATE): FamilyMesh {
+-  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
++  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3), flat = SMALL_GLASS.flatRadiusM;
+   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
+   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
+   for (let s = 1; s <= turned.arcSteps; s++) { const t = (Math.PI / 2) * (s / turned.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
+@@ -113,7 +113,7 @@ export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PL
+ /** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */
+ export const plateTop = (widthM: number, thickM: number): { dish: number; floor: number; lip: number } => ({
+   // `dish`: where the icons stand (a named share under the crown, unmoved by the dish's depth); `floor`: the dished top's own floor.
+-  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, (widthM * PLATE.rimWidthShare) / 2), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2,
++  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3)), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, Math.min((widthM * PLATE.rimWidthShare) / 2, thickM / 3)), lip: thickM / 2,
+ });
+ 
+ /** A closed ring (a torus) in the plane that faces the camera. */
