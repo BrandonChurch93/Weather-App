@@ -319,7 +319,7 @@
       "state": "stand-in",
       "file": "src/world/family/bead.ts",
       "sha256": "7f3848dfc20521ddcd18a5fae164ba5ac70cad0f178e5720d69cbd207445a88e",
-      "says": "STAND-IN. A plate is never empty: every code of I01 to I39 the family has not built (it builds I01, I03, I12 and I17, I06 and I07 since Dec 6, 2026, 6:50 AM MT, I09 on plates since Dec 6, 2026, 9:28 AM MT, I19 on plates since Dec 6, 2026, 11:55 AM MT and I37, I38 and I39, the ball moons, since Dec 6, 2026, 5:50 PM MT, I02, I04, I05, I08 and I10 on plates since Dec 7, 2026, 11:26 AM MT, and I11 and I13 on plates in a head not yet gated; 21 codes take the bead: I14 to I16, I18 and I20 to I36) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built."
+      "says": "STAND-IN. A plate is never empty: every code of I01 to I39 the family has not built (it builds I01, I03, I12 and I17, I06 and I07 since Dec 6, 2026, 6:50 AM MT, I09 on plates since Dec 6, 2026, 9:28 AM MT, I19 on plates since Dec 6, 2026, 11:55 AM MT and I37, I38 and I39, the ball moons, since Dec 6, 2026, 5:50 PM MT, I02, I04, I05, I08 and I10 on plates since Dec 7, 2026, 11:26 AM MT, and I11 and I13 on plates since Dec 7, 2026, 9:22 PM MT (head A 06f978e8, gated whole); 21 codes take the bead: I14 to I16, I18 and I20 to I36) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built."
     },
     {
       "name": "place-at",
