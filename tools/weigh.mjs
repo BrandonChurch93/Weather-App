@@ -17,8 +17,16 @@
 //
 // The marks, read in the page's own clock every 50 ms (so a request begun within 50 ms after a mark may be
 // counted before it: the sum can only be too large by that, never too small):
-//   the first frame: `window.drawn.info().framesDrawn >= 1`. What was asked up to it is JUDGED against
-//     perf.firstPaintMb.
+//   the first paint, where a cover stands over the page (index.html's `#pre`, src/app/preloader.ts; the lead's
+//     ruling of Dec 8, 2026, 8:12 AM MT: kit/03-METHOD.md line 365 names two marks with two limits, so with a
+//     cover the visitor's first paint is the cover's): the browser's own `first-paint` entry, not a 50 ms read,
+//     with the cover found standing in the document when the entry is handed (the same turn of the display).
+//     What was asked up to it is JUDGED against perf.firstPaintMb. What was asked behind the cover, up to the
+//     world's first frame, is then JUDGED against perf.loadedMb of the size, and printed once more as a line of
+//     its own with how many times the first paint's limit it is (kit/05-ARCHITECTURE.md line 69 puts the map's
+//     relief after the first frame: the line shows what a list holds before it).
+//   the first frame: `window.drawn.info().framesDrawn >= 1`. Where no cover stands it is the first paint: what
+//     was asked up to it is JUDGED against perf.firstPaintMb.
 //   the cover's end, where the page has a preloader (`window.drawn.preloader`): `preloader().ended === true` and
 //     `.coverMet === true`. What was asked up to it is JUDGED against perf.loadedMb of the size.
 //   where the page has no preloader: the opening's end, `info().opening === null` after the first frame. What was
@@ -60,6 +68,8 @@ export const PAGES = [
   { name: 'storm', title: 'Storm', route: 'storm' },
   { name: 'places', title: 'Places', route: 'places' },
 ];
+/** The cover's id in index.html: `PRELOADER_ID` of src/app/preloader.ts (tests/tools-weigh.test.mjs holds the two together). */
+export const COVER_ID = 'pre';
 /** How often the page reads its marks, milliseconds. */
 const MARK_EVERY_MS = 50;
 /**
@@ -98,7 +108,19 @@ const fileOf = (path) => {
 
 /** Runs in the page before any of its own: the marks, in the page's clock. */
 const MARKS = `(() => {
-  const marks = window.__weigh = { first: null, later: null, laterBy: null, whole: null, preloader: false, firstSeconds: null, laterSeconds: null, laterFrame: null, frames: 0, frameSeconds: 0, beats: null, lengthBeats: null };
+  const marks = window.__weigh = { first: null, later: null, laterBy: null, whole: null, preloader: false, firstSeconds: null, laterSeconds: null, laterFrame: null, frames: 0, frameSeconds: 0, beats: null, lengthBeats: null, paint: null, paintSeconds: null, cover: false };
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (entry.name !== 'first-paint' || marks.paint !== null) continue;
+        marks.paint = performance.timeOrigin + entry.startTime;
+        marks.paintSeconds = entry.startTime / 1000;
+        const cover = document.getElementById('${COVER_ID}');
+        const box = cover ? cover.getBoundingClientRect() : null;
+        marks.cover = box !== null && box.width > 0 && box.height > 0;
+      }
+    }).observe({ type: 'paint', buffered: true });
+  } catch (error) { marks.error = String(error); }
   const read = () => {
     try {
       const drawn = window.drawn;
@@ -170,9 +192,10 @@ async function weighPage(browser, origin, size, page) {
     const requests = heard.map((one) => { const start = one.request.timing().startTime; return { name: one.name, method: one.method, at: start > 0 ? start : one.at }; });
     const laterBy = marks.later !== null ? marks.laterBy : marks.preloader ? 'cover' : null;
     return {
-      page: page.title, size, address, preloader: marks.preloader, laterBy, markError: marks.error ?? null,
-      seconds: { first: marks.firstSeconds, later: marks.laterSeconds, laterFrame: marks.laterFrame }, gaveUp,
-      heard: requests.length, first: askedBy(requests, weights, marks.first), later: askedBy(requests, weights, marks.later), whole: whole ? askedBy(requests, weights, marks.whole) : null,
+      page: page.title, size, address, preloader: marks.preloader, cover: marks.cover, laterBy, markError: marks.error ?? null,
+      seconds: { paint: marks.paintSeconds, first: marks.firstSeconds, later: marks.laterSeconds, laterFrame: marks.laterFrame }, gaveUp,
+      heard: requests.length, paint: marks.cover ? askedBy(requests, weights, marks.paint) : null, first: askedBy(requests, weights, marks.first), later: askedBy(requests, weights, marks.later), whole: whole ? askedBy(requests, weights, marks.whole) : null,
+      paintNames: marks.cover ? requests.filter((request) => request.at <= marks.paint).map((request) => `${request.method} ${request.name}`) : null,
       firstNames: requests.filter((request) => marks.first !== null && request.at <= marks.first).map((request) => `${request.method} ${request.name}`),
       outside, errors,
     };
@@ -203,18 +226,25 @@ for (const size of sizes) {
 
 const fails = [];
 const lines = [];
+const behind = [];
 for (const read of reads) {
   const judged = judgePage({ ...read, folder, firstPaintMb: config.perf.firstPaintMb, loadedMb: config.perf.loadedMb[read.size] });
   if (read.markError) judged.fails.push(`${read.size} ${read.page}: the marks could not be read: ${read.markError}`);
   fails.push(...judged.fails);
   lines.push(judged.line);
+  if (judged.behind) behind.push(judged.behind);
   console.log(judged.line);
 }
+// What each page with a cover asks behind it, a line of its own (the lead's ruling of Dec 8, 2026, 8:12 AM MT).
+for (const line of behind) console.log(line);
 for (const line of fails) console.log(`FAIL  ${line}`);
 writeJson(join(folderOf, 'weigh.json'), {
   tool: 'weigh.mjs', key, sizes, pages: pages.map((page) => page.name), whole,
-  limits: { firstPaintMb: config.perf.firstPaintMb, loadedMb: config.perf.loadedMb }, folder, reads, lines, fails,
+  limits: { firstPaintMb: config.perf.firstPaintMb, loadedMb: config.perf.loadedMb }, folder, reads, lines, behind, fails,
 });
 const cover = reads.some((read) => read.preloader);
-console.log(`weigh (the kit's bundle check): ${reads.length} pages (${drawn} drawn now), judged by the bytes a host sends: the first frame against perf.firstPaintMb ${config.perf.firstPaintMb} MB, ${cover ? 'the cover\'s end and the whole folder' : 'the whole folder (this tree has no preloader: the cover\'s mark waits for the frame\'s head)'} against perf.loadedMb of the size; ${fails.length} fail`);
+const painted = reads.some((read) => read.cover);
+const firstWords = painted ? 'the first paint (the cover\'s where a page has one, the world\'s first frame where it has none)' : 'the first frame';
+const loadedWords = painted ? 'the world\'s first frame behind a cover, the cover\'s end and the whole folder' : cover ? 'the cover\'s end and the whole folder' : 'the whole folder (this tree has no preloader: the cover\'s mark waits for the frame\'s head)';
+console.log(`weigh (the kit's bundle check): ${reads.length} pages (${drawn} drawn now), judged by the bytes a host sends: ${firstWords} against perf.firstPaintMb ${config.perf.firstPaintMb} MB, ${loadedWords} against perf.loadedMb of the size; ${fails.length} fail`);
 process.exit(fails.length === 0 ? 0 : 1);
