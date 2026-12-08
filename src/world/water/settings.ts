@@ -50,6 +50,23 @@ export const RINGS = {
   stampSides: 8,
 };
 
+// The rings at the feet of what stands in the sea (kit/spec/MOTION.md 7.4: small rings at each pillar's foot; 2.2,
+// Scales: one soft packet), made by the rain's ring maker (./feet.ts). `parts`: the parts of the stage's frame whose
+// objects are such feet, each by its box (its place, and half its width as the rim). `most`: the feet a frame can
+// bring. `perLoop`: the packets a foot sends a loop (two a beat). The packet, as RINGS has it for a drop's class:
+// `crests`, `reachM` (from the foot's axis), `lifeS` real, `heightM` by layout (as a ring's at 1 cm, before its fall
+// with the radius), `crestGapM`, `fadeS`. Fitted to approved 03 (the lead's ruling of Dec 7, 9:24 PM MT): few broad
+// soft crests that read as a swell, not as bright hairlines, at the picture's level on each layout. `dark`: the
+// hollow standing about the rim (approved 03: the water is dark where it meets the glass), a landing's hollow
+// (HOLLOW) that never fills: `reachM` its radius from the foot's axis (the pillars' rim is at 0.05 m), `depth` the
+// share of the light it takes at its middle, `soft` the share of its radius its edge fades over, `toward` how far
+// its middle sits toward the eye, as a share of its radius, `fillS` the seconds a landing's hollow of this depth
+// would take to fill (no foot leaves the sea, so long).
+export const FEET = {
+  parts: ['pillars'], most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,
+  dark: { reachM: 0.06, depth: 0.6, soft: 0.5, toward: 0.2, fillS: 1e4 },
+};
+
 // D227, the hollow under a landing: the water's own, drawn in the ring's stamp from the rain's `landings` and
 // `sinceLandS` only (D88: no second mechanism), as agreed with the rain's builder. A soft dark disc under the hit
 // while its crown stands: `baseTimes` the crown's base (`CROWN.lowR`, `CROWN.tallR`, their larger ends) is its
