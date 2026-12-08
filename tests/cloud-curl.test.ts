@@ -11,14 +11,16 @@
 // curlEye was the dip's depth and went with it), and the third keeps its second half alone: the turn round an eye
 // opens no hole. Asked of the model in plain numbers (the shader's lines are held to the model's
 // by their text), at the look sample's moment, on rays from the eye of the look sample's desktop frame as cloud-lit
-// takes them.
+// takes them. THE EYES OUT (the lead's ruling of Dec 7, 2026, 4:28 PM MT: the eyes' lines out, 81 B back; no eye had
+// stood since 4:41 AM MT, so no shader carried their text): the settings' windEyes, windEyeReach and windEyeTurns and
+// the turn's lines in the text and in the model are gone. By that ruling alone: the first test's last line pins that
+// no eye's turn is in the text (it ran over an empty list), the second that the settings name no such word, and the
+// third, which put the last eye that stood into the list for its own run and asked the model's turn round it, waits
+// as a todo with its lines kept, for the day an eye is built again.
 import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
-import { box, eye, lightOfTheMoment, model } from './cloud-shared';
 
-const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
 describe('cloud-curl', () => {
   it('the shader: the turn round an eye does not thin the body, and no light dips at it', () => {
@@ -27,12 +29,11 @@ describe('cloud-curl', () => {
     expect(GLSL).toMatch(/float dn = vapourDensityL\(pl\);[^\n]*bump = vBump; float here = len;/); // the mounds' read (wisp = vWisp) went out with the mounds: the lead's ruling of 9:14 AM MT, Dec 7
     expect(GLSL).toContain('vec3 pw = vWind(pl);\n');
     expect(GLSL).toContain('return vWall(dWall) * dn;'); // the density is not asked for the eye
-    for (const e of VAPOUR.windEyes) expect(GLSL).toContain(`vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm;`); // each eye stands by the mass's own bounds
+    expect(GLSL).not.toContain(' * uVMassR.xy) / cm;'); // the eyes out: no turn round a named place is in the text
   });
 
-  it('the model: the look names no eye (ruling of 4:41 AM MT, Dec 7)', () => {
-    // The day an eye is named this line fails, and the case below is made a test again with that eye.
-    expect(VAPOUR.windEyes).toEqual([]);
+  it('the settings: no eye is named, and no word of an eye stands (rulings of 4:41 AM and 4:28 PM MT, Dec 7)', () => {
+    for (const word of ['windEyes', 'windEyeReach', 'windEyeTurns']) expect(word in VAPOUR, word).toBe(false);
   });
 
   // TODO, by the lead's word of 7:26 AM MT, Dec 7: with no eye named the lines of this case asked nothing (each
@@ -54,27 +55,31 @@ describe('cloud-curl', () => {
   //   expect(none / (nx * ny)).toBeGreaterThan(0.8);
   it.todo('the model: each eye at its own place on the mass, and no eye on most of the mass (no eye is named yet)');
 
-  it('the model: the turn round the deepest eye opens no hole', () => {
-    const m = model(), L = lightOfTheMoment(), cm = VAPOUR.windM * m.half[0];
-    const ray = (x: number, y: number) => {
-      const d = [x - eye[0], y - eye[1], m.middle[2] - eye[2]], len = Math.hypot(d[0], d[1], d[2]);
-      const t = (box.z1 - eye[2]) / d[2]; // from the plane of the cloud's front, toward the place on the mass's middle plane
-      return m.march([eye[0] + d[0] * t, eye[1] + d[1] * t, box.z1], [d[0] / len, d[1] / len, d[2] / len], 48, 0.5, 0, L);
-    };
-    const eyes = VAPOUR.windEyes as (readonly number[])[], own = eyes.length === 0;
-    if (own) eyes.push([-0.18, -0.48, 1.0, 1, 1.3]); // no eye stands: the last that stood, for this test alone
-    try {
-    const e = [...VAPOUR.windEyes].sort((a, b) => b[2] - a[2])[0];
-    const ex = m.middle[0] + e[0] * m.half[0], ey = m.middle[1] + e[1] * m.half[1];
-    const at = ray(ex, ey);
-    expect(at[3]).toBeGreaterThan(0.5); // the eye stands on vapour
-    expect(0.25).toBeLessThan(VAPOUR.windEyeReach); // the ring asked below stands inside the turn's reach
-    const r = 0.25 * cm; let round = 0, cover = 0, n = 0; // a quarter of a cell, as it was (2.5 times the dip's reach 0.1, which is gone)
-    for (let k = 0; k < 8; k++) { const c = ray(ex + r * Math.cos((k * Math.PI) / 4), ey + r * Math.sin((k * Math.PI) / 4)); if (c[3] > 0.5) { round += luma(c); cover += c[3]; n++; } }
-    expect(n).toBeGreaterThanOrEqual(4);
-    const dip = luma(at) / (round / n);
-    console.log(`cloud-curl: the deepest eye's light ${luma(at).toFixed(3)} against ${(round / n).toFixed(3)} round it (${dip.toFixed(2)} of it), cover ${at[3].toFixed(2)} against ${(cover / n).toFixed(2)}`);
-    expect(at[3]).toBeGreaterThan(0.9 * (cover / n)); // shade, not a hole: the body is as closed at the eye as round it
-    } finally { if (own) eyes.pop(); }
-  });
+  // TODO, by the lead's ruling of 4:28 PM MT, Dec 7 (the eyes' lines out): the model no longer turns the read round
+  // an eye, so this case cannot run. Its lines wait here as they stood, for the day an eye is built again (it took
+  // box, eye, lightOfTheMoment and model from ./cloud-shared, and luma = 0.2126 r + 0.7152 g + 0.0722 b):
+  // it('the model: the turn round the deepest eye opens no hole', () => {
+  //   const m = model(), L = lightOfTheMoment(), cm = VAPOUR.windM * m.half[0];
+  //   const ray = (x: number, y: number) => {
+  //     const d = [x - eye[0], y - eye[1], m.middle[2] - eye[2]], len = Math.hypot(d[0], d[1], d[2]);
+  //     const t = (box.z1 - eye[2]) / d[2]; // from the plane of the cloud's front, toward the place on the mass's middle plane
+  //     return m.march([eye[0] + d[0] * t, eye[1] + d[1] * t, box.z1], [d[0] / len, d[1] / len, d[2] / len], 48, 0.5, 0, L);
+  //   };
+  //   const eyes = VAPOUR.windEyes as (readonly number[])[], own = eyes.length === 0;
+  //   if (own) eyes.push([-0.18, -0.48, 1.0, 1, 1.3]); // no eye stands: the last that stood, for this test alone
+  //   try {
+  //   const e = [...VAPOUR.windEyes].sort((a, b) => b[2] - a[2])[0];
+  //   const ex = m.middle[0] + e[0] * m.half[0], ey = m.middle[1] + e[1] * m.half[1];
+  //   const at = ray(ex, ey);
+  //   expect(at[3]).toBeGreaterThan(0.5); // the eye stands on vapour
+  //   expect(0.25).toBeLessThan(VAPOUR.windEyeReach); // the ring asked below stands inside the turn's reach
+  //   const r = 0.25 * cm; let round = 0, cover = 0, n = 0; // a quarter of a cell, as it was (2.5 times the dip's reach 0.1, which is gone)
+  //   for (let k = 0; k < 8; k++) { const c = ray(ex + r * Math.cos((k * Math.PI) / 4), ey + r * Math.sin((k * Math.PI) / 4)); if (c[3] > 0.5) { round += luma(c); cover += c[3]; n++; } }
+  //   expect(n).toBeGreaterThanOrEqual(4);
+  //   const dip = luma(at) / (round / n);
+  //   console.log(`cloud-curl: the deepest eye's light ${luma(at).toFixed(3)} against ${(round / n).toFixed(3)} round it (${dip.toFixed(2)} of it), cover ${at[3].toFixed(2)} against ${(cover / n).toFixed(2)}`);
+  //   expect(at[3]).toBeGreaterThan(0.9 * (cover / n)); // shade, not a hole: the body is as closed at the eye as round it
+  //   } finally { if (own) eyes.pop(); }
+  // });
+  it.todo('the model: the turn round the deepest eye opens no hole (no eye is built: the eyes\' lines went out)');
 });
