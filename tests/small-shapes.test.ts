@@ -307,7 +307,8 @@ describe('the small things: shapes', () => {
       expect(seen.some((pose) => pose !== null && pose.size < 1 && pose.y < top - FALL_SHARE / 2), code).toBe(true);
       // (A row that names its own period in beats, heavy rain's, is read at that period: MOTION 4.5.)
       const per = 'drop' in U && 'beat' in U.drop ? (MOTION.loopBars * MOTION.beatsPerBar) / U.drop.beat : MOTION.loopBars * MOTION.beatsPerBar; // MOTION 4.4: lane period 1 beat
-      expect(at(0.5 / per, true)[high]!.y, code).toBeGreaterThan(at(0.5 / per)[high]!.y);
+      // (Read a fifth of a period in, inside every row's fall: under the hang the highest thing lets go at the period's start and at half a period has come in again; the lead's ruling of Dec 7, 2026, 5:46 PM MT, 6.)
+      expect(at(0.2 / per, true)[high]!.y, code).toBeGreaterThan(at(0.2 / per)[high]!.y);
       // A flake turns a sixth of a turn as it falls and sways; a ball does neither; a drop (a row's `drop`, and beside flakes a place with a third word) keeps its lean.
       const turns = seen.map((pose) => pose?.turn ?? 0), D = (U as { drop?: { lean: number } }).drop;
       if (D && (!('flake' in U) || U.at[high].length > 2)) expect([...new Set(seen.filter((pose) => pose !== null).map((pose) => pose!.turn))], code).toEqual([D.lean]);
@@ -354,7 +355,12 @@ describe('the small things: shapes', () => {
     expect([births('I13', false), births('I13', true)]).toEqual([loopBeats / D.beat, loopBeats / D.beat / 2]);
     expect([births('I22', false), births('I23', false), births('I20', false), births('I11', false), births('I20', true)]).toEqual([loopBeats, loopBeats, loopBeats, loopBeats, loopBeats / 2]);
     // THE LANES APART (MOTION 4.4: lanes start a seeded fraction apart, held fixed; the lead's ruling of Dec 7, 2026, 2:54 PM MT, (b)): of a row's things no two are coming in or fading together, so the icon never blinks. (Heavy rain's five stand nearer in time: its own line above.)
-    for (const code of ['I20', 'I23', 'I11', 'I22']) for (let k = 0; k < 800; k += 1) expect(lanes(code, k / 800 / loopBeats).filter((pose) => pose === null || pose.size < 0.999).length, `${code} ${k}`).toBeLessThanOrEqual(1);
+    for (const code of ['I20', 'I23']) for (let k = 0; k < 800; k += 1) expect(lanes(code, k / 800 / loopBeats).filter((pose) => pose === null || pose.size < 0.999).length, `${code} ${k}`).toBeLessThanOrEqual(1);
+    // THE HANG (the lead's rulings of Dec 7, 2026, 5:03 and 5:46 PM MT): a lane starts by its thing's height in the cut, so once a beat all stand as the cut has them. Drizzle's five heights and the mix's three stand too near for every lane to clear the next: two are coming in or fading together for a short share of the beat (MEASURED 0.106 and 0.065 of 800 instants of a beat: 6.4 and 3.9 frames of 60), never three. Carried as a difference from the kit's "held apart".
+    for (const [code, share] of [['I11', 0.12], ['I22', 0.07]] as const) {
+      const away = Array.from({ length: 800 }, (_, k) => lanes(code, k / 800 / loopBeats).filter((pose) => pose === null || pose.size < 0.999).length);
+      expect([Math.max(...away) <= 2, away.filter((count) => count > 1).length / 800 <= share], code).toEqual([true, true]);
+    }
     for (const reduced of [false, true]) for (const [n, pose] of lanes('I13', 1, reduced).entries()) { const first = lanes('I13', 0, reduced)[n]!; expect([pose!.x, pose!.y, pose!.size]).toEqual([expect.closeTo(first.x, 9), expect.closeTo(first.y, 9), expect.closeTo(first.size, 9)]); }
   });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
