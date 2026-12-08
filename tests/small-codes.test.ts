@@ -2,7 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HURRICANE, ICICLES, REDUCED, SMOKE } from '../src/world/small/settings';
+import { triangleCount } from '../src/world/family/geometry';
+import { MOON as BALL_MOON } from '../src/world/family/settings';
+import { moonGleam } from '../src/world/family/motion';
+import { ribbonPasses } from '../src/world/small/motion';
 
 const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
 const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
@@ -64,5 +68,54 @@ describe('the small things: the later codes', () => {
     expect(slide(0.25, true)[0]).toBeCloseTo(FOG.slide * REDUCED.barsShare, 9);
     // The bars stand before the sun's ball, and only their x moves.
     for (const pose of bars.lanes!(moment(0.3))) expect([pose!.z, pose!.turn, pose!.size]).toEqual([HAZE.before, 0, 1]);
+  });
+  const rounded = (lights: readonly { at: readonly number[]; amount: number }[]) => lights.map((light) => [...light.at, light.amount].map((v) => Math.round(v * 1e9) / 1e9));
+  it('I30 Dust is ONE draw of ONE mesh that never moves; a light runs along each of its four ribbons, the wind\'s passes a loop (MOTION 4.5), the reduced-motion word\'s passes with that word; two embers stand; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I30', SPAN, 'small', PX, where)!), where).toBe(1);
+    const ribbons = piece('I30', 'ribbons'), lights = (loop: number, reduced = false) => rounded(ribbons.lights!(moment(loop, reduced))), passes = ribbonPasses(null), count = DUST.ribbons.length + 1;
+    expect([lights(0.3).length, triangleCount(ribbons.mesh()) <= 1200]).toEqual([count + DUST.embers.length, true]);
+    for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / passes)).toEqual(lights(loop));
+    expect(lights(0.21 + 0.5 / passes).slice(0, count)).not.toEqual(lights(0.21).slice(0, count));
+    expect(lights(1)).toEqual(lights(0));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    // The embers stand: the same at every share of the loop.
+    expect(lights(0.6).slice(count)).toEqual(lights(0.1).slice(count));
+    for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+  });
+  it('I29 Smoke is ONE draw on the list and on the ring: the sun stands still, the three strands stand before it and never move, and a light climbs each, 2 climbs a loop (MOTION 4.4 `strands`), 1 with the reduced-motion word; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);
+    const sun = piece('I29', 'sun'), strands = piece('I29', 'strands'), lights = (loop: number, reduced = false) => rounded(strands.lights!(moment(loop, reduced)));
+    expect([lights(0.3).length, SMOKE.climbs, REDUCED.ribbonPasses]).toEqual([SMOKE.strands.length, 2, 1]);
+    for (const loop of [0.1, 0.37, 0.9]) {
+      expect(sun.pose(moment(loop))).toEqual({ x: SMOKE.sunAt[0], y: SMOKE.sunAt[1], z: 0, turn: 0, size: 1 });
+      expect(strands.pose(moment(loop))).toEqual({ x: 0, y: 0, z: SMOKE.before, turn: 0, size: 1 });
+      expect(lights(loop + 1 / SMOKE.climbs)).toEqual(lights(loop));
+      expect(lights(loop + 0.5 / SMOKE.climbs)).not.toEqual(lights(loop));
+      expect(lights(loop + 0.5, true)).not.toEqual(lights(loop, true));
+    }
+    expect([lights(1), lights(1, true)]).toEqual([lights(0), lights(0, true)]);
+  });
+  it('I34 Hurricane is ONE draw of ONE mesh of two arms that turns as one piece, counter-clockwise, half a turn a loop (MOTION 4.4 `spiral`): its second arm is its first turned half round, so the loop closes; still with the reduced-motion word', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I34', SPAN, 'small', PX, where)!), where).toBe(1);
+    const spiral = piece('I34', 'spiral'), turn = (loop: number, reduced = false) => spiral.pose(moment(loop, reduced))!.turn;
+    expect([turn(0), turn(0.25), turn(1), turn(0.4, true)]).toEqual([0, expect.closeTo(Math.PI / 4, 9), expect.closeTo(Math.PI, 9), 0]);
+    expect([spiral.pose(moment(0.3))!.x, spiral.pose(moment(0.3))!.y]).toEqual([...HURRICANE.at]);
+    // The second arm is the first turned half round about the body's own middle: every point of the mesh has its opposite in the other half.
+    const mesh = spiral.mesh(), spots = mesh.positions, half = spots.length / 2;
+    expect(triangleCount(mesh) <= 1200).toBe(true);
+    for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
+  });
+  it('I39 Full moon is ONE draw, the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I39', SPAN, 'small', PX, where)!), where).toBe(1);
+    const pearl = piece('I39', 'moon-pearl'), lights = (loop: number, reduced = false) => pearl.lights!(moment(loop, reduced));
+    for (const loop of [0.1, 0.37, 0.9]) expect(pearl.pose(moment(loop))).toEqual({ x: FULL_MOON.at[0], y: FULL_MOON.at[1], z: 0, turn: 0, size: 1 });
+    // Two lights: the pearl's standing light, the same at every share of the loop, and the gleam, which goes from left of the pearl to right of it as the loop goes.
+    expect(lights(0.3).length).toBe(2);
+    expect(lights(0.8)[0]).toEqual(lights(0.3)[0]);
+    const across = [0.05, 0.3, 0.6, 0.95].map((loop) => lights(loop)[1].at[0]);
+    expect([across[0] < across[1], across[1] < across[2], across[2] < across[3], across[0] < 0, across[3] > 0, moonGleam(0.3) > moonGleam(0.1)]).toEqual([true, true, true, true, true, true]);
+    expect(lights(0.3, true)[1].amount / lights(0.3)[1].amount).toBeCloseTo(BALL_MOON.gleam.reducedShare, 9);
+    expect(lights(0.3, true)[1].at).toEqual(lights(0.3)[1].at);
+    expect(triangleCount(pearl.mesh()) <= 1200).toBe(true);
   });
 });
