@@ -216,3 +216,19 @@ test('the seven cells of a layout, guarded, and their one line: the means are ta
   for (const one of cells) assert.deepEqual([one.ours.left, one.ours.right], [one.picture.left, one.picture.right], 'the same picture read twice');
   assert.equal(totalOf('iphone', cells), 'iphone: the wall\'s mean width over the sides read on both, LEFT over 4 cells: PICTURE 4 px, OURS 4 px | RIGHT over 2 cells: PICTURE 6 px, OURS 6 px; NOT READ by the guard or the ruler: 8 of 14 sides of the picture, 8 of 14 of ours');
 });
+
+// THE FRAME, ruled by the lead on Dec 8, 2026, 2:31 PM MT: the row's drops are a loop (frame 0 shows one drop under
+// TODAY's cloud, frame 600 three), so every sheet names its frame in each cell's label, and so does each line.
+test('the frame of ours is read in the still\'s record and said on every line; a record that names none says UNKNOWN, never 0', async () => {
+  const { frameOf, frameWords, lineOf } = await lib();
+  assert.equal(frameOf({ frame: 600 }), 600);
+  assert.equal(frameOf({ frame: 0 }), 0);
+  for (const none of [null, undefined, {}, { frame: '600' }, { frame: -1 }, { frame: 1.5 }]) assert.equal(frameOf(none), null, JSON.stringify(none));
+  assert.equal(frameWords(600), 'frame 600');
+  assert.equal(frameWords(0), 'frame 0');
+  assert.equal(frameWords(null), 'frame UNKNOWN');
+  const lost = { found: false, why: 'no body stands out of the sea in the cell', left: null, right: null, middle: null, body: null, rows: null, walls: null };
+  assert.equal(lineOf('MON', lost, lost, 600), 'MON: PICTURE NOT READ: no body stands out of the sea in the cell | OURS, frame 600, NOT READ: no body stands out of the sea in the cell');
+  assert.match(lineOf('MON', lost, lost, null), / \| OURS, frame UNKNOWN, NOT READ: /);
+  assert.match(lineOf('MON', lost, lost), / \| OURS NOT READ: /, 'no frame given: the line as it was');
+});

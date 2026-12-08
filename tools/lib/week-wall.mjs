@@ -252,5 +252,12 @@ const words = (read) => (read.found
   ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows[0]} to ${read.rows[1]}`
   : `NOT READ: ${read.why}`);
 
-/** The one line of a day: the picture's three numbers and ours. A side or a cell not read says NOT READ and why. */
-export const lineOf = (day, picture, ours) => `${day}: PICTURE ${words(picture)} | OURS ${words(ours)}`;
+/** The frame a still was drawn at, read in the record beside it: a whole number, or null where the record names none.
+ *  The row's drops are a loop (frame 0 shows one drop under TODAY's cloud, frame 600 three: the lead's ruling of Dec 8,
+ *  2026, 2:31 PM MT), so a sheet and a line say the frame of ours; the approved picture has none. */
+export const frameOf = (record) => (record && Number.isInteger(record.frame) && record.frame >= 0 ? record.frame : null);
+export const frameWords = (frame) => (frame === null ? 'frame UNKNOWN' : `frame ${frame}`);
+
+/** The one line of a day: the picture's three numbers and ours. A side or a cell not read says NOT READ and why.
+ *  `frame`: the frame of ours (`frameOf`; null says UNKNOWN); not given, the line names none. */
+export const lineOf = (day, picture, ours, frame) => `${day}: PICTURE ${words(picture)} | OURS${frame === undefined ? '' : `, ${frameWords(frame)},`} ${words(ours)}`;

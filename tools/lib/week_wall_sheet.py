@@ -7,7 +7,8 @@ Each cell is cut at the picture's own pixels and never scaled. Over each cut a s
 yellow at each wall's inner end (no yellow tick: no wall). Beside it, in the gap, a white tick at the first and last row
 read. Under the pair the three numbers of each, with a patch of the wall's colours and of the middle colour. A side or a cell under
 the guard says NOT READ and carries no tick on that side (a cell not read, no tick at all). At most
-SHEET_PX wide, so a layout is cut into sheets a, b. Prints each sheet's path. The label is the still's mark.
+SHEET_PX wide, so a layout is cut into sheets a, b. Prints each sheet's path. The label is the still's mark and frame, and
+the label of each cell of ours says the frame again (the drops under a cloud are a loop: the frame decides how many hang).
 """
 import json, os, sys
 sys.dont_write_bytecode = True
@@ -27,6 +28,7 @@ def main():
     with open(path, encoding='utf-8') as f:
         record = json.load(f)
     layout = record['layout']
+    frame = 'frame UNKNOWN' if record.get('frame') is None else f"frame {record['frame']}"
     pictures = {'PICTURE': load(os.path.join(ROOT, record['approved'])), 'OURS': load(os.path.join(ROOT, record['still']))}
     cells = record['cells']
     wide = max(c['cell']['x1'] - c['cell']['x0'] for c in cells)
@@ -36,7 +38,7 @@ def main():
     high = cells[0]['cell']['y1'] - cells[0]['cell']['y0']
     small, bold = font(11), font(12, True)
     narrow = cut < 220
-    text_h = 62 if narrow else 46
+    text_h = 76 if narrow else 46
     head = 40
     groups = [cells[i:i + across] for i in range(0, 7, across)]
     out = []
@@ -46,7 +48,7 @@ def main():
         sheet = Image.new('RGB', (w, head + 2 * (STRIP + high + text_h) + 6), BG)
         d = ImageDraw.Draw(sheet)
         d.text((4, 3), f"week row, Now, {layout}: the approved picture's cell over ours, 1 to 1; wall left | right px, middle colour", font=bold, fill=INK)
-        d.text((4, 20), f"ours: {record['mark']}; ticks: white the body's ends, yellow the walls' inner ends, at the side the rows read", font=small, fill=DIM)
+        d.text((4, 20), f"ours: {record['mark']}, {frame}; ticks: white the body's ends, yellow the walls' inner ends, at the side the rows read", font=small, fill=DIM)
         for i, c in enumerate(group):
             x = i * (cut + GAP)
             box = c['cell']
@@ -57,6 +59,12 @@ def main():
                 sheet.paste(pictures[who].crop((cx0, box['y0'], cx0 + cut, box['y1'])), (x, y + STRIP))
                 read = c['picture' if who == 'PICTURE' else 'ours']
                 label = f"{c['day']} {who}"
+                # The frame of ours in each cell's label (the picture has none). A narrow cell (iPhone's): on a line of its own.
+                if who == 'OURS':
+                    if narrow:
+                        d.text((x + 2, y + STRIP + high + 3 + text_h - 14), frame, font=small, fill=DIM)
+                    else:
+                        label = f"{label}, {frame}"
                 if not read['found']:
                     d.text((x + 2, y + STRIP + high + 3), f"{label}: NOT READ", font=small, fill=INK)
                     continue
