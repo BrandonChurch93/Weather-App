@@ -18,7 +18,7 @@ export interface ModelScene {
   kind?: string;
   /** A body's own tile of the read (./body.ts: the row's `tile`), metres; left out: VAPOUR.tileM. */
   tileM?: number;
-  /** How far the march's frame has travelled against the body (./body.ts, bodyTravel), metres: the mass's box stands there, as the masses handed do. */
+  /** How far the march's frame has travelled against the body (./body.ts, bodyTravel), metres: the mass's box stands there, as the masses handed do. A body handed one travels: its heads have no round of their own (uVTravel, ../glass/vapour.ts vSway). */
   travelM?: number;
 }
 
@@ -89,7 +89,7 @@ export function makeVapourModel(scene: ModelScene) {
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
   // The heads travel: the still read's place goes once round a small circle a loop (the shader's vSway).
-  const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = VAPOUR.formSway * R[0]; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
+  const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = scene.travelM === undefined ? VAPOUR.formSway * R[0] : 0; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
   /** The curls: the shader's vWind (the place turned about the middle of its own cell). */
   const wind = (p0: Vec3): Vec3 => {
     if (!(VAPOUR.windTurns > 0)) return p0;

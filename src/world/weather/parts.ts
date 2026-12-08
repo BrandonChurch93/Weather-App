@@ -3,17 +3,21 @@
 // the object's own wind), drawn as small glass bodies through the glass's own dress (src/world/glass/dress.ts), so
 // it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp, no tint.
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
+// Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
 import { Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { fireShare, kindSunDress } from '../family';
+import { lightOf } from '../light/frame';
 import { MOTION } from '../shared/motion';
 import { ICE_PLATE } from '../water/ice';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
-import { ICE, SNOW } from './settings';
-import { buildFlakes, flakeAt, snowAir, snowCount, type Flake, type SnowBox } from './snow';
+import { EMBERS, ICE, SNOW } from './settings';
+import { slotInUse, slotsAlone, type SlotAlone } from './slots';
+import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
 
 const middle = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
 
@@ -241,8 +245,76 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/**
+ * One ember of smoke at a share of the loop (MOTION 1.3, Slot; 3.14): its slot is born again `floor(loop / life)`
+ * times a loop, each birth a stride further across the stage's box; it rises at its own speed, drifts with the wind's
+ * across share and swings, so its path is never a straight line; its width flickers and goes out at its life's end.
+ */
+export function emberAt(slot: SlotAlone, loop: number, loopS: number, box: SnowBox, across: number): { x: number; y: number; z: number; wideM: number; ageS: number; lifeS: number } {
+  const E = EMBERS, TAU = Math.PI * 2, lifeS = mix(E.lifeS, slot.seedA), every = loopS / Math.max(Math.floor(loopS / lifeS), 1);
+  const t = ((((loop - slot.birth) % 1) + 1) % 1) * loopS, nth = Math.floor(t / every), ageS = t - nth * every;
+  const u = (slot.x + 0.5 + nth * E.stride) % 1, v = (slot.seedB + nth * E.stride) % 1, turn = E.wander.hz * ageS;
+  return {
+    x: box.x + (u - 0.5) * box.w + across * E.driftMS * ageS + E.wander.m * (Math.sin(TAU * (turn + slot.seedA)) - Math.sin(TAU * slot.seedA)),
+    y: box.top * mix([E.bornOver, 1], v) + mix(E.riseMS, slot.seedB) * ageS,
+    z: box.z + slot.z * box.d + E.wander.m * (Math.cos(TAU * (turn * E.wander.deep + slot.seedB)) - Math.cos(TAU * slot.seedB)),
+    wideM: ageS > lifeS ? 0 : slot.sizeMm * E.perMm * smooth((lifeS - ageS) / (E.dieShare * lifeS)) * (1 - E.flicker.share * (0.5 + 0.5 * Math.sin(TAU * (E.flicker.hz * ageS + slot.seedB)))),
+    ageS, lifeS,
+  };
+}
+
+/** How many embers a level shows: its count by the object's own share born, half under reduced motion (MOTION 3.14). */
+export function embersShown(tier: 'final' | keyof typeof EMBERS.count, bornK: number, reduced: boolean): number {
+  return Math.round(EMBERS.count[tier === 'final' ? 'high' : tier] * Math.min(bornK, 1) * (reduced ? EMBERS.reducedK : 1));
+}
+
+/**
+ * The drawer of smoke's embers (`smoke-embers`): each a crumb of the smoke sun's own coal, a small glass ball through
+ * the family's own dress of that sun (kindSunDress; its colour and its light are the sun's, nothing is laid over them
+ * but a small body's own edge cover). The dress reckons its coal from the mesh's own origin, so a grain is a draw of
+ * its own. The door makes the one dress of the frame's light and its program; nothing is made at the first draw.
+ */
+export function createEmbersDrawer(context: PartContext): PartDrawer {
+  const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
+  const slots = slotsAlone(context.seed, EMBERS.count.high, EMBERS.slots, undefined, 'smoke.embers'), model = new Matrix4();
+  const dresses = new Map<number, { dress: GlassDress; wideM: number }>();
+  const dressOf = (sunDeg: unknown) => {
+    const fire = fireShare(sunDeg);
+    let one = dresses.get(fire);
+    if (!one) {
+      const sun = kindSunDress('smoke', EMBERS.sunM, fire), wideM = sun.piece.acrossM!, { piece: _none, ...mesh } = flakesMesh(wideM, 'small', 1);
+      dresses.set(fire, one = { dress: dressGlass(context.renderer, mesh, { ...sun.dress, edgeCoverPx: EMBERS.edgeCoverPx }), wideM });
+    }
+    return one;
+  };
+  let shown = 0;
+  return {
+    passes: EMBERS.passes,
+    draw(pass: PartPass) {
+      const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, tier = frame.format.tier, one = dressOf(lightOf(frame).sunAltitudeDeg);
+      for (const object of pass.objects) {
+        const box = snowBox(object), across = snowAir(frame.air, frame.camera.headingDeg, null).across;
+        shown = embersShown(tier, rainBirths(object, { loopSeconds: loopS }).countK, frame.reducedMotion);
+        slots.forEach((slot, id) => {
+          if (!slotInUse(id, shown, slots.length)) return;
+          const now = emberAt(slot, loop, loopS, box, across), k = Math.min(now.wideM / one.wideM, 1);
+          if (k > 0) one.dress.draw(pass, model.makeScale(k, k, k).setPosition(now.x, now.y, now.z));
+        });
+      }
+    },
+    info: () => ({ part: 'smoke-embers', slots: slots.length, shown }),
+    warmBuffers(_renderer, _layout, frame, step) {
+      if (!frame || step === 'fill') return false;
+      const { dress } = dressOf(lightOf(frame).sunAltitudeDeg);
+      return EMBERS.passes.some((name) => dress.warmBuffers(name));
+    },
+    dispose() { for (const one of dresses.values()) one.dress.dispose(); dresses.clear(); },
+  };
+}
+
 /** Gives the weather's built parts their drawers. */
 export function registerWeatherParts(register: (name: string, factory: PartFactory) => void): void {
   register('snow', createSnowDrawer);
   register('ice-fall', createIceFallDrawer);
+  register('smoke-embers', createEmbersDrawer);
 }
