@@ -911,9 +911,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const k = TORNADO.funnel.lean;
         funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
       } else {
-        const wide = 2 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`)
+        const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
-        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
+        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
