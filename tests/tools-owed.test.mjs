@@ -166,6 +166,10 @@ test('the gate runs the owed scripts alone by `--owed --run`, through the same l
   const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed', '--run'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
   assert.equal(done.status, 0, done.stderr + done.stdout);
   const lines = done.stdout.trim().split('\n');
-  assert.equal(lines[0], owedLine(now[0]));
+  // The count of changed paths is not compared: the other files' tests write in the tree while this one runs (found so,
+  // 16 against 14, on the first run of the whole set).
+  const less = (line) => line.replace(/none of \d+ paths/, 'none of N paths');
+  assert.match(lines[0], /^NOT OWED .*: none of \d+ paths changed since /);
+  assert.equal(less(lines[0]), less(owedLine(now[0])));
   assert.equal(lines[lines.length - 1], 'Phase 2 gate: 0 pass, 0 fail, 0 by hand, 1 not owed');
 });
