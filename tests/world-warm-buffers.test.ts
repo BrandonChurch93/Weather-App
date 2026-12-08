@@ -7,9 +7,10 @@
 // plain drawers: no card is needed to say who is called, how often and in which order.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { WebGLRenderer } from 'three';
+import { NormalBlending, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { warmNext, type PartDrawer } from '../src/world';
+import { GLASS_PASSES, dressGlass, publishGlass } from '../src/world/glass/dress';
 import { layoutByShape } from '../src/world/pipeline';
 
 const renderer = { name: 'the one renderer' } as unknown as WebGLRenderer;
@@ -139,5 +140,34 @@ describe('the door behind the preloader', () => {
     expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame, step?: WarmStep): boolean | \'wait\' | void;');
     expect(src).toContain('  warmBuffers(layout?: Layout): number;');
     expect(src).not.toMatch(/\n  warm\?\(/);
+  });
+
+  // WHAT THE DOOR MADE IS WHAT AN ARRIVAL DRAWS (the lead's ruling of Dec 8, 2026, 1:38 AM MT; MEASURED on a live page
+  // of iPhone This week, Dec 8, 1:45 AM MT: three programs linked in sight by bodies drawn forming, each a text the
+  // door had linked whole). Three writes one word more into the program of a material that is drawn plain
+  // (node_modules/three/src/renderers/webgl/WebGLPrograms.js, `opaque`: not transparent, three's own blend), so a
+  // PROGRAM here is a material's two texts, its defines, its side and that word. A card that only writes down what it
+  // is asked to draw: the dress's own door walked to its end, then the body drawn forming and drawn whole again, in
+  // the two passes that take the forming. The count of programs must not rise.
+  it('a body that arrives draws by the programs its door made: forming and whole again link no text a second time', () => {
+    const programs = new Set<string>();
+    const card = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { const m = scene.children[0]!.material; programs.add([m.vertexShader, m.fragmentShader, JSON.stringify(m.defines ?? {}), m.side, m.transparent === false && m.blending === NormalBlending].join('|')); } } as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const model = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    publishGlass(card, {});
+    // A small solid, the same with a cover at its edge (its mirror blends), and the large shell: the three that arrive.
+    const dresses = [dressGlass(card, tetra, { body: 'solid', grade: 'light', reachM: 0.05, arrival: {} }), dressGlass(card, tetra, { body: 'solid', grade: 'light', reachM: 0.05, edgeCoverPx: 1, arrival: {} }), dressGlass(card, tetra, { body: 'shell', grade: 'full', arrival: {} })];
+    try {
+      for (const dress of dresses) {
+        for (let calls = 0; dress.warmBuffers(); calls++) if (calls > 20) throw new Error('the door never says no more');
+        const made = programs.size; // texts two dresses share are one program on a card
+        for (const share of [0.5, 1, 0, 1]) {
+          dress.arrival(share, share, share);
+          for (const name of ['mirror', 'glass'] as const) expect(dress.draw({ name, camera: {} as never }, model)).toBe(true);
+        }
+        expect(programs.size).toBe(made);
+      }
+      expect(programs.size).toBeGreaterThan(GLASS_PASSES.length); // more than one dress's: the shell's texts are its own
+    } finally { publishGlass(card, null); for (const dress of dresses) dress.dispose(); }
   });
 });

@@ -16,7 +16,9 @@ describe('the cloud\'s meshes by level and by draw', () => {
     expect(drawn('iphone', 'low')).toBe(47500); // fault 185: the three others on the fourth rung, 11,700 fewer than 59,200
     expect(GLASS.meshBy.iphone.low).toEqual([2, 1, 3]);
     expect(drawn('iphone', 'high')).toBeLessThanOrEqual(140000);
-    expect(drawn('iphone', 'medium')).toBeLessThanOrEqual(140000);
+    expect(drawn('iphone', 'medium')).toBe(90020); // fault 144: the three others on the third rung, 32,400 fewer than 122,420
+    expect(GLASS.meshBy.iphone.medium).toEqual([0, 1, 2]);
+    expect(GLASS.meshBy.iphone.high).toEqual([0, 1, 1]);
     expect(drawn('ipad', 'low')).toBeLessThanOrEqual(100000);
     expect([drawn('desktop', 'high'), drawn('desktop', 'medium'), drawn('desktop', 'low')]).toEqual([202500, 202500, 102400]);
     // A level never takes a finer mesh than the level above it, and the pair and the back wall never a finer one than the outline's.
