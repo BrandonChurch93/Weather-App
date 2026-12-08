@@ -290,16 +290,30 @@ describe('the snow', () => {
         expect(low).toBeGreaterThanOrEqual(here.top - high - 1e-9); expect(top).toBeLessThanOrEqual(here.top + 1e-9);
       }
     }
-    // It travels: a sixtieth of a second on, a fleck in the air has gone along its path by its speed.
-    const here: SnowBox = { x: 0, z: 0, w: 0.444, d: 0.075, top: 0.44, h: 0.1147 }, air = { across: 1, windMph: 35, driving: true };
-    const flake = list[5]!, at = (loop: number) => flakeAt(flake, loop, LOOP_S, here, air, S, false, true);
-    const loop0 = [...Array(4000).keys()].map((n) => n / 4000).find((loop) => { const a = at(loop), b = at(loop + 1 / (60 * LOOP_S)); return b.y < a.y && a.grown > 0.9 && b.grown > 0.9; })!;
-    const a = at(loop0), b = at(loop0 + 1 / (60 * LOOP_S));
-    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(a.speedMS / 60, 6);
-    expect((a.y - b.y) / (b.x - a.x)).toBeCloseTo(Math.tan(set.dropDeg * RAD), 6);
-    expect(a.speedMS).toBeGreaterThan(SNOW.driving.speedMS * (1 - SNOW.driving.vary) * 0.9); expect(a.speedMS).toBeLessThan(SNOW.driving.speedMS * (1 + SNOW.driving.vary) * 1.1);
+    // It travels by the box's scale (the lead's ruling of Dec 8, 2026, 5:04 AM MT; M8's form): between two frames 0.1 s apart a
+    // tracked fleck in the air has gone the way its law gives (the stream's speed by the wind and its own share) times the
+    // box's width over the stream's (the Map's 0.444 m of Now's 3.6 m), within 10 percent, down its path at the box's drop;
+    // the speed it shows, which its dash is drawn by, stays the world's.
+    expect(set.streamM).toBe(3.6);
+    const air = { across: 1, windMph: 35, driving: true }, apartS = 0.1;
+    let here: SnowBox = { x: 0, z: 0, w: 0.444, d: 0.075, top: 0.44, h: 0.1147 };
+    const at = (flake: (typeof list)[number], loop: number) => flakeAt(flake, loop, LOOP_S, here, air, S, false, true);
+    const inAir = (flake: (typeof list)[number]) => [...Array(4000).keys()].map((n) => n / 4000).find((loop) => { const a = at(flake, loop), b = at(flake, loop + apartS / LOOP_S); return b.y < a.y && a.grown > 0.9 && b.grown > 0.9; })!;
+    for (const high of [0.1147, 0.0999, 0.0814]) {
+      here = { ...here, h: high };
+      for (const flake of list.slice(0, 40)) {
+        const loop = inAir(flake), a = at(flake, loop), b = at(flake, loop + apartS / LOOP_S), went = Math.hypot(b.x - a.x, b.y - a.y);
+        const law = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary) * (here.w / set.streamM) * apartS;
+        expect(Math.abs(went / law - 1), `went ${went} m for the law's ${law} m`).toBeLessThan(0.1);
+        expect((a.y - b.y) / (b.x - a.x)).toBeCloseTo(Math.tan(set.dropDeg * RAD), 6);
+        expect(a.speedMS * (here.w / set.streamM) * apartS).toBeCloseTo(went, 9);
+        expect(a.speedMS).toBeGreaterThan(SNOW.driving.speedMS * (1 - SNOW.driving.vary) * 0.9); expect(a.speedMS).toBeLessThan(SNOW.driving.speedMS * (1 + SNOW.driving.vary) * 1.1);
+      }
+    }
+    here = { ...here, h: 0.1147 };
+    const flake = list[5]!, loop0 = inAir(flake), a = at(flake, loop0);
     // The same again a loop on, and the open stream untouched where no box is said.
-    const again = at(loop0 + 1);
+    const again = at(flake, loop0 + 1);
     expect(again.x).toBeCloseTo(a.x, 9); expect(again.y).toBeCloseTo(a.y, 9); expect(again.z).toBeCloseTo(a.z, 9); expect(again.grown).toBeCloseTo(a.grown, 9);
     expect(flakeAt(flake, 0.3, LOOP_S, here, air, S)).toEqual(flakeAt(flake, 0.3, LOOP_S, { ...here, h: undefined }, air, S, false, false));
     // The drawer: the box's share by the carry's own word, the open stream beside it through a move, each by its share; a fleck in its box is drawn after the glass.
