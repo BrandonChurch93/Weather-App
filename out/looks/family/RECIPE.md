@@ -328,7 +328,7 @@ Measured on the close view, frame 600, inside the body: the share of pixels at l
 - What did not work (16 trials, close view, frame 600): by how the glass faces the eye (a cone faces the eye along a band, not a line: a grey metal cone with the sun's colour, one dot at the root with the fire's); the fire's colour alone (a dull orange line); the line in the old thick outline (`rayRimThin` 0.6: a line in a pale grey body).
 - Still wrong beside the picture: one smooth even band where the picture's line is broken and sparkling; no bright tip, no lit bulb at the root; the outline thin and cold where the picture's is warm with glints; cream-white at Now's size, not gold.
 
-## The pearl at the small size: the cut's rose, whole (sheets 68 and 69, Dec 8, 2026, 4:25 AM MT)
+## The pearl at the small size: the cut's rose, whole (sheets 68 and 69, Dec 8, 2026, 4:21 AM MT)
 
 - The lead's ruling of Dec 8, 2026, 3:41 AM MT: at the ring's and the list's size the full moon read grey and, on the Desktop list, as a phase (its left third dark). The cut (approved Free full-moon) is a rose face, (232, 225, 225) on (8, 14, 34).
 - What it is: `MOON_BALL.small` = `{ rgb: [0.45, 0.34, 0.34], radius: 1, amount: 1.25 }`, read by `moonBallPieces` where the scale is 'small' and the code is I37, I38 or I39 (never the Moon screen's ball): the pearl's own colour in place of the moon's light (0.32, 0.312, 0.292), the bell as wide as the pearl (was 0.8), brighter (was 0.85). The bell's place and the gleam's band keep what they had. No new shader text: the glass's `inner` light as it stands.
