@@ -219,7 +219,10 @@ float vapourDensityL(vec3 pl){
     vec3 qc = q + ${f(V.carryFlat)} * flatWay; vec4 c = vCarried(qc);
     // The slope toward the light (the lead's ruling of 12:45 PM MT, Dec 8, 2026): the same read a short way toward
     // the light, less the read here. The mounds of the carried body get a lit side and a shaded side of their own.
+    // The glass's body alone: a body free of glass (a bank, a haze, a mist) is even, reads nothing here and pays nothing.
+    #ifndef VAPOUR_FREE
     vSlope += (1.0 - abs(2.0 * fk - 1.0)) * (vCarried(qc + vSunWay * (${f(V.slopeShadeM)} * uVMassR.x / ${f(V.massRefM)})).r - c.r);
+    #endif
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) + ${f(V.windForm)} * (pw - pl) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill, s4.g);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
