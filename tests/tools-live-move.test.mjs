@@ -155,3 +155,27 @@ test('live-move tiles: what the tiles do at rest is said beside the move, and a 
   assert.equal(readTiles([rows[0], rows[1]], { over: 0.02, pop: 0.05 }), null);
   assert.equal(readTiles(rows.map(({ tiles, ...row }) => row), { over: 0.02, pop: 0.05 }), null);
 });
+
+// A CUT (the tools' own reading of the first two real moves, Dec 8, 2026: rainbow to sunny changed 56 of its 64 tiles in one
+// step at the half, and partly cloudy night to full moon did so at six steps, a strobe of day and night). The count of pops
+// alone does not say it: 56 pops may be one step's or seven steps' of eight. So the pops are also said step by step, and a
+// step at which half the tiles or more pop at once is named a cut.
+test('live-move tiles: a picture cut whole at the half is named a cut, by its step, its share and how many tiles pop at once; one tile swapped is no cut', () => {
+  const whole = readTiles(madeMove(SHARES, (share, x, y) => (share < 0.5 ? endA(x, y) : endB(x, y))), { over: 0.02, pop: 0.05 });
+  assert.equal(whole.pops.cuts.length, 1);
+  const { step, from, share, tiles } = whole.pops.cuts[0];
+  assert.deepEqual([step, from, share], [4, 3, 0.5]);
+  assert.ok(tiles >= 60 && tiles <= 64, `${tiles} of 64 tiles pop at the cut`);
+  assert.deepEqual(whole.pops.byStep, [{ step: 4, from: 3, share: 0.5, tiles }]);
+  const one = readTiles(madeMove(SHARES, (share, x, y) => (tileOf(x, y) === 19 ? (share < 0.5 ? endA(x, y) : endB(x, y)) : cross(share, x, y))), { over: 0.02, pop: 0.05 });
+  assert.deepEqual(one.pops.cuts, []);
+  assert.deepEqual(one.pops.byStep, [{ step: 4, from: 3, share: 0.5, tiles: 1 }]);
+  assert.deepEqual(readTiles(madeMove(SHARES, cross), { over: 0.02, pop: 0.05 }).pops, { ...readTiles(madeMove(SHARES, cross), { over: 0.02, pop: 0.05 }).pops, byStep: [], cuts: [] });
+});
+
+test('live-move tiles: a picture that flickers between its two ends is a cut at every step it changes', () => {
+  // The first end, the second, the first, the second, the first, the second, and it stays: five changes on the way.
+  const flicker = readTiles(madeMove(SHARES, (share, x, y) => (share >= 0.9 || [0.25, 0.5, 0.75].includes(share) ? endB(x, y) : endA(x, y))), { over: 0.02, pop: 0.05 });
+  assert.deepEqual(flicker.pops.cuts.map((cut) => cut.step), [2, 3, 4, 5, 6]);
+  assert.equal(flicker.outside.count, 0, 'never outside its two ends: only the cuts say it');
+});
