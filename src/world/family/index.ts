@@ -454,7 +454,7 @@ function doorway(context: PartContext) {
       return false;
     },
     // Nothing with no frame (no bodies to size) and nothing at 'fill' (all is made at 'empty', as the plates' door). The light is the frame's own by the world's one reckoning (`lightOf`), so a sun's dress is the first frame's.
-    warm(part: string, walk: (pass: PartPass) => void, frame?: WorldFrame, step?: 'empty' | 'fill'): boolean {
+    warm: (part: string, walk: (pass: PartPass) => void): NonNullable<PartDrawer['warmBuffers']> => (_renderer, _layout, frame, step) => {
       if (!frame || step === 'fill') return false;
       const objects = frame.objects.filter((object) => object.part === part), shared = { behind: null, mirror: null, light: lightOf(frame) };
       door = { programs: programs(), more: false };
@@ -579,7 +579,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   };
   return {
     passes: GLASS_PASSES,
-    warmBuffers: (_renderer, _layout, frame, step?: 'empty' | 'fill') => way.warm(part, walk, frame, step),
+    warmBuffers: way.warm(part, walk),
     draw: walk,
     info: () => ({ family: part, icons: last }),
     dispose: () => { moons.clear(); seats.clear(); clothes.dispose(); },
@@ -633,7 +633,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     };
     return {
       passes: GLASS_PASSES,
-      warmBuffers: (_renderer, _layout, frame, step?: 'empty' | 'fill') => way.warm(K.rows[0], walk, frame, step),
+      warmBuffers: way.warm(K.rows[0], walk),
       draw: walk,
       info: () => ({ family: 'kind-sun', kind, ...last }),
       dispose: () => clothes.dispose(),
@@ -698,7 +698,7 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
     };
     return {
       passes: GLASS_PASSES,
-      warmBuffers: (_renderer, _layout, frame, step?: 'empty' | 'fill') => way.warm(KIND_THERMOMETERS[kind].row, walk, frame, step),
+      warmBuffers: way.warm(KIND_THERMOMETERS[kind].row, walk),
       draw: walk,
       info: () => ({ family: 'kind-thermometer', kind, ...last }),
       dispose: () => clothes.dispose(),
@@ -739,7 +739,7 @@ export function createCrystalDrawer(): PartFactory {
     };
     return {
       passes: GLASS_PASSES,
-      warmBuffers: (_renderer, _layout, frame, step?: 'empty' | 'fill') => way.warm(CRYSTAL.row, walk, frame, step),
+      warmBuffers: way.warm(CRYSTAL.row, walk),
       draw: walk,
       info: () => ({ family: 'kind-crystal', kind: 'cold', ...last }),
       dispose: () => clothes.dispose(),
