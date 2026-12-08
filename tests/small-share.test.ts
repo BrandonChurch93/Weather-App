@@ -61,8 +61,11 @@ const MIXED_NOT_HELD = (layout: Layout, level: Level): boolean => layout === 'ip
  * `I14` Showers, `I15` Showers at night and `I16` Rain and rainbow are two draws at every level: the sun, the moon or the bow, and the cloud and drops joined (settings: UNDER, `first`).
  * `I04` Mostly cloudy and `I02` Mostly sunny (first made Dec 8, 2026, 1:40 AM MT) are two draws at every level as well: the sun, and the cloud (settings: SUN_BEHIND). Not joined at `low` as `I03` is: said to the lead. Twelve alike of either at iPad's full size
  * are over the ring's triangles at `high` as twelve `I03` are (the same sun and a whole cloud): named in the row.
+ * `I18` Thunderstorm with sun and `I19` Thunderstorm at night (first made Dec 8, 2026, 3:28 AM MT) are two draws at every level too: the cloud, and the bolt joined with the sun or the moon behind the cloud (settings: SUN_BEHIND, `bolt`).
+ * `I37` Half moon and `I38` Gibbous (first made Dec 8, 2026, 3:39 to 3:49 AM MT) are two draws at every level: the clear ball, and the pearl with its lights (settings: BALL_MOONS, `two`; joined as `I39` is, the pearl's lights lit the ball's dark part as pale as the lit: LOOKED AT, said to the lead).
+ * `I10` Mostly cloudy night and `I08` Mostly clear night (first made Dec 8, 2026, 4:05 and 4:10 AM MT) are two draws at every level, as `I04` is: the moon, then the cloud.
  */
-const TWO_DRAWS = ['I09', 'I17', 'I14', 'I15', 'I16', 'I04', 'I02'], TWO_ABOVE_LOW = ['I03', 'I09', 'I12', 'I17', 'I14', 'I15', 'I16', 'I04', 'I02'];
+const TWO_DRAWS = ['I09', 'I17', 'I14', 'I15', 'I16', 'I04', 'I02', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'], TWO_ABOVE_LOW = ['I03', 'I09', 'I12', 'I17', 'I14', 'I15', 'I16', 'I04', 'I02', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'];
 /**
  * NOT HELD, said plainly: twelve hours ALIKE of these codes are over the ring's share at these levels (MEASURED here
  * Dec 7, 2026, 3:35 AM MT, on the card). `calls`: twelve hours of a cloud in two draws are 27 calls on iPhone (its
@@ -73,7 +76,7 @@ const TWO_DRAWS = ['I09', 'I17', 'I14', 'I15', 'I16', 'I04', 'I02'], TWO_ABOVE_L
  * struck from this table.
  */
 const OVER_WHEN_ALIKE: Record<Layout, Record<Level, { calls: readonly string[]; triangles: readonly string[] }>> = {
-  ipad: { high: { calls: TWO_ABOVE_LOW, triangles: ['I03', 'I14', 'I04', 'I02'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
+  ipad: { high: { calls: TWO_ABOVE_LOW, triangles: ['I03', 'I14', 'I04', 'I02', 'I18'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
   iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_ABOVE_LOW, triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
 };
 
