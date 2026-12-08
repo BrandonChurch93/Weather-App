@@ -449,6 +449,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
       const frame = pass.frame, loop = loopAt(frame.motionBars), readout: typeof last = [];
       // A pass the row's icons are not drawn in at this layout and level (`ROW_COST`): nothing of them, and the readout of the glass pass stands.
       if (part === 'small-icons' && rowCost(frame.format)?.iconPasses.includes(pass.name) === false) return;
+      // The Moon screen's ball is not drawn in the glass's back pass (the lead's ruling of Dec 7, 2026, 6:39 PM MT): MEASURED, the screen is equal by hash with and without it on the three sizes (frame 240),
+      // and the pass was a third of the ball's and its pearl's triangles in every frame.
+      if (part !== 'small-icons' && pass.name === GLASS_PASSES[1]) return;
       const plates = frame.objects.filter((object) => object.part === 'platforms');
       for (const icon of pass.objects) {
         // A door that has linked its one program makes no more this call: the next icon's dresses are the next call's.

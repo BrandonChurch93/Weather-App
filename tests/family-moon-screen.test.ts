@@ -127,11 +127,11 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
     expect(pearlFines({ layout: 'iphone', tier: 'low', capture: false })[0]).toBe(1);
     expect(pearlFines({ layout: 'iphone', tier: 'medium', capture: false })[0]).toBe(2);
     expect(pearlFines({ layout: 'ipad', tier: 'low', capture: false })[0]).toBe(2);
-    // The kit's table (kit/03-METHOD.md, the live picture: iPhone at low 150,000 triangles a frame, the lead's aim 100,000; at medium 250,000): the ball and the crescent in the glass's three passes.
-    const drawn = (fine: number) => GLASS_PASSES.length * moonBallPieces('0.16', SPAN, 'medium', fine).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0);
-    expect(drawn(1)).toBe(71712);
-    expect(drawn(2)).toBe(102816);
-    expect(drawn(4)).toBe(227232);
+    // The kit's table (kit/03-METHOD.md, the live picture: iPhone at low 150,000 triangles a frame, the lead's aim 100,000; at medium 250,000): the ball and the crescent in the two passes they are drawn in (the mirror's and the glass's own; not the glass's back pass, the lead's ruling of Dec 7, 2026, 6:39 PM MT).
+    const drawn = (fine: number) => (GLASS_PASSES.length - 1) * moonBallPieces('0.16', SPAN, 'medium', fine).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0);
+    expect(drawn(1)).toBe(47808);
+    expect(drawn(2)).toBe(68544);
+    expect(drawn(4)).toBe(151488);
   });
 });
 
@@ -145,7 +145,7 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     expect(MOON_BALL.screen.row).toBe('moon-ball');
   });
 
-  it('it draws the ball and its lit part in each of the glass\'s passes, on every layout; with no value the ball alone', () => {
+  it('it draws the ball and its lit part in the mirror\'s pass and the glass\'s own, not in the glass\'s back pass, on every layout; with no value the ball alone', () => {
     for (const layout of LAYOUTS) for (const [values, pieces] of [[valuesOf({ 'moon.lit': 16, 'moon.phase': true }), 2], [null, 1]] as const) {
       dressed.length = 0;
       const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], MOON_BALL.screen.row), frame = staged(layout, values);
@@ -153,7 +153,7 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
       expect(objects).toHaveLength(1);
       for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
       expect(dressed.length, layout).toBe(pieces);
-      for (const dress of dressed) expect(dress.draws, layout).toBe(GLASS_PASSES.length);
+      for (const dress of dressed) expect(dress.draws, layout).toBe(GLASS_PASSES.length - 1);
       expect((one.info!() as { family: string; icons: { draws: number }[] }).icons.map((icon) => icon.draws), layout).toEqual([pieces]);
     }
   });
@@ -163,7 +163,7 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     let calls = 1;
     while (one.warmBuffers!(renderer, 'iphone', frame) === true) { calls += 1; if (calls > 50) throw new Error('the door never ends'); }
     expect(dressed.length).toBe(2);
-    for (const dress of dressed) { expect([...dress.asked].sort()).toEqual([...GLASS_PASSES].sort()); expect(dress.draws).toBe(0); }
+    for (const dress of dressed) { expect([...dress.asked].sort()).toEqual(['glass', 'mirror']); expect(dress.draws).toBe(0); }
     const objects = frame.objects.filter((object) => object.part === 'moon-ball');
     for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
     expect(dressed.length).toBe(2);
