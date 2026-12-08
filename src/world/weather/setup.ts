@@ -165,7 +165,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
     // hangs from, as the side's clip keeps a drop in the box's own width; a box as deep or deeper, or a fall with
     // nothing over it, is born as it was.
-    u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
+    u.uBoxFoot.value.set((RAIN.box.under * over[0] * (h > RAIN.box.run[0] ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
   } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
 }

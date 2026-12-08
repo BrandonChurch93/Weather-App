@@ -27,19 +27,22 @@ export const lot = (a: number, b: number): number => { const v = Math.sin(a * 12
 
 /**
  * The ribbons. `lines`: four numbers a piece, the two ends' x and z in the body's metres; `topAt`: the top's height at a
- * point of the body. Each piece is cut in `cuts` so that it follows the relief.
+ * point of the body. Each piece is cut in `cuts` so that it follows the relief. `all`: several numbers of cuts in ONE
+ * body, a run of the index each, one after another (a run of `n` cuts holds `pieces * n * 6` of the index): a body
+ * that is drawn at more than one number of cuts keeps one set of buffers, and its draw names the run (`drawValleys`).
  */
-export function valleyRibbons(lines: ArrayLike<number>, topAt: (x: number, z: number) => number, set: ValleySet): ValleyRibbons {
-  const pieces = Math.floor(lines.length / 4), n = set.cuts, per = (n + 1) * 2;
+export function valleyRibbons(lines: ArrayLike<number>, topAt: (x: number, z: number) => number, set: ValleySet, all: readonly number[] = [set.cuts]): ValleyRibbons {
+  const pieces = Math.floor(lines.length / 4), parts = all.reduce((sum, n) => sum + n, 0), corners = pieces * (parts + all.length) * 2;
   const shift = set.shiftM ?? [0, 0], every = set.unevenM ?? 1;
-  const position = new Float32Array(pieces * per * 3), middle = new Float32Array(pieces * per * 3), along = new Float32Array(pieces * per * 3), across = new Float32Array(pieces * per), index = new Uint32Array(pieces * n * 6);
-  for (let p = 0; p < pieces; p++) {
+  const position = new Float32Array(corners * 3), middle = new Float32Array(corners * 3), along = new Float32Array(corners * 3), across = new Float32Array(corners), index = new Uint32Array(pieces * parts * 6);
+  let v = 0, at = 0;
+  for (const n of all) for (let p = 0; p < pieces; p++) {
     const ax = lines[p * 4]!, az = lines[p * 4 + 1]!, bx = lines[p * 4 + 2]!, bz = lines[p * 4 + 3]!;
     const long = Math.hypot(bx - ax, bz - az) || 1, ux = (-(bz - az) / long) * set.widthM * 0.5, uz = ((bx - ax) / long) * set.widthM * 0.5;
-    for (let k = 0; k <= n; k++) {
+    for (let k = 0; k <= n; k++, v += 2) {
       // An inner cut stands aside of the straight way (a crinkle), by the line's own place: the same for a crack and its light side.
       const aside = set.crinkleM && k > 0 && k < n ? (lot(Math.round(ax * 4000) + k * 17, Math.round(az * 4000) + k * 29) * 2 - 1) * set.crinkleM / (set.widthM * 0.5) : 0;
-      const x = ax + ((bx - ax) * k) / n + shift[0] + ux * aside, z = az + ((bz - az) * k) / n + shift[1] + uz * aside, y = topAt(x, z) + set.liftM, v = p * per + k * 2;
+      const x = ax + ((bx - ax) * k) / n + shift[0] + ux * aside, z = az + ((bz - az) * k) / n + shift[1] + uz * aside, y = topAt(x, z) + set.liftM;
       // The width at this place of the stage: the same for the two pieces that meet here, so a line has no step in it.
       const wide = set.uneven ? set.uneven[0] + (set.uneven[1] - set.uneven[0]) * (0.5 + 0.5 * Math.sin((x * 6.2832) / every + 1.3 * Math.sin((z * 6.2832) / (every * 0.61)))) : 1;
       const sx = ux * wide, sz = uz * wide;
@@ -47,7 +50,7 @@ export function valleyRibbons(lines: ArrayLike<number>, topAt: (x: number, z: nu
       middle.set([x, y, z, x, y, z], v * 3);
       along.set([(bx - ax) / long, 0, (bz - az) / long, (bx - ax) / long, 0, (bz - az) / long], v * 3);
       across[v] = -1; across[v + 1] = 1;
-      if (k < n) index.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], (p * n + k) * 6);
+      if (k < n) { index.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], at); at += 6; }
     }
   }
   return { position, middle, along, across, index, pieces };
@@ -88,8 +91,8 @@ void main() {
 
 export interface ValleysDrawn {
   pieces: number; triangles: number;
-  /** Draws the lines into the pass's frame, after the body. `share`: 0 to 1, how far they have come. */
-  draw(camera: Camera, model: Matrix4, share: number): void;
+  /** Draws the lines into the pass's frame, after the body. `share`: 0 to 1, how far they have come. `run`: the run of the index drawn, its start and its count (`valleyRibbons`, `all`); with none, what was drawn last (all of it at first). */
+  draw(camera: Camera, model: Matrix4, share: number, run?: readonly [number, number]): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   dispose(): void;
@@ -117,8 +120,9 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   let warmed = false;
   return {
     pieces: of.pieces, triangles: of.index.length / 3,
-    draw(camera, model, share) {
+    draw(camera, model, share, run) {
       if (!renderer || of.pieces === 0 || share <= 0) return;
+      if (run) geometry.setDrawRange(run[0], run[1]);
       colour.w = dark ? share * set.gain : share;
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);

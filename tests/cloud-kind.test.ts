@@ -121,6 +121,16 @@ describe('settings by kind: uniforms, one program', () => {
     expect(text.split('VAPOUR_NEAR').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
 
+  it("tornado's cloud has a row of its own (the lead's word of 8:31 PM MT, Dec 7): the model's march is darker by it than by thunderstorm's and than by rainbow's, which a kind with no row takes; no share of the small lights, so no second program", () => {
+    expect(VAPOUR.kinds.tornado).toBeDefined();
+    expect(kindSet('tornado').near).toBe(0);
+    expect(kindSet('no such kind')).toEqual(kindSet('rainbow'));
+    const tornado = sumOf('tornado', L), storm = sumOf('thunderstorm', L), pale = sumOf('rainbow', L);
+    expect(tornado).toBeGreaterThan(0);
+    expect(tornado).toBeLessThan(storm * 0.6);
+    expect(tornado).toBeLessThan(pale * 0.6);
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);

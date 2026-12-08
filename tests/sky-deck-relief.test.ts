@@ -103,7 +103,7 @@ describe('a day sheet\'s relief', () => {
     // a block to walk. Elsewhere the two terms below are the same with any answer.
     expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){');
     expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
-    expect(sharp.split('softShadeStands(').length - 1).toBe(1);
+    expect(sharp.split('softShadeStands(').length - 1).toBe(2); // and the windy day's high cloud's (tests/sky-cirrus.test.ts)
     expect(sharp).not.toContain('softShadeField(');
     // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
     // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
