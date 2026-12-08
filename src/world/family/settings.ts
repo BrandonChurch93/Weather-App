@@ -483,7 +483,8 @@ export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSt
 // tip across (0.69 of its plate), the cloud 92 px (0.70), the sun behind its cloud 90 px; the icon's middle stands
 // 53 px over the middle of its plate's top face (0.40 of the plate's width), so its foot stands 0.06 over that face.
 export const ICON = {
-  /** The icon's width as a share of its plate's width (agreed with the stager of Now: sized from the plate, not from the icon's box). */
+  /** The icon's width as a share of its plate's width on Desktop and iPhone. The drawn icon is as wide as its staged box (the stage's `ICON_SIDE_SHARES`, by layout: iPad's is 0.64), so this is no longer the
+   * row's size; it stays for the plate's sparkle (`plateSparkleAmount`) and the tests' staged frames. */
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 5 (the bodies nearly touch their plates, as the picture): 0.085 to 0.035, on every layout (approved Desktop 01 and iPhone 01: the sun's lowest ray and the drops reach the plate's top). By eye on the three layouts.
@@ -542,7 +543,9 @@ export const SUN = {
    */
   amberAcross: [0.1, 0.6, 30.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
-  aloneShare: 1.08, behindShare: 0.76,
+  // The lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3: Desktop's lone sun's ball to the picture's 110 px (ours 103.8 by the tools' hand measure at frame 600): `aloneShare` 1.08 to 1.145, the whole sun
+  // (the picture's is larger tip to tip too), which leaves the cloud's width. On iPad the picture's sun is 0.70 of Desktop's and ours about 0.78 with its smaller box: still wide there.
+  aloneShare: 1.145, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside

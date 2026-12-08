@@ -374,7 +374,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
     const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
     const floats = plate ? plateAt(plate, frame, plates.length) : null;
-    const span = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0];
+    const span = icon.box[0] * icon.at.scale[0];
     const [x, y0, z] = icon.at.position;
     const scale = scaleAt(frame, span, x, z);
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
@@ -520,8 +520,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
         const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
         const floats = plate ? plateAt(plate, frame, plates.length) : null;
-        // The icon is sized from its plate (agreed with the stager of Now); with no plate under it, from its own box.
-        const span = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0];
+        // The icon is as wide as its staged box, under a plate too (the lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3): the stage's share by layout (iPad's 0.64) reaches the drawn icon.
+        const span = icon.box[0] * icon.at.scale[0];
         const [x, y0, z] = icon.at.position;
         const scale = scaleAt(frame, span, x, z);
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
