@@ -8,6 +8,8 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 // Slots: one buffer, every drop a formula of its age (METHOD part 5).
 // The lean (MOTION 2.3): uLeanK is [the across-screen share of the wind, the wind at the sculpture in m/s], written
 // each frame from the frame's air (./setup.ts, ./lean.ts). slotLean() is the same lines as leanTan() in ./lean.ts.
+// The span (RAIN.box.spans, uKept): an open rain kept across its box draws only the drops born inside the box's
+// width and depth about its own place (one over each half, times the share said). At 0 every drop is kept.
 export const SLOT = /* glsl */ `
 attribute vec4 aSlot; attribute vec4 aSlot2;
 uniform float uLoopSec, uS, uHang, uG, uCount;
@@ -29,6 +31,7 @@ float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x +
 // the births stopped (its age is no less than the seconds since), after they began, and its place in the rate's
 // order is kept. With uBirths all 0 every slot in use is live.
 uniform vec4 uBirths;
+uniform vec2 uKept;
 float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f(RAIN.rate.rank[1])} + aSlot.w * ${f(RAIN.rate.rank[2])}); }
 // The pool (./slots.ts; the lead's ruling of Dec 6, fault 114): a slot of a further list carries its list's number
 // whole in its birth. The list itself is 0. A frame's rate of K lists keeps the list by its rank as it always did,
@@ -36,7 +39,7 @@ float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f
 float slotTier(){ return floor(aSlot.x); }
 float slotLive(){
   float age = slotAge(); float tier = slotTier();
-  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank());
+  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
 `;
 

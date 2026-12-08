@@ -65,13 +65,13 @@ export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWi
 
 /**
  * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` and THE FALL'S BOX BY THE PICTURE of ./settings.ts say the rulings and the measures): the world's rain, snow
- * or sleet (`FALL_PARTS`) under Denver's cloud; a driven fall (`FALL_DRIVEN_VALUE`) hangs from no cloud and is handed back as it is. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's top is the
+ * or sleet (`FALL_PARTS`) under Denver's cloud, a driven fall (`FALL_DRIVEN_VALUE`, the blizzard's snow) with them, its wind kept. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's top is the
  * cloud's under face; its height is the layout's share (`FALL_HEIGHT_SHARE`) of the gap down to `FALL_FOOT_M`, so its floor stands over the land; it is `FALL_DEPTH_M` deep and
  * its middle stands `FALL_TOWARD_EYE_M` toward the eye of the cloud's; and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
  * is handed back as it is.
  */
 export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number, layout: Layout): WorldObject {
-  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part) || typeof object.values[FALL_DRIVEN_VALUE] === 'number') return object;
+  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part)) return object;
   const high = (under[1] - FALL_FOOT_M) * FALL_HEIGHT_SHARE[layout];
   return {
     ...object,
@@ -83,8 +83,8 @@ export function fallUnderCloud(object: WorldObject, under: readonly [number, num
 
 /**
  * THE MAP'S AIR (`MAP_WIND_MPH` of ./settings.ts says the ruling): the kind's air with the wind's speed still, so what falls under Denver's cloud is plumb; the
- * direction, the gusts and every other word as the kind has them. A frame that holds a driven fall (`FALL_DRIVEN_VALUE`: the blizzard's snow, which hangs from no cloud
- * and keeps the box its kind staged) keeps the kind's air whole: its stream travels by the frame's wind (src/world/weather/snow.ts, the driven flake's speed).
+ * direction, the gusts and every other word as the kind has them. A frame that holds a driven fall (`FALL_DRIVEN_VALUE`: the blizzard's snow, which stands in the Map's box
+ * as the others do) keeps the kind's air whole: its flecks are driven by the frame's wind in the box too (src/world/weather/parts.ts, the boxed driven snow).
  */
 export function mapAir(air: WorldAir, objects: readonly WorldObject[]): WorldAir {
   const driven = objects.some((object) => fallsOfWorld(object) && FALL_PARTS.includes(object.part) && typeof object.values[FALL_DRIVEN_VALUE] === 'number');

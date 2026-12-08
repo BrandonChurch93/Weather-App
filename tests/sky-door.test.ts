@@ -106,6 +106,30 @@ describe('the sky meets every program of its own at the door', () => {
     pano.dispose();
   });
 
+  // The order's mend (the lead's ruling of 7:44 AM MT, Dec 8, 2026): the lights' pass reads the northern lights from
+  // their map, and the map was drawn after it, beside the sky. In a frame with a shade and curtains the lights read a
+  // map nothing had drawn (MEASURED: the need read on a sky with curtains was 0), so the amount shaded a sky without them.
+  it('draws the northern lights\' map before the lights that read it, in a frame with a shade and curtains: the need is reckoned on the sky with its curtains', () => {
+    expect(SHADE_LIGHTS_FRAG).toContain('texture(uAuroraMap');
+    const { renderer, drawn } = written();
+    const pano = createPanorama({ halfFloat: false });
+    const lit = { uSoftShadeNeed: { value: null as unknown }, uSoftShadeDepth: { value: 0.5 }, uSoftShadeBlockCount: { value: 2 }, uAurora: { value: { x: 1 } } };
+    pano.draw(renderer, lit);
+    // The map, the lights' texels, the amount, then the sky and its soft copy: the map once and no more.
+    expect(drawn.length).toBe(5);
+    expect(drawn.map((one) => one.width === AURORA_MAP.width && one.height === AURORA_MAP.height)).toEqual([true, false, false, false, false]);
+    expect(drawn.slice(1, 3).map((one) => one.text)).toEqual([SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG]);
+    // With curtains and no shade the map stands before the sky as it did, and with no curtains it is not drawn.
+    drawn.length = 0;
+    pano.draw(renderer, { uAurora: { value: { x: 1 } } });
+    expect(drawn.map((one) => one.width)).toEqual([AURORA_MAP.width, PANORAMA.width, PANORAMA.softWidth]);
+    drawn.length = 0;
+    pano.draw(renderer, { ...lit, uAurora: { value: { x: 0 } } });
+    expect(drawn.map((one) => one.text).slice(0, 2)).toEqual([SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG]);
+    expect(drawn.length).toBe(4);
+    pano.dispose();
+  });
+
   it('keeps the three passes\' materials for the page: a second panorama draws the very same three, alive after the first is let go', () => {
     const seen: THREE.Material[][] = [];
     for (let n = 0; n < 2; n++) {
