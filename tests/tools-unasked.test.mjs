@@ -3,16 +3,17 @@
 // THE SHIPPED FOLDER'S FILES THAT NO PAGE RECEIVED, listed by path (`npm run unasked`, tools/unasked.mjs). Its first case:
 // 7,889,778 B in 43 files of public/land/fine that no line of src names, copied whole into the folder that ships.
 //   - every server of the dist (`serveDist` of tools/lib/browser.mjs, so every tool and every keeper's script that opens the
-//     app) notes the files it sent, and its process writes them when it ends in one log beside the build's tree,
-//     out/work/asked.json: paths only, no body is read; a run that ends red is entered with its exit code;
+//     app) notes the files it sent, and its process writes them when it ends as a file of its own in the log beside the
+//     build's tree, the folder out/work/asked/: paths only, no body is read; whole or nothing; a run that ends red is
+//     entered with its exit code; processes that end together share nothing, so none drops another's lines;
 //   - the log is one build's (its index.html's hash): a dist built again begins it again;
 //   - the tool reads the folder and the log and lists what was never sent. Files meant to be asked outside a walk are one
 //     named list, each with its reason in a word (`ASKED_OUTSIDE_A_WALK`); the rest are printed by path;
 //   - a list is a verdict only where the log holds the whole walk (`WALK`): exit 0 none unasked, 1 some, 3 no whole walk yet.
 // The third and fourth tests open a headless browser: run this file under the lock.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -40,7 +41,7 @@ function build(name, { repo = true } = {}) {
     const git = (...words) => execFileSync('git', ['-C', top, '-c', 'user.name=test', '-c', 'user.email=test@example.com', ...words], { encoding: 'utf8' });
     git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'a tree');
   }
-  return { top, dist: join(top, 'dist'), log: join(top, 'out', 'work', 'asked.json') };
+  return { top, dist: join(top, 'dist'), log: join(top, 'out', 'work', 'asked') };
 }
 /** A small tool of its own process on one dist: one page, and one more ask by hand where `extra` is given. */
 const page = (name, dist, env = {}) => {
@@ -138,9 +139,37 @@ test('every server of the dist notes what it sent, paths only, in the log beside
   const plain = build('log-plain', { repo: false });
   page('log-plain', plain.dist);
   assert.equal(existsSync(plain.log), false);
-  const named = join(folder, 'named.json');
+  const named = join(folder, 'named');
   page('log-named', plain.dist, { WEATHER_ASKED: named });
   assert.deepEqual(readAsked(named).asked, ['assets/app.js', 'index.html', 'land/land.json']);
+});
+
+test('processes of one tree that end together each keep their own lines: every one\'s paths and its run are in the log', async () => {
+  // As two chains of a gate do. Twelve processes, no browser, wait for one instant and then note a path of their own.
+  const { readAsked } = await lib();
+  const made = build('together', { repo: false });
+  const log = join(folder, 'together-log');
+  const file = join(folder, 'together.mjs');
+  writeFileSync(file, `import { noteAsked } from '${href('asked.mjs')}';
+const [dist, log, name, at] = process.argv.slice(2);
+while (Date.now() < Number(at)) {}
+process.once('exit', () => noteAsked(dist, new Set(['index.html', \`assets/\${name}.json\`]), new Set([\`gone/\${name}.json\`]), { log, run: \`run \${name}\` }));\n`);
+  const names = Array.from({ length: 12 }, (_, at) => `p${at}`);
+  for (const round of [1, 2, 3]) {
+    const at = Date.now() + 1500;
+    const ends = await Promise.all(names.map((name) => new Promise((done) => {
+      spawn(process.execPath, [file, made.dist, log, `${name}-${round}`, String(at)], { stdio: 'ignore' }).on('exit', done);
+    })));
+    assert.deepEqual(ends, names.map(() => 0));
+  }
+  const read = readAsked(log);
+  const all = [1, 2, 3].flatMap((round) => names.map((name) => `${name}-${round}`));
+  assert.deepEqual(Object.keys(read.runs).sort(), all.map((name) => `run ${name}`).sort());
+  assert.deepEqual(read.asked, ['index.html', ...all.map((name) => `assets/${name}.json`)].sort());
+  assert.deepEqual(read.missing, all.map((name) => `gone/${name}.json`).sort());
+  // Whole or nothing: no part of a write is left beside the log.
+  const beside = readdirSync(existsSync(log) && statSync(log).isDirectory() ? log : folder).filter((name) => name.includes('.part'));
+  assert.deepEqual(beside, []);
 });
 
 test('npm run unasked lists the files no page received, by path; exit 3 until the log holds the whole walk, then 1, and 0 when none is left', async () => {
@@ -162,7 +191,7 @@ test('npm run unasked lists the files no page received, by path; exit 3 until th
   assert.match(soFar.stdout, new RegExp(`^NO VERDICT: the log holds no run of the whole walk \\(${WALK.replace(/[.]/g, '\\.')}\\); the list is of the runs so far$`, 'm'));
   // The whole walk in the log (written here by hand: the walk is the keeper's and long): the list is a verdict.
   const log = readAsked(made.log);
-  writeFileSync(made.log, `${JSON.stringify({ ...log, runs: { ...log.runs, [WALK]: 1 } })}\n`);
+  writeFileSync(join(made.log, 'by-hand.json'), `${JSON.stringify({ dist: log.dist, index: log.index, at: Date.now(), run: WALK, asked: [], missing: [] })}\n`);
   const verdict = cli('--dist', made.dist);
   assert.equal(verdict.status, 1, verdict.stderr + verdict.stdout);
   assert.match(verdict.stdout, /^unasked: 3 files, 1020 B, that no page of the whole walk received and no list names$/m);

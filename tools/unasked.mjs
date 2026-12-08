@@ -1,8 +1,8 @@
-// npm run unasked -- [--dist <folder>] [--log <file>] [--listed]
+// npm run unasked -- [--dist <folder>] [--log <folder>] [--listed]
 // The cover for what the build's mark does not prove, public/ and data/: THE SHIPPED FOLDER'S FILES THAT NO PAGE RECEIVED,
 // by path (tools/lib/asked.mjs; the lead's ruling of Dec 8, 2026, 9:46 AM MT). Opens no browser and reads no file's body
-// but index.html: the folder's paths and bytes against the log every server of the dist keeps (out/work/asked.json beside
-// the build's tree, or `--log`, or WEATHER_ASKED).
+// but index.html: the folder's paths and bytes against the log every server of the dist keeps (the folder out/work/asked/
+// beside the build's tree, a file a process; or `--log`, or WEATHER_ASKED).
 //   - files not asked that are on the one named list of files asked outside a walk are counted by their reason (`--listed`
 //     prints them by path too);
 //   - the rest are printed by path with their bytes, and summed by folder; a file of a shipped set, whose name in the folder

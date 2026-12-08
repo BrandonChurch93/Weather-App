@@ -2,16 +2,18 @@
 // Dec 8, 2026, 9:46 AM MT). The build's mark (./build-mark.mjs) proves the code a page ran; it does not prove public/ or
 // data/. This is their cover: the shipped folder's files that no page received, by path.
 //   - `noteAsked`: every server of the dist (`serveDist` of ./browser.mjs) notes the files it sent, and the process writes
-//     them once when it ends: paths only, no body is read. A run that ends red is entered with its exit code. The log is beside the build's tree, <tree>/out/work/asked.json, where the dist's parent is a
-//     tree (a package.json and a .git); `WEATHER_ASKED=<file>` names another, for a dist that is no tree's. It is ONE BUILD'S
-//     (the hash of its index.html): a dist built again begins it again. It holds the runs that fed it, by their own words.
+//     them once when it ends: paths only, no body is read. A run that ends red is entered with its exit code. The log is a
+//     FOLDER beside the build's tree, <tree>/out/work/asked/, where the dist's parent is a tree (a package.json and a .git);
+//     `WEATHER_ASKED=<folder>` names another, for a dist that is no tree's. EACH PROCESS WRITES A FILE OF ITS OWN in it,
+//     whole or nothing, and the reader joins them: processes that end together share nothing. It is ONE BUILD'S (the hash
+//     of its index.html): a dist built again begins it again. It holds the runs that fed it, by their own words.
 //   - `unaskedOf`: the folder's files less the log's. Those meant to be asked outside a walk are one named list, each with
 //     its reason in a word (`ASKED_OUTSIDE_A_WALK`); the rest are bare, and are what the tool prints by path.
 //   - A list is a verdict only where the log holds the whole walk (`WALK`, the keeper's every address over the world).
 // A path asked that the folder does not hold is answered with the app's page, as the host will do; where it has a
 // file's ending it is noted apart (`missing`): a page asking for a file that is not shipped.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { ROOT } from './facts.mjs';
 
@@ -38,43 +40,73 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 /** A build by one hash: its index.html's, which names its scripts by their own. */
 export const indexOf = (dist) => (existsSync(join(dist, 'index.html')) ? sha256(readFileSync(join(dist, 'index.html'))) : null);
 
-/** Where a dist's log lives: the file `WEATHER_ASKED` names, else beside its tree; null where it is no tree's build. */
+/**
+ * Where a dist's log lives, a FOLDER: the one `WEATHER_ASKED` names, else beside its tree; null where it is no tree's build.
+ * Each process writes a file of its own into it and the reader joins them, so two processes that end together (two chains
+ * of a gate) share nothing: neither can drop the other's lines.
+ */
 export function askedLogOf(dist) {
   if (process.env.WEATHER_ASKED) return process.env.WEATHER_ASKED;
   const top = dirname(dist);
-  return existsSync(join(top, 'package.json')) && existsSync(join(top, '.git')) ? join(top, 'out', 'work', 'asked.json') : null;
+  return existsSync(join(top, 'package.json')) && existsSync(join(top, '.git')) ? join(top, 'out', 'work', 'asked') : null;
 }
 
 /** A run in its own words: the script from the repo's root and what it was called with. */
 export const runName = () => [relative(ROOT, process.argv[1] ?? ''), ...process.argv.slice(2)].join(' ');
 
-/** A log as it stands, or null: `{ dist, index, runs: { <run>: <times> }, asked: [paths], missing: [paths] }`. */
-export function readAsked(log) {
-  if (!log || !existsSync(log)) return null;
-  try { return JSON.parse(readFileSync(log, 'utf8')); } catch { return null; }
+/** The files of a log's folder that read whole, each `{ dist, index, at, run, asked, missing }`. A write in hand (`.part`) is no file of it. */
+function partsOf(log) {
+  if (!log || !existsSync(log) || !statSync(log).isDirectory()) return [];
+  const parts = [];
+  for (const name of readdirSync(log).sort()) {
+    if (!name.endsWith('.json')) continue;
+    try {
+      const one = JSON.parse(readFileSync(join(log, name), 'utf8'));
+      if (one && typeof one.index === 'string' && typeof one.run === 'string' && Array.isArray(one.asked)) parts.push({ ...one, name });
+    } catch { /* a file that does not read is no part of the log */ }
+  }
+  return parts;
 }
 
 /**
- * Adds a server's sent files to the dist's log. Never ends a run: a log that cannot be written is said in one line on the
- * error stream. Two runs closing in the same instant may lose one's lines (the log is read, joined and written whole).
+ * A log as it stands, joined from its processes' files, or null where there is none:
+ * `{ dist, index, runs: { <run>: <times> }, asked: [paths], missing: [paths] }`. It is ONE BUILD'S: the build of the file
+ * written last (files of a build before it, not yet cleared, are not read).
+ */
+export function readAsked(log) {
+  const parts = partsOf(log);
+  if (parts.length === 0) return null;
+  const last = parts.reduce((a, b) => ((b.at ?? 0) >= (a.at ?? 0) ? b : a));
+  const ours = parts.filter((one) => one.index === last.index && one.dist === last.dist);
+  const runs = {};
+  for (const one of ours) runs[one.run] = (runs[one.run] ?? 0) + 1;
+  return {
+    dist: last.dist, index: last.index, runs,
+    asked: [...new Set(ours.flatMap((one) => one.asked))].sort(),
+    missing: [...new Set(ours.flatMap((one) => one.missing ?? []))].sort(),
+  };
+}
+
+/**
+ * Writes what a process's servers sent as a file of its own in the dist's log: whole or nothing (written beside as
+ * `.part`, then renamed), and shared with no other process. Files of another build than the folder holds now are cleared:
+ * a dist built again begins the log again. Never ends a run: a log that cannot be written is said in one line on the
+ * error stream.
  */
 export function noteAsked(dist, asked, missing = new Set(), { log = askedLogOf(dist), run = runName() } = {}) {
   if (!log) return null;
   try {
     const index = indexOf(dist);
-    const held = readAsked(log);
-    const ours = held && held.index === index && held.dist === dist ? held : { runs: {}, asked: [], missing: [] };
-    const next = {
-      dist, index,
-      runs: { ...ours.runs, [run]: (ours.runs[run] ?? 0) + 1 },
-      asked: [...new Set([...ours.asked, ...asked])].sort(),
-      missing: [...new Set([...(ours.missing ?? []), ...missing])].sort(),
-    };
-    mkdirSync(dirname(log), { recursive: true });
-    const part = `${log}.${process.pid}.part`;
-    writeFileSync(part, `${JSON.stringify(next, null, 1)}\n`);
-    renameSync(part, log);
-    return next;
+    mkdirSync(log, { recursive: true });
+    for (const one of partsOf(log)) {
+      if (one.index === index && one.dist === dist) continue;
+      try { unlinkSync(join(log, one.name)); } catch { /* another process cleared it first */ }
+    }
+    const mine = { dist, index, at: Date.now(), run, asked: [...asked].sort(), missing: [...missing].sort() };
+    const file = join(log, `${String(mine.at).padStart(14, '0')}-${process.pid}.json`);
+    writeFileSync(`${file}.part`, `${JSON.stringify(mine, null, 1)}\n`);
+    renameSync(`${file}.part`, file);
+    return mine;
   } catch (error) {
     console.error(`The log of what this build's pages asked could not be written (${log}): ${error.message}`);
     return null;
