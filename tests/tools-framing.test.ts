@@ -10,7 +10,7 @@ import { NO_HERO, SCREENS as TOOL_SCREENS, cutAtFrame } from '../tools/lib/frami
 import { heroBox as toolHeroBox, objectBox } from '../tools/lib/framing-box.mjs';
 import { LAYOUTS, SCREENS as CAMERA_SCREENS, config, staged } from './camera-shared';
 
-interface ToolScreen { n: number; label: string; route: string; key: string; hero: RegExp; cut?: boolean; ball?: boolean }
+interface ToolScreen { n: number; label: string; route: string; key: string; hero: RegExp; cut?: boolean; ball?: boolean; land?: boolean }
 interface Sides { x0: number; x1: number; y0: number; y1: number }
 const screens = TOOL_SCREENS as ToolScreen[];
 /** Where no hero is staged by rule, with the reason (`<screen number> <layout>`); there the pattern must match nothing, so the line dies with the rule. */
@@ -84,8 +84,8 @@ describe("the framing tool's screens", () => {
     expect(wider.iphone).toBeGreaterThan(1.005); expect(wider.iphone).toBeLessThan(wider.ipad);
   });
 
-  it('boxes every other hero as before: a box that is not a ball is the box around its eight corners', () => {
-    for (const screen of screens.filter((one) => !one.ball)) for (const layout of LAYOUTS) {
+  it("boxes every other hero as before: a box that is not a ball and not the Map's land (tests/tools-framing-land.test.ts) is the box around its eight corners", () => {
+    for (const screen of screens.filter((one) => !one.ball && !one.land)) for (const layout of LAYOUTS) {
       const frame = staged(screen.route, layout);
       for (const object of frame.objects.filter((one) => screen.hero.test(one.id))) expect(toolHeroBox(frame.camera, object, config.sizes[layout], screen), `${screen.label} ${layout} ${object.id}`).toEqual(objectBox(frame.camera, object, config.sizes[layout]));
     }

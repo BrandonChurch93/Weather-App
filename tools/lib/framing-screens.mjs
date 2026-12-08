@@ -9,6 +9,10 @@
 // no box in the kit (the lead's ruling of Dec 8, 2026, 8:05 AM MT: the pattern's, not the staging's).
 // The Moon's hero is a ball (`ball: true`): its box is the ball's outline as the staged camera sees it, which in perspective is
 // wider than its box at its centre's depth (tools/lib/framing-box.mjs, `ballBox`; the lead's ruling of Dec 8, 2026, 8:46 AM MT).
+// The Map's hero is the land (`land: true`): the staged `map.slab` is the rectangle that holds the land's rim, wider than the land
+// at its corners, and the kit's box is the picture's land (kit/spec/MOTION.md line 1365). Its box is the one around the land's
+// extreme points (tools/lib/framing-land.json, in the slab's own metres, not in the page), each placed by the staged slab and
+// seen by the staged camera (tools/lib/framing-box.mjs, `landBox`; the lead's ruling of Dec 8, 2026, 8:46 AM MT).
 // Storm's hero is its sculpture's pieces, `storm.sculpture.<part>`, and on iPhone `storm.sculpture.iphone.<part>` where the
 // stage gives that make its own ids (the pattern the camera's tests take).
 export const SCREENS = [
@@ -20,10 +24,10 @@ export const SCREENS = [
   { n: 6, label: 'Pressure', route: '/pressure', key: 'pressure', hero: /^pressure\.ring$/ },
   { n: 7, label: 'Sun', route: '/sun', key: 'sun', hero: /^sun\.arch\./ },
   { n: 8, label: 'Moon', route: '/moon', key: 'moon', hero: /^moon\.ball$/, ball: true },
-  { n: 9, label: 'Map Rain', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
+  { n: 9, label: 'Map Rain', route: '/map', key: 'map', hero: /^map\.slab$/, land: true },
+  { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/, land: true },
+  { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/, land: true },
+  { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/, land: true },
   { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
