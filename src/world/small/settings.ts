@@ -230,8 +230,13 @@ export const SILVER = { cloud: [8, 20, 0], listCloud: [85, 0, 0], thin: [0, 13, 
  * (glass, vapour, opacity) in `levels` steps, since a dress takes its look when it is made. `clouded`: the body of vapour
  * that stands through a thing whose glass is all clouded over (the pale frost's look, a mass `massTimes` the thing's
  * width). `thinSpans`: how far in from its outline, in widths of the thing, a body half here is mixed into what is behind it.
+ * `nightBright` (Dec 8, 2026, 11:12 AM MT; the lead's ruling of 10:42 AM MT on the hero's lab cell): by night a night body
+ * at the sculpture's size (./night.ts alone; the ring and the list are not touched) forms from vapour this bright in place
+ * of `bright`, which under the night's light left the forming hero a dark shape until its glass cleared. A SHARE BY NIGHT,
+ * by NIGHT_LINE's ramp: nought from the horizon up, whole from `NIGHT_LINE.fullDeg` down; told to the dress for each draw
+ * (the glass's `milkLight`), light() alone, no lamp. A look of the eye on the lab's cell, not a measure's.
  */
-export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
+export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 /**
  * A small thing's own light against the hour (./ownlight.ts): `fitSunDeg` the sun's height of the picture its light was
  * fit on (MEASURED Dec 5, 2026: 7.54 degrees at the app's default Now, the instant of Desktop 01 Now), `levels` the
