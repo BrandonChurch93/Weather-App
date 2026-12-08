@@ -210,6 +210,10 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     const shaded = u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0;
     for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
     for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
+    // The northern lights' map first, in a frame that has them: the lights' pass below reads the sky with its curtains
+    // from it, as the sky does (drawn after the lights, the need was reckoned on a sky without them).
+    const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
+    if (at(4) && lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
     // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
     // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
@@ -225,8 +229,6 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
       if (at(3)) { renderer.setRenderTarget(need); renderer.render(sNeed, cam); }
     }
     if (at(4)) {
-      const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
-      if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
       if (strip === undefined) sharp.scissorTest = false;
       else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
       renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
