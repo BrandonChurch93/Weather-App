@@ -215,7 +215,7 @@ export const BUDGET = {
 } as const;
 
 /** How finely a plate is turned: the steps round it, over its foot's rounding and over its rolled rim (PLATE's own three numbers where none is given). */
-export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number }
+export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number; /** The most the rolled rim's radius may be, as a share of the plate's thickness; none: half the rim's width whatever the thickness (the Week's plates). */ readonly rimMostThickShare?: number }
 /** The week row at one layout and level: the plate's turning (none: PLATE's own, the whole plate), and the glass's passes the plates and the icons are drawn in. */
 export interface RowCost { readonly plate?: PlateTurn; readonly platePasses: readonly string[]; readonly iconPasses: readonly string[] }
 // The week row's cost on a live page, by the layout and the level (the lead's order of Dec 7, 2026, 12:20 AM MT, fault 163: the row's share is 21% of the cell's
@@ -467,6 +467,13 @@ export const PLATE = {
   /** MOTION 2.5, reduced motion: rise and tip at half size. */
   reducedShare: 0.5,
 } as const;
+/**
+ * THE TURN OF A PLATE OF A ROW OTHER THAN THE WEEK'S (the land's `dome-plates`, by import of the plates' drawer; the lead's ruling of Dec 7, 2026, 9:30 PM MT, B, on the land's sheet beside approved 16): the Week's whole
+ * turn, and the rolled rim's radius never more than a third of the plate's thickness. A dome's plate is 0.05 of its width thick: with the Week's roll (0.05 of the width) the roll was as high as the whole plate, a fat round
+ * tube with no wall; capped, it is a thin clear disc with a wall and a fine rolled lip. THE WEEK'S PLATES DO NOT TAKE THE CAP: they are 0.13, 0.149 and 0.153 of their width thick (src/scenes/now/settings.ts,
+ * `PLATE_THICK_SHARES`), so a third of the thickness is 0.0433, 0.0497 and 0.051 of the width against the roll's 0.05: the cap would thin Desktop's lip by 13% and iPad's by 0.7%, on plates fitted to their pictures.
+ */
+export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSteps, rimSteps: PLATE.rimSteps, rimMostThickShare: 1 / 3 };
 
 // The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
 // ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
