@@ -10,7 +10,7 @@ import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PITCH_M } from '../src/scenes/week/settings';
+import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from '../src/scenes/week/settings';
 import { rodDress } from '../src/world/stage';
 import { ROD } from '../src/world/stage/settings';
 
@@ -62,6 +62,30 @@ describe('the pillars: their places', () => {
         expect(pillars[day].box, `${layout} ${day}`).toEqual([set.widthM, height, set.widthM]);
         expect(icons[day].at.position, `${layout} ${day}`).toEqual([x, height + set.widthM * ICON_GAP_SHARE + side / 2, 0]);
         expect(icons[day].box, `${layout} ${day}`).toEqual([side, side, side]);
+      });
+    }
+  });
+});
+
+// The icon's landing (the lead's ruling of Dec 7, 2026, 7:11 PM MT): what falls from an icon ends on the dome under its lane, so the
+// icon is handed the top it stands over. The family's fall reads the two words; the stage only says where the pillar's top is.
+describe('the pillars: the top each icon stands over', () => {
+  it('each icon carries its own pillar\'s highest point and the dome\'s radius, in metres, beside day, phase and code', () => {
+    const set = cameraConfig(config).heroes.pillars;
+    for (const layout of LAYOUTS) {
+      const pillars = staged('/week', layout, 'pillars'), icons = staged('/week', layout, 'small-icons');
+      icons.forEach((icon, day) => {
+        const pillar = pillars[day], top = pillar.at.position[1] + pillar.box[1] / 2;
+        expect(Object.keys(icon.values).sort(), `${layout} ${day}`).toEqual(['code', 'day', 'overDomeM', 'overTopM', 'phase']);
+        expect(icon.values.overTopM, `${layout} ${day}`).toBeCloseTo(top, 12);
+        // The dome is the rod's own: its radius times the rounding the pillar hands (`values.round`), a whole dome here.
+        expect(icon.values.overDomeM, `${layout} ${day}`).toBe((pillar.box[0] / 2) * Number(pillar.values[ROD.roundValue]));
+        expect(icon.values.overDomeM, `${layout} ${day}`).toBe((set.widthM / 2) * PILLAR_TOP_ROUND_SHARE);
+        // The icon stands over that top, on the pillar's own axis, and the dome's middle is inside the pillar.
+        expect(icon.at.position[0], `${layout} ${day}`).toBe(pillar.at.position[0]);
+        expect(icon.at.position[2], `${layout} ${day}`).toBe(pillar.at.position[2]);
+        expect(icon.at.position[1] - icon.box[1] / 2, `${layout} ${day}`).toBeGreaterThan(top);
+        expect(top - Number(icon.values.overDomeM), `${layout} ${day}`).toBeGreaterThan(0);
       });
     }
   });
