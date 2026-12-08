@@ -247,14 +247,14 @@ export function moverSkyNumber(mover: Mover, nowBars: MotionBars, of: (shown: Sh
 }
 
 /** The leaving end of the frame's cross-over (O27): the state the newest move whose sky crosses over left, and its sky's part of the mix. Null outside such a move. */
-export interface SkyFrom { from: Shown; share: number }
+export interface SkyFrom { from: Shown; share: number; startBars: number }
 export function moverSkyFrom(mover: Mover, nowBars: MotionBars, crossOver: boolean = SKY_CROSSES_OVER): SkyFrom | null {
   if (!crossOver) return null;
   for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
     const leg = mover.legs[i];
     if (!skyCrosses(leg.move.name)) continue;
     const state = legState(leg, nowBars);
-    if (state.running) return { from: leg.from, share: skyFromShare(state) };
+    if (state.running) return { from: leg.from, share: skyFromShare(state), startBars: leg.startedAtBars };
   }
   return null;
 }

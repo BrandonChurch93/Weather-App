@@ -327,6 +327,8 @@ export interface WorldSkyFrom {
   air: WorldAir;
   /** The leaving sky's part of the mix, 1 to 0. */
   share: number;
+  /** The motion time the move began at, in bars: what the world keeps of the leaving end through the move is kept for it. */
+  startBars?: number;
 }
 
 /** One event running in a frame, as the runtime hands it to the world. */

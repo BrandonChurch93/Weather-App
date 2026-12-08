@@ -57,8 +57,8 @@ import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
-import { createPanorama, PANORAMA_DOOR_SCENES } from './sky/panorama';
+import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
+import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
 import { rideM } from './land';
@@ -680,7 +680,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let lit: FrameLight | null = null; // the frame's light by the one reckoning (./light/frame.ts): what every pass is handed, and what a door asked before the frame reckons for itself
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg) {
+  // The two skies of a move in which the sky crosses over (O27; ./sky, setSkyCross), null outside one, and each end's sun.
+  let skyCross: SkyCross | null = null;
+  const sunTo = new THREE.Vector3(), sunFrom = new THREE.Vector3();
+  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, skyFrom: WorldFrame['skyFrom'] = null) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uVLoop.value = envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -691,11 +694,23 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }); // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
-    postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
+    const miles = (of: { visibilityM?: number | null }) => (of.visibilityM == null ? null : mToMiles(of.visibilityM));
+    const toSky = { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: miles(air), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }; // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
-    envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deepShare(sun.altitudeDeg, air.kind ?? null, air.visibilityM == null ? null : mToMiles(air.visibilityM)));
-    (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
+    let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air)), lift = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
+    skyCross = null;
+    if (skyFrom && skyFrom.share > 0) {
+      // The sky crosses over: the leaving end's light at its own instant, place and heading, and the two skies' numbers.
+      // The exposure and the water's two numbers by the sun's height are the two ends' mixed, as the light is.
+      const left = lightOf({ worldMs: skyFrom.worldMs, place: skyFrom.place, camera: { headingDeg: skyFrom.headingDeg } }), leftKind = skyFrom.air.kind ?? null;
+      skyCross = setSkyCross(skyU, toSky, { ...toSky, sunDirection: left.sunDirection, sunAltitudeDeg: left.sunAltitudeDeg, visibilityMiles: miles(skyFrom.air), kind: leftKind, turnDeg: 0 }, skyFrom.share);
+      sunTo.copy(sunDir); sunFrom.fromArray(left.sunDirection);
+      deep += (deepShare(left.sunAltitudeDeg, leftKind, miles(skyFrom.air)) - deep) * skyCross.fromPart;
+      lift += (farLiftRise(left.sunAltitudeDeg) - lift) * skyCross.fromPart;
+    } else setSky(skyU, toSky);
+    postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);
+    envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);
+    (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = lift;
     (glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value; // the grown ring's colour is never over white after the exposure
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
@@ -871,7 +886,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (part === 'sky' && pass.name === 'behind') {
       // The open sea's slope texture first (the water's own ground), then the sky and the sea that reads it.
       const into = r.getRenderTarget(); r.setRenderTarget(rtSea); r.render(sSea, c); r.setRenderTarget(into);
-      r.render(sBg, c);
+      if (skyCross && !mirrored) {
+        // The arriving sky whole, then the leaving one over it by its part (O27); the holders are left with the mixed light.
+        skyGive(skyU, skyCross.to); r.render(sBg, c);
+        skyGive(skyU, skyCross.from); sunDir.copy(sunFrom); mixBy(bgMat, skyCross.fromPart); r.render(sBg, c); mixBy(bgMat);
+        skyGive(skyU, skyCross.light); sunDir.copy(sunTo);
+      } else r.render(sBg, c);
     }
     if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {
       const behind = pass.name === 'behind';
@@ -1007,7 +1027,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg));
+    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), frame.skyFrom ? frame.camera.headingDeg : skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg), frame.skyFrom);
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -1067,7 +1087,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)
-    pano.draw(renderer, envU);
+    { const cross = skyCross, from = frame.skyFrom, loop = envU.uLoop.value;
+      // The panorama of a cross-over: each end's holders and sun; the leaving end's kept picture is drawn at the loop of the move's first frame.
+      pano.draw(renderer, envU, undefined, undefined, cross && from ? {
+        to: () => { skyGive(skyU, cross.to); sunDir.copy(sunTo); envU.uLoop.value = loop; },
+        from: (first) => { skyGive(skyU, cross.from); sunDir.copy(sunFrom); if (first) envU.uLoop.value = ((((from.startBars ?? 0) / MOTION.loopBars) % 1) + 1) % 1; },
+        back: () => { skyGive(skyU, cross.light); sunDir.copy(sunTo); },
+        fromPart: cross.fromPart, key: `${from.startBars} ${from.place.id} ${from.air.kind}`,
+      } : null); }
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
