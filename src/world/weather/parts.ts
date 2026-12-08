@@ -307,11 +307,11 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
           place.set([now.x, now.y, now.z], n * 3); bub.set([now.across, now.deep, now.wideM, now.light * here], n * 4); n += 1;
         }
       });
-      geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = n;
-      context.renderer.render(scene, pass.camera);
-      shown = n;
+      geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
+      // A frame with no speck (no pillar in it, or none arrived) draws nothing.
+      if (n) context.renderer.render(scene, pass.camera);
     },
-    info: () => ({ part: 'pillar-bubbles', shown, draws: 1 }),
+    info: () => ({ part: 'pillar-bubbles', shown, draws: shown ? 1 : 0 }),
     warmBuffers(renderer, _layout, _frame, step) {
       if (step === 'fill' || held) return false;
       if (!lit()) return true;

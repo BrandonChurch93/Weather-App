@@ -4,6 +4,7 @@
 // the rain's own and one draw, no points object; no speck where the pillar's glass is not; the colour from light()'s
 // sun and zenith alone; the births even through the loop; no image in the sea; half the count under reduced motion.
 import { readFileSync } from 'node:fs';
+import type { Camera, WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -11,7 +12,9 @@ import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { bubbleAt, snowBox } from '../src/world/weather/parts';
+import { publishGlass } from '../src/world/glass/dress';
+import type { PartPass } from '../src/world/index';
+import { bubbleAt, createBubblesDrawer, snowBox } from '../src/world/weather/parts';
 import { BUBBLES } from '../src/world/weather/settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from '../src/world/weather/shaders';
 import { slotsAlone } from '../src/world/weather/slots';
@@ -25,13 +28,14 @@ const drawer = text.slice(text.indexOf('export function createBubblesDrawer'), t
 const OWN_VERT = BUBBLE_VERT.slice(BUBBLE_VERT.indexOf('attribute vec3 aAt'));
 const law = text.slice(text.indexOf('export function bubbleAt'), text.indexOf('export function createBubblesDrawer'));
 
-/** This Week's pillars as the stage hands them on Desktop: the objects of the part the specks stand in. */
-const pillars: WorldObject[] = (() => {
+/** A screen's frame as the stage hands it on Desktop, at the loop's start. */
+const frameOf = (route: string) => {
   const at = config.sizes.desktop;
   const format: WorldFormat = { layout: 'desktop', width: at.width, height: at.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null };
-  const frame = stageFrame({ address: parseAddress('/week?size=desktop', config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
-  return frame.objects.filter((object) => object.part === B.of);
-})();
+  return stageFrame({ address: parseAddress(`/${route}?size=desktop`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+};
+/** This Week's pillars as the stage hands them on Desktop: the objects of the part the specks stand in. */
+const pillars: WorldObject[] = frameOf('week').objects.filter((object) => object.part === B.of);
 const highOf = (object: WorldObject): number => object.box[1] * object.at.scale[1];
 /** The specks a pillar holds at a share of the loop, as the drawer reads them: its count by its height, spread over the pool. */
 const specksOf = (pillar: number, loop: number, k = 1) => {
@@ -153,6 +157,29 @@ describe("the pillars' bubbles", () => {
     expect(drawer.match(/new InstancedBufferGeometry\(/g)?.length).toBe(1);
     expect(drawer).not.toMatch(/new Map\(|\.clone\(\)/);
     expect(drawer).toContain('warmBuffers(');
+  });
+
+  it('draw nothing on a frame that holds no pillar (another screen, the opening before they arrive), and once where pillars stand', () => {
+    // The drawer itself, on a renderer that only counts what it is asked to draw; the frame's light as the pipeline publishes it.
+    let renders = 0;
+    const renderer = { render: () => { renders += 1; } } as unknown as WebGLRenderer;
+    const specks = createBubblesDrawer({ renderer, config, seed: config.seed }), told = () => specks.info!() as { part: string; shown: number; draws: number };
+    const passOf = (frame: ReturnType<typeof frameOf>): PartPass => ({ name: B.pass, frame, objects: [], camera: {} as Camera }) as unknown as PartPass;
+    const now = frameOf('now'), week = frameOf('week');
+    expect(now.objects.filter((object) => object.part === B.of)).toEqual([]);
+    publishGlass(renderer, {});
+    specks.draw(passOf(now));
+    expect(renders).toBe(0); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
+    // Pillars that have not arrived (their glass share 0) are no pillars to the specks.
+    specks.draw(passOf({ ...week, objects: week.objects.map((object) => (object.part === B.of ? { ...object, arrival: { ...(object.arrival ?? {}), glass: 0, opacity: 1 } } : object)) } as typeof week));
+    expect(renders).toBe(0); expect(told()).toMatchObject({ shown: 0, draws: 0 });
+    specks.draw(passOf(week));
+    expect(renders).toBe(1); expect(told().draws).toBe(1); expect(told().shown).toBeGreaterThan(3000);
+    // And no frame being drawn (no light published): nothing.
+    publishGlass(renderer, null);
+    specks.draw(passOf(week));
+    expect(renders).toBe(1);
+    specks.dispose();
   });
 
   it('take their colour from light()\'s sun and zenith alone: the lit wall the sun\'s, the other the zenith\'s with a lesser share of the sun', () => {
