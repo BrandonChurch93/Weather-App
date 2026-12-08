@@ -695,14 +695,20 @@ export const VAPOUR = {
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (HEAPS), drawn long so that they join, crossed
     // through their section, the read travelling by whole lengths a loop, marched small on a live page as the bank.
-    // `grain` keeps a heap's radius near the depth its edge fades over; each was read by stills (Dec 8): hot at grain
-    // 12 and long 4.5 stood as four smudges apart, at 7 as one veil; cold at grain 30 and long 12 as four lenses
-    // apart, at 48 a ribbon with a cut edge, at 40 and 16 one soft streak. WHAT THEY ARE NOT: columns that rise (the
-    // read travels across, not up), and no taller than their boxes (cold's is 2 degrees high, hot's lies on the near
-    // water under the orb: the stage's numbers, not moved here).
-    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 12, long: 7, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 40, long: 16, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // The fineness keeps a heap's radius near the depth its edge fades over; each was read by stills (Dec 8) on the
+    // boxes first handed (hot 1.54 by 0.06 m, cold 143 by 2.1 m), as `grain` and `long`: hot at grain 12 and long 4.5
+    // stood as four smudges apart, at 7 as one veil; cold at grain 30 and long 12 as four lenses apart, at 48 a ribbon
+    // with a cut edge, at 40 and 16 one soft streak. THE ROWS FOLLOW THEIR BOX (the lead's order of 5:27 AM MT, Dec 8):
+    // those two words went with the box's width over its height (another box asked others), so the rows say the same
+    // fit by the box's own form (./body.ts, bodyScene): `high`, the box's height in metres of the march (0.6 * grain *
+    // height / width: hot 0.2785, cold 0.3516 on the first boxes), and `across`, the share of the box's width a heap
+    // as high as the box reaches each way (long * height / width: 0.2708, 0.2344); on the boxes the lead ruled at
+    // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
+    // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
+    // no taller than their boxes (the stage's numbers, not moved here).
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
