@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I30', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -232,7 +232,7 @@ export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, b
  * steps it is drawn in under that height.
  */
 /** `codes` (the lead's order of Dec 6, 2026, 2:46 AM MT: on Clear Night at 11 PM the hour ring's five suns burned white with a wide orange glow): every code that holds a fire, the whole suns with the half ones; tests/small-ownlight.test.ts holds the list to the makes. */
-export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'I28', 'sunset', 'sunrise', 'uv'] } as const;
+export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'I28', 'I29', 'sunset', 'sunrise', 'uv'] } as const;
 export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
@@ -448,8 +448,19 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * list (51 px, the box about 20 degrees right of the camera's axis): the haze's bars, 0.34 of the span before the sun's middle, stood 6.4 px right of their place on the cut (MEASURED at 8 times size, the
  * upper bar's left end). Every other code stands as it stood: its places were fitted with the camera's own axis.
  */
-export const ON_SIGHT = ['I28'] as const;
+export const ON_SIGHT = ['I28', 'I29'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
+/**
+ * Smoke (I29, Free smoke; first made Dec 7, 2026, 10:06 PM MT, the sixth of the 24 codes). MOTION 4.4 `strands`: small, a band of light climbs the strands, 2 climbs a loop, 1 with the reduced-motion
+ * word; 4.5, I29: `strands`, 3, across the sun. The family's own sun, still, and before it three frosted strands that wave as they rise, pointed at both ends. ONE draw.
+ * MEASURED on the cut at 512 px (the strands' paths laid over the cut as a red outline at twice size, /tmp/s79/smoke.py; 1 span 426 px, from the icon's middle): the ball 102 px in radius about
+ * (256, 250), where Free sun's is 128 px: `sun` 0.8; each strand: its middle line's x, its foot, its top, its widest radius, and a height where its wave crosses its middle line going right.
+ * `wave`, `long`: how far a strand swings to each side and the height of one whole wave; `before`: how far before the sun's middle the strands stand, a share of the span.
+ * `bright`: the strands' frost's own share of light() (FROST.bright otherwise; with FROST's own the strands stood grey-brown before the sun, and at 1.5 as dim: two stills, Dec 7, 2026).
+ * NOT the picture's: the strands are flat grey-white bodies, darker than the cut's, where the cut's are frosted glass that takes the sun's warmth where they cross it; each wave is a sine where the
+ * cut's are freer.
+ */
+export const SMOKE = { sun: 0.8, sunAt: [0, 0.015], before: 0.3, wave: 0.028, long: 0.31, steps: 16, sides: 6, climbs: 2, bright: 3, strands: [[-0.11, -0.5, 0.27, 0.05, 0.075], [0.06, -0.46, 0.51, 0.052, 0.025], [0.21, -0.47, 0.29, 0.048, 0.1]] } as const;
 /**
  * Dust (I30, Free dust; first made Dec 7, 2026, 9:56 PM MT, the fifth of the 24 codes). MOTION 4.4 `grains`: as `ribbons`; 4.5, I30, small: light runs along the ribbons, the wind's passes.
  * Four amber ribbons that lean down to the right; three end in a curl that winds up (./geometry.ts: ribbonPath, the wind's make with a leaning run), the third after a level `lead`, and the

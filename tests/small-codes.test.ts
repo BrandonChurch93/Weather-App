@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, DUST, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, GLYPH, HAZE, ICICLES, REDUCED, SMOKE } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { ribbonPasses } from '../src/world/small/motion';
 
@@ -79,5 +79,18 @@ describe('the small things: the later codes', () => {
     // The embers stand: the same at every share of the loop.
     expect(lights(0.6).slice(count)).toEqual(lights(0.1).slice(count));
     for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+  });
+  it('I29 Smoke is ONE draw on the list and on the ring: the sun stands still, the three strands stand before it and never move, and a light climbs each, 2 climbs a loop (MOTION 4.4 `strands`), 1 with the reduced-motion word; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);
+    const sun = piece('I29', 'sun'), strands = piece('I29', 'strands'), lights = (loop: number, reduced = false) => rounded(strands.lights!(moment(loop, reduced)));
+    expect([lights(0.3).length, SMOKE.climbs, REDUCED.ribbonPasses]).toEqual([SMOKE.strands.length, 2, 1]);
+    for (const loop of [0.1, 0.37, 0.9]) {
+      expect(sun.pose(moment(loop))).toEqual({ x: SMOKE.sunAt[0], y: SMOKE.sunAt[1], z: 0, turn: 0, size: 1 });
+      expect(strands.pose(moment(loop))).toEqual({ x: 0, y: 0, z: SMOKE.before, turn: 0, size: 1 });
+      expect(lights(loop + 1 / SMOKE.climbs)).toEqual(lights(loop));
+      expect(lights(loop + 0.5 / SMOKE.climbs)).not.toEqual(lights(loop));
+      expect(lights(loop + 0.5, true)).not.toEqual(lights(loop, true));
+    }
+    expect([lights(1), lights(1, true)]).toEqual([lights(0), lights(0, true)]);
   });
 });
