@@ -54,6 +54,10 @@ export function bodyLobes(shape: BodyShape, scale: number, flat: number, long = 
  * box is the one `vapourUniforms` and the model make from a width, a low point and a height, with nothing set after.
  * `hull`: the box the body is drawn on, the same bounds, in the march's frame. `flat`, `long`: the frame is drawn at
  * that share of its height and that many times its length across; the masses are round in it (./settings.ts).
+ * A ROW THAT FOLLOWS ITS BOX'S FORM (the lead's order of Dec 8, 2026, 5:27 AM MT) says `high` and `across` in place of
+ * `grain` and `long`: the box's own height is `high` metres of the march (so the read is as fine against the body's
+ * height in a box of any width), and a mass as high as the box reaches `across` of the box's width each way (so the
+ * row's masses join, and stand inside it across, in a box of any form).
  */
 export interface BodyScene {
   scale: number; flat: number; long: number; at: readonly [number, number, number];
@@ -61,8 +65,9 @@ export interface BodyScene {
   widthM: number; lowM: number; heightM: number;
   hull: { middle: THREE.Vector3; size: THREE.Vector3 };
 }
-export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number; long?: number } = {}): BodyScene {
-  const scale = bodyScale(shape, row.grain ?? 1), flat = row.flat ?? 1, long = row.long ?? 1;
+export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number } = {}): BodyScene {
+  const form = shape.widthM / shape.heightM, flat = row.flat ?? 1;
+  const scale = row.high ? shape.heightM / row.high : bodyScale(shape, row.grain ?? 1), long = row.across ? row.across * form : row.long ?? 1;
   const raw = bodyLobes(shape, scale, flat, long);
   const lobeK = (row.join ?? 1) * Math.max(...raw.map((l) => l.w));
   // Every mass's own bound of the march: its ball, shrunk and padded as the text does it.
