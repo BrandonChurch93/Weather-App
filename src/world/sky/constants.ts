@@ -680,13 +680,13 @@ export const CIRRUS = {
  * the cloud stands; a place in it is a turn round the horizon and a height in km over the eye at that distance, the
  * round earth counted. round: whole tiles round the horizon of the slow field that says where the cloud gathers and
  * of the finer field of the pieces, whole so the round has no seam; tallKm: their tiles' heights in km; at: where in
- * its tile the slow field is read, which puts the large gathering low at the left of the view and loose pieces low
- * at the right. gather, gatherFrom: how strongly the slow field over its level adds to a piece and under it takes
+ * its tile the slow field is read, which puts the large gathering at the left of the view and loose pieces at
+ * the right. gather, gatherFrom: how strongly the slow field over its level adds to a piece and under it takes
  * from it, so a gathering closes into one mass and the sky between gatherings stays clear and the stars show. fine:
  * the levels of the sum from a piece's thin side to its body. baseKm, topKm: the heights between which the cloud
- * comes in and goes out, inside METHOD part 4's 1.5 to 4 km; at farKm its top stands 7.5 degrees up, under the tabs
- * and the hours of Desktop Now (the hours from 6 degrees up at bearing 20 to 35, the tabs at 19: MEASURED by a marker
- * round on the built page) and its base clear of the glow on the line. lit: the light a piece sends, by channel: a
+ * comes in and goes out, inside METHOD part 4's 1.5 to 4 km; at farKm it stands from 3.8 to 10.2 degrees up, the
+ * height of the picture's pieces, clear of the sea's line and under the tabs of Desktop Now (19 degrees up: MEASURED
+ * by a marker round on the built page). It runs behind the two lowest rows of Desktop Now's hours (from 6 degrees up). lit: the light a piece sends, by channel: a
  * pale blue grey, the moon's light on it from behind the eye;
  * rim: how many times that a piece's upper side sends more, the silver top, and dim: the share its under side
  * keeps. The upper side is where the piece thins toward the height: stepKm is the step up over which that is read and
@@ -704,13 +704,14 @@ export const CIRRUS = {
  * side is the upper side always, not the side toward where the moon stands at another instant, since the stage does
  * not hand the sky the moon's place; and the dim middle is authored, not a shade reckoned through the cloud. All
  * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
- * (low by the horizon at the right, dim and large low at the left, clear of the tabs and the hours on Desktop Now).
+ * (dim and large low at the left, clear of the tabs on Desktop Now) and of 1:00 AM MT, Dec 8 (the right pieces up at
+ * the picture's 4 to 10 degrees, clear of the line; the left mass dim all through; the edges firmer).
  */
 export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
-  farKm: 30, round: [2, 14] as readonly [number, number], tallKm: [12, 4.5] as readonly [number, number], at: [0.2, 0.125] as readonly [number, number], gather: 2.4, gatherFrom: 0.62,
-  fine: [0.6, 0.72] as readonly [number, number], baseKm: [1.5, 1.9] as readonly [number, number], topKm: [2.8, 4] as readonly [number, number],
-  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 1.2, gain: 2.5, thick: 0.75, core: 1.1, swell: 1 / 24,
+  farKm: 22, round: [2, 12] as readonly [number, number], tallKm: [12, 3] as readonly [number, number], at: [0.22, 0.083] as readonly [number, number], gather: 3.5, gatherFrom: 0.6,
+  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2] as readonly [number, number], topKm: [3.4, 4] as readonly [number, number],
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 0.8, gain: 2.5, thick: 0.85, core: 1.05, swell: 1 / 24,
 };
 
 /**

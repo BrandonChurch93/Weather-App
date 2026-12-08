@@ -80,12 +80,14 @@ describe('the night\'s broken cloud', () => {
     expect(NIGHT_BROKEN.baseKm[0]).toBeLessThan(NIGHT_BROKEN.baseKm[1]);
     expect(NIGHT_BROKEN.baseKm[1]).toBeLessThanOrEqual(NIGHT_BROKEN.topKm[0]);
     expect(NIGHT_BROKEN.topKm[0]).toBeLessThan(NIGHT_BROKEN.topKm[1]);
-    // The place (the lead's order of 10:43 PM MT, Dec 7, 2026): low by the horizon, clear of the tabs and the hours
-    // on Desktop Now. The band's top at its distance, the round earth counted, stands under 8 degrees up; the tabs
-    // stand 19 degrees up there and the hours from 6 at the far right (MEASURED by a marker round on the built page).
+    // The place (the lead's orders of 10:43 PM MT, Dec 7, 2026 and 1:00 AM MT, Dec 8): the pieces at the picture's 4
+    // to 10 degrees up, clear of the sea's line and of the tabs on Desktop Now. The band's top at its distance, the
+    // round earth counted, stands under 11 degrees up and its base over 3; the tabs stand 19 degrees up there
+    // (MEASURED by a marker round on the built page).
     const topDeg = Math.atan((NIGHT_BROKEN.topKm[1] - (NIGHT_BROKEN.farKm * NIGHT_BROKEN.farKm) / (2 * AURORA.earthKm)) / NIGHT_BROKEN.farKm) / RAD;
-    expect(topDeg).toBeLessThan(8);
-    expect(topDeg).toBeGreaterThan(4);
+    expect(topDeg).toBeLessThan(11);
+    expect(topDeg).toBeGreaterThan(8);
+    expect(Math.atan((NIGHT_BROKEN.baseKm[0] - (NIGHT_BROKEN.farKm * NIGHT_BROKEN.farKm) / (2 * AURORA.earthKm)) / NIGHT_BROKEN.farKm) / RAD).toBeGreaterThan(3);
     // Whole tiles round the horizon, so the round has no seam; a piece is many times smaller than a gathering.
     for (const n of NIGHT_BROKEN.round) expect(Number.isInteger(n)).toBe(true);
     expect(NIGHT_BROKEN.round[1] / NIGHT_BROKEN.round[0]).toBeGreaterThan(5);
