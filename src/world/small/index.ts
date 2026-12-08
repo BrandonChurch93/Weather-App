@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, SHOWER_MOON, HOT, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -476,6 +476,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const D = DUST, paths: Point[][] = [...D.ribbons.map((r) => [...r.lead, ...ribbonPath(0, r)]), [...D.short]];
     return [lit({ key: 'ribbons', mesh: () => merge(paths.map((path) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * (D.thin + (D.tube - D.thin) * Math.min(1, u * D.grow)), D.sides, 1))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * D.tube, D.amber).absorbPerM }, pose: still() }, (moment) => [...runs(paths, () => ribbonPasses(moment.windMph))(moment), ...D.embers.map((at) => ember(...at))], G.amber)];
   }
+  if (code === 'I36') {
+    // Northern lights (settings: AURORA; MOTION 4.5, I36, small: light slides along the curtain): the curtain's panels as ONE mesh and ONE draw in one green glass; a light slides up each.
+    const A = AURORA, paths = A.panels.map((p): Point[] => [[p[0], p[3]], [p[0], p[3] + A.end], [p[1], 0], [p[2], A.top - A.end], [p[2], A.top]]);
+    return [lit({ key: 'curtain', mesh: () => merge(paths.map((path, n) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * (u % 1 ? A.wide[0] + (A.wide[1] - A.wide[0]) * u : A.end), A.sides, A.flat[n % 2]))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * A.wide[1], A.green).absorbPerM }, pose: still() }, runs(paths, () => A.passes), A.own)];
+  }
   if (code === 'umbrella') {
     // The umbrella tips about its handle once a loop; with the reduced-motion word it is still and a gleam crosses the canopy once per loop (MOTION 5).
     const U = G.umbrella, gleam = crosses(U.gleam, [[-U.canopy * 0.7, U.canopyY * 0.8], [0, U.canopyY], [U.canopy * 0.7, U.canopyY * 0.8]]);
@@ -515,6 +520,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       } },
     ], [J.whole, H.ballLook], 0);
   }
+  /** Another code's first piece set behind this icon's cloud, a draw of its own, at rest (a row's `first`: code, times, x, y, z). */
+  const behind = (F: readonly [string, number, number, number, number]): Piece => set(piecesMade(F[0], spanM * F[1], scale, px, where, ownLight, false)![0], F[1], F[2], F[3], F[4]);
+  // Mostly cloudy and Mostly sunny (settings: SUN_BEHIND): the sun of the sun and cloud hour behind the cloudy hour's cloud, each at the cut's size and place; the light slides in the cloud.
+  const B = (SUN_BEHIND as Readonly<Record<string, { first: readonly [string, number, number, number, number]; cloud: number; up: number; x: number }>>)[code];
+  if (B) return [behind(B.first), ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x)];
   const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; x?: number; first?: readonly [string, number, number, number, number]; size: number; from?: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rings?: number; steps?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
   if (U) {
     // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear. A tear's third number is its size, in times the row's (the cut's three drops are of three sizes).
@@ -528,7 +538,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ];
     const both = where === 'ring' ? withCloud(made, spanM, scale) : made, F = U.first;
     // A row that names `first` (showers: the sun of the sun and cloud hour) has that code's first piece behind its cloud, a draw of its own, at rest.
-    return F ? [set(piecesMade(F[0], spanM * F[1], scale, px, where, ownLight, false)![0], F[1], F[2], F[3], F[4]), ...both] : both;
+    return F ? [behind(F), ...both] : both;
   }
   if (code === 'I24') {
     // Freezing rain (settings: ICICLES; MOTION 4.5, I24, small: one bead runs down the icicles in turn): the cloud, and under it five icicles and the bead as one mesh; on the ring ONE draw with the cloud.
@@ -554,6 +564,15 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const made: Piece[] = [
       ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
       lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, () => B.passes, B.low)),
+    ];
+    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+  }
+  if (code === 'I33') {
+    // Tornado (settings: TORNADO; MOTION 4.5, I33, small: funnel turns): the cloud, and under it the funnel and its rings as one mesh; a light crosses each ring in turn, the funnel's turning; on the ring ONE draw with the cloud, as the blizzard's ribbons are.
+    const T = TORNADO, rings = T.rings.map((r): Point[] => [[r[0] - r[2], r[1]], [r[0] + r[2], r[1]]]), under = (path: readonly (readonly number[])[]): Point[] => path.map((p): Point => [p[0] * spanM, (p[1] - T.low) * spanM]);
+    const made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, T.cloud, T.up, true, T.x),
+      lit({ key: 'bars', mesh: () => merge([taperTube(under(T.funnel), (u) => spanM * (T.wide[1] + (T.wide[0] - T.wide[1]) * (1 - u) ** 2), T.sides, T.flat), ...rings.map((ring) => tube(under(ring), spanM * T.tube, T.ringSides))]), dress: pale, pose: still(0, T.low, T.behind) }, runs(rings, () => T.turns, T.low)),
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }
