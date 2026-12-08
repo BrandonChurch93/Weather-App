@@ -164,3 +164,84 @@ test('the tool on a built page that stops drawing with its opening on: the wait 
   assert.match(stuck.out, /to the opening's end: the opening was not over \(at beat 1\.0 of 8, frame 1, \d+\.\d s: the page drew no frame for 2 s\), nothing printed\./);
   assert.match(stuck.out, /0 fail$/m);
 });
+
+// A page with a cover (the lead's ruling of Dec 8, 2026, 8:12 AM MT: kit/03-METHOD.md line 365 names two marks with
+// two limits, so where a cover stands the visitor's first paint is the cover's). The fixture's page is index.html's
+// own shape: the cover `#pre` in the markup, painted before any script has asked a thing; then, behind it, a list of
+// 3 MB that a host sends as written; then the world's first frame, with which the cover goes; then after.json.
+// `head`: what the document asks before it can paint at all.
+const coverPage = (head) => `<!doctype html><meta charset="utf-8">${head}<body><div id="pre" style="position:fixed;inset:0;z-index:9;background:#0b1f4a"></div><script>
+  const state = { frames: 0, ended: false };
+  window.drawn = { info: () => ({ framesDrawn: state.frames, opening: null }), preloader: () => ({ ended: state.ended, coverMet: state.ended }) };
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  (async () => {
+    const ask = async (path) => (await fetch(path)).arrayBuffer();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await wait(300);
+    await ask('/sets/before.json'); await ask('/land.bin');
+    await wait(300); state.frames = 1; state.ended = true; document.getElementById('pre').remove(); await wait(600);
+    await ask('/sets/after.json');
+  })();
+</script>`;
+const buildCover = (name, head = '', more = {}) => {
+  const dist = join(folder, name);
+  mkdirSync(join(dist, 'sets'), { recursive: true });
+  writeFileSync(join(dist, 'index.html'), coverPage(head));
+  for (const set of ['before', 'after']) writeFileSync(join(dist, 'sets', `${set}.json`), JSON.stringify({ set, rows: Array.from({ length: 200 }, (_, row) => row) }));
+  writeFileSync(join(dist, 'land.bin'), randomBytes(3 * MB));
+  for (const [file, bytes] of Object.entries(more)) writeFileSync(join(dist, file), bytes);
+  return dist;
+};
+
+test('the cover\'s id the tool looks for is the program\'s own', () => {
+  const own = /export const PRELOADER_ID = '([^']+)'/.exec(readFileSync(join(ROOT, 'src', 'app', 'preloader.ts'), 'utf8'))?.[1];
+  const tools = /export const COVER_ID = '([^']+)'/.exec(readFileSync(join(ROOT, 'tools', 'weigh.mjs'), 'utf8'))?.[1];
+  assert.ok(own && tools, 'both ids are written as they were');
+  assert.equal(tools, own);
+  assert.ok(readFileSync(join(ROOT, 'index.html'), 'utf8').includes(`<div id="${own}"`), 'index.html holds the cover by that id');
+});
+
+test('the judgement of a page with a cover: the first paint is the cover\'s, judged against the first paint\'s limit; what is asked behind it to the world\'s first frame is judged against the loaded limit and printed as its own line', () => {
+  const paint = { requests: 1, ...sumOf([file('index.html', 600, 380)]) };
+  const land = { requests: 3, ...sumOf([file('index.html', 600, 380), file('land.png', 3 * MB, 3 * MB)]) };
+  const base = { page: 'Map', size: 'iphone', address: '/?data=showcase&size=iphone#/map', firstPaintMb: 2.5, loadedMb: 20, folder: land, laterBy: 'cover', later: land, cover: true };
+  const good = judgePage({ ...base, paint, first: land, seconds: { paint: 0.12, first: 25.7, later: 25.7, laterFrame: 1 } });
+  assert.deepEqual(good.fails, []);
+  assert.match(good.line, /^weigh iphone Map \(\/\?data=showcase&size=iphone#\/map\): to the first paint \(the cover's, 0\.1 s on this card\) 1 requests for 1 files, 600 B as written, 380 B by gzip, 380 B as a host sends, 0% of perf\.firstPaintMb 2\.5 MB; largest: index\.html 600 B as written, 380 B by gzip\. behind the cover, to the world's first frame \(25\.7 s on this card\) 3 requests for 2 files, 3,146,328 B as written, 3,146,108 B by gzip, 3,146,108 B as a host sends, 15% of perf\.loadedMb 20 MB; largest: /);
+  assert.match(good.line, /to the cover's end \(the preloader's list met\) \(25\.7 s on this card, frame 1\) 3 requests for 2 files/);
+  assert.equal(good.behind, 'weigh iphone Map behind the cover: 3,146,108 B as a host sends (3,146,328 B as written) asked before the world\'s first frame, 1.20 times perf.firstPaintMb 2.5 MB; of it 3,145,728 B as a host sends (3,145,728 B as written) in 1 files asked after the cover\'s paint. Printed beside the first paint, not judged by its limit: what judges it is perf.loadedMb 20 MB');
+  // The cover's own paint over the limit fails by the page's name; the list behind it over the loaded limit fails too.
+  const heavy = { requests: 2, ...sumOf([file('index.html', 600, 380), file('pad.png', 3 * MB, 3 * MB)]) };
+  assert.deepEqual(judgePage({ ...base, paint: heavy, first: heavy, later: heavy }).fails, ['iphone Map: what it asks to its first paint (the cover\'s) is 3,146,108 B as a host sends, over perf.firstPaintMb 2.5 MB (2,621,440 B) by 524,668 B']);
+  assert.deepEqual(judgePage({ ...base, loadedMb: 2, folder: paint, paint, first: land, later: paint }).fails, ['iphone Map: what it asks behind the cover to the world\'s first frame is 3,146,108 B as a host sends, over perf.loadedMb 2 MB (2,097,152 B) by 1,048,956 B']);
+  // A cover whose paint was not read is weighed by nothing: it fails, by name. No cover: the mark is the world's first frame, as before, and no line of its own.
+  assert.deepEqual(judgePage({ ...base, paint: null, first: land }).fails, ['iphone Map: the cover stood and its first paint could not be read, so the first paint could not be weighed']);
+  const bare = judgePage({ ...base, cover: false, paint: null, first: land });
+  assert.deepEqual(bare.fails, ['iphone Map: what it asks to its first frame is 3,146,108 B as a host sends, over perf.firstPaintMb 2.5 MB (2,621,440 B) by 524,668 B']);
+  assert.equal(bare.behind, null);
+});
+
+test('the tool on a built page with a cover and 3 MB behind it: the first paint is the cover\'s (the document alone), the 3 MB are behind the cover and printed as their own line: exit 0', () => {
+  const cover = run('cover', buildCover('cover'));
+  assert.equal(cover.status, 0, cover.stderr + cover.out);
+  const read = cover.record.reads[0];
+  assert.equal(read.cover, true);
+  assert.deepEqual(read.paintNames, ['GET index.html']);
+  assert.equal(read.paint.files, 1);
+  assert.deepEqual(read.firstNames, ['GET index.html', 'GET sets/before.json', 'GET land.bin']);
+  assert.ok(read.first.sent > 3 * MB, JSON.stringify(read.first));
+  assert.equal(read.laterBy, 'cover');
+  assert.ok(read.seconds.paint > 0 && read.seconds.paint < read.seconds.first, JSON.stringify(read.seconds));
+  assert.match(cover.out, /^weigh desktop Now \(\/index\.html\?data=showcase&size=desktop\): to the first paint \(the cover's, \d+\.\d s on this card\) 1 requests for 1 files, .* 0% of perf\.firstPaintMb 2\.5 MB; largest: index\.html/m);
+  assert.match(cover.out, /behind the cover, to the world's first frame \(\d+\.\d s on this card\) 3 requests for 3 files, .* 8% of perf\.loadedMb 40 MB/);
+  assert.match(cover.out, /^weigh desktop Now behind the cover: [\d,]+ B as a host sends \([\d,]+ B as written\) asked before the world's first frame, 1\.20 times perf\.firstPaintMb 2\.5 MB; of it [\d,]+ B as a host sends \([\d,]+ B as written\) in 2 files asked after the cover's paint\./m);
+  assert.match(cover.out, /the first paint \(the cover's where a page has one, the world's first frame where it has none\) against perf\.firstPaintMb 2\.5 MB, .*; 0 fail$/m);
+});
+
+test('the tool on a built page whose cover cannot be painted before 3 MB have come: exit 1, by the page\'s name and the first paint\'s limit', () => {
+  const over = run('cover-over', buildCover('cover-over', '<link rel="stylesheet" href="/pad.css">', { 'pad.css': randomBytes(3 * MB).toString('base64') }));
+  assert.equal(over.status, 1, over.stderr + over.out);
+  assert.deepEqual(over.record.reads[0].paintNames, ['GET index.html', 'GET pad.css']);
+  assert.match(over.out, /^FAIL {2}desktop Now: what it asks to its first paint \(the cover's\) is [\d,]+ B as a host sends, over perf\.firstPaintMb 2\.5 MB \(2,621,440 B\) by [\d,]+ B$/m);
+  assert.equal(over.record.fails.length, 1);
+});
