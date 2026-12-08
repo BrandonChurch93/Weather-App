@@ -226,7 +226,9 @@ describe('the soft shade: the chunk and its model', () => {
     // The pads of slush read where the type stands through shadeStandsAt, imported and never written (the lead's ruling of 8:29 AM MT, Dec 8, 2026).
     // The vapour's free bodies take the scene's shade under the facts (the lead's ruling of item 5, Dec 8, 2026, by the stage's
     // terms of 8:52 AM MT): the march's text imports the chunk, never copies it, and the body's drawer hands it the frame's holders.
-    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/glass/vapour.ts', 'src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/vapour/body.ts', 'src/world/water/shaders.ts', 'src/world/water/slush.ts']);
+    // The snow's flakes give way to type by the frame's blocks through the same reader, imported and never written (the lead's
+    // rulings of 8:05 and 11:17 AM MT, Dec 8, 2026): the weather's parts.ts.
+    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/glass/vapour.ts', 'src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/vapour/body.ts', 'src/world/water/shaders.ts', 'src/world/water/slush.ts', 'src/world/weather/parts.ts']);
   });
 });
 
