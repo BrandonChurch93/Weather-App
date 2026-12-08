@@ -97,6 +97,7 @@ void main(){
   // the rain's: with no small light by the drop it is 0 and the mark is as it was.
   vec3 dropAt = c + place;
   float minW = uMinPx * length(c - eye) / uFocal;
+  if (boxed && uBox.x > ${f(RAIN.box.run[0])}) minW *= openBy + ${f(RAIN.box.far.fine)} * boxedBy; // a high box is seen from far: its marks are finer (RAIN.box.far)
   // A drop's body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water there, in px of the layout's frame. Under uDropPx.x the drop is its thread's end only, with no body,
   // no swelling and no larger draw; over uDropPx.y the body is whole. One rule for every size and every scene: it
