@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { glassFrag } from '../src/world/glass/shaders';
+import { TORNADO, card, funnelDress, spiralDress } from '../src/world/glass/tornado';
+
+// The two bodies of Tornado (MOTION 3.19; src/world/glass/tornado.ts), a first making (the lead's rulings of 8:08 and
+// 8:31 PM MT, Dec 7, 2026). What is kept here is what the loop's close and the other programs rest on; no pixel is read.
+
+const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const rows = JSON.parse(read('parts/PARTS.json')).parts as { name: string; state: string; file: string }[];
+const pipeline = read('src/world/pipeline.ts');
+
+describe('Tornado\'s funnel and spiral', () => {
+  it('both rows are built by the glass\'s own file and no table of the stand-in names them', () => {
+    for (const name of ['tornado-funnel', 'tornado-spiral']) {
+      expect(rows.find((row) => row.name === name)).toMatchObject({ state: 'built', file: 'src/world/glass/tornado.ts' });
+      expect(pipeline).toContain(`'${name}': ['mirror', 'glass-back', 'glass'],`);
+      expect(read('src/world/standin/settings.ts')).not.toContain(name);
+    }
+  });
+
+  it('the spiral is the same after half a turn, so half a turn a loop closes; its arms carry no noise and keep at most the light they get', () => {
+    const milk = spiralDress(0.263).milk!;
+    const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
+    const turned = milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort();
+    expect(turned).toEqual(milk.lobes.map(key).sort());
+    expect(milk.lobes).toHaveLength(TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
+    expect(milk.noise).toBe(0);
+    for (const share of milk.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    expect(pipeline).toContain('makeRotationZ(-turn / 2)');
+  });
+
+  it('the funnel\'s masses stand inside its card, turn whole turns a loop, and narrow to the foot', () => {
+    const w = 0.09, h = 0.3, f = TORNADO.funnel, lobes = funnelDress(w, h).milk!.lobes;
+    expect(lobes).toHaveLength(f.masses);
+    expect(Number.isInteger(f.turns)).toBe(true);
+    for (const [x, y, z, r] of lobes) {
+      expect(Math.hypot(x, z) + 2 * r).toBeLessThan((w * f.card[0]) / 2);
+      expect(Math.abs(y)).toBeLessThanOrEqual(h / 2 + 1e-12);
+    }
+    expect(lobes[0][3]).toBeLessThan(lobes[lobes.length - 1][3]);
+    expect(card(1, 2).positions).toHaveLength(12);
+  });
+
+  it('a card mirrors nothing, and only a dress that asks carries the card\'s word or the tint: every other program\'s text stands', () => {
+    const plain = glassFrag(1, false, 'solid', false, { small: true, body: 3 });
+    const carded = glassFrag(1, false, 'solid', false, { small: true, body: 3, card: true }), tinted = glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true });
+    expect(plain).toContain('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);');
+    expect(plain).not.toContain('uMilkTint');
+    expect(carded).toBe(plain.replace('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);', 'float F = 0.0;'));
+    expect(tinted.split('uMilkTint').length - 1).toBe(2);
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 3, card: false, tint: false })).toBe(plain);
+    for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ body: 'solid', noDepth: true, rim: 0, blur: 0 });
+  });
+
+  it('the spiral is drawn last in the glass pass, after the scene with the cloud in it is copied behind', () => {
+    const copy = pipeline.indexOf('r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n      call(\'glass\', rtScene, false, near);');
+    expect(copy).toBeGreaterThan(pipeline.indexOf('call(\'glass\', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);'));
+    expect(pipeline.indexOf('call(\'glass\', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);')).toBeGreaterThan(0);
+  });
+});
