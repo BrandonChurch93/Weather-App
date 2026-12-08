@@ -522,10 +522,8 @@ float gleamAt(vec3 ro, vec3 rd){
 // looks up (between the two tilts of uSlabTopTilt), and its lines, each a soft bell about the line's middle (uSlabTopBell.x
 // its width in texels, .yz the picture's size), so the distance to the middle is read back between texels. A line is as wide
 // as the frame's pixels say (whole within uSlabTopPx.x of its middle, none beyond .y), not as the texel is shown, and is
-// laid over the body's colour in a light of its own (uSlabTopLine: its colour times the frame's white after the
-// exposure, uSlabTopWhite.x, and its share), as much of it as its place keeps: the line is written with the top's light
-// (SLAB_TOP_LINE_LIT, below). A top with no light has no line, and the dress stops by name where one is asked for
-// (./dress.ts; both makers of a top hand the light). Every number is the dress's. Compiled only for a dress that names it.
+// laid over the body's colour in a steady light of its own (uSlabTopLine: its colour times the frame's white after the
+// exposure, uSlabTopWhite.x, and its share). Every number is the dress's. Compiled only for a dress that names it.
 const SLAB_TOP_UNIFORMS = 'uniform sampler2D uSlabTopNormal, uSlabTopLines; uniform mat3 uSlabTopUv; uniform vec2 uSlabTopTilt, uSlabTopWhite, uSlabTopPx; uniform vec3 uSlabTopBell; uniform vec4 uSlabTopLine; float slabTopLineAt = 0.0;\n';
 const SLAB_TOP_NORMAL = /* glsl */ `
   {
@@ -538,6 +536,7 @@ const SLAB_TOP_NORMAL = /* glsl */ `
     slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
   }
 `;
+const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * uSlabTopWhite.x, slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a steady light of their own, not lit as the body is\n';
 // A body cut at the water's level (./dress.ts, `waterCut`; the Map's land as it rises out of the sea). The sea is a picture
 // and hides nothing, so a body that stands partly under the resting water is cut there: a point under the level
 // (uWaterCut.x, the stage's metres) is not drawn, and the cut's edge is soft over uWaterCut.y pixels of the frame (the
@@ -607,9 +606,9 @@ export interface GlassOwn {
    * cover, so its material blends while an arrival runs. Left out: the text is as before.
    */
   arrival?: boolean;
-  /** A slab whose top is given by picture (./dress.ts, `slabTop`): its normal, and with `slabLight` its lines (SLAB_TOP_NORMAL, SLAB_TOP_LINE_LIT). Left out: none, and the text is as before. */
+  /** A slab whose top is given by picture (./dress.ts, `slabTop`): its normal and its lines (SLAB_TOP_NORMAL, SLAB_TOP_LINE). Left out: none, and the text is as before. */
   slabTop?: boolean;
-  /** With `slabTop`: the top's light by picture (SLAB_TOP_LIGHT) and the lines in it. Every dress with a top hands it (the dress stops by name without); left out here, the text has the top's normal and no line. */
+  /** With `slabTop`: the top's light by picture too (SLAB_TOP_LIGHT). Left out: none, and the text is as with `slabTop` alone. */
   slabLight?: boolean;
   /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
   waterCut?: 'eye' | 'mirror';
@@ -1375,7 +1374,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop && own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
+${own.slabTop ? (own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : SLAB_TOP_LINE) : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }

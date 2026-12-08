@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
-import { DataTexture, Matrix3, Vector2, type ShaderMaterial, type WebGLRenderer } from 'three';
+import type { ShaderMaterial, WebGLRenderer } from 'three';
 import { GLASS_OVER_PASS, GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
 import { FIRE_SWIRL, GLASS } from '../src/world/glass/settings';
 
@@ -405,20 +405,6 @@ describe('glass dressed on any closed mesh', () => {
         for (const material of bent(at)) { expect(material.fragmentShader).toContain('float R = max(vR, uFloorM);'); expect(material.uniforms.uFloorM!.value).toBe(floorM); }
       }
     } finally { publishGlass(card, null); for (const dress of dresses) dress.dispose(); }
-  });
-
-  it('stops by name on a slab\'s top with no light: the top\'s lines are written with its light, and no text holds a line without', () => {
-    // The lead's ruling of Dec 7, 2026, 3:22 PM MT: both makers of a top hand the light, so the line with no light was text no page linked.
-    const card = { autoClear: true, render() {} } as unknown as WebGLRenderer;
-    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
-    const picture = new DataTexture(new Uint8Array(4), 1, 1);
-    const top = { normal: picture, lines: picture, size: [1, 1] as const, uv: new Matrix3(), tilt: [0.2, 0.6] as const, bellTexels: 2, linePx: new Vector2(1, 2), line: [1, 1, 1, 1] as const };
-    expect(() => dressGlass(card, tetra, { body: 'solid', grade: 'light', slabTop: top })).toThrow('glass: a slab top with no light (slabTop.light)');
-    dressGlass(card, tetra, { body: 'solid', grade: 'light', slabTop: { ...top, light: { picture, most: 1 } } }).dispose();
-    const bare = glassFrag(0, false, 'solid', false, { small: true, slabTop: true }), lit = glassFrag(0, false, 'solid', false, { small: true, slabTop: true, slabLight: true });
-    expect(bare).not.toContain('uSlabTopLine.rgb');
-    expect(lit.split('uSlabTopLine.rgb').length).toBe(2);
-    picture.dispose();
   });
 
   it('meets a forming dress at its door once: the forming draw takes the door\'s own material at the door\'s own version, so the forming state has no program of its own to make', () => {
