@@ -577,6 +577,14 @@ export const VAPOUR = {
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
     thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    // Tornado's cloud (the lead's word of 8:31 PM MT, Dec 7: its OWN row; with none it took rainbow's pale body, and
+    // approved Tornado's is dark). Thunderstorm's body with no share of the small lights, and `bright` set by one
+    // sheet on Desktop Now, frame 240, against the picture's rings about its heart (the lead's measure, medians sRGB:
+    // (33, 37, 53) at 110 to 160 px, (18, 24, 31) at 160 to 220; the vapour at its far left (23, 35, 34)). MEASURED,
+    // the body's middle in rings of the same share of the cloud's width: 0.18 (12, 27, 44); 0.25 (17, 33, 53); 0.35
+    // (24, 41, 62). 0.25 taken. The blue where the picture is green-grey is the frame's own light: no tint here.
+    // Hurricane takes no row until its glass stands (a row moves no pixel there).
+    tornado: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
