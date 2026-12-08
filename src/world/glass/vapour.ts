@@ -8,8 +8,10 @@ import { VAPOUR as V } from '../vapour/settings';
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
 // The mass's own form (settings: formRings): the bodies' places and sizes, found once a pixel before the march.
+// A body whose read travels through it (uVTravel 1) holds the form at its half loop: gone round, its ring opened a dip
+// in a long bank's chain at the loop's first frame (the lead's ruling of 9:58 PM MT, Dec 7; tests/cloud-body.test.ts).
 const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
-const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uVLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
+const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * mix(uVLoop * 1.0, 0.5, uVTravel)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `

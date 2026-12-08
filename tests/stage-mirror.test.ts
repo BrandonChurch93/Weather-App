@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 const drawn: string[] = [];
 vi.mock('../src/world/glass/dress', async (original) => {
   const real = await original<typeof import('../src/world/glass/dress')>();
-  return { ...real, dressGlass: () => ({ draw: (pass: { name: string }) => { drawn.push(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, dispose() {} }) };
+  return { ...real, dressGlass: () => ({ draw: (pass: { name: string }) => { drawn.push(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers: () => false, dispose() {} }) };
 });
 
 import { parseAddress } from '../src/app/address';
