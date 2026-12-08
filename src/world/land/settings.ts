@@ -445,8 +445,8 @@ export const MAP_CLOUDS = {
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, groups: { count: 3, lap: 0 },
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
-    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
-    // the two kinds are drawn by one program.
+    // CLOUD_LOBES): a wide low row, the near studs, a heap and its top, read by eye off approved 09. More than the
+    // glass's cloud has, so the cell is drawn by a program of its own, made at its door.
     lobes: [
       // the low row
       [-0.255, 0.33, 0, 0.045], [-0.185, 0.335, 0.01, 0.062], [-0.1, 0.335, -0.01, 0.07], [-0.01, 0.335, 0.01, 0.075], [0.085, 0.335, -0.01, 0.07], [0.165, 0.332, 0.01, 0.058], [0.232, 0.328, 0, 0.042],
@@ -457,9 +457,9 @@ export const MAP_CLOUDS = {
       // the top and the small ones on the heap
       [-0.1, 0.45, -0.01, 0.04], [-0.03, 0.47, -0.005, 0.055], [0.04, 0.45, -0.01, 0.04], [-0.175, 0.375, 0.03, 0.032], [0, 0.42, 0.045, 0.036], [0.08, 0.425, 0.02, 0.032], [-0.075, 0.385, 0.055, 0.034],
     ] as readonly (readonly [number, number, number, number])[] | null,
-    rim: 40, rimThin: 4, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 3, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.012 },
-    milk: { softShare: 0.97, leastShare: 0.02, drawIn: 1.0, depthAcross: 24, cover: 0.995, tileShare: 0.12, noise: 0.9, bright: 1.1, sun: 0.28, fill: [8, 1.0, 0], thinBright: 0.5, rimSoft: 0.05, billow: 5, shade: 6, facet: 0.5 },
+    rim: 14, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.5, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
+    milk: { softShare: 0.97, leastShare: 0.02, drawIn: 1.0, depthAcross: 24, cover: 0.995, tileShare: 0.12, noise: 0.9, bright: 1.1, sun: 0.28, fill: [8, 1.0, 0], thinBright: 0.5, rimSoft: 0.05, billow: 8, shade: 6, facet: 0.25 },
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.9 },
