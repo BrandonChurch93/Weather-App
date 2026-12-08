@@ -4,7 +4,7 @@
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, IPHONE_PILLAR_WIDTH_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from './settings';
+import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PILLAR_TOP_ROUND_SHARE, PITCH_M } from './settings';
 
 const UNIT = 'week';
 
@@ -22,7 +22,7 @@ export default defineScene({
     HEIGHT_SHARES.forEach((share, day) => {
       const x = (day - (count - 1) / 2) * PITCH_M[layout];
       const height = pillars.tallestM * share;
-      objects.push(box(UNIT, `week.pillar.${day}`, 'pillars', [x, height / 2, 0], [pillars.widthM * (layout === 'iphone' ? IPHONE_PILLAR_WIDTH_SHARE : 1), height, pillars.widthM * (layout === 'iphone' ? IPHONE_PILLAR_WIDTH_SHARE : 1)], { day, of: count, round: PILLAR_TOP_ROUND_SHARE }));
+      objects.push(box(UNIT, `week.pillar.${day}`, 'pillars', [x, height / 2, 0], [pillars.widthM, height, pillars.widthM], { day, of: count, round: PILLAR_TOP_ROUND_SHARE }));
       objects.push(box(UNIT, `week.pillar.${day}.icon`, 'small-icons', [x, height + pillars.widthM * ICON_GAP_SHARE + side / 2, 0], [side, side, side], { day, phase: day / count, code: iconCodeOf(input.values, `day[${day}].icon`) }));
     });
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };

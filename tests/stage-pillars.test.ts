@@ -1,7 +1,8 @@
-// This Week's pillars, their dress and iPhone's width (the lead's rulings of Dec 7, 2026, 5:49 and 6:08 PM MT, beside
-// approved 03). Held here: a rod with a domed top is dressed in the pillar's words and no other rod is; the words are the
-// glass's own dress's; on iPhone a pillar is narrower by one named share, the width alone: every pillar's centre and top,
-// and every icon over one, stand where they stood.
+// This Week's pillars and their dress (the lead's rulings of Dec 7, 2026, 5:49, 6:08 and 6:29 PM MT, beside approved 03).
+// Held here: a rod with a domed top is dressed in the pillar's words and no other rod is; the words are the glass's own
+// dress's; and the dress moves no pillar: every pillar's width, centre, foot and top, and every icon over one, are the
+// config's on every size (one real size, kit/spec/MOTION.md 12.7, SP30: iPhone's pillar is NOT drawn narrower to its
+// picture's width; a share of 0.85 on iPhone alone was ruled at 5:49 PM MT and withdrawn at 7:03 PM MT against SP30).
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
@@ -9,7 +10,7 @@ import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, IPHONE_PILLAR_WIDTH_SHARE, PITCH_M } from '../src/scenes/week/settings';
+import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PITCH_M } from '../src/scenes/week/settings';
 import { rodDress } from '../src/world/stage';
 import { ROD } from '../src/world/stage/settings';
 
@@ -48,19 +49,8 @@ describe('the pillars: their dress', () => {
   });
 });
 
-describe('the pillars: iPhone\'s width', () => {
-  it('a pillar is the config\'s width on Desktop and iPad and 0.85 of it on iPhone, round in plan', () => {
-    expect(IPHONE_PILLAR_WIDTH_SHARE).toBe(0.85);
-    const widthM = cameraConfig(config).heroes.pillars.widthM;
-    for (const layout of LAYOUTS) {
-      for (const pillar of staged('/week', layout, 'pillars')) {
-        expect(pillar.box[0], layout).toBeCloseTo(widthM * (layout === 'iphone' ? IPHONE_PILLAR_WIDTH_SHARE : 1), 12);
-        expect(pillar.box[2], layout).toBe(pillar.box[0]);
-      }
-    }
-  });
-
-  it('the width alone: each pillar\'s centre, foot and top, and each icon over one, are the config\'s on every size', () => {
+describe('the pillars: their places', () => {
+  it('each pillar\'s width, centre, foot and top, and each icon over one, are the config\'s on every size', () => {
     const set = cameraConfig(config).heroes.pillars, count = HEIGHT_SHARES.length, side = set.widthM * ICON_SIDE_SHARE;
     for (const layout of LAYOUTS) {
       const pillars = staged('/week', layout, 'pillars'), icons = staged('/week', layout, 'small-icons');
@@ -69,7 +59,7 @@ describe('the pillars: iPhone\'s width', () => {
       HEIGHT_SHARES.forEach((share, day) => {
         const x = (day - (count - 1) / 2) * PITCH_M[layout], height = set.tallestM * share;
         expect(pillars[day].at.position, `${layout} ${day}`).toEqual([x, height / 2, 0]);
-        expect(pillars[day].box[1], `${layout} ${day}`).toBe(height);
+        expect(pillars[day].box, `${layout} ${day}`).toEqual([set.widthM, height, set.widthM]);
         expect(icons[day].at.position, `${layout} ${day}`).toEqual([x, height + set.widthM * ICON_GAP_SHARE + side / 2, 0]);
         expect(icons[day].box, `${layout} ${day}`).toEqual([side, side, side]);
       });
