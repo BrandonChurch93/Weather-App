@@ -736,3 +736,29 @@ export const BUBBLES = {
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };
+
+/**
+ * THE RAIN'S FIELD ON THE MAP (approved 09; the lead's rulings of Dec 8, 2026, 2:31, 5:03, 5:16 and 5:47 PM MT): the
+ * grain that lies in the milk under a rain cloud, and the band under a storm cell. Its numbers are the rain's; the land
+ * lays and draws it through its own burst's maker (src/world/land/burst.ts, the form of its cell's burst: the specks'
+ * reach and depth as shares of the body's width, how they gather to the middle, a speck's width, the wide soft ones at
+ * the middle (cores), its light and its place as shares of that width), rigid with the land in a move and laid again
+ * only at rest. `count`: the grain's specks on a layout (`specks` is the most, the body's room); `by`: what a layout
+ * sets its own; `band`: what the band sets its own.
+ * Desktop's grain stands east of the milk's middle (the land's glow, `MAP_CLOUDS.cloud.glow`), so the field runs longer
+ * to the west as the picture's does, with a soft white heart from its two cores; iPad's and iPhone's lie on the milk's
+ * middle, even and without a heart (their pictures' have none there). The band lies through the cell's burst (the
+ * land's `MAP_CLOUDS.cell.burst` place), its middle to the west of it: where that burst moves, the band's place follows.
+ */
+type Field = { reachShare: number; deepShare: number; gather: number; sizeM: readonly [number, number]; fall: number; cores: readonly (readonly [number, number])[]; gain: number; sideShare: number; nearShare: number };
+export const GRAIN = {
+  specks: 12000, count: { desktop: 12000, ipad: 8000, iphone: 6000 } as Record<string, number>,
+  reachShare: 0.6, deepShare: 0.4, gather: 1.2, sizeM: [0.0005, 0.003] as readonly [number, number], least: 0.3, fall: 0.9,
+  cores: [[0.1, 0.03], [0.05, 0.07]] as readonly (readonly [number, number])[],
+  light: [0.25, 0.7, 1.0] as readonly [number, number, number], gain: 9, soft: 0.2, core: [0.6, 1.5] as readonly [number, number], leastPx: 1.1, liftM: 0.002, sideShare: 0.195, nearShare: 0.02,
+  by: {
+    ipad: { sideShare: 0.28, nearShare: 0.2, reachShare: 0.5, deepShare: 0.7, gather: 0.6, sizeM: [0.0004, 0.0014], fall: 1, cores: [], gain: 12 },
+    iphone: { sideShare: 0.33, nearShare: 0.12, reachShare: 0.45, deepShare: 0.6, gather: 0.6, sizeM: [0.0004, 0.0014], fall: 1, cores: [], gain: 12 },
+  } as Record<string, Partial<Field>>,
+  band: { specks: 5000, reachShare: 0.4, deepShare: 0.11, gather: 0.7, sizeM: [0.0003, 0.0012], cores: [], light: [0.1, 0.45, 1.0], gain: 7, sideShare: 0.03, nearShare: 0.15 } as Partial<Field> & { specks: number; light: readonly [number, number, number] },
+};
