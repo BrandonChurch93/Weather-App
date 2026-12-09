@@ -13,7 +13,7 @@
 
 import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
-import { cameraConfig } from '../camera';
+import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
 import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
 
@@ -222,13 +222,20 @@ function groundToDeg(config: AppConfig, layout: Layout, x: number, z: number): {
   return { latDeg: (2 * Math.atan((CONE_F / rho) ** (1 / CONE)) - 2 * QUARTER_TURN) / RAD, lonDeg: LAND_LAY.centralLongitudeDeg + Math.atan2(planeEast, CONE_REST - planeNorth) / (CONE * RAD) };
 }
 
-function rest(config: AppConfig, format: MapFrame): { layout: Layout; k: number; sight: number; focalPx: number; axisX: number; pitchDeg: number } {
+/**
+ * The Map's camera at rest on a frame. It follows the fitted scale of kit/spec/MOTION.md 12.11 as every screen's camera does
+ * (`fitFraming`, ../camera.ts): the lens is the staging's times s, and Denver's column stands in the scaled reference frame, the extra
+ * width half on each side. The axis row is the frame's middle row, which is the scaled reference's middle row moved by half the extra
+ * height. It followed the frame's width alone: at 3440 by 1440 the land stood at 2.443 of the reference's size where every other
+ * screen stood at 1.818 (the lead's order of Dec 8, 2026, 1:11 PM MT).
+ */
+function rest(config: AppConfig, format: MapFrame): { layout: Layout; sight: number; focalPx: number; axisX: number; pitchDeg: number } {
   const layout = mapStagingOf(format, config);
   const camera = cameraConfig(config);
-  const k = format.width / config.sizes[layout].width;
+  const fit = fitFraming(config, { layout, width: format.width, height: format.height });
   const seen = camera.screens.map[layout];
   const denverX = DENVER_SEEN_X[layout] ?? (seen.box ? seen.box.x0 + DENVER_ON_SLAB.east * (seen.box.x1 - seen.box.x0) : config.sizes[layout].width * HALF);
-  return { layout, k, sight: landSight(config, layout), focalPx: camera.focalPx[layout] * k, axisX: denverX * k, pitchDeg: camera.map.pitchDeg };
+  return { layout, sight: landSight(config, layout), focalPx: camera.focalPx[layout] * fit.scale, axisX: denverX * fit.scale + fit.shiftX, pitchDeg: camera.map.pitchDeg };
 }
 
 /** The opening view of a frame: what the rest camera of MOTION 12.7 shows, its middle the point seen at the frame's middle. */
