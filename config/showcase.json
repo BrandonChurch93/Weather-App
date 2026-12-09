@@ -9369,6 +9369,7 @@
         "fog",
         "haze",
         "dust",
+        "smoke",
         "cloudy",
         "rain",
         "partly_cloudy",

@@ -335,6 +335,20 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
 ` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
+#if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+    // NO LONG STEP ON A FILM FRAME (the stair's cure, fault 289; the lead's ruling of 3:31 AM MT, Dec 9, 2026, in place of
+    // the step back of Dec 8). A long stretch is one read for three of the capture's steps: where the body is thin, at
+    // its edge, that cut the edge into level teeth, and where a long stretch's read landed in the body it ruled lines
+    // across the cloud. MEASURED on Desktop Now, Rain With a Rainbow, frame 0, teeth on the edge (x 1205 to 1269,
+    // y 307 to 359; a pixel over 3 from the mean of the one above and the one below): 320 with the long step, 55
+    // without; the first step's offset (297) and the count doubled (277) do not end them. Only where the material
+    // carries the define VAPOUR_BACK (setVapourProgram sets it on a frame whose count is the capture's, where the film
+    // is drawn), and there in the glass's full-size march alone: on every live page, in the half-size march and in a
+    // body of its own (VAPOUR_FRAG) the march is its lines of before to the letter once the fence is read (the lead's
+    // ruling of 1:04 AM MT, Dec 9, 2026: the law held by the text, not by a timing). The loop's count stands: with no
+    // long step a ray takes at most the frame's own count of turns.
+    len = ds;
+#endif
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
         held = 0.0;
@@ -453,6 +467,7 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 `;
 
 export const VAPOUR_FRAG = /* glsl */ `
+#define VAPOUR_BODY
 ${GUARD}${ENV_PANO}${VAPOUR}
 #ifdef VAPOUR_FREE
 ${SHADE_GLSL}

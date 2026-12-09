@@ -99,8 +99,10 @@ describe('the short path: a mark with no body is a thread and its end', () => {
     expect(code.match(/\bcut\b/g)).toHaveLength(3); // made once, and used on the card's side and on vUv.x: nothing else cuts a card
     // A full streak is never a bead: a drop is one or the other by one step of its seed.
     expect(RAIN_VERT).toContain('float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);');
-    expect(RAIN_VERT).toContain('float bead = step(uBead.x, aSlot.w) * apart;');
-    expect(RAIN_VERT).toContain('float lead = smoothstep(uLead.x, uLead.y, aSlot.w) * (1.0 - apart);');
+    // mm: the slot's own size (aSlot.w), or a miniature's one size where its stage says one (tests/rain-box.test.ts): read once, on the line between.
+    expect(RAIN_VERT).toContain('float mm = aSlot.w; if (boxed');
+    expect(RAIN_VERT).toContain('float bead = step(uBead.x, mm) * apart;');
+    expect(RAIN_VERT).toContain('float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);');
     // The dashes: the parts' light, their widths and their shapes, each taken off by `night`.
     expect(RAIN_FRAG).toContain('float night = step(0.999, leadL) * (1.0 - vKind.x) * (1.0 - step(1e-6, dropLight)); float nightGo = night * letGo;');
     expect(RAIN_FRAG).toContain('hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell) * (1.0 - night));');

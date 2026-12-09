@@ -528,11 +528,13 @@ export const SUN = {
   // 5 7 8 9 12 13 14 15 over 32 px. The foot is NOT narrower than before: the measure says the picture's foot is as wide as ours was. Their edge line lower (`rim` 7 to 2.0, `rayEdge` 0.55 to 0.15, `rayLight` 0.33 to 0.24) for the picture's edge over middle 1.39.
   // The lead's ruling of Dec 8, 2026, 3:59 PM MT (fault 260): the kit counts 14 rays on I01 (4.4; MOTION's table of moves: 25.7 degrees a loop) and the approved I01 shows 14 where ours had 12.
   // The icon's sun has 14; a kind's sun at the sculpture's size keeps the 12 of its own picture (MOTION 3.1; `kindRays`), which takes the first 12 of the two rows below as before.
-  rays: 14, kindRays: 12,
+  // The lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (RAYS TWELVE, 10:27 PM: "for every sun of the family, Search's row suns with it"; 11:48 PM: one count, one shape, one head): the three
+  // approved Now pages show 12 on FRI's sun (counted by lab/family/rays.py on Desktop, iPad and iPhone 01), so the icon's sun has 12 again and the two rows below end at 12. The 14 of fault 260 is struck.
+  rays: 12, kindRays: 12,
   /** Each ray's reach as a share of the longest, clockwise from the top (I01). */
-  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94, 0.93, 0.95],
+  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94],
   /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
-  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02, 0.01, -0.02],
+  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02],
   /**
    * Shares of the sun's whole width (twice the longest ray's reach): the ball's radius, the ring's centre line and its
    * tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius
@@ -549,7 +551,19 @@ export const SUN = {
   // over 0.30 is 0.5 over 0.27, the ball's size on the screen stays. It is the ROW's own shape, `rowSmall`, handed by the plates' icons' drawer to an icon over a plate alone (the lead's rule of 8:18 PM MT: the word is
   // taken where it brings a sun nearer its picture). The small icons' seat asks `iconPieces` without it: its hour ring's sun (picture's tips 50.0 px on iPhone 01, ours 56.7) and the pillars' suns of /week on
   // iPhone 03 (this drawer's, no plate under them) went away from their pictures with the longer rays (62.5; FRI 72.6 beside SUN's 67.7 on one page), so they keep `rayToShare`.
-  ballShare: 0.3, rayFromShare: 0.305, rayToShare: 0.5, rowSmall: { rayToShare: 0.556 }, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
+  // THE CLUB (the lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (v): "the picture's rays are CLUBS (narrow at the ball, widest about 0.4 of the way out, a round tip)"): an icon's ray leaves the
+  // ball at `rayNeck` of its widest, is widest from the first ring to `rayBelly` of the way out, and from there falls by the power `rayRound` to a round tip `rayTipShare` of its widest (`sunRaysMesh`).
+  // By eye at 3x beside the three pictures in four grabs (Dec 9, 2026, 12:20 to 12:45 AM MT): straight sides were a kite; a root (0.5) a fat petal; 0.7 with the ray slimmer (`rayFootShare` 0.04 to
+  // 0.035, small 0.044 to 0.039: the picture's top ray on Desktop 01 is 11.7 px at its widest, ours stood 13.3) is the nearest. The ray begins a little inside the ball (`rayFromShare` 0.298 to
+  // 0.294). STILL WRONG: a hair's dark gap between a neck and the ball's bright line on the three sizes; the picture's belly a little nearer the ball. A kind's sun says belly 0 and keeps its pin.
+  // MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): Desktop 90.8 | 89.2, iPad 67.8 | 66.7, iPhone 53.5 | 52.6 (`rowSmall` 0.556 to 0.54).
+  // THE RAY IS A SPIKE WITH A NARROWER ROOT (the lead's ruling of Dec 9, 2026, 4:16 AM MT, way (b), over his club of 3:59 AM whose belly at 0.65 read as a paddle): set from the picture's own read
+  // (approved Desktop 01 and iPhone 01 Now, FRI; widths on 18 rings between the ball's outline and the tip, typed inline in the report of 4:10 AM MT): widest at 0.20 and 0.25 of the way out, the
+  // first ring (0.1 of the way out) 0.77 and 0.82 of the widest, the width at 0.95 of the way out 0.37 and 0.50 of it. The three names, each a share along or across THE RAY'S OWN LENGTH, which
+  // begins `rayFromShare` from the middle, just inside the ball: `rayBelly` 0.65 to 0.28, where it is widest (0.23 of the seen way out on Desktop, 0.18 on iPhone, whose ball is larger);
+  // `rayNeck` 0.6 to 0.5, its width where it begins over its widest (so 0.78 of the widest at the ruler's first ring on Desktop); `rayTipShare` 0.3 to 0.5, the round end's radius over the widest's
+  // half width (so 0.40 of the widest at 0.95 of the seen way out). The side's rings follow the belly (`sunRaysMesh`); the triangles as they were.
+  ballShare: 0.3, rayFromShare: 0.294, rayToShare: 0.5, rowSmall: { rayToShare: 0.54 }, rayFootShare: { medium: 0.035, small: 0.039 }, rayNeck: 0.5, rayBelly: 0.28, rayRound: 0.7, rayTipShare: 0.5, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
@@ -569,8 +583,22 @@ export const SUN = {
   // With the ball at 0.30 of the width (Dec 8, 2026, 6:31 PM MT, above) both fall by 0.27 / 0.30, so the ball keeps the size the rulings above gave it: 1.145 to 1.03, 0.875 to 0.79.
   aloneShare: 1.03, behindShare: 0.79,
   /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
-   * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
-  aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
+   * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110).
+   * READ AGAIN Dec 8 and 9, 2026 by first exit (lab/family/ball_exit.py: the first radius on 720 directions where the amber ends, so a ray's foot does not count as ball; the lead's term of
+   * 10:58 PM MT, item 4 (i): the ball within 2 px of the picture's on each size and never smaller): FRI's ball radius on the approved Now pages 56.25 px on Desktop, 41.75 on iPad, 31.00 on
+   * iPhone; ours stood 54.50, 39.25 and 30.25 (at 1, 0.87, 1) and stood 57.00, 41.50 and 31.25 at 1.046, 0.92 and 1.035.
+   * MENDED Dec 9, 2026 (the lead's ruling of 2:22 AM MT, items 1 to 4: a ball passes only when both rulers and the eye at 3x agree): that ruler reads where the amber ends, and our ball's bright
+   * line stands outside its amber, so by the eye at 3x the ball stood 3 to 4 px too big on Desktop and up to 3 on iPad. The second ruler (lab/family/ball_light.py: the outline by light, the
+   * middle by a circle fitted to our sharp edge) on the same pages, picture | at 1.046, 0.92, 1.035 | these: Desktop 55.00 | 59.49 | 57.13, iPad 42.50 | 43.32 | 41.76, iPhone 32.00 | 31.44 |
+   * 32.10; the first ruler 56.25 | 57.00 | 54.50, 41.75 | 41.50 | 39.75 (on iPad it is drawn aside by the row's gold halo: not a size), 31.00 | 31.25 | 31.75. By the eye at 4x the outline
+   * lies on the picture's circle on Desktop and iPad. Desktop 1 to 0.985 (the lead's ruling of Dec 9, 2026, 2:56 AM MT, item 1: by the eye at 3x the ball stood about 1 px big; the outline by
+   * light 57.13 px times 0.985 is 56.27, the picture's 56.25 by the first ruler). The lone sun over a plate alone: no other sun reads this. */
+  aloneTimes: { desktop: 0.985, ipad: 0.89, iphone: 1.035 },
+  /** The lone sun's rays' far end on the week row by layout (the same ruling, item 2: the ball smaller, the tips where the picture's are), handed by the plates' icons' drawer in `rowSmall`'s
+   * place to I01 alone. MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): see the head's message.
+   * `rings` 12 on iPhone (the lead's yes of Dec 9, 2026, 2:22 AM MT, item 5): the small ball's profile has 6 rings, so its outline stood a twelve-sided polygon (flat 3.41 in 100, MEASURED by the
+   * small icons' seat); with 12, +144 triangles (I01 small 552). Desktop's 0.541 to 0.537 (Dec 9, 2026, 4:09 AM MT; rulers lab/family/rays.py 12 and ball_light.py on the approved Desktop 01 and the head's own still): the ball 0.985 on Desktop alone, and the club's rounder end is lit to its tip, so the tips read 92.8 px at 0.549 against the picture's 90.8, and 90.6 at 0.537. iPad and iPhone keep their shares (iPhone's tips 54.1 against 53.5, inside the ruler's 1 px). The lone sun alone: `SUN.rings.small` 12 put I14 small at 1,340 triangles, I29 at 1,260 (METHOD part 15: 1,200), so it stays 6. */
+  rowAlone: { desktop: { rayToShare: 0.537 }, ipad: { rayToShare: 0.529 }, iphone: { rayToShare: 0.552, rings: 12 } },
   /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
    * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
    * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).

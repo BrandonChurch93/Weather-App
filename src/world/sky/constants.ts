@@ -307,7 +307,8 @@ export const DECK_SHEET = {
  * rain: at 1.8 and 2.4, which stood the middle at the pictures' level, the judge of the type counted more words
  * under 3 to 1 on iPad and iPhone, where the type stands on the open middle, MEASURED Dec 6, 2026; so the masses
  * keep the sheet's own level and the hollows alone are darker); both 0: no
- * relief of this kind (ice, whose sheet is shut and has the storm's own, DECK_SHUT). band, the gain by channel the
+ * relief of this kind (ice, whose sheet is shut and has the storm's own, DECK_SHUT; smoke, whose far wall stands in
+ * its place, DECK_WALL). band, the gain by channel the
  * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
  * relief and no band and is as it was to the bit.
  * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
@@ -333,7 +334,30 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     ice: { dark: 0, light: 0, lit: 1, band: [14, 5, 2], up: 0.02 },
+    smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,
+} as const;
+
+/**
+ * The far wall of dust and of smoke (MOTION 3.14, 3.15; the near layers are the vapour's): air full of dust or of
+ * smoke far off, not cloud. One field of the frame's noise read at two scales, stretched along the wind (long across,
+ * short up), the finer read bent by the wider; its share is soft from end to end, with no edge anywhere. The share
+ * picks three gains by channel on the sky of the sight line: dark, mid, light. AUTHORED and named as such, not physics.
+ * lean: what the share gains across the frame (the sight line's x), with the height (its y), and everywhere.
+ * grain: the wider read's turns across and up, and how far the field moves the share.
+ * fine: the finer read's turns as a multiple, its share of the field, and how far the wider read bends it.
+ * byKind: the kinds that have it; every other kind's light gain is 0, 0, 0 and nothing of it is worked there.
+ * FITTED by four spots of 40 px beside the approved Showcase Dust and Showcase Smoke on Desktop with no type
+ * (upper left, upper right, mid left, mid right). Dust's light gain is 0.35 of that fit (7.6, 5.3, 3.4): the largest
+ * found at which the type's judge reads no more lines under their ground's limit than before the wall, on each of
+ * the three layouts (the lead's ruling of 2:22 AM MT, Dec 9, 2026). Smoke keeps its whole fit, with the soft shade
+ * behind its type (`look.shade.kinds` names it). Its pale band low over the line is a row of DECK_RELIEF.
+ * LACKS, by the eye beside the pictures: level streaks where the pictures have billowing masses; no dark column and
+ * no near black mass behind Smoke's sun; no specks and no slant in Dust, and a hard level dark bar on its horizon.
+ */
+export const DECK_WALL = {
+  fine: [3.1, 0.4, 1.2],
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.75, 0.7, 0.36], grain: [0.5, 2.2, 1.5] }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[] }>>,
 } as const;
 
 export const DECK_SHUT = {
