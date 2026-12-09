@@ -1187,7 +1187,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * test scene when its size does (it is built for one size).
    */
   const fit = () => {
-    const size = { ...css, pixelRatio: pixelRatio() };
+    const size = { width: Math.round(css.width), height: Math.round(css.height), pixelRatio: pixelRatio() };
     const was = renderer.size();
     const sized = was.width !== size.width || was.height !== size.height || was.pixelRatio !== size.pixelRatio;
     if (sized) renderer.resize(size);
@@ -1367,13 +1367,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       barSeconds = liveSecondsOfBars(1);
       mapHand.drop();
       mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
-      // The frame follows the move: between two sizes the canvas goes from one to the other as the camera does, in whole CSS px.
-      const wide = address.size.width === null ? css.width : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!));
-      const high = address.size.height === null ? css.height : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.height ?? address.size.height!));
+      // The frame follows the move: between two sizes it goes from one to the other as the camera does. LAB (row 359): the frame
+      // is laid and the world staged by the size as the move gives it, not rounded; the canvas alone stands in whole CSS px (`fit`).
+      const wide = address.size.width === null ? css.width : moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!);
+      const high = address.size.height === null ? css.height : moverNumber(mover, motionBars, (shown) => shown.address.size.height ?? address.size.height!);
       if (wide !== css.width || high !== css.height) {
         css = { width: wide, height: high };
-        canvas.style.width = `${css.width}px`;
-        canvas.style.height = `${css.height}px`;
+        canvas.style.width = `${Math.round(css.width)}px`;
+        canvas.style.height = `${Math.round(css.height)}px`;
       }
       // The frame's layout through the move is the one it left until it is past the give of R04: a function of the move and the instant alone.
       before = moveNow(mover, motionBars) !== null && from.size.width !== null && from.size.height !== null ? frameLayoutOf(from.size.width, from.size.height) : null;
