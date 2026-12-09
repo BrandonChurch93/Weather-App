@@ -651,3 +651,33 @@ The sky's lift under the curtains (`northern_lights` on iPhone):
   frame 1321 less 1290; what moves there is the waves' own drift, equal far from the foot). It takes NO light from
   the flash either, which is the wrong named above.
 - Bytes: see the head's report (a pair of one worktree).
+
+## Sunny's sea with the camera close: a pale grey slab for deep blue swells (Dec 9, 2026)
+
+- What it was: on the close view (`kind=sunny&diag=closeup&ui=0`) the sea under the line was a pale flat slab, the
+  sky's haze mirrored from the line to the foot. The picture's is deep blue from the line down, with broad dark
+  swells and light shoulders.
+- The cause: three things, each right for Now's far camera and wrong for the close one. The fall of the sky's
+  share on the wave's own cosine (`uSteep`) was already spent on the close view, so the whole sea read the sky;
+  the sky was read low, in the haze (the layout's `uSkyLow` 0.35); the close swell stood at a gain made for the
+  storm's sea.
+- The mend, by the camera's nearness alone, JS only, no shader text: `SUNNY_SEA.close` in `sunny.ts`
+  (`fallFrom` 0 with `fallOver` 5: no fall, Fresnel alone; `skyLow` 2.5: the sky read 2.5 times higher, in the
+  blue over the haze; `swellGain` 12 and `swellLonger` 2: the close swell's slope and length, times
+  `WATER.closeSwell`). `seaCloseTimes(kind, close)` and the sunny branch of `curtainsRead` cross them by `close`;
+  `pipeline.ts` sets `uSteep.x`, `uSwell.x`, `uSwell.y` in one block before the `uStreak` line. At nearness 0
+  every one of them is the layout's, so Now does not move.
+- MEASURED, Desktop close view, frame 1 (box 10 to 39 rows under the line at x 60 to 500 and 2316 to 2756; foot
+  rows 1540 to 1575; relief = luma 90th less 10th in 100, rows 10 to 39 and 40 to 139): the picture 50, 99, 137
+  (92), foot 21, 68, 106 (61), relief 37 and 77. The tree 132, 159, 179 (155), foot 126, relief 5 and 14. The head
+  58, 101, 140 (95), foot 19, 66, 106 (59), relief 22 and 51. Blue over red at the line 47 to 82 (the picture 87).
+  Now's sunny stills at frame 240 are equal to the tree's by hash on all three sizes.
+- The row that led here: no fall alone 155 and 133 (not moved: the fall was spent); with the sky read 2.5 times
+  higher 99 and 65, relief 5 and 28 (a flat blue slab); with the swell at 12, 98 and 62, relief 13 and 59.
+- Do not: begin the fall at the line and double the deep colour (92 and 63, but flat with pale streaks, relief 7
+  and 22); raise the deep colour for the level (x 1.3 moves the foot by 3 and nothing else).
+- Still unlike the picture: a band of fine level lines under the line where the picture's swells run up to it;
+  the crests are thin light lines, in places broken into dashes, where the picture has soft broad shoulders; no
+  blur of depth near the eye; the road is a quarter of the picture's width and its sparks are faint; the swell is
+  a slope read on a flat sea, so no crest rises.
+- Bytes: see the head's report (a pair of one worktree).
