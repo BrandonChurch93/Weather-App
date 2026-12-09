@@ -41,7 +41,8 @@ describe("the small bodies' boxes drawn again, softened", () => {
     expect(last).toBeGreaterThan(0);
     expect(draw).toBeGreaterThan(last);
     expect(count(pipeline, 'r.render(sSoft, cam)')).toBe(1);
-    expect(SOFT.levels).toEqual({ high: true, medium: true, low: false });
+    // Drawn at every level (the lead's ruling of Dec 9, 12:26 AM MT); the level's own word is the switch.
+    expect(SOFT.levels).toEqual({ high: true, medium: true, low: true });
     // The boxes: the interface's icons that are here at all, and the hour ring's bodies.
     expect(pipeline).toContain('for (const { phase, rect } of frame.icons) if (phase > 0) add(');
     expect(pipeline).toContain("if (body.part !== 'hour-ring' || typeof body.values.code !== 'string') continue;");

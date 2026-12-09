@@ -5,9 +5,11 @@ import { GUARD } from '../shared/glsl';
  * The small bodies' stepped outline (the lead's ruling of Dec 8, 2026, 11:15 and 11:48 PM MT): after the last pass
  * the small bodies' boxes are drawn once more, each pixel the kernel's taps of the SEEN picture (after the curve and
  * the grade), the grain after. `padPx`: how far past a box the draw reaches; `most`: the boxes a frame may ask;
- * `levels`: where the pass is drawn at all.
+ * `levels`: where the pass is drawn at all. It is drawn at every level (the lead's ruling of Dec 9, 12:26 AM MT: timed
+ * by the tools on the one slow card, software GL, inside the frame's own spread; a phone's chip is not measured), and
+ * the one word at `low` turns it off there.
  */
-export const SOFT = { padPx: 2, most: 128, levels: { high: true, medium: true, low: false } } as const;
+export const SOFT = { padPx: 2, most: 128, levels: { high: true, medium: true, low: true } } as const;
 
 // What both passes share: a place of the frame as the screen shows it (`seen`: exposure, the mark, the glow, the tone
 // curve, the grade, the display's transfer) and the grain and dither of a pixel (`grained`). The place is named as the
