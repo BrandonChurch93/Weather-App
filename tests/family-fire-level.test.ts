@@ -60,8 +60,8 @@ describe('the fire\'s level is told to the dress, not made a dress', () => {
       frameAt(one, frame, 'small-icons', HEIGHTS[0]);
       const first = made.length, suns = made.filter((dress) => dress.fire !== null);
       expect(suns.length).toBeGreaterThan(0);
-      // Made with the fire whole: the kit's glow, or the sea's image's share of it.
-      for (const sun of suns) expect([SUN.glow, SUN.glow * SUN_MIRROR.glow]).toContain(sun.fire![0]);
+      // Made with the fire whole: the kit's glow at the row's share (`SUN.row.glow`: a sun over a plate wears the row's dress), or the sea's image's share of that.
+      for (const sun of suns) expect([SUN.glow * SUN.row.glow, SUN.glow * SUN_MIRROR.glow * SUN.row.glow]).toContain(sun.fire![0]);
       for (const deg of HEIGHTS.slice(1)) {
         for (const sun of suns) sun.told.length = 0;
         frameAt(one, frame, 'small-icons', deg);
