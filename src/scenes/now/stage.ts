@@ -16,8 +16,8 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_GONE_BY_SHARE } from './settings';
-import { swell } from '../../motion/ease';
+import { AIR_FROM_VALUES, PLATE_PART, RING_ENTRANCE } from './settings';
+import { form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
@@ -151,22 +151,32 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const ringMs = input.ring?.worldMs ?? input.worldMs;
     const ringOffset = input.ring?.utcOffsetMinutes ?? input.place.utcOffsetMinutes;
     const ringValues = input.ring ? input.ring.values : input.values;
-    // LAB cell A2 (fault 340; the lead's order of Dec 9, 2026, 12:08 PM MT): in a change of size whose other layout holds no ring, the ring
-    // is rigid and thins whole: all of it here at its own layout's rest, none of it once the move stands `RING_GONE_BY_SHARE` of its time
-    // from that rest (the seam's `share` is the move's place by `swell`, so that share of the time is `swell` of it). The mover keeps a
-    // leaving object's own opacity and runs the way back as the way there, so the ring arrives over the last of the move as it left.
+    // LAB, the ring's entrance: in a change of size whose other layout holds no ring, the ring stands rigid at this layout's rest and
+    // comes on its own clock (settings.ts, `RING_ENTRANCE`): nothing of it while the room is made, then the tube by `form`, then the
+    // hours one after another from NOW, each by `form` with the mark on the first. Leaving reads the same clock backward. STAND-IN
+    // (blocking): the tube is whole round the circle and takes its grade from the hours' objects, which carry no icon's code until
+    // their own seat begins, so no sculpture stands before the ring is whole.
     const reflow = format.reflow ?? null;
     const other = reflow === null ? null : layout === reflow.from ? reflow.to : reflow.from;
-    const away = reflow === null ? 0 : layout === reflow.from ? reflow.share : 1 - reflow.share;
-    const here = other !== null && !camera.ring[other].seen ? 1 - Math.min(1, Math.max(0, away) / swell(RING_GONE_BY_SHARE)) : 1;
-    const thinned = (object: WorldObject): WorldObject => (here < 1 ? { ...object, arrival: { way: 'unform', share: 1 - here, vapour: 1, glass: 1, opacity: here, weatherBorn: false } } : object);
+    const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat;
+    const way = reflow !== null && layout === reflow.from ? 'unform' : 'form';
+    const cameOf = (from: number, beats: number): WorldObject['arrival'] => {
+      const glass = form(clock! - from, beats);
+      return { way, share: glass.share, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false, own: true };
+    };
+    const seatOf = (hoursAhead: number): number => RING_ENTRANCE.seatsFrom + (hoursAhead - 1) * RING_ENTRANCE.seatApart;
+    const entering = (object: WorldObject, hoursAhead: number): WorldObject => {
+      if (clock === null) return object;
+      const seated = clock > seatOf(hoursAhead);
+      return { ...object, values: seated ? object.values : { ...object.values, code: null }, arrival: seated ? cameOf(seatOf(hoursAhead), RING_ENTRANCE.seatBeats) : cameOf(RING_ENTRANCE.ringFrom, RING_ENTRANCE.ringBeats) };
+    };
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
       const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
       // The box is the small sculpture's: upright, facing the camera, not turned with the ring (settings.ts, `RING_HOUR_BOX`).
       // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
       const { hoursAhead, k } = ringHourAt(ringMs, ringOffset, hour);
-      objects.push(thinned(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) })));
+      objects.push(entering(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) }), hoursAhead));
     }
     // The mark, the ring's hand: at the clock position of the hour the pointer or the film touches (`hourTouched`, an hour of the
     // place's local day), or of the time now when none is touched. It is staged after the twelve hours, under the ring's own part.
@@ -174,7 +184,8 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const hourOfDay = touched === null ? hourOfLocalDay(ringMs, ringOffset) : touched;
     const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
-    objects.push(thinned(place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg])));
+    const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
+    objects.push(clock === null ? mark : { ...mark, arrival: cameOf(seatOf(1), RING_ENTRANCE.seatBeats) });
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).

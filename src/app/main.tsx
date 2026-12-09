@@ -454,7 +454,8 @@ function start(): void {
     const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
     if (!runs && slideBegun) return null;
     slideBegun = runs;
-    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
+    // LAB R: the word the parts travel by (the mover's `parts` traveller where the move has one: the room's step of a move that brings or takes the ring).
+    slideWay = 1 - slideLeft * (runs ? 1 - (moving.state.travels.find((one) => one.name === 'parts')?.place ?? moving.state.place) : 1);
     // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
     const marks = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[] }).staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
     const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;

@@ -43,7 +43,7 @@ export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: Scree
  * `part` that block's name, `rows` how many of the list's rows are seen at all, `made` true where `px` is 1 or less and `rows` is 0.
  * The ring is drawn and undrawn, and an hour comes or goes, only in a frame where `made` is true.
  */
-export interface Room { made: boolean; px: number; part: string | null; rows: number }
+export interface Room { made: boolean; px: number; part: string | null; rows: number; /** LAB: how far the mover's word stands from clocks.ts's own reckoning of the room's word, 0 to 1. */ off: number }
 
 /** Where an icon of the layout left stands now, from its place there, and how much of it is seen. */
 export interface Shift { x: number; y: number; shown: number }
@@ -90,8 +90,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const was = anchors(from, left0, new Map()), here = anchors(props, parts, wideHere);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
-  // LAB R: between iPad and Desktop every block that only travels rides the room's word (clocks.ts), not the whole move's.
-  const way = ringAndList(now.from, frame.layout) ? roomWay(frame.layout, now.share) : now.way;
+  // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
+  const way = now.way;
   const left = 1 - way;
   // LAB FL (row 340): where the layout left would be drawn under the floor the ride's start is held at the floor, not dropped.
   const begins = Math.min(1 / SCALE_FLOOR, Math.max(SCALE_FLOOR, from.frame.s / frame.s));
@@ -195,7 +195,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
       if (off > px) { px = off; part = name; }
     }
-    return { made: px <= 1 && rows === 0, px, part, rows };
+    return { made: px <= 1 && rows === 0, px, part, rows, off: pair ? Math.abs(way - roomWay(frame.layout, now.share)) : 0 };
   };
   return Object.assign(pose, { olds, left: down ? from : null, was: wasAt, room });
 }
