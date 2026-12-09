@@ -21,16 +21,18 @@ export const READINGS = { apart: 0.1, long: 0.75 } as const;
 /**
  * iPad to iPhone, each reading's two windows in shares of the move: [travel from, travel long, arrange from, arrange long].
  * iPad's form of a reading is two lines, about 25 px of ink, in the column's rows of 23.5: so the order is by what is in whose way.
- * Wind rises to its row in the grid's form and stands a little over it (slide.ts, `READ_LIFT`); humidity turns into its row under it;
- * the sun goes down to the last row; pressure rises and opens; wind opens over humidity's row; the sun opens last.
+ * Wind rises to its row in the grid's form and stands a little over it (slide.ts, `READ_LIFT`); humidity goes across to its row under it and
+ * turns as it goes, never ahead of its way (a value turned at the grid's seat stands past the window's edge: drawn so, 24 px, Dec 9, 2026);
+ * the sun goes down to the last row and opens; wind opens over humidity's row; pressure rises and opens last.
+ * No word of a reading comes nearer the window's edge than the column's own 20 px (19 on the model).
  * FOUND on a model of the four readings fed by two drawn sweeps (Denver, Dec 9, 2026): no ink within 6 px at three instants a still,
  * none with every word a quarter wider, none with any one number a hundredth off. The old one table read both ways left 10 and 4 frames of ink on ink.
  */
 export const COLUMN: Readonly<Record<string, readonly [number, number, number, number]>> = {
-  wind: [0, 0.08, 0.29, 0.19],
-  pressure: [0.3, 0.08, 0.29, 0.08],
-  humidity: [0.07, 0.09, 0.04, 0.08],
-  sun: [0.21, 0.11, 0.41, 0.08],
+  wind: [0, 0.08, 0.31, 0.09],
+  pressure: [0.32, 0.09, 0.29, 0.17],
+  humidity: [0.04, 0.09, 0.04, 0.16],
+  sun: [0.22, 0.08, 0.28, 0.09],
 };
 /** iPhone to iPad, the same four windows counted from the move's END (1 - share): pressure has left its row before humidity comes down through it. */
 export const COLUMN_BACK: typeof COLUMN = {
