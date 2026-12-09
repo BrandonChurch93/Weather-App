@@ -144,14 +144,15 @@ export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over
 }
 
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
-export function mapCloudPart(kind: MapCloudKind): PartFactory {
+export function mapCloudPart(kind: MapCloudKind, jar?: string): PartFactory {
   return (context): PartDrawer => {
     const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
     const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-    const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
-    const passes = passesOfACloud(), corners = new Float32Array(24);
+    const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(jar ? 0 : -MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
+    // LAB: in a jar of Places (`jar`: the part's name) it stands upright, is drawn with the glass's bodies so the jar's wall reads it, and its bolt is the jar's.
+    const passes: readonly [PassName, PassName] = jar ? ['glass-back', 'glass'] : passesOfACloud(), corners = new Float32Array(24);
     // THE CELL'S BOLT: the world's own channel (src/world/light/bolt.ts) from the cell's belly to the land under it.
-    const bolt = kind === 'cell' && MAP_CLOUDS.cell.bolt ? createBolt() : null, at = new Vector3(), size = new Vector2();
+    const bolt = kind === 'cell' && MAP_CLOUDS.cell.bolt && !jar ? createBolt() : null, at = new Vector3(), size = new Vector2();
     let draws = 0, triangles = 0, bodies = 0, boltMade = false;
     /** The cell's strike: from `top` in the body to the land under the cell's place (`MAP_CLOUDS.cell.bolt`), by the size of what is drawn into. */
     const strike = (cell: WorldObject, widthM: number, top: [number, number, number], share: number): void => {
@@ -164,7 +165,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
+        const made = mapCloudDress(kind, widthM, mesh.lobes), J = MAP_CLOUDS.jars[kind];
+        // LAB: in a jar the body is vapour alone (`MAP_CLOUDS.jars`): no bright line, no tube, no glint, its mass to its outline.
+        const worn: GlassDressOptions = jar ? { ...made, edgeCoverPx: J.edgeCoverPx, reachM: J.reachM, sheen: 0, rim: J.rim, glint: { ...made.glint!, gain: 0 }, tube: { ...made.tube!, amount: 0 }, milk: { ...made.milk!, ...J.milk, sigmaPerM: made.milk!.sigmaPerM * J.depthTimes, lobes: mesh.lobes.map((L) => [L[0] * J.drawIn, L[1] * J.drawIn, L[2] * J.drawIn, J.softShare * Math.max(L[3], widthM * MAP_CLOUDS[kind].milk.leastShare)] as const) } } : made;
+        one = { dress: dressGlass(context.renderer, mesh, worn), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
         kept.set(key, one);
       }
       return one;
@@ -182,6 +186,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           const one = bodyOf(widthM, heightM);
           // The body by its coming; no cover of plain vapour stands in for it (MAP_CLOUDS.arrival.cover). Its bright lines
           // are dressed at their least (`rimFrom` of the kind's) and raised to the kind's own as it comes.
+          if (jar) one.dress.arrival(MAP_CLOUDS.jars[kind].glass, MAP_CLOUDS.jars[kind].glass, come.opacity); else
           one.dress.arrival(come.body, come.body, come.opacity);
           one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
           // Its vapour's light by its way: the sculpture's where the part changes, the kind's own at rest (`cloudLight`).
@@ -221,7 +226,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       // strike laid from the cell's place and drawn once where nothing is seen (./door.ts), so its buffers and its two
       // programs are made here and a frame only fills them.
       warmBuffers(_renderer, _layout, frame?: { objects: readonly WorldObject[] }) {
-        const own = (frame?.objects ?? []).filter((object) => object.part === (kind === 'cell' ? 'storm-cells' : 'map-clouds'));
+        const own = (frame?.objects ?? []).filter((object) => object.part === (jar ?? (kind === 'cell' ? 'storm-cells' : 'map-clouds')));
         for (const object of own) if (bodyOf(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1]).dress.warmBuffers()) return true;
         if (!bolt || boltMade || !own[0]) return false;
         boltMade = true;
