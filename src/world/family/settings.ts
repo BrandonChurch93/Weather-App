@@ -483,15 +483,16 @@ export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSt
 // tip across (0.69 of its plate), the cloud 92 px (0.70), the sun behind its cloud 90 px; the icon's middle stands
 // 53 px over the middle of its plate's top face (0.40 of the plate's width), so its foot stands 0.06 over that face.
 export const ICON = {
-  /** The icon's width as a share of its plate's width on Desktop and iPhone. The drawn icon is as wide as its staged box (the stage's `ICON_SIDE_SHARES`, by layout: iPad's is 0.64), so this is no longer the
-   * row's size; it stays for the plate's sparkle (`plateSparkleAmount`) and the tests' staged frames. */
+  /** The icon's width as a share of its plate's width, on every layout (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i); the stage's box on iPad is 0.64 and is not the drawn size). */
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 5 (the bodies nearly touch their plates, as the picture): 0.085 to 0.035, on every layout (approved Desktop 01 and iPhone 01: the sun's lowest ray and the drops reach the plate's top). By eye on the three layouts.
   // The lead's rulings of Dec 8, 2026, 2:56 and 3:27 PM MT (the lab cell of sheets 75a to 75c: at 0.035 our suns stood 7.5 and 9.8 px low of the picture's on Desktop, 4.6 on iPad, 2.1 on iPhone, by the
   // tools' hand measure at frame 600, and the rain clouds 10 to 13): the gap by layout, as the stage's side is, since the pictures do not stand their icons at one share. MEASURED in the lab: Desktop
   // 0.065 (FRI 1.0 high, SUN 1.8 low), iPad 0.075 at its smaller box (SUN 0.6 low), iPhone 0.05 (0.1 low, 0.3 high).
-  gapShares: { desktop: 0.065, ipad: 0.075, iphone: 0.05 },
+  // Way (i) (Dec 8, 2026, 3:51 PM MT): iPad's span is 0.68 of the plate again, 0.04 more than the box the 0.075 was fitted at, and the icon's middle stands half the span over its foot: 0.075 to 0.055
+  // keeps every iPad icon's middle where the lab cell put it.
+  gapShares: { desktop: 0.065, ipad: 0.055, iphone: 0.05 },
   /** MOTION 2.4: `hover` at rest is plus or minus 1% of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. 7.2's 3% is the pointer's state alone, owed with the keeper's touch (the lead's D127 item 5). */
   hoverShare: 0.01, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
@@ -548,7 +549,11 @@ export const SUN = {
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   // The lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3: Desktop's lone sun's ball to the picture's 110 px (ours 103.8 by the tools' hand measure at frame 600): `aloneShare` 1.08 to 1.145, the whole sun
   // (the picture's is larger tip to tip too), which leaves the cloud's width. On iPad the picture's sun is 0.70 of Desktop's and ours about 0.78 with its smaller box: still wide there.
-  aloneShare: 1.145, behindShare: 0.76,
+  // `behindShare` 0.76 to 0.875 with I03's places (Dec 8, 2026): the picture's ball behind the cloud is about 40 px in radius on Desktop's SAT where ours stood 33.5 (read on the grid: its top and right edge).
+  aloneShare: 1.145, behindShare: 0.875,
+  /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
+   * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
+  aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside
@@ -1042,7 +1047,11 @@ export const PLACES = {
   I01: { sun: [0, 0, 0] },
   // The 9:43 PM order, (d): the sun behind the cloud as the approved has it (upper right, about a third of the cloud's width right and up of its middle, the cloud across its lower left): the sun lower
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
-  I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
+  // The lead's ruling of Dec 8, 2026, 4:18 PM MT, item 2: on the row I03 stood high (SAT's widest rows at 1200 for the picture's 1216, WED's at 1177 for 1202). Fitted at 1 to 1 on Desktop's SAT and WED
+  // at frame 600, by a grid in the still's px over the picture and ours: the cloud's top, foot and ends and the ball's top and right edge. The cloud down 0.085 of the span (-0.07 to -0.155), the sun down
+  // 0.085 (0.1 to 0.015) and a little left (0.17 to 0.165) and larger (`SUN.behindShare`), so it stands behind the cloud's right shoulder as the picture's does. (At 0.045 down, the first number said, the
+  // cloud's top stood 14 px over the picture's on SAT.)
+  I03: { sun: [0.165, 0.015, -0.12], cloud: [-0.09, -0.155, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
   // MEASURED again on the approved I09 at its full 2816 px (Dec 6, 2026, 10:36 AM MT, +-10 px): the cloud's box 786 by 461; the moon's outer circle through its left side and both horn tips 470 across,
   // its middle 0.28 cloud widths right of and 0.29 up from the cloud's middle. Ours stood 0.30 and 0.33: the moon comes down 0.035 of the span (0.16 to 0.125).
