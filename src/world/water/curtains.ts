@@ -2,7 +2,7 @@
 // sky's own, so the image is two of the sea's numbers turned with the camera's nearness, in the one kind whose sky
 // holds the curtains. Nothing of the curtains is copied and the sea's program is not touched.
 import { WATER } from './settings';
-import { seaFallOverTimes } from './sunny';
+import { SUNNY_SEA, seaFallOverTimes } from './sunny';
 
 type Layout = keyof typeof WATER.skyLow;
 
@@ -21,6 +21,8 @@ export function closeOf(camX: number, camZ: number, standM: number): number {
  */
 export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number; farLift: number; skyLift: number } {
   const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind, layout); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
+  // `sunny`, with the camera close: the sky read higher and no fall (./sunny.ts, SUNNY_SEA.close); the layout's own at nearness 0, to the bit.
+  if (kind === SUNNY_SEA.kind) return { skyLow: WATER.skyLow[layout] + (SUNNY_SEA.close.skyLow - WATER.skyLow[layout]) * close, fallOver: fall + (SUNNY_SEA.close.fallOver - fall) * close, farLift: 1, skyLift: WATER.skyLift[layout] };
   if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall, farLift: 1, skyLift: WATER.skyLift[layout] };
   return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift, skyLift: WATER.curtainsImage.skyLift[layout] };
 }

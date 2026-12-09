@@ -837,8 +837,6 @@ export function boxesOf(frame: WorldFrame, atRest = false): { id: string; code: 
 }
 
 /** The interface's icon boxes: over the scene, facing the camera, with no image in the water. */
-// A measuring page may ask for a drawer's readout of the frame just drawn (the world's own info() does not carry a part's info() yet): it names a function `smallReadout` on the page and is told. Nothing drawn reads it; without that function nothing happens.
-const tell = (part: string, rows: readonly Readout[]) => (globalThis as { smallReadout?: (part: string, rows: readonly Readout[]) => void }).smallReadout?.(part, rows);
 
 const GLASS_ALONE: readonly PassName[] = ['glass'], WITH_PANELS: readonly PassName[] = ['glass', GLASS_OVER_PASS];
 /** The passes the icon boxes' drawer is in for a frame's boxes: `glass`, and the pass after the panels only when a box stands on a panel. */
@@ -883,7 +881,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
         const grade = gradeOfPhase(box.phase);
         if (grade) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, grade));
       }
-      last = readout; tell(ICON_BOX_PART, readout);
+      last = readout;
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },
     info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, door: shop.doorInfo() }),
@@ -1038,7 +1036,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         // The door's walk asks every level of the swell, so the bar's first beat makes nothing (the lead's ruling of Dec 7, 2026, 12:22 AM MT, (c)).
         for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(r, 16, 8), markWear(r, level, at, markPx), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
       }
-      if (!rest && pass.name === 'glass') { last = readout; tell(RING_PART_NAME, readout); }
+      if (!rest && pass.name === 'glass') last = readout;
   };
   return {
     passes: GLASS_PASSES,

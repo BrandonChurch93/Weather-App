@@ -347,17 +347,40 @@ export const DECK_RELIEF = {
  * grain: the wider read's turns across and up, and how far the field moves the share.
  * fine: the finer read's turns as a multiple, its share of the field, and how far the wider read bends it.
  * byKind: the kinds that have it; every other kind's light gain is 0, 0, 0 and nothing of it is worked there.
+ * sun: the sun's four heights in degrees a row stands between: none of it at or under the first, whole from the
+ * second to the third, none at or over the fourth (its gains go to 1, 1, 1 between, in script, and outside them the
+ * program does not work it); a row with none stands at every hour, as dust and smoke do.
+ * byLayout: a row's own three gains on a layout, where the type's judge asks for a darker ground.
  * FITTED by four spots of 40 px beside the approved Showcase Dust and Showcase Smoke on Desktop with no type
  * (upper left, upper right, mid left, mid right). Dust's light gain is 0.35 of that fit (7.6, 5.3, 3.4): the largest
  * found at which the type's judge reads no more lines under their ground's limit than before the wall, on each of
- * the three layouts (the lead's ruling of 2:22 AM MT, Dec 9, 2026). Smoke keeps its whole fit, with the soft shade
- * behind its type (`look.shade.kinds` names it). Its pale band low over the line is a row of DECK_RELIEF.
+ * the three layouts (the lead's ruling of 2:22 AM MT, Dec 9, 2026). Dust's lean falls with the height (the lead's
+ * ruling of 5:19 AM MT, Dec 9, 2026): its dark gain is 6 to 8 times under its mid, so a share held at 0 is one flat
+ * dark value, and the lean that rose with the height held it there in a level bar on the horizon. With this lean
+ * the share is nowhere at 0 low over the line and the upper left stands within 15 of 255 of the picture's own level
+ * (a box of 200 px at x 150, y 60). The paler air low over the line costs the type its ground on iPad and iPhone, so
+ * each has its own mid and light there (0.6 and 0.8 of the row's), on the row's dark. Smoke keeps its whole fit,
+ * with the soft shade behind its type (`look.shade.kinds` names it). Its pale band low over the line is a row of
+ * DECK_RELIEF.
+ * hot: the low sun's amber in the air of a hot evening (MOTION 3.17; the lead's ruling of 4:51 AM MT, Dec 9, 2026),
+ * on the clear air: the same three gains, with next to no grain. FITTED by the three boxes of the tools (whole, sky,
+ * sea) beside the approved Showcase Hot on Desktop at the kind's test hour, the sun 11.7 degrees up; `sun` keeps a
+ * hot noon the pale clear sky it is and the night its own (https://en.wikipedia.org/wiki/Sunset#Colors: the long way
+ * through the low air takes the blue out only when the sun is low; -6 degrees is the end of civil twilight,
+ * https://en.wikipedia.org/wiki/Twilight). Its upper height is 20 degrees, not 30: with 30 the passage was a grey
+ * brown mud for an hour and three quarters of the afternoon; with 20 the afternoon is the clear sky until about
+ * 40 minutes before the test hour (the lead's ruling of 5:40 AM MT, Dec 9, 2026). iPad's own gains are the largest found at which the type's judge
+ * reads every line over its ground's limit. The glare round the ball is the world's and is not here.
  * LACKS, by the eye beside the pictures: level streaks where the pictures have billowing masses; no dark column and
- * no near black mass behind Smoke's sun; no specks and no slant in Dust, and a hard level dark bar on its horizon.
+ * no near black mass behind Smoke's sun; no specks and no slant in Dust, whose air low over the line is one even
+ * tan where the picture has dark masses at left and a lit edge of blown sand;
+ * Hot's middle a dark amber for the picture's blown gold, a cool lilac streak level across its amber, its lean to
+ * the left half there, a dusty mauve in the passage between its heights (the gains go straight to 1, 1, 1 on a
+ * blue sky), and a red morning where the sun stands before the camera.
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.75, 0.7, 0.36], grain: [0.5, 2.2, 1.5] }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[] }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {
