@@ -17,14 +17,14 @@
 
 import { BACK_TREE } from '../../app/store';
 import { controlPlaces } from '../controls/places';
-import { PLATE_SPREAD, RING_GONE_BY_SHARE } from '../../scenes/now/settings';
+import { PLATE_SPREAD } from '../../scenes/now/settings';
 import { settle, swell } from '../../motion';
 import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout';
 import { listedHours } from '../screens/now/desktop';
 import { HOUR_ROW } from '../screens/now/hourWords';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
-import { blockClock, furniture, gridAndColumn, ringAndList, rowOf, type BlockClock } from './clocks';
+import { blockClock, furniture, gridAndColumn, ringAndList, roomWay, rowOf, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
@@ -35,7 +35,15 @@ export interface SlideNow { from: LayoutName; way: number; share: number; ring?:
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; was: (name: string) => Shift | null };
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; was: (name: string) => Shift | null; room: () => Room };
+
+/**
+ * LAB R: whether the room is made, that is, whether the frame's blocks stand at the spacing of the ring's layout (the capture's
+ * readout `room`): `px` the farthest any block that travels stands from its place there (its shift, and its scale's share of 100 px),
+ * `part` that block's name, `rows` how many of the list's rows are seen at all, `made` true where `px` is 1 or less and `rows` is 0.
+ * The ring is drawn and undrawn, and an hour comes or goes, only in a frame where `made` is true.
+ */
+export interface Room { made: boolean; px: number; part: string | null; rows: number }
 
 /** Where an icon of the layout left stands now, from its place there, and how much of it is seen. */
 export interface Shift { x: number; y: number; shown: number }
@@ -80,10 +88,12 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const was = anchors(from, left0, new Map()), here = anchors(props, parts, wideHere);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
-  const left = 1 - now.way;
+  // LAB R: between iPad and Desktop every block that only travels rides the room's word (clocks.ts), not the whole move's.
+  const way = ringAndList(now.from, frame.layout) ? roomWay(frame.layout, now.share) : now.way;
+  const left = 1 - way;
   // LAB FL (row 340): where the layout left would be drawn under the floor the ride's start is held at the floor, not dropped.
   const begins = Math.min(1 / SCALE_FLOOR, Math.max(SCALE_FLOOR, from.frame.s / frame.s));
-  const k = begins * left + now.way;
+  const k = begins * left + way;
   const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
   // From iPhone and to it the tab pill stands (see the head of this file), and a reading that does not wear its own sizes.
   // LAB P (row 340): between iPad and iPhone a reading that does (the type's block) is carried from its old corner on its own clock.
@@ -91,23 +101,20 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const stands = (name: string): boolean => (now.from === 'iphone' || frame.layout === 'iphone') && (name.startsWith('tab-p') || (name.startsWith('reading') && !(column && sized.has(name))));
   // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
   const shown = clamp(now.share * 4 - 3);
-  // LAB D (row 340, INTERIM, iPad to Desktop and back; the clocks are clocks.ts): an hour the ring and the list both
-  // have is ONE block: the ring's stack on the ring as the world stages it (`now.ring`: the marks' middle and reach),
-  // then it flies to its row and opens there; back, its row closes, then it flies to the ring. An hour the list has
-  // not (and the word NOW) rides the ring and is there as much as the ring is (MEASURED on tree 35: 1 to 0 over the
-  // move's second quarter; 0 to 1 over its third on the way back). The readings go first, on an arc.
+  // LAB R (row 340, INTERIM, iPad and Desktop; the clocks are clocks.ts): an hour the ring and the list both have is ONE
+  // block, its row in the list or its stack on the ring as the world stages it (`now.ring`: the marks' middle and
+  // reach) and never on the way between; an hour the list has not, the word NOW and the ring's control are seen on
+  // their seat's clock, none of them before the ring is whole. The readings travel inside the room's step, on an arc.
   const pair = fits && ringAndList(now.from, frame.layout);
   const up = pair && frame.layout === 'desktop', down = pair && !up;
   const listed = pair ? listedHours(props.values) : [];
-  const clock = (name: string): BlockClock => blockClock(now.from, frame.layout, name, now.share, now.way, listed);
+  const clock = (name: string): BlockClock => blockClock(now.from, frame.layout, name, now.share, way, listed);
   const RING = /^(hour:|own:(now-mark|ring))/, LIST = /^own:(hours|trace)/;
   const seen = up ? ringSeen(from.frame) : down ? ringSeen(frame) : null;
   const ringK = seen && now.ring ? now.ring.r / seen.radiusPx : 1;
   /** A point of the ring's layout, where the ring as drawn carries it. */
   const onRing = (at: readonly [number, number]): readonly [number, number] => (seen && now.ring ? [now.ring.x + ringK * (at[0] - seen.x), now.ring.y + ringK * (at[1] - seen.y)] : at);
-  // The ring as the stage thins it (its cell A2; settings.ts, `RING_GONE_BY_SHARE`): whole at its own layout's rest, gone that share of the move's time from it.
-  const ringShown = clamp(1 - swell(up ? now.share : 1 - now.share) / swell(RING_GONE_BY_SHARE));
-  const listShown = furniture(up ? now.share : 1 - now.share);
+  const listShown = furniture(up, now.share);
   const gap = (a: string, b: string, i: 0 | 1): number => { const w0 = was.get(a), w1 = was.get(b), h0 = here.get(a), h1 = here.get(b); return w0 && w1 && h0 && h1 && h1[i] !== h0[i] ? (w1[i] - w0[i]) / (h1[i] - h0[i]) : begins; };
   const small = Math.min(begins, gap('reading:wind', 'reading:humidity', 0), gap('reading:wind', 'reading:pressure', 1));
   const olds: Old[] = [];
@@ -115,13 +122,13 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
     const at = was.get(part.name);
     if (!at || here.has(part.name) || !(up ? RING : LIST).test(part.name)) continue;
     const to = up ? onRing(at) : at;
-    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: up ? ringShown : listShown, at } });
+    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: up ? clock(part.name).seen ?? 0 : listShown, at } });
   }
   // LAB W (row 340): between iPad and iPhone a day's words stand over their plate as the world stages it in this frame
   // (`now.week`), not on the straight line between the two layouts' columns: the plates' row, drawn in by the spread the
   // plates have over the words (the stage's `PLATE_SPREAD`), and the middle of the day's words on it. Up and down it rides the move's word.
   const week = column && now.week?.length === 7 && now.week.every((x) => x !== null) ? (now.week as number[]) : null;
-  const spread = PLATE_SPREAD[now.from === 'iphone' ? 'iphone' : 'ipad'] * left + PLATE_SPREAD[frame.layout === 'iphone' ? 'iphone' : 'ipad'] * now.way;
+  const spread = PLATE_SPREAD[now.from === 'iphone' ? 'iphone' : 'ipad'] * left + PLATE_SPREAD[frame.layout === 'iphone' ? 'iphone' : 'ipad'] * way;
   const overPlate = (name: string): number | null => {
     const day = /^day:(\d)$/.exec(name), wide = wideHere.get(name);
     if (!week || !day || wide === undefined) return null;
@@ -134,16 +141,17 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
     if (!at) return null;
     const before = was.get(name);
     if (pair && before && rowOf(name, listed) !== null) {
-      // The share of the way from the ring to the list: sideways by swell, up or down by settle, the same way both ways.
-      const travel = clock(name).travel, toList = up ? travel : 1 - travel;
+      // In the list or on the ring, nothing between (clocks.ts): the row goes and comes a third of its height under its place.
+      const { travel, seen = 1 } = clock(name), inList = (up ? travel : 1 - travel) === 1;
       // The point the part is placed by: Desktop's row by its corner, the ring's stack by its hang point, `HOUR_ROW.hang` right of that corner (hourWords.tsx).
       const hung = onRing(up ? before : at);
       const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
-      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1]];
-      return { x: ring[0] + (list[0] - ring[0]) * swell(toList) - at[0], y: ring[1] + (list[1] - ring[1]) * settle(toList) - at[1], k: 1, shown: 1, icon: clamp(2 * toList), at };
+      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - seen) * 12 * from.frame.s];
+      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : ring;
+      return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seen, icon: inList ? seen : 0, at };
     }
     if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
-    if (down && RING.test(name)) { const to = onRing(at); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: ringShown, at }; }
+    if (down && RING.test(name)) { const to = onRing(at); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: clock(name).seen ?? 0, at }; }
     if (pair && before && name.startsWith('reading:')) {
       // The share of the way from iPad's place to Desktop's: the same arc both ways.
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
@@ -160,11 +168,26 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const wasAt = (name: string): Shift | null => {
     const at = here.get(name), before = was.get(name), slid = down && before ? pose(name) : null;
     if (!at || !before || !slid) return null;
-    const travel = clock(name).travel;
-    if (rowOf(name, listed) !== null) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * from.frame.s), y: at[1] + slid.y - before[1], shown: clamp(2 * (1 - travel)) };
+    const { travel, seen = 1 } = clock(name);
+    if (rowOf(name, listed) !== null) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * from.frame.s), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
     return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
   };
-  return Object.assign(pose, { olds, left: down ? from : null, was: wasAt });
+  const room = (): Room => {
+    let px = 0, part: string | null = null, rows = olds.filter((old) => down && old.slid.shown > 0).length;
+    if (pair) for (const [name, at] of here) {
+      const slid = pose(name), before = was.get(name);
+      if (!slid || slid.shown <= 0) continue;
+      // Of the list: a row in its row's form, and on the way up the list's own furniture.
+      if (rowOf(name, listed) !== null ? clock(name).travel === (up ? 1 : 0) : up && LIST.test(name)) { rows += 1; continue; }
+      if (RING.test(name) || (up && !before)) continue;
+      // From its place in the ring's layout: the layout in view on the way to it, the layout left on the way from it.
+      const far = up && before ? Math.max(Math.abs(at[0] + slid.x - before[0]), Math.abs(at[1] + slid.y - before[1])) : Math.max(Math.abs(slid.x), Math.abs(slid.y));
+      const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
+      if (off > px) { px = off; part = name; }
+    }
+    return { made: px <= 1 && rows === 0, px, part, rows };
+  };
+  return Object.assign(pose, { olds, left: down ? from : null, was: wasAt, room });
 }
 
 /** A part's style in its pose: the shift and the scale go before its own hang, about its top left. */
@@ -202,5 +225,5 @@ export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: 
     const moved = { ...one, rect: rectIn(one.rect, slid) };
     return 'radius' in moved ? { ...moved, phase: one.phase * slid.shown, radius: moved.radius * slid.k } : { ...moved, phase: one.phase * (slid.icon ?? slid.shown) };
   };
-  return { ...face, panels: face.panels.map(posed), icons: [...face.icons.map(posed), ...left] };
+  return { ...face, panels: face.panels.map(posed), icons: [...face.icons.map(posed), ...left], room: slide.room() };
 }

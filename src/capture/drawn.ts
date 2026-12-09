@@ -347,7 +347,7 @@ export interface Runtime {
 }
 
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
-export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[] }
+export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[]; /** LAB R: in a change of size between the ring's layout and the list's, whether the room is made (src/ui/frame/slide.ts, `Room`). */ room?: { made: boolean; px: number; part: string | null; rows: number } }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
 export interface FaceSize { width: number; height: number; layout: LayoutName }
 /**
@@ -920,6 +920,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera']; place: WorldFrame['place']; air: WorldFrame['air']; worldMs: number; skyFrom: WorldFrame['skyFrom'] } | null = null;
   /** The face of the frame drawn last, as handed to the world; null when no face is given. */
   let faceDrawn: Face | null = null;
+  /** LAB R: the room of the face asked last (`Face.room`); null outside a slide. */
+  let roomDrawn: Face['room'] | null = null;
   /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
   const faceAddress = (): Address => {
     const moving = moveNow(mover, motionBars);
@@ -955,6 +957,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
+      roomDrawn = face.room ?? null;
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
       faceAsked = false;
@@ -1460,13 +1463,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // the bar, and how far the numbers have crossed over (1 beat). The interface's numbers read it; with no lateness `taken` is true and `share` 1.
           return { address: formatAddress(to), onHand: options.values ? options.values(to, worldMs) !== null : true, late: lateNumbers(lateBy.get(lateKey(moverTarget(mover))), motionBars) };
         }
+        case 'room': {
+          // LAB R: whether the frame's blocks stand at the spacing of the ring's layout (the frame's word, slide.ts `Room`), and where in the move.
+          const moving = moveNow(mover, motionBars);
+          return { layout: layout(), share: moving ? moving.state.share : null, ...(roomDrawn ?? { made: true, px: 0, part: null, rows: 0 }) };
+        }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
           return faceDrawn;
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'room', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);

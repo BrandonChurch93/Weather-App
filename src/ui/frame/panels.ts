@@ -74,6 +74,8 @@ export interface InterfacePanels {
   icons: InterfaceIcon[];
   /** The ids of panels left out because no word width was given. */
   unsized: string[];
+  /** LAB R: in a step of layout's slide, whether the room is made (slide.ts, `Room`); left out where no slide runs. */
+  room?: { made: boolean; px: number; part: string | null; rows: number };
 }
 
 const TABS: readonly Tab[] = ['now', 'map', 'places'];
