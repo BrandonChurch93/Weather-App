@@ -108,7 +108,7 @@ describe("the kinds' suns", () => {
   });
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
     const K = KIND_SUNS.sunny;
-    expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
+    expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8, reach: { 3: 1, 9: 0.99 } }); expect(KIND_SUNS.hot.shape.reach).toEqual({ 0: 0.97, 3: 1, 6: 0.94, 9: 0.995 });
     expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1.2, 1.38, 6.5], 0.14, 0.425, 16, 0.9, 4, { gain: 600, tight: 300 }, { rayLine: { amount: 24, thin: 10 }, coreReach: 0.5, coreLeast: 0.1, coreAt: [0.007, 0.027, 0], arms: { count: 0, share: 0, turn: 0 }, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } }]);
     expect(kindSunDress('sunny', WIDTH_M).dress.glint).toEqual({ gain: 600, tight: 300 });
     // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.

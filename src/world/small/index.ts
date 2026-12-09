@@ -1053,6 +1053,35 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/**
+ * The icon inside a jar of Places (the land's part, src/world/land/dome-inside.ts; MOTION 7.5: "the matching icon ... at medium size"): the icon of each
+ * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
+ */
+export function createDomeWeatherDrawer(context: PartContext, part: string): PartDrawer {
+  const shop = workshop(context), base = new Matrix4();
+  let last: Readout[] = [];
+  const walk = (pass: PartPass): Readout[] => pass.objects.map((body) => {
+    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0];
+    return shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1), 'ring');
+  });
+  return {
+    passes: GLASS_PASSES,
+    draw(pass: PartPass) {
+      if (pass.name === GLASS_PASSES[0]) shop.next();
+      const readout = walk(pass);
+      if (pass.name === 'glass') last = readout;
+    },
+    info: () => ({ small: part, icons: last, door: shop.doorInfo() }),
+    // The door behind the preloader (./door.ts): the icons of the frame that will be drawn where the door is asked by name, and no program besides theirs (a jar's code is its place's, and stays). One piece a call.
+    warmBuffers(_renderer, layout: Layout, frame, step) {
+      if (step === FILL) return false;
+      const pass = frame && frame.format.layout === layout ? doorPass(frame, part) : null;
+      return shop.door(pass && (() => { walk(pass); }), []);
+    },
+    dispose: () => shop.dispose(),
+  };
+}
+
 /** Gives the registry this folder's drawers. */
 export function registerSmallParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   // The icons' boxes are no object of a frame: the third word says whether this frame has one to draw, so the door by name (the world's `partsOf`) meets the part before the frame is drawn. A frame that carries no list of icons has none.
