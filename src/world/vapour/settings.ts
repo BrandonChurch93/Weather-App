@@ -176,8 +176,15 @@ export const VAPOUR = {
   // rounds a loop; phaseSpread shifts the phase by the still low read, so the whole mass never breathes at once.
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
+  // THE TWO WIDE ROLLS (the lead's rulings of 7:21 and 7:37 PM MT, Dec 8: taken for the body's MOTION, not as the
+  // picture's billows): radius 0.4 of the half width each, turning against each other at 0.0152, with bodyCarry
+  // and bumpCarry 0.5 and phaseTurns 2. 0.0152 is the largest speed at which tests/cloud-loop.test.ts prints the
+  // field's mean at 19.8 mm/s (its pin is 10 to 20; 0.016 printed 20.5). MEASURED Dec 8, Desktop Now, rainbow,
+  // frames 0 to 3, by the tools' rolls.py: seen median 9.6 mm/s, the middle rising 12.0, the walls sinking 2.3 and
+  // 3.8 (rows 40 px apart). Before: [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014], both carries 0.15,
+  // phaseTurns 1.
   rolls: [
-    [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
+    [-0.45, -0.3, 0.4, 0.0152], [0.45, -0.2, 0.4, -0.0152],
     [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
   windSeconds: 2,
@@ -204,10 +211,10 @@ export const VAPOUR = {
   //     eatLow / eatHigh 0.33 / 0.5 to 0.2 / 0.65 (the narrow band cut the gaps as ribbons with ruled edges).
   //   NOT TAKEN: noise.threadPeriods 2, 4, 8 and the gaps from the puffs alone (contour bands, like wood grain);
   //     carryScale 0.18 to 0.24 (wider, and a large hole opens at the foot); creaseDepth 0 to 0.4 (little change).
-  bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
+  bumpCarry: 0.5, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
-  bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
-  phaseTurns: 1, phaseSpread: 0.6, loopSeconds: 8,
+  bodyCarry: 0.5, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
+  phaseTurns: 2, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
   // taken away, so it has no low waves and no lines) moved on by jitterTurns WHOLE turns a loop: the same frame gives
   // the same pixels, the loop closes, and no frame's grain is the last one's.
