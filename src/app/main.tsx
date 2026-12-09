@@ -441,6 +441,9 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
+  let scaleDrawn: number | null = null;
+  let slideScale: number | null = null;
   /**
    * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
    * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
@@ -472,8 +475,14 @@ function start(): void {
     const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
     const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
     // LAB W: the week row's plates as the world stages them in this frame: their middles across, CSS px (the stage's readout `week`).
-    const week = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null }[] }).staged.map((plate) => plate.xPx) : [];
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, week };
+    const plates = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null; yPx: number | null }[] }).staged : [];
+    const week = plates.map((plate) => plate.xPx), rows = plates.map((plate) => plate.yPx).filter((y): y is number => y !== null);
+    const weekY = rows.length === 7 ? rows.reduce((sum, y) => sum + y, 0) / 7 : null;
+    // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
+    const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
+    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
+    const rise = { desktop: platesOnReference.desktop?.rise ?? null, ipad: platesOnReference.ipad?.rise ?? null, iphone: platesOnReference.iphone?.rise ?? null };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, week, weekY, rise, scaleLeft };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
@@ -521,6 +530,7 @@ function start(): void {
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
+    scaleDrawn = frame.s;
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
@@ -782,6 +792,7 @@ function start(): void {
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
         slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
         slideOld = live.moveNow()?.move;
+        if (slideFrom === null) slideScale = scaleDrawn;
         slideFrom = was;
         slideBegun = false;
       }

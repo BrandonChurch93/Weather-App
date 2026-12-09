@@ -18,7 +18,7 @@
 import { BACK_TREE } from '../../app/store';
 import { controlPlaces } from '../controls/places';
 import { PLATE_SPREAD } from '../../scenes/now/settings';
-import { settle, swell } from '../../motion';
+import { swell } from '../../motion';
 import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout';
 import { listedHours } from '../screens/now/desktop';
 import { HOUR_ROW } from '../screens/now/hourWords';
@@ -29,7 +29,7 @@ import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
 /** The slide the frame drawn is in: the layout left, how far the move's word has come (`place`) and its share. */
-export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null; /** The middles of the week row's plates as the world stages them in this frame, CSS px across. */ week?: readonly (number | null)[] }
+export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null; /** The middles of the week row's plates as the world stages them in this frame, CSS px across. */ week?: readonly (number | null)[]; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number }
@@ -60,6 +60,10 @@ const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 const SCALE_FLOOR = 0.78;
 /** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
 const RING_RISE = 14;
+/** A plate's own point as the stage reads it out stands this far under the row of its top face, px of the reference frame (MEASURED at rest, Dec 9, 2026: 3.0 on Desktop, 2.8 on iPad). */
+const PLATE_UNDER = 2.9;
+/** Between iPad and Desktop a reading goes sideways over this much less of its way than it goes up or down: the bend in its way. */
+const READ_BEND = 0.3;
 /** The parts that stand whole where the slide would begin too small. */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 
@@ -87,7 +91,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const parts = partsOf(props);
   const left0 = partsOf(from);
   const wideHere = new Map<string, number>();
-  const was = anchors(from, left0, new Map()), here = anchors(props, parts, wideHere);
+  const wideWas = new Map<string, number>();
+  const was = anchors(from, left0, wideWas), here = anchors(props, parts, wideHere);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
@@ -138,8 +143,15 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   // LAB W (row 340): between iPad and iPhone a day's words stand over their plate as the world stages it in this frame
   // (`now.week`), not on the straight line between the two layouts' columns: the plates' row, drawn in by the spread the
   // plates have over the words (the stage's `PLATE_SPREAD`), and the middle of the day's words on it. Up and down it rides the move's word.
-  const week = column && now.week?.length === 7 && now.week.every((x) => x !== null) ? (now.week as number[]) : null;
-  const spread = PLATE_SPREAD[now.from === 'iphone' ? 'iphone' : 'ipad'] * left + PLATE_SPREAD[frame.layout === 'iphone' ? 'iphone' : 'ipad'] * way;
+  const week = (column || pair) && now.week?.length === 7 && now.week.every((x) => x !== null) ? (now.week as number[]) : null;
+  // LAB (the lead's order of Dec 9, 2026, 1:45 PM MT): between iPad and Desktop a day's words keep their gap to the plates' row as the
+  // world stages it in this frame: the gap of the layout left in px of the size it was left at at the first instant, the one arrived at at the last, on the move's word
+  // between; never the picture's own scale. Across, the words' middle is carried, not their corner (the two layouts' boxes differ in width).
+  const gapOf = (layout: LayoutName, s: number): number | null => { const rise = now.rise?.[layout]; return rise === null || rise === undefined ? null : (rise - PLATE_UNDER) * s; };
+  const gapWas = gapOf(now.from, now.scaleLeft ?? from.frame.s), gapHere = gapOf(frame.layout, frame.s);
+  const underPlate = pair && typeof now.weekY === 'number' && gapWas !== null && gapHere !== null ? now.weekY + gapWas * left + gapHere * way : null;
+  const spreadOf = (layout: LayoutName): number => PLATE_SPREAD[layout === 'iphone' || layout === 'desktop' ? layout : 'ipad'];
+  const spread = spreadOf(now.from) * left + spreadOf(frame.layout) * way;
   const overPlate = (name: string): number | null => {
     const day = /^day:(\d)$/.exec(name), wide = wideHere.get(name);
     if (!week || !day || wide === undefined) return null;
@@ -157,22 +169,23 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       // The point the part is placed by: Desktop's row by its corner, the ring's stack by its hang point, `HOUR_ROW.hang` right of that corner (hourWords.tsx).
       const hung = onRing(up ? before : at);
       const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
-      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - seen) * 12 * from.frame.s];
-      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : risen([ring[0], ring[1]], seen);
+      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - swell(seen)) * 12 * from.frame.s];
+      const to = inList ? (up ? [at[0], at[1] + (1 - swell(seen)) * 12 * frame.s] : list) : risen([ring[0], ring[1]], seen);
       return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seen, icon: inList ? seen : 0, at };
     }
     if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
     if (down && RING.test(name)) { const shownNow = clock(name).seen ?? 0, to = risen(onRing(at), shownNow); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at }; }
     if (pair && before && name.startsWith('reading:')) {
-      // The share of the way from iPad's place to Desktop's: the same arc both ways.
+      // The share of the way from iPad's place to Desktop's: the same bent way both ways, slow to start and slow to stop on each axis (no step at either end).
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
       const ipad = up ? before : at, desk = up ? at : before;
       const grown = up ? swell(travel) : 1 - swell(1 - travel);
-      return { x: ipad[0] + (desk[0] - ipad[0]) * swell(toDesk) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * settle(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
+      return { x: ipad[0] + (desk[0] - ipad[0]) * swell(clamp((toDesk - READ_BEND) / (1 - READ_BEND))) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * swell(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
     }
     const rest = column && name.startsWith('reading') ? 1 - clock(name).travel : left;
     const plate = overPlate(name);
-    return before && fits && !stands(name) ? { x: plate === null ? (before[0] - at[0]) * rest : plate - at[0], y: (before[1] - at[1]) * rest, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
+    const day = /^day:\d$/.test(name), wide = day ? (wideWas.get(name) ?? 0) - (wideHere.get(name) ?? 0) : 0;
+    return before && fits && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : plate - at[0], y: day && underPlate !== null ? underPlate - at[1] : (before[1] - at[1]) * rest, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
