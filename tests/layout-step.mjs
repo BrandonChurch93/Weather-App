@@ -80,7 +80,7 @@ const FRAME_UNDER_TYPE_MOST = 2;
 /** The parts of the Map that stand on the land (src/ui/frame/land.ts, `standsOnLand`): the city pills and the storm pointers, one group, and a pill that leaves, which carries no group. */
 const ON_LAND = '[data-group="chips"], [data-part^="own:chip-leaving:"]';
 /** The bright kind's page, and where its step goes. */
-const BRIGHT = { query: 'level=high', route: 'now?kind=sunny&time=12:00', to: 'iphone', name: 'the bright kind (Now, sunny at noon), desktop to iphone', file: 'bright', arg: '--bright', labels: '[data-part^="hour:"]', said: 'label of the ring\'s hours' };
+const BRIGHT = { query: 'level=high', route: 'now?kind=sunny&time=12:00', to: 'iphone', name: 'the bright kind (Now, sunny at noon), desktop to iphone', file: 'bright', arg: '--bright', labels: '[data-part^="hour:"], [data-part="own:now-mark"]', said: 'label of the ring\'s hours or its word NOW' };
 /**
  * The pages whose labels name a thing the canvas draws, and where their steps go (the lead's rulings of Dec 8, 2026,
  * 2:55 PM and 3:34 PM MT): none of those labels is shown while the canvas draws nothing. Storm's ladder, its five

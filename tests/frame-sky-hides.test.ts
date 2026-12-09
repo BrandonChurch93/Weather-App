@@ -40,8 +40,13 @@ describe('what is not shown while the last frame\'s sky stands in the world\'s p
     for (const name of ['own:rod-top', 'own:rod-40000', 'hour:0', 'hour:23', 'day:0', 'day:6']) expect(hidden({ name }), name).toBe(true);
   });
 
+  it('the ring\'s word NOW hides with its ring and its hours (the lead\'s ruling of Dec 8, 2026, 8:44 PM MT), and no other part of that name\'s start', () => {
+    expect(hidden({ name: 'own:now-mark' })).toBe(true);
+    expect(hidden({ name: 'own:now-mark-of-another' })).toBe(false);
+  });
+
   it('no other part is hidden: the title, the story, the time bar, the controls stay', () => {
-    for (const part of [{ name: 'title' }, { name: 'own:story' }, { name: 'own:time-bar' }, { name: 'back-pill' }, { name: 'own:now-mark' }, { name: 'fact:0', group: 'facts' }, { name: 'row:1', group: 'rows' }]) {
+    for (const part of [{ name: 'title' }, { name: 'own:story' }, { name: 'own:time-bar' }, { name: 'back-pill' }, { name: 'fact:0', group: 'facts' }, { name: 'row:1', group: 'rows' }]) {
       expect(standsOnLand('map', part), part.name).toBe(false);
       expect(hidden(part), part.name).toBe(false);
     }
