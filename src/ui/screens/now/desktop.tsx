@@ -14,8 +14,10 @@ import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
+import { typeScale } from '../../type/ease';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
+import { HOUR_ROW, HourRowWords } from './hourWords';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -152,7 +154,7 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   const shrinks = place !== null && placeWas !== null ? restAfter(placeWas, place) : null;
   const rest = grows ?? shrinks;
   // The rest's width as the type's own advances give it (src/ui/type/width.ts), px of the frame, at the size of the layout that has it.
-  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? flow.s : flow.was);
+  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? typeScale(flow.here, flow.s) : typeScale(flow.from, flow.was));
   // Wider: the pill makes room over the first half and the letters come over the second. Narrower: the letters go
   // over the first half and the pill closes up over the second, the room kept by the letters unseen.
   const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;
@@ -630,6 +632,9 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   const out: ScreenPart[] = rows.map((row, i) => {
     const raw = raws[i];
     const dot = dotAt(raw ?? null);
+    // Inside a move between two layouts (hourWords.tsx): the row's words on their way from the ring's stack.
+    const flow = flowOf(props, `hour:${row.k}`);
+    const furniture = flow ? comes(flow) : 1;
     return {
       name: `hour:${row.k}` as const,
       group: 'hours' as const,
@@ -638,18 +643,27 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
       at: { x: HOURS.x, y: HOURS.y + i * HOURS.step, width: HOURS.width, height: HOURS.step, from: RIGHT },
       block: { limit: limitUnder(i === 0 ? 'label.lit' : 'label', row.pop ? 'chanceOfRain' : null, 'value') },
       content: (
+        <Sized flow={flow}>
         <Box fill>
-          <Put frame={frame} x={0} y={12}><T role="label" lit={i === 0}>{row.label.text}</T></Put>
-          {row.pop ? <Put frame={frame} x={100} y={11}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
-          {dot !== null ? (
+          {flow ? (
+            <HourRowWords frame={frame} flow={flow} label={row.label} value={row.temp} chance={row.pop} lit={i === 0} />
+          ) : (
+            <>
+              <Put frame={frame} x={HOUR_ROW.label.x} y={HOUR_ROW.label.y}><T role="label" lit={i === 0}>{row.label.text}</T></Put>
+              {row.pop ? <Put frame={frame} x={HOUR_ROW.chance.x} y={HOUR_ROW.chance.y}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
+            </>
+          )}
+          {/* The dot and the rule are the list's own: from the ring they come once the words are half way to their seats. */}
+          {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px) }} />
+              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px), opacity: furniture < 1 ? furniture : undefined }} />
             </Put>
           ) : null}
-          <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value">{row.temp.text}</T></Put>
+          {flow ? null : <Put frame={frame} x={HOUR_ROW.value.x} y={HOUR_ROW.value.y} align="right"><T role="value">{row.temp.text}</T></Put>}
           {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
-          {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
+          {i < rows.length - 1 && furniture > 0 ? <span data-hairline="" data-comes={flow ? '' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)', opacity: furniture < 1 ? furniture : undefined }} /> : null}
         </Box>
+        </Sized>
       ),
     };
   });

@@ -1,5 +1,6 @@
 // Now on iPhone: the bands of the frame (R02) place the blocks, so the
 // numbers here are px of the reference frame measured from a band's top.
+import { HOUR_GAP } from './hourWords';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
@@ -31,7 +32,7 @@ export const PHONE_HOUR_NUDGE: Readonly<Record<number, readonly [number, number]
   10: [-1, -2.5],
 };
 /** iPhone 01: the room between an hour's label and its temperature, px of the reference frame. */
-export const PHONE_HOUR_GAP = 3.5;
+export const PHONE_HOUR_GAP = HOUR_GAP.iphone;
 /**
  * The fit of the hours' type (ring.tsx, `RingFit`; the lead's ruling of Dec 6, 2026, 7:09 AM MT). An hour sculpture's box as the
  * stage sets it, a share of the ring's radius (`RING_HOUR_BOX` of src/scenes/now/settings.ts: 0.27, seen 32 px on iPhone); a test

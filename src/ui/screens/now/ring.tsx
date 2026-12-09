@@ -6,7 +6,10 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
+import { flowOf } from '../shared/reflow';
 import { T } from '../shared/Type';
+import { HOUR_ROW, HourStackWords } from './hourWords';
+import { hoursShown } from './hoursFrom';
 import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
@@ -356,6 +359,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   const { frame, values } = props;
   const out: ScreenPart[] = [];
   const [shiftX, shiftY] = ring.shift ?? [0, 0];
+  // The hours Desktop's list has, by k, its lit row first (desktop.tsx, `listedHours`).
+  const listed = hoursShown(values, HOUR_ROW.rows);
   for (const k of ring.hours) {
     if (k >= values.count('hour')) continue;
     const label = values.get(`hour[${k}].label`);
@@ -371,12 +376,16 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
     const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
     const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, pop ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
+    // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
+    const flow = flowOf(props, `hour:${k}`);
     out.push({
       name: `hour:${k}`,
       group: 'hours',
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
-      content: (
+      content: flow ? (
+        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} />
+      ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label">{label.text}</T>
           <T role="value">{temp.text}</T>

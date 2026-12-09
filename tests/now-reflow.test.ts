@@ -10,6 +10,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout, type LayoutName } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { DAY_ON_NOW } from '../src/ui/screens/now/desktop';
+import { HOUR_GAP, HOUR_ROW } from '../src/ui/screens/now/hourWords';
 import { SCREENS } from '../src/ui/screens/registry';
 import type { Reflow } from '../src/ui/screens/shared/reflow';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -53,6 +54,9 @@ function pieces(markup: string): { left: number; top: number; hung: number; show
   }
   return out;
 }
+
+/** A piece that is words, not a dot or a bar. */
+const worded = (piece: { text: string }): boolean => /[A-Za-z0-9]/.test(piece.text);
 
 describe('Now inside a move between two layouts', () => {
   let day: Values;
@@ -246,6 +250,96 @@ describe('Now inside a move between two layouts', () => {
     const begun = pieces(of(toPad!, 0));
     expect(begun.map((piece) => piece.top)).toEqual(was.map((piece) => expect.closeTo(piece.top, 6)));
     expect(begun.map((piece) => piece.left)).toEqual(was.map((piece) => expect.closeTo(piece.left, 6)));
+  });
+
+  it('an hour, ring to list: the three words begin as the stack about the icon\'s middle and end on the row\'s seats; the dot and the rule come in the second half', () => {
+    const step = STEPS[1]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'ipad').s;
+    const s = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
+    const rest = partsOf(day, step.W, step.H, 'desktop');
+    const hours = rest.filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    expect(hours).toHaveLength(HOUR_ROW.rows);
+    // Every hour of the list is an hour of iPad's ring: the same part, in two forms.
+    const onRing = partsOf(day, step.W, step.H, 'ipad').map((part) => part.name);
+    for (const name of hours) expect(onRing, name).toContain(name);
+    for (const name of hours) {
+      const here = pieces(html(named(rest, name))).filter(worded);
+      const begun = pieces(html(named(partsOf(day, step.W, step.H, 'desktop', at(0)('ipad')), name))).filter(worded);
+      expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0)('ipad')), name))).not.toMatch(/data-dot|data-hairline/);
+      const texts = here.map((piece) => piece.text);
+      // At the start: the words alone (no dot, no rule), each hung by its middle on the hang point, the label at the top.
+      expect(begun.map((piece) => piece.text).sort(), name).toEqual([...texts].sort());
+      for (const piece of begun) {
+        expect(piece.left, name).toBeCloseTo(HOUR_ROW.hang * s, 6);
+        expect(piece.hung, name).toBeCloseTo(0.5, 6);
+      }
+      expect(begun[0]!.top).toBeCloseTo(0, 6);
+      // The temperature stands one label and one gap of iPad's ring under the label's top.
+      const value = begun[begun.length - 1]!;
+      expect(value.top, name).toBeCloseTo(12 * was + HOUR_GAP.ipad * was, 6);
+      for (const t of [0, 0.25, 0.5, 0.75, 0.9999]) {
+        const markup = html(named(partsOf(day, step.W, step.H, 'desktop', at(t)('ipad')), name));
+        const drawn = pieces(markup).filter(worded).map((piece) => piece.text);
+        expect(new Set(drawn).size, `${name} at ${t}`).toBe(drawn.length);
+        expect(drawn.length, `${name} at ${t}`).toBe(texts.length);
+        expect(markup.includes('data-dot'), `${name} dot at ${t}`).toBe(t > 0.5);
+      }
+      const nearly = pieces(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.9999)('ipad')), name))).filter(worded);
+      const seated = here.filter(worded);
+      for (const piece of seated) {
+        const moved = nearly.find((other) => other.text === piece.text)!;
+        expect(Math.abs(moved.left - piece.left), `${name} ${piece.text}`).toBeLessThan(0.05);
+        expect(Math.abs(moved.top - piece.top), `${name} ${piece.text}`).toBeLessThan(0.05);
+        expect(Math.abs(moved.hung - piece.hung), `${name} ${piece.text}`).toBeLessThan(0.001);
+      }
+    }
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.75)('ipad')), hours[0]!))).toMatch(/data-dot="" data-comes="" style="[^"]*opacity:0\.5"/);
+    // The first row's label is lit at rest: on the way its white goes from the ring's to the lit one.
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.5)('ipad')), hours[0]!))).toContain('--type-white:0.925');
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.5)('ipad')), hours[1]!))).not.toContain('--type-white');
+  });
+
+  it('an hour, list to ring: the stack is the stack at rest, each word shifted from where the row had it by a shift that ends at nothing', () => {
+    const step = STEPS[2]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
+    const listed = partsOf(day, step.W, step.H, 'desktop').filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    const ring = partsOf(day, step.W, step.H, 'ipad').filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    const fresh = ring.filter((name) => !listed.includes(name));
+    expect(fresh.length).toBeGreaterThan(0);
+    const of = (name: string, t: number) => html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('desktop')), name));
+    const shifts = (markup: string) => [...markup.matchAll(/transform:translate\(calc\((-?[\d.e-]+)px \+ (-?[\d.e-]+)%\), (-?[\d.e-]+)px\)/g)].map((found) => [Number(found[1]), Number(found[2]), Number(found[3])]);
+    const begun = shifts(of(listed[1]!, 0));
+    // The label: its left edge 77 px of Desktop left of the hang point, 12 px down the row. The temperature: its right edge at the row's right.
+    expect(begun[0]![0]).toBeCloseTo(-HOUR_ROW.hang * was, 6);
+    expect(begun[0]![1]).toBe(50);
+    expect(begun[0]![2]).toBeCloseTo(12 * was, 6);
+    expect(begun[1]![0]).toBeCloseTo((300 - HOUR_ROW.hang) * was, 6);
+    expect(begun[1]![1]).toBe(-50);
+    const half = shifts(of(listed[1]!, 0.5));
+    expect(half[0]![0]).toBeCloseTo(begun[0]![0]! / 2, 6);
+    expect(half[0]![1]).toBe(25);
+    for (const [x, own, y] of shifts(of(listed[1]!, 0.9999))) {
+      expect(Math.abs(x!)).toBeLessThan(0.05);
+      expect(Math.abs(own!)).toBeLessThan(0.05);
+      expect(Math.abs(y!)).toBeLessThan(0.05);
+    }
+    // An hour the list did not have is the stack alone; the list's lit label gives its white back.
+    expect(shifts(of(fresh[0]!, 0.25))).toEqual([]);
+    expect(of(listed[0]!, 0.5)).toContain('--type-white:0.925');
+    expect(of(listed[1]!, 0.5)).not.toContain('--type-white');
+    const words = (markup: string) => markup.replace(/<[^>]*>/g, '|').split('|').filter(Boolean);
+    for (const t of [0, 0.5, 0.9999]) expect(words(of(listed[2]!, t))).toEqual(words(html(named(partsOf(day, step.W, step.H, 'ipad'), listed[2]!))));
+  });
+
+  it('an hour, ring to ring: one form, and the gap between its lines goes from the old ring\'s to this one\'s', () => {
+    const step = STEPS[0]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'iphone').s;
+    const s = frameLayout(step.W, step.H, undefined, null, 'ipad').s;
+    const both = partsOf(day, step.W, step.H, 'iphone').filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    const gap = (t: number) => Number(/gap:([\d.e-]+)px/.exec(html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('iphone')), both[0]!)))![1]);
+    expect(gap(0)).toBeCloseTo(HOUR_GAP.iphone * was, 6);
+    expect(gap(0.5)).toBeCloseTo((HOUR_GAP.iphone * was + HOUR_GAP.ipad * s) / 2, 6);
+    expect(html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), both[0]!))).not.toContain('transform');
   });
 
   it('inside a move the block wears its eased sizes, and none at the end', () => {
