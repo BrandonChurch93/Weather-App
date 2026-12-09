@@ -6,6 +6,7 @@
 // (src/scenes/full_moon/settings.ts). The stars' size, form and motion are the small things' (src/world/small/).
 import { describe, expect, it } from 'vitest';
 import { SMALL_STARS } from '../src/scenes/full_moon/settings';
+import { hoverRest } from '../src/scenes/hover';
 import { staged } from './camera-shared';
 
 /** The third star's middle, shares of the ball's box from the ball's middle, by the picture. */
@@ -21,9 +22,10 @@ describe('the full moon\'s small stars', () => {
 
   it('three stars staged on every layout, the third beside the ball as the picture has it', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
-      const frame = staged('/now?kind=full_moon', layout);
-      const ball = frame.objects.find((object) => object.id === 'now.sculpture')!;
-      const stars = frame.objects.filter((object) => object.part === 'full-moon-small-stars');
+      // The places are read at the rest seat: the ball and each star rise on their own starts in the loop (src/scenes/hover.ts).
+      const frame = staged('/now?kind=full_moon', layout), objects = hoverRest(frame.objects, frame.motionBars);
+      const ball = objects.find((object) => object.id === 'now.sculpture')!;
+      const stars = objects.filter((object) => object.part === 'full-moon-small-stars');
       expect(ball.part, layout).toBe('full-moon-sphere');
       expect(stars.map((object) => object.id), layout).toEqual(['now.star.0', 'now.star.1', 'now.star.2']);
       expect(stars.map((object) => object.values.index), layout).toEqual([0, 1, 2]);
