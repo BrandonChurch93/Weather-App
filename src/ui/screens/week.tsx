@@ -34,7 +34,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74 },
+      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74, from: ['centre', 'middle'] },
       block: { limit: limitUnder(...dayColumnInks(day)) },
       content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
     });

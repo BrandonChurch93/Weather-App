@@ -17,16 +17,18 @@ export default defineScene({
     const { address, format, config } = input;
     const ball = cameraConfig(config).heroes.ball;
     const place = instrumentPlace(config, format.layout, UNIT);
+    // The ball's seat is its own on each layout (the lead's ruling of Dec 8, 2026, 1:11 PM MT): the outline's centre row on the picture box's.
+    const hover = ball.hoverM[format.layout];
     const objects = worldOf(input);
     // The moon's lit share (0 dark to 1 full) and whether it is growing, from the place's values (`moon.lit`, a percent, and
     // `moon.phase`, whose raw is the growing): what the ball's drawer cuts its lit side by. Null with no value.
     const lit = input.values?.get('moon.lit')?.raw, waxing = input.values?.get('moon.phase')?.raw;
-    objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, ball.hoverM + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0, lit: typeof lit === 'number' ? lit / MOON_LIT_WHOLE : null, waxing: typeof waxing === 'boolean' ? waxing : null }));
+    objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, hover + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0, lit: typeof lit === 'number' ? lit / MOON_LIT_WHOLE : null, waxing: typeof waxing === 'boolean' ? waxing : null }));
     // The glass stars inside the ball (SCREENS section 4), named stand-ins: where `MOON_STARS` puts each, nearer the camera than the ball's middle.
     // Each is first put in the ball's own plane, then drawn along the camera's line to it, so it is seen where the plane's point is.
     const camera = instrumentCamera(config, format, kindOf(address, config).kind.headingDeg);
     const [eyeX, eyeY, eyeZ] = camera.position;
-    const middleY = ball.hoverM + ball.widthM / 2;
+    const middleY = hover + ball.widthM / 2;
     const share = (eyeZ - (place.z + MOON_STARS_NEARER_SHARE * ball.widthM)) / (eyeZ - place.z);
     MOON_STARS.forEach((star, index) => {
       // One real size on every layout (SP35): the width is not drawn in with the place.

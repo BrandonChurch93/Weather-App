@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { curtainsRead } from '../src/world/water/curtains';
 import { WATER } from '../src/world/water/settings';
-import { SUNNY_SEA, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
+import { backgroundFrag } from '../src/world/water/shaders';
+import { RAINBOW_SEA, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 const KINDS = Object.keys(JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds as Record<string, unknown>);
 
 describe('the sea of sunny: the blue, by kind', () => {
@@ -13,14 +15,16 @@ describe('the sea of sunny: the blue, by kind', () => {
   });
   it('gives every other kind the sea\'s own deep colour and fall, and no kind a darker sea', () => {
     for (const kind of [...KINDS, null]) {
-      if (kind === SUNNY_SEA.kind) continue;
-      expect(seaDeepTimes(kind)).toEqual([1, 1, 1]);
-      expect(seaFallOverTimes(kind)).toBe(1);
+      if (kind !== SUNNY_SEA.kind) expect(seaDeepTimes(kind)).toEqual([1, 1, 1]);
+      for (const layout of LAYOUTS) {
+        if (kind !== RAINBOW_SEA.kind) expect(seaDeepFarTimes(kind, layout)).toEqual([0, 0, 0]);
+        if (kind !== SUNNY_SEA.kind && kind !== RAINBOW_SEA.kind) expect(seaFallOverTimes(kind, layout)).toBe(1);
+      }
     }
     for (const times of SUNNY_SEA.deepTimes) expect(times).toBeGreaterThan(1);
     expect(SUNNY_SEA.fallOverTimes).toBeGreaterThan(1);
     expect(seaDeepTimes(SUNNY_SEA.kind)).toEqual(SUNNY_SEA.deepTimes);
-    expect(seaFallOverTimes(SUNNY_SEA.kind)).toBe(SUNNY_SEA.fallOverTimes);
+    for (const layout of LAYOUTS) expect(seaFallOverTimes(SUNNY_SEA.kind, layout)).toBe(SUNNY_SEA.fallOverTimes);
   });
   it('is bluer than the sea\'s own: the blue rises most, then the green, then the red', () => {
     const [r, g, b] = SUNNY_SEA.deepTimes;
@@ -28,21 +32,58 @@ describe('the sea of sunny: the blue, by kind', () => {
     expect(g).toBeGreaterThan(r);
   });
   it('widens the fall of the sky\'s share through the one write of the fall, at any nearness, and leaves the sky\'s height alone', () => {
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+    for (const layout of LAYOUTS) {
       for (const close of [0, 0.3, 1]) {
         expect(curtainsRead(SUNNY_SEA.kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * SUNNY_SEA.fallOverTimes });
       }
     }
   });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
-    const line = '{ const times = acrossKinds(frame.air, seaDeepTimes), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); }';
+    const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
     expect(pipeline.split(line).length - 1).toBe(1);
-    expect(pipeline.split('bgMat.uniforms.uDeep').length - 1).toBe(1);
+    expect(pipeline.split('bgMat.uniforms.uDeep.').length - 1).toBe(1);
     expect(pipeline.split('seaDeepTimes').length - 1).toBe(2); // the import and this line
     // The sea's own object, named after the shared ones in the background material's uniforms, so it is not the sky's and the bodies'.
     const made = pipeline.slice(pipeline.indexOf('uniforms: { ...envU, uMirrorDepth:'));
     expect(made.slice(0, made.indexOf('\n'))).toContain(', uDeep: { value: v3(WATER.deep) }');
+    expect(made.slice(0, made.indexOf('\n'))).toContain(', uDeepFar: { value: v3([0, 0, 0]) }');
+    expect(pipeline.split('uDeepFar').length - 1).toBe(2); // made, and set on this line
     // After the frame's state (which sets the shared colour) and in the frame's own run.
     expect(pipeline.indexOf(line)).toBeGreaterThan(pipeline.indexOf('    state(frame.motionBars,'));
+  });
+});
+
+// The sea of `rainbow` (the lead, Dec 8, 2026, 11:46 AM and 12:19 PM MT): among the plates the look sample's sea
+// stood dark and grey beside approved Desktop 01 (25.3 of 255 against 35.2). The near sea gives back more of the
+// low sky's band, and the deep colour is lifted toward blue by the sky's own share, so the lift is gone at the
+// frame's foot, which stood at the picture's level already. Desktop and iPhone; iPad takes none.
+describe('the sea of rainbow: the near sea among the plates, by kind and by layout', () => {
+  it('is the kind the set names, and its own numbers on Desktop and iPhone alone', () => {
+    expect(KINDS).toContain(RAINBOW_SEA.kind);
+    expect(RAINBOW_SEA.fallOverTimes.ipad).toBe(1);
+    expect(RAINBOW_SEA.deepFarTimes.ipad).toEqual([0, 0, 0]);
+    for (const layout of ['desktop', 'iphone'] as const) {
+      expect(RAINBOW_SEA.fallOverTimes[layout]).toBeGreaterThan(1);
+      expect(seaFallOverTimes(RAINBOW_SEA.kind, layout)).toBe(RAINBOW_SEA.fallOverTimes[layout]);
+      expect(seaDeepFarTimes(RAINBOW_SEA.kind, layout)).toEqual(RAINBOW_SEA.deepFarTimes[layout]);
+      for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, layout, close).fallOver).toBe(WATER.steepFall[layout][1] * RAINBOW_SEA.fallOverTimes[layout]);
+    }
+    expect(seaDeepTimes(RAINBOW_SEA.kind)).toEqual([1, 1, 1]); // the frame's foot keeps the sea's own deep colour
+    for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, 'ipad', close)).toEqual({ skyLow: WATER.skyLow.ipad, fallOver: WATER.steepFall.ipad[1] });
+  });
+  it('lifts the blue most, then the green, takes from the red, and never turns the deep colour under nothing', () => {
+    for (const layout of LAYOUTS) {
+      const [r, g, b] = RAINBOW_SEA.deepFarTimes[layout];
+      expect(b).toBeGreaterThanOrEqual(g);
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThanOrEqual(0);
+      expect(r).toBeGreaterThan(-1); // the share is 1 at most: the deep colour plus the lift stays over 0
+    }
+  });
+  it('adds the lift in the sea\'s one sum by the sky\'s own share, so it is nothing at the frame\'s foot and in every kind whose lift is 0', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src.split('    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;').length - 1).toBe(1);
+    expect(src.split('uDeepFar').length - 1).toBe(2); // declared, and read on that line
+    expect(WATER.steepLeast).toBe(0); // the share at the frame's foot
   });
 });

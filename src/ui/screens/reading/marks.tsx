@@ -89,6 +89,6 @@ export function markParts({ frame }: ScreenProps, screen: string, marks: readonl
       </span>
     );
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals, hung as the mark is.
-    return { name: `own:mark-${mark.id}`, at: { x: point.x, y: point.y, from: ['left', 'top'], hang: [mark.place.edge, 'middle'] }, block: { width: labelWide(mark.text, frame.layout), height: roleHigh('label', frame.layout), limit: limitUnder(mark.lit === true ? 'label.lit' : 'label') }, content };
+    return { name: `own:mark-${mark.id}`, at: { x: point.x, y: point.y, from: ['centre', 'middle'], hang: [mark.place.edge, 'middle'] }, block: { width: labelWide(mark.text, frame.layout), height: roleHigh('label', frame.layout), limit: limitUnder(mark.lit === true ? 'label.lit' : 'label') }, content };
   });
 }

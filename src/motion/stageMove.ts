@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, LIFTED, OF_THE_SEA, idOf, numberIn } from './travellers';
+import { CARRIED, CHOSEN, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -354,6 +354,23 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       }
     }
   }
+  // A pair of makes (12.8 SP33; travellers.ts, `MAKES`): the old screen's piece and the new screen's are two makes of one thing.
+  const makes = new Map<string, MovedObject>();
+  const madeTo = new Set<string>();
+  for (const pair of MAKES) {
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id) || pairs.has(old.id)) continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        const piece = pieceIn(here, old.id);
+        const next = piece === null ? undefined : toById.get(pieceOf(there, piece));
+        if (next && !fromIds.has(next.id) && !carriedTo.has(next.id) && !madeTo.has(next.id)) {
+          makes.set(old.id, next);
+          madeTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
   // A pair carried of the place chosen (9.4, Places to Now): the one dome of the place the other screen is of, its weather Now's sculpture.
   const chosen = new Map<string, { next: MovedObject; way: Share }>();
   // The number of the object of that name, on that side, whose value is the place the other side is of.
@@ -423,6 +440,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
       continue;
     }
+    const made = next ? undefined : makes.get(old.id);
+    if (made) {
+      // Two makes of one thing: it clouds over and clears as one name with two things does below, the old make whole in its own
+      // box until the words change hands and the new make whole in its own from then, with no frame between them empty. Its
+      // glass is held at the makes' least (`MAKES_GLASS_LEAST`), so the two forms meet as bodies and not as flat vapour.
+      const clouded = late ? 1 - arriving : leaving;
+      objects.push(withArrival(late ? made : old, { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(MAKES_GLASS_LEAST, 1 - clouded), opacity: 1, weatherBorn: true }));
+      continue;
+    }
     const one = next ? undefined : chosen.get(old.id);
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
@@ -465,7 +491,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }));
   }
   for (const next of to.objects as MovedObject[]) {
-    if (fromIds.has(next.id) || carriedTo.has(next.id)) continue;
+    if (fromIds.has(next.id) || carriedTo.has(next.id) || madeTo.has(next.id)) continue;
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       if (lands > 0) objects.push(liftedBy(next, 1 - lands, 'form'));

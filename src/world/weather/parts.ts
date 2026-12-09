@@ -130,7 +130,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
           const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
-          if (!(keeps > 0)) continue;
+          if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
           const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? set.size * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
           const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];

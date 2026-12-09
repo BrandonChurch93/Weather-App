@@ -459,12 +459,12 @@ export function createBolt() {
     /** True while a strike's channel gives light this frame. */
     get lit() { return lit; },
     /** The frame's strike: the seed, its start, its place and foot, its light now (over the hour's exposure), how much has run, and the drawn size. Null: no channel this frame. */
-    set(strike: { seed: number; startBars: number; top: V3; foot: V3; share: number; grown: number; exposure: number; widthPx: number; heightPx: number } | null) {
+    set(strike: { seed: number; startBars: number; top: V3; foot: V3; share: number; grown: number; exposure: number; widthPx: number; heightPx: number; wide?: number } | null) {
       lit = strike !== null && strike.share > 0;
       if (!strike || !lit) return;
       const key = `${strike.seed}:${strike.startBars}:${strike.top.join(',')}:${strike.foot.join(',')}`;
       if (key !== built) { build(boltLines(strike.seed, strike.startBars, strike.top, strike.foot)); built = key; }
-      const half = (BOLT.glowPx / 2) * (strike.heightPx / BOLT.glowAtPx), over = 1 / Math.max(strike.exposure, 1e-9);
+      const half = (BOLT.glowPx / 2) * (strike.heightPx / BOLT.glowAtPx) * (strike.wide ?? 1), over = 1 / Math.max(strike.exposure, 1e-9);
       uniforms.uRT.value.set(strike.widthPx, strike.heightPx); uniforms.uHalfPx.value = half;
       uniforms.uCore.value.set(BOLT.core[0] * over, BOLT.core[1] * over, BOLT.core[2] * over);
       uniforms.uGlow.value.set(BOLT.glow[0] * over, BOLT.glow[1] * over, BOLT.glow[2] * over);

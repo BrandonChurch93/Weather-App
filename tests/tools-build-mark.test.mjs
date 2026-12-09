@@ -34,7 +34,7 @@ mkdirSync(scratch);
 
 /** A small tree with a dist of its own: the code's files, a config, and a built page whose own words are `code` and `config`. */
 const INDEX = '<!doctype html><meta charset="utf-8"><title>a page</title><script type="module" src="./assets/app.js"></script>';
-const appJs = (code, config) => `window.drawn = { ready: Promise.resolve(), frame: async () => {}, pixelHash: () => '${'ab'.repeat(32)}', info: () => ({ name: 'fixture', hashes: { code: '${code}', config: '${config}' }, versions: {}, format: { pixelWidth: 64, pixelHeight: 64 }, tier: 'final', samples: 1, mode: 'capture', dataMode: 'showcase', kind: 'clear', place: 'x', frame: 0, worldTime: '', motionTime: 0, standIns: 0, standInNames: [] }) };\n`;
+const appJs = (code, config) => `window.drawn = { ready: Promise.resolve(), frame: async () => {}, pixelHash: () => '${'ab'.repeat(32)}', info: () => ({ name: 'fixture', hashes: { code: '${code}', config: '${config}' }, versions: {}, format: { pixelWidth: 64, pixelHeight: 64 }, tier: 'final', samples: 1, mode: 'capture', dataMode: 'showcase', kind: 'clear', place: 'x', frame: 0, worldTime: '', motionTime: 0, standIns: 0, standInNames: [], world: { view: 'world', last: { calls: 1 } } }) };\n`;
 const TREE_FILES = { 'src/b/c.ts': 'export const c = 3;\n', 'src/a.ts': 'export const a = 1;\n', 'parts/PARTS.json': '{}\n', 'package.json': '{"name":"fixture"}\n', 'index.html': '<!doctype html>\n', 'config/showcase.json': '{"sizes":{}}\n' };
 /** vite.config.ts's sum, written out for this tree by hand: src's files in sorted order, then the three, each by its path and its bytes. */
 const CODE = (() => {

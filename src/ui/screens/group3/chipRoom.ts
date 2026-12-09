@@ -116,7 +116,7 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'l
     title: short ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill, space: 'frame' } : { x: at.title.left, y: at.title.top, from: ['left', 'top'] },
     row: short ? { x: frame.margin, y: foot - MAP_SHORT.rowOverBar, space: 'frame' } : { x: at.row.left, y: at.row.top, from: ['left', phone ? 'bottom' : 'top'] },
     legend: short ? { x: frame.W - frame.margin - at.legend.width, y: frame.top + MAP_SHORT.legendUnderSearch, space: 'frame' } : { x: at.legend.left, y: legendTop, from: ['left', 'top'] },
-    bar: short ? { x: frame.margin, y: foot, width: barWidth, height: at.bar.height, space: 'frame' } : { x: at.bar.left, y: at.bar.top, width: barWidth, height: at.bar.height, from: ['left', 'bottom'] },
+    bar: short ? { x: frame.margin, y: foot, width: barWidth, height: at.bar.height, space: 'frame' } : { x: at.bar.left, y: at.bar.top, width: barWidth, height: at.bar.height, from: [phone ? 'left' : 'right', 'bottom'] },
     barWidth,
   };
 }

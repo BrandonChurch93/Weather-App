@@ -52,12 +52,14 @@ describe('the ring the frame names', () => {
       const [x, y] = seen(withRing, hour.at.position);
       expect(Math.abs(Math.hypot(x - TYPES_RING.x, y - TYPES_RING.y) - TYPES_RING.radiusPx)).toBeLessThan(ON_CIRCLE_PX);
     }
-    // Without the word the world's ring stands where the width alone puts it (the lead's measure: 186.1, 435.1, radius 114.5).
+    // Without the word the world's ring stands where the kit's fitted scale puts it (MOTION 12.11): the iPhone layout's s is held at
+    // 1.00 on this window, and the scaled reference stands in the frame's middle (SCREENS line 53), half the room it lacks cut a side.
     const own = cameraConfig(config).ring.iphone.seen!;
-    const k = SMALL.width / config.sizes.iphone.width;
+    const k = 1;
+    const shift = { x: (SMALL.width - config.sizes.iphone.width * k) / 2, y: (SMALL.height - config.sizes.iphone.height * k) / 2 };
     const far = without.objects.filter((object) => HOUR.test(object.id)).map((hour) => seen(without, hour.at.position));
-    for (const [x, y] of far) expect(Math.abs(Math.hypot(x - own.x * k, y - own.y * k) - own.radiusPx * k)).toBeLessThan(ON_CIRCLE_PX);
-    if (process.env.STAGE_OFFSETS) console.log(`ring: without the word ${(own.x * k).toFixed(1)}, ${(own.y * k).toFixed(1)} r ${(own.radiusPx * k).toFixed(1)}; with it the camera's focal ${withRing.camera.focalPx.toFixed(2)} (was ${without.camera.focalPx.toFixed(2)}), axis ${withRing.camera.axisX.toFixed(2)} (was ${without.camera.axisX.toFixed(2)}), horizon ${withRing.camera.horizonY!.toFixed(2)} (was ${without.camera.horizonY!.toFixed(2)})`);
+    for (const [x, y] of far) expect(Math.abs(Math.hypot(x - (own.x * k + shift.x), y - (own.y * k + shift.y)) - own.radiusPx * k)).toBeLessThan(ON_CIRCLE_PX);
+    if (process.env.STAGE_OFFSETS) console.log(`ring: without the word ${(own.x * k + shift.x).toFixed(1)}, ${(own.y * k + shift.y).toFixed(1)} r ${(own.radiusPx * k).toFixed(1)}; with it the camera's focal ${withRing.camera.focalPx.toFixed(2)} (was ${without.camera.focalPx.toFixed(2)}), axis ${withRing.camera.axisX.toFixed(2)} (was ${without.camera.axisX.toFixed(2)}), horizon ${withRing.camera.horizonY!.toFixed(2)} (was ${without.camera.horizonY!.toFixed(2)})`);
     // Nothing staged moves in metres: the camera's lens and axis alone take the framing.
     expect(withRing.objects).toEqual(without.objects);
     expect(withRing.camera.position).toEqual(without.camera.position);

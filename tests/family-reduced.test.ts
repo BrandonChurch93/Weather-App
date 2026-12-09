@@ -12,7 +12,7 @@ import { ICON, PLATE } from '../src/world/family/settings';
 const W = 0.12, T = 0.012, MPH = 12, CODES = ['I01', 'I12', 'I01', 'I03', 'I17', 'I12', 'I03'];
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
 const frame = (reducedMotion: boolean, loop: number): WorldFrame => ({
-  motionBars: MOTION.loopBars * loop, reducedMotion, air: { windFromDeg: 0, windMph: MPH }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
+  motionBars: MOTION.loopBars * loop, reducedMotion, format: { layout: 'desktop' }, air: { windFromDeg: 0, windMph: MPH }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
   objects: CODES.flatMap((code, index) => [object(`now.plate.${index}`, 'platforms', index * 0.2, { index }, [W, T, W]), object(`now.plate.${index}.icon`, 'small-icons', index * 0.2, { index, code }, [W * ICON.spanShare, W * ICON.spanShare, W * ICON.spanShare])]),
 }) as unknown as WorldFrame;
 const platesOf = (f: WorldFrame): WorldObject[] => f.objects.filter((o) => o.part === 'platforms');

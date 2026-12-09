@@ -143,6 +143,16 @@ describe('glass dressed on any closed mesh', () => {
     expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
   });
 
+  // The lead's word of 12:48 PM MT, Dec 8, 2026: the line of a top with no light of its own was shipped text that no address
+  // linked, so no gate ever compiled it. It is out: a top's lines are written with its light alone.
+  it('a slab\'s top by picture writes its lines with its light alone: a top with no light has its normal and no line', () => {
+    const text = readFileSync(join(__dirname, '../src/world/glass/shaders.ts'), 'utf8');
+    expect(text).not.toContain('const SLAB_TOP_LINE =');
+    const line = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb';
+    const bare = glassFrag(0, false, 'solid', false, { small: true, slabTop: true }), lit = glassFrag(0, false, 'solid', false, { small: true, slabTop: true, slabLight: true });
+    expect(bare).toContain('uSlabTopNormal'); expect(bare).not.toContain(line);
+    expect(lit.split(line).length - 1).toBe(1);
+  });
   // A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT; named by the family's builder).
   it('compiles a slab\'s further options only for a dress that names one, and leaves every other small text to the letter', () => {
     const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });

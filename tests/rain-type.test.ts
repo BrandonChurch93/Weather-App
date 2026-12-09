@@ -68,7 +68,10 @@ describe('the snow before type', () => {
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
     expect(code).toContain("import { shadeStandsAt } from '../shared/shade';");
     expect(code).toContain('const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;'); // not a box under a cloud on the Map
-    expect(code).toContain('if (!(keeps > 0)) continue;');
+    // A driven fleck that keeps a half or less is not drawn (the lead's ruling of Dec 8, 2026, 1:28 PM MT: scaled down under it, it
+    // drew as a bright point beside the type); a flake of the falling snow is scaled down to nothing as before.
+    expect(code).toContain('if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;');
+    expect(SNOW.type.fleck).toBe(0.5);
     expect(code).toContain('* now.grown * (inBox ? set.size * boxed : 1 - boxed) * keeps;');
     expect(code.split('shadeStandsAt(').length - 1).toBe(1); // one call, no copy of the reader's lines
     expect(code).not.toMatch(/softShade|fallPx: (?!reachPx)/);
