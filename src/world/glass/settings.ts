@@ -147,7 +147,10 @@ export const GLASS = {
   // (the sky's fill is a share, `fill`, of the milk's, milkFill); mirrorPx: the edge cover, pixels, the sea's image of a forming body is
   // drawn with where its dress asked none (next to nothing: the image needs an alpha, not a softer outline).
   // Starting numbers, by eye on one plate; the family's builder fits them on its own bodies.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001 },
+  // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
+  // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
+  // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
+  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they

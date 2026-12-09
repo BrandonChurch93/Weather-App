@@ -629,7 +629,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
    */
   const mapBox = (): DrawnInfo['mapBox'] => {
-    const target = moverTarget(mover);
+    // A live page: the layout the page has taken; the mover is told it only at the next drawn frame (fault 290 b). The address stays the
+    // mover's, so the box is said of the Map the frame draws and of no screen a move has not reached.
+    const target = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
     const values = slab?.values as Record<string, unknown> | undefined;
@@ -980,10 +982,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
   let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
   const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
-    const key = [built, formatAddress(faceAddress()), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
+    // A live page: the WHOLE address the page follows (kind and screen with the layout), which the mover is told at the next drawn frame.
+    // A move's start and a step of layout walk the arriving state's doors before that frame (faults 288 i, 290 b).
+    const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+    const key = [built, formatAddress(faceAddress()), formatAddress(shown.address), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
     if (warmHeld?.key === key) return warmHeld.frames;
-    // A live page: the layout the mover is told at the next drawn frame. A step of layout walks the doors before that frame.
-    const shown = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
     const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
     const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];
