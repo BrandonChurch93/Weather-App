@@ -13,7 +13,7 @@ import { CLOUD, ICON, PLACES, SUN, SUN_MIRROR } from '../src/world/family/settin
 const W = 0.12, T = 0.012;
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
 const frame = (codes: readonly string[]): WorldFrame => ({
-  motionBars: 0, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
+  motionBars: 0, format: { layout: 'desktop' }, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
   objects: codes.flatMap((code, index) => [object(`now.plate.${index}`, 'platforms', index * 0.2, { index }, [W, T, W]), object(`now.plate.${index}.icon`, 'small-icons', index * 0.2, { index, code }, [W * ICON.spanShare, W * ICON.spanShare, W * ICON.spanShare])]),
 }) as unknown as WorldFrame;
 
