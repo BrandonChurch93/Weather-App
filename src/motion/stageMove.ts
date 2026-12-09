@@ -500,6 +500,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (state.oldWeatherBorn) objects.push(withArrival(old, carriedOn(old.arrival, place)));
       continue;
     }
+    // LAB (the ring's entrance): an object whose staging brings its own arrival for this move is handed on as staged, on its own clock.
+    if (old.arrival?.own) { objects.push(old); continue; }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
@@ -524,9 +526,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (state.newWeatherBorn) objects.push(withArrival(next, undefined));
       continue;
     }
+    if (next.arrival?.own) { objects.push(next); continue; }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
-    objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
+    objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
   return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
 }

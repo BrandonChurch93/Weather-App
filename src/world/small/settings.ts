@@ -905,6 +905,22 @@ export const RING_JOIN: {
  *   hours as at `high`; so it is 20.
  */
 const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
+/**
+ * LAB, NOT IN A TREE (the lead's order of Dec 9, 2026, 12:46 PM MT; kit/DECISIONS.md D399 a: nothing of it enters a tree before Brandon has seen its clip).
+ * THE RING DRAWN ROUND ITS CIRCLE: the share `values.drawn` of the ring's tube, 0 nothing and 1 the whole ring, between them one arc from the NOW seat
+ * round the way the clock runs. `steps`: the shares it is cut at, of the whole circle (1.5 degrees each; a mesh is made once per step). `grades`: the
+ * soft length before the head, `softDeg` of the circle in equal short lengths, hindmost first, each standing at a grade [glass, here] of the forming
+ * (./arrival.ts, of ARRIVAL.levels), so the head is vapour and the tube behind it whole glass. `capRings`: the rings of the half ball that closes the
+ * head and the NOW end. `lineTaperDeg`, `lineInto`: the lit core and the edge lines narrow to nothing from this length before the whole glass's end to this share of the
+ * soft length past it, so they thin as the glass clouds. FIRST CUT (1:04 PM MT): 4 lengths of 3 degrees at 6/8, 4/6, 2/4, 0/2 with the lines ending at the
+ * whole glass's end read at 2x as four flat bands and a hard pale capsule; 8 lengths by the lead's ruling of 12:58 PM MT. SECOND CUT: 8 lengths a whole level apart (7/8 down to 0/1) still showed faint bands at 3x; by the lead's ruling
+ * of 1:13 PM MT the grades go in halves of a level where the body is most there (next the whole glass) and in wider steps toward the head, where
+ * little of it stands: the same 8 lengths, no draw more. THIRD CUT (the lead's ruling of 1:30 PM MT): the milk at HALF (the glass clouds no further than
+ * 4 of 8 at the head), so the tip is the kit's form (MOTION 9.1) and not a pale cap; `here` as before.
+ */
+export const RING_ARC = { steps: 240, /** THE END OF A GLASS ROD (LAB; the lead's ruling of Dec 9, 2026, 3:40 PM MT): the tube keeps its full width to its end and ends in a round cap, a half ball of its own radius (half a tube's width long; the ruling's most is 1.5 widths), `capRings` rings in it; the two edge lines run round it and meet; the lit core ends inside it. A tick grows over `waveDeg` behind the tube's end, eased. `lineSteps`: the lines' steps round the circle while the arc is drawn, times the ring's own. */ capRings: 8, waveDeg: 18, lineSteps: 12, /** LAB, the tube whole under a forming hour: the length drawn again over its seat, `spans` of the hour's width to each side of its place, `before` of its width nearer the eye than the hour stands. */ seat: { spans: 0.6, before: 1 } } as const;
+/** WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3): the vapour a ring's hour forms from, a ball of its own at the hour's seat (./index.ts, puffDress). `radius`: the ball's, in the hour's widths; `steps`, `rings`: its mesh; `cover`: the most it hides of what is behind it; `spread`: how far its outline gathers ahead of its middle; `lumps`: lumps across its radius; `eat`, `lead`, `soft`: the glass's `grain` (how far a lump eats the cover in from the outline, how far it leads the cover's light down, the width of the cover's soft edge). Starting numbers by eye on one sheet; NOT fitted. */
+export const RING_FORM = { radius: 0.62, steps: 24, rings: 12, cover: 0.8, spread: 0.5, lumps: 5, eat: 0.25, lead: 0.25, soft: 0.7 } as const;
 export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
   ipad: {
     final: { own: IN_SCENE, hours: IN_SCENE, small: false },

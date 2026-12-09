@@ -1,0 +1,116 @@
+// LAB (a scratch, the lead's ruling of Dec 9, 2026, 4:03 PM MT): the hours take their seats as a cascade round the ring from NOW,
+// at most three forming at any instant, the hours' part no longer than 3 beats; the way out is the same clock read backward. The arc
+// rises from nothing (its round end is the small sculptures') and the NOW mark stays out until its share of the ring is drawn. Read on the stage's own staging of Now, with the change of size said to it as the runtime says it (`WorldFormat.reflow`).
+
+import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import { loadConfig, type Layout } from '../src/core/config';
+import type { WorldFormat, WorldObject } from '../src/core/frame';
+import { SIZE_RING } from '../src/motion/settings';
+import { stageFrame } from '../src/scenes';
+import { RING_ENTRANCE, RING_HOURS, RING_MARK_FROM_BEATS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+
+const config = loadConfig();
+const NEAR = 1e-9;
+const RINGED: Layout = 'ipad';
+const RINGLESS = SIZE_RING.ringless as Layout;
+/** The instants read: 240 to the beat, which holds every frame of 30 and of 60 a second. */
+const PER_BEAT = 240;
+const INSTANTS = Array.from({ length: Math.round(SIZE_RING.beats * PER_BEAT) + 1 }, (_, n) => n / PER_BEAT);
+/** The hours' part as the lead bounds it, and one seat's `form` as it stood before the cascade. */
+const HOURS_PART_MOST_BEATS = 3;
+const SEAT_BEATS_BEFORE = 1;
+/** The arc's largest step between two instants: the swell's fastest (1.5 times its mean) over the tube's beats. */
+const ARC_STEP_MOST = 1.5 / (RING_ENTRANCE.ringBeats * PER_BEAT) + NEAR;
+const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
+
+/** The ring's layout staged at `beat` of the move that brings the ring (`arrives`) or takes it away. */
+function ringAt(arrives: boolean, beat: number): { mark: WorldObject; hours: WorldObject[] } {
+  const [from, to] = arrives ? [RINGLESS, RINGED] : [RINGED, RINGLESS];
+  const address = parseAddress(`/${SIZE_RING.route}`, config);
+  const frame = stageFrame({
+    address, format: { ...formatOf(RINGED), reflow: { from, to, share: beat / SIZE_RING.beats, beat, beats: SIZE_RING.beats } }, motionBars: 0,
+    worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 }, values: null, config,
+  });
+  const mark = frame.objects.find((one) => one.id === RING_MARK_ID);
+  const hours = frame.objects.filter((one) => one.id.startsWith('now.ring.hour.')).sort((a, b) => Number(a.values.hoursAhead) - Number(b.values.hoursAhead));
+  expect(mark, `mark at ${beat}`).toBeDefined();
+  expect(hours.length, `hours at ${beat}`).toBe(RING_HOURS);
+  return { mark: mark!, hours };
+}
+const shareOf = (one: WorldObject): number => one.arrival?.share ?? 1;
+const forming = (one: WorldObject): boolean => shareOf(one) > NEAR && shareOf(one) < 1 - NEAR;
+const drawnOf = (mark: WorldObject): number => Number(mark.values.drawn);
+
+describe('the hours\' cascade round the ring', () => {
+  it('the numbers: a seat is no longer than before and three starts long, the hours\' part is under the bound, and the move is its three parts end to end', () => {
+    const hoursPart = (RING_HOURS - 1) * RING_ENTRANCE.seatApart + RING_ENTRANCE.seatBeats;
+    expect(RING_ENTRANCE.seatBeats).toBeLessThanOrEqual(SEAT_BEATS_BEFORE);
+    expect(RING_ENTRANCE.seatBeats).toBeLessThanOrEqual(RING_SEATS_AT_ONCE * RING_ENTRANCE.seatApart + NEAR);
+    expect(hoursPart).toBeLessThanOrEqual(HOURS_PART_MOST_BEATS);
+    expect(RING_ENTRANCE.ringFrom).toBe(SIZE_RING.room);
+    expect(RING_ENTRANCE.seatsFrom).toBe(RING_ENTRANCE.ringFrom + RING_ENTRANCE.ringBeats);
+    expect(Math.abs(SIZE_RING.beats - (RING_ENTRANCE.seatsFrom + hoursPart))).toBeLessThan(NEAR);
+  });
+
+  it('at most three seats form at any instant, both ways, and three do at some instant', () => {
+    for (const arrives of [true, false]) {
+      let most = 0;
+      for (const beat of INSTANTS) {
+        const count = ringAt(arrives, beat).hours.filter(forming).length;
+        expect(count, `${arrives ? 'in' : 'out'} at ${beat}`).toBeLessThanOrEqual(RING_SEATS_AT_ONCE);
+        most = Math.max(most, count);
+      }
+      expect(most, arrives ? 'in' : 'out').toBe(RING_SEATS_AT_ONCE);
+    }
+  });
+
+  it('the seats begin in the ring\'s order from NOW, none before the tube is whole, and every one is whole at the move\'s end', () => {
+    const firstAt = Array.from({ length: RING_HOURS }, () => Infinity);
+    for (const beat of INSTANTS) {
+      const { mark, hours } = ringAt(true, beat);
+      hours.forEach((one, k) => { if (shareOf(one) > NEAR && firstAt[k] === Infinity) firstAt[k] = beat; });
+      if (hours.some((one) => shareOf(one) > NEAR)) expect(drawnOf(mark), `at ${beat}`).toBe(1);
+    }
+    expect(Math.min(...firstAt)).toBeGreaterThan(RING_ENTRANCE.seatsFrom);
+    for (let k = 1; k < RING_HOURS; k += 1) expect(firstAt[k], `seat ${k}`).toBeGreaterThan(firstAt[k - 1]);
+    for (const one of ringAt(true, SIZE_RING.beats).hours) expect(shareOf(one)).toBeGreaterThan(1 - 1e-6);
+  });
+
+  it('the way out is the way in read backward: the same seats and the same arc at the mirrored instant', () => {
+    for (const beat of INSTANTS.filter((_, n) => n % 8 === 0)) {
+      const [incoming, leaving] = [ringAt(true, beat), ringAt(false, SIZE_RING.beats - beat)];
+      expect(Math.abs(drawnOf(incoming.mark) - drawnOf(leaving.mark)), `arc at ${beat}`).toBeLessThan(1e-6);
+      incoming.hours.forEach((one, k) => expect(Math.abs(shareOf(one) - shareOf(leaving.hours[k])), `seat ${k} at ${beat}`).toBeLessThan(1e-6));
+      expect(leaving.hours.every((one) => one.arrival?.way === 'unform')).toBe(true);
+      expect(incoming.hours.every((one) => one.arrival?.way === 'form')).toBe(true);
+    }
+  });
+});
+
+describe('the arc\'s birth', () => {
+  it('nothing of the arc stands until the tube\'s first beat is past; then it rises from nothing with no step back and no step over the bound, and is whole when the first seat begins', () => {
+    let before = 0;
+    for (const beat of INSTANTS) {
+      const drawn = drawnOf(ringAt(true, beat).mark);
+      if (beat <= RING_ENTRANCE.ringFrom) expect(drawn, `at ${beat}`).toBe(0);
+      expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(before);
+      expect(drawn - before, `at ${beat}`).toBeLessThanOrEqual(ARC_STEP_MOST);
+      if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBe(1);
+      before = drawn;
+    }
+  });
+
+  it('the mark stays out until its share of the ring is drawn round, and stands whole before the first seat begins', () => {
+    expect(RING_MARK_FROM_BEATS).toBeGreaterThan(RING_ENTRANCE.ringFrom);
+    expect(RING_MARK_FROM_BEATS + RING_ENTRANCE.markBeats).toBeLessThanOrEqual(RING_ENTRANCE.seatsFrom);
+    for (const arrives of [true, false]) {
+      for (const beat of INSTANTS) {
+        const { mark } = ringAt(arrives, beat);
+        if (drawnOf(mark) < RING_ENTRANCE.markFromShare - NEAR) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(0);
+        if (beat >= RING_ENTRANCE.seatsFrom) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
+      }
+    }
+  });
+});

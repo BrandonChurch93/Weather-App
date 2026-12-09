@@ -361,6 +361,8 @@ export interface ScreenPart {
    * screen carries it in every layout.
    */
   title?: boolean;
+  /** True on a part that wears its own eased sizes through a change of size (`reflow.size`): the frame shifts it and does not scale it. */
+  sized?: boolean;
   /** The group it belongs to for the arrow keys (SCREENS.md 9): parts of one group share one Tab stop. */
   group?: 'hours' | 'days' | 'chips' | 'cells' | 'rows' | 'facts';
   /**
@@ -427,6 +429,17 @@ export interface OpeningView {
 // ----------------------------------------------------------------- the screen
 
 /** What a screen receives. */
+/**
+ * A change of size in progress (MOTION 9.3, Size to size; fault 340), as a screen's blocks read it. The frame
+ * says where a part is and when; a block says what it looks like on the way and draws ONE state for any pair of
+ * the two numbers, the layout at rest to the pixel at 1 and 1.
+ * `from`: the layout left. `size`: 0 to 1 on the whole move's clock, the share on which type eases from the old
+ * layout's px to the new. `arrange(part)`: 0 to 1 on the block's own clock by the part's name (`hour:3`,
+ * `reading:wind`, `day:0`, `place`, `hero`): 0 the arrangement of the layout left, 1 the one arrived at; it is 1
+ * when the block lands going wider and has left 0 before the block lifts off.
+ */
+export interface Reflow { from: LayoutName; size: number; arrange: (part: string) => number }
+
 export interface ScreenProps {
   /**
    * The frame: `layout` (desktop, ipad, iphone, short, glance), the scale
@@ -452,6 +465,8 @@ export interface ScreenProps {
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
+  /** The change of size the frame drawn is in; absent at rest and outside a size move, and the markup is then the layout's own. */
+  reflow?: Reflow;
   /**
    * The hours' hand of Now (kit/spec/MOTION.md 9.5), the runtime's own. The ring calls `drag` while a
    * pointer is down on it and moves, `letGo` when it lifts, and `toNow` from the word NOW; the world's
