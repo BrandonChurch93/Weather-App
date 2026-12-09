@@ -63,6 +63,16 @@ export const MAKES: readonly MakePair[] = [
  * not built and the whole clouding read as flat paper; the least falls when the tower's body is built.
  */
 export const MAKES_GLASS_LEAST = 0.5;
+/**
+ * A CHANGE OF KIND WHOSE HERO IS ANOTHER PART (9.3, beat 2: "the vapour moves between the two outlines"; the lead's ruling of Dec 9,
+ * 2026, 3:31 AM MT, on the sheet of the mover's cell V7). Where the move names that beat (`beats`), both bodies stand in the one
+ * travelling box through it, as vapour: the old body's share runs down to nothing over the first `wasGone` of the beat and the new
+ * body's rises to whole over its first `willRest` (frames 60 to 84 and 60 to 112 of a beat of 60 to 120), each by the beat's own
+ * time. Before it the tree stood still through the beat and swapped the whole hero in its last frame. `was`, `will`: what the id of
+ * the body whose turn it is not ends with. WHAT IT DOES NOT DO is fault 313: the old body does not cloud and thin inside the new
+ * one's outline, since the small drawer draws the arriving body over the leaving one.
+ */
+export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will' } as const;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];

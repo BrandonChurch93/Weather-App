@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
+import { CARRIED, CHOSEN, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -335,6 +335,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
+  // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
+  const moves = firstNamed(state.travels, KIND_BODIES.beats);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
   const pairs = new Map<string, { next: MovedObject; way: Share }>();
   const carriedTo = new Set<string>();
@@ -471,8 +473,16 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
-        const clouded = late ? 1 - arriving : leaving;
-        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: true }));
+        const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
+        if (moves) {
+          // Through the vapour's own beat BOTH bodies stand in the one travelling box (`KIND_BODIES`): the old one's share runs down from the
+          // beat's start and the new one's rises to its rest, so no frame swaps the whole hero. The one whose turn it is keeps the name.
+          const way = moves.place, was = Math.max(0, 1 - moves.share / KIND_BODIES.wasGone), will = Math.min(1, moves.share / KIND_BODIES.willRest);
+          if (way < 1 && was > 0) objects.push(withArrival({ ...objectBetween(old, next, way, false), id: late ? `${old.id}${KIND_BODIES.was}` : old.id }, { way: 'cloud', share: state.share, vapour: was, glass: late ? 0 : glass, opacity: 1, weatherBorn: true }));
+          if (way > 0) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: late ? next.id : `${next.id}${KIND_BODIES.will}` }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
+          continue;
+        }
+        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
