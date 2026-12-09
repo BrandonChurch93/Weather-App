@@ -3,7 +3,7 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
@@ -165,6 +165,8 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
         const slid = slide ? slide(part.name) : null;
         return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
+      {/* A step of layout's slide: the parts that travel in the form they left (slide.ts). */}
+      {slide ? slide.olds.map((old) => <PartView key={old.part.name} part={old.part} frame={old.frame} stop={false} arrived={share * old.slid.shown} slid={old.slid} />) : null}
     </>
   );
 }
@@ -384,6 +386,25 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
   const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow);
   const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
+  // Fault 311 (the lead's ruling of Dec 9, 2026, 6:01 AM MT): while the tab pill travels, the page's type inside its box is not drawn (a body in front hides what is
+  // behind it): what lies under the pill is masked over the pill's box, falling over 6 px outside. At rest, nothing.
+  // Every element is asked, not the parts alone: the hero, the place and the ring are boxes of no size round their type.
+  const pillPose = slide ? slide('tab-pill') : null;
+  const pillGoes = pillPose !== null && (pillPose.x !== 0 || pillPose.y !== 0);
+  const holed = useRef(false);
+  useLayoutEffect(() => {
+    if (!pillGoes && !holed.current) return;
+    holed.current = pillGoes;
+    const own = root.current?.querySelector('[data-part="tab-pill"]');
+    const pill = own?.getBoundingClientRect();
+    for (const under of root.current?.querySelectorAll<HTMLElement>('*') ?? []) {
+      const box = under.getBoundingClientRect();
+      const k = box.width / under.offsetWidth;
+      const cut = (from: number, to: number): string => `#000 ${(from - 6) / k}px, #0000 ${from / k}px, #0000 ${to / k}px, #000 ${(to + 6) / k}px`;
+      const hidden = pillGoes && pill && k > 0 && !own?.contains(under) && box.right > pill.left - 6 && box.left < pill.right + 6 && box.bottom > pill.top - 6 && box.top < pill.bottom + 6;
+      under.style.maskImage = hidden ? `linear-gradient(90deg, ${cut(pill.left - box.left, pill.right - box.left)}), linear-gradient(${cut(pill.top - box.top, pill.bottom - box.top)})` : '';
+    }
+  });
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
   const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
