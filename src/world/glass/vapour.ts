@@ -35,7 +35,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // VAPOUR_NEAR (setVapourProgram sets it for a kind whose share is over 0): this machine's renderer pays for a branch on
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
-uniform vec4 uVFill; uniform vec2 uVLit;
+uniform vec4 uVFill; uniform vec3 uVLit;
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
@@ -56,7 +56,7 @@ float vWall(float d){
 float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vFillK(){ return uVOwn > 0.5 ? uVFill : vec4(${f(V.zenithShare)}, ${f(V.horizonShare)}, ${f(V.seaShare)}, ${f(V.shadeDepth)}); }
-vec2 vLitK(){ return uVOwn > 0.5 ? uVLit : vec2(${f(V.lightFront)}, 0.0); }
+vec3 vLitK(){ return uVOwn > 0.5 ? uVLit : vec3(${f(V.lightFront)}, 0.0, ${f(V.slopeShade)}); }
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
 // Its lobes are joined hollowJoin times rounder than the glass's own (the roundness as handed, uLobeK): the balls are
@@ -292,7 +292,7 @@ vec4 vapourLift(sampler2D halfTex, sampler2D keyTex, vec2 uv, vec2 halfSize, flo
 }
 // Front to back; 6 short steps toward the sun or moon at each step (METHOD part 2). Premultiplied colour, and cover.
 vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
-  vec4 kind = vKind(), fk = vFillK(); vec2 lit = vLitK(); float sigma = uVSigma * kind.x;
+  vec4 kind = vKind(), fk = vFillK(); vec3 lit = vLitK(); float sigma = uVSigma * kind.x;
 ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
   float mu = dot(rd, Lt.sunDir);
@@ -397,7 +397,7 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
           cutUp = mix(1.0, ${f(V.skyOpen)} * exp(-${f(V.skyCover)} * up), smoothstep(${f(V.skyCutFrom)}, ${f(V.skyCutTo)}, tauL));
         }
 ` : ''}      }
-      float tau = max(tau6 * sigma * fk.w + ${f(V.foldShade)} * fold + ${f(V.slopeShade)} * slope, 0.0);
+      float tau = max(tau6 * sigma * fk.w + ${f(V.foldShade)} * fold + lit.z * slope, 0.0);
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
       float Tl = exp(-tau) + uVDeep.x * exp(-tau * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tau * uVDeep.y * uVDeep.y);
       // The fill: the zenith from above, the sea's light from below, the horizon all round; less of it in the shade

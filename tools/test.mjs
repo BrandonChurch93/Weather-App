@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './lib/facts.mjs';
+import { runPlainHalf } from './lib/test-build.mjs';
 
 const names = process.argv.slice(2).filter((word) => !word.startsWith('-'));
 // `--full` adds the slow checks that open every address in a browser (tests/every-address.test.ts).
@@ -33,8 +34,7 @@ if (typed.length > 0) {
   const run = spawnSync(process.execPath, [join(ROOT, 'node_modules', 'vitest', 'vitest.mjs'), 'run', ...typed.map((file) => `tests/${file}`), ...flags], { cwd: ROOT, stdio: 'inherit' });
   status = status || (run.status ?? 1);
 }
-if (plain.length > 0) {
-  const run = spawnSync(process.execPath, ['--test', ...plain.map((file) => join('tests', file))], { cwd: ROOT, stdio: 'inherit' });
-  status = status || (run.status ?? 1);
-}
+// The plain files run side by side in one `node --test`: the app is built once before them for those that need it
+// (tools/lib/test-build.mjs says why: two of them each built it, and two builds at once broke each other).
+if (plain.length > 0) status = status || runPlainHalf(plain);
 process.exit(status);
