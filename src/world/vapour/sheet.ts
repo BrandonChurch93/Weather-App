@@ -74,6 +74,8 @@ export const PLUME = {
    * downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop.
    */
   cards: [[-1.6, -0.4, -6, 1.2, 0.9, 0.11, 0.7], [-1.6, -0.5, -18, 1, 0.7, 0.48, 0.8], [-1.6, -0.6, -30, 0.8, 0.5, 0.85, 1]],
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -132,7 +134,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
   (u.uCard!.value as Vector4).set(...P.card);
   for (const o of pass.objects) {
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
-    for (const [x, y, turn, long, wide, seed, share] of P.cards) {
+    for (const [x, y, turn, long, wide, seed, share] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
       u.uSeed!.value = seed; u.uBright!.value = k * share;
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + long * Math.cos(turn * RAD)) * w / 2, y * h / 2 + long * Math.sin(turn * RAD) * w / 2, 0).scale(size.set(wide * h, long * w, 1)));
       draw();

@@ -78,6 +78,20 @@ describe("the blizzard's plume", () => {
     }
   });
 
+  it('draws fewer cards at a lower level, those at the glass kept: three in a capture and at high, two at medium, none at low (the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
+    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 });
+    const seeds = P.cards.map((one) => one[5]);
+    for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 0]] as const) {
+      const { asks, draw } = stand();
+      draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
+      // The last of the row stand: the steepest, at the glass, the last with the whole of the cover.
+      expect(asks.map((ask) => ask.seed)).toEqual(seeds.slice(3 - cards));
+      if (cards > 0) expect(asks.at(-1)!.bright).toBeCloseTo(P.cover * P.cards[2][6], 9);
+    }
+    // The row is in the order the cut reads: each card has a larger share of the cover than the one before it.
+    expect(P.cards.map((one) => one[6])).toEqual([...P.cards.map((one) => one[6])].sort((a, b) => a - b));
+  });
+
   it('is the sheet\'s very text: the two texts of the pillars\' wisp, with the streaks\' four in place of four numbers of the wisp\'s', () => {
     const { asks, draw } = stand();
     draw(blizzard);
