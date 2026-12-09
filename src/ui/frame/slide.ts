@@ -2,9 +2,14 @@
 // the layout arrived at travel from where the layout left had them, at its scale, by the move's own word, so the
 // interface moves with the picture and does not stand at its rest places from the move's first frame.
 //
-// One rule for the page and the canvas: a part both layouts have (by its name) is drawn as the new layout draws it,
-// shifted and scaled about its own top left; one the new layout has alone comes in over the move's second half. What
-// the old layout had alone goes with the old layout, at the step.
+// One rule for the page and the canvas (SCREENS.md R05): a part both layouts have (by its name) keeps its identity
+// and travels, drawn as the new layout draws it, shifted and scaled about its own top left; one the new layout has
+// alone comes in at its place, late in the move's second half. What the old layout had alone goes with the old
+// layout, at the step.
+//
+// Where the layout left would be drawn under the floor of SCREENS.md line 52 (or over its inverse) nothing travels:
+// the place, the hero, the tab pill and the search control stand whole in the new layout from the first frame, and
+// the rest comes in as a new part does.
 
 import { BACK_TREE } from '../../app/store';
 import { controlPlaces } from '../controls/places';
@@ -26,6 +31,13 @@ export type Slide = (name: string) => Slid | null;
 const CONTROLS = [['tabPill', 'tab-pill'], ['searchField', 'search-field'], ['searchButton', 'search-field'], ['backPill', 'back-pill'], ['cancel', 'own:cancel'], ['bottomRow', 'bottom-row']] as const;
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
+
+/** SCREENS.md line 52: the lowest scale a layout is drawn at. */
+const SCALE_FLOOR = 0.78;
+/** The parts that stand whole where the slide would begin too small. */
+const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
+/** What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left. */
+const COMES_AT = 0.75;
 
 function anchors(props: ScreenProps, parts: readonly ScreenPart[]): Map<string, readonly [number, number]> {
   const { frame, address } = props;
@@ -49,13 +61,15 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const from: ScreenProps = { ...props, frame: frameLayout(frame.W, frame.H, frame.insets, null, now.from) };
   const was = anchors(from, partsOf(from)), here = anchors(props, partsOf(props));
   const left = 1 - now.way;
-  const k = (from.frame.s / frame.s) * left + now.way;
-  const shown = clamp(now.share * 2 - 1);
+  const begins = from.frame.s / frame.s;
+  const k = begins * left + now.way;
+  const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
+  const shown = clamp((now.share - COMES_AT) / (1 - COMES_AT));
   return (name) => {
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
-    return before ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k, shown: 1, at } : { x: 0, y: 0, k: 1, shown, at };
+    return before && fits ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && STAND.includes(name) ? 1 : shown, at };
   };
 }
 
