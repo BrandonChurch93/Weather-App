@@ -120,8 +120,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
-  it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
-    expect(SUN.rays).toBe(12);
+  it('the icon\'s sun has the 14 rays the kit counts on I01 (4.4; the lead\'s ruling of Dec 8, 2026, 3:59 PM MT, fault 260: ours had 12), of unequal reach, the longest to the sun\'s whole width', () => {
+    expect(SUN.rays).toBe(14);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
     const mesh = sunRaysMesh(1, 'medium');
