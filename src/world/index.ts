@@ -312,7 +312,8 @@ export function createWorld(options: WorldOptions): World {
   const riderOf = (drawer: PartDrawer): PartDrawer => {
     if (drawer.riding) return drawer;
     let one = riders.get(drawer);
-    if (!one) { one = { ...drawer, draw(pass) { drawer.draw(carried(pass)); } }; riders.set(drawer, one); }
+    // A drawer's `passes` may change from frame to frame (the small icons': over the glass only in a frame with a box on a panel), so the rider asks the drawer each time and keeps no copy of it (fault 303).
+    if (!one) { one = { ...drawer, get passes() { return drawer.passes; }, draw(pass) { drawer.draw(carried(pass)); } }; riders.set(drawer, one); }
     return one;
   };
 

@@ -8,7 +8,7 @@
 .column { position: absolute; top: 0; height: 100%; }
 .cell { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; }
 .chartValue.lit { color: rgb(255 255 255); }
-.curve { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.curve { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, #0000, #000 6% 94%, #0000); mask-image: linear-gradient(90deg, #0000, #000 6% 94%, #0000); }
 .dot { position: absolute; border-radius: 50%; background: rgb(255 255 255); transform: translate(-50%, -50%); box-shadow: 0 0 0 calc(2px * var(--s, 1)) rgb(255 255 255 / 0.22); }
 .dot.lit { box-shadow: 0 0 0 calc(3px * var(--s, 1)) rgb(255 214 170 / 0.4), 0 0 calc(12px * var(--s, 1)) calc(2px * var(--s, 1)) rgb(255 200 140 / 0.55); }
 /* A mark on an instrument: one line as tall as its type, so its capitals sit on the middle of its box. */

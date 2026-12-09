@@ -325,12 +325,11 @@ export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spok
           onPress={() => onPage(page.id)}
           current={page.id === lit}
           stop={page.id === lit}
-          style={{
-            boxShadow: page.id === lit ? `0 ${2 * s}px 0 0 #fff` : 'none',
-            paddingBottom: 2 * s,
-          }}
+          style={{ paddingBottom: 2 * s }}
         >
           <span className={typeClass('rowWord', { lit: page.id === lit })}>{page.word}</span>
+          {/* The bar under the lit word (SCREENS line 161): a part of its own, 2 px thick, 2 px under the box, its ends round; as wide as the box and half a px to its right, where the approved pictures have its ends. */}
+          {page.id === lit && <span className={styles.bar} style={{ left: s / 2, right: -s / 2, bottom: -4 * s, height: 2 * s, borderRadius: s }} />}
         </Press>
       ))}
     </nav>

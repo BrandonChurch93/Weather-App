@@ -74,6 +74,12 @@
   align-items: center;
   white-space: nowrap;
 }
+/* The bar under the lit word of the row: as wide as the word's box, laid under it by the row (Controls.tsx). */
+.bar {
+  position: absolute;
+  background: #fff;
+  pointer-events: none;
+}
 .field {
   appearance: none;
   box-sizing: border-box;
