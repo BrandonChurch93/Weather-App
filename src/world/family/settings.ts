@@ -535,7 +535,11 @@ export const SUN = {
    * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
    * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
    */
-  ballShare: 0.27, rayFromShare: 0.268, rayToShare: 0.5, rayFootShare: { medium: 0.05, small: 0.055 }, rayTipShare: 0.25, rayTaper: 1.0,
+  // The lead's yes of Dec 8, 2026, 6:31 PM MT (the lab cell of 6:27 PM, draw a2, beside approved Desktop 01 Now's FRI and SAT at 3x: "a2 is the nearest by shape only: larger ball, shorter plumper
+  // rays"): the ball 0.27 to 0.30 of the whole width, the rays from 0.268 to 0.305 (a hair off the ball, as the picture's stand at its wall; rooted inside it, 0.285, a ray's foot stood before the
+  // ball's limb as a dark notch), the foot at medium size 0.05 to 0.052, the tip 0.25 to 0.4 of the foot (a club, not a blade). The picture's rays reach about 1.5 ball radii from the middle, ours
+  // stood at 1.85 and stand at 1.67 by these shares; the ball's size on the screen is kept by `aloneShare` and `behindShare` below. Shape alone: no text, the swirl and the fire as they stood.
+  ballShare: 0.3, rayFromShare: 0.305, rayToShare: 0.5, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
@@ -552,7 +556,8 @@ export const SUN = {
   // The lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3: Desktop's lone sun's ball to the picture's 110 px (ours 103.8 by the tools' hand measure at frame 600): `aloneShare` 1.08 to 1.145, the whole sun
   // (the picture's is larger tip to tip too), which leaves the cloud's width. On iPad the picture's sun is 0.70 of Desktop's and ours about 0.78 with its smaller box: still wide there.
   // `behindShare` 0.76 to 0.875 with I03's places (Dec 8, 2026): the picture's ball behind the cloud is about 40 px in radius on Desktop's SAT where ours stood 33.5 (read on the grid: its top and right edge).
-  aloneShare: 1.145, behindShare: 0.875,
+  // With the ball at 0.30 of the width (Dec 8, 2026, 6:31 PM MT, above) both fall by 0.27 / 0.30, so the ball keeps the size the rulings above gave it: 1.145 to 1.03, 0.875 to 0.79.
+  aloneShare: 1.03, behindShare: 0.79,
   /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
    * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
   aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },

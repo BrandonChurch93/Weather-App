@@ -63,7 +63,7 @@ describe('family-row-stand: the week row\'s icon is the box\'s size and stands a
     expect(px).toBeGreaterThan(78); expect(px).toBeLessThan(82);
     expect(SUN.aloneTimes).toEqual({ desktop: 1, ipad: 0.87, iphone: 1 });
   });
-  it('I03 stands lower on the row (the lead\'s ruling of Dec 8, 2026, 4:18 PM MT, item 2), as fitted on the grid at 1 to 1: cloud and sun down 0.085 of the span from -0.07 and 0.1, the sun behind 0.875 of the span', () => {
-    expect(PLACES.I03.sun[1]).toBeCloseTo(0.015, 9); expect(PLACES.I03.cloud[1]).toBeCloseTo(-0.155, 9); expect(SUN.behindShare).toBe(0.875);
+  it('I03 stands lower on the row (the lead\'s ruling of Dec 8, 2026, 4:18 PM MT, item 2), as fitted on the grid at 1 to 1: cloud and sun down 0.085 of the span from -0.07 and 0.1, the sun behind 0.79 of the span (0.875 while the ball was 0.27 of the sun\'s width; 0.30 since 6:31 PM MT)', () => {
+    expect(PLACES.I03.sun[1]).toBeCloseTo(0.015, 9); expect(PLACES.I03.cloud[1]).toBeCloseTo(-0.155, 9); expect(SUN.behindShare).toBe(0.79);
   });
 });
