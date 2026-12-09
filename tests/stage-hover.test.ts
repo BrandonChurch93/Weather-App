@@ -97,7 +97,7 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
     let seen = 0;
     for (const kind of Object.keys(config.kinds)) {
       const a = frameAt('desktop', kind, 0), b = frameAt('desktop', kind, 0.37);
-      for (const one of a.objects.filter((object) => object.id.startsWith('now.') && !/^now\.(ring|plate)\./.test(object.id) && object.part !== 'glass')) {
+      for (const one of a.objects.filter((object) => object.id.startsWith('now.') && !/^now\.(ring|plate)\./.test(object.id) && !HOVER_OWN_PARTS.includes(object.part))) {
         // The stage's word for a stand-in (the stand-in drawer's table of colours) and the register's are one.
         expect(hovers(one), `${kind} ${one.part}`).toBe(!standIns.has(one.part));
         if (!standIns.has(one.part)) continue;
@@ -106,6 +106,8 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
       }
     }
     expect(seen).toBeGreaterThan(0);
+    // Windy's and Dust's streams keep the world's own lines for their rise (src/world/pipeline.ts): the stage does not move them a second time.
+    for (const kind of ['windy', 'dust']) expect(hovers(frameAt('desktop', kind, 0).objects.find((one) => one.id === 'now.sculpture')!), kind).toBe(false);
     const plume = frameAt('desktop', 'blizzard', 0).objects.find((one) => one.id === 'now.plume')!;
     expect(standInMove(plume, 0.25 * loopBars()).lift).toBeGreaterThan(0);
   });

@@ -111,8 +111,11 @@ export const WORLD_ID_START = 'world.';
 export const HOVER_ID_START = 'now.';
 /** Now's own parts that are no hero's: the hour ring, the plates and their icons (the icons' wave is the family's, MOTION 7.2). */
 export const HOVER_NOT_PARTS: readonly string[] = ['hour-ring', 'platforms', 'small-icons'];
-/** A part that keeps its own lines for its rise and is not moved by the stage: the world's cloud (src/world/pipeline.ts). */
-export const HOVER_OWN_PARTS: readonly string[] = ['glass'];
+/**
+ * A part that keeps its own lines for its rise and is not moved by the stage (src/world/pipeline.ts): the world's cloud, and Windy's
+ * and Dust's streams, which the world lifts and turns in their own draw (the same share, the same start).
+ */
+export const HOVER_OWN_PARTS: readonly string[] = ['glass', 'windy-streams', 'dust-streams'];
 /**
  * Where in the loop the rise of a part at start 0 begins, in loops: the world's cloud's own start (the 0.13 written beside
  * `MOTION.hoverShare` in src/world/pipeline.ts, a number without a name there), so a hero at start 0 rises in step with a cloud.
