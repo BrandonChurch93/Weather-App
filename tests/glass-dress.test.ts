@@ -585,4 +585,23 @@ describe('glass dressed on any closed mesh', () => {
     expect(plain).not.toContain('uFireWall');
     expect(plain).not.toContain('fireWall');
   });
+
+  // The suns' deeper orange (the lead's ruling of Dec 8, 2026, 10:30 PM MT; the family's form and numbers): two terms of a
+  // fire's body, each nothing until a dress names it.
+  it('gives a fire a deeper colour away from its core and a share of its red off its blue only by a dress\'s numbers: with none the light is the light it was', () => {
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    // Away from the core: the body's own glass over more of the way, by the core's bell. At 0 the term is e to the 0, a 1 the light is multiplied by.
+    const core = fired.split('\n').find((row) => row.trim().startsWith('if(uFireCore.x > 0.0){'))!;
+    expect(core.endsWith('float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));')).toBe(true);
+    // The red's share off the blue: one line, right after the body's colour is made, in a fire's text alone. At a share of 0 it takes 0 off.
+    const gold = "  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;";
+    expect(fired.split(gold).length).toBe(2);
+    expect(fired.indexOf(gold)).toBeGreaterThan(fired.indexOf('  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * '));
+    expect(fired.slice(fired.indexOf('  vec3 col = mix('), fired.indexOf(gold)).split('\n').length).toBe(2); // nothing between the two rows
+    expect(plain).not.toContain('uFireGold'); expect(plain).not.toContain('uFireCore');
+    expect(fired.replace(/^  col\.b -= uFireGold.*\n/m, '').split('uFireGold').length).toBe(2); // declared once, read in that one line
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('own.uFireCore = { value: new THREE.Vector3(f.coreReach ?? 0, f.coreLeast ?? 1, f.coreDeep ?? 0) };');
+    expect(dress).toContain('own.uFireGold = { value: new THREE.Vector3(...(f.gold ?? [0, 0, 0])) };');
+  });
 });
