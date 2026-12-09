@@ -286,7 +286,7 @@
       "unit": "icons",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "5ef860051f069c0ff15f68dbc231c474696e6de0aafcc0df530f39edb955895e",
+      "sha256": "6cf02e4c30b43b8d066c069b4f92cdafa882cac0a3f8ee409f58c5ef682debe8",
       "says": "ENDED as a stand-in Dec 8, 2026, 4:08 AM MT (the lead's order of Dec 7, 8:08 PM MT, 4: the 24 codes; D300: a gated head retires stand-in rows). Every icon code of src/data/codes.ts (I01 to I39) has a make of its own in src/world/small/index.ts (piecesOf; the numbers in src/world/small/settings.ts, each code's row with its cut's measures, its looks and what is NOT the picture's), in the hours' list and on the hour ring of iPad and iPhone; the last made was I08 Mostly clear night. The stand-in (one plain bead of pale glass for every code not made; the lead's order of Dec 6, 2026, 12:44 AM MT) is out of the code: its flag STAND_IN_CODES_NOT_MADE, its bead NOT_MADE, its path in piecesOf, the drawers' standIns lists and the door's stand-in dress. tests/small-standin.test.ts holds that this folder makes every code the data layer names and that the flag and the bead are gone; a name that is no made code draws nothing. Built means made, not judged: where each code's look falls short of its approved cut is written in settings.ts beside its row and in the builder's reports, and goes to the score. The draws over METHOD's 1 for a small thing stay flagged under the part icon-boxes (STAND_IN_ICON_BOX_DRAWS)."
     },
     {
