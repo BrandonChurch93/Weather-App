@@ -64,8 +64,11 @@ export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I0
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
  * by measure on the five approved platform pictures at their full 2,816 px (span 860 px: 0.68 of the plate's 1,267; +-10 px): I02 the sun's tips 650 across, the cloud 375 wide; I04 the cloud 955 (over the span: 1
  * here), the sun's tips 490; I05 the front cloud 960, the back one about 560 (0.62 of the span: 0.5 was a small dark cloud beside the front one, not behind it); I08 the crescent's outer circle 730 across, the cloud 455; I10 the cloud 870, the crescent's circle 450.
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; my own fault in head b2ada391, found by the trios' bound at the small word): a sun's share here is its whole width, and `SUN.ballShare` went from 0.27 to
+ * 0.30 of it with `aloneShare` and `behindShare` lowered to keep I01's and I03's balls; these rows were not lowered, so their balls stood a ninth larger than their pictures' (I18: the ball 126 px where the
+ * tips are 246). Lowered as those two were (0.27 over 0.30): I02 0.76 to 0.684, I04 0.52 to 0.468. The ball is the measured one again; the rays' far end is the row's (medium) or the measured one (small).
  */
-export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
+export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.684, 0.44], I04: [0.468, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 /**
  * GROUP 2 OF THE 28, THE RAIN FAMILY (the lead's ruling of Dec 7, 2026, 12:47 PM MT, (d): "rows of shares and places"): I12's cloud with other drops under it. A row: its lanes (I12's meaning, `DROPS.lanes`:
@@ -98,8 +101,9 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  *   over the cloud's; the bolt's middle under the cloud's.
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
  * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; see `PAIRS`): I14 0.52 to 0.468, I18 0.53 to 0.477, so their balls are the measured ones again under `SUN.ballShare` 0.30. I15's is a crescent: as it was.
  */
-export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.468, 0.96, 10], I15: [0.495, 0.94], I18: [0.477, 0.86] };
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
