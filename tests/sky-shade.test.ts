@@ -271,8 +271,10 @@ describe('sky-shade', () => {
     expect(SHADE_LIGHTS_FRAG).toContain('c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);');
     expect(SHADE_LIGHTS_FRAG).toContain('return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));');
     // The curve: the last pass's own steps in its own order (exposure, tone curve, saturation, contrast), by its own
-    // numbers; the luminance is read before the display's transfer, which is what a contrast ratio is worked from.
-    for (const step of ['AgXToneMapping(max(c, vec3(0.0)))', 'float l = dot(c, vec3(0.2126, 0.7152, 0.0722));']) { expect(POST_FRAG).toContain(step); expect(SHADE_NEED_FRAG).toContain(step); }
+    // numbers (the need's pass holds its light at 0 or more, where the last pass's curve and its own are one); the
+    // luminance is read before the display's transfer, which is what a contrast ratio is worked from.
+    expect(POST_FRAG).toContain('c = AgXToneMapping(c);'); expect(SHADE_NEED_FRAG).toContain('c = AgXToneMapping(max(c, vec3(0.0)));');
+    for (const step of ['float l = dot(c, vec3(0.2126, 0.7152, 0.0722));']) { expect(POST_FRAG).toContain(step); expect(SHADE_NEED_FRAG).toContain(step); }
     expect(POST_FRAG).toContain('c = mix(vec3(l), c, uSat);');
     expect(SHADE_NEED_FRAG).toContain(`c = mix(vec3(l), c, ${GRADE.saturation.toFixed(4)});`);
     expect(POST_FRAG).toContain('c = vec3(safePow(c.r, uContrast), safePow(c.g, uContrast), safePow(c.b, uContrast));');

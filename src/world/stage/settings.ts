@@ -208,6 +208,10 @@ export const RING = {
  * (the two to the sides are 1); `wide`, `wideDiagonal`: a long and a short point's radius at its root (by eye on the same
  * crop). `deep`: a point's depth over its width (by eye: flatter than wide). `sides`: the faces round a point, a ridge
  * toward the eye as the picture's cut points have; the same at every level (a star is 128 triangles).
+ * `up` and `down` RAISED (the lead's ruling of Dec 9, 2026, 1:52 AM MT) from the first read (1.18 and 1.08) by 1.11, both alike: a
+ * ruler on Desktop 08 (the largest joined body over its ground's median + 30, good to about 10 px) read the picture's three stars
+ * 217, 209 and 187 px tall at widths of 178, 179 and 143, where ours stood 189, 190 and 158 at 176, 170 and 139; tall over wide
+ * is 1.135, 1.045 and 1.15 times ours, 1.11 in the mean.
  * `dress`: the pillars' dress (`ROD.domed`) is taken first; these words stand over it: the lit line white on both sides,
  * where the pillars' is warm (the picture's stars are outlined white). KEPT FROM THE LAB GRAB of Dec 8, 2026, 7:05 PM MT (four
  * draws beside approved Desktop 08 at 1 to 1, the lead's order of 6:36 PM MT): the white line, and the roots 1.3 times the
@@ -219,7 +223,7 @@ export const RING = {
  * brightens by at its turn, `sharp` how short the turn is (the power of the loop's cosine).
  */
 export const STAR = {
-  part: 'moon-stars', points: 8, up: 1.18, down: 1.08, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7, sides: 4,
+  part: 'moon-stars', points: 8, up: 1.31, down: 1.2, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7, sides: 4,
   dress: { rimTint: [1.3, 1.3, 1.35], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
   core: { rgb: [0.3, 0.32, 0.36], radius: 0.03, amount: 6, swell: 0.15, sharp: 8 },
 } as const;

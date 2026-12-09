@@ -54,6 +54,7 @@ import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
 import { nearBook, ringLightsAsked } from './light/near';
+import { jarLightsAsked } from './land/dome-inside';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
 import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
@@ -989,7 +990,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: {}, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
@@ -1113,7 +1114,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; const field = bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0); if (fall) slushSizes(frame.shade, field, cam, frame.format.width, frame.format.height, bgMat.uniforms.uPadSize.value); } // the sizes: each pad gives up its size where the frame's type stands at its own middle (./water/slush.ts, slushSizes)
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here as glass: the pans go and come with the crystal's clouding over and clearing; all 0 in every kind but `cold`; see ./water/pans.ts).
     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * glassHere(crystal) : 0); }
-    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= farLift; } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
+    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift, skyLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; bgMat.uniforms.uSkyLift.value = skyLift; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= Math.max(farLift, 0); } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
     { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
@@ -1165,7 +1166,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       }
     };
     drawnBy.clear();
-    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length, jars: jarLightsAsked(frame.objects) }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
     // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
     // (what its drawers write again as they draw): the glass in the mirror pass and the rain read light()'s nearby
@@ -1308,6 +1309,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function warm(kind?: string): boolean {
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
+    // A material that reads the rings' stamp (the sea's) is drawn into another target of the same make: a draw into the texture it samples is refused by the card (fault 295) and links nothing.
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
     // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
@@ -1318,7 +1320,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     renderer.autoClear = false; warmAt += 1;
     try {
       if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
-      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }

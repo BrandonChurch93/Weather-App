@@ -41,6 +41,13 @@ describe('the pass after the panels', () => {
   });
   it.todo('the registry names it (the line of PASSES in src/world/index.ts is the stage\'s)');
 
+  // Fault 303 (Dec 8, 2026): a rider made by a spread kept the drawer's `passes` as they stood when it was made, so a
+  // drawer that takes the pass over the glass only in some frames (the small icons') was never called in it.
+  it('a rider asks its drawer for its passes each time and keeps no copy of them', () => {
+    const door = readFileSync('src/world/index.ts', 'utf8');
+    expect(door).toContain('one = { ...drawer, get passes() { return drawer.passes; }, draw(pass) { drawer.draw(carried(pass)); } };');
+  });
+
   it('is called once, into the scene, after the panels and before the glow, and never into the mirror', () => {
     expect(pipeline.split(called).length - 1).toBe(1);
     expect(frame.indexOf(called)).toBeGreaterThan(frame.indexOf("call('over', rtScene, false);"));

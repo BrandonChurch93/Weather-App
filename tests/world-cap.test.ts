@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAP, capDepthM, capMesh } from '../src/world/glass/cap';
+import { GLASS } from '../src/world/glass/settings';
 
 const SEED = 20260214, R = 0.1;
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8'), source = readFileSync('src/world/glass/cap.ts', 'utf8');
@@ -74,6 +75,19 @@ describe('the cap of snow', () => {
     expect(pipeline).toContain("if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {");
     expect(pipeline).toContain('snowCap.draw({ name: pass.name, camera: c }, capModel);');
     expect(pipeline).toMatch(/snowCap = mesh \? dressGlass\(r, mesh, \{ body: 'solid', grade: 'light'/);
+  });
+
+  // Fault 283 (the lead's order of Dec 8, 2026, 8:46 PM MT): the forming cap stood crisp white and stepped down to the pale cap.
+  it('forms by its own numbers, with less light in its vapour than the glass\'s own start gives a small body', () => {
+    expect(pipeline).toContain("{ body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim,");
+    const start = GLASS.milkFill.gain * GLASS.smallArrival.fill;
+    expect(CAP.arrival.fill[0]).toBeLessThan(GLASS.milkFill.zenith * start);
+    for (const i of [0, 1, 2]) expect(CAP.arrival.fill[i]).toBeLessThanOrEqual(CAP.fill[i]); // never more than the resting snow's own
+    expect(CAP.arrival.sun).toBeLessThan(GLASS.smallArrival.sun);
+    expect(CAP.arrival.cover).toBeGreaterThan(0); expect(CAP.arrival.cover).toBeLessThanOrEqual(GLASS.smallArrival.cover);
+    // The fill's shares stand as the resting snow's stand to each other, so the vapour is the snow's colour and not another.
+    expect(CAP.arrival.fill[1] / CAP.arrival.fill[0]).toBeCloseTo(CAP.fill[1] / CAP.fill[0], 6);
+    expect(CAP.arrival.fill[2]).toBe(CAP.fill[2]);
   });
 
   it('has no shader text, no lamp and no colour of its own (D63: it is lit by light() alone)', () => {

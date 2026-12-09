@@ -20,6 +20,7 @@ import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
 import { lightOf } from '../src/world/light/frame';
 import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, RING_PASSES, RING_SHARE, SMALL_PX } from '../src/world/small/settings';
+import { NIGHT_BODIES } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -313,6 +314,43 @@ describe('the night bodies behind the preloader (kit/FAULTS.md 162)', () => {
         expect(count(), part).toEqual(before);
         body.dispose();
       }
+    }
+  });
+
+  it('every part of small stars stages as many stars as its table has sizes, on every layout (the one body the door makes is made by the table\'s count)', () => {
+    const met = new Set<string>(), sizesOf = (part: string) => { const body = NIGHT_BODIES[part]!; return body.form === 'star' ? body.sizes : undefined; };
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const kind of KINDS) {
+      const frame = staged(layout, DAY, kind);
+      for (const part of NIGHT_PARTS) {
+        const sizes = sizesOf(part), stars = frame.objects.filter((object) => object.part === part).length;
+        if (!sizes || stars === 0) continue;
+        met.add(part);
+        expect(stars, `${layout} ${kind} ${part}`).toBe(sizes.length);
+      }
+    }
+    expect([...met].sort()).toEqual(NIGHT_PARTS.filter((part) => sizesOf(part)).sort());
+  });
+
+  it('a move to another night kind makes no program: the doors of the kind the page opened at make every night body\'s', () => {
+    for (const layout of ['desktop', 'iphone'] as const) for (const from of KINDS) {
+      const { renderer, count } = card(), first = staged(layout, DAY, from);
+      const drawers = new Map(NIGHT_PARTS.map((part) => [part, createNightDrawer(part)({ renderer, config, seed: 1 })] as const));
+      // The frame asks a door by the parts its opening frame holds, and no other.
+      for (const part of NIGHT_PARTS) if (first.objects.some((object) => object.part === part)) { let calls = 0; while (drawers.get(part)!.warmBuffers!(renderer, layout, first, 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); } }
+      for (const to of KINDS) {
+        if (to === from) continue;
+        const frame = staged(layout, DAY, to);
+        for (const part of NIGHT_PARTS) {
+          const objects = frame.objects.filter((object) => object.part === part), body = drawers.get(part)!;
+          if (objects.length === 0) continue;
+          // On its way in at every grade a body can be handed, then at rest.
+          expect(made(count, () => {
+            for (let glass = 0; glass <= 8; glass += 1) for (let here = 1; here <= 8; here += 1) drawFrame(body, frame, objects.map((object) => ({ ...object, arrival: { way: 'form', share: 0.5, vapour: here / 8, glass: glass / 8, opacity: 1, weatherBorn: true } })) as unknown as WorldObject[]);
+            drawFrame(body, frame, objects);
+          }).programs, `${layout} ${from} to ${to}: ${part}`).toBe(0);
+        }
+      }
+      for (const body of drawers.values()) body.dispose();
     }
   });
 });

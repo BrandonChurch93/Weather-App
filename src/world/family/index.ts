@@ -58,7 +58,7 @@ export interface IconPiece {
  * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
- * `sunShape`: the sun's own shape where a caller has one (the drawer hands `SUN.rowSmall`, the longer rays, to a small icon that stands over a plate, Now's row, and to no other; the lead's rule of Dec 8, 2026, 8:18 PM MT); left out, the icon's, as before. */
+ * `sunShape`: the sun's own shape where a caller has one (the drawer hands `SUN.rowSmall`, the longer rays, to a small icon that stands over a plate, Now's row, and to no other, and `SUN.rowAlone`, its layout's, to the lone sun there; the lead's rule of Dec 8, 2026, 8:18 PM MT); left out, the icon's, as before. */
 export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
@@ -165,6 +165,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings by their own names, no text of its own.
   return { ...solid, ...piece.wall };
 }
+
+/** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
+const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
+  const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
+  return { ...dress, rimTint: R.rimTint, bubbles: undefined, absorbPerM: [takes[0], takes[1] * R.green, takes[2]], fire: { ...fire, ...R.fire, rgb: [fire.rgb[0] * R.glow, fire.rgb[1] * R.glow, fire.rgb[2] * R.glow] } };
+};
 
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
@@ -545,7 +551,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE KEEP (the lead's ruling of Dec 7, 2026, 6:07 PM MT): `iconPieces` builds an icon's meshes anew on every call, and the walk asked it for every icon in every pass of every frame (the Moon
         // screen's crescent 16.5 ms a call, three calls a frame; a row's icon 0.1 to 0.4 ms), though a dress, once made, never reads its mesh again. An icon's seat keeps its pieces by the dress's own
         // key (code, scale, size), each cut of the layout's levels once: a new key lets the seat's old pieces go and its old dresses loose (`wardrobe`: disposed once no seat asks for them), so the list is one entry a seat.
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = floats && scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${rowSun ? '|row' : ''}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
@@ -557,7 +563,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
-          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, 1, led));
+          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, floats && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led));
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
@@ -621,7 +627,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
 /** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
 export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
   const K: KindSun = KIND_SUNS[kind], tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
-  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, { rays: SUN.kindRays, ...K.shape }), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
+  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, { rays: SUN.kindRays, rayBelly: 0, ...K.shape }), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
   const dress = dressOf(piece, 'medium', fire, mirror), own: NonNullable<KindSun['fire']> & { raySide?: number; ballRimThin?: number } = { coreAt: SUN.coreAt, arms: SUN.arms, swirl: undefined, ...(K.fire ?? {}) };
   // The icon's names a kind sets its own: which edge of a ray takes the bright line, how thin the ball's own line is, and the seed bubbles' size, fill and rim.
   if (K.look.raySide !== undefined) own.raySide = K.look.raySide;

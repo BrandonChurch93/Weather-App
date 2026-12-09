@@ -52,16 +52,20 @@ describe('family-row-stand: the week row\'s icon is the box\'s size and stands a
     const [{ frame, light }] = suns(layout), eye = frame.camera.position;
     return ((2 * light.radiusM * frame.camera.focalPx) / Math.hypot(light.centreM[0] - eye[0], light.centreM[1] - eye[1], light.centreM[2] - eye[2])) * (wide / config.sizes[layout].width);
   };
-  it('Desktop\'s lone sun: the ball is the picture\'s 110 px across in the frame (it was 103.8 by the tools\' hand measure)', () => {
-    // In px of the still's frame (2816 wide) by the ball's own radius, where the tree's was 100.5 and the tools' hand read 103.8: the picture's 110 is 106.5 here.
-    const px = ballPx('desktop', 2816);
-    expect(px * (103.8 / 100.47)).toBeGreaterThan(109.5); expect(px * (103.8 / 100.47)).toBeLessThan(110.5);
+  it('Desktop\'s lone sun: the ball\'s outline is the picture\'s 56.25 px in radius in the frame, within 2 px (the lead\'s term of Dec 8, 2026, 10:58 PM MT, item 4 (i), and his ruling of Dec 9, 2:22 AM MT: both rulers and the eye)', () => {
+    // The rulers, FRI, frame 600, the still 2816 px wide, picture (approved Desktop 01 Now) | ours: lab/family/ball_exit.py (where the amber ends) 56.25 | 54.50; lab/family/ball_light.py (the
+    // outline by light) 55.00 | 57.13. By the eye at 4x the picture's outline lies on its 56.25 circle and ours on the same circle. Our still's outline read 57.13 where this number (the ball's
+    // own radius by its distance, not its depth: the ball stands 18 degrees off the lens's axis) is 53.25 px. Old | new: (ballPx / 2) * (57.0 / 55.7), the amber's end | this, the outline.
+    const px = (ballPx('desktop', 2816) / 2) * (57.13 / 53.25);
+    expect(px).toBeGreaterThan(56.25 - 2); expect(px).toBeLessThan(56.25 + 2);
   });
-  it('iPad\'s lone sun: the ball is 0.70 of Desktop\'s in the picture, 78 to 82 px (it stood 86.4 by the tools\' measure), and iPad\'s span is the plate\'s 0.68, not the stage\'s box', () => {
-    // By the same ratio of the hand measure to the ball's own radius as Desktop's.
-    const px = ballPx('ipad', IPAD_STILL_PX) * (103.8 / 100.47);
-    expect(px).toBeGreaterThan(78); expect(px).toBeLessThan(82);
-    expect(SUN.aloneTimes).toEqual({ desktop: 1, ipad: 0.87, iphone: 1 });
+  it('iPad\'s lone sun: the ball\'s outline is the picture\'s 41.75 px in radius, within 2 px (it was "78 to 82 px across" by 0.70 of Desktop\'s), and iPad\'s span is the plate\'s 0.68, not the stage\'s box', () => {
+    // The same rulers on approved iPad 01 Now, the still 2388 px wide, picture | ours: ball_exit.py 41.75 | 39.75 (ours drawn aside by the row's gold halo: not a size); ball_light.py 42.50 |
+    // 41.76; the eye at 4x: ours on the picture's circle. Our still's outline read 41.76 where this number is 40.44 px. Old | new: (ballPx / 2) * (41.5 / 41.8) | this.
+    const px = (ballPx('ipad', IPAD_STILL_PX) / 2) * (41.76 / 40.44);
+    expect(px).toBeGreaterThan(41.75 - 2); expect(px).toBeLessThan(41.75 + 2);
+    // iPhone's picture reads 31.00 (ball_exit.py) and 32.00 (ball_light.py), our still 31.75 and 32.10. Old | new: { desktop: 1.046, ipad: 0.92, iphone: 1.035 } | this.
+    expect(SUN.aloneTimes).toEqual({ desktop: 1, ipad: 0.89, iphone: 1.035 });
   });
   it('I03 stands lower on the row (the lead\'s ruling of Dec 8, 2026, 4:18 PM MT, item 2), as fitted on the grid at 1 to 1: cloud and sun down 0.085 of the span from -0.07 and 0.1, the sun behind 0.79 of the span (0.875 while the ball was 0.27 of the sun\'s width; 0.30 since 6:31 PM MT)', () => {
     expect(PLACES.I03.sun[1]).toBeCloseTo(0.015, 9); expect(PLACES.I03.cloud[1]).toBeCloseTo(-0.155, 9); expect(SUN.behindShare).toBe(0.79);

@@ -333,7 +333,15 @@ export function ribbonPath(index: number, r: { readonly tail: Point; readonly en
   return out;
 }
 /** One of the fog's bars: a round bar lying level, `half` of the span each way from its middle. */
-export const fogBarMesh = (spanM: number, half: number, r: number = FOG.tube): FamilyMesh => tube(scaled([[-half + r, 0], [0, 0], [half - r, 0]], spanM), spanM * r, FOG.sides);
+export const fogBarMesh = (spanM: number, half: number, r: number = FOG.tube): FamilyMesh => {
+  // A capsule: rings on each end's half circle at FOG.cap's angles from the axis.
+  const path: Point[] = [], radii: number[] = [], n = FOG.cap.length;
+  for (const side of [-1, 1]) for (let k = 0; k < n; k++) { const t = FOG.cap[side < 0 ? k : n - 1 - k]; path.push([side * (half - r + r * Math.cos(t)), 0]); radii.push(r * Math.sin(t)); }
+  const made = taperTube(scaled(path, spanM), (u) => spanM * radii[Math.round(u * (radii.length - 1))], FOG.sides, 1), c = (half - r) * spanM, P = made.positions, N = made.normals;
+  // The capsule's own normals, from the nearest point of its axis: the tube's are square to the axis on the caps too, and the glass's edge then eats a round end to a point.
+  for (let i = 0; i < P.length; i += 3) { const dx = P[i] - Math.max(-c, Math.min(c, P[i])), l = Math.hypot(dx, P[i + 1], P[i + 2]) || 1; N[i] = dx / l; N[i + 1] = P[i + 1] / l; N[i + 2] = P[i + 2] / l; }
+  return made;
+};
 export const windMesh = (spanM: number): FamilyMesh => merge(WIND.ribbons.map((_, i) => tube(scaled(ribbonPath(i), spanM), spanM * WIND.tube, WIND.sides)));
 
 /** The place a share `u` of the way along a path. */
