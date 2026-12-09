@@ -60,6 +60,8 @@ export interface FrameProps {
    * two sizes, the layout the move left (D58).
    */
   layoutFrom?: LayoutName | null;
+  /** LAB (capture's road): the layout the frame is laid in whatever its size picks: the one a move between two layouts arrives at. */
+  layoutAs?: LayoutName;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
   /**
@@ -186,7 +188,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -204,8 +206,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const looks = useMemo(createLookBook, []);
   const { top, right, bottom, left } = insets;
   const frame: FrameLayout = useMemo(
-    () => frameLayout(W, H, { top, right, bottom, left }, layoutFrom === undefined ? before.current : layoutFrom),
-    [W, H, top, right, bottom, left, layoutFrom],
+    () => frameLayout(W, H, { top, right, bottom, left }, layoutFrom === undefined ? before.current : layoutFrom, layoutAs),
+    [W, H, top, right, bottom, left, layoutFrom, layoutAs],
   );
   before.current = frame.layout;
   // The device bars of `chrome=1`: in the insets' own bands, under a size given by its name (chrome.ts).

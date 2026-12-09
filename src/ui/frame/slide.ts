@@ -24,7 +24,7 @@ import { listedHours } from '../screens/now/desktop';
 import { HOUR_ROW } from '../screens/now/hourWords';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
-import { blockClock, furniture, gridAndColumn, ringAndList, roomWay, rowOf, type BlockClock } from './clocks';
+import { blockClock, furniture, gridAndColumn, ringAndList, rowOf, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
@@ -43,7 +43,7 @@ export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: Scree
  * `part` that block's name, `rows` how many of the list's rows are seen at all, `made` true where `px` is 1 or less and `rows` is 0.
  * The ring is drawn and undrawn, and an hour comes or goes, only in a frame where `made` is true.
  */
-export interface Room { made: boolean; px: number; part: string | null; rows: number; /** LAB: how far the mover's word stands from clocks.ts's own reckoning of the room's word, 0 to 1. */ off: number }
+export interface Room { made: boolean; px: number; part: string | null; rows: number }
 
 /** Where an icon of the layout left stands now, from its place there, and how much of it is seen. */
 export interface Shift { x: number; y: number; shown: number }
@@ -129,7 +129,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const olds: Old[] = [];
   if (pair) for (const part of left0) {
     const at = was.get(part.name);
-    if (!at || here.has(part.name) || !(up ? RING : LIST).test(part.name)) continue;
+    // The list's line is not a leaving part: each row carries its own piece of it (the type's, hourWords.tsx), so the line goes with its rows.
+    if (!at || here.has(part.name) || !(up ? RING : /^own:hours/).test(part.name)) continue;
     const shownNow = up ? clock(part.name).seen ?? 0 : listShown;
     const to = up ? risen(onRing(at), shownNow) : at;
     olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at } });
@@ -195,7 +196,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
       if (off > px) { px = off; part = name; }
     }
-    return { made: px <= 1 && rows === 0, px, part, rows, off: pair ? Math.abs(way - roomWay(frame.layout, now.share)) : 0 };
+    return { made: px <= 1 && rows === 0, px, part, rows };
   };
   return Object.assign(pose, { olds, left: down ? from : null, was: wasAt, room });
 }

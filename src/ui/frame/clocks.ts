@@ -9,7 +9,7 @@
 //   An hour is its row or its stack and never between; it changes its form while none of it is seen.
 // iPad to iPhone, and mirrored on the way back: the grid's four readings turn into the column's rows one after
 //   another (`COLUMN`), so no two of them are between their forms where their words could meet.
-// Every other block rides the move's own word (`way`); between iPad and Desktop the room's (`roomWay`).
+// Every other block rides the move's own word (`way`): between iPad and Desktop the mover's `parts` traveller, which the stage times over the room's step.
 
 import { RING_STEPS } from '../../scenes/now/settings';
 import type { LayoutName } from '../layout/layout';
@@ -53,8 +53,6 @@ export function rowOf(name: string, listed: readonly number[]): number | null {
  */
 export const STEPS = RING_STEPS;
 
-const swell = (x: number): number => x * x * (3 - 2 * x);
-
 /** The share of the room's step the list's rows take, first to last. */
 const LIST_LONG = (HOURS.rows - 1) * HOURS.apart + HOURS.opens;
 
@@ -64,16 +62,6 @@ const roomStep = (up: boolean, share: number): number => clamp(up ? (share - (1 
 /** How far the room is from the ring's layout's spacing toward Desktop's, 0 to 1 and not eased, at `share` of the move's time. */
 function towardDesktop(up: boolean, share: number): number {
   return up ? roomStep(up, share) : 1 - roomStep(up, share);
-}
-
-/**
- * The room's word as this file reckons it: how far every block that only travels has come from the layout left to the one arrived at.
- * The blocks ride the mover's own word (its `parts` traveller, re-timed by the stage over the room's step); this is the check beside it
- * (the readout `room`, `off`).
- */
-export function roomWay(to: LayoutName, share: number): number {
-  const toward = swell(towardDesktop(to === 'desktop', share));
-  return to === 'desktop' ? toward : 1 - toward;
 }
 
 /** How much of the list's row `row` is seen: on the way to the ring's layout the rows fold away from the first over the step's first quarter, on the way from it they open from the first over its last quarter. */
