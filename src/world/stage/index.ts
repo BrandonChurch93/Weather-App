@@ -10,8 +10,9 @@ import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
-import { marksMesh, ringBody, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
-import { RING, ROD } from './settings';
+import { MOTION } from '../shared/motion';
+import { marksMesh, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { RING, ROD, STAR } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -54,6 +55,14 @@ export function rodBody(rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShap
 /** The key one made rod at one shape is kept under. */
 export const rodKept = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => `${rodKey(rod)}/${shape.sides}.${shape.roundSteps}.${shape.collarSteps}`;
 
+/** The Moon's star's dress (`STAR`): the pillars' with the star's own words over it, its forming told by the star's longest reach, and a light of its own at its heart. */
+export function starDress(halfWideM: number): GlassDressOptions {
+  return { ...rodDress(halfWideM * STAR.wide * STAR.deep), ...ROD.domed, ...STAR.dress, arrival: { radiusM: halfWideM * Math.max(STAR.up, STAR.down, 1) }, inner: { own: STAR.core.rgb } };
+}
+
+/** How bright a star's heart is at a place of the loop (0 to 1), times `STAR.core.amount`: each star brightens once a loop, at its own `phase` (kit/spec/MOTION.md 6.5). */
+export const starCore = (loop: number, phase: number): number => STAR.core.amount * (1 + STAR.core.swell * Math.max(0, Math.cos(2 * Math.PI * (loop - phase))) ** STAR.core.sharp);
+
 /** Every shape the door makes the rod at: each layout's at each level, one entry a shape; `only`: the layout in hand's alone. */
 export function rodWarmed(only?: Layout): RodShape[] {
   const list: RodShape[] = [];
@@ -75,13 +84,16 @@ export function createRodDrawer(context: PartContext, part: string | null = null
   const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let last = { rods: 0, triangles: 0, draws: 0 };
   /** One rod's dressed mesh at a shape, made once and kept under its key. */
+  // The Moon's stars (`STAR.part`): the staged box's body is a star as wide as the box, one mesh a width whatever the level.
+  const star = part === STAR.part;
+  const keyOf = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => (star ? `${rod.box[0]}` : rodKept(rod, shape));
   const made = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape) => {
-    const key = rodKept(rod, shape);
+    const key = keyOf(rod, shape);
     let one = kept.get(key);
     if (!one) {
-      const mesh = rodBody(rod, shape);
+      const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
       // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
-      one = { dress: dressGlass(context.renderer, mesh, { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}) }), triangles: triangles(mesh) };
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -101,8 +113,8 @@ export function createRodDrawer(context: PartContext, part: string | null = null
       const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = part === null ? [{ box: stormRodBox(context.config), values: {} }] : step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === part);
       const shapes = rodWarmed(layout);
       // A call that made a mesh is spent: the dresses wait for the next.
-      for (const rod of rods) for (const shape of shapes) if (!kept.has(rodKept(rod, shape))) { made(rod, shape); return true; }
-      for (const rod of rods) for (const shape of shapes) if (kept.get(rodKept(rod, shape))!.dress.warmBuffers()) return true;
+      for (const rod of rods) for (const shape of shapes) if (!kept.has(keyOf(rod, shape))) { made(rod, shape); return true; }
+      for (const rod of rods) for (const shape of shapes) if (kept.get(keyOf(rod, shape))!.dress.warmBuffers()) return true;
       return false;
     },
     draw(pass: PartPass) {
@@ -115,13 +127,15 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
         // AND SENT: each level's mesh goes once through its dress's own door in that frame, so its buffers stand on the card
         // before the step (MEASURED Dec 7, 2026, 9:54 PM MT, with the door met: the step to low still made the rod's four).
-        if (!kept.has(rodKept(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
+        if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
+        // A star's heart: its own light, brighter at the star's own turn of the loop (the stage hands each its `phase`).
+        if (star) one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) }]);
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
@@ -178,4 +192,6 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
+  // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
+  register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }
