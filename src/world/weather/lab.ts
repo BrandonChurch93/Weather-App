@@ -1,6 +1,11 @@
 // LAB ONLY (the branch scratch/rain-tempo, never merged, not gated): the lab's words of the address, read once as the
 // page loads. `labfall=<k>`: the fall's tempo as a share of the tree's (snow: the fall's speed alone; rain: its own
 // time scale, so the fall, the crowns and the rings together; the sea is left). `labcount=<k>`: the share of the
-// rain's births kept. Absent, a word is 1 and the tree is drawn as it stands.
+// rain's births kept. Snow's form: `labflakes=<k>` the share of the large flakes kept, `labsmall=<k>` of the small
+// ones, `labsize=<k>` the large flakes' size, `labswing=<degrees>` the turn as a slow swing each way about facing
+// the eye (0 or absent: the tree's whole spin). `lablay=1`: the large flakes in two layers, each at one speed in its
+// own lanes (./snow.ts, buildFlakes); `lablay=2`: all at one speed, one lane each, `labstep` of a fall apart; `labfar=<k>`: the far kind's size. `labsway=<k>`: the large flakes' sway reach. `labdwell=1`: the swing dwells facing the eye.
+// `labrock=<k>`: the rock's period k times longer. `labtop=<m>`: the fall born so many metres higher. `labgrow=<k>`: the share of a
+// fall a flake grows in. `labwide=<k>`: the fall's width. Absent, a word is 1 and the tree is drawn as it stands.
 const words = new URLSearchParams((globalThis as { location?: { search?: string } }).location?.search ?? '');
 export const labNum = (name: string, absent = 1): number => { const v = Number(words.get(name)); return v > 0 ? v : absent; };

@@ -5,6 +5,7 @@
 // of its own but the falling flake's body (SNOW.glass.frost.tint, the lead's ruling of Dec 8, 2026, 9:42 PM MT).
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
 // Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
+import { labNum } from './lab';
 import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glass/dress';
@@ -27,7 +28,7 @@ const middle = (range: readonly [number, number]): number => (range[0] + range[1
 /** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */
 export function snowBox(object: WorldObject): SnowBox {
   const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
-  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2, h: h * sy };
+  return { x, z, w: w * sx * labNum('labwide'), d: d * sz, top: y + (h * sy) / 2 + labNum('labtop', 0), h: h * sy }; // LAB: the fall wider, and born so many metres higher (at the cloud's base)
 }
 
 /**
@@ -63,7 +64,7 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
   const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
   const list = driving
     ? [...small, ...large].slice(0, Math.round(flecks * k))
-    : [...large.slice(0, Math.round(snowCount(word) * k)), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k))];
+    : [...large.slice(0, Math.round(snowCount(word) * k * labNum('labflakes'))), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k * labNum('labsmall')))]; // LAB: fewer large flakes, the small ones by their own word
   return { list, stoppedS: births.stoppedS, startedS: births.startedS };
 }
 
