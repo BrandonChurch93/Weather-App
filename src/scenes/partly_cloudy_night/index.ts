@@ -7,6 +7,7 @@
 import { defineScene } from '../contract';
 import { farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { HOVER_QUARTER, starHoverStart } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, CLOUD, NIGHT_CLOUD, SMALL_STARS } from './settings';
 
 const UNIT = 'partly_cloudy_night';
@@ -21,10 +22,10 @@ export default defineScene({
       sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'partly-cloudy-night-crescent', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'partly-cloudy-night-crescent', SCULPTURE, { phase: HOVER_QUARTER }),
           inSculpture(ctx, 'now.cloud', 'glass', CLOUD, { phase: 0 }),
           farAway(ctx, 'world.night-cloud', 'partly-cloudy-night-sky-cloud', NIGHT_CLOUD, {}),
-          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'partly-cloudy-night-small-stars', star, { index, phase: 0 })),
+          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'partly-cloudy-night-small-stars', star, { index, phase: starHoverStart(index, SMALL_STARS.length) })),
         ];
       },
     });

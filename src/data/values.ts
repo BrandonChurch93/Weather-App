@@ -279,6 +279,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
     windMph: number | null;
     humidity: number | null;
   }
+  // THE CLOCK SHOWN (`clockMs`): the hours keep their weather and are named by the clock. The bar starts at the whole
+  // hour nearest the clock, and that hour names the first of `hours` (`hour[1]`, as the ring counts it: src/scenes/ring.ts,
+  // `ringHourAt`), each hour after it one hour on. Where the clock is the instant the bar starts at h0 and the hours are
+  // named by their own starts.
+  const barFrom = Math.floor((clockMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
+  const listOn = barFrom - h0;
+  // In `hours`, the first hour of the list on Now: the first whole hour after the clock.
+  const firstListed = barFrom > clockMs ? 0 : 1;
   const hours: Hour[] = [];
   for (let k = 0; k < HOURS_HELD; k += 1) {
     const start = h0 + k * HOUR_MS;
@@ -286,7 +294,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (!period) break;
     const tempF = fahrenheit(period.temperature) ?? fahrenheit(layerAt(grid, 'temperature', start));
     const code = codeAt(period.icon, start, 'hour');
-    const look = code ? hourLookOf({ code: code.code, day: isDay(start, code.word), intensity: intensityAt(start), moon: moonAt(start), tempF, feelsF: fahrenheit(layerAt(grid, 'apparentTemperature', start)) }) : null;
+    // The hour's sun or moon is the sky's at the hour its label names (`start + listOn`): the clock that names an hour names its day or night.
+    const look = code ? hourLookOf({ code: code.code, day: isDay(start + listOn, code.word), intensity: intensityAt(start), moon: moonAt(start + listOn), tempF, feelsF: fahrenheit(layerAt(grid, 'apparentTemperature', start)) }) : null;
     const pop = percent(period.pop);
     const spoken = u.parseSpeedText(period.windSpeedText);
     hours.push({
@@ -298,13 +307,6 @@ export function placeValues(input: ValueInputs): PlaceValues {
       humidity: k === 0 ? (humidity?.value ?? null) : (percent(period.relativeHumidity) ?? percent(layerAt(grid, 'relativeHumidity', start))),
     });
   }
-  // In `hours`, the first hour of the list on Now: the first whole hour after the instant.
-  const firstListed = h0 > instantMs ? 0 : 1;
-  // THE CLOCK SHOWN (`clockMs`): the hours keep their weather and are named by the clock. The bar starts at the whole
-  // hour nearest the clock; an hour of the list is named so far on that the first listed is the first whole hour after
-  // the clock. Where the clock is the instant the bar starts at h0 and the hours are named by their own starts.
-  const barFrom = Math.floor((clockMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
-  const listOn = barFrom + (barFrom > clockMs ? 0 : HOUR_MS) - (h0 + firstListed * HOUR_MS);
   const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
     const whole = pop === null ? null : u.roundPercent(pop);
     return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
@@ -321,13 +323,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
   })();
   const nowCode = iconRecord ? codeAt(iconRecord.icon, instantMs, 'now') : currentPeriod ? codeAt(currentPeriod.icon, instantMs, 'now') : null;
   const sunNow = sunAt(instantMs);
-  const nowLook = nowCode
+  // The look of now at a moment: the set's own weather under the sun and the moon of that moment.
+  const lookAt = (ms: number) => nowCode
     ? kindOf({
         code: nowCode.code,
-        day: isDay(instantMs, nowCode.word),
+        day: isDay(ms, nowCode.word),
         intensity: (iconRecord ? intensityOfText(iconRecord.textDescription) : null) ?? intensityAt(instantMs),
-        moon: moonAt(instantMs),
-        sunAltitudeDeg: sunNow?.altitudeDeg ?? null,
+        moon: moonAt(ms),
+        sunAltitudeDeg: sunAt(ms)?.altitudeDeg ?? null,
         inTornadoWarning: warningsHere.some((w) => w.event === TORNADO_WARNING),
         inThunderstormWarning: warningsHere.some((w) => w.event === THUNDERSTORM_WARNING),
         skyCoverPercent: percent(layerAt(grid, 'skyCover', instantMs)),
@@ -338,10 +341,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
         feelsF,
       })
     : null;
+  // The kind is the set's own, at its instant. What is SHOWN of now, its words and its icon, is read at the clock
+  // (`clockMs`): the sun and the moon follow the clock while the weather stays the set's (kit/spec/DATA.md 1.3, 10.10).
+  const nowLook = lookAt(instantMs), nowShown = lookAt(clockMs);
   const kind = nowLook?.kind ?? null;
-  if (nowLook) {
-    put('now.condition', nowLook.words, nowLook.icon, lower(nowLook.words), { short: nowLook.short, ...(iconRecord ? { station: iconRecord.stationId ?? undefined, time: iconRecord.time } : {}) });
-    put('now.icon', nowLook.icon, nowLook.icon, lower(nowLook.words));
+  if (nowLook && nowShown) {
+    put('now.condition', nowShown.words, nowShown.icon, lower(nowShown.words), { short: nowShown.short, ...(iconRecord ? { station: iconRecord.stationId ?? undefined, time: iconRecord.time } : {}) });
+    put('now.icon', nowShown.icon, nowShown.icon, lower(nowShown.words));
     put('now.kind', nowLook.kind, nowLook.kind);
   }
   if (temp) put('now.temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value), from(temp));
@@ -389,7 +395,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // columns are hour[0], then hour[2] to hour[8].
   if (hours.length > 0) {
     put('hour[0].label', copy.nowLabel, clockMs);
-    if (nowLook) put('hour[0].icon', nowLook.icon, nowLook.icon, lower(nowLook.words), { short: nowLook.short });
+    if (nowShown) put('hour[0].icon', nowShown.icon, nowShown.icon, lower(nowShown.words), { short: nowShown.short });
     if (temp) put('hour[0].temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value));
   }
   hours.forEach((h, index) => {

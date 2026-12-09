@@ -1,6 +1,6 @@
 // The vapour's density and light in plain numbers: the same sums as the GLSL of ../glass/vapour.ts, line for line,
 // on the vapour's own noise. For the tests, which run without a graphics card. No clock, no random call.
-import { VAPOUR, kindSet } from './settings';
+import { VAPOUR, kindSet, vapourFace } from './settings';
 import { buildVapourNoiseData } from './noise';
 
 export type Vec3 = [number, number, number];
@@ -107,12 +107,13 @@ export function makeVapourModel(scene: ModelScene) {
   const still = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
   const puff = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 1); }; // the still read's G: the heads
   // The mass's own form: a few large soft round bodies that go round their circuits (the shader's vFormSet, vForm).
+  // A travelling body's form stands at its half loop, as the text's (it opened a dip in the bank's chain as it went round).
   let formLoop = NaN; let blobs: number[][] = []; let hzS = 0;
   const formSet = (loop: number): void => {
     if (loop === formLoop) return; formLoop = loop; blobs = [];
     for (const [cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp] of VAPOUR.formRings) {
       for (let k = 0; k < n; k++) {
-        const th = 2 * Math.PI * (k + turn * loop) / n;
+        const th = 2 * Math.PI * (k + turn * (scene.travelM === undefined ? loop : 0.5)) / n;
         blobs.push([(cx + ax * Math.cos(th)) * R[0], (cy + ay * Math.sin(th)) * R[1], zAmp * Math.sin(2 * th + 1.3) * R[2], R[0] * mixn(rSmall, rBig, 0.5 + 0.5 * Math.cos(th - bigAt))]);
       }
     }
@@ -142,12 +143,13 @@ export function makeVapourModel(scene: ModelScene) {
     hzS = 0;
     return Math.max(VAPOUR.formVeil, val);
   };
+  let face = 0; // the face's widening for the march's own step count (vapourFace): set by the march, 0 at capture's count
   const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
-    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
+    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn - face, VAPOUR.depthOut + face, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0, pf);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
@@ -156,11 +158,13 @@ export function makeVapourModel(scene: ModelScene) {
   let bump = 0; // the carried read's low part at the last place read
   let ray: Vec3 = [0, 0, -1]; // the ray the march is on (the fine read is taken flat along it)
   let carry: Vec3 = [0, 0, 0]; // how far the flow has brought the body at the last place read
+  let sunWay: Vec3 = [0, 0, 0]; // the way to the light the march shades by (set by the march; none before it, so no slope)
+  let slope = 0; // how much the carried read's low part rises toward the light at the last place read
   let lit = 0; // the sun's side at the place the march stands on: the share by which the threads even out there (set by the march)
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     formSet(loop);
     const d = hollow(p);
-    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0];
+    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; slope = 0;
     if (d > 0) return 0;
     const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
     const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
@@ -177,6 +181,8 @@ export function makeVapourModel(scene: ModelScene) {
       const qc: Vec3 = [q[0] + VAPOUR.carryFlat * ray[0] * fl, q[1] + VAPOUR.carryFlat * ray[1] * fl, q[2] + VAPOUR.carryFlat * ray[2] * fl];
       const carried = (c: number) => noise(qc[0] * cs, qc[1] * cs, qc[2] * cs / VAPOUR.depthStretch, c);
       const bc = VAPOUR.bodyCarry; const cr = carried(0);
+      const sm = VAPOUR.slopeShadeM * R[0] / VAPOUR.massRefM; // the same read a short way toward the light, less the read here
+      const crSun = noise((qc[0] + sunWay[0] * sm) * cs, (qc[1] + sunWay[1] * sm) * cs, (qc[2] + sunWay[2] * sm) * cs / VAPOUR.depthStretch, 0);
       const wf = VAPOUR.windForm; const b = body(unit([p[0] + (q[0] - p[0]) * bc + wf * (pw[0] - p[0]), p[1] + (q[1] - p[1]) * bc + wf * (pw[1] - p[1]), p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry, pf0);
       const thread = carried(2);
       const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1);
@@ -191,7 +197,7 @@ export function makeVapourModel(scene: ModelScene) {
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
       crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr;
-      fold += w * eat;
+      fold += w * eat; slope += w * (crSun - cr);
       dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
     }
     { const evc = Math.max(even, hzKeep); if (evc > 0) crease = mixn(crease, VAPOUR.formCrease, evc); }
@@ -207,12 +213,13 @@ export function makeVapourModel(scene: ModelScene) {
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */
   function march(ro: Vec3, rd: Vec3, steps: number, jitter: number, loop: number, Lt: ModelLight): [number, number, number, number] {
     const sigma = VAPOUR.sigmaPerM * kind.dense, ds = VAPOUR.marchLenM / steps;
+    face = vapourFace(steps);
     const col = [0, 0, 0]; let T = 1; { const rl = Math.hypot(rd[0], rd[1], rd[2]) || 1; ray = [rd[0] / rl, rd[1] / rl, rd[2] / rl]; }
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
     const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;
     const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, (Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend) * (1 - VAPOUR.lightLevel), Lt.sunDir[2] * (1 - bend)];
     const ll0 = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const lf: Vec3 = [lm[0] / ll0 - kind.lightFront * ray[0], lm[1] / ll0 - kind.lightFront * ray[1], lm[2] / ll0 - kind.lightFront * ray[2]]; // by a share toward the eye
-    const ll = Math.max(Math.hypot(lf[0], lf[1], lf[2]), 1e-6); const ld: Vec3 = [lf[0] / ll, lf[1] / ll, lf[2] / ll];
+    const ll = Math.max(Math.hypot(lf[0], lf[1], lf[2]), 1e-6); const ld: Vec3 = [lf[0] / ll, lf[1] / ll, lf[2] / ll]; sunWay = ld;
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
       if (i >= steps || T < VAPOUR.stopLight) break;
@@ -229,7 +236,7 @@ export function makeVapourModel(scene: ModelScene) {
       const rz0 = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], sf0 = VAPOUR.shadeFlat * (C[2] - p[2]) / rz0;
       const pFlat: Vec3 = [p[0] + ray[0] * sf0, p[1] + ray[1] * sf0, p[2] + ray[2] * sf0]; // the long shade is measured flat along the ray (shadeFlat)
       if (VAPOUR.litEven > 0) { const far0 = through(pFlat); lit = VAPOUR.litEven * Math.exp(-far0 * sigma * VAPOUR.shadeMean * Math.pow(far0 / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow) * VAPOUR.litReach); }
-      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, carryHere = carry;
+      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, carryHere = carry, slopeHere = slope;
       if (dn > VAPOUR.emptyBelow) {
         let far = 0; const ps = pFlat;
         if (blobs.length > 0 && VAPOUR.shadeForm >= 0.5) { // through the mass's own smooth shape: the ring's bodies without their heads, each a soft round cloud, summed
@@ -268,7 +275,7 @@ export function makeVapourModel(scene: ModelScene) {
           const up = density([p[0], p[1] + VAPOUR.skyUpM, p[2]], loop); carry = carryHere;
           cutUp = mixn(1, VAPOUR.skyOpen * Math.exp(-VAPOUR.skyCover * up), smoothstep(VAPOUR.skyCutFrom, VAPOUR.skyCutTo, tauL));
         }
-        tau = tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere;
+        tau = Math.max(tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere + kind.slope * slopeHere, 0);
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);

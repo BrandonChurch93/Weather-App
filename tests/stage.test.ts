@@ -717,8 +717,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
-          // Built since: the Map's storm cell (the land's), and Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026).
-          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks'].includes(part) ? 'built' : 'stand-in');
+          // Built since: the Map's storm cell (the land's), Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026), the Moon's stars (the stage's, Dec 8, 2026), and what a jar of Places holds (the land's, Dec 8, 2026).
+          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather'].includes(part) ? 'built' : 'stand-in');
         }
       }
     }
@@ -808,7 +808,7 @@ describe('iPhone Places (D79): one row of two domes at the near row\'s size and 
   };
   const SAVED = ['denver-co', 'seattle-wa', 'new-york-ny', 'miami-fl', 'chicago-il'];
 
-  it('stages two plates and two domes in one row, the same glass as Desktop (the dome 1.39 m), with no far row', () => {
+  it('stages two plates and two domes in one row, the same glass across as Desktop and a low make 0.83 m tall (the lead, Dec 8, 2026, 11:17 AM MT), with no far row', () => {
     const frame = placesAt('/places', 'iphone', null);
     const domes = frame.objects.filter((object) => object.part === 'domes');
     const plates = frame.objects.filter((object) => object.part === 'dome-plates');
@@ -819,8 +819,8 @@ describe('iPhone Places (D79): one row of two domes at the near row\'s size and 
       expect(object.at.position[2]).toBe(0);
     }
     const desktop = placesAt('/places', 'desktop', null).objects.find((object) => object.id === 'places.dome.0')!;
-    for (const dome of domes) expect(dome.box).toEqual(desktop.box);
-    expect(domes[0].box[1]).toBeCloseTo(1.39, 2);
+    for (const dome of domes) expect(dome.box).toEqual([desktop.box[0], 0.83, desktop.box[2]]);
+    expect(desktop.box[1]).toBeCloseTo(1.39, 2);
     if (process.env.STAGE_OFFSETS) {
       for (const plate of plates) {
         const left = seenAt(frame, [plate.at.position[0] - plate.box[0] / 2, 0, 0]);

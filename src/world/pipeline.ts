@@ -18,6 +18,8 @@ import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
+import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
+import { STREAMS, streamsMesh } from './glass/streams';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -25,40 +27,48 @@ import { RAIN } from './weather/settings';
 import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
-import { plateDiscs, standDepths } from './water/stand';
+import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
+import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
-import { closeOf, curtainsRead } from './water/curtains';
+import { acrossKinds, closeOf, curtainsRead } from './water/curtains';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
-import { glitterRead, glitterSpots, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
+import { glitterRead, glitterSpots, seaDeepFarTimes, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
+// After the sea's shaders, which bring the slush's file first: the page keeps that file's place in its order (this line
+// two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
+import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
-import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
+import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
 import { nearBook, ringLightsAsked } from './light/near';
+import { jarLightsAsked } from './land/dome-inside';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
-import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
+import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
-import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
-import { createPanorama } from './sky/panorama';
+import type { WorldFrame, WorldObject, WorldSkyEnd } from '../core/frame';
+import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
+import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
+import { rideM } from './land';
+import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
+import { SLAB_PART } from '../scenes/map/settings';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -142,7 +152,8 @@ export interface Pipeline {
   warm?(kind?: string): boolean;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
-  dispose(): void;
+  /** Lets everything go. `false`: the targets and the publish alone, the first of two steps; `true`: the rest, the last. */
+  dispose(last?: boolean): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
 }
@@ -171,6 +182,12 @@ export const BUILT_PARTS = {
   'snow-cap': ['mirror', 'glass-back', 'glass'],
   // The second glass cloud of Cloudy (glass/back.ts): the cloud's own mesh through the glass's own dress, a body with slate masses.
   'cloudy-back-cloud': ['mirror', 'glass-back', 'glass'],
+  // The two bodies of Tornado (glass/tornado.ts): the funnel under the cloud and the spiral before it, through the glass's own dress.
+  'tornado-spiral': ['glass'], // a card that faces the eye has no back wall, and the sea shows no image of it
+  'tornado-funnel': ['mirror', 'glass-back', 'glass'],
+  // The wind sculpture of Windy and of Dust (glass/streams.ts): three streams of glass, one mesh, through the glass's own dress.
+  'windy-streams': ['mirror', 'glass-back', 'glass'],
+  'dust-streams': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -387,10 +404,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
-  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uVLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
-    // seam (vapour): the line the frame's brightest flash lies along, its two ends in the world's own frame, and the light whole on it; all 0 where no flash gives light (./light/bolt.ts, flashLine). Written in the part `light`; read by a text that declares them.
-    uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };
-  let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uVLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
+  // The vapour's steps at a level: a capture's are its own at every level and every pixel ratio (one rule, read where the pipeline is made and at `relevel`).
+  const stepsAt = (at: Level): number => (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[at]);
+  let baseSteps = stepsAt(level);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
   // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
@@ -422,6 +439,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
+  const crestSide = Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1; // the water's: the side the short crests turn to is the waves' own, the side on which a face's turn across the view adds to its turn along it (./water/settings.ts, crestAcross)
   const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
   // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
   const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
@@ -439,8 +457,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowFootAt = new THREE.Vector4(0, 0, 0, 0);
   const bowFootRead = { get value() { return bowFootAt.set(bowFoot.x, bowFoot.z, bowFoot.widthM, bowFoot.strength); } };
   const bgMat = mat({
-    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout]), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
+    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout], WATER.steepCam.hueBy[layout]), depthTest: false, depthWrite: false,
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] * crestSide }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest * crestSide }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uDeepFar: { value: v3([0, 0, 0]) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPadSize: { value: slushWhole() }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
@@ -550,6 +568,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
+  const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
@@ -557,6 +576,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let rainBirthsNow: RainBirths = BIRTHS_WHOLE;
   const ringsNow = () => {
     const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
+    feetRings.at(loop);
     const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
     if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
@@ -566,7 +586,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
-    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife: { value: CROWN.lifeS }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot } }); // seam (pipeline): the crowns read the bolt's foot
+    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
   const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
@@ -610,6 +630,41 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
     uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
+  // The small bodies' boxes drawn again, softened (./light/post.ts, SOFT): two triangles a box in one draw; the material reads the
+  // last pass's own uniforms and the picture's size. A pixel is drawn whole or not at all, and a box past the picture's edge is cut
+  // by the card, so a box is laid as it comes. `softBoxes`: the boxes of the last frame drawn, px of the picture from its top left
+  // (left, top, right, bottom), for a measure of what moved outside them. A place holds THREE numbers a corner (z stays 0) and the uv two:
+  // three reads x, y and z of every place for the sphere it sorts a mesh by, culling off or not, and a place of two has no z to give.
+  const softCorners = (numbers: number) => new THREE.BufferAttribute(new Float32Array(SOFT.most * 6 * numbers), numbers), softAt = softCorners(3), softUv = softCorners(2);
+  const softMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_SOFT_FRAG, depthTest: false, depthWrite: false, uniforms: { ...postMat.uniforms, uRT: { value: rtSize } } });
+  const softGeo = new THREE.BufferGeometry().setAttribute('position', softAt).setAttribute('uv', softUv), sSoft = single(new THREE.Mesh(softGeo, softMat)), softPoint = new THREE.Vector3();
+  let softBoxes: number[][] = [];
+  /** Lays the frame's boxes: the interface's icons that are here at all, and the hour ring's bodies as the camera sees them. Says how many. */
+  const softLay = (frame: WorldFrame): number => {
+    softBoxes = [];
+    const add = (l: number, t: number, r: number, b: number) => {
+      if (softBoxes.length >= SOFT.most) return;
+      const box = [l - SOFT.padPx, t - SOFT.padPx, r + SOFT.padPx, b + SOFT.padPx];
+      // The box's two triangles, corner by corner: the place in the picture (0 to 1, up from its foot) and the same in clip units.
+      [0, 1, 3, 0, 3, 2].forEach((corner, n) => {
+        const at = softBoxes.length * 6 + n, u = box[corner & 1 ? 2 : 0]! / rtW, v = 1 - box[corner & 2 ? 1 : 3]! / rtH;
+        softUv.setXY(at, u, v); softAt.setXY(at, 2 * u - 1, 2 * v - 1);
+      });
+      softBoxes.push(box);
+    };
+    const kx = rtW / width, ky = rtH / height;
+    for (const { phase, rect } of frame.icons) if (phase > 0) add(rect.x * kx, rect.y * ky, (rect.x + rect.width) * kx, (rect.y + rect.height) * ky);
+    for (const body of frame.objects) {
+      if (body.part !== 'hour-ring' || typeof body.values.code !== 'string') continue;
+      // A body of the ring: its box's longest side about its middle, at the middle's own depth (the camera is level).
+      const [x, y, z] = body.at.position, half = 0.5 * Math.max(...body.box.map((side, n) => side * body.at.scale[n]!));
+      const seenAt = (by: number): [number, number] => { softPoint.set(x + by, y + by, z).applyMatrix4(viewProj); return [(0.5 + 0.5 * softPoint.x) * rtW, (0.5 - 0.5 * softPoint.y) * rtH]; };
+      const [l, b] = seenAt(-half), [r, t] = seenAt(half);
+      add(l, t, r, b);
+    }
+    softAt.needsUpdate = softUv.needsUpdate = true; softGeo.setDrawRange(0, softBoxes.length * 6);
+    return softBoxes.length;
+  };
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
@@ -666,7 +721,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let lit: FrameLight | null = null; // the frame's light by the one reckoning (./light/frame.ts): what every pass is handed, and what a door asked before the frame reckons for itself
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg) {
+  // The two skies of a move in which the sky crosses over (WorldFrame.skyEnds; ./sky, setSkyCross), null outside one, and each
+  // end's sun.
+  let skyCross: SkyCross | null = null;
+  const sunTo = new THREE.Vector3(), sunFrom = new THREE.Vector3();
+  // The world's (O27): ONE sun for what is drawn once in a cross-over, never the frame's own gliding one (its instant runs through
+  // other days between the ends). It is the leaving end's until the hands change (`at`, a share of the leaving sky, in the beat the
+  // sculpture is all vapour) and the arriving end's after it, with that end's light, moon and height; where the two suns stand more
+  // than `apartDeg` apart the direct light goes through nothing at the change, over `wide` of the share to either side.
+  const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }, SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];
+  const sunOne = new THREE.Vector3(); let altTo = 0, altFrom = 0;
+  const byAlt = (of: (altitudeDeg: number) => number): number => (skyCross ? of(altFrom) * skyCross.fromPart + of(altTo) * (1 - skyCross.fromPart) : of(sunAt.altitudeDeg));
+  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uVLoop.value = envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -677,13 +743,39 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }); // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
-    postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
+    const miles = (of: { visibilityM?: number | null }) => (of.visibilityM == null ? null : mToMiles(of.visibilityM));
+    const own = { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: miles(air), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }; // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
-    envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deepShare(sun.altitudeDeg, air.kind ?? null, air.visibilityM == null ? null : mToMiles(air.visibilityM)));
-    (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
+    let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air)), lift = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
+    skyCross = null;
+    if (ends) {
+      // The sky crosses over: each end's sky by its own light at its own instant, place and heading, turned from its own
+      // rest; the frame's own gliding sun is not the sky's here. The exposure and the water's two numbers by the sun's
+      // height are the two ends' mixed, as the light is.
+      const end = (e: WorldSkyEnd) => {
+        const l = lightOf({ worldMs: e.worldMs, place: e.place, camera: e }), kind = e.air.kind ?? null, far = miles(e.air);
+        return { e, l, sky: { ...own, sunDirection: l.sunDirection, sunAltitudeDeg: l.sunAltitudeDeg, visibilityMiles: far, kind, turnDeg: e.headingDeg - restOf(e.air, e.headingDeg) }, deep: deepShare(l.sunAltitudeDeg, kind, far), lift: farLiftRise(l.sunAltitudeDeg) };
+      };
+      const to = end(ends.to), from = end(ends.from);
+      skyCross = setSkyCross(skyU, to.sky, from.sky, ends.share);
+      sunTo.fromArray(to.sky.sunDirection); sunFrom.fromArray(from.sky.sunDirection);
+      const part = skyCross.fromPart, holds = ends.share > SUN_HANDS.at, held = holds ? from : to;
+      if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {
+        const of = holds ? skyCross.from : skyCross.to, k = (holds ? part : 1 - part) * Math.min(1, Math.abs(ends.share - SUN_HANDS.at) / SUN_HANDS.wide);
+        for (const name of SUN_NAMES) skyCross.light[name] = (of[name] as number[]).map((v) => v * k);
+        skyGive(skyU, skyCross.light);
+        sunOne.copy(holds ? sunFrom : sunTo);
+      } else sunOne.copy(sunTo).lerp(sunFrom, part).normalize();
+      sunDir.copy(sunOne); altTo = to.l.sunAltitudeDeg; altFrom = from.l.sunAltitudeDeg;
+      lit = held.l; moon = moonInStage(held.e.worldMs, held.e.place, held.e.headingDeg); sunAt = { altitudeDeg: held.l.sunAltitudeDeg, azimuthDeg: held.l.sunAzimuthDeg };
+      deep = from.deep * part + to.deep * (1 - part);
+      lift = from.lift * part + to.lift * (1 - part);
+    } else setSky(skyU, own);
+    postMat.uniforms.uExposure.value = skyCross ? skyCross.exposure : exposureOf(sun.altitudeDeg);
+    envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deep);
+    (bgMat.uniforms.uFarLift.value as THREE.Vector3).x = lift;
     (glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value; // the grown ring's colour is never over white after the exposure
-    const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
+    const alt = rad(Math.max(SUN_LOWEST_DEG, sunAt.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
     const turn = rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (p + hover.y - 0.25));
@@ -803,7 +895,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
-  let rainHere = true;
+  let rainHere = true, feetHere = false;
   let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
   let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
   /**
@@ -847,7 +939,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     slotCount = countAt(level).list; slots = slotsBy.get(slotCount)!; // the level's own list: its drops are no other list's
     slotsInUse = countAt(level).inUse; slotU.uCount.value = slotsInUse; hitsLean = null; // the landings are the count's own
     sRain = sRainBy.get(slotsInUse)!; sRainMirror = sRainMirrorBy.get(slotsInUse)!; sCrown = sCrownBy.get(slotsInUse)!;
-    baseSteps = VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+    relevelRain(rainOwn, { minDrawPx: config.camera.minDrawPx, pixelRatio: pr, layout, level }); // the rain's: the floor of a mark and the veil's multiple, as a pipeline made at this level and pixel ratio has them
+    baseSteps = stepsAt(level);
     glassU.uVSteps.value = vapMat.uniforms.uVSteps.value = baseSteps; glassMirrorMat.uniforms.uVSteps.value = Math.max(8, Math.round(baseSteps / 2));
   }
 
@@ -856,7 +949,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (part === 'sky' && pass.name === 'behind') {
       // The open sea's slope texture first (the water's own ground), then the sky and the sea that reads it.
       const into = r.getRenderTarget(); r.setRenderTarget(rtSea); r.render(sSea, c); r.setRenderTarget(into);
-      r.render(sBg, c);
+      if (skyCross && !mirrored) {
+        // The arriving sky whole, then the leaving one over it by its part; the holders are left with the mixed light and the frame's own sun.
+        skyGive(skyU, skyCross.to); sunDir.copy(sunTo); r.render(sBg, c);
+        skyGive(skyU, skyCross.from); sunDir.copy(sunFrom); mixBy(bgMat, skyCross.fromPart); r.render(sBg, c); mixBy(bgMat);
+        skyGive(skyU, skyCross.light); sunDir.copy(sunOne);
+      } else r.render(sBg, c);
     }
     if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {
       const behind = pass.name === 'behind';
@@ -867,6 +965,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c); // the water's: the feet's rings, with a rain or with none
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
     if (part === 'glass' && pass.objects.length > 0) {
@@ -887,15 +986,48 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         backCloud.draw({ name: pass.name, camera: c }, capModel);
       }
     }
+    if ((part === 'tornado-funnel' || part === 'tornado-spiral') && pass.objects.length > 0) {
+      // Each is dressed once, for the first frame that carries it. The funnel turns whole turns a loop about its upright axis, its near face
+      // from left to right (twice; once where motion is reduced), and its card is turned back to face the eye; the spiral turns one arm
+      // spacing a loop (half a turn: its two arms are alike; half of that where motion is reduced, by the vapour's loop), its lower edge
+      // from left to right and its arms trailing, before the cloud's face.
+      const object = pass.objects[0], at = object.at.position, turn = 2 * Math.PI * envU.uLoop.value;
+      if (part === 'tornado-funnel') {
+        funnel ??= dressGlass(r, card(object.box[0] * TORNADO.funnel.card[0], object.box[1] * TORNADO.funnel.card[1]), funnelDress(object.box[0], object.box[1]));
+        const a = turn * (pass.frame.reducedMotion === true ? 1 : TORNADO.funnel.turns);
+        const k = TORNADO.funnel.lean;
+        funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
+      } else {
+        const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
+        spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
+        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
+      }
+    }
+    if (part === 'windy-streams' || part === 'dust-streams') {
+      // Dressed for the first frame that carries them, the three cuts at once (a step of level makes nothing new), the mesh as wide as that
+      // frame's box. Every object of the part is drawn, at its own place, turn and width, formed as far as its own arrival says: the glass
+      // is rigid and moves only as a whole (its hover and its turn, one cycle a loop). Dust's stand a little lower and to the right.
+      for (const object of pass.objects) {
+        const wide = object.box[0] * object.at.scale[0], at = object.at, by = 2 * Math.PI * (envU.uLoop.value + hover.y), dust = part === 'dust-streams';
+        let one = streams.get(part);
+        if (!one) streams.set(part, one = { cuts: new Map(levelsHeld.map((l) => [l, dressGlass(r, streamsMesh(wide, capture ? 'high' : l), STREAMS.dress)])), wide });
+        const share = wide / one.wide, dress = one.cuts.get(level)!;
+        capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by), at.position[2])
+          .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
+        formed(dress, object);
+        dress.draw({ name: pass.name, camera: c }, capModel);
+      }
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
+        formed(snowCap, pass.objects[0]);
         snowCap.draw({ name: pass.name, camera: c }, capModel);
       }
     }
@@ -927,8 +1059,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const flashAt = new THREE.Vector3();
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
-  const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4();
+  const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
+  const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
+  /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
+  const formed = (dress: GlassDress, object: WorldObject) => { const a = object.arrival; dress.arrival(a ? a.glass : 1, a ? a.vapour : 1, a ? a.opacity : 1); };
+  let funnel: GlassDress | undefined, spiral: GlassDress | undefined; // the two bodies of Tornado (./glass/tornado.ts): undefined until a frame carries them
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -942,6 +1078,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // sculpture over it is (a kind whose cloud is not this glass, and a move between two kinds: MOTION 9.3, the
     // last of the old weather lands during beats 1 and 2; the weather never stops in the air).
     rainHere = frame.objects.some((object) => object.part === 'rain');
+    feetHere = feetRings.stand(frame.objects); // the water's: read once a frame
     // The touch on the sculpture (MOTION 9.6), as the runtime hands it on the object: its rise is in the pose already;
     // the rim's brightness and the ring of light are drawn here. The ring's middle is the point touched, or the
     // sculpture's own middle where no point is given; its reach is a named share of the sculpture's seen width.
@@ -972,7 +1109,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg));
+    const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
+    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf);
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
@@ -995,29 +1133,27 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The Storm tower's strike (MOTION 8.3): its lights enter light() in the lightning's places, with the tower's own boxes as the body (the anvil the cloud the heart stands in, the column's under side the level its channel ends on). None in a frame with no tower.
     bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));
     boltsLit = bolts.length;
-    // seam (vapour): the flash's line, the Now cloud's where it stands, else the tower's own strike down its axis.
-    { const share = lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), tower = sculptureHere ? null : towerBody(frame.objects.filter((object) => object.part === TOWER_PART));
-      const line = sculptureHere ? flashLine(flashes, flashBody, share) : tower ? flashLine(flashes.filter((flash) => flash.name === LIGHTNING.strike), tower, share, true) : null;
-      envU.uFlashLine.value[0].fromArray(line ? line.ends[0] : [0, 0, 0]); envU.uFlashLine.value[1].fromArray(line ? line.ends[1] : [0, 0, 0]); envU.uFlashWhole.value.fromArray(line ? line.whole : [0, 0, 0]); }
     cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
     // seam (pipeline): the plate of ice for the sea (x, z, its radius in metres, how far it is here; all 0 with no plate).
-    { const ice = frame.objects.find((object) => object.part === 'ice-plate'); bgMat.uniforms.uIcePlate.value.set(ice ? ice.at.position[0] : 0, ice ? ice.at.position[2] : 0, ice ? 0.5 * ice.box[0] * ice.at.scale[0] : 0, ice ? (ice.arrival ? ice.arrival.opacity * ice.arrival.glass : 1) : 0); } // times `glass`: a plate that leaves or comes in a move (to the Map and back, where it is not staged) thins with its forming; `opacity` alone stays 1 in it
-    // The water's: the pads of slush for the sea, under the fall of snow (the x and z of its middle, its width in metres, how far it is here; all 0 with no fall and in every kind but `snow`: a blizzard's sea holds none; see ./water/slush.ts).
-    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? (fall.arrival ? fall.arrival.opacity : 1) : 0); }
-    // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here; all 0 in every kind but `cold`; see ./water/pans.ts).
-    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
-    { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
+    { const ice = frame.objects.find((object) => object.part === 'ice-plate'); bgMat.uniforms.uIcePlate.value.set(ice ? ice.at.position[0] : 0, ice ? ice.at.position[2] : 0, ice ? 0.5 * ice.box[0] * ice.at.scale[0] : 0, ice ? glassHere(ice) : 0); } // times `glass`: a plate that leaves or comes in a move (to the Map and back, where it is not staged) thins with its forming; `opacity` alone stays 1 in it
+    // seam (water): the pads and the pans leave the sea as the Map's slab rises through it (the lead's ruling of Dec 7, 2026: squared). Whole with no slab staged and on a move's first frame, where the land's highest point stands as far under the sea as a sunk thing does (the motion's UNDER_SEA_M under, by the slab's own `landHighM` over its top); at nothing when that point meets the water.
+    const slab = frame.objects.find((object) => object.part === SLAB_PART), afloat = slab ? Math.min(1, Math.max(0, -(rideM(slab, 0) + (+(slab.values[OVER_BOX_KEY] as number) || 0)) / UNDER_SEA_M)) ** 2 : 1;
+    // The water's: the pads of slush for the sea, under the fall of snow (the x and z of its middle, its width in metres, how far it is here, by the fall's own stop and start through a move: `slushLies`, ./water/stand.ts; all 0 with no fall and in every kind but `snow`: a blizzard's sea holds none; see ./water/slush.ts).
+    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; const field = bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0); if (fall) slushSizes(frame.shade, field, cam, frame.format.width, frame.format.height, bgMat.uniforms.uPadSize.value); } // the sizes: each pad gives up its size where the frame's type stands at its own middle (./water/slush.ts, slushSizes)
+    // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here as glass: the pans go and come with the crystal's clouding over and clearing; all 0 in every kind but `cold`; see ./water/pans.ts).
+    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * glassHere(crystal) : 0); }
+    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift, skyLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; bgMat.uniforms.uSkyLift.value = skyLift; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= Math.max(farLift, 0); } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
-    { const times = seaDeepTimes(frame.air.kind), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
-    { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place and width
+    { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+    { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
-      const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? (ball.arrival ? ball.arrival.opacity : 1) : 0);
+      const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
       (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
-    const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
+    const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
@@ -1030,7 +1166,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)
-    pano.draw(renderer, envU);
+    { const cross = skyCross, ends = frame.skyEnds, loop = envU.uLoop.value;
+      // The panorama of a cross-over: each end's holders and sun; the leaving end's kept picture is drawn at the loop of the move's first frame.
+      pano.draw(renderer, envU, undefined, undefined, cross && ends ? {
+        to: () => { skyGive(skyU, cross.to); sunDir.copy(sunTo); envU.uLoop.value = loop; },
+        from: (first) => { skyGive(skyU, cross.from); sunDir.copy(sunFrom); if (first) envU.uLoop.value = (((ends.startBars / MOTION.loopBars) % 1) + 1) % 1; },
+        back: () => { skyGive(skyU, cross.light); sunDir.copy(sunOne); },
+        fromPart: cross.fromPart, key: `${ends.startBars} ${ends.from.place.id} ${ends.from.air.kind}`,
+      } : null); }
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
@@ -1052,14 +1195,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       }
     };
     drawnBy.clear();
-    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length, jars: jarLightsAsked(frame.objects) }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
     // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
     // (what its drawers write again as they draw): the glass in the mirror pass and the rain read light()'s nearby
     // lights before those drawers, and must not read the suns of the frame drawn before. Every pass of a frame reads
     // that frame's own lights (the lead's ruling of Dec 6, 12:40 PM MT).
     if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
-    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));
+    setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));
     ringsNow(); call('stamp', rtRings, true);
     bowMirrored = false;
     call('mirror', rtMirror, true);
@@ -1086,7 +1229,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       call('glass', rtScene, false, far);
       r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
     }
-    call('glass', rtScene, false, far.length > 0 ? inGlass.filter((d) => !far.includes(d)) : inGlass);
+    // The spiral of Tornado stands before the cloud's face and shows it between its arms, and is cut by the cloud's own
+    // depth (the dress's `inside`): it is drawn straight after the cloud, while no other body of the pass has written
+    // a depth, and the scene as it then stands, the cloud in it, is copied into the picture behind first.
+    const near = inGlass.filter((d) => d.part === 'tornado-spiral' && d.objects.length > 0);
+    const others = far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass;
+    if (near.length > 0) {
+      call('glass', rtScene, false, others.filter((d) => d.part === 'glass'));
+      r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
+      call('glass', rtScene, false, near);
+    }
+    call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);
     call('front', rtScene, false);
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.
@@ -1109,6 +1262,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
+    // The small bodies' boxes again, softened (./light/post.ts): one draw over the last pass's picture, and none where the frame has no box or the level draws none.
+    if (!plain && SOFT.levels[level] && softLay(frame)) r.render(sSoft, cam);
     last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
@@ -1136,6 +1291,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       bow: bowSeen(),
+      soft: softBoxes, // the small bodies' boxes the last frame softened
       near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
       lightning: { lights: boltsLit, flashes: flashes.map((flash) => ({ name: flash.name, share: flash.share, sinceS: flash.sinceS, sources: flash.sources, strokes: flash.strokes.map((stroke) => [stroke.atS, stroke.share]) })) }, // the last frame's flashes and how many lights they entered
       bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
@@ -1147,28 +1303,35 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Readout for the tests of MOTION 2.1: the slot list as numbers.
   function slotList(): Slot[] { return slots.list; }
 
-  function dispose() {
-    [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
-    [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
-    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
-    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
-    noise.dispose();
-    bolt.dispose();
-    snowCap?.dispose(); backCloud?.dispose();
-    (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
-    pano.dispose();
-    publishGlass(renderer, null);
+  // In two steps where the seam asks (a step of layout): first everything but the materials (the targets, which follow
+  // the layout, the buffers, the pictures, the parts' and the sky's own, and the publish); last the materials alone
+  // (every one `mat` made), at the step after or with the seam, so the card finds every text the next pipeline shares
+  // standing and links none of them again. With no word: both at once.
+  function dispose(last?: boolean) {
+    if (last !== true) {
+      [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
+      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
+      noise.dispose();
+      bolt.dispose();
+      snowCap?.dispose(); backCloud?.dispose(); funnel?.dispose(); spiral?.dispose();
+      feetRings.dispose(); // the water's
+      (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
+      pano.dispose();
+      publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
+    }
+    if (last !== false) ownMats.forEach((m) => m.dispose());
   }
-  // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
-  // coarser mesh, every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
+  // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: every
+  // held mesh of the cloud (the finest too: a page that begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame), every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
   // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
   // Each is drawn with NO triangle (fault 181, Dec 7, 2026): the card takes the buffers when the mesh is met, before the
   // call, and a call that covers nothing costs it nothing. Drawn whole, about 790 meshes by their raw positions each
   // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
-  // given back at once: the frame's own draws find the mesh whole.
+  // given back at once: the frame's own draws find the mesh whole. The strike's channel and the glare at its foot are
+  // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
+    for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
@@ -1178,19 +1341,20 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function warm(kind?: string): boolean {
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
+    // A material that reads the rings' stamp (the sea's) is drawn into another target of the same make: a draw into the texture it samples is refused by the card (fault 295) and links nothing.
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
-    // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material and the outline's (softMat) are drawn into what was bound at the call, as a frame draws them: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
     const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
     bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
-    if (warmAt > list.length) return false;
+    if (warmAt >= list.length + PANORAMA_DOOR_SCENES) return false;
     const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
     renderer.autoClear = false; warmAt += 1;
     try {
-      if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);
-      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
+      if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat && warmMesh.material !== softMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
-    return warmAt <= list.length;
+    return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
   return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
 }
@@ -1240,11 +1404,15 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
+  // The pipeline a step of layout left: all but its materials is let go before the next is made, its materials at the
+  // step after or with the seam, so every text the two share stays linked through the step.
+  let old: Pipeline | null = null;
+  const drop = (): void => { old?.dispose(true); old = null; };
   // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
   const stand = (f: WorldFrame['format']): Pipeline => {
     const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
     if (!inner || made !== key) {
-      inner?.dispose();
+      drop(); inner?.dispose(false); old = inner;
       inner = make({
         renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
         layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
@@ -1261,10 +1429,13 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       running.set(context.renderer, now);
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
+    // The door's call that stands the pipeline is spent by that (live, `make` links the copy's program in its unseen
+    // draw): it answers "more" and draws nothing else, so no call of the door links two programs (the lead's ruling
+    // of Dec 7, 2026, 7:52 PM MT).
+    warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
-    dispose() { inner?.dispose(); inner = null; key = ''; },
+    dispose() { drop(); inner?.dispose(); inner = null; key = ''; },
   };
 }
 

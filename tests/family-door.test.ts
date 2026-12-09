@@ -1,6 +1,7 @@
 // THE FAMILY'S HALF OF THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16, line 304: after the preloader ends the counts of buffers do not rise; the lead's order of Dec 7, 2026, 3:39 AM MT). Held here: the
 // plates' door dresses the plates of the frame that will be drawn at the layout's every level of `ROW_COST`, once, and links each dress's programs one a call; after it a draw at any level makes no dress; with no frame it
 // makes nothing; and WITHOUT the door a step of level makes one (the fault the order names).
+import { readdirSync, readFileSync } from 'node:fs';
 import type { WebGLRenderer } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +18,7 @@ vi.mock('../src/world/glass/dress', async (original) => {
       const one = { triangles: mesh.indices.length / 3, draws: 0, warmed: 0, asked: new Set<string>(), drawnIn: new Set<string>() };
       dressed.push(one);
       const warmBuffers = (pass?: string) => { if (pass) { one.asked.add(pass); return false; } if (one.warmed >= PROGRAMS) return false; one.warmed += 1; return one.warmed < PROGRAMS; };
-      return { draw: (pass: { name: string }) => { one.draws += 1; one.drawnIn.add(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers, dispose() {} };
+      return { draw: (pass: { name: string }) => { one.draws += 1; one.drawnIn.add(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers, dispose() {} };
     },
   };
 });
@@ -165,5 +166,16 @@ describe("the family's door behind the preloader: the week row's icons", () => {
     expect(one.warmBuffers!(renderer, 'iphone', staged('iphone', 'low'), 'fill')).toBe(false);
     expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);
     expect(dressed.length).toBe(0);
+  });
+});
+
+// FAULT 1 OF THE HEAD WITH A IN IT (the lead's ruling of Dec 7, 2026, 9:46 PM MT, M1: the tree's, not this seat's). The doors above are made and held, but on the tree NOTHING CALLS THEM: no line of src/app asks the
+// world's door by name (`World.warmPart`), so on a live page every dress and program of this seat is made in the first frame's own draw, and a step of level on /moon (iPhone low to medium) makes 4 buffers, 1 geometry
+// and 1 program in its frame (MEASURED on 06f978e8; 0, 0, 0 with the frame's caller merged in a lab). The caller is the frame's commit d4034c89 (fault 154's head: "the caller of the world's doors by name"), held by
+// origin/agent/frame-layout-read alone when this was written. THIS LINE IS AN EXPECTED FAIL: it turns red when that commit lands on the tree. Then take `.fails` off this line and the fault is closed.
+describe('fault 1: the live page asks the doors by name before its first frame', () => {
+  it('a line of src/app calls the world\'s door by name (turns when the frame\'s commit d4034c89, fault 154\'s head, lands)', () => {
+    const app = readdirSync('src/app').filter((name) => /\.tsx?$/.test(name)).map((name) => readFileSync(`src/app/${name}`, 'utf8')).join('\n');
+    expect(app).toMatch(/\.warmPart\(/);
   });
 });

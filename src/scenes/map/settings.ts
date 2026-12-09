@@ -101,7 +101,7 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  * "Under each rain cloud, fine rain falls to the slab and makes a moving patch of blue-white light on the glass"). The world's rain
  * (the first of `FALL_PARTS`) stood in Now's box at the stage's middle, level 0 to 0.23 m: its foot and its patch were under the land's top
  * (MEASURED, Desktop, frame 600: no streak and no patch seen). On the Map it stands under Denver's cloud (`fallUnderCloud`, ./fall.ts):
- * its middle under the cloud's middle, its top the cloud's under face, its foot the land's top, as deep as the cloud.
+ * its top the cloud's under face; its depth, its place toward the eye and its height: THE FALL'S BOX BY THE PICTURE, below.
  *   - `FALL_WIDTH_SHARE`: the fall's width as a share of the cloud's. MEASURED on approved 09: the streaks are 147 px under a cloud
  *     of 205 on Desktop (0.72) and 134 under 201 on iPad (0.67); no streak is told on iPhone. 0.74 is the look's number, the one the
  *     lead took as set: seen x 439 to 601 on Desktop against the picture's 450 to 597.
@@ -117,16 +117,46 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  *     kinds snow and blizzard) and the sleet (the kind ice). Each stands in this box on the Map and says the carry's word (the
  *     lead's word of Dec 7, 2026, 9:10 AM MT, fault 184: "`FALL_PART` becomes a list"). The snow and the sleet stood in Now's box
  *     on the Map until then. The gap's word is read by the rain's drawer alone; the others carry it unread.
- *   - `FALL_DRIVEN_VALUE`: A CASE LEFT (the same word, (d): a fall with no cloud over it keeps the word open). A fall that tells its
- *     wind is driven through the air and hangs from no cloud: the blizzard's snow (src/scenes/blizzard/index.ts, `inAir`). It
- *     keeps the box its kind staged on the Map too. SEEN on Desktop, frame 600: boxed, it was one narrow column of flecks that ran
- *     from the frame's top through Denver's cloud.
+ *   - `FALL_DRIVEN_VALUE`: the word by which a fall tells its wind and so is driven through the air: the blizzard's snow
+ *     (src/scenes/blizzard/index.ts, `inAir`). On the Map it stands in this box as the others do and says the carry's word
+ *     (the lead's word of Dec 8, 2026, 8:29 AM MT: the Map's driven fall travels by the model's scale); the rain's drawer
+ *     draws it there as flecks born at the box's top that land on its floor (src/world/weather/parts.ts, `RAIN.box.share`).
+ *     Its frame keeps the kind's air (`mapAir`, ./fall.ts). It was A CASE LEFT until then: boxed before the drawer knew the
+ *     box, it was one narrow column of flecks from the frame's top through Denver's cloud (SEEN on Desktop, frame 600).
  */
 export const FALL_PARTS: readonly string[] = ['rain', 'snow', 'ice-fall'];
 export const FALL_DRIVEN_VALUE = 'windMph';
 export const FALL_WIDTH_SHARE = 0.74;
 export const FALL_FOOT_M = SLAB_THICK_M;
 export const FALL_GAP_VALUE = 'gapM';
+/**
+ * THE FALL'S BOX BY THE PICTURE (the lead's rulings of Dec 7, 2026, 5:56 PM and 7:13 PM MT, on the rain's lab sheets beside
+ * approved 09; the numbers are the ruled ones). Until then the box was as deep as the cloud (`CLOUD_DEPTH_SHARE`, 0.30 m), stood
+ * under the cloud's middle and ran from the under face to the land's top (0.37 m).
+ *   - `FALL_DEPTH_M`: the depth the drops are born across, metres (the rain reads the fall's own box where it is less deep
+ *     than its share under the cloud, src/world/weather/setup.ts).
+ *   - `FALL_TOWARD_EYE_M`: the box's middle stands this far toward the eye of the cloud's middle, metres: the drops are born about
+ *     the fall's own place. It must stay under half of `FALL_DEPTH_M`: the rain finds the cloud a fall hangs from by the cloud's
+ *     middle standing over the fall's box (`rainHeld`); tests/stage-boxes-seen.test.ts pins it.
+ *   - `FALL_HEIGHT_SHARE`: the box's height as a share of the gap from the cloud's under face to the land's top (`FALL_FOOT_M`), by
+ *     layout: the top stays at the under face and the floor rises, so the fall ends in the air over the land. 0.1147, 0.0999 and
+ *     0.0814 m: each over twice the shortest run the rain draws in a box (`RAIN.box.run[0]`, 0.04 m by the rain's head; a stroke
+ *     must be seen to travel, tests/rain-box.test.ts). iPhone's 0.22 is the lead's ruling of 7:34 PM MT for that; its last
+ *     number is ruled after the rain's trial.
+ *   - `MAP_WIND_MPH`: THE MAP'S AIR IS STILL, so what falls under its cloud is plumb (kit/spec/MOTION.md 8.2, line 1060: "Rain under a
+ *     cloud falls as `drops` in 4.4"; approved 09 shows it plumb). It is the Map's air's number, not the fall's: the rain leans by
+ *     the frame's air and by no word of its object (law M7, its law on Now), so the Map's frame says the wind's speed still and
+ *     keeps the kind's direction and gusts (`mapAir`, ./fall.ts). Across a move the number eases, and the lean with it.
+ *     WHO READS THE FRAME'S WIND (tests/stage-map-air.test.ts holds the list and fails on a new reader): the rain's lean and the
+ *     snow's lean (the falls); the smoke's embers, by the direction alone, which stays; the plates and the small icons, which the Map
+ *     does not stage. A DRIVEN fall (`FALL_DRIVEN_VALUE`, the blizzard) travels by the frame's wind: its frame keeps the kind's air.
+ * THE LIMIT ON THE PLACE TOWARD THE EYE: a shift over half the box's depth loses the cloud (`rainHeld`); move neither number alone.
+ * The snow and the sleet stand in the same box and the same air (`FALL_PARTS`, fault 184: one box for what falls on the Map).
+ */
+export const FALL_DEPTH_M = 0.075;
+export const FALL_TOWARD_EYE_M = 0.03;
+export const FALL_HEIGHT_SHARE: Readonly<Record<Layout, number>> = { desktop: 0.31, ipad: 0.27, iphone: 0.22 };
+export const MAP_WIND_MPH = 0;
 /**
  * THE FALL'S WORD FOR THE CARRY (the lead's order of Dec 7, 2026, 1:00 AM MT, THE FALL (c)): a share from 0 to 1 on the world's
  * rain beside `FALL_GAP_VALUE`, read by the rain's drawer under `RAIN.box`. 0 (`FALL_OPEN`): the open rain; 1 (`FALL_BOXED`): the
@@ -138,6 +168,17 @@ export const FALL_GAP_VALUE = 'gapM';
 export const FALL_BOXED_VALUE = 'boxed';
 export const FALL_OPEN = 0;
 export const FALL_BOXED = 1;
+/**
+ * THE OPEN FALL KEPT ACROSS ITS BOX (the lead's rulings of Dec 8, 2026, 3:57 and 4:32 AM MT on Tornado's fall, "the open rain
+ * reads that box"; the word settled with the rain's seat, 4:30 AM MT): a share from 0 to 1 on a fall of the world, read by the
+ * rain's drawer. 1 (`FALL_SPANNED`): an OPEN rain whose drops are kept to its box's width and depth about its own place, so it
+ * still lands on the sea with its rings and keeps its row's density (Tornado's, src/scenes/tornado). 0 (`FALL_UNSPANNED`): every
+ * other fall, and every fall on the Map, where the box is the Map's and the rain is boxed whole. Said on every fall, as the
+ * carry's word is, so the mover's fold has the number on both sides of a move and eases it.
+ */
+export const FALL_SPANNED_VALUE = 'spanned';
+export const FALL_UNSPANNED = 0;
+export const FALL_SPANNED = 1;
 
 /**
  * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,

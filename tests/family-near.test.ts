@@ -13,7 +13,7 @@ import { CLOUD, ICON, PLACES, SUN, SUN_MIRROR } from '../src/world/family/settin
 const W = 0.12, T = 0.012;
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
 const frame = (codes: readonly string[]): WorldFrame => ({
-  motionBars: 0, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
+  motionBars: 0, format: { layout: 'desktop' }, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
   objects: codes.flatMap((code, index) => [object(`now.plate.${index}`, 'platforms', index * 0.2, { index }, [W, T, W]), object(`now.plate.${index}.icon`, 'small-icons', index * 0.2, { index, code }, [W * ICON.spanShare, W * ICON.spanShare, W * ICON.spanShare])]),
 }) as unknown as WorldFrame;
 
@@ -22,7 +22,8 @@ describe('the family: the suns as the small lights of light()', () => {
     const lights = sunLights(frame(['I12', 'I01', 'I03', 'I17']));
     expect(lights.length).toBe(2);
     const span = W * ICON.spanShare, ball = iconPieces('I01', span, 'medium').find((piece) => piece.place === 'sun')!;
-    expect(lights[0].radiusM).toBeCloseTo(ball.acrossM! / 2, 9);
+    // The lone sun's light is its ball's on the row: the icon's ball times Desktop's `SUN.aloneTimes` (1.046 in the twelve head, 1 before it and in the mend of Dec 9, 2026, 0.985 since the lead's ruling of 2:56 AM MT, by lab/family/ball_light.py on approved Desktop 01 Now: the line's text stands, its number moved).
+    expect(lights[0].radiusM).toBeCloseTo((ball.acrossM! / 2) * SUN.aloneTimes.desktop, 9);
     expect(lights[0].centreM[0]).toBeCloseTo(0.2 + PLACES.I01.sun[0] * span, 9);
     expect(lights[1].centreM[0]).toBeCloseTo(0.4 + PLACES.I03.sun[0] * span, 9);
     expect(lights[1].radiusM).toBeLessThan(lights[0].radiusM);

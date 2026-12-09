@@ -10,7 +10,7 @@ import type { WorldEvent } from '../../core/frame';
 import type { FieldGrid } from '../../data/fields';
 import type { LandSamplers } from './baked';
 import type { LandLay } from './mesh';
-import { warmScene } from './door';
+import { drawnSize, warmScene } from './door';
 import { landGrid, texelOf, type GridPoint, type GridRectangle } from './projection';
 import { TOWNS } from './settings';
 
@@ -145,23 +145,35 @@ export interface TownsDrawn {
   draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
+  /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
+  fill(of: TownSpecks): void;
   dispose(): void;
 }
 
-/** The specks as one body of two triangles a speck, lit by the light's picture through the same matrix the top's pictures go by. */
-export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light: Texture, uv: Matrix3, set: typeof TOWNS = TOWNS): TownsDrawn {
-  const count = of.townOf.length;
-  const position = new Float32Array(count * 12), corner = new Float32Array(count * 8), speck = new Float32Array(count * 12), index = new Uint32Array(count * 6);
+/**
+ * The specks as one body of two triangles a speck, lit by the light's picture through the same matrix the top's pictures
+ * go by. `room`: the specks the body's buffers hold (the given ones' count where none is said); `fill` lays others in.
+ */
+export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light: Texture, uv: Matrix3, set: typeof TOWNS = TOWNS, room: number = of.townOf.length): TownsDrawn {
+  let count = 0;
+  const position = new Float32Array(room * 12), corner = new Float32Array(room * 8), speck = new Float32Array(room * 12), index = new Uint32Array(room * 6);
   const corners = [-1, -1, 1, -1, 1, 1, -1, 1];
-  for (let i = 0; i < count; i++) {
-    for (let c = 0; c < 4; c++) {
-      position.set([of.specks[i * 5]!, of.specks[i * 5 + 1]!, of.specks[i * 5 + 2]!], (i * 4 + c) * 3);
-      corner.set([corners[c * 2]!, corners[c * 2 + 1]!], (i * 4 + c) * 2);
-      speck.set([of.specks[i * 5 + 3]!, of.specks[i * 5 + 4]!, of.townOf[i]!], (i * 4 + c) * 3);
-    }
+  for (let i = 0; i < room; i++) {
+    for (let c = 0; c < 4; c++) corner.set([corners[c * 2]!, corners[c * 2 + 1]!], (i * 4 + c) * 2);
     index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
   }
   const geometry = new BufferGeometry();
+  /** The specks' own numbers (where each lies, its half side, its share, its town), and how many of the body are drawn. */
+  const lay = (next: TownSpecks): void => {
+    of = next;
+    count = Math.min(room, of.townOf.length);
+    for (let i = 0; i < count; i++) for (let c = 0; c < 4; c++) {
+      position.set([of.specks[i * 5]!, of.specks[i * 5 + 1]!, of.specks[i * 5 + 2]!], (i * 4 + c) * 3);
+      speck.set([of.specks[i * 5 + 3]!, of.specks[i * 5 + 4]!, of.townOf[i]!], (i * 4 + c) * 3);
+    }
+    geometry.setDrawRange(0, count * 6);
+  };
+  lay(of);
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('corner', new BufferAttribute(corner, 2));
   geometry.setAttribute('speck', new BufferAttribute(speck, 3));
@@ -179,11 +191,11 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   scene.add(body);
   let warmed = false;
   return {
-    specks: count, towns: of.towns.length, triangles: count * 2,
+    get specks() { return count; }, get towns() { return of.towns.length; }, get triangles() { return count * 2; },
+    fill(next) { lay(next); geometry.getAttribute('position').needsUpdate = true; geometry.getAttribute('speck').needsUpdate = true; },
     draw(camera, model, at) {
       if (!renderer || count === 0 || at.share <= 0) return;
-      const target = renderer.getRenderTarget();
-      if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
+      drawnSize(renderer, size);
       least.set((2 * set.leastPx) / size.x, (2 * set.leastPx) / size.y);
       // Under reduced motion no town takes a turn: every speck swells once a loop.
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
@@ -195,7 +207,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       renderer.render(scene, camera);
     },
     warm() {
-      if (!renderer || count === 0 || warmed) return false;
+      if (!renderer || room === 0 || warmed) return false;
       warmed = true;
       warmScene(renderer, scene);
       return true;

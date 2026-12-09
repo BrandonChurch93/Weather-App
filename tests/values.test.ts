@@ -652,6 +652,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     }
     // Places and Search: the saved places' own values.
     for (const id of ['seattle-wa', 'atlanta-ga', 'new-york-ny']) expect(rain.of(id)?.get('now.temp')?.text, id).toBe(rain.get(`city[${id}].temp`)?.text);
+    // Search opens the whole place list: the page waits for the address it draws (src/app/main.tsx, `setAddress`), and so does this.
+    await source.load(parseAddress('/search?mode=capture&q=seattle', config));
     const search = through('/search?mode=capture&q=seattle');
     const row = search.ids('result').indexOf('seattle-wa');
     expect(row).toBeGreaterThanOrEqual(0);
@@ -890,6 +892,7 @@ describe('40 (SCREENS 7): no string of the copy file is typed a second time in s
       California: 'a region of DATA 3.11',
       Southwest: 'a region of DATA 3.11',
     },
+    'shippedTowns.ts': { Central: 'the name of a town, in the list of the shipped sets\' towns', NE: 'the postal code of Nebraska' },
     'states.ts': { California: 'the name of the state, in the list of states' },
     'storm.ts': { HAZARD: 'a marker in the warning\'s own text', SOURCE: 'a marker in the warning\'s own text', IMPACT: 'a marker in the warning\'s own text' },
     'units.ts': { mph: 'a unit code of the replies', mi: 'a unit code of the replies', percent: 'a unit code of the replies', '-': 'the sign of an offset in an ISO time' },

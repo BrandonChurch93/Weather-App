@@ -53,6 +53,18 @@ export const ROD = {
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
+  /**
+   * The dress of a rod with a domed top, This Week's pillars, over the rod's own (./index.ts; the lead's rulings of Dec 7,
+   * 2026, 5:49 and 6:08 PM MT, beside approved 03 at 1:1 and on the whole frame at a third: the crown clear, not black; a
+   * bright warm line down both sides that still reads at a third, where a line at a power of 6 was a hair round nothing).
+   * Words of the glass's own dress (src/world/glass/dress.ts), no shader text of the stage's. `reachM`: the leaving ray is
+   * landed this far behind the pillar, metres, on the sea and the sky that stand behind it (at the glass's own 2.5 m the
+   * crown read the dark high sky and iPhone's shaft held a straight-sided block). `rim` and `rimThin`: the lit rim's amount
+   * and its power, a narrow bright line where the glass's own is a wide pale band. `rimTint` and `rimFar`: the line's colour
+   * on the side toward the sun and on the side turned from it, ONE warm white read by eye on approved 03's rims, over one
+   * so the line stays bright; written twice (the lead's ruling of 6:29 PM MT) and held equal by tests/stage-pillars.test.ts.
+   */
+  domed: { reachM: 0.3, rim: 3, rimThin: 3, rimTint: [1.6, 1.15, 0.8], rimFar: { rgb: [1.6, 1.15, 0.8], share: 1 } },
 } as const;
 
 /**
@@ -60,7 +72,8 @@ export const ROD = {
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
  * and a full ball at each end; the flare under it; the column to the picture's width"). Three pieces of bubbles, each
- * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`): an anvil across the top,
+ * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`; iPhone's make under
+ * `storm.sculpture.iphone`, src/scenes/storm/settings.ts `SCULPTURE_ID`): an anvil across the top,
  * a narrow column, a base disc. Each piece is one closed body, whole about its own middle as the world's mesh builder
  * asks. NOT REGISTERED: a look only until its light stands. Starting numbers, read by eye on Desktop 13 and iPhone 13.
  */
@@ -171,4 +184,60 @@ export const TOWER = {
    * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is near black with one bright lip).
    */
   base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
+} as const;
+
+/**
+ * The instrument ring of Wind and Pressure as glass (approved 04 and 06: a clear hoop turned a little about its upright, a
+ * pointed mark out of it and one into it at each quarter; the lead's ruling of Dec 7, 2026, about 9:54 PM MT, row 1). The hoop
+ * is a circle as tall as the staged box, turned about its upright until it is as wide as the box. `tubeShare`: the tube's
+ * width across, a share of the box's height; `sides`, `tubeSides`: the faces round the hoop and round its tube. `point`: a
+ * pointed mark's length and its foot's radius (the outer mark's, the inner's), shares of the box's height, its faces, and how
+ * far its foot stands inside the tube, a share of the tube's radius. Its dress is the pillars' (`ROD.domed`), as it stands.
+ */
+export const RING = {
+  tubeShare: 0.055, sides: 96, tubeSides: 16,
+  point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 },
+} as const;
+
+/**
+ * THE MOON'S GLASS STARS (kit/spec/MOTION.md 6.5; approved Desktop 8, iPad 8, iPhone 8; made Dec 8, 2026, in place of three
+ * stand-in boxes): the part `part`, each staged box ONE body as wide as the box, drawn by the rods' drawer after the family's
+ * clear ball, in the glass's own passes (./index.ts). The body is a CUT star of `points` points (./geometry.ts, `starBody`), every
+ * second one long: its outline in one plane, its heart lifted before and behind, each point's middle line a ridge. In shares of HALF the star's width, MEASURED on approved Desktop 08 at twice its
+ * size (the top star and the left one, about 4 px either way): the point `up` and the point `down`, a point on a `diagonal`
+ * (the two to the sides are 1); `wide`, `wideDiagonal`: a long and a short point's radius at its root (by eye on the same
+ * crop). `deep`: the heart's depth over a long point's root (by eye: flatter than wide); the same body at every level (a star is
+ * 112 triangles).
+ * `up` and `down` RAISED (the lead's ruling of Dec 9, 2026, 1:52 AM MT) from the first read (1.18 and 1.08) by 1.11, both alike: a
+ * ruler on Desktop 08 (the largest joined body over its ground's median + 30, good to about 10 px) read the picture's three stars
+ * 217, 209 and 187 px tall at widths of 178, 179 and 143, where ours stood 189, 190 and 158 at 176, 170 and 139; tall over wide
+ * is 1.135, 1.045 and 1.15 times ours, 1.11 in the mean.
+ * `dress`: the pillars' dress (`ROD.domed`) is taken first; these words stand over it: the lit line white on both sides,
+ * where the pillars' is warm (the picture's stars are outlined white). KEPT FROM THE LAB GRAB of Dec 8, 2026, 7:05 PM MT (four
+ * draws beside approved Desktop 08 at 1 to 1, the lead's order of 6:36 PM MT): the white line, and the roots 1.3 times the
+ * first read (0.17 and 0.11). Not kept: the rim's power at 1.5 (pale soft bands, a dark ridge: paper, not glass) and a heart
+ * of radius 0.06 at 14 times (a blur as wide as a point's root, where the picture's bead is a sharp dot).
+ * THE CUT (the lead's rulings of Dec 9, 2026, 3:31 and 3:59 AM MT: the body closes at the lab's draw Y3, no more numbers; all by
+ * eye beside approved Desktop 08 at 1 to 1): `line`: the two thin lit lines of a facet, `edge` the outline's wedge and `ridge` the
+ * ridge's, shares of the facet's width at the valley and at the heart; `graze`: how far the ridge's wedge's normal stands out of the
+ * star's plane; `light`: the side of a point whose ridge is lit (across, up); `turn`: how far the outline's wedge's normal stands
+ * out of the plane at its inner line and at the outline. `face`: how far a face's normal stands out of the plane [at the ridge's
+ * line, at the outline's line], on the ridge's `lit` side and on its `shade` side, so the rim's light lies on it as a veil that
+ * turns. `heart`: a small face at the heart with the facet's own plane, `share` of the way to the valley and to the tip, lifted
+ * `lift` of the star's depth. In `dress` with the cut: `edgeCoverPx` (the outline covered a pixel wide), `reachM` and `absorbPerM`
+ * (a thin clear body: what stands behind is landed close and takes no colour), `rimThin` (the rim's light kept to a thin line),
+ * and the lit line cooler (`rimTint`) so the sun's cream reads silver. In `core` with the cut: a sharper, brighter bead (radius
+ * halved, 30 times).
+ * `core`: the light at the star's heart (MOTION 6.5: "their cores take turns to brighten", 15 percent, each once a loop,
+ * evenly spaced; under reduced motion the cores are kept): the glass's own light within, `rgb` linear before exposure,
+ * `radius` its soft radius as a share of the star's width, `amount` how many times `rgb` at the middle, `swell` the share it
+ * brightens by at its turn, `sharp` how short the turn is (the power of the loop's cosine).
+ */
+export const STAR = {
+  part: 'moon-stars', points: 8, up: 1.31, down: 1.2, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7,
+  dress: { edgeCoverPx: 1, reachM: 0.02, absorbPerM: [0, 0, 0], rimThin: 6, rimTint: [1.05, 1.2, 1.5], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
+  core: { rgb: [0.3, 0.32, 0.36], radius: 0.015, amount: 30, swell: 0.15, sharp: 8 },
+  line: { edge: 0.2, ridge: 0.16, graze: 0.08, light: [-0.6, 0.8], turn: [0.3, 0] },
+  face: { lit: [0.37, 0.45], shade: [0.45, 0.41] },
+  heart: { share: 0.16, lift: 0.03 },
 } as const;

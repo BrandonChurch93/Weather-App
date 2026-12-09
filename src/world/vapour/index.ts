@@ -1,7 +1,7 @@
 // The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
 // uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uVLoop, uVSteps).
 import * as THREE from 'three';
-import { VAPOUR, kindOf, kindSet } from './settings';
+import { VAPOUR, kindOf, kindSet, vapourFace } from './settings';
 import type { VapourKind } from './settings';
 import { buildVapourNoiseData, buildBlueTile } from './noise';
 
@@ -52,9 +52,11 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
   (u.uVGain.value as THREE.Vector3).set(k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain);
   u.uVShade.value = k.skyShade ?? VAPOUR.skyShade;
   (u.uVFill.value as THREE.Vector4).set(k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth);
-  (u.uVLit.value as THREE.Vector2).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0);
+  (u.uVLit.value as THREE.Vector3).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade);
 };
 
+/** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
+const FACE = { value: 0 };
 /**
  * Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed, or it is the
  * one handed (`made`: the two uniforms of a set built before from the same seed, the very objects), so a second body
@@ -63,8 +65,8 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
 export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
-    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
@@ -95,19 +97,28 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
  * 0: never inside a held kind. The frame holds one kind today; when it holds two (a weather change), either one over
  * 0 keeps the block in on both sides of the change. A program once made is kept by the renderer with its material, so
  * going back to a kind without the share and forward again compiles nothing.
+ * VAPOUR_BACK, the same way (the stair's cure, ../glass/vapour.ts, NO LONG STEP ON A FILM FRAME; the name is the step
+ * back's, which it replaced): on every material of a frame whose own count is the capture's, and on none of a live
+ * frame, whose marches keep their text of before.
  */
 export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
+  const steps = materials[0]?.uniforms.uVSteps?.value; if (typeof steps === 'number') FACE.value = vapourFace(steps); // the frame's own count (the first material holds it whole)
   const want = kindSet(frame.kind).near > 0 || (frame.kinds ?? []).some((k) => kindSet(k).near > 0);
+  const back = typeof steps === 'number' && steps >= VAPOUR.steps.capture;
   for (const m of materials) {
     if (!m) continue;
-    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined;
-    if (has === want) continue;
-    if (want) m.defines = { ...(m.defines ?? {}), VAPOUR_NEAR: 1 }; else { const d = { ...m.defines }; delete d.VAPOUR_NEAR; m.defines = d; }
-    m.needsUpdate = true;
+    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined, hasBack = m.defines !== undefined && m.defines.VAPOUR_BACK !== undefined;
+    if (has === want && hasBack === back) continue;
+    const d = { ...(m.defines ?? {}) };
+    if (want) d.VAPOUR_NEAR = 1; else delete d.VAPOUR_NEAR;
+    if (back) d.VAPOUR_BACK = 1; else delete d.VAPOUR_BACK;
+    m.defines = d; m.needsUpdate = true;
   }
 }
 
 /** The march's steps for a layout and a level (METHOD part 2). */
 export function vapourSteps(layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low', capture: boolean): number {
-  return capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+  const steps = capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+  FACE.value = vapourFace(steps);
+  return steps;
 }

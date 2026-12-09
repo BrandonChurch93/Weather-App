@@ -15,7 +15,7 @@ import { fieldBy, SHADE_BLOCKS_MOST, SHADE_GLSL, SHADE_KEEPS_MOST, shadeFieldAt,
 import { readJson, sources } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
-const rows = (config.look as unknown as { shade: { fallShare: number; kinds: string[]; depthMost: number; wholeSunDeg: number } }).shade;
+const rows = (config.look as unknown as { shade: { fallShare: number; kinds: string[]; nightKinds: string[]; depthMost: number; wholeSunDeg: number } }).shade;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const DENVER = { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 };
 /** The showcase's own instant (the sun up over Denver) and that place's midnight, six hours on. */
@@ -45,7 +45,14 @@ const BROKEN = ['partly_cloudy', 'showers'];
  * both on the three sizes. `cold` joins with `windy`: it is the same clear air with the same band.
  */
 const CLEAR = ['windy', 'cold'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR];
+/**
+ * The kind with the far wall (the lead's ruling of 2:22 AM MT, Dec 9, 2026): `smoke` has pale banks of lit air behind
+ * its type since the sky's far wall (`DECK_WALL` of src/world/sky). By day with the field off the type's judge read
+ * lines under its ground's limit on that wall: Desktop 20, iPad 20, iPhone 5; with the field on at `depthMost` 2, 6
+ * and 1, counted on a build of the wall on the tree's `64ff69bc`.
+ */
+const WALL = ['smoke'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -223,12 +230,29 @@ describe('the soft shade: the chunk and its model', () => {
     // The caller's one line (the lead's ruling of 10:05 AM MT, Dec 6, 2026) hands the frame's shade to the sky's setter.
     // The sea is the water's to shade (the ruling of 11:40 AM MT, Dec 6, 2026): the sky puts no line in the water's file. The fit
     // of the field's numbers stands in the sky's own shade.ts.
-    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/water/shaders.ts']);
+    // The pads of slush read where the type stands through shadeStandsAt, imported and never written (the lead's ruling of 8:29 AM MT, Dec 8, 2026).
+    // The vapour's free bodies take the scene's shade under the facts (the lead's ruling of item 5, Dec 8, 2026, by the stage's
+    // terms of 8:52 AM MT): the march's text imports the chunk, never copies it, and the body's drawer hands it the frame's holders.
+    // The snow's flakes give way to type by the frame's blocks through the same reader, imported and never written (the lead's
+    // rulings of 8:05 and 11:17 AM MT, Dec 8, 2026): the weather's parts.ts.
+    // One path a line, A to Z (the lead's order of Dec 8, 2026, 12:11 and 1:45 PM MT): two heads' additions merge without a conflict.
+    expect(readers.map(({ path }) => path).sort()).toEqual([
+      'src/world/glass/vapour.ts',
+      'src/world/pipeline.ts',
+      'src/world/sky/index.ts',
+      'src/world/sky/panorama.ts',
+      'src/world/sky/shade.ts',
+      'src/world/sky/shaders.ts',
+      'src/world/vapour/body.ts',
+      'src/world/water/shaders.ts',
+      'src/world/water/slush.ts',
+      'src/world/weather/parts.ts',
+    ]);
   });
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud and the two clear kinds with the band, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud, the two clear kinds with the band and the kind with the far wall, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
     expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
@@ -244,11 +268,20 @@ describe('the soft shade: the stage\'s word', () => {
     }
   });
 
-  it('every other kind is depth 0 by day, and all of them by night', () => {
+  it('every other kind is depth 0 by day, and all of them by night but the kinds bright by night', () => {
     const others = Object.keys(config.kinds).filter((kind) => !BRIGHT.includes(kind));
     expect(others.length).toBe(Object.keys(config.kinds).length - BRIGHT.length);
     for (const kind of others) expect(frameOf('desktop', `/now?kind=${kind}`).shade!.depth, kind).toBe(0);
-    for (const kind of Object.keys(config.kinds)) expect(frameOf('desktop', `/now?kind=${kind}`, NIGHT_MS).shade!.depth, `${kind} by night`).toBe(0);
+    for (const kind of Object.keys(config.kinds).filter((kind) => !rows.nightKinds.includes(kind))) expect(frameOf('desktop', `/now?kind=${kind}`, NIGHT_MS).shade!.depth, `${kind} by night`).toBe(0);
+  });
+
+  // The lead's ruling of 7:44 AM MT, Dec 8, 2026: the northern lights' curtains are bright behind type by night
+  // (MEASURED by the judge at rest with no shade: Desktop 18 runs over of 59, iPad 24 of 69).
+  it('northern lights by night carries the day\'s depth, on every size and at the kind\'s own hour; by day it carries none', () => {
+    expect(rows.nightKinds).toEqual(['northern_lights']);
+    const own = Date.parse(config.kinds.northern_lights!.testTime);
+    for (const layout of LAYOUTS) for (const ms of [NIGHT_MS, own]) expect(frameOf(layout, '/now?kind=northern_lights', ms).shade!.depth, `${layout} ${ms}`).toBe(rows.depthMost);
+    expect(frameOf('desktop', '/now?kind=northern_lights').shade!.depth).toBe(0);
   });
 
   it('the depth comes with the morning: 0 at the day\'s line and under it, whole from the setting over it, never down on the way', () => {

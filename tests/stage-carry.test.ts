@@ -1,8 +1,8 @@
 // THE CARRY'S FALL (the lead's order of Dec 7, 2026, 1:00 AM MT, THE FALL (c); kit/spec/MOTION.md 9.2, law M11, and 9.4, Now to
 // Map: "The showcase sculpture is seen smaller and smaller and becomes the map's cloud").
 //   - The world's rain says one word beside its gap, `FALL_BOXED_VALUE`: 0 wherever it is staged open, 1 on the Map.
-//   - The snow and the sleet say it as the rain does (the lead's word of Dec 7, 2026, 9:10 AM MT); the blizzard's driven snow,
-//     which hangs from no cloud, says it open on both screens.
+//   - The snow and the sleet say it as the rain does (the lead's word of Dec 7, 2026, 9:10 AM MT), and the blizzard's driven snow
+//     too, its wind kept (his word of Dec 8, 2026, 8:29 AM MT: the Map's driven fall travels by the model's scale).
 //   - It is ONE object through Now to the Map and back; on every frame a rain is in the air under the travelling cloud's under
 //     face, and the word goes from one end to the other with no step.
 // Held on real frames (`stageFrame`), folded by the mover's own `stageMove`.
@@ -16,7 +16,7 @@ import { stageMove } from '../src/motion/stageMove';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
-import { FALL_BOXED, FALL_BOXED_VALUE, FALL_GAP_VALUE, FALL_OPEN } from '../src/scenes/map/settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M } from '../src/scenes/map/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -87,14 +87,19 @@ describe('the carry\'s word at rest', () => {
     }
   });
 
-  it('a case left: the blizzard\'s driven snow hangs from no cloud, so on the Map it keeps the box its kind staged and says the word open', () => {
+  it('the blizzard\'s driven snow says it too (the lead\'s word of Dec 8, 2026, 8:29 AM MT: the Map\'s driven fall travels by the model\'s scale): open on Now, and on the Map boxed in the rain\'s own box under Denver\'s cloud with its wind kept, on every layout', () => {
     for (const layout of LAYOUTS) {
-      const now = named(staged('/?kind=blizzard', START_BARS, layout).objects, SNOW)!, map = named(staged('/map?kind=blizzard', START_BARS, layout).objects, SNOW)!;
+      const now = named(staged('/?kind=blizzard', START_BARS, layout).objects, SNOW)!, onMap = staged('/map?kind=blizzard', START_BARS, layout).objects;
+      const map = named(onMap, SNOW)!, cloud = named(onMap, CLOUD)!, rain = named(staged('/map?kind=rain', START_BARS, layout).objects, RAIN)!;
       expect(now.values[FALL_BOXED_VALUE], `${layout} Now`).toBe(FALL_OPEN);
-      expect(map.values[FALL_BOXED_VALUE], `${layout} Map`).toBe(FALL_OPEN);
-      expect(map.values[FALL_GAP_VALUE], `${layout} Map's gap`).toBeUndefined();
-      expect(map.at.position, `${layout} place`).toEqual(now.at.position);
-      expect(map.box, `${layout} box`).toEqual(now.box);
+      expect(now.values[FALL_GAP_VALUE], `${layout} Now's gap`).toBeUndefined();
+      expect(map.values[FALL_BOXED_VALUE], `${layout} Map`).toBe(FALL_BOXED);
+      expect(map.values[FALL_GAP_VALUE], `${layout} Map's gap`).toBeCloseTo(map.box[1], 12);
+      expect(topOf(map), `${layout} top`).toBeCloseTo(lowOf(cloud), 9);
+      expect(map.at.position, `${layout} place`).toEqual(rain.at.position);
+      expect(map.box, `${layout} box`).toEqual(rain.box);
+      expect(typeof now.values[FALL_DRIVEN_VALUE], `${layout} Now's wind`).toBe('number');
+      expect(map.values[FALL_DRIVEN_VALUE], `${layout} Map's wind`).toBe(now.values[FALL_DRIVEN_VALUE]);
     }
   });
 
@@ -124,13 +129,46 @@ describe('the carry\'s fall through the move', () => {
           expect(rain.values[BORN_VALUE], at).toBe(1);
           expect(rain.values[BORN_STOPPED_VALUE], at).toBeUndefined();
           expect(rain.values[BORN_STARTED_VALUE], at).toBeUndefined();
-          // Under the cloud's under face: its top meets it, its middle is under the cloud's, and it is no wider.
+          // Under the cloud's under face: its top meets it, its middle is under the cloud's across, and it is no wider. In depth its
+          // middle goes from under the cloud's (Now) to `FALL_TOWARD_EYE_M` toward the eye of it (the Map; the lead's ruling of
+          // Dec 7, 2026, 7:13 PM MT), never further, and the cloud's middle stays over its box, so the rain finds its cloud.
           expect(topOf(rain), at).toBeCloseTo(lowOf(cloud), 9);
           expect(rain.at.position[0], at).toBeCloseTo(cloud.at.position[0], 9);
-          expect(rain.at.position[2], at).toBeCloseTo(cloud.at.position[2], 9);
+          const toEye = rain.at.position[2] - cloud.at.position[2];
+          expect(toEye, at).toBeGreaterThanOrEqual(-NEAR);
+          expect(toEye, at).toBeLessThanOrEqual(FALL_TOWARD_EYE_M + NEAR);
+          expect(toEye, at).toBeLessThan((rain.box[2] * rain.at.scale[2]) / 2);
           expect(rain.box[0], at).toBeLessThanOrEqual(cloud.box[0] * cloud.at.scale[0]);
           // The word: a number on every frame, between its ends, one way, no step.
           const word = rain.values[FALL_BOXED_VALUE] as number;
+          expect(typeof word, at).toBe('number');
+          expect(Math.abs(word - before), at).toBeLessThanOrEqual(mostStep);
+          expect((word - before) * (last - first), at).toBeGreaterThanOrEqual(0);
+          before = word;
+        });
+        expect(Math.abs(last - before), `${layout} the last step`).toBeLessThanOrEqual(mostStep);
+      }
+    });
+  }
+
+  // The driven fall (the blizzard's snow) hangs from no cloud on Now and stands under Denver's on the Map: one object on every
+  // frame of the move, born whole, its wind kept, and the word between its ends, one way, with no step.
+  for (const [from, to, first, last] of [['/?kind=blizzard', '/map?kind=blizzard', FALL_OPEN, FALL_BOXED], ['/map?kind=blizzard', '/?kind=blizzard', FALL_BOXED, FALL_OPEN]] as const) {
+    it(`${from} to ${to}: on every frame one driven fall (${SNOW}) is in the air with its wind, and the word has no step`, () => {
+      for (const layout of LAYOUTS) {
+        const frames = framesOf(from, to, layout);
+        const mostStep = (SWELL_STEEPEST / frames.length) * STEP_ROOM;
+        let before: number = first;
+        frames.forEach(({ objects }, n) => {
+          const at = `${layout} frame ${n}`;
+          const snows = objects.filter((one) => one.id === SNOW);
+          expect(snows.length, at).toBe(1);
+          const snow = snows[0]!;
+          expect(snow.values[BORN_VALUE], at).toBe(1);
+          expect(snow.values[BORN_STOPPED_VALUE], at).toBeUndefined();
+          expect(snow.values[BORN_STARTED_VALUE], at).toBeUndefined();
+          expect(snow.values[FALL_DRIVEN_VALUE], at).toBe(config.kinds.blizzard.windMph);
+          const word = snow.values[FALL_BOXED_VALUE] as number;
           expect(typeof word, at).toBe('number');
           expect(Math.abs(word - before), at).toBeLessThanOrEqual(mostStep);
           expect((word - before) * (last - first), at).toBeGreaterThanOrEqual(0);

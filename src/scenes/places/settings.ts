@@ -26,7 +26,8 @@ export const FAR_ROW_TRIAL = { times: 2, seen: { plateMiddleY: 394, plateWidthPx
 export const PLATE_THICK_M = 0.05;
 /** The share of a dome plate's thickness under the resting water. None: the stand-in drawer draws the staged box as it stands, foot on the water (`src/scenes/plates.ts` hands it on). */
 export const DOME_PLATE_DRAUGHT_SHARE = 0;
-export const DOME_HEIGHT_SHARE = 1.655;
+// On iPhone a low make, 0.83 m: the half ball over a wall of 0.41 m, the dome of approved iPhone 16 (the lead's ruling of Dec 8, 2026, 11:17 AM MT).
+export const DOME_HEIGHT_SHARE: Readonly<Record<Layout, number>> = { desktop: 1.655, ipad: 1.655, iphone: 0.83 / 0.84 };
 
 /**
  * The weather inside each dome (SCREENS section 4), a named stand-in in two boxes (the lead's ruling b of Dec 6, 2026, 6:20 AM MT),
@@ -37,8 +38,9 @@ export const DOME_HEIGHT_SHARE = 1.655;
  *     the dome's height over the plate. How each body fills its box is its drawer's.
  *   the FALL's, `places.dome.<n>.fall`, `values.piece` "fall": from the body's base down to the plate's top, for the rain, the bolt
  *     or the pooled fog. Its width and depth are shares of the body's.
- * Both are of the part `dome-weather`. Their `kind` is null until the values of every saved place reach a scene (today a scene has
- * the values of the place in view only). MEASURED on Desktop 16 with a grid, about 10 px either way (the floor round R4 blockout,
+ * Both are of the part `dome-weather`. Their `kind` is their own place's, as the dome's is (`place[<id>].now.kind` of the values,
+ * by the slot's id); null with no place there or with no values.
+ * MEASURED on Desktop 16 with a grid, about 10 px either way (the floor round R4 blockout,
  * fault 18): a dome 330 px high from the plate at row 620, the cloud, the sun and the moon inside it with their middles near row
  * 400 to 410 and 90 to 135 px high.
  */

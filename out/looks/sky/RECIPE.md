@@ -53,9 +53,21 @@ labelled MEASURED, STATED or UNKNOWN.
   veil low over the line, the break in the cloud.
 - `SHADE_FORM`, `SHADE_NEED`, `SHADE_KIND_SHARE`, `SHADE_FIELD_ON`: the soft shade behind the type (an oval on
   Desktop and iPad, a pool on iPhone) and its share by kind.
+- `DECK_WALL`: the far wall of dust and of smoke (Dec 9, 2026). One soft share of the frame's noise, read at two
+  scales and stretched along the wind, picks three gains by channel (dark, mid, light) on the seen sky. A row of
+  numbers per kind; a kind with no row has a light gain of 0, 0, 0 and is as it was. Fitted by four spots of 40 px
+  beside the approved Showcase Dust and Showcase Smoke (Desktop, no type). Dust's light gain is 0.35 of its fit, the
+  most the type's judge takes with no more lines under their ground's limit than before; Smoke keeps its whole fit
+  and its type has the soft shade (`look.shade.kinds`). Smoke's pale band over the line is its row in `DECK_RELIEF`.
+  Still wrong beside the pictures: level streaks where they have billowing masses; no near black smoke and no column
+  behind Smoke's sun; no specks and no slant in Dust, and a hard level dark bar on its horizon; on iPhone Smoke's
+  pale band ends in a level edge against the sea.
 
 ## What was tried and failed
 
+- The far wall with its whole fitted light on Dust: the type's judge read 87 lines under their ground's limit on the
+  three layouts where the tree read 31 (MEASURED on `64ff69bc`). Naming Dust and Smoke deeper in the shade (0.7,
+  0.9) held Desktop and iPhone and failed iPad. Dust at 0.35 of its light with Smoke named in the shade reads 20.
 - The deck's under side lit by the sky's light alone: right for the rainbow's low sun, a navy night at midday for
   every deck kind (MEASURED: seen light 0.020 against approved Cloudy's 0.254).
 - A broken layer as an even wash with the true numbers (share 0.02, least sine 0.022 from a base at 1.5 km over a

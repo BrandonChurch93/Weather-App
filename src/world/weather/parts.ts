@@ -1,21 +1,24 @@
 // The weather's built parts, registered with the world (src/world/index.ts, the seam the lead granted Dec 6, 2026,
 // 3:29 PM MT). The snow: the part of this name of the kinds that carry it (the falling snow, and the blizzard's driving snow by
 // the object's own wind), drawn as small glass bodies through the glass's own dress (src/world/glass/dress.ts), so
-// it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp, no tint.
+// it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp; no colour
+// of its own but the falling flake's body (SNOW.glass.frost.tint, the lead's ruling of Dec 8, 2026, 9:42 PM MT).
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
 // Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
-import { Matrix4, Vector3 } from 'three';
+import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
-import { dressGlass, GLASS_PASSES, type GlassDress } from '../glass/dress';
+import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { fireShare, kindSunDress } from '../family';
 import { lightOf } from '../light/frame';
 import { MOTION } from '../shared/motion';
+import { shadeStandsAt } from '../shared/shade';
 import { ICE_PLATE } from '../water/ice';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
-import { EMBERS, ICE, SNOW } from './settings';
+import { BUBBLES, EMBERS, ICE, RAIN, SNOW } from './settings';
+import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
 import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
 
@@ -24,7 +27,7 @@ const middle = (range: readonly [number, number]): number => (range[0] + range[1
 /** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */
 export function snowBox(object: WorldObject): SnowBox {
   const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
-  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2 };
+  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2, h: h * sy };
 }
 
 /**
@@ -54,14 +57,27 @@ export function snowView(frame: WorldFrame): readonly [number, number, number] |
  * Which flakes of the list a frame shows (MOTION 3.9, Data and Reduced motion; 9.1, 9.2 by the rain's own reader of
  * the births, ./births.ts): the count by the snow's word, halved under reduced motion, times the object's `born`.
  */
-export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high')): { list: Flake[]; stoppedS: number; startedS: number } {
-  const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1);
+export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high'), times = 1): { list: Flake[]; stoppedS: number; startedS: number } {
+  const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1) * times;
   const word = typeof object.values.snowWord === 'string' ? object.values.snowWord : null;
   const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
   const list = driving
     ? [...small, ...large].slice(0, Math.round(flecks * k))
     : [...large.slice(0, Math.round(snowCount(word) * k)), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k))];
   return { list, stoppedS: births.stoppedS, startedS: births.startedS };
+}
+
+/**
+ * How much of its size a flake keeps where type stands (kit/spec/SCREENS.md 8, "Legibility over any sky"; the lead's rulings of
+ * Dec 8, 2026, 8:05 and 9:56 AM MT): 1 whole, 0 not drawn. The frame's soft shade blocks say where type stands, read through
+ * the one reader (`shadeStandsAt`, by import) with the flake's own reach on the frame for the fall (`SNOW.type.reach` of its sizes): within its reach of a block
+ * it gives way, a reach away it is whole, so it is scaled whole and never cut at an edge and the fall leaves no box. A flake
+ * whose reach is under `SNOW.type.px[0]` CSS px keeps whole (it lifts no letter's ground over its limit and the stream stays a stream),
+ * from `SNOW.type.px[1]` it gives way whole, level at both ends between: the same two numbers on every layout. A level eye alone.
+ */
+export function flakeKeeps(frame: WorldFrame, eye: readonly [number, number, number], turn: number, now: { x: number; y: number; z: number; sizeM: number }): number {
+  const { camera, shade } = frame, deep = eye[2] - now.z, reachPx = (SNOW.type.reach * now.sizeM * camera.focalPx) / deep, by = smooth((reachPx - SNOW.type.px[0]) / (SNOW.type.px[1] - SNOW.type.px[0]));
+  return shade && by > 0 ? 1 - by * shadeStandsAt({ ...shade, fallPx: reachPx }, camera.axisX + camera.focalPx * ((now.x - eye[0]) / deep - turn), camera.horizonY! - (camera.focalPx * (now.y - eye[1])) / deep) : 1;
 }
 
 /** A make of flake: the large flake, the small grain, or the driving snow's fleck of one layer (SNOW.driving.layers, by its number). */
@@ -80,8 +96,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     let one = dresses.get(make);
     if (!one) {
       const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
-      const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw);
-      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw, true);
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: fleck ? layers.fill : glass.frost.fill, facet: fleck ? layers.facet : glass.frost.facet, ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
       // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
       if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
       dresses.set(make, one);
@@ -96,33 +112,45 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
     for (const list of groups.values()) list.length = 0;
     for (const list of nearGroups.values()) list.length = 0;
-    let shown = 0, asked = 0, driving = false;
+    let shown = 0, asked = 0, driving = false, opened = 0;
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
-      const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving, reduced, loopS, drivingCount(frame.format.layout, frame.format.tier));
+      // A driven snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
+      // fall by the snow's word, and through a move the open stream beside it, each by its share of the whole.
+      const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0, tier = frame.format.tier, set = SNOW.driving.boxed;
       driving = driving || air.driving;
-      asked += list.length;
-      for (const flake of list) {
-        const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced);
-        // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
-        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
-        const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown;
-        const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups, list = of.get(make) ?? [];
-        of.set(make, list);
-        // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
-        if (air.driving) {
-          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
-          // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
-          toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
-          path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
-          up.crossVectors(toEye, path);
-          list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+      for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false]) {
+        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
+        asked += list.length;
+        for (const flake of list) {
+          const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
+          // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
+          if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
+          // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
+          const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
+          if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
+          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? set.size * boxed : 1 - boxed) * keeps;
+          // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
+          const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
+          // THE TABLE OF DRAWS IS LAW (fault 163): a flake that would open a draw past the level's most is not drawn in this
+          // frame. The film's frames (`final`) are not the page's: none is held back there.
+          if (list.length % SNOW.perDraw === 0 && ++opened > SNOW.driving.drawsMost[tier]) continue;
+          of.set(make, list);
+          // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
+          if (air.driving) {
+            const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
+            // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
+            toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
+            path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
+            up.crossVectors(toEye, path);
+            list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+          }
+          else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
+          shown += 1;
         }
-        else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
-        shown += 1;
       }
     }
     last = { flakes: asked, shown, draws: 0, driving };
@@ -188,7 +216,7 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   const dressOf = (make: IceMake) => {
     let one = dresses.get(make);
     if (!one) {
-      const mesh = flakesMesh(ICE_MAKES[make], 'small', ICE.perDraw), glass = make === 'frost' ? SNOW.glass : ICE.glass, frost = SNOW.glass.frost;
+      const mesh = flakesMesh(ICE_MAKES[make], 'small', ICE.perDraw), glass = make === 'frost' ? ICE.frosted : ICE.glass, frost = ICE.frosted.frost;
       one = dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, frost.massM]] as const, sigmaPerM: frost.perM, tileM: 1, noise: 0, bright: frost.bright, cover: make === 'frost' ? frost.cover : ICE.glass.cover, sun: frost.sun, fill: frost.fill, facet: frost.facet } });
       dresses.set(make, one);
     }
@@ -242,6 +270,88 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     },
     info: () => ({ part: 'ice-fall', ...last }),
     dispose() { for (const one of dresses.values()) one.dispose(); dresses.clear(); },
+  };
+}
+
+/**
+ * A bubble of a pillar on a share of the loop (BUBBLES, ./settings.ts): where it is, how far it stands from its
+ * pillar's axis (shares of the wall's radius, across and in depth), its width and its light; null between a climb's
+ * end and the slot's next birth. `pillar`: the pillar's place in its row, so no two pillars hold one pattern.
+ */
+export function bubbleAt(slot: SlotAlone, pillar: number, loop: number, loopS: number, beatS: number, box: SnowBox, highM: number): { x: number; y: number; z: number; across: number; deep: number; wideM: number; light: number } | null {
+  const B = BUBBLES, climbS = B.climbBeats * beatS, every = loopS / Math.max(Math.floor(loopS / climbS), 1);
+  const t = ((((loop - slot.birth - pillar * B.pillar) % 1) + 1) % 1) * loopS, nth = Math.floor(t / every), u = (t - nth * every) / climbS;
+  if (u >= 1) return null;
+  // Where round the wall: by the seed, then crowded to the two walls the eye sees (the pillar's own left and right), a few left across its face.
+  const round = (((Math.atan2(slot.z, slot.x) / (Math.PI * 2) + pillar * B.pillar + nth * B.stride) % 1) + 1) % 1 * 2, side = Math.floor(round), off = 2 * (round - side) - 1;
+  const turn = Math.PI * (side + Math.sign(off) * Math.pow(Math.abs(off), B.rim) / 2), across = Math.cos(turn), deep = Math.sin(turn);
+  // The climb ends at the dome's crown (the pillar's round top, half its width high): over the dome's line the wall closes as the dome does.
+  const half = box.w / 2, rise = highM * (1 - Math.pow(1 - u, B.slow)), over = Math.max(rise - highM + half, 0) / half;
+  const r = half * B.inner * Math.pow(Math.hypot(slot.x, slot.z) * 2, 2 / B.wall) * Math.sqrt(1 - over * over), own = Math.pow(slot.seedA, B.skew);
+  return { x: box.x + r * across, y: box.top - highM + rise, z: box.z + r * deep, across, deep, wideM: mix(B.sizeM, own), light: mix(B.light, own) * smooth(u / B.ends) * smooth((1 - u) / B.ends) };
+}
+
+/** The frame's pillars: the staged objects the specks stand in (BUBBLES.of: the stage's, read and never written). */
+const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === BUBBLES.of);
+
+/**
+ * The pillars' bubbles (MOTION 7.4): every pillar's specks in ONE draw of small rounds after the glass, one program made in
+ * the door behind the preloader and nothing after it. The specks have no object of their own: they read the frame's
+ * pillars (BUBBLES.of, the stage's, read and never written), so a speck follows its pillar: the box and the place
+ * are the pillar's own each frame (it rises and sinks whole), its light goes by the pillar's arrival, and none stands
+ * under the resting water. Not drawn in the mirror: the specks have no image in the sea.
+ */
+export function createBubblesDrawer(context: PartContext): PartDrawer {
+  const B = BUBBLES, beatS = context.config.motion.liveBeatSeconds, loopS = MOTION.loopBars * MOTION.beatsPerBar * beatS;
+  const slots = slotsAlone(context.seed, B.pool, B.slots, undefined, 'week.bubbles');
+  // One triangle about the speck's round, drawn once a speck: its corners in the round's own frame, the speck's place and numbers a speck.
+  const place = new Float32Array(B.most * 3), bub = new Float32Array(B.most * 4), geometry = new InstancedBufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
+  geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
+  const own = new Vector4(0, B.fill, B.key, B.soft);
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uFar: { value: B.key * B.far } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
+  specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
+  let held: object | null = null, shown = 0, made = false;
+  // The frame's own light, sky and size: the glass's very uniforms, read and never written (glassOfFrame).
+  const lit = (): boolean => {
+    const frame = glassOfFrame(context.renderer);
+    if (frame && frame !== held) { Object.assign(material.uniforms, frame); material.needsUpdate = true; held = frame; }
+    return !!frame;
+  };
+  return {
+    passes: [B.pass] as PartDrawer['passes'],
+    draw(pass: PartPass) {
+      if (!lit()) return;
+      const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, k = frame.reducedMotion === true ? B.reducedK : 1;
+      let n = 0;
+      pillarsOf(frame).forEach((object, pillar) => {
+        const box = snowBox(object), highM = object.box[1] * object.at.scale[1], here = object.arrival ? object.arrival.glass * object.arrival.opacity : 1;
+        own.x = box.w * B.lift;
+        for (let id = 0, count = Math.min(Math.round(B.perM * highM * k), slots.length); id < count && n < B.most; id++) {
+          const now = bubbleAt(slots[Math.floor((id * slots.length) / count)]!, pillar, loop, loopS, beatS, box, highM);
+          if (!now || !(now.y > 0) || !(here > 0)) continue;
+          place.set([now.x, now.y, now.z], n * 3); bub.set([now.across, now.deep, now.wideM, now.light * here], n * 4); n += 1;
+        }
+      });
+      geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
+      // A frame with no speck (no pillar in it, or none arrived) asks the renderer for nothing, so a draw never makes what
+      // it does not show (the lead's ruling of Dec 8, 2026, 11:08 PM MT: no part's rule says it draws where it does not).
+      // The program is the DOOR's (warmBuffers below): a visitor's page meets every part behind the preloader, this one
+      // too, and links it there; a capture page that lists no pillar at its address meets no door of this part and makes
+      // nothing in its first frame (tests/warm-door.mjs), and links it in the first frame that shows a pillar.
+      if (n) { context.renderer.render(scene, pass.camera); made = true; }
+    },
+    info: () => ({ part: 'pillar-bubbles', shown, draws: shown ? 1 : 0 }),
+    warmBuffers(renderer, _layout, _frame, step) {
+      if (step === 'fill' || made) return false;
+      if (!lit()) return true;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
   };
 }
 
@@ -313,8 +423,10 @@ export function createEmbersDrawer(context: PartContext): PartDrawer {
 }
 
 /** Gives the weather's built parts their drawers. */
-export function registerWeatherParts(register: (name: string, factory: PartFactory) => void): void {
+export function registerWeatherParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   register('snow', createSnowDrawer);
   register('ice-fall', createIceFallDrawer);
   register('smoke-embers', createEmbersDrawer);
+  // The specks have no object of their own: they stand in the frame's pillars and draw wherever one is staged.
+  register('pillar-bubbles', createBubblesDrawer, (frame) => pillarsOf(frame).length > 0);
 }

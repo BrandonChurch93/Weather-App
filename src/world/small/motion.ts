@@ -20,6 +20,9 @@ export function crossing(loop: number, passes: number, lag = 0): { along: number
   return { along, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * along))) };
 }
 
+/** Where a band of light that crosses a body once a loop stands on its way across (0 to 1), from `off` of the way before the body to `off` past it: at the loop's two ends it is off the body. */
+export const bandAcross = (loop: number, off: number): number => fract(loop) * (1 + 2 * off) - off;
+
 /** The passes a loop of the light in the wind ribbons, by the wind (MOTION 4.4 `ribbons`). */
 export function ribbonPasses(windMph: number | null): number {
   if (windMph === null) return WIND.noWindPasses;
@@ -67,12 +70,13 @@ export const fadeAtFoot = (fall: number): number => (fall < 0.8 ? 1 : Math.max(0
 /** The size of the bolt's glow against its full size: it swells and falls once per 2 beats and never goes out. */
 export const boltGlow = (loop: number, reduced = false): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * (reduced ? 1 : (MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell)));
 
-/** A lane's drop at the small size (MOTION 4.4 `drops`: fall and fade, no bead): it comes in under the cloud over the first `appear` of its cycle and falls, ever faster, for the rest; the lanes `apart` of a cycle after one another, the centre first; `lanes`: the list's own spacing and phase (settings: TEAR.list). The family's count of cycles a loop times this folder's own (settings: TEAR.times): MOTION 4.4's 8 a lane a loop. */
-export function tearAt(lane: number, loop: number, reduced = false, lanes: { apart: number; phase?: number } = TEAR): { fall: number; size: number } {
-  const u = fract(lanePeriods(reduced) * TEAR.times * loop + (lanes.phase ?? 0) - lane * lanes.apart);
-  if (u < TEAR.appear) { const x = u / TEAR.appear; return { fall: 0, size: x * x * (3 - 2 * x) }; }
-  const f = (u - TEAR.appear) / (1 - TEAR.appear);
-  return { fall: f * f, size: 1 };
+/** A thing coming in or fading is never drawn finer than the finest thing (settings: FINEST_PX, CSS px): `size` 0 to 1 of a thing `acrossPx` wide, held at that floor or over. */
+export const floored = (size: number, acrossPx: number): number => (size > 0 ? size + (1 - size) * Math.min(1, FINEST_PX / acrossPx) : 0);
+
+/** A lane's thing at the small size (MOTION 4.4; the hang, settings: TEAR.from's doc): it comes in over the first `appear` of its cycle at its rest place (`rest`: the share of the fall's time already gone there, the first lane's alone, the others rest at the foot; rain's own: TEAR.rest), rests whole, and from `from` falls, ever faster, to the cycle's end; the lanes `apart` of a cycle after one another, the centre first; `lanes`: the list's own spacing and phase (settings: TEAR.list) or a row's own (UNDER). The family's count of cycles a loop times this folder's own (settings: TEAR.times): MOTION 4.4's 8 a lane a loop. */
+export function tearAt(lane: number, loop: number, reduced = false, lanes: { apart: number; phase?: number; from?: number; rest?: number } = TEAR): { fall: number; size: number } {
+  const u = fract(lanePeriods(reduced) * TEAR.times * loop + (lanes.phase ?? 0) - lane * lanes.apart), from = lanes.from ?? TEAR.from, x = Math.min(1, u / TEAR.appear), f = Math.max(lane ? 0 : lanes.rest ?? TEAR.rest, (u - from) / (1 - from));
+  return { fall: f * f, size: x * x * (3 - 2 * x) };
 }
 
 /** The NOW mark's light against its rest: fullest on beat 1 of every bar and back to rest by the bar's middle (MOTION 7.1: its light swells on beat 1 of every bar, by `RING.mark.swell`). With the frame's reduced-motion word it swells once per loop (7.1, Reduced motion). */

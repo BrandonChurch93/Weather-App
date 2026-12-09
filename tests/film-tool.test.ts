@@ -93,6 +93,45 @@ describe('film-tool', () => {
     expect(tool.indexOf('if (kept !== list.hash)')).toBeLessThan(tool.indexOf('if (before.commit && before.commit !== here.commit)'));
   });
 
+  it('the cue check has a page of its own, closed before the first frame is recorded (fault 112)', () => {
+    // Measured Dec 6, 2026, Preview 04: the cue check drew 29 frames on the recording page before shot 1, twelve of
+    // them close views, and the plain Desktop frames recorded after them kept the close view.
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).not.toContain('await cueCheck(page, film)');
+    const opened = tool.indexOf('const cues = await openPage(SIZE.scale);');
+    const checked = tool.indexOf('eventCues = await cueCheck(cues.page, film);');
+    const closed = tool.indexOf('await cues.context.close();');
+    expect(opened).toBeGreaterThan(-1);
+    expect(checked).toBeGreaterThan(opened);
+    expect(closed).toBeGreaterThan(checked);
+    // Closed before the panes are laid on the recording page and before the shots' loop.
+    expect(closed).toBeLessThan(tool.indexOf("window.drawn.usePanes(base, frames), ['/panes', panesLaid]"));
+    expect(closed).toBeLessThan(tool.indexOf('for (const shot of shots) {\n      const frames = framesOfShot(shot);\n      mkdirSync(shotFolder(shot)'));
+    // Every page of the tool is opened one way, fresh; the recording page is one of them and reads the film alone before shot 1.
+    expect(tool.match(/browser\.newContext\(/g)?.length).toBe(2);
+    expect(tool).toContain('const { context, page } = await openPage(SIZE.scale);');
+  });
+
+  it('the order pin: after each shot one frame on a fresh page, byte for byte, or the run stops and names the shot, the frame and both hashes', () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    // Taken after a shot recorded now and after a shot found recorded, on a fresh page closed again.
+    expect(tool.match(/await pinShot\(shot, frames\);/g)?.length).toBe(2);
+    expect(tool).toContain('const fresh = await openPage(SIZE.scale);');
+    expect(tool).toContain('await fresh.context.close();');
+    // The same way the recording takes a frame: the panes laid in, JPG 92, the whole page.
+    expect(tool).toContain("await fresh.page.screenshot({ path: freshFile, type: 'jpeg', quality: 92 });");
+    expect(tool).toContain("if (flag('panes')) await fresh.page.evaluate(([base, laid]) => window.drawn.usePanes(base, laid), ['/panes', panesLaid]);");
+    // By the bytes of the two files, and a difference is thrown: the run stops with exit 1.
+    expect(tool).toContain('pin.same = pin.recorded === pin.fresh;');
+    expect(tool).toMatch(/if \(!pin\.same\) throw new Error\(`ORDER PIN: shot \$\{pin\.shot\} \(\$\{pin\.starts_on\}\), frame \$\{pin\.frame\}: the recorded frame is \$\{pin\.recorded\} and the same frame drawn on a fresh page is \$\{pin\.fresh\}/);
+    // The record is written before the stop, and names what stopped it; a whole run keeps its pins in its own record.
+    expect(tool.indexOf('writeJson(PIN_RECORD')).toBeLessThan(tool.indexOf('if (!pin.same) throw'));
+    expect(tool).toContain('stoppedOn: pin.same ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }');
+    expect(tool).toContain('orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, record: relative(ROOT, PIN_RECORD) }');
+    // The help says so.
+    expect(run('--help').stdout).toContain('ORDER PIN');
+  });
+
   it('a soft plate is blurred once: the rings are never stroked through a filter on the frame\'s own context', () => {
     // Measured Dec 5, 2026: with the filter on the frame's context every ring was blurred as a whole-frame picture
     // of its own, about 5 s a frame of shot 2 in software drawing.

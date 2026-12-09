@@ -140,7 +140,8 @@ describe('the door by name', () => {
   it('the pipeline\'s own door stands the pipeline with no frame drawn and links one program a call by a draw of no triangle, the bound target and the clear put back', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     // The frame's pipeline: the same standing (make, level, size) for the door and for a frame; the door draws no frame.
-    expect(src).toContain('    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,'); // the door is handed the frame's kind
+    // The door is handed the frame's kind; the call that stood the pipeline answers "more" and draws nothing else (the lead's ruling of Dec 7, 2026, 7:52 PM MT).
+    expect(src).toContain('    warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },');
     // The kind's define is set before a program is linked, so a kind that takes the flash links none again in the first drawn frame.
     expect(src).toContain('  function warm(kind?: string): boolean {\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });\n');
     expect(src).toContain('      const now = stand(frame.format);\n      running.set(context.renderer, now);');
@@ -152,22 +153,26 @@ describe('the door by name', () => {
     expect(src).toContain('ownMats.push(m); return m; };');
     expect(body).toContain('const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);');
     expect(body).toContain('bolt.scene.traverse(');
-    expect(body).toContain('if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);');
+    expect(body).toContain('if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);');
     // The last pass\'s program is linked into what was bound at the call (the frame links it for that target\'s colour space): every other into a target of ours.
-    expect(body).toContain('if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam);');
+    // A material that samples the rings' stamp is drawn into another target of the same make: the card refuses a draw into the texture it reads and links nothing (fault 295).
+    // The outline's material (the pass after the last, src/world/light/post.ts POST_SOFT_FRAG) is drawn to the same target as the last pass's, so it is linked as the last pass's is.
+    expect(body).toContain('if (warmMesh.material !== postMat && warmMesh.material !== softMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam);');
     expect(body).toContain('renderer.autoClear = false; warmAt += 1;');
     expect(body).toContain('finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }');
-    expect(body).toContain('return warmAt <= list.length;');
+    expect(body).toContain('return warmAt < list.length + PANORAMA_DOOR_SCENES;');
   });
 
-  it('hands the card the meshes of the levels not in hand by a draw of no triangle each, and gives the range back (fault 181)', () => {
+  it('hands the card every held mesh, the finest too, by a draw of no triangle each, and gives the range back (fault 181)', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     const at = src.indexOf('    const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();'), block = src.slice(at, src.indexOf('  let warmAt = 0;'));
     expect(at).toBeGreaterThan(0);
-    // Every coarser mesh and every run of the fall is met once behind the preloader, so a step of level makes no buffer.
+    // Every held mesh and every run of the fall is met once behind the preloader, so a step of level makes no buffer. The finest mesh too (the lead's word of Dec 8, 2026, 5:02 AM MT): a page that
+    // begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame (iPad, low to medium: 3,402,000 B, counted on the page).
     // The water's glitter is drawn only while a ball lights it: its spots are met here too, so a change of weather to Sunny makes no buffer.
     // The water's rings are stamped only where rain lands: in a kind with no rain their three buffers were made in the first frame of the first rain the reader moves to (the water's ask, Dec 7, 2026, 7:28 AM MT).
-    expect(block).toContain('for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo])');
+    expect(block).toContain('for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)])');
+    // The strike's channel and its foot's glare are met here too: the first strike made 18 buffers in sight (the frame's count, Dec 7, 2026).
     // Met, not filled: a mesh drawn whole by its raw positions fills the stamp (about 790 of them: 30 s on a software card).
     expect(block).toContain('m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }');
     // The frame's own draws find every mesh whole again.

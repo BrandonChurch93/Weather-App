@@ -120,7 +120,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
-  it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
+  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), of unequal reach, the longest to the sun\'s whole width', () => {
     expect(SUN.rays).toBe(12);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
@@ -128,6 +128,14 @@ describe('family shapes: closed bodies for the one glass', () => {
     let widest = 0;
     for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
     expect(widest).toBeCloseTo(SUN.rayToShare, 2);
+  });
+
+  it('the row\'s small sun alone has the longer rays (the lead\'s rule of Dec 8, 2026, 8:18 PM MT): `iconPieces` asked without a shape has the one reach at both sizes, as the small icons\' seat asks it; with `SUN.rowSmall` the rays are longer and the ball is the same', () => {
+    const far = (mesh: { positions: ArrayLike<number> }): number => { let widest = 0; for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1])); return widest; };
+    const plain = iconPieces('I01', 1, 'small', 'one')[0], row = iconPieces('I01', 1, 'small', 'one', undefined, undefined, SUN.rowSmall)[0];
+    expect(far(plain.mesh)).toBeCloseTo(far(iconPieces('I01', 1, 'medium', 'one')[0].mesh), 6);
+    expect(far(row.mesh) / far(plain.mesh)).toBeCloseTo(SUN.rowSmall.rayToShare / SUN.rayToShare, 2);
+    expect(row.acrossM).toBe(plain.acrossM);
   });
 
   it('ruling D77: medium bodies are drawn at the full grade and small ones at light; the ball is amber and the thunder cloud\'s body is darker than the white cloud\'s', () => {
@@ -219,7 +227,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace('uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
     // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
     const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });
@@ -233,7 +241,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
     // The fire off its axis and its arms (the seventh order, item 7; agreed with the world's builder): two uniforms beside uFireCore, declared only where a fire is compiled, read only inside the core's own line.
     const fired = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0, fire: true }), plain = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0 });
-    expect(fired).toContain('uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge;');
+    expect(fired).toContain('uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge;');
     expect(plain).not.toContain('uFireCoreAt'); expect(small).not.toContain('uFireArms'); expect(large).not.toContain('uFireCoreAt');
     const core = fired.split('\n').filter((row) => !row.trim().startsWith('//') && (row.includes('uFireCoreAt') || row.includes('uFireArms')));
     expect(core.length).toBe(2);

@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { auroraGain, breakOf, ownGlow, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 import { mixDeg } from '../../motion/stageMove';
@@ -52,7 +52,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSkyTurn: { value: [1, 0] }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uCirrus: { value: 0 }, uNightBroken: { value: 0 }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uWallDark: { value: writable() }, uWallMid: { value: writable() }, uWallLight: { value: writable() }, uWallLean: { value: writable() }, uWallGrain: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -89,6 +89,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uDeckRelief, relief ? [relief.dark, relief.light, relief.up] : [0, 0, 0]);
   put(u.uDeckBand, relief ? relief.band : [0, 0, 0]);
   u.uDeckLit.value = relief ? relief.lit : 1;
+  // The far wall (DECK_WALL): its gains, lean and grain; a light gain of 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
+  const wall = DECK_WALL.byKind[kind];
+  put(u.uWallDark, wall ? wall.dark : [1, 1, 1]); put(u.uWallMid, wall ? wall.mid : [1, 1, 1]); put(u.uWallLight, wall ? wall.light : [0, 0, 0]); put(u.uWallLean, wall ? wall.lean : [0, 0, 0]); put(u.uWallGrain, wall ? wall.grain : [0, 0, 0]);
   const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk);
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
@@ -143,6 +146,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
   const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
   put(u.uHeaps, [(DAY_HEAPS.byKind[kind ?? ''] ?? 0) * deep, heaps[0]!, heaps[1]!]);
+  // The windy day's high cloud (CIRRUS): how much of its streaks, with the clear day's blue.
+  u.uCirrus.value = (CIRRUS.byKind[kind ?? ''] ?? 0) * deep;
+  // The night's broken cloud (NIGHT_BROKEN): how much of it the kind has; the night's own share brings it in.
+  u.uNightBroken.value = NIGHT_BROKEN.byKind[kind ?? ''] ?? 0;
 }
 
 /** The exposure of the last pass for this sun height. */
@@ -229,4 +236,38 @@ export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined
     cam[0] = camera.focalPx; cam[1] = camera.axisX; cam[2] = camera.horizonY + camera.focalPx * Math.tan(pitch);
     u.uSoftShadeTurn.value = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
   }
+}
+
+/** The eleven numbers `light()` reads (the stage's list of Dec 8, 2:52 AM). */
+const SKY_LIGHT_NAMES: readonly string[] = ['uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uSunShare', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlowOwn', 'uLowGlowWide'];
+/** One end's numbers: every holder of the sky but the soft shade's (`setSkyShade` fills those), by its own name. */
+export type SkyEnd = Record<string, number | number[]>;
+const skyKeep = (u: SkyUniforms): SkyEnd => {
+  const end: SkyEnd = {};
+  for (const name in u) if (!name.includes('Shade')) { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
+  return end;
+};
+/** One end's numbers, written back into the holders. */
+export function skyGive(u: SkyUniforms, end: SkyEnd): void {
+  for (const name in end) { const v = end[name]!, h = u[name]!; if (typeof v === 'number') h.value = v; else v.forEach((n, i) => { (h.value as number[])[i] = n; }); }
+}
+export interface SkyCross { to: SkyEnd; from: SkyEnd; light: SkyEnd; exposure: number; fromPart: number }
+/**
+ * The two ends of a cross-over and the light between them. `share` is the leaving sky's part (WorldFrame.skyEnds).
+ * The frame's exposure is the two ends' mixed by `share`; the leaving picture's part under it is `fromPart`, share x
+ * its own exposure over the frame's, so the picture after the exposure is the two exposed pictures mixed by `share`.
+ * The eleven light numbers are mixed by the same part, each end's own to the bit where the part is 1 or 0 (the move's
+ * first frame is the leaving end drawn alone). The holders are left with the arriving end's numbers and the mixed light.
+ */
+export function setSkyCross(u: SkyUniforms, to: SkyState, from: SkyState, share: number): SkyCross {
+  setSky(u, from); const fromEnd = skyKeep(u);
+  setSky(u, to); const toEnd = skyKeep(u);
+  const eF = exposureOf(from.sunAltitudeDeg), eT = exposureOf(to.sunAltitudeDeg), s = Math.min(1, Math.max(0, share));
+  const exposure = s * eF + (1 - s) * eT, fromPart = (s * eF) / exposure;
+  const light: SkyEnd = { ...toEnd };
+  for (const name of SKY_LIGHT_NAMES) { const a = fromEnd[name] as number[]; light[name] = (toEnd[name] as number[]).map((v, i) => a[i]! * fromPart + v * (1 - fromPart)); }
+  skyGive(u, light);
+  const shadeCam = u.uSoftShadeCam?.value as number[] | undefined;
+  if (shadeCam) shadeCam[3] = exposure;
+  return { to: toEnd, from: fromEnd, light, exposure, fromPart };
 }

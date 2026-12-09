@@ -5,8 +5,9 @@
 // Every part is a stand-in until its look sample builds it.
 
 import { defineScene } from '../contract';
-import { inAir, inSculpture } from '../now/boxes';
+import { farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { HOVER_THERMOMETER } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, ORB, THERMOMETER, HAZE, LEVEL_SHARE } from './settings';
 
 const UNIT = 'hot';
@@ -23,8 +24,8 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'hot-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'hot-orb', ORB, { phase: 0 }),
-          inSculpture(ctx, 'now.thermometer', 'hot-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE }),
-          inAir(ctx, 'world.haze', 'hot-haze', HAZE, {}),
+          inSculpture(ctx, 'now.thermometer', 'hot-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE, phase: HOVER_THERMOMETER }),
+          farAway(ctx, 'world.haze', 'hot-haze', HAZE, {}),
         ];
       },
     });

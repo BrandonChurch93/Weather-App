@@ -14,8 +14,9 @@ import { createSource } from '../data/source';
 import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
+import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
+import { slidFace, slideOf, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
@@ -23,7 +24,7 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
@@ -31,6 +32,8 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
+import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
+import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
@@ -44,6 +47,7 @@ import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
+import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -75,6 +79,8 @@ const SCREEN_PANELS: PanelsOf = screenPanels;
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
 const KEPT_VISITED = 'visited';
+/** The preloader's own part of its list, before the world's (src/app/preloader.ts). */
+const PRELOADER_PROBE = 'page:the level';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -151,6 +157,7 @@ function start(): void {
     const failed = Promise.reject(error);
     failed.catch(() => undefined);
     window.drawn = { ready: failed } as unknown as Drawn;
+    document.getElementById(PRELOADER_ID)?.remove();
     root.render(<Shell width={null} height={null} onCanvas={() => undefined} note={String((error as Error).message)} />);
     throw error;
   }
@@ -226,7 +233,7 @@ function start(): void {
   })();
   /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
   const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout);
     return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
   };
   const worldMinutes = (): number => {
@@ -301,6 +308,21 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // The preloader (src/app/preloader.ts): index.html's cover, which stands on a visitor's page until its first frame
+  // is shown. Capture, the probe page and the film in the page have none (index.html takes it out before they load).
+  /** Whether the frame gate is on: off at a builder's stepped page (`gate=off`), whose time is a script's. */
+  const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
+  /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
+  let keepVisit: (() => void) | null = null;
+  const cover = coverOf(document.getElementById(PRELOADER_ID));
+  const preloader = createPreloader(cover, () => liveClock?.seconds() ?? 0);
+  // A tap or a key while the cover stands is dropped whole (the lead's rulings of Dec 8, 2026, 2:41 and 5:18 AM MT):
+  // the first of the window's listeners, so no other hears it, and the opening plays from its start when the page is shown.
+  const underCover = (event: Event) => { if (cover !== null && !preloader.read().ended) event.stopImmediatePropagation(); };
+  window.addEventListener('keydown', underCover, true);
+  window.addEventListener('pointerdown', underCover, true);
+  // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
+  window.addEventListener('error', () => preloader.end(0));
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
@@ -382,6 +404,12 @@ function start(): void {
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
   // stand-in drawer draws the picture and where no picture can be drawn at all.
   let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  /**
+   * A step of layout on a live page (the lead's ruling of Dec 8, 2026, 11:50 AM MT): from the step to the first frame
+   * of the new layout no frame is drawn and the canvas's buffer, sized anew, is empty. The last frame's own sky stands in the
+   * world's place meanwhile and the page lays the panels' fill itself (the named fallback), as where no canvas draws.
+   */
+  let skyStands = false;
 
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
@@ -406,15 +434,36 @@ function start(): void {
   /** The props of the other side of a cross on the same frame: no hand, no touch, no scroll. */
   const otherPropsOf = (frame: FrameLayout, other: OtherSide, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
     screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes: minutes, reducedMotion, moving, opening: openingView(openingRead), hours: null, timeBar: null, touch: null, scroll: null });
-  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels =>
-    faceOf(
-      facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead),
-      under,
-      fontWordWidth(frame.layout),
-      SCREEN_ICONS,
-      SCREEN_PANELS,
-      other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null,
-    );
+  /**
+   * A step of layout's slide (fault 305; src/ui/frame/slide.ts), live alone: the layout a size left, kept from the
+   * step until the size-to-size move it begins is over. Through the walk before that move the pose is the move's
+   * first, so nothing jumps when the move begins. Capture never sets it.
+   */
+  let slideFrom: LayoutName | null = null;
+  let slideBegun = false;
+  /**
+   * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
+   * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
+   * come until then. `slideOld` is the move that stood at the step: the slide's own is the next one.
+   */
+  let slideWay = 0;
+  let slideLeft = 1;
+  let slideOld: unknown = null;
+  const slideNow = (moving: MoveNow | null): SlideNow | null => {
+    if (slideFrom === null) return null;
+    const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
+    if (!runs && slideBegun) return null;
+    slideBegun = runs;
+    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+  };
+  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
+    const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
+    const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
+    // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
+    return slide ? slidFace(face, slide) : face;
+  };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
    * screen drawn and of the other side of a cross, against the panels handed with them.
@@ -456,6 +505,12 @@ function start(): void {
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
+  /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
+  const shadeNow = (): ShadeBlock[] => {
+    const now = shownAddress();
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
+  };
   /**
    * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
    * so a frame's panels and icons are its address and its time and nothing of the frame before. The screen under
@@ -463,7 +518,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -483,7 +538,7 @@ function start(): void {
    */
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
@@ -503,11 +558,12 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
-            canvasGlass={canvasGlass}
+            canvasGlass={canvasGlass && !skyStands}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
+            slide={slideNow(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
             touch={runtime ? runtime.drawn.touch : null}
@@ -537,7 +593,14 @@ function start(): void {
   // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
   const opening = address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
   if (address.mode === 'live') {
-    const visited = () => kept.set(KEPT_VISITED, String(realInstantMs()));
+    // Beside it the hour's sky of the frame drawn last (src/app/ground.ts): the ground a return within 30 minutes
+    // is painted with before any script has loaded. Before a frame was drawn nothing is known: what is kept stands.
+    const visited = () => {
+      kept.set(KEPT_VISITED, String(realInstantMs()));
+      const ground = runtime ? groundOfWorld((runtime.drawn.info() as { world?: unknown }).world, FIRST_PLACE_AT.heightM) : null;
+      if (ground !== null) kept.set(KEPT_GROUND, ground);
+    };
+    keepVisit = visited;
     visited();
     window.addEventListener('pagehide', visited);
     document.addEventListener('visibilitychange', () => {
@@ -576,7 +639,7 @@ function start(): void {
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
-        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout)),
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout)),
         // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
         ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
         // The cells of Places on the frame staged (D256 i 2; the seam's `WorldFormat.places`): the keeper's option to write, as `week`.
@@ -592,6 +655,7 @@ function start(): void {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
       canvasGlass = false;
       rejectReady(error);
+      preloader.end(0);
       render();
       return;
     }
@@ -677,6 +741,34 @@ function start(): void {
     // The address is the one holder of state. Live and autopilot: a change of it (a tap, a link, the
     // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
+    /** What a step of layout does on a live page; written where the tick's own counts are (below). */
+    let layoutStep: (sky: string | null) => void = () => undefined;
+    /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
+    const skyOver = (sky: string | null): void => {
+      skyStands = sky !== null;
+      canvas.style.visibility = skyStands ? 'hidden' : '';
+      const frame = canvas.parentElement ?? canvas;
+      frame.style.backgroundImage = sky ?? '';
+      // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
+      frame.toggleAttribute('data-sky', skyStands);
+    };
+    /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
+    const sizeTo = (width: number, height: number): void => {
+      const was = live.drawn.info().format.layout;
+      // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
+      // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
+      const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
+      // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
+      if (!reducedMotion && pickLayout(width, height, was) !== was) {
+        slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
+        slideOld = live.moveNow()?.move;
+        slideFrom = was;
+        slideBegun = false;
+      }
+      live.resize(width, height, window.devicePixelRatio);
+      // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
+      if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
+    };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
       reducedQuery.addEventListener('change', () => {
@@ -692,7 +784,7 @@ function start(): void {
         const key = `${frameWidth()}x${frameHeight()}`;
         if (key !== sizeKey && isSized()) {
           sizeKey = key;
-          live.resize(frameWidth(), frameHeight(), window.devicePixelRatio);
+          sizeTo(frameWidth(), frameHeight());
         }
         live.follow(now);
       }
@@ -702,7 +794,72 @@ function start(): void {
     });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
-    Promise.all([typeFontReady(), source.load(address)]).then(() => resolveReady(), (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    // The warm-up (src/app/warm.ts; kit/03-METHOD.md, part 16): two lists written ahead, one met before the first
+    // frame and one behind the live page, a slice a call of the world's door through the runtime's `warmPart()`.
+    // `window.drawn.warm()` is the readout: the first list's slices, each with its part and time, the longest, any
+    // door heard; `after`, the second list's; `frames`, the frames drawn since and those of them that left room.
+    const registered = warmList(live.drawn.info().world);
+    const listOf = (items: readonly WarmItem[]): Warm => createWarmPlan(items, (part, step) => live.warmPart(part, step), () => liveClock?.seconds() ?? 0);
+    /** Empty until `writeWarm`: what the first frame draws is asked for when the page is about to meet it. */
+    let warm = { cover: listOf([]), after: listOf([]) };
+    const warmFrames = { drawn: 0, room: 0, starved: 0 };
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames } }) });
+    /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
+    let firstDrawSeconds: number | null = null;
+    /**
+     * The lists are written. A visitor's page (`preloaderRuns`): what its first frame draws whole, every other part
+     * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
+     * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
+     * part whole before the first frame.
+     */
+    const writeWarm = (): void => {
+      const plans = warmPlans(registered, live.partsOf(), warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first'));
+      warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
+      preloader.list([...preloaderOwn, ...warm.cover.read().listed]);
+    };
+    /** One turn of the browser: the page can answer a finger between two slices. Not a tick of the display: a slice does not wait for one. */
+    const turn = (step: () => void): void => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => { channel.port1.close(); step(); };
+      channel.port2.postMessage(null);
+    };
+    /**
+     * A tick of the display, then a turn: what the page wrote last is painted before `step` runs. A page not shown has
+     * no tick, and a builder's stepped page (`gate=off`) has only its script's: a turn alone.
+     */
+    const painted = (step: () => void): void => { if (frameGateOn && document.visibilityState === 'visible') requestAnimationFrame(() => turn(step)); else turn(step); };
+    /**
+     * The first list is walked: `walking`, and the tick draws no frame. `stepWalk`: the walk began at a step of layout
+     * (`layoutStep`, below), so it takes slices in one turn until `WARM_STEP_TURN_SECONDS` are used, the first of
+     * them in the step's own turn: a walk that makes nothing is over before that frame's tick.
+     */
+    let walking = false, stepWalk = false;
+    /**
+     * The first list of the warm-up as it stands (a step of layout writes it again under a walk in hand), one slice a
+     * turn of the browser; resolves when it is over. The bar is painted before a slice begins wherever its word moved,
+     * and a door that says "wait" is asked again after a tick of the display: the card builds meanwhile.
+     */
+    const warmUp = (): Promise<void> => new Promise((resolve) => {
+      walking = true;
+      const now = () => liveClock?.seconds() ?? 0;
+      const one = () => {
+        for (const until = now() + (stepWalk ? WARM_STEP_TURN_SECONDS : 0); ;) {
+          const slice = warm.cover.slice();
+          if (slice === null) { walking = stepWalk = false; return resolve(); }
+          if (slice.said === 'done' && slice.heard === null) preloader.meet(slice.part);
+          if (slice.said === 'wait' || now() >= until) return (slice.said === 'wait' || preloader.moved() ? painted : turn)(one);
+        }
+      };
+      if (stepWalk) one(); else (preloader.moved() ? painted : turn)(one);
+    });
+    /** The first list, written and met: before `ready` in capture, behind the cover on a visitor's page. */
+    const warmFirst = (): Promise<void> => { writeWarm(); return warmUp(); };
+    // In capture the first list is met before `ready`: no frame is asked for until every part the address draws has been.
+    // A builder's stepped page (`gate=off`) too, and its cover is gone by then: the script that steps it waits for
+    // `ready` on a held clock, where no step has come to walk the list by.
+    let steppedMet: () => void = () => undefined;
+    const stepped = address.mode === 'live' && !frameGateOn ? new Promise<void>((resolve) => { steppedMet = resolve; }) : undefined;
+    Promise.all([typeFontReady(), source.load(address)]).then(() => (address.mode === 'capture' ? warmFirst() : stepped)).then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {
@@ -717,6 +874,20 @@ function start(): void {
     // at; it is handed to the runtime in every mode, and in capture the runtime forces its own whatever it is handed.
     const levelWord = levelOf(window.location.href);
     if (levelWord !== null) live.setLevel(levelWord.level);
+    // The preloader's list, written ahead: the level's probe where one runs, then the warm-up's first list (the
+    // world's parts until `writeWarm` knows their order). `window.drawn.preloader()` is its readout; `coverMet`
+    // says whether every part of the first list was met AND the world says so (`info().world.warmReady`). Named
+    // apart: `met` (the preloader's: a door said "done"), `threw` (a door threw: never warm, not in `met`, `coverMet`
+    // false) and `gaveUp` (a door that never said "done"); the two last stand in `unmet` when the cover has gone.
+    const preloaderRuns = address.mode === 'live' && frameGateOn;
+    const preloaderOwn = preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : [];
+    preloader.list([...preloaderOwn, ...registered]);
+    Object.assign(window.drawn as object, {
+      preloader: () => {
+        const now = warm.cover.read();
+        return { ...preloader.read(), firstDrawSeconds, threw: now.threw, gaveUp: now.gaveUp, coverMet: now.ended && now.leftAtEnd + now.threw.length === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
+      },
+    });
     const floors = config.tiers.floorFps;
     let levelRule: LevelRule = createLevelRule(live.level(), floors, levelWord !== null ? 'word' : 'forced', null, false);
     // What the page draws at and how it came by it; `drawnAt` is the tier of the frame drawn last (`final` in capture).
@@ -839,7 +1010,7 @@ function start(): void {
     }
 
     if (!sized) {
-      window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
+      window.addEventListener('resize', () => sizeTo(window.innerWidth, window.innerHeight));
     }
 
     /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
@@ -859,7 +1030,7 @@ function start(): void {
     };
     if (address.mode === 'probe') {
       // The probe page says the level a live page would start at, and draws its frames at it.
-      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => runProbe(live, config, levelRule.read(), (text) => {
+      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(warmFirst).then(() => runProbe(live, config, levelRule.read(), warm.cover.read(), (text) => {
         note = text;
         render();
       }));
@@ -903,7 +1074,11 @@ function start(): void {
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
     let levelCounted = 0;
+    /** For the slices behind the live page: when the tick before began, the ticks held back since the frame drawn last, and whether the second list is over. */
+    let tickBefore: number | null = null, heldTicks = 0, afterOver = false, starved = 0;
     const tick = () => {
+      const began = liveClock!.seconds(), sinceTick = tickBefore === null ? 0 : began - tickBefore;
+      tickBefore = began;
       // Held back: nothing is drawn and no time is read; the next tick asks again.
       const may = gate.mayDraw();
       // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
@@ -913,7 +1088,9 @@ function start(): void {
         const to = levelRule.drew(liveClock!.seconds());
         if (to !== null) live.setLevel(to);
       }
-      if (!may) {
+      // A walk of the first list at a step of layout: no frame either, so motion time stands (MOTION 2.1, line 111).
+      if (!may || walking) {
+        heldTicks += 1;
         requestAnimationFrame(tick);
         return;
       }
@@ -929,6 +1106,7 @@ function start(): void {
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       drawOne();
+      firstDrawSeconds ??= liveClock!.seconds() - began;
       // While the opening runs the page looks at each frame it drew (src/app/hold.ts, `holdsAtFrame`). One that holds a
       // part which cannot draw yet is not shown: the picture before it is drawn again in its place, the clock stands
       // there, and the page waits.
@@ -937,16 +1115,56 @@ function start(): void {
         requestAnimationFrame(tick);
         return;
       }
+      // The first frame shown: the cover goes in the same turn of the display. Over an opening at once (one colour);
+      // where none plays, by a fade the frames carry. A builder's stepped page (`gate=off`) has no fade: its time is a script's.
+      if (shownAt === null) {
+        preloader.end(opening === null && frameGateOn ? PRELOADER_FADE_BEATS * config.motion.liveBeatSeconds : 0);
+        keepVisit?.();
+      }
+      preloader.frame();
       shownAt = at;
+      // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
+      const skyWent = skyStands;
+      if (skyWent) skyOver(null);
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
+      // The slide of a step of layout is over with its move: the frame drawn stands in no move.
+      const slideOver = slideFrom !== null && live.moveNow() === null;
+      if (slideOver) slideFrom = null;
       mapRested();
       const timeMoved = takeTime(live);
-      if (takeLand(live) || timeMoved) flushSync(render);
+      if (takeLand(live) || timeMoved || skyWent || slideOver) flushSync(render);
       gate.drew();
+      // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
+      // the frame is handed over first. Never two a frame.
+      warmFrames.drawn += 1;
+      const room = frameLeftRoom(liveClock!.seconds() - began, sinceTick, heldTicks);
+      if (room) warmFrames.room += 1;
+      if (!afterOver) {
+        // A page at rest whose frames leave no room is given a slice all the same, so the list ends on every machine.
+        if (sliceDue(room, live.moveNow() === null && !openingRuns(), starved)) {
+          if (!room) warmFrames.starved += 1;
+          starved = 0;
+          turn(() => { afterOver = warm.after.slice() === null; });
+        } else starved += 1;
+      }
+      heldTicks = 0;
       requestAnimationFrame(tick);
+    };
+    // A step of layout (the lead's rulings of Dec 7, 2026, 2:15 and 2:24 PM MT): the two lists are written again for
+    // the new layout, 'pipeline' first as `partsOf` orders it, the old second list dropped, and the first is walked
+    // with no frame drawn. A walk in hand goes on, on the new list. After it the level's rule is told a start of drawing.
+    // The sky given stands in the world's place until the tick's next frame is shown (`skyStands`, above): the canvas
+    // is not seen, the frame's element takes the sky as its ground, and the interface is drawn again with the page's fill.
+    layoutStep = (sky) => {
+      if (sky !== null && !skyStands) { skyOver(sky); render(); }
+      writeWarm();
+      afterOver = false;
+      if (walking) return;
+      stepWalk = true;
+      void warmUp().then(() => levelRule.starts(liveClock!.seconds()));
     };
     // A tab shown again is a start of drawing: its first seconds are not counted.
     document.addEventListener('visibilitychange', () => {
@@ -960,14 +1178,31 @@ function start(): void {
       // its first frame): the opening loses no beat to the probe. A probe that fails leaves the level as made.
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
-      void probeLevel().catch(() => undefined).then(() => {
+      // The warm-up's first list follows the probe, behind the same hold: the first frame finds what it draws met.
+      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return warmFirst(); }).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);
       });
     } else {
       if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
-      requestAnimationFrame(tick);
+      if (address.mode === 'live' && gate.read().mode !== 'off') {
+        // A live page whose address names its level: no probe, the warm-up's first list alone behind the hold.
+        pictureClock!.hold(pictureClock!.seconds());
+        unseen(true);
+        void warmFirst().then(() => {
+          pictureClock!.release();
+          unseen(false);
+          requestAnimationFrame(tick);
+        });
+      } else {
+        // A builder's stepped page (`gate=off`) and the film in the page: what the frame in hand draws, then the first tick.
+        void warmFirst().then(() => {
+          if (!frameGateOn) preloader.end(0);
+          steppedMet();
+          requestAnimationFrame(tick);
+        });
+      }
     }
   };
 
@@ -989,7 +1224,7 @@ function deviceInsets(): Insets {
 }
 
 /** Draws `tiers.probeFrames` frames and ends in plain text that can be copied. */
-function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report: (text: string) => void): void {
+function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, warm: WarmRead, report: (text: string) => void): void {
   const clock = createLiveClock();
   const times: number[] = [];
   let before = clock.seconds();
@@ -1018,6 +1253,7 @@ function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report:
         `frames: ${times.length}`,
         `frames a second, middle: ${(1 / middle).toFixed(1)}`,
         `frames a second, worst: ${(1 / worst).toFixed(1)}`,
+        ...warmLines(warm),
         `stand-ins: ${info.standIns}`,
         `code: ${info.hashes.code.slice(0, 12)}`,
       ].join('\n'),

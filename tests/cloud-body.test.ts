@@ -12,6 +12,7 @@ import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { ENV_PANO } from '../src/world/light/env';
 import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { MOTION } from '../src/world/shared/motion';
+import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
@@ -167,6 +168,66 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
     publishGlass(renderer, null);
     body.dispose();
   });
+
+  it("a body free of glass is a layer behind type: the stage's chunk imported and its one line on the body's straight colour, behind the scene's depth, in the frame's own picture alone, with the numbers of the picture the march is drawn into; a body inside glass compiles none of it; the frame's holder is read and never written", () => {
+    // The stage's terms of 8:52 AM MT, Dec 8, 2026 and the lead's rulings of 8:46 and 10:42 AM (SCREENS 8: every layer behind type gives up light under it).
+    const blocks = [...VAPOUR_FRAG.matchAll(/#ifdef VAPOUR_FREE\n([\s\S]*?)#endif/g)].map((m) => m[1]);
+    expect(blocks.length).toBe(2); // the chunk with the body's one word, and the lines in main
+    expect(blocks[0]).toBe(SHADE_GLSL + '\nuniform float uVField;\n'); // imported whole, never copied
+    expect(VAPOUR_FRAG.split(SHADE_GLSL).length - 1).toBe(1);
+    expect(blocks[1]).toContain('if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){');
+    expect(blocks[1]).toContain('vec3 own = gl_FragColor.rgb / gl_FragColor.a;\n    ' + shadeSceneLine('own') + '\n'); // the line as the stage wrote it, on the straight colour, then the cover
+    expect(blocks[1]).toContain('gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - min(need, 1.0));');
+    // THE LIFT UNDER TYPE: the field at the place over the field far out on the same line from the showcase's middle, taken upward, both with no ceiling.
+    expect(blocks[1]).toContain('float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);');
+    // Outside the two blocks the text names nothing of the shade's; a free body reads the scene's field and neither of the two that are not a layer's.
+    const plain = VAPOUR_FRAG.replace(/#ifdef VAPOUR_FREE\n[\s\S]*?#endif/g, '');
+    expect(plain).not.toMatch(/SoftShade|softShade|uVField/);
+    expect(blocks[1]).not.toMatch(/softShadeField|softShadeStands/);
+    expect(blocks[1].replace(/\/\/.*$/gm, '')).not.toContain('`');
+    // The drawer: the define by the body's own row, the word and the numbers by the pass.
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    const holder = [1200, 2]; frame.uSoftShadeFrame = { value: holder };
+    const seen: { field: number; frame: number[]; defines: Record<string, unknown>; holds: boolean }[] = [];
+    let target: unknown = 'pass';
+    const fake = {
+      extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: true,
+      getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget: (to: unknown) => { target = to; },
+      getCurrentViewport: (into: THREE.Vector4) => into.set(8, 4, 1000, 600), getClearAlpha: () => 0, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+      render: (scene: THREE.Scene) => { const m = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; if (m.fragmentShader === VAPOUR_FRAG) seen.push({ field: m.uniforms.uVField?.value as number, frame: [...((m.uniforms.uSoftShadeFrame?.value as number[]) ?? [])], defines: { ...m.defines }, holds: m.uniforms.uSoftShadeFrame === frame.uSoftShadeFrame }); },
+    };
+    const renderer = fake as unknown as THREE.WebGLRenderer;
+    const pass = (name: string, capture: boolean) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: capture ? 'final' : 'high', capture } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    publishGlass(renderer, frame);
+    const free = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist'), walled = createVapourBody({ renderer, seed: 7 }, 'storm-tower');
+    expect(VAPOUR.bodies['clear-night-mist'].free).toBeGreaterThan(0); expect(VAPOUR.bodies['storm-tower'].free).toBe(0);
+    // A capture marches whole in the pass: the frame's own numbers. In the mirror's pass the word is 0 (the water's line shades its copy).
+    expect(free.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(free.draw(pass('mirror', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.map((s) => [s.field, s.frame])).toEqual([[1, [1200, 2]], [0, [1200, 2]]]);
+    for (const s of seen) { expect(s.defines.VAPOUR_FREE).toBe(1); expect(s.holds).toBe(false); }
+    // Live, the march goes into the small target: its own height, and its own device px a CSS px (the frame's times the small height over the pass's).
+    seen.length = 0;
+    expect(free.draw(pass('behind', false), new THREE.Matrix4(), given)).toBe(true);
+    expect(free.draw(pass('mirror', false), new THREE.Matrix4(), given)).toBe(true);
+    const [, h] = bodyHalfPx(1000, 600, VAPOUR.halfSize.desktop);
+    expect(h).toBeLessThan(600);
+    expect(seen.map((s) => [s.field, s.frame])).toEqual([[1, [h, 2 * h / 600]], [0, [h, 2 * h / 600]]]);
+    // Read, never written: the frame's holder keeps its array and its numbers.
+    expect(frame.uSoftShadeFrame.value).toBe(holder); expect(holder).toEqual([1200, 2]);
+    // A body inside glass: no define, so its program holds no line of the shade's.
+    seen.length = 0;
+    expect(walled.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.length).toBe(1); expect('VAPOUR_FREE' in seen[0].defines).toBe(false);
+    // A frame that holds no shade (no such holder): the word stays 0 and nothing is read.
+    const bare: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    publishGlass(renderer, bare); seen.length = 0;
+    expect(free.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(seen.map((s) => s.field)).toEqual([0]);
+    publishGlass(renderer, null);
+    free.dispose(); walled.dispose();
+  });
   it("a small target a pass, each at its own pass's size (fault 158: the mirror's picture is the water's share of the frame, `behind` is whole): a second frame makes no target and re-sizes none; a change of the window re-sizes each once", () => {
     const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
@@ -216,6 +277,43 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
       expect(freed).toHaveBeenCalledTimes(2);
       resized.mockRestore(); freed.mockRestore();
     }
+  });
+  it("a row's small size of its own (the long bank's; the lead's order of 4:28 PM MT, Dec 7, the cost is by the pixel): a share of the half size, on a live page alone; its targets are its own, so a body of another row beside it re-sizes none", () => {
+    const small = VAPOUR.bodies['fog-bank'].small!;
+    expect(small).toBeGreaterThan(0); expect(small).toBeLessThan(1); expect(MIST.small).toBeUndefined();
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(bodyHalfShare(layout, false, true, small)).toBe(VAPOUR.halfSize[layout] * small);
+      // A capture marches whole, and so does a card that keeps no float target: the row's number makes neither smaller.
+      expect(bodyHalfShare(layout, true, true, small)).toBe(1); expect(bodyHalfShare(layout, false, false, small)).toBe(1);
+    }
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    let target: unknown = 'pass'; const smalls: THREE.WebGLRenderTarget[] = []; let renders = 0;
+    const fake = {
+      extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: false,
+      getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+      setRenderTarget: (to: unknown) => { target = to; if (to !== 'pass') smalls.push(to as THREE.WebGLRenderTarget); },
+      getCurrentViewport: (into: THREE.Vector4) => into.set(0, 0, 1408, 792),
+      getClearAlpha: () => 1, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+      render: () => { renders += 1; },
+    };
+    const renderer = fake as unknown as THREE.WebGLRenderer;
+    const bank = createVapourBody({ renderer, seed: 7 }, 'fog-bank'), mist = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+    const resized = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'setSize');
+    const bankOf = bodyShapeOf(object([4.8, 0.59, 1.2]), VAPOUR.bodies['fog-bank'].masses!), mistOf = shape(0.4, 0.1, 0.04);
+    const draw = (body: typeof bank, of: BodyShape, capture: boolean, n: number) => { smalls.length = 0; renders = 0; expect(body.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'low', capture }, n }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes })).toBe(true); return smalls.map((one) => one.width + 'x' + one.height); };
+    publishGlass(renderer, frame);
+    // The bank into its own target at its own share of the half size; the mist into the half-size one; neither is the other's.
+    expect(draw(bank, bankOf, false, 0)).toEqual([bodyHalfPx(1408, 792, VAPOUR.halfSize.desktop * small).join('x')]); const bankSmall = smalls[0];
+    expect(draw(mist, mistOf, false, 0)).toEqual([bodyHalfPx(1408, 792, VAPOUR.halfSize.desktop).join('x')]); const mistSmall = smalls[0];
+    expect(bankSmall).not.toBe(mistSmall); expect(bankSmall.width).toBeLessThan(mistSmall.width);
+    // Frame after frame, both drawn: the same two targets, none re-sized (a pair shared by name alone was re-sized twice a frame).
+    for (const n of [1, 2, 3]) { draw(bank, bankOf, false, n); expect(smalls).toEqual([bankSmall]); draw(mist, mistOf, false, n); expect(smalls).toEqual([mistSmall]); }
+    expect(resized).toHaveBeenCalledTimes(0);
+    // A capture: the bank is marched whole, straight into the pass's picture (one draw, no small target).
+    expect(draw(bank, bankOf, true, 4)).toEqual([]); expect(renders).toBe(1);
+    resized.mockRestore();
+    publishGlass(renderer, null);
+    bank.dispose(); mist.dispose();
   });
 });
 
@@ -293,7 +391,8 @@ describe("the vapour's bodies: the rows", () => {
   it('each body with masses of its own is registered as a part by its own name, once', () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
-    expect(names).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses));
+    // The bodies' rows in their order, then the one part of the vapour's that is no body: the pillars' wisp (./cloud-wisp.test.ts).
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp']);
     expect(names).toContain('clear-night-mist');
   });
 });
@@ -363,6 +462,19 @@ describe("the vapour's body: the door behind the preloader", () => {
     for (let call = 0; call < VAPOUR.body.doorWaits; call++) { expect(body.warm('desktop')).toBe(true); expect(r.log.length).toBe(5); }
     expect(body.warm('desktop')).toBe(false); expect(r.log.slice(5)).toEqual(['draw lay']);
     body.dispose();
+  });
+  it("the door of a row with a small size of its own makes that row's two targets at the row's share, so the long bank's first draw re-sizes none", () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { sizes: Record<string, { width: number; height: number; pixelRatio: number }> };
+    const small = VAPOUR.bodies['fog-bank'].small!;
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const window = config.sizes[layout];
+      const r = doorRenderer({ width: window.width, height: window.height, pixelRatio: 1 });
+      const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'fog-bank');
+      let calls = 0; while (body.warm(layout)) calls += 1;
+      expect(calls, layout).toBe(5);
+      expect(r.made.map((one) => [one.width, one.height]), layout).toEqual(BODY_PASSES.map((name) => bodyHalfPx(...pipelinePx(name, layout, window.width, window.height, 1), VAPOUR.halfSize[layout] * small)));
+      body.dispose();
+    }
   });
   it("on three layouts and three levels the door's two sizes are the first draw's: after the door a frame makes no target, re-sizes none (`setSize` 0 times) and hands three.js the door's own programs", () => {
     const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { sizes: Record<string, { width: number; height: number; pixelRatio: number }>; tiers: { budgets: Record<string, Record<string, { pixelRatioCap: number }>> } };
@@ -523,7 +635,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through
     expect(bodyLen(scene)).toBe(s.length() * scene.scale); expect(bodyLen(scene, 1e9)).toBe(s.length() * scene.scale);
     // No other row has a section: the mist and the tower march their hull's diagonal, as they did.
-    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'fog-bank') expect(row.section, name).toBeUndefined();
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (!row.long && !row.across) expect(row.section, name).toBeUndefined(); // a row drawn long is a bank and is crossed as the fog's is (the hot haze and the cold sea smoke, Dec 8: long by their box's form, `across`)
     const mist = bodyScene(shape(0.4, 0.1, 0.04), MIST);
     expect(bodyLen(mist, MIST.section)).toBe(mist.hull.size.length() * mist.scale);
   });
@@ -625,5 +737,121 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // The same body with the cloud's own tile is another read: the model reads the row's tile, it does not pass by it.
     const coarse = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank' });
     expect(scene.lobes.some((l) => Math.abs(coarse.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
+  });
+  it('the bank\'s left chain is whole at every quarter of the loop: a travelling body\'s form stands, it does not go round and open a dip (the lead\'s ruling of 9:58 PM MT, Dec 7)', () => {
+    // The dip: along the left chain, how far the thinnest place lies under the lesser of the fullest place to its left and
+    // the fullest to its right, as a share of that lesser one. The masses and the read are placed as the drawer places them.
+    const ls = scene.lobes.map((l) => l.clone());
+    const y0 = scene.hull.middle.y - scene.hull.size.y / 2, hy = scene.hull.size.y, hz = scene.hull.size.z, NX = 41, NY = 8, NZ = 6;
+    const dipAt = (loop: number): number => {
+      const t = bodyTravel(FOG.travel!, loop, tileM), f = t && (Math.round(t / loop / (ls[1].x - ls[0].x)) || 1) * loop % 1;
+      const lobes = ls.map((l, i) => { const v = new THREE.Vector4().lerpVectors(l, ls[i + 1] || l, f); v.x -= t; return v.toArray(); });
+      const model = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM, travelM: -t });
+      const thick: number[] = [];
+      for (let k = 0; k < NX; k += 1) {
+        const x = (-1.9 + 1.9 * k / (NX - 1) - scene.at[0]) / (scene.scale * scene.long) - t;
+        let sum = 0;
+        for (let j = 0; j < NY; j += 1) for (let i = 0; i < NZ; i += 1) sum += model.density([x, y0 + hy * (j + 0.5) / NY, -hz / 2 + hz * (i + 0.5) / NZ], loop);
+        thick.push(sum);
+      }
+      const even = thick.map((_, k) => (thick[Math.max(0, k - 1)] + thick[k] + thick[Math.min(NX - 1, k + 1)]) / 3), floor = 0.2 * even[NX - 1];
+      let dip = 0;
+      for (let k = 1; k < NX - 1; k += 1) { const peak = Math.min(Math.max(...even.slice(0, k)), Math.max(...even.slice(k + 1))); if (peak >= floor) dip = Math.max(dip, (peak - even[k]) / peak); }
+      return dip;
+    };
+    const dips = [0, 0.25, 0.5, 0.75].map(dipAt);
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.3).toFixed(2)).join(' '));
+    // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
+    expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
+  });
+});
+
+// THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17, 3.18; the lead's order of Dec 8, 2026: one head): two rows of
+// the same drawer and the same text, made as the fog's bank is: heaps on the floor of the box handed, joined, crossed, travelling.
+describe("the vapour's haze off the hot sea and smoke off the cold one: rows of heaps on the floor of the box handed", () => {
+  // The boxes as the stage hands them on Desktop Now (src/scenes/hot/settings.ts HAZE through inAir: 4 sculpture widths wide, a tenth of the
+  // sculpture's top high, 1 width deep; src/scenes/cold/settings.ts SEA_SMOKE through farAway: 100 degrees wide and 2 degrees high at 60 m,
+  // 0.02 of that deep), then the boxes the lead ruled on Dec 8, 2026, 5:22 AM MT (hot 100 degrees by 2.48 at 20 m, cold 100 by 3.8 at 60 m),
+  // then a box of ANOTHER FORM altogether (15 and 12 times as wide as high, against 26 to 68): a row follows any box, because its fineness
+  // and its length are reckoned from the box's own form (`high`, `across`; the lead's order of 5:27 AM), and no number here is a box's own.
+  const BOXES: Record<string, [number, number, number][]> = { 'hot-haze': [[1.54, 0.06, 0.385], [47.67, 0.866, 1.2], [3, 0.2, 1]], 'cold-sea-smoke': [[143.01, 2.095, 1.2], [143.01, 3.985, 3.6], [60, 5, 4]] };
+  const names = Object.keys(BOXES);
+  it('each is a row with a kind of its own and is registered as a part by its own name', () => {
+    const made: string[] = [];
+    registerVapourParts((name) => { made.push(name); });
+    for (const name of names) { expect(VAPOUR.bodies[name]?.masses, name).toBeDefined(); expect(VAPOUR.kinds[name], name).toBeDefined(); expect(made, name).toContain(name); }
+  });
+  it('every heap stands on the floor of the box handed and whole inside it across and in height, as it is drawn; the row begins and ends with a heap of next to no size and its places are evenly apart, so its masses step', () => {
+    for (const name of names) for (const box of BOXES[name]) {
+      const row = VAPOUR.bodies[name], made = bodyShapeOf(object(box), row.masses!), lobes = made.lobes, drawn = bodyScene(made, row);
+      expect(lobes.length, name).toBe(BODY_LOBES);
+      lobes.forEach(([x, y, , r], i) => {
+        if (i % (BODY_LOBES - 1)) expect(y - r * (row.flat ?? 1), name).toBeCloseTo(-box[1] / 2, 9); // the six that are the body; the two of no size stand at the box's middle height, as the bank's
+        expect(y + r * (row.flat ?? 1), name).toBeLessThanOrEqual(box[1] / 2 + 1e-9);
+        expect(Math.abs(x) + r * drawn.long, name).toBeLessThanOrEqual(box[0] / 2);
+        if (i > 0) expect(x - lobes[i - 1][0], name).toBeCloseTo(lobes[1][0] - lobes[0][0], 9);
+      });
+      const radii = lobes.map((l) => l[3]), full = radii.slice(1, -1);
+      expect(radii[0], name).toBeLessThan(0.01 * Math.max(...full)); expect(radii[BODY_LOBES - 1], name).toBeLessThan(0.01 * Math.max(...full));
+      // The row's top is uneven: the heaps are not of one height, and the least is no stub.
+      expect(Math.min(...full), name).toBeLessThan(0.85 * Math.max(...full)); expect(Math.min(...full), name).toBeGreaterThan(0.5 * Math.max(...full));
+      // As drawn, each heap reaches past the middle of the next: the row is one body, not a row of lenses apart.
+      for (let i = 1; i < BODY_LOBES - 2; i += 1) expect((radii[i] + radii[i + 1]) * drawn.long, name).toBeGreaterThan(lobes[i + 1][0] - lobes[i][0]);
+    }
+  });
+  it('a row follows any box: its read is as fine against the body\'s height and its heaps reach the same share of the width in a box of every form, and on the boxes first handed it is the row fitted by hand (3752aad1) within a hundredth', () => {
+    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 7], 'cold-sea-smoke': [40, 16] }; // `grain` and `long` as fitted by eye to the first boxes
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scenes = BOXES[name].map((box) => bodyScene(bodyShapeOf(object(box), row.masses!), row));
+      expect(row.high, name).toBeGreaterThan(0); expect(row.across, name).toBeGreaterThan(0); expect(row.grain, name).toBeUndefined(); expect(row.long, name).toBeUndefined();
+      scenes.forEach((scene, i) => {
+        const [w, h] = BOXES[name][i];
+        expect(h / scene.scale, name).toBeCloseTo(row.high!, 12); // the box's height is `high` metres of the march, whatever its width
+        expect(scene.long * h / w, name).toBeCloseTo(row.across!, 12); // a heap as high as the box reaches `across` of its width each way
+        expect(scene.widthM, name).toBeCloseTo(scenes[0].widthM, 9); expect(scene.heightM, name).toBeCloseTo(scenes[0].heightM, 9); // so the march sees one body, the same across and in height, in a box of every form
+        expect(scene.long, name).toBeGreaterThan(1);
+      });
+      const [w, h] = BOXES[name][0], [grain, long] = FITTED[name], old = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), { ...row, high: undefined, across: undefined, grain, long });
+      expect(Math.abs(scenes[0].scale / old.scale - 1), name).toBeLessThan(0.01); expect(Math.abs(scenes[0].long / old.long - 1), name).toBeLessThan(0.01);
+      expect(old.scale, name).toBeCloseTo(w / 0.6 / grain, 12); expect(h, name).toBeGreaterThan(0);
+      // The two forms the lead has ruled and a third: the read's tile is the same share of the row's spacing in each (a length of the read, a place of the row).
+      const tiles = scenes.map((scene, i) => VAPOUR.tileM * row.tile! * scene.scale * scene.long / BOXES[name][i][0]);
+      for (const t of tiles) expect(t / tiles[0], name).toBeCloseTo(1, 9);
+    }
+  });
+  it('each is crossed through its section, travels by whole lengths a loop and marches small on a live page; neither is a lamp and neither has a dark foot', () => {
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scene = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), row);
+      expect(bodyLen(scene, row.section), name).toBeLessThan(bodyLen(scene));
+      expect(Number.isInteger(row.travel), name).toBe(true); expect(travelOf(row.travel, undefined), name).toBe(row.travel); expect(row.travel, name).toBeGreaterThan(0);
+      expect(row.small, name).toBeLessThan(1); expect(row.free, name).toBe(1);
+      expect(kindSet(name).near, name).toBe(0); expect(kindSet(name).darkBase, name).toBe(0);
+    }
+  });
+  it('the model sees each row: inside a heap there is vapour, one whole length of travel on it is the same, and a ray through a heap\'s upper part is covered no more than by the fog\'s bank in its place and less in three heaps or more, by the kind\'s own density', () => {
+    const L = { sun: [1, 1, 1], sunDir: [0.57, 0.6, 0.56], zenith: [0.3, 0.3, 0.3], horizon: [0.3, 0.3, 0.3], seaUp: [0.1, 0.1, 0.1] } as Parameters<ReturnType<typeof makeVapourModel>['march']>[5];
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scene = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), row), tileM = VAPOUR.tileM * row.tile!;
+      const lobes = scene.lobes.map((l) => l.toArray());
+      const at = (kind: string, travelM = 0) => makeVapourModel({ seed: 20261208, lobes: lobes.map(([x, y, z, r]) => [x + travelM, y, z, r]), lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind, tileM, travelM });
+      const own = at(name), bank = at('fog-bank'), length = bodyTravel(1, 1, tileM), whole = at(name, length);
+      let stood = 0, thinner = 0;
+      for (const l of scene.lobes.slice(1, -1)) {
+        for (const [dx, dy] of [[0, 0], [0.3, 0.2], [-0.4, -0.3]]) {
+          const p: [number, number, number] = [l.x + dx * l.w, l.y + dy * l.w, l.z], d = own.density(p, 0.25);
+          if (d > 0) stood += 1;
+          expect(whole.density([p[0] + length, p[1], p[2]], 0.25), name).toBeCloseTo(d, 6);
+        }
+      }
+      // The marches after the readings: a march sets the face's depth by its steps (./model.ts, the rings' mend), and a reading after it is that march's.
+      // Each ray crosses its heap's upper part (0.8 of its radius up), where neither kind is full: through a heap's middle both cover wholly and say nothing.
+      for (const l of scene.lobes.slice(1, -1)) {
+        const from: [number, number, number] = [l.x, l.y + 0.8 * l.w, l.z + l.w];
+        const mine = own.march(from, [0, 0, -1], 24, 0.5, 0.25, L)[3], banks = bank.march(from, [0, 0, -1], 24, 0.5, 0.25, L)[3];
+        expect(mine, name).toBeLessThanOrEqual(banks);
+        if (mine > 0 && mine < 0.85 * banks) thinner += 1;
+      }
+      expect(stood, name).toBeGreaterThanOrEqual(6); expect(thinner, name).toBeGreaterThanOrEqual(3);
+    }
   });
 });

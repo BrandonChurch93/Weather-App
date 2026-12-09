@@ -27,7 +27,7 @@ void main(){
   gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
-export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop): string { return /* glsl */ `
+export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
 #define FOOTA ${footTaps[0]}
@@ -50,6 +50,7 @@ uniform float uCrest;      // the share of a face's turn across the view that sh
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
+uniform vec3 uDeepFar;     // the deep colour's lift by the sky's own share, by kind and layout: nothing at the frame's foot (see ./sunny.ts, RAINBOW_SEA)
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
@@ -112,14 +113,20 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
+    // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
+    // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
+#if FOOTB > 2
+    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)});
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+#else
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+#endif
     vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
-    // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
-    // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
-    // The side turns through nothing over crestTurnDeg each way of the sun's bearing (see settings; fault 166): where
-    // it flipped at once the crests leaned one way left of the sun's column and the other way right of it, a step.
-    vec2 acrossV = vec2(-along.y, along.x); acrossV *= 2.0 * smoothstep(-${f(Math.sin((WATER.crestTurnDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.crestTurnDeg * Math.PI) / 180), 5)}, dot(safeNormalize2(uSunDir.xz), acrossV)) - 1.0;
+    // D227, the short crests (see settings, crestAcross): a face turned across the view shows as one turned away
+    // from the eye by uCrest of that turn. The wind's waves alone: the rings stay round. The side of the turn is
+    // the waves' own, the sign of uCrest (crestSide, ../pipeline.ts), one for the whole screen: never the sun's (the fan).
+    vec2 acrossV = vec2(-along.y, along.x);
     // The swell with the camera close (see settings, closeSwell): the long set read once more, uSwell.x times
     // longer, turned by its own angle and moved by its own offset so its crests are not the long set's, by the same
     // nearness. On a screen it is not read.
@@ -284,19 +291,21 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     }
     // The bolt's image (see settings, boltFoot): one tight read of the mirror, only while a strike is lit, only in
     // a box round the foot along the eye's ray and only of the mirror's brightest light. With no strike nothing is
-    // read and m is what it was, to the bit.
+    // read and m is what it was, to the bit. The image stands before the foot alone; the column's block is put out
+    // on both sides of the foot (fault 298: the water just behind the foot read the channel through the column's
+    // tall soft taps, a pale level slab).
     float boltImg = 0.0; float boltBlock = 0.0; vec4 boltM = vec4(0.0);
     if(uBoltFoot.w > 0.0){
       vec2 bfTo = uBoltFoot.xy - uCamPos.xz; float bfFar = max(length(bfTo), 1e-4); vec2 bfDir = bfTo / bfFar;
       vec2 bfRel = p.xz - uCamPos.xz; float bfAlong = dot(bfRel, bfDir);
       float bfOff = abs(bfRel.x * bfDir.y - bfRel.y * bfDir.x) * bfFar / max(bfAlong, 1e-4);
       float bfWiden = mix(${f(WATER.boltFoot.widen)}, 1.0, clamp(bfAlong / bfFar, 0.0, 1.0)); float bfReach = uBoltFoot.z * bfWiden;
-      if(bfOff < bfReach * ${f(WATER.boltFoot.boxReach)} && bfAlong < bfFar){
+      if(bfOff < bfReach * ${f(WATER.boltFoot.boxReach)}){
         vec2 bfPush = mix(sl, slow, ${f(WATER.boltFoot.soft)}) * ${f(WATER.boltFoot.pushGain)};
         boltM = texture2D(uMirror, vUv + share * vec2(2.0 * bfPush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bfPush.y * uCam.x / uRes.y) + mo);
         boltBlock = 1.0 - smoothstep(${f(WATER.boltFoot.wideReach[1])} * bfReach, ${f(WATER.boltFoot.boxReach)} * bfReach, bfOff);
         boltImg = smoothstep(${f(WATER.boltFoot.key[0])}, ${f(WATER.boltFoot.key[1])}, max(boltM.r, max(boltM.g, boltM.b)))
-          * (1.0 - smoothstep(${f(WATER.boltFoot.wideReach[0])} * bfReach, ${f(WATER.boltFoot.wideReach[1])} * bfReach, bfOff)) * ${f(WATER.boltFoot.share)};
+          * (1.0 - smoothstep(${f(WATER.boltFoot.wideReach[0])} * bfReach, ${f(WATER.boltFoot.wideReach[1])} * bfReach, bfOff)) * ${f(WATER.boltFoot.share)} * step(bfAlong, bfFar);
       }
     }
     // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
@@ -331,7 +340,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
-    col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
     // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
@@ -354,7 +363,8 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float face = max(dot(nR, L.sunDir), 0.0) / max(L.sunDir.y, ${f(WATER.steepCam.sunLow)}); // 1 on the level sea
       vec3 sunLit = L.sun * (uSteepLight.x * safePow(side, ${f(WATER.steepCam.sidePow[0], 3)})), skyLit = L.zenith * (uSteepLight.y * turned);
       float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${f(1 / (WATER.steepCam.knee * WATER.steepCam.knee))}; // by the level sea's light, so the waves keep their relief
-      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * inversesqrt(sqrt(1.0 + bend * bend));
+      bend = inversesqrt(sqrt(1.0 + bend * bend)); // what the knee keeps; what it folds away takes the deep sea's hue
+      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue, 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(hueBy, 2)}, 1.0));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
@@ -473,6 +483,7 @@ export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
+uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
   if(vBurst.w < -1e-3) discard; // the back half of the ring of faces lies behind the card
@@ -538,5 +549,5 @@ void main(){
   if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${f(CROWN.nearFoot.reach[0])}, ${f(CROWN.nearFoot.reach[1])}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
   col += crownLight.nearby * uCrownNear * nearFall;
   float a = vFall.y * clamp(beads, 0.0, 0.95);
-  gl_FragColor = vec4(col * a, a);
+  gl_FragColor = vec4(col * a, a) * uLand;
 }`;

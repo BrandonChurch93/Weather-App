@@ -8662,8 +8662,12 @@
         ]
       },
       "ball": {
-        "widthM": 0.66,
-        "hoverM": 0.084
+        "widthM": 0.648,
+        "hoverM": {
+          "desktop": 0.084,
+          "ipad": 0.089,
+          "iphone": 0.084
+        }
       },
       "domes": {
         "widthM": 0.84,
@@ -9365,12 +9369,16 @@
         "fog",
         "haze",
         "dust",
+        "smoke",
         "cloudy",
         "rain",
         "partly_cloudy",
         "showers",
         "windy",
         "cold"
+      ],
+      "nightKinds": [
+        "northern_lights"
       ],
       "depthMost": 0.5,
       "wholeSunDeg": 3

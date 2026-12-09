@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -24,9 +24,10 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
+import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -325,6 +326,22 @@ export interface Runtime {
    */
   setLevel(next: Level): void;
   level(): Level;
+  /**
+   * The door behind the preloader (kit/03-METHOD.md, part 16; the seam granted to the frame's builder by the lead,
+   * Dec 6, 2026, 9:09 PM MT): the world's own `warmBuffers(layout)`, one call a slice, for the layout in hand (this
+   * runtime's own, with its give), and its number, how many parts are left. 0 where the view has no world.
+   */
+  warmBuffers(): number;
+  /**
+   * The world's doors one part at a time, through the runtime (the seam agreed with the world's builder, Dec 7, 2026,
+   * 3:45 AM MT; these lines by the lead's order of 3:48 AM MT): `partsOf()` the parts the address draws, the reserved
+   * name of the pipeline first; `warmPart(part, step?)` one call of that part's door. The frame handed to both is the
+   * address AT REST, staged alone with its face, every object whole (the lead's ruling of 4:06 AM MT; kit/03-METHOD.md,
+   * line 304), and the opening's first frame beside it for what the opening alone draws. No part, and 'done', where
+   * the view has no world.
+   */
+  partsOf(): string[];
+  warmPart(part: string, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
   renderer: CoreRenderer;
 }
 
@@ -367,6 +384,23 @@ function shown(): Promise<void> {
  */
 export function liveMotionBarsOf(clock: InjectedClock, motionClock: InjectedClock | null | undefined, liveBeatSeconds: number): number {
   return motionAtSeconds((motionClock ?? clock).seconds(), liveBeatSeconds);
+}
+
+/**
+ * The hour ring's instant at a frame of a move (the seam `SceneInput.ring`, src/scenes/contract.ts; the lead's ruling of Dec 8, 2026,
+ * 1:16 PM and 1:19 PM MT): the frame's instant less the start the moves carry (`startNow`), on the start of ONE state for both ends,
+ * the state whose words stand (the leaving end's up to the frame the words change hands, the arriving end's after it: the rule
+ * `moverPlace` names a place by, src/motion/mover.ts). Each end's own instant would have the mover ease the mark between the two for
+ * the whole move. Null with no move running: the ring stands by the frame's instant and a page at rest is asked nothing more.
+ */
+export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, startNow: number, startOf: (shown: Shown) => number): number | null {
+  if (mover.legs.length === 0) return null;
+  let hand = mover.shown;
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) hand = leg.to;
+  }
+  return worldMs - startNow + startOf(hand);
 }
 
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -551,7 +585,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // In capture `diag=heavy` shows the heavy test scene and `diag=interface` shows no world (D19). Everything else is the stage.
   const view = (): View => {
     if (address.mode !== 'capture') return 'stage';
-    return diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
+    return import.meta.env.DEV && diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
   };
   let built: View = 'stage';
   let world: World | null = null;
@@ -562,7 +596,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     built = view();
     if (built === INTERFACE_VIEW) return;
     unsealRandom();
-    if (built === HEAVY_VIEW) {
+    if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio(), capture: address.mode === 'capture' });
     } else {
       // `drawer` (the seam's `WorldOptions.drawer`): spread, so it stands before and after the world's options hold the name.
@@ -595,7 +629,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
    */
   const mapBox = (): DrawnInfo['mapBox'] => {
-    const target = moverTarget(mover);
+    // A live page: the layout the page has taken; the mover is told it only at the next drawn frame (fault 290 b). The address stays the
+    // mover's, so the box is said of the Map the frame draws and of no screen a move has not reached.
+    const target = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
     const values = slab?.values as Record<string, unknown> | undefined;
@@ -658,8 +694,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   };
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
+  /** The hour ring's word in a move (`ringInstantOf`): the instant, the place's offset at it and the state's values at it; nothing at rest. */
+  const ringOf = (shown: Shown): Pick<Parameters<typeof stageFrame>[0], 'ring'> => {
+    const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
+    return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
+  };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
+      ...ringOf(shown),
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
@@ -739,7 +781,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       { camera: valued.camera, air: valued.air, objects: [...valued.objects] },
       late.state,
     );
-    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects };
+    // The shade of the arrival is the shade of the instant, as in a move (src/scenes/shade.ts, `shadeInMove`): its depth from the state
+    // without its values to the valued state's, by the place a number goes across one move (`numberPlace`).
+    const from = late.without.shade?.depth ?? 0, to = valued.shade?.depth ?? 0;
+    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects, shade: shadeInMove(valued.shade ?? late.without.shade, valued.format, staged, from + (to - from) * numberPlace(late.state)) };
   };
 
   /**
@@ -758,17 +803,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const arrived = stageShown(moverTarget(mover));
     // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
     // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
-    const places = new Map<Shown, WorldFrame['place']>();
-    const placeOf = (shown: Shown): WorldFrame['place'] => {
-      const known = places.get(shown);
+    const alone = new Map<Shown, WorldFrame>();
+    const aloneOf = (shown: Shown): WorldFrame => {
+      const known = alone.get(shown);
       if (known) return known;
-      const place = stageShown(shown).place;
-      places.set(shown, place);
-      return place;
+      const frame = stageShown(shown);
+      alone.set(shown, frame);
+      return frame;
     };
+    const placeOf = (shown: Shown): WorldFrame['place'] => aloneOf(shown).place;
+    // The shade of the frame in a move is the shade of the instant (src/scenes/shade.ts, `shadeInMove`): its keep-out by the camera and the
+    // glass as the mover folds them, its depth each end's at that end's own instant (the frame's less the start the mover carries) and
+    // carried as a number is, so the start is the left address's own shade and nothing steps, through a night of the glide or not.
+    // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
-    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow() };
+    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and
@@ -785,6 +836,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const left = stageShown(sky.from);
       return { place: left.place, worldMs: leftMs, headingDeg: left.camera.headingDeg, air: left.air, share: sky.share };
+    } finally {
+      worldMs = world;
+    }
+  };
+  /**
+   * The two ends of a cross-over of the sky (`WorldSkyEnds`, src/core/frame.ts), each whole as it stands drawn alone at this frame's
+   * two times, at its own instant: as far past its own start as the frame's instant is past the frame's. Null outside such a move.
+   */
+  const skyEndsNow = (): WorldFrame['skyEnds'] => {
+    const sky = moverSkyEnds(mover, motionBars);
+    if (sky === null) return null;
+    const world = worldMs, past = world - worldStartNow();
+    const endOf = (shown: Shown) => {
+      worldMs = past + worldStartOf(shown.address);
+      const end = stageShown(shown);
+      return { place: end.place, worldMs, headingDeg: end.camera.headingDeg, air: end.air };
+    };
+    try {
+      return { from: endOf(sky.from), to: endOf(sky.to), share: sky.share, startBars: sky.startBars };
     } finally {
       worldMs = world;
     }
@@ -909,6 +979,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
     return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
+  /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
+  let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
+  const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
+    // A live page: the WHOLE address the page follows (kind and screen with the layout), which the mover is told at the next drawn frame.
+    // A move's start and a step of layout walk the arriving state's doors before that frame (faults 288 i, 290 b).
+    const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+    const key = [built, formatAddress(faceAddress()), formatAddress(shown.address), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
+    if (warmHeld?.key === key) return warmHeld.frames;
+    const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
+    const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
+    const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];
+    warmHeld = { key, frames: [rest, ...opened].map((frame) => ({ frame, parts: world!.partsOf(frame) })) };
+    return warmHeld.frames;
+  };
   /**
    * Whether the world laid the icon's blue itself on the frame it drew last, behind the glass, so that the opening's
    * cloud stands on it (kit/spec/SCREENS.md, R47: "the deep blue of the icon fills the frame, the glass cloud holds
@@ -996,6 +1080,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return heldLate.pixels;
   };
   const still = createStill(renderer.three);
+  /** The tint's door was met (`warmPart`): once a page. */
+  let tintMet = false;
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
     return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
@@ -1003,7 +1089,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const worldInfo = (): object => {
     if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
-    if (built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
+    if (import.meta.env.DEV && built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
     return { view: built, ...world!.info() };
   };
 
@@ -1056,7 +1142,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       renderer.three.setRenderTarget(null);
       renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
       renderer.three.clear(true, true, false);
-    } else if (built === HEAVY_VIEW) {
+    } else if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy!.render(motionBars, localMinutes(worldMs));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
@@ -1090,7 +1176,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const was = renderer.size();
     const sized = was.width !== size.width || was.height !== size.height || was.pixelRatio !== size.pixelRatio;
     if (sized) renderer.resize(size);
-    if (view() !== built || (sized && built === HEAVY_VIEW)) {
+    if (view() !== built || (import.meta.env.DEV && sized && built === HEAVY_VIEW)) {
       disposeWorld();
       buildWorld();
     }
@@ -1450,6 +1536,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     level: () => level,
+    warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
+    partsOf: () => (world ? [...new Set(warmFrames().flatMap((one) => one.parts))] : []),
+    warmPart: (part, step) => {
+      if (!world) return 'done';
+      // The page's own door, met by the first call of the first list (a slice of its own, under the name the list
+      // begins with): the opening's blue quad (./still.ts, `door`). Live alone: a capture lays the blue by a read back.
+      if (!tintMet && address.mode !== 'capture') { tintMet = true; still.door(); return 'more'; }
+      return world.warmPart(part, (warmFrames().find((one) => one.parts.includes(part)) ?? warmFrames()[0]!).frame, step);
+    },
   };
 }
 

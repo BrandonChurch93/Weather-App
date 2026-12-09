@@ -33,6 +33,7 @@ describe('settings by kind: uniforms, one program', () => {
     const row = kindSet('rainbow');
     for (const key of OPTIONAL) { expect(VAPOUR.kinds.rainbow[key]).toBeUndefined(); expect(row[key]).toBe(VAPOUR[key]); }
     expect(row.near).toBe(0);
+    expect(VAPOUR.kinds.rainbow.slope).toBeUndefined(); expect(row.slope).toBe(VAPOUR.slopeShade); // the slope's strength: VAPOUR's own, as every kind that names none
     expect(kindSet(undefined)).toEqual(row); expect(kindSet('no such kind')).toEqual(row);
   });
 
@@ -40,23 +41,38 @@ describe('settings by kind: uniforms, one program', () => {
     const ctx = { seed: SEED, widthM: box.x1 - box.x0, lowM: box.y0, heightM: box.y1 - box.y0 };
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
-      const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector2;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y };
+      const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z };
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
-    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4 }, (name) => {
+    withKind({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3 }, (name) => {
       updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name));
-      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4 });
+      expect(read()).toEqual({ dense: 2, darkBase: 0.5, fill: 1.1, bright: 0.7, sunGain: 1.5, sunFloor: 0.01, skyGain: 0.3, skyShade: 0.2, zenithShare: 90, horizonShare: 3, seaShare: 0.5, shadeDepth: 1.2, lightFront: 0.3, near: 4, slope: 3 });
     });
     updateVapourUniforms(u, { kind: 'rainbow' }); expect(read()).toEqual(kindSet('rainbow')); // and back: nothing of the other kind is left
     (u.uVapourNoise.value as THREE.Texture).dispose(); (u.uVBlue.value as THREE.Texture).dispose();
   });
 
+  it('the slope by kind: snow and ice take none, blizzard half, thunderstorm and the tower none, every other kind VAPOUR\'s own (the lead\'s rulings of 2:14 and 3:09 PM MT, Dec 8, 2026)', () => {
+    const own = ['snow', 'ice', 'blizzard', 'thunderstorm', 'storm-tower'];
+    expect(kindSet('snow').slope).toBe(0); expect(kindSet('ice').slope).toBe(0); expect(kindSet('blizzard').slope).toBe(4);
+    expect(kindSet('thunderstorm').slope).toBe(0); expect(kindSet('storm-tower').slope).toBe(0);
+    for (const name of Object.keys(VAPOUR.kinds)) if (!own.includes(name)) { expect(VAPOUR.kinds[name].slope).toBeUndefined(); expect(kindSet(name).slope).toBe(8); }
+    // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope.
+    for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade }).toEqual(kindSet('rainbow'));
+    // The model sees the number: snow's and ice's body is rainbow's with no slope's shade, to the bit; blizzard's is neither.
+    const w = VAPOUR as { slopeShade: number }; const kept = VAPOUR.slopeShade;
+    const rainbow = sumOf('rainbow', L), blizzard = sumOf('blizzard', L);
+    w.slopeShade = 0; let none: number; try { none = sumOf('rainbow', L); } finally { w.slopeShade = kept; }
+    expect(sumOf('snow', L)).toBe(none); expect(sumOf('ice', L)).toBe(none);
+    expect(rainbow).not.toBe(none); expect(blizzard).not.toBe(none); expect(blizzard).not.toBe(rainbow);
+  });
+
   it('the one program reads the kind\'s numbers as uniforms: its text holds the reads, and is one text for every kind', () => {
-    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec2 uVLit;');
+    expect(VAPOUR_FRAG).toContain('uniform vec4 uVFill; uniform vec3 uVLit;'); // the third: the slope's strength by kind (the lead's ruling of 3:09 PM MT, Dec 8, 2026)
     expect(VAPOUR_FRAG).toContain('vec3 fill = Lt.zenith * fk.x * mix(0.6, 1.0, h) + Lt.horizon * fk.y + Lt.seaUp * fk.z * (1.0 - h);');
-    expect(VAPOUR_FRAG).toContain('float tau = tau6 * sigma * fk.w +');
+    expect(VAPOUR_FRAG).toContain('float tau = max(tau6 * sigma * fk.w +'); // never under 0: the slope toward the light may take shade away (cloud-lit)
     expect(VAPOUR_FRAG).toContain('vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);');
     expect(VAPOUR_FRAG).toContain('vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + Lsky;');
     expect(VAPOUR_FRAG).not.toMatch(/uVInner|uVAmb/);
@@ -121,6 +137,25 @@ describe('settings by kind: uniforms, one program', () => {
     expect(text.split('VAPOUR_NEAR').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
 
+  it("tornado's cloud has a row of its own (the lead's word of 8:31 PM MT, Dec 7): the model's march is darker by it than by thunderstorm's and than by rainbow's, which a kind with no row takes; no share of the small lights, so no second program", () => {
+    expect(VAPOUR.kinds.tornado).toBeDefined();
+    expect(kindSet('tornado').near).toBe(0);
+    expect(kindSet('no such kind')).toEqual(kindSet('rainbow'));
+    const tornado = sumOf('tornado', L), storm = sumOf('thunderstorm', L), pale = sumOf('rainbow', L);
+    expect(tornado).toBeGreaterThan(0);
+    expect(tornado).toBeLessThan(storm * 0.6);
+    expect(tornado).toBeLessThan(pale * 0.6);
+  });
+
+  it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.05, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
+    expect(VAPOUR.kinds.fog).toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05 });
+    expect(kindSet('fog').near).toBe(0);
+    const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
+    expect(fog).toBeGreaterThan(0);
+    expect(fog).toBeLessThan(heavy * 0.2);
+    expect(fog).toBeLessThan(pale * 0.2);
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);
@@ -150,6 +185,9 @@ describe('settings by kind: uniforms, one program', () => {
     try { h.nearHeart = [heart[0] * 2, heart[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
       h.nearHeart = [heart[0], heart[1]]; h.nearHalo = [halo[0] * 2, halo[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
       h.nearHalo = [halo[0], halo[1] * 0.5]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeLessThan(one);
+      // The halo's width as ruled at 3:08 AM MT, Dec 9, 2026 (fault 298): a quarter of the refit's 0.45, and the model's march is dimmer by it than at 0.45.
+      expect(halo).toEqual([28, 0.1125]);
+      h.nearHalo = [halo[0], 0.45]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
     } finally { h.nearHeart = heart as [number, number]; h.nearHalo = halo as [number, number]; }
   });
 });

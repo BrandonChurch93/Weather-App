@@ -10,7 +10,7 @@ const SPAN = 0.05;
 
 describe('family-night-cloud: I09, the moon behind the cloud', () => {
   it('is the family\'s on a plate and is not handed to the small things\' drawer, whose own I09 stands on the ring and in the lists', () => {
-    expect(PLATE_CODES).toEqual(['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10']);
+    expect(PLATE_CODES).toEqual(['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18']);
     expect(makeOf('I09')).toBe('built');
     // The small things' drawer takes every code of BUILT_CODES from the family whole (src/world/small/index.ts): I09 is not among them.
     expect((BUILT_CODES as readonly string[]).includes('I09')).toBe(false);
@@ -58,11 +58,12 @@ describe('family-night-cloud: I09, the moon behind the cloud', () => {
       expect(first.opacity).toBeUndefined(); expect(sunny.opacity).toBeUndefined();
       expect(cloud.milk!.cover).toBeCloseTo(sunny.milk!.cover * NIGHT_CLOUD.clear.coverShare, 12);
       expect(NIGHT_CLOUD.clear.coverShare).toBeLessThanOrEqual(0.1);
-      // The rim: I03's, wider, with its own pale band, inner line and round join inside; nothing else of the tube is the cloud's own.
+      // The rim: the wall it was fitted with (`NIGHT_CLOUD.wall`: I03's as it stood before Dec 8, 2026), wider, with its own pale band, inner line and round join inside.
+      const held = NIGHT_CLOUD.wall.tube;
       expect(cloud.tube!.bandShare).toBe(NIGHT_CLOUD.clear.tube.bandShare);
-      expect(cloud.tube!.amount).toBeCloseTo(sunny.tube!.amount * NIGHT_CLOUD.clear.tube.amountTimes, 12);
+      expect(cloud.tube!.amount).toBeCloseTo((scale === 'small' ? held.smallAmount : held.amount) * NIGHT_CLOUD.clear.tube.amountTimes, 12);
       // The two clouds are not one size, so the rim's width is read against the round join, both shares of the cloud's own width.
-      expect(cloud.tube!.widthM! / cloud.tube!.lobes!.joinM).toBeCloseTo((sunny.tube!.widthM! / sunny.tube!.lobes!.joinM) * (scale === 'small' ? NIGHT_CLOUD.clear.tube.smallWidthTimes : NIGHT_CLOUD.clear.tube.widthTimes) / NIGHT_CLOUD.clear.tube.joinTimes, 9);
+      expect(cloud.tube!.widthM! / cloud.tube!.lobes!.joinM).toBeCloseTo(((scale === 'small' ? held.smallWidthShare * NIGHT_CLOUD.clear.tube.smallWidthTimes : held.widthShare * NIGHT_CLOUD.clear.tube.widthTimes) / held.joinShare) / NIGHT_CLOUD.clear.tube.joinTimes, 9);
       // The round join grows the hollow: past about twice I03's the foot's rim is lost (SEEN).
       expect(NIGHT_CLOUD.clear.tube.joinTimes).toBeLessThan(2);
       expect(dressOf(cloud, scale).sheen).toBe(NIGHT_CLOUD.clear.sheen);

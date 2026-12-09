@@ -6,6 +6,8 @@ import { loadConfig } from '../src/core/config';
 import type { Layout } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes/index';
+// @ts-expect-error a plain Node module of the helper commands
+import { ballBox } from '../tools/lib/framing-box.mjs';
 
 export const config = loadConfig();
 export const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
@@ -35,8 +37,8 @@ export const SCREENS: Screen[] = [
   { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.\w+$/ },
-  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.\w+$/ },
+  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
+  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
   { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
 ];
@@ -112,6 +114,15 @@ export function heroBox(frame: WorldFrame, screen: Screen, layout: Layout): Box 
   const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
   const take = (px: number, py: number) => { box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py); };
   for (const hero of heroes) {
+    // The Moon's ball alone is taken by its OUTLINE as the staged camera sees it (the tools' `ballBox`, as tools/framing.mjs takes it
+    // since the lead's ruling of Dec 8, 2026, 8:46 AM MT; this branch by the ruling of 10:59 AM MT): the picture shows the outline,
+    // and SP27's true circle is the outline's. Above the eye a ball's outline grows upward, so its box at its middle's depth is not it.
+    const outline = screen.key === 'moon' ? (ballBox(camera, hero, config.sizes[layout]) as Box | null) : null;
+    if (outline) {
+      take(outline.x0, outline.y0);
+      take(outline.x1, outline.y1);
+      continue;
+    }
     if (camera.pitchDeg !== 0 || camera.horizonY === null) {
       for (const corner of corners(hero)) take(...seenUnderPitch(frame, layout, corner));
       continue;

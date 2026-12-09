@@ -12,9 +12,10 @@
 import { describe, expect, it } from 'vitest';
 import type { FrameRect, WorldShade } from '../src/core/frame';
 import { SKY, exposureOf, setSky, setSkyShade, shadeKindShare, shadeRayOf, skyUniforms } from '../src/world/sky';
-import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
+import { SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE, SHADE_NEED } from '../src/world/sky/constants';
 import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
+import showcase from '../config/showcase.json';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeFieldAt, shadeSceneAt, shadeSceneLine, shadeStandsAt, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { POST_FRAG } from '../src/world/light/post';
@@ -22,6 +23,8 @@ import { backgroundFrag } from '../src/world/water/shaders';
 import { GRADE } from '../src/world/light/settings';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
+/** The shade's depth by day (config look.shade.depthMost): the oval is whole at it. */
+const DAY_DEPTH = showcase.look.shade.depthMost;
 const shade: WorldShade = {
   blocks: [{ rect: { x: 40, y: 60, width: 300, height: 120 }, limit: 0.183 }, { rect: { x: 40, y: 400, width: 200, height: 40 }, limit: 0.115, share: 0.5 }],
   keep: [{ x: 500, y: 200, width: 400, height: 400 }],
@@ -60,7 +63,7 @@ describe('sky-shade', () => {
     expect(line).toBe('if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeScene(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4), dot(col, vec3(0.2126, 0.7152, 0.0722)));');
     expect(count(SKY, 'softShadeScene(')).toBe(2); // the chunk's own line and the sharp sky's
     expect(count(SKY, 'softShadeField(')).toBe(1); // the chunk's own; the sky reads the older field nowhere
-    expect(count(SKY, 'softShadeStands(')).toBe(3); // the chunk's own, the older field's, and the sharp sky's one reading of where the blocks stand (a day sheet's lit masses, tests/sky-deck-relief.test.ts)
+    expect(count(SKY, 'softShadeStands(')).toBe(4); // the chunk's own, the older field's, the sharp sky's one reading of where the blocks stand (a day sheet's lit masses, tests/sky-deck-relief.test.ts) and the windy day's high cloud's (tests/sky-cirrus.test.ts)
     const sharp = SKY.slice(SKY.indexOf('vec3 skySharp(vec3 d){'));
     expect(sharp).toContain('vec3 col = skyBlendWith(d, 0.0, 1.0);');
     expect(count(sharp, line)).toBe(1);
@@ -263,19 +266,23 @@ describe('sky-shade', () => {
 
   it('the need\'s pass works the same ray and the last pass\'s own curve, needs nothing under the limit, and reads the sea as the sky mirrored', () => {
     // The ray: the lines of shadeRayOf, in the chunk's own words.
-    expect(SHADE_NEED_FRAG).toContain('vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);');
-    expect(SHADE_NEED_FRAG).toContain('c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);');
-    expect(SHADE_NEED_FRAG).toContain('return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));');
+    // (They stand in the lights' small pass, which the need's pass reads by texel: ../tests/sky-door.test.ts.)
+    expect(SHADE_LIGHTS_FRAG).toContain('vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);');
+    expect(SHADE_LIGHTS_FRAG).toContain('c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);');
+    expect(SHADE_LIGHTS_FRAG).toContain('return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));');
     // The curve: the last pass's own steps in its own order (exposure, tone curve, saturation, contrast), by its own
-    // numbers; the luminance is read before the display's transfer, which is what a contrast ratio is worked from.
-    for (const step of ['AgXToneMapping(max(c, vec3(0.0)))', 'float l = dot(c, vec3(0.2126, 0.7152, 0.0722));']) { expect(POST_FRAG).toContain(step); expect(SHADE_NEED_FRAG).toContain(step); }
+    // numbers (the need's pass holds its light at 0 or more, where the last pass's curve and its own are one); the
+    // luminance is read before the display's transfer, which is what a contrast ratio is worked from.
+    expect(POST_FRAG).toContain('c = AgXToneMapping(c);'); expect(SHADE_NEED_FRAG).toContain('c = AgXToneMapping(max(c, vec3(0.0)));');
+    for (const step of ['float l = dot(c, vec3(0.2126, 0.7152, 0.0722));']) { expect(POST_FRAG).toContain(step); expect(SHADE_NEED_FRAG).toContain(step); }
     expect(POST_FRAG).toContain('c = mix(vec3(l), c, uSat);');
     expect(SHADE_NEED_FRAG).toContain(`c = mix(vec3(l), c, ${GRADE.saturation.toFixed(4)});`);
     expect(POST_FRAG).toContain('c = vec3(safePow(c.r, uContrast), safePow(c.g, uContrast), safePow(c.b, uContrast));');
     expect(count(SHADE_NEED_FRAG, `safePow(c.r, ${GRADE.contrast.toFixed(4)})`)).toBe(1);
     // A place under the horizon: the sky the sea mirrors there, the sea's share taken as 1 (never too little).
-    expect(SHADE_NEED_FRAG).toContain('vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;');
-    expect(count(SHADE_NEED_FRAG, 'skyBlendWith(vec3(d.x, abs(d.y), d.z)')).toBe(1);
+    expect(SHADE_LIGHTS_FRAG).toContain('lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;');
+    expect(count(SHADE_LIGHTS_FRAG, 'skyBlendWith(vec3(d.x, abs(d.y), d.z)')).toBe(1);
+    expect(SHADE_NEED_FRAG).not.toContain('skyBlendWith');
     expect(SHADE_NEED_FRAG).toContain('#include <tonemapping_pars_fragment>');
     // A block with no limit is not touched.
     expect(SHADE_NEED_FRAG).toContain('if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){');
@@ -299,9 +306,11 @@ describe('sky-shade', () => {
     const own = SHADE_NEED_FRAG.slice(SHADE_NEED_FRAG.indexOf('uniform float uSoftShadeLimits'));
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
-    // No pixel of the frame is read: the pass reads the sky's formula and its noise alone.
+    // No pixel of the frame is read: the pass reads the lights' texels alone, once, and they the sky's formula and its noise.
     expect(own).not.toMatch(/texture\(|texture2D\(|gl_FragCoord\.y/);
-    expect(count(own, 'texelFetch(')).toBe(0);
+    expect(own).toContain('vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);');
+    expect(SHADE_LIGHTS_FRAG.slice(SHADE_LIGHTS_FRAG.indexOf('vec3 shadeRay'))).not.toMatch(/texture\(|texture2D\(|\bpow\(|\bnormalize\(|\batan\(/);
+    expect(count(own, 'texelFetch(')).toBe(1);
     expect(SHADE_NEED_FRAG).not.toMatch(/uTex|uPano|uScene|uMirror/);
     expect(SHADE_NEED.across).toBeGreaterThanOrEqual(3);
     expect(SHADE_NEED.down).toBeGreaterThanOrEqual(3);
@@ -653,6 +662,32 @@ describe('sky-shade', () => {
           const inner = shadeFitSides(shade, form, shade.blocks.map((block) => (block.rect.width < 60 || block.rect.width > width / 2 ? 0.9 : 0)), even(shade, 2));
           expect(inner).toEqual(none);
         }
+      });
+
+      it('the oval goes with the frame\'s depth: whole at the day\'s own depth and over it, less with every step of the depth down, next to nothing at a depth next to none (a move into a night ends by no step)', () => {
+        for (const name of ['desktop', 'ipad']) {
+          const { shade, form } = sidesOf(name);
+          const needs = even(shade, 0.72), lights = even(shade, 2);
+          const day = shadeFitSides(shade, form, needs, lights);
+          expect(shade.depth, name).toBe(DAY_DEPTH);
+          expect(shadeFitSides({ ...shade, depth: 1 }, form, needs, lights), name).toEqual(day);
+          expect(shadeFitSides({ ...shade, depth: DAY_DEPTH / 2 }, form, needs, lights), name).toEqual(shadeFitSides(shade, form, even(shade, 0.36), lights));
+          let last = day, step = 0;
+          for (let n = 239; n >= 1; n--) {
+            const now = shadeFitSides({ ...shade, depth: (DAY_DEPTH * n) / 240 }, form, needs, lights);
+            expect(now.left, name).toBeLessThan(last.left); expect(now.right, name).toBeLessThan(last.right);
+            expect(now.overLeft, name).toBeLessThan(last.overLeft); expect(now.overRight, name).toBeLessThan(last.overRight);
+            step = Math.max(step, last.left - now.left, last.right - now.right);
+            last = now;
+          }
+          // The last frame before a night's own (the stage's depth there, MEASURED on cloudy to northern lights: 0.000026).
+          const least = shadeFitSides({ ...shade, depth: 0.000026 }, form, needs, lights);
+          expect(least.left, name).toBeLessThan(1e-4); expect(least.right, name).toBeLessThan(1e-4);
+          // Its level is the light itself: nothing is taken from a place.
+          expect(least.overLeft * 2, name).toBeCloseTo(1, 3); expect(least.overRight * 2, name).toBeCloseTo(1, 3);
+          expect(step, name).toBeLessThan(0.002);
+        }
+        expect(SHADE_FIT_GLSL).toContain(`needs[j] *= min(uSoftShadeDepth / ${DAY_DEPTH.toFixed(6)}, 1.0);`);
       });
 
       it('each side is as deep as its own blocks need at their counted column, and level from there outward; a block over its limit asks', () => {

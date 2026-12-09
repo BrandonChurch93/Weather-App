@@ -20,7 +20,7 @@ describe('family-pairs: group 1, a cloud with one body behind it', () => {
   });
 
   it('the rows are the numbers authored on the five pictures (a number changed is changed here too, with its picture)', () => {
-    expect(PAIRS).toEqual({ I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] });
+    expect(PAIRS).toEqual({ I02: [0.684, 0.44], I04: [0.468, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] });
     expect(PLACES.I02).toEqual({ sun: [0, 0.08, -0.12], cloud: [-0.145, -0.045, 0.1] });
     expect(PLACES.I04).toEqual({ sun: [0.2, 0.11, -0.12], cloud: [-0.02, -0.04, 0.1] });
     expect(PLACES.I05).toEqual({ back: [0.17, 0.16, -0.12], cloud: [-0.05, -0.07, 0.1] });
@@ -62,7 +62,9 @@ describe('family-pairs: group 1, a cloud with one body behind it', () => {
       const [sun, cloud] = iconPieces(code, SPAN, 'medium');
       expect(sun.fire).toBe(true);
       expect(sun.tint).toBe('amber');
-      expect(dressOf(sun, 'medium')).toEqual(dressOf(iconPieces('I03', SPAN * (PAIRS[code][0] / SUN.behindShare), 'medium')[0], 'medium'));
+      // The same dress as I03's sun of the same width, to 12 figures: the width comes here by a division and a product (`SUN.behindShare`, not a power of two since Dec 8, 2026), which may differ in the last bit.
+      const near = (dress: unknown) => JSON.parse(JSON.stringify(dress, (_key, value) => (typeof value === 'number' ? Number(value.toPrecision(12)) : value)));
+      expect(near(dressOf(sun, 'medium'))).toEqual(near(dressOf(iconPieces('I03', SPAN * (PAIRS[code][0] / SUN.behindShare), 'medium')[0], 'medium')));
       expect(dressOf(cloud, 'medium').milk).toBeDefined();
     }
     for (const code of ['I08', 'I10'] as const) {

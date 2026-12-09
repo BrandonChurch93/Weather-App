@@ -67,11 +67,24 @@ describe('the crown of every rain: fine spray and short jets', () => {
     // By the bolt's foot, not the heart in the cloud: whole near the foot, a named share far along the line and with no strike.
     expect(CROWN_FRAG).toContain(`float nearFall = ${CROWN.nearFoot.far.toFixed(4)};`);
     expect(CROWN_FRAG).toContain(`if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${CROWN.nearFoot.reach[0].toFixed(4)}, ${CROWN.nearFoot.reach[1].toFixed(4)}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));`);
-    expect(CROWN.nearFoot.far).toBeGreaterThan(0); expect(CROWN.nearFoot.far).toBeLessThan(1);
+    expect(CROWN.nearFoot.far).toBeGreaterThanOrEqual(0); expect(CROWN.nearFoot.far).toBeLessThan(1); // fault 298: 0, the crowns far from the foot take none
     expect(CROWN.nearFoot.reach[0]).toBeGreaterThan(0); expect(CROWN.nearFoot.reach[1]).toBeGreaterThan(CROWN.nearFoot.reach[0]);
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('uCrownNear: { value: 0 }');
     expect(pipeline).toContain('uBoltFoot: bgMat.uniforms.uBoltFoot'); // the one uniform, shared: no second set line
     expect(pipeline).toContain('crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0;');
+  });
+  // The lead's ruling of Dec 8, 6:05 AM MT: the crowns' light follows the rain's. The rain's own share `uLand`
+  // (./weather/setup.ts: 1 on every frame but under a boxed rain's land and where the rain's own head dims its
+  // fall), the same object the marks are multiplied by, so a crown is never brighter than the fall that raised it.
+  it('follows the rain\'s light by the rain\'s own share, the one object, whole where the rain keeps its light', () => {
+    expect(CROWN_FRAG).toContain('uniform float uLand;');
+    expect(CROWN_FRAG).toContain('gl_FragColor = vec4(col * a, a) * uLand;');
+    expect(CROWN_FRAG.split('uLand').length - 1).toBe(2); // the one read
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand,'); // the rain's own holder, no second uniform
+    expect(pipeline).not.toContain('crownMat.uniforms.uLand'); // the water sets nothing: the rain writes it
+    const setup = readFileSync('src/world/weather/setup.ts', 'utf8');
+    expect(setup).toContain('uLand: { value: 1 }'); // whole until the rain says otherwise
   });
 });

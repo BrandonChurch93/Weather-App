@@ -7,12 +7,12 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 const made = vi.hoisted(() => ({ dresses: 0, lines: 0, lineDraws: [] as number[] }));
-// The lines' bodies are counted as they are made, and a draw of one says how many triangles it has.
+// The lines' bodies are counted as they are made, and a draw of one says how many triangles it draws (the run it is asked for, or all it has).
 vi.mock('../src/world/land/valleys', async (real) => ({
   ...(await real<typeof import('../src/world/land/valleys')>()),
   drawValleys: (_renderer: unknown, of: { index: Uint32Array | Uint16Array }) => {
     made.lines += 1;
-    return { pieces: 0, triangles: of.index.length / 3, draw: () => { made.lineDraws.push(of.index.length / 3); }, dispose: () => undefined };
+    return { pieces: 0, triangles: of.index.length / 3, draw: (_camera: unknown, _model: unknown, _share: number, run?: readonly [number, number]) => { made.lineDraws.push((run ? run[1] : of.index.length) / 3); }, dispose: () => undefined };
   },
 }));
 vi.mock('../src/world/glass/dress', () => ({
@@ -28,6 +28,7 @@ import { landGrid } from '../src/world/land/index';
 import { grownLay, layStretch } from '../src/world/land/piece';
 import { MESH_STEP_TEXELS, SLAB_STEP, STORM_SLAB } from '../src/world/land/settings';
 import { stormSlabPart, type StormSlabGiven } from '../src/world/land/storm';
+import { valleyRibbons } from '../src/world/land/valleys';
 import { CITIES, fields, rectangle, ROOT, testLay } from './land-shared';
 
 const lay = testLay(3 / 1540.7, -8, 0.73, 5, [-1.4, 0.9]);
@@ -148,13 +149,17 @@ describe('the slab by the level', () => {
     let seen = frame('high'), tries = 0;
     while (seen.length === 0 && tries < 4000) { seen = frame('high'); tries += 1; }
     expect(seen.length).toBe(3);
-    // The body: two dresses. The lines: the cracks and their light side once for each number of cuts the levels name,
-    // the near edge's line and the face's glints once.
-    const cuts = new Set(Object.values(STORM_SLAB.byLevel).map((level) => level.lineCuts)).size;
+    // The body: two dresses. The lines: the cracks ONE body and their light side one, each holding every number of cuts
+    // the levels name as a run (kit/FAULTS.md 149: no buffer waits for a level's first draw); the near edge's line and
+    // the face's glints once.
     const dresses = made.dresses, lines = made.lines;
-    expect(lines).toBe(2 * cuts + 2);
+    expect(lines).toBe(4);
     const high = [...made.lineDraws], highBody = sum(seen);
     expect(high.length).toBe(4);
+    // The run drawn is the level's own: a piece cut in `lineCuts` is two triangles a cut.
+    const pieces = high[0]! / (2 * STORM_SLAB.byLevel.high.lineCuts);
+    expect(pieces).toBeGreaterThan(0);
+    expect(Number.isInteger(pieces)).toBe(true);
     // A step of level: nothing is made, the body is the same, the lines are the level's own.
     const mediumBody = sum(frame('medium')), medium = [...made.lineDraws];
     const lowBody = sum(frame('low')), low = [...made.lineDraws];
@@ -170,6 +175,7 @@ describe('the slab by the level', () => {
     expect(medium[1]!).toBeLessThan(high[1]!);
     expect(low.length).toBe(2);
     expect(low[0]!).toBeLessThan(medium[0]!);
+    expect([medium[0], medium[1], low[0]]).toEqual([pieces * 2 * STORM_SLAB.byLevel.medium.lineCuts, pieces * 2 * STORM_SLAB.byLevel.medium.lineCuts, pieces * 2 * STORM_SLAB.byLevel.low.lineCuts]);
     expect(info().valleyTriangles).toBe(sum(low));
     // Back at `high` the frame is as it was, and still nothing is made.
     frame('high');
@@ -177,4 +183,32 @@ describe('the slab by the level', () => {
     expect(made.dresses).toBe(dresses);
     expect(made.lines).toBe(lines);
   }, 120_000);
+
+  // ONE BODY OF LINES FOR EVERY NUMBER OF CUTS (kit/FAULTS.md 149; the lead's order of Dec 7, 2026, 6:25 PM MT): each
+  // run holds, corner for corner, what a body of that number of cuts alone holds, so a level's lines are drawn as they
+  // were, and no level's first draw makes a buffer.
+  it('the lines of every number of cuts in one body: each run is the body that number of cuts alone makes', () => {
+    const lines = [0, 0, 1, 0.3, -0.2, 0.1, 0.4, 0.9, 0.5, -0.5, 0.52, 0.7];
+    const topAt = (x: number, z: number): number => 0.1 * Math.sin(x * 3) + 0.05 * z;
+    const all = [...new Set(Object.values(STORM_SLAB.byLevel).map((level) => level.lineCuts))];
+    expect(all.length).toBeGreaterThan(1);
+    for (const set of [STORM_SLAB.valley, STORM_SLAB.valleyGlint]) {
+      const one = valleyRibbons(lines, topAt, set, all);
+      let corner = 0, at = 0;
+      for (const cuts of all) {
+        const alone = valleyRibbons(lines, topAt, { ...set, cuts });
+        const corners = alone.across.length;
+        expect([...one.position.subarray(corner * 3, (corner + corners) * 3)]).toEqual([...alone.position]);
+        expect([...one.middle.subarray(corner * 3, (corner + corners) * 3)]).toEqual([...alone.middle]);
+        expect([...one.along.subarray(corner * 3, (corner + corners) * 3)]).toEqual([...alone.along]);
+        expect([...one.across.subarray(corner, corner + corners)]).toEqual([...alone.across]);
+        // The run: this many of the index from here, the same corners in the same order.
+        expect(alone.index.length).toBe(3 * cuts * 6);
+        expect([...one.index.subarray(at, at + alone.index.length)].map((i) => i - corner)).toEqual([...alone.index]);
+        corner += corners; at += alone.index.length;
+      }
+      expect([corner, at]).toEqual([one.across.length, one.index.length]);
+      expect(one.pieces).toBe(3);
+    }
+  });
 });
