@@ -184,3 +184,25 @@ export const CLOSEUP_LAYOUT = 'desktop';
  * camera match).
  */
 export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horizonY: 616 } as const;
+/**
+ * THE CLOSE VIEW'S BOX BY KIND (fault 286; the lead's order of Dec 8, 2026, 7:14 PM MT): `CLOSEUP_SEEN` is the Rainbow
+ * picture's box, and under it every kind's sculpture was seen 656 CSS px wide, so a kind whose picture shows its glass
+ * at another size landed wrong (MEASURED by the tools on take 168: Sunny 1.148 of its picture's width, its top ray cut by
+ * the frame's top). A kind with a row here is seen by its OWN approved showcase picture; a kind with none by the
+ * Rainbow's, as before. A row is what `CLOSEUP_SEEN` is: the glass's box and the horizon's row on the picture at half
+ * size, CSS px of Desktop's reference frame. One row a kind, numbers only: a kind's box drops in as a row, no text of its own.
+ * THE ROWS' SOURCE: the box is the tools' read of each approved showcase picture, each side seen at 1 to 1, px of the
+ * 2,816 by 1,584 frame, halved here (STATED by the tools through the lead, Dec 8, 2026, 7:22 PM MT): Sunny 872 to 1,923 by
+ * 249 to 1,281 (the rays' tips); Hot 800 to 1,988 by 59 to 1,195 (the sun is turned; the heat's rings are outside the
+ * box); Haze 998 to 1,860 by 278 to 1,129; Smoke 993 to 1,861 by 234 to 1,076; Cold 958 to 1,814 by 181 to 1,161 (the
+ * snowflake). The thermometers beside Hot and Cold are second objects and stay out of the box. The horizon's row is the
+ * stage's read by one method on every picture: the row where the level falls fastest from sky to water, on strips 200 px
+ * wide at the picture's two edges, each row the mean of nine (the same method reads the Rainbow picture 1.5 px under
+ * `CLOSEUP_SEEN`'s 616). Haze's horizon is lost in its haze: 650 is where the water's first ripples and the sun's
+ * reflection begin, about 10 px either way.
+ * The approved pictures govern over the 0.55 floor of kit/02-SUBJECT.md line 158 (the lead's ruling of the same hour:
+ * Haze 0.538 and Smoke 0.532 of the frame's height are the pictures' own).
+ */
+export const CLOSEUP_SEEN_BY_KIND: Readonly<Record<string, { readonly box: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }; readonly horizonY: number }>> = {
+  sunny: { box: { x0: 436, x1: 961.5, y0: 124.5, y1: 640.5 }, horizonY: 654.5 },
+};

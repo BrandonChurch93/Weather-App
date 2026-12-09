@@ -134,7 +134,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // At a share of the close view under 1 (Q47) the camera stands between the screen's own and the close-up's, and the platforms
   // and their icons arrive by `form`; at share 0 the frame is the screen's own, to the last figure.
   const share = closeupAsked(format) ? closeupShare(format) : 0;
-  const close = share > 0 ? restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg) : null;
+  const close = share > 0 ? restCamera(config, format, closeupRest(config, sculpture, kindName), kind.headingDeg) : null;
   if (close && share >= 1) return { camera: close, air, objects };
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
