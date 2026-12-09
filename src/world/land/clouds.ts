@@ -6,8 +6,9 @@
 // A body is as wide as its box and stands on its box's foot; its depth is the lobes' own. WHAT IS THE LAND'S: a kind's
 // height (the lobes' own, or the box's), the joins between its lobes, the lean back to the view, the dress (settings.ts,
 // MAP_CLOUDS), the cell's darker vapour and the violet light it holds.
-// NOT HERE: the bolt in the cell (nobody's yet: its place is left), the rain under a cloud (the rain's).
-import { Euler, Matrix4 } from 'three';
+// The bolt in the cell is the world's own channel BY IMPORT (`createBolt`, src/world/light/bolt.ts). NOT HERE: the rain
+// under a cloud (the rain's).
+import { Euler, Matrix4, Vector2, Vector3, Vector4, type Camera } from 'three';
 import { dressGlass, GLASS_OVER_PASS, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import { CLOUD_LOBES, GLASS } from '../glass/settings';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
@@ -15,6 +16,9 @@ import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
+import { createBolt } from '../light/bolt';
+import { burstHour } from './burst';
+import { warmScene } from './door';
 
 const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom;
 
@@ -36,9 +40,19 @@ export type MapCloudKind = 'cloud' | 'cell';
 export function mapCloudMesh(kind: MapCloudKind, widthM: number, heightM: number, detail: number): GlassMesh & { radius: Float32Array; lobes: Lobe[]; triangles: number; sizeM: readonly [number, number, number] } {
   const look = MAP_CLOUDS[kind], fitted = fitLobes((look.lobes ?? CLOUD_LOBES).map((L): Lobe => [L[0]!, L[1]!, L[2]!, L[3]!]), GLASS.smoothK, widthM, 0);
   const lobes = look.height === 'own' ? fitted : stretchLobes(fitted, look.height === 'box' ? heightM : look.height * widthM);
-  const { geometry } = buildCloudGeometry(lobes, look.seamShare * widthM, detail);
-  const positions = geometry.getAttribute('position').array as Float32Array, normals = geometry.getAttribute('normal').array as Float32Array, radius = geometry.getAttribute('aRadius').array as Float32Array;
-  geometry.dispose();
+  // A long low body is built in groups along its width (`groups`; none: one): the glass's builder reads a body outward from its
+  // middle, so a ball that stands behind another as the middle sees it is joined to it by a curtain of long faces (the
+  // pale wedge at the cell's right end). Each group is round enough to be read whole; a ball near a border is in both.
+  const groups = 'groups' in look ? look.groups : null, parts: { p: Float32Array; n: Float32Array; r: Float32Array }[] = [];
+  const least = Math.min(...lobes.map((L) => L[0])), span = Math.max(...lobes.map((L) => L[0])) - least;
+  for (let g = 0; g < (groups?.count ?? 1); g++) {
+    const of = groups ? lobes.filter((L) => { const x = (L[0] - least) / span * groups.count; return x >= g - groups.lap && x <= g + 1 + groups.lap; }) : lobes;
+    const { geometry } = buildCloudGeometry(of, look.seamShare * widthM, detail);
+    parts.push({ p: geometry.getAttribute('position').array as Float32Array, n: geometry.getAttribute('normal').array as Float32Array, r: geometry.getAttribute('aRadius').array as Float32Array });
+    geometry.dispose();
+  }
+  const join = (key: 'p' | 'n' | 'r'): Float32Array => { const all = new Float32Array(parts.reduce((sum, part) => sum + part[key].length, 0)); let at = 0; for (const part of parts) { all.set(part[key], at); at += part[key].length; } return all; };
+  const positions = join('p'), normals = join('n'), radius = join('r');
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i++) { low[i % 3] = Math.min(low[i % 3]!, positions[i]!); high[i % 3] = Math.max(high[i % 3]!, positions[i]!); }
   const middle = [(low[0]! + high[0]!) / 2, (low[1]! + high[1]!) / 2, (low[2]! + high[2]!) / 2];
@@ -59,8 +73,8 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
-    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade },
-    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour } } : {}),
+    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet } : {}) },
+    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour }, sheen: MAP_CLOUDS.cell.sheen } : {}),
   };
 }
 
@@ -110,20 +124,46 @@ export function cloudStand(arrival: WorldObject['arrival']): number {
   return over(MAP_CLOUDS.arrival.stand, unit(arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1));
 }
 
+const clip = new Vector4(), seen = new Matrix4();
+
+/**
+ * Whether what the stage's points `at` (x, y and z of each) span lies wholly off the camera's frame: every one of them
+ * beyond the same side of it, or behind the eye. The frame is taken `over` times as wide and as high as it is, so a
+ * line or a soft edge that stands a little outside a body's box is never cut at the frame's side.
+ */
+export function offFrame(camera: Camera, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+  seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  let sides = 31;
+  for (let i = 0; i < at.length && sides; i += 3) {
+    clip.set(at[i]!, at[i + 1]!, at[i + 2]!, 1).applyMatrix4(seen);
+    const reach = clip.w * over;
+    sides &= (clip.x < -reach ? 1 : 0) | (clip.x > reach ? 2 : 0) | (clip.y < -reach ? 4 : 0) | (clip.y > reach ? 8 : 0) | (clip.w <= 0 ? 16 : 0);
+  }
+  return sides !== 0;
+}
+
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; light: number }>();
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
     const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
-    const passes = passesOfACloud();
-    let draws = 0, triangles = 0, bodies = 0;
+    const passes = passesOfACloud(), corners = new Float32Array(24);
+    // THE CELL'S BOLT: the world's own channel (src/world/light/bolt.ts) from the cell's belly to the land under it.
+    const bolt = kind === 'cell' && MAP_CLOUDS.cell.bolt ? createBolt() : null, at = new Vector3(), size = new Vector2();
+    let draws = 0, triangles = 0, bodies = 0, boltMade = false;
+    /** The cell's strike: from `top` in the body to the land under the cell's place (`MAP_CLOUDS.cell.bolt`), by the size of what is drawn into. */
+    const strike = (cell: WorldObject, widthM: number, top: [number, number, number], share: number): void => {
+      const B = MAP_CLOUDS.cell.bolt!, target = context.renderer.getRenderTarget();
+      if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
+      bolt!.set({ seed: context.seed, startBars: B.shape, top, foot: [cell.at.position[0] + B.foot[0] * widthM, cell.at.position[1] - B.underM, cell.at.position[2] + B.foot[1] * widthM], share, grown: B.grown, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
+    };
     const bodyOf = (widthM: number, heightM: number) => {
       const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], light: 1 };
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
         kept.set(key, one);
       }
       return one;
@@ -161,18 +201,37 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           if (stand < 1) turned.makeRotationX(-mix(A.leanFromDeg, MAP_CLOUDS[kind].leanDeg, stand) * RAD).multiply(move.makeScale(1, mix(heightM / one.tallM, 1, stand), 1));
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
+          // A body whose box lies wholly off the frame is not drawn (`offFrame`): the corners of its box, as it stands.
+          if (pass.camera?.projectionMatrix) {
+            for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
+            if (offFrame(pass.camera, corners)) continue;
+          }
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
+          if (bolt && pass.name === passes[1]) {
+            const B = MAP_CLOUDS.cell.bolt!, sunUp = pass.shared?.light?.sunDirection[1];
+            at.set(B.topAt[0] * widthM, B.topAt[1] * widthM, B.topAt[2] * widthM).applyMatrix4(model);
+            // Its light by the hour as the burst's (`burstHour`), so it reads after the exposure as it was fitted.
+            strike(object, widthM, [at.x, at.y, at.z], B.share * come.glow * come.opacity * burstHour(sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI));
+            if (bolt.lit) { bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
+          }
         }
       },
       // THE DOOR (the world's seam, `PartDrawer.warmBuffers`; kit/03-METHOD.md part 16): each body the named frame holds is
       // made whole behind the cover, its mesh and then its dress's buffers and programs by the dress's own door, so the
-      // frame that first shows a cloud or a cell makes nothing.
+      // frame that first shows a cloud or a cell makes nothing. A cell's bolt after its bodies, in one call of its own: a
+      // strike laid from the cell's place and drawn once where nothing is seen (./door.ts), so its buffers and its two
+      // programs are made here and a frame only fills them.
       warmBuffers(_renderer, _layout, frame?: { objects: readonly WorldObject[] }) {
-        for (const object of frame?.objects ?? []) if (object.part === (kind === 'cell' ? 'storm-cells' : 'map-clouds') && bodyOf(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1]).dress.warmBuffers()) return true;
-        return false;
+        const own = (frame?.objects ?? []).filter((object) => object.part === (kind === 'cell' ? 'storm-cells' : 'map-clouds'));
+        for (const object of own) if (bodyOf(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1]).dress.warmBuffers()) return true;
+        if (!bolt || boltMade || !own[0]) return false;
+        boltMade = true;
+        strike(own[0], own[0].box[0] * own[0].at.scale[0], [own[0].at.position[0], own[0].at.position[1], own[0].at.position[2]], MAP_CLOUDS.cell.bolt!.share);
+        warmScene(context.renderer, bolt.scene);
+        return true;
       },
       info: () => ({ bodies, draws, triangles, kept: kept.size }),
-      dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
+      dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); bolt?.dispose(); },
     };
   };
 }
@@ -183,17 +242,17 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
  * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
  * to u and v, 0 to 1).
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number): NightGlow[] {
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
     if (!kind) continue;
-    const G = MAP_CLOUDS[kind].glow, come = cloudCome(object.arrival), there = come.opacity * come.glow;
+    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow;
     if (there <= 0) continue;
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
     const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
-    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, to: G.to, share: G.share * there });
+    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share * there });
   }
   return glows;
 }

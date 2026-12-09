@@ -33,7 +33,7 @@ export const SHEET = {
   /** The share of the card over which the foot comes in and the top goes out (the pattern's period is the card less this share). */
   fade: 0.25,
   /** THE SEA'S FADE: the height over the sea, in the card's own widths, over which the wisp's light comes in; none at the sea's level and under it. */
-  seaFade: 0.05,
+  seaFade: 0.15,
   /** The foot: under this share of the card the centre line stills by `still`. */
   pool: 0.35, still: 0.7,
   /** The cover at its densest: the sky reads through all of it. */

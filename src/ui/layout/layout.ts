@@ -206,8 +206,9 @@ export interface FrameLayout {
   px(n: number): number;
 }
 
-export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, before: LayoutName | null = null): FrameLayout {
-  const layout = pickLayout(W, H, before);
+export function frameLayout(W: number, H: number, insets: Insets = NO_INSETS, before: LayoutName | null = null, as?: LayoutName): FrameLayout {
+  // `as`: the layout named, not picked: the end of a size move is laid in its own layout on the frame of the instant (MOTION 12.12).
+  const layout = as ?? pickLayout(W, H, before);
   const s = scaleOf(layout, W, H);
   const rules = LAYOUT_RULES;
   const reference: Reference =

@@ -14,7 +14,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-import { burstPlace, burstSpecks, drawBurst } from './burst';
+import { burstHour, burstPlace, burstSpecks, drawBurst } from './burst';
 import { cloudCome, cloudGlows } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { heldLight, nightPicture, type NightPicture } from './night';
@@ -415,12 +415,12 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         // The day held by the frame's own sun (./night.ts, heldLight; fault 155): whole where the pipeline hands no light.
         const sunUp = pass.shared?.light?.sunDirection[1];
-        const held = sunUp === undefined ? undefined : heldLight((Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, nightSet);
+        const sunDeg = sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, held = sunDeg === undefined ? undefined : heldLight(sunDeg, nightSet);
         pass.objects.forEach((object, index) => {
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height), held)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout), held)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -446,7 +446,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             const cell = given.riding?.(rider) ?? rider, come = cloudCome(cell.arrival), there = come.opacity * come.glow;
             if (there <= 0) continue;
             const { x, z, widthM } = burstPlace(cell);
-            one.burst(rider.id, x, z, widthM).draw(pass.camera, model, { share: there * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars });
+            one.burst(rider.id, x, z, widthM).draw(pass.camera, model, { share: there * burstHour(sunDeg) * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars });
           }
         });
       },

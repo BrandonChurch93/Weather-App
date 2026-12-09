@@ -8,6 +8,7 @@ import { formatFor, launch, openCapture, waitReady, withApp, LAUNCH_FLAGS, READY
 import { ROOT, sha256 } from './facts.mjs';
 import { recordOf, writeJson } from './record.mjs';
 import { mustBeWhole } from './build-mark.mjs';
+import { mustBeDrawn } from './drawn-whole.mjs';
 import { FILM_ADDRESS, FILM_BUILD, builtHashOf, filmHash, partOf, reusable, reuseKey, stepAt } from './judged.mjs';
 
 /** Exit code of a run that stopped at its limit with frames still owed. */
@@ -156,6 +157,9 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
       await page.screenshot({ path: job.png, type: 'png' });
       if (app.errors.length > 0) throw new Error(`The page threw at ${job.what}: ${app.errors.join('; ')}`);
       if (app.outside.length > 0) throw new Error(`An outside call at ${job.what}: ${app.outside.join(', ')}`);
+      // A still with no world fails (./drawn-whole.mjs): the run ends here, the still named, and no record is written, so the
+      // frame is owed again and never kept. The film's page is not the app's world and gives no pixel hash: it is not asked.
+      if (!film) mustBeDrawn(relative(ROOT, job.png), info, pixelSha256);
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       const fileSha256 = sha256(readFileSync(job.png));
       const asks = { size: job.draw.size, scale: job.draw.scale, route: job.draw.route, query: job.draw.query, before: job.draw.before ?? [], frame: job.frame };

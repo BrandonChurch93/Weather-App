@@ -4,11 +4,12 @@
 // compared): This week at frame 0 and at the loop's last frame, one loop on, are the same pixels, by hash.
 // The test proves that it sees: the wisp is drawn in both (one card a pillar in the sea's mirror and one after the
 // glass, by the pipeline's own count), and the loop's middle is another picture.
-// It builds the app first (dist/), so the page is this tree's own; under the heavy lock like every run of `npm run test`.
+// It builds the app first (dist/), so the page is this tree's own, unless `npm run test` built it once for the whole
+// plain half and said so (tools/lib/test-build.mjs); under the heavy lock like every run of `npm run test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
+import { buildForTest } from '../tools/lib/test-build.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 const SIZE = { width: 704, height: 396, pixelRatio: 1 };
@@ -17,7 +18,7 @@ const PILLARS = 7, PASSES = 2;
 const LOOP_BEATS = 2 * 4;
 
 test('This week on the raw view: the loop\'s last frame is the first frame\'s picture, by hash, with the wisp drawn in both', { timeout: 600000 }, async () => {
-  execFileSync('node', ['tools/build.mjs'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  buildForTest();
   const config = readJson('config/showcase.json');
   const loop = LOOP_BEATS * config.motion.liveBeatSeconds * config.film.fps;
   const format = { name: `${SIZE.width}x${SIZE.height}`, query: '', viewport: { width: SIZE.width, height: SIZE.height }, scale: SIZE.pixelRatio };
