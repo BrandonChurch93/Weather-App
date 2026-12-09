@@ -59,7 +59,7 @@ describe('the rain\'s marks', () => {
 
   it('keeps a mark\'s light at the floor: widened to the floor, it is dimmed by the same ratio (D107)', () => {
     expect(RAIN.streak.light).toBe(1); // a speck's cover is its own width over its drawn width, no more
-    expect(RAIN_VERT).toMatch(/keep = min\(aSlot\.w \* 0\.001 \/ lineW, 1\.0\)/); // the streak's line the same
+    expect(RAIN_VERT).toMatch(/keep = min\(mm \* 0\.001 \/ lineW, 1\.0\)/); // the streak's line the same (mm: the slot's size, or a miniature's one size by its stage's word, tests/rain-box.test.ts)
     expect(RAIN_FRAG).toMatch(/uBead\.w \* min\(vInfo\.y, 1\.0\)/); // and a bead narrower than the floor
   });
 
@@ -117,7 +117,7 @@ describe('the rain\'s marks', () => {
     // A body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): one rule, read from the drop,
     // the eye and the lens in the vertex stage, with no word of the layout or the kind in it.
     expect(RAIN.drop.bodyPx[1]).toBeGreaterThan(RAIN.drop.bodyPx[0]); expect(RAIN.drop.bodyPx[0]).toBeGreaterThan(0);
-    expect(RAIN_VERT).toMatch(/vBody = smoothstep\(uDropPx\.x, uDropPx\.y, aSlot\.w \* 0\.001 \* uFocal \/ max\(length\(c - eye\), 1e-4\)\);/);
+    expect(RAIN_VERT).toMatch(/vBody = smoothstep\(uDropPx\.x, uDropPx\.y, mm \* 0\.001 \* uFocal \/ max\(length\(c - eye\), 1e-4\)\);/); // mm: the slot's size, or a miniature's one size (tests/rain-box.test.ts)
     expect(RAIN_FRAG).toMatch(/float dropSeen = dropLight \* vBody;/); expect(RAIN_FRAG).toMatch(/\(1\.0 - vKind\.x\) \* dropSeen;/);
     expect(RAIN_FRAG).toMatch(/float pointK = mix\(1\.0, mix\(clamp\(1\.0 \/ max\(vLead\.z \* uEdge, 1\.0\), 0\.0, 1\.0\), 1\.0, dropLight\), vKind\.x\);/);
     expect(RAIN_FRAG).toContain('uFootLens');
