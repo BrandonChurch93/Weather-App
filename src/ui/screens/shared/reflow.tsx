@@ -66,6 +66,19 @@ export const comes = (flow: Flow): number => clamp(2 * flow.arrange - 1);
 export const roomFirst = (flow: Flow): Flow => ({ ...flow, arrange: clamp(2 * flow.arrange) });
 export const roomLast = (flow: Flow): Flow => ({ ...flow, arrange: clamp(2 * flow.arrange - 1) });
 
+/**
+ * Two pieces of one block that stand ONE OVER THE OTHER in one layout and SIDE BY SIDE in the other (a day's high and
+ * low; a reading's label and value): on straight ways they pass through each other. So the turn is taken in two
+ * halves of the block's own share, and the first half always opens the room the second needs: leaving the column
+ * they go apart sideways first and then come level; leaving the line they go apart up and down first and then come
+ * under each other. `across` is the clock of a piece's x, `rise` of its y.
+ * MEASURED on the first pictures of iPhone to iPad (Dec 9, 2026, 12:02 PM MT): on straight ways the ink of a day's
+ * high lay on its low in 12 of 85 frames.
+ */
+export function turned(flow: Flow, leaving: 'column' | 'line'): { across: Flow; rise: Flow } {
+  return leaving === 'column' ? { across: roomFirst(flow), rise: roomLast(flow) } : { across: roomLast(flow), rise: roomFirst(flow) };
+}
+
 /** A length of the layout left, in the reference px of the layout drawn: the same px of the frame. */
 export const fromOld = (n: number, flow: Flow): number => (n * flow.was) / flow.s;
 
@@ -91,11 +104,13 @@ const put = (frame: FrameLayout, x: number, y: number, hung: number, shown: numb
  * `here`: its seat in the layout drawn, null where this layout has none (it is then drawn only while it goes).
  * At rest it is `Put` at `here`, and nothing where `here` is null.
  */
-export function Seated({ frame, flow, was, here, children }: { frame: FrameLayout; flow: Flow | null; was: Seat | null; here: Seat | null; children?: ReactNode }) {
+export function Seated({ frame, flow, rise, was, here, children }: { frame: FrameLayout; flow: Flow | null; rise?: Flow | null; was: Seat | null; here: Seat | null; children?: ReactNode }) {
   if (!flow) return here ? <Put frame={frame} x={here.x} y={here.y} align={here.align}>{children}</Put> : null;
   if (was && here) {
     const at = seatBetween(was, here, flow);
-    return <span style={put(frame, at.x, at.y, at.hung, 1)}>{children}</span>;
+    // `rise`: the piece goes up or down on a clock that is not the clock it goes sideways on (`turned`, below).
+    const y = rise ? seatBetween(was, here, rise).y : at.y;
+    return <span style={put(frame, at.x, y, at.hung, 1)}>{children}</span>;
   }
   if (here) {
     const shown = comes(flow);

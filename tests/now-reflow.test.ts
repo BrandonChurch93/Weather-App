@@ -79,7 +79,7 @@ describe('Now inside a move between two layouts', () => {
       const old = partsOf(day, step.W, step.H, step.from);
       const rest = partsOf(day, step.W, step.H, step.to);
       const begun = partsOf(day, step.W, step.H, step.to, at(0)(step.from));
-      const nearly = partsOf(day, step.W, step.H, step.to, at(0.999)(step.from));
+      const nearly = partsOf(day, step.W, step.H, step.to, at(0.9999)(step.from));
       for (const name of ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun']) {
         const was = pieces(html(named(old, name)));
         const now = pieces(html(named(begun, name)));
@@ -115,6 +115,47 @@ describe('Now inside a move between two layouts', () => {
       }
     });
   }
+
+  it('two pieces that stand one over the other in one layout and side by side in the other turn in two halves, room first', () => {
+    const [toPad, , , toPhone] = STEPS;
+    // A reading, iPhone's row to iPad's pair: the value is under the label's line by the half, still at the row's right; then it goes under the label.
+    const value = (parts: ScreenPart[]) => pieces(html(named(parts, 'reading:wind')))[1]!;
+    const row = value(partsOf(day, toPad!.W, toPad!.H, 'iphone'));
+    const pair = value(partsOf(day, toPad!.W, toPad!.H, 'ipad'));
+    const half = value(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.5)('iphone')));
+    expect(half.top).toBeCloseTo(pair.top, 6);
+    expect([half.left, half.hung]).toEqual([row.left, row.hung]);
+    const quarter = value(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.25)('iphone')));
+    expect(quarter.top).toBeCloseTo((row.top + pair.top) / 2, 6);
+    expect(quarter.left).toBe(row.left);
+    // Back, the pair to the row: out from under the label first (the row's right by the half, still on the pair's line), then up.
+    const back = value(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad')));
+    const pairWas = value(partsOf(day, toPhone!.W, toPhone!.H, 'ipad'));
+    const rowNow = value(partsOf(day, toPhone!.W, toPhone!.H, 'iphone'));
+    expect(back.top).toBeCloseTo(pairWas.top, 6);
+    expect([back.left, back.hung]).toEqual([rowNow.left, rowNow.hung]);
+    // A day, the phone's stack to iPad's line: by the half the high and the low are at the line's x (no shift sideways left) and still at the stack's heights.
+    const shifts = (markup: string) => [...markup.matchAll(/translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)/g)].map((found) => [Number(found[1]), Number(found[2])]);
+    const begun = shifts(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0)('iphone')), 'day:3')));
+    const turned = shifts(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.5)('iphone')), 'day:3')));
+    expect(begun).toHaveLength(2);
+    expect(Math.abs(begun[0]![0]!)).toBeGreaterThan(5);
+    expect(begun[1]![1]! - begun[0]![1]!).toBeGreaterThan(10);
+    for (const i of [0, 1]) {
+      expect(turned[i]![0]).toBeCloseTo(0, 6);
+      expect(turned[i]![1]).toBeCloseTo(begun[i]![1]!, 6);
+    }
+    // Back, the line to the stack: by the half the low is at the stack's height under the high, both still at the line's x.
+    const day3 = (parts: ScreenPart[]) => pieces(html(named(parts, 'day:3'))).filter(worded);
+    const line = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0)('ipad')));
+    const stacked = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone'));
+    const between = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad')));
+    for (const i of [1, 2]) {
+      expect(between[i]!.top).toBeCloseTo(stacked[i]!.top, 6);
+      expect(between[i]!.left).toBeCloseTo(line[i]!.left, 6);
+    }
+    expect(line[1]!.left).not.toBeCloseTo(line[2]!.left, 0);
+  });
 
   it('iPad to Desktop: the third line is not there in the first half and comes in over the second; back, it goes over the first half', () => {
     const [, wider, narrower] = STEPS;

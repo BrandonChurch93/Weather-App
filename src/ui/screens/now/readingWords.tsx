@@ -3,7 +3,7 @@
 // Desktop); in a move between two layouts each piece goes from its old seat to its new one (shared/reflow.tsx).
 import type { FrameLayout } from '../contract';
 import type { TypeLayout } from '../../type/roles';
-import { roomFirst, roomLast, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
+import { roomFirst, roomLast, Seated, Sized, turned, type Flow, type Seat } from '../shared/reflow';
 import { Box, T, WithUnit } from '../shared/Type';
 import type { ReadingLines, ReadingName } from './desktop';
 
@@ -32,11 +32,14 @@ export function ReadingWords({ frame, layout, reading, flow }: { frame: FrameLay
   // Desktop's glyph stands in the first 40 px, where the other layouts have the words: arriving at Desktop the words
   // make room over the first half and the glyph comes over the second; leaving it the glyph goes first.
   const seated = flow === null ? null : layout === 'desktop' ? roomFirst(flow) : flow.from === 'desktop' ? roomLast(flow) : flow;
+  // iPhone sets the value beside the label, the others under it: the value turns (reflow.tsx, `turned`), down first
+  // and then under the label on the way out of the row, out from under it first and then up on the way into the row.
+  const turn = seated === null || (layout === 'iphone') === (flow?.from === 'iphone') ? null : turned(seated, layout === 'iphone' ? 'column' : 'line');
   return (
     <Sized flow={flow}>
       <Box fill>
         <Seated frame={frame} flow={seated} was={was?.label ?? null} here={here.label}><T role="label">{reading.label}</T></Seated>
-        <Seated frame={frame} flow={seated} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} /></Seated>
+        <Seated frame={frame} flow={turn ? turn.across : seated} rise={turn?.rise} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} /></Seated>
         {reading.third ? <Seated frame={frame} flow={flow} was={was?.third ?? null} here={here.third}><T role="secondLine">{reading.third}</T></Seated> : null}
       </Box>
     </Sized>

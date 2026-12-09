@@ -4,7 +4,7 @@ import type { Ink } from '../../frame/ink';
 import type { FrameLayout, Value } from '../contract';
 import { roleSize, lineWide } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
-import { fromOld, Seated, Sized, type Flow, type Seat } from './reflow';
+import { fromOld, Seated, Sized, turned, type Flow, type Seat } from './reflow';
 import { Box, Put, T } from './Type';
 
 export interface DayColumnProps {
@@ -76,8 +76,9 @@ function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }
   // A seat of the old form in this layout's own px, from the column's left: the centre line is the one both share.
   const seat = (at: Seat): Seat => ({ x: at.x + (mid * flow.s) / flow.was, y: at.y, align: 'centre' });
   const put = (at: Seat): Seat => ({ x: at.x + mid, y: at.y, align: 'centre' });
-  const left = 1 - flow.arrange;
-  const shift = (from: Seat, to: Seat): string => `translate(${frame.px((fromOld(from.x, flow) - to.x) * left)}px, ${frame.px((fromOld(from.y, flow) - to.y) * left)}px)`;
+  // The high and the low turn between the stack and the line (reflow.tsx, `turned`): where both layouts have one form, one clock.
+  const { across, rise } = was.form === form ? { across: flow, rise: flow } : turned(flow, was.form === 'stack' ? 'column' : 'line');
+  const shift = (from: Seat, to: Seat): string => `translate(${frame.px((fromOld(from.x, flow) - to.x) * (1 - across.arrange))}px, ${frame.px((fromOld(from.y, flow) - to.y) * (1 - rise.arrange))}px)`;
   return (
     <Sized flow={flow}>
       <Box fill>
@@ -91,8 +92,8 @@ function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }
           </Put>
         ) : (
           <>
-            {high ? <Seated frame={frame} flow={flow} was={seat(old.high)} here={put(here.high)}><T role="value">{high.text}</T></Seated> : null}
-            {low ? <Seated frame={frame} flow={flow} was={seat(old.low)} here={put(here.low)}><T role="secondLine">{low.text}</T></Seated> : null}
+            {high ? <Seated frame={frame} flow={across} rise={rise} was={seat(old.high)} here={put(here.high)}><T role="value">{high.text}</T></Seated> : null}
+            {low ? <Seated frame={frame} flow={across} rise={rise} was={seat(old.low)} here={put(here.low)}><T role="secondLine">{low.text}</T></Seated> : null}
           </>
         )}
       </Box>
