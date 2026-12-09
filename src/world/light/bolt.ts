@@ -417,6 +417,15 @@ export function createBolt() {
   let built = '', lit = false;
   // The frame's own numbers, kept so the mirror's pass can ask for its wider, brighter image and give them back.
   const own = { half: 1, scale: 1, share: 0, grown: 0, foot: 0, reach: 1 };
+  // The channel's five buffers are made ONCE, at the most a strike can ask (every line whole: two ribbons of two sides
+  // to a point, six indices to a piece), so the pipeline can hand them to the card at its making and a strike makes
+  // none. Before, each lit frame set five new attributes (the strike's key holds its top, which rides the cloud's
+  // hover) and the old ones were never ended (the lead's ruling of Dec 7, 2026, 10:18 PM MT, on the frame's count of
+  // 18 buffers at the first strike).
+  const most = (1 + BOLT.forks[1] + (BOLT.crown.drawn ? BOLT.crown.count[1] : 0)) * ((1 << BOLT.splits) + 1) * 4;
+  for (const [name, size] of [['position', 3], ['aDir', 3], ['aLook', 4], ['aPart', 3]] as const) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(most * size), size));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(most * 3), 1));
+  const fill = (to: THREE.BufferAttribute, values: number[]) => { (to.array as Float32Array | Uint16Array).set(values); to.needsUpdate = true; };
   const build = (lines: readonly BoltLine[]) => {
     const position: number[] = [], dir: number[] = [], look: number[] = [], part: number[] = [], index: number[] = [];
     for (const line of lines) {
@@ -441,23 +450,21 @@ export function createBolt() {
         }
       }
     }
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-    geometry.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3));
-    geometry.setAttribute('aLook', new THREE.Float32BufferAttribute(look, 4));
-    geometry.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 3));
-    geometry.setIndex(index);
+    // Filled in place, and only what this strike wrote is drawn: no buffer is made here (a list longer than `most` throws).
+    for (const [name, values] of [['position', position], ['aDir', dir], ['aLook', look], ['aPart', part]] as const) fill(geometry.getAttribute(name) as THREE.BufferAttribute, values);
+    fill(geometry.index!, index); geometry.setDrawRange(0, index.length);
   };
   return {
     scene,
     /** True while a strike's channel gives light this frame. */
     get lit() { return lit; },
     /** The frame's strike: the seed, its start, its place and foot, its light now (over the hour's exposure), how much has run, and the drawn size. Null: no channel this frame. */
-    set(strike: { seed: number; startBars: number; top: V3; foot: V3; share: number; grown: number; exposure: number; widthPx: number; heightPx: number } | null) {
+    set(strike: { seed: number; startBars: number; top: V3; foot: V3; share: number; grown: number; exposure: number; widthPx: number; heightPx: number; wide?: number } | null) {
       lit = strike !== null && strike.share > 0;
       if (!strike || !lit) return;
       const key = `${strike.seed}:${strike.startBars}:${strike.top.join(',')}:${strike.foot.join(',')}`;
       if (key !== built) { build(boltLines(strike.seed, strike.startBars, strike.top, strike.foot)); built = key; }
-      const half = (BOLT.glowPx / 2) * (strike.heightPx / BOLT.glowAtPx), over = 1 / Math.max(strike.exposure, 1e-9);
+      const half = (BOLT.glowPx / 2) * (strike.heightPx / BOLT.glowAtPx) * (strike.wide ?? 1), over = 1 / Math.max(strike.exposure, 1e-9);
       uniforms.uRT.value.set(strike.widthPx, strike.heightPx); uniforms.uHalfPx.value = half;
       uniforms.uCore.value.set(BOLT.core[0] * over, BOLT.core[1] * over, BOLT.core[2] * over);
       uniforms.uGlow.value.set(BOLT.glow[0] * over, BOLT.glow[1] * over, BOLT.glow[2] * over);

@@ -47,6 +47,13 @@ export interface WorldFormat {
   /** The diagnostic view asked for (`standins` and the rest), or null. */
   diagnostic: string | null;
   /**
+   * True where the frame's own layout is Glance (kit/spec/SCREENS.md line 58: smaller than any phone, the showcase, the temperature
+   * and the condition, nothing else; line 59: its fallback for a frame that would get Short). Now's stage then places the showcase
+   * alone: no hour ring, no week row (fault 310; the lead's word of Dec 9, 2026, 4:13 AM MT). Absent or false: the layout's whole Now.
+   * The page fills it.
+   */
+  glance?: boolean;
+  /**
    * Where the interface's own hour ring stands on this frame (O13, D153): the middle of the circle and the radius of
    * its centre line, CSS px of the frame, from the layout's own arithmetic. The stage stands the world's ring on it.
    * Null or absent: the frame has no such word, and the stage takes the config's `camera.ring.<layout>.seen`, scaled
@@ -307,6 +314,11 @@ export interface WorldFrame {
    * 1130): null or absent outside such a move. See `WorldSkyFrom`.
    */
   skyFrom?: WorldSkyFrom | null;
+  /**
+   * The two ends of a move in which the sky crosses over (`WorldSkyEnds`): null or absent at rest, in every other move and under a
+   * reduced fade. The frame's own `worldMs`, `place`, `camera.headingDeg` and `air` glide as they do without it; the sky alone reads it.
+   */
+  skyEnds?: WorldSkyEnds | null;
   /** The soft shade behind the type (`WorldShade`). Null or absent: no shade. No drawer reads it yet. */
   shade?: WorldShade | null;
 }
@@ -327,6 +339,33 @@ export interface WorldSkyFrom {
   air: WorldAir;
   /** The leaving sky's part of the mix, 1 to 0. */
   share: number;
+}
+
+/** One end of a cross-over of the sky, whole as it stands staged alone at the frame's two times: an end is a rest. */
+export interface WorldSkyEnd {
+  place: WorldPlace;
+  /** The end's own instant, ms since the Unix epoch, UTC: as far past its own start as the frame's instant is past the frame's. */
+  worldMs: WorldInstantMs;
+  /** The compass direction the end's rest view looks toward (`WorldCamera.headingDeg`). */
+  headingDeg: number;
+  air: WorldAir;
+}
+
+/**
+ * Two skies in one frame, with no value the frame carries changed (the lead's ruling of Dec 8, 2026, 9:12 AM MT). In a change of
+ * kind or of place (the moves of `SKY_CROSS_MOVES`, src/motion/settings.ts) the sky's drawer draws the two ends' skies and mixes
+ * them, with no travel of the sun and no turn of the camera drawn in the sky, while every other drawer goes on reading the frame's
+ * own gliding instant, place, heading and air. The runtime's keeper fills it on every frame of such a move that is running.
+ */
+export interface WorldSkyEnds {
+  /** The leaving end. */
+  from: WorldSkyEnd;
+  /** The arriving end. */
+  to: WorldSkyEnd;
+  /** The leaving sky's part of the mix: 1 on the move's first frame, 0 at its end. */
+  share: number;
+  /** The motion time the move began at, in bars: what the sky keeps of the leaving end through the move is kept for it. */
+  startBars: MotionBars;
 }
 
 /** One event running in a frame, as the runtime hands it to the world. */

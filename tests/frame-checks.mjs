@@ -127,6 +127,9 @@ await withApp(async ({ browser, origin }) => {
     await page.goto(`${origin}${leveled(url)}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
+    // And the cover gone (index.html, `#pre`): a visitor's page keeps `ready` with type and data in hand, while its
+    // cover still stands, and a tap made then lands on the cover. Capture has no cover: this holds at once.
+    await page.waitForFunction(() => document.getElementById('pre') === null, null, { timeout: 120000 });
     return { page, context, problems };
   };
   // THE WAITS OF A REAL-TIME PAGE (fault 139). Live, motion goes on by no more than the cap a frame, so on a card

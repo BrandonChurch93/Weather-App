@@ -3,17 +3,18 @@
 // this folder since the ring's crescents and stars are its own. One drawer a part, one table for all of them
 // (settings: NIGHT_BODIES). A body is this folder's own mesh (./geometry.ts: the two discs' crescent, the star) in
 // the one glass (../glass/dress.ts) at the `full` grade, lit by light() alone: no lamp, no light of its own.
-// Nothing here keeps anything from one frame to the next but its meshes and dresses.
+// Nothing here keeps anything from one frame to the next but its dresses, their meshes and a count of the frames it drew.
 import { Matrix4 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
-import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, type Grade } from './arrival';
-import { doorPass, FILL, plainDoor, type Wear } from './door';
+import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
+import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
-import { NIGHT_BODIES, type NightBody } from './settings';
+import { byNight } from './ownlight';
+import { ARRIVAL, NIGHT_BODIES, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -34,19 +35,52 @@ export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}) };
 }
 
+/** A forming body's vapour by night (settings: ARRIVAL.clouded.nightBright): the light `bright` its dress was made with at a grade, lifted by how far its glass is clouded over and how far it is night (NIGHT_LINE's ramp); by day, and where no height is handed, exactly `bright`. */
+export const formingBright = (bright: number, grade: Grade, sunDeg: unknown): number =>
+  bright + (ARRIVAL.clouded.nightBright - ARRIVAL.clouded.bright) * (1 - sharesOf(grade).glass) * byNight(sunDeg);
+
+/** What the stars of a part wear as one body (`asOne`): the mean star's dress, with each star's own pale masses at its place `off` about the first. */
+function oneWear(body: NightBody, spans: readonly number[], off: readonly (readonly number[])[]): GlassDressOptions {
+  const mean = nightDress(body, spans.reduce((sum, spanM) => sum + spanM, 0) / spans.length);
+  return mean.milk ? { ...mean, milk: { ...mean.milk, lobes: spans.flatMap((spanM, index) => nightDress(body, spanM).milk!.lobes.map((lobe) => [lobe[0] + off[index]![0]!, lobe[1] + off[index]![1]!, lobe[2] + off[index]![2]!, lobe[3]] as const)) } } : mean;
+}
+/**
+ * The door's (./door.ts): what a night body of ANY kind wears. The frame asks a door by the parts its opening frame holds, so a
+ * body whose kind the page did not open at has no door of its own met, and a move to its kind made its programs in a frame
+ * (MEASURED Dec 8, 2026, a live iPhone page at low: 2 programs in one frame of clear night to partly cloudy night). So every
+ * night drawer's door makes every body at the door's grades, and the one body of every part of stars (as many as its `sizes`).
+ */
+const DOOR_WEARS: readonly Wear[] = Object.values(NIGHT_BODIES).flatMap((body): Wear[] => [...DOOR_GRADES.map((grade) => ({ opts: arrivalDress(nightDress(body), grade, 1, 1), pieced: false })), ...(body.form === 'star' && body.sizes ? [{ opts: oneWear(body, body.sizes, body.sizes.map(() => [0, 0, 0])), pieced: false }] : [])]);
+
 /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
 export function createNightDrawer(part: string): PartFactory {
   const body = NIGHT_BODIES[part];
   return (context: PartContext): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number }>(), group = new Map<string, { dress: GlassDress; triangles: number; opts: GlassDressOptions }>(), door = plainDoor(context.renderer);
-    let handed: PartPass | null = null;
+    /**
+     * A DRESS IS LET GO WHEN IT HAS NOT BEEN DRAWN FOR TWO FRAMES (`draw`). In a move a body is a new dress a frame: a new
+     * size as it settles, the stars' new places as one body; kept for good they were 3,148 buffers more after one move
+     * (MEASURED Dec 8, 2026, a live page, clear night to partly cloudy night). `frame`: the frame a dress was last drawn
+     * in (none: made by the door and not drawn yet, kept). `pin`: the first dress made for a program is never let go, so
+     * no program of this drawer is unmade and made again (as one was, twice a frame, through the last quarter of that move).
+     */
+    interface Kept { dress: GlassDress; triangles: number; frame?: number; pin: boolean }
+    const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, Kept & { opts: GlassDressOptions }>(), door = plainDoor(context.renderer), pins = new Set<string>();
+    const pinned = (opts: GlassDressOptions): boolean => { const name = programName({ opts, pieced: false }), first = !pins.has(name); pins.add(name); return first; };
+    let handed: PartPass | null = null, frames = 0;
     const model = new Matrix4(), turn = new Matrix4();
     let last: { id: string; drawn: boolean; spanM: number; triangles: number }[] = [];
     const wearOf = (spanM: number, px: number, grade: Grade): GlassDressOptions => arrivalDress(nightDress(body, spanM), grade, spanM, px);
-    const dressOf = (spanM: number, px: number, grade: Grade): { dress: GlassDress; triangles: number } => {
-      const key = `${Math.round(spanM * MICRO)}${gradeKey(grade)}`;
+    // A body's dress at a width and a grade. Every dress of one width is on one mesh (the glass shares a mesh's buffers among its dresses).
+    const dressOf = (spanM: number, px: number, grade: Grade): Kept & { milk?: GlassDressOptions['milk'] } => {
+      const span = Math.round(spanM * MICRO), key = `${span}${gradeKey(grade)}`;
       let one = kept.get(key);
-      if (!one) { const mesh = nightMesh(body, spanM); one = { dress: dressGlass(context.renderer, mesh, wearOf(spanM, px, grade)), triangles: mesh.indices.length / 3 }; kept.set(key, one); }
+      if (!one) {
+        let mesh: FamilyMesh | undefined;
+        for (const other of kept.values()) if (other.span === span) mesh = other.mesh;
+        mesh ??= nightMesh(body, spanM);
+        const opts = wearOf(spanM, px, grade);
+        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, milk: opts.milk, mesh, span, pin: pinned(opts) }; kept.set(key, one);
+      }
       return one;
     };
     /**
@@ -56,7 +90,7 @@ export function createNightDrawer(part: string): PartFactory {
      * the pale mass's depth, which is one number a dress: it is the mean star's. In a move each star is its own draw.
      */
     const placeOf = (object: WorldObject, spanM: number): [number, number, number] => [object.at.position[0] + body.middle[0] * spanM, object.at.position[1] + body.middle[1] * spanM, object.at.position[2]];
-    const asOne = (objects: readonly WorldObject[]): { dress: GlassDress; triangles: number; opts: GlassDressOptions } | null => {
+    const asOne = (objects: readonly WorldObject[]): (Kept & { opts: GlassDressOptions }) | null => {
       if (body.form !== 'star' || objects.length < 2 || !objects.every((object) => { const grade = gradeOf(object.arrival); return grade !== null && isWhole(grade) && object.at.rotation[2] === 0; })) return null;
       const spans = objects.map((object, index) => nightSpanM(object, body, index)), first = placeOf(objects[0]!, spans[0]!);
       const off = objects.map((object, index) => placeOf(object, spans[index]!).map((v, axis) => Math.round((v - first[axis]!) * MICRO) / MICRO));
@@ -64,11 +98,11 @@ export function createNightDrawer(part: string): PartFactory {
       let one = group.get(key);
       if (!one) {
         const mesh = merge(spans.map((spanM, index) => { const star = nightMesh(body, spanM), positions = star.positions.slice(); for (let v = 0; v < positions.length; v += 1) positions[v]! += off[index]![v % 3]!; return { ...star, positions }; }));
-        const mean = nightDress(body, spans.reduce((sum, spanM) => sum + spanM, 0) / spans.length);
-        const opts: GlassDressOptions = mean.milk ? { ...mean, milk: { ...mean.milk, lobes: spans.flatMap((spanM, index) => nightDress(body, spanM).milk!.lobes.map((lobe) => [lobe[0] + off[index]![0]!, lobe[1] + off[index]![1]!, lobe[2] + off[index]![2]!, lobe[3]] as const)) } } : mean;
-        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts };
-        for (const old of group.values()) old.dress.dispose();
-        group.clear(); group.set(key, one);
+        const opts = oneWear(body, spans, off);
+        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts, pin: pinned(opts) };
+        // The door's own, made and never drawn, is let go here: stars that move are another body a call.
+        for (const [name, old] of group) if (old.frame === undefined && !old.pin) { old.dress.dispose(); group.delete(name); }
+        group.set(key, one);
       }
       return one;
     };
@@ -78,6 +112,7 @@ export function createNightDrawer(part: string): PartFactory {
       if (one) {
         const spans = objects.map((object, index) => nightSpanM(object, body, index)), [x, y, z] = placeOf(objects[0]!, spans[0]!);
         if (rest) rest.push({ dress: () => one.dress, wear: { opts: one.opts, pieced: false } });
+        if (!rest) one.frame = frames;
         const drawn = rest ? false : one.dress.draw(pass, model.makeTranslation(x, y, z));
         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
       }
@@ -87,7 +122,10 @@ export function createNightDrawer(part: string): PartFactory {
         const [x, y, z] = object.at.position, camera = pass.frame.camera;
         const px = (spanM * camera.focalPx) / Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z));
         if (rest) { rest.push({ dress: () => dressOf(spanM, px, grade).dress, wear: { opts: wearOf(spanM, px, grade), pieced: false } }); continue; }
-        const one = dressOf(spanM, px, grade);
+        const one = dressOf(spanM, px, grade), milk = one.milk;
+        one.frame = frames;
+        // A body on its way in or out: its vapour's light is told for each draw, since by night it is another (formingBright); by day it is told the one it was made with.
+        if (milk?.fill && !isWhole(grade)) one.dress.milkLight(formingBright(milk.bright, grade, pass.shared.light?.sunAltitudeDeg), milk.cover, milk.sun, milk.shade ?? 0, milk.fill);
         model.makeTranslation(x + body.middle[0] * spanM, y + body.middle[1] * spanM, z).multiply(turn.makeRotationZ(object.at.rotation[2] * RAD));
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
       }
@@ -97,15 +135,17 @@ export function createNightDrawer(part: string): PartFactory {
       passes: GLASS_PASSES,
       draw(pass: PartPass) {
         const rows = walk(pass, null);
-        if (pass.name === 'glass') { last = rows; handed = pass; }
+        if (pass.name !== 'glass') return;
+        for (const held of [kept, group]) for (const [name, old] of held) if (!old.pin && old.frame !== undefined && old.frame < frames - 1) { old.dress.dispose(); held.delete(name); }
+        last = rows; handed = pass; frames += 1;
       },
-      info: () => ({ small: part, bodies: last }),
+      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size }),
       // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
       warmBuffers(_renderer, layout, frame, step) {
         if (step === FILL) return false;
         const given = frame ? doorPass(frame, part) : handed, pass = given && given.frame.format.layout === layout ? given : null, rest: { dress: () => GlassDress; wear: Wear }[] = [];
         if (pass) walk(pass, rest);
-        return door.step(rest, DOOR_GRADES.map((grade) => ({ opts: wearOf(1, 1, grade), pieced: false })));
+        return door.step(rest, DOOR_WEARS);
       },
       dispose() { for (const one of [...kept.values(), ...group.values()]) one.dress.dispose(); kept.clear(); group.clear(); door.dispose(); },
     };

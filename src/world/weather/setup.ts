@@ -1,7 +1,7 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
-import { rainBirths, veilShare, type RainBirths } from './births';
+import { num, rainBirths, veilShare, type RainBirths } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
@@ -47,9 +47,9 @@ export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetu
  * their own depth are drawn once (uOwn: their coats past the first, none behind and two in front; the shader takes
  * the mark by its seed).
  */
-export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uOwn' | 'uBox'>, pass: string, layout: string, level: string, capture: boolean): number {
+export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uOwn' | 'uBox' | 'uBoxOwn'>, pass: string, layout: string, level: string, capture: boolean): number {
   const share = u.uBox.value.z, once = share >= 1 || (!capture && `${layout} ${level}` === RAIN.oneCoat);
-  const coats = !once ? 1 : pass === 'behind' ? 0 : pass === 'front' ? 2 : 1;
+  const coats = !once ? 1 : pass === 'behind' || (pass === 'mirror' && u.uBoxOwn.value.z > 1) ? 0 : pass === 'front' ? 2 : 1; // a miniature's one run has no mirror
   if (coats > 0) { u.uCoat.value = coats - 1; u.uOwn.value = once || share <= 0 ? 0 : pass === 'behind' ? -1 : pass === 'front' ? 1 : 0; }
   return coats;
 }
@@ -108,11 +108,16 @@ export function rainUniforms(o: RainSetup) {
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
     uPlace: { value: new THREE.Vector2(0, 0) },
+    // The span (RAIN.box.spans): one over half the box's width and depth, times the share said; 0 keeps every drop.
+    uKept: { value: new THREE.Vector2(0, 0) },
     // The boxed rain (RAIN.box): the fall's height in metres, the floor's height, the share it is boxed by (1 for a
     // boxed rain whole, between 0 and 1 through a move), half the box's
     // width; and the share of the slots' oval the drops are born across (x, z) with the box's place (x, z). All 0
     // is a rain with no box: it draws as it always did.
     uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uBoxFoot: { value: new THREE.Vector4(1, 1, 0, 0) },
+    // The boxed rain's own (RAIN.box.run, RAIN.box.drops): the longer run behind every drop, metres; a miniature's one size of drop, mm (0: the slots' own);
+    // and how many times a slot's birth is taken (1: as it is).
+    uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   return u;
@@ -124,6 +129,8 @@ export interface RainAir extends LeanAir { visibilityM?: number | null; objects?
 // The frame's boxed rain, handed from the air's writer to the births' reader of the same frame: written every frame
 // before it is read, so it is this frame's and never an earlier one's. Not a clock and not a memory.
 const HELD = new WeakMap<object, RainHeld | null>();
+/** Whether the frame's fall stands under a funnel with the hour ring over its foot (RAIN.funnel.ringed). */
+const RINGED = new WeakMap<object, boolean>();
 
 // The frame's boxed rain by the frame's own list of objects: so whoever knows the land's share of a frame finds that
 // frame's rain and no other. Written every frame before it is read; not a clock and not a memory.
@@ -149,25 +156,43 @@ export function rainLandCame(objects: readonly WorldObject[], share: number): bo
 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
-  const lean = rainLean(air);
+  // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
+  // (the lead's ruling of Dec 8, 2026, 3:57 AM MT; MOTION line 600): the across-screen share is the funnel's side of
+  // the rain's place. The marks there are the threads alone: no bead, no speck, no wedge at a thread's foot.
+  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
+  if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
   u.uVeil.value.x = veilPerM(air.visibilityM) * (VEIL_BY_LEVEL.get(u) ?? 1);
+  const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
+  u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
+  u.uSpeck.value.z = speck[0]; u.uSpeck.value.w = speck[1]; u.uFoot.value.y = foot[0]; u.uFoot.value.z = foot[1];
+  // An open rain kept across its box (RAIN.box.spans): the drops born outside the box's width and depth are not drawn.
+  const spanned = 2 * (num(open?.values[RAIN.box.spans]) ?? 0), box = open?.box ?? [1, 1, 1];
+  u.uKept.value.set(spanned / box[0], spanned / box[2]);
   // The boxed rain (RAIN.box), from the frame's objects where the caller hands them: its box and what it hangs from.
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
-  u.uLand.value = 1;
+  const ringed = !!funnel && !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
+  RINGED.set(u, ringed);
+  u.uLand.value = funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1;
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
     u.uBox.value.set(h, y - h / 2, held.share, w / 2);
+    const drop = num(held.rain.values[RAIN.box.drops]) ?? 0;
+    // A miniature's fall, boxed whole, is ONE draw of strokes (the lead's order of Dec 9, 2026, 2:22 AM MT): the list's first run alone (./flight.ts), its births
+    // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
+    u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
+    if (drop > 0) u.uBeadOwn.value = 1; // every drop of a miniature is a bead
+    if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
     // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
     // hangs from, as the side's clip keeps a drop in the box's own width; a box as deep or deeper, or a fall with
     // nothing over it, is born as it was.
-    u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
+    u.uBoxFoot.value.set((RAIN.box.under * over[0] * (u.uBoxOwn.value.x > 0 ? RAIN.box.far.wide : 1)) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uBoxOwn.value.set(0, 0, 1); }
 }
 
 /**
@@ -184,15 +209,15 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
-    sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds));
+    sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds), u.uBoxOwn.value.z > 1);
     return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
   }
-  const births = rainBirths(rain, at);
+  const whole = rainBirths(rain, at), births = u.uKept.value.x > 0 ? { ...whole, kept: u.uKept.value } : whole;
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
   sayListsFalling(births.countK);
   sayBoxedAir(0);
   u.uVeil.value.x *= veilShare(births);
-  return births;
+  return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
 
 /**

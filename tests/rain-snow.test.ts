@@ -11,7 +11,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { crystal, fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles } from '../src/world/weather/flake';
 import { drivingCount, fleckNear, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
-import { SNOW } from '../src/world/weather/settings';
+import { ICE, SNOW } from '../src/world/weather/settings';
 import { buildFlakes, drivingLayer, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowFallMS, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
 
 const LOOP_S = 8, S = 0.5;
@@ -140,11 +140,12 @@ describe('the snow', () => {
       }
       expect(drivingCount(layout, 'low')).toBeLessThan(drivingCount(layout, 'medium')); expect(drivingCount(layout, 'medium')).toBeLessThan(drivingCount(layout, 'high'));
     }
-    // The table of draws a frame (config tiers.budgets, maxDrawCalls) is law: the snow's draws (a layer's flecks, SNOW.perDraw a draw) with the
-    // frame's other draws (MEASURED by the page's own counter at frame 240 of Now in the kind blizzard, Dec 6, 2026: 87 on Desktop, 120 on iPad
-    // and iPhone, at every level) are within the table wherever the frame without the snow leaves room; where it leaves none the snow is the least kept.
+    // The table of draws a frame (config tiers.budgets, maxDrawCalls) is law: the snow's draws (a layer's flecks, SNOW.perDraw a draw, and no more
+    // than SNOW.driving.drawsMost: fault 163, tests/rain-snow-draws.test.ts) with the frame's other draws are within the table. The frame without
+    // the snow, MEASURED by the tools' counter (`npm run draws`) on live pages of Now in the kind blizzard, Dec 8, 2026, 7:48 PM MT, at high, medium
+    // and low: 95 on Desktop at every level; 92, 70 and 70 on iPad; 67 on iPhone. (Dec 6: 86, 121 and 121; the counts were sized on those.)
     const table = (JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { tiers: { budgets: Record<string, Record<string, { maxDrawCalls: number }>> } }).tiers.budgets;
-    const without = { desktop: 86, ipad: 121, iphone: 121 }; // MEASURED again on the tree at 895695a5, Dec 6, 10 PM MT (87, 120, 120 before it)
+    const without = { desktop: { high: 95, medium: 95, low: 95 }, ipad: { high: 92, medium: 70, low: 70 }, iphone: { high: 67, medium: 67, low: 67 } };
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       for (const level of ['high', 'medium', 'low'] as const) {
         // As the drawer draws them (fault 156): a layer's flecks nearer the eye than the box apart from its others, each lot SNOW.perDraw a draw; the most over the loop.
@@ -153,9 +154,11 @@ describe('the snow', () => {
           const lots = new Map<string, number>();
           for (const flake of list) { const lot = `${drivingLayer(flake)} ${fleckNear(flakeAt(flake, loop, LOOP_S, staged.box, staged.air, S).z, staged.box)}`; lots.set(lot, (lots.get(lot) ?? 0) + 1); }
           return [...lots.values()].reduce((sum, n) => sum + Math.ceil(n / SNOW.perDraw), 0);
-        })), room = table[layout]![level]!.maxDrawCalls - without[layout];
-        if (room > 12) expect(draws).toBeLessThanOrEqual(room);
-        else { expect(draws).toBeLessThanOrEqual(12); expect(drivingCount(layout, level)).toBeGreaterThanOrEqual(36); } // no room: the least that reads as a snowfall
+        })), room = table[layout]![level]!.maxDrawCalls - without[layout][level];
+        expect(Math.min(draws, SNOW.driving.drawsMost[level]), `${layout} ${level}`).toBeLessThanOrEqual(room);
+        // The line cuts only Desktop's count: on iPad and iPhone the count's own draws are within the room.
+        if (layout !== 'desktop') expect(draws, `${layout} ${level}`).toBeLessThanOrEqual(room);
+        expect(drivingCount(layout, level)).toBeGreaterThanOrEqual(36); // the least that reads as a snowfall
       }
     }
     expect(SNOW.driving.passes).toEqual(['glass']); // a fleck is drawn in the glass's one pass: not in the mirror, not as a back face
@@ -198,7 +201,7 @@ describe('the snow', () => {
     }
     // A falling flake (no wind's drive) is never of the near lot: the falling snow is drawn as it was.
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
-    expect(code).toContain('const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups');
+    expect(code).toContain('const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups'); // and every fleck of a driven snow in a box (the Map): it stands under the cloud's glass and before it
     expect(code).toContain('passes: [...GLASS_PASSES, SNOW.driving.nearPass],');
     expect(code).toContain("(typeof a === 'number' && typeof b === 'number' ? b - a : 0)"); // the layers far to near: the nearest is laid last
   });
@@ -252,6 +255,77 @@ describe('the snow', () => {
     expect(snowView(frame(60, null))).toBeUndefined(); expect(snowView(frame(60, 492))).toBeUndefined();
   });
 
+  it('in a box under a cloud (the Map) falls from the box\'s top to its floor at 35 degrees in the world, born over the upwind share alone: no fleck past either end', () => {
+    const set = SNOW.driving.boxed, RAD = Math.PI / 180;
+    expect(set.dropDeg).toBe(35); expect(set.size).toBe(0.277); expect(set.times).toEqual({ high: 2, medium: 2, low: 2 }); // low was 1: the lead's ruling of Dec 8, 2026, 9:16 PM MT, on the tools' read of the Map's frame (41 of 140 draws at low)
+    // The open stream's drop is its own and stays (the lead's ruling of Dec 7, 2026, 11:17 PM MT).
+    expect(SNOW.driving.dropDeg).toEqual([10, 22]);
+    // The count by the snow's word, so many times at a level: 168 at every level (low was 84 until the same ruling), half under reduced motion.
+    const word = snow({ windMph: 38, snowWord: 'moderate' }), most = snowCount('moderate') * (1 + SNOW.smallPer);
+    expect(most).toBe(84);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list.length).toBe(168);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.medium).list.length).toBe(168);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.low).list.length).toBe(168);
+    expect(flakesShown(flakes, word, false, true, LOOP_S, undefined, set.times.high).list.length).toBe(84);
+    const list = flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list;
+    // The Map's box as the stage stands it under Denver's cloud, by layout (src/scenes/map/settings.ts: 0.444 m wide, 0.075 m deep, its height 0.1147, 0.0999, 0.0814 m).
+    for (const [high, share] of [[0.1147, 0.631], [0.0999, 0.679], [0.0814, 0.738]] as const) {
+      const here: SnowBox = { x: 0.1, z: 0.21, w: 0.444, d: 0.075, top: 0.44, h: high }, run = high / Math.tan(set.dropDeg * RAD);
+      // The upwind share of the top the births stand over: more than half on every size.
+      expect((here.w - run) / here.w).toBeCloseTo(share, 3); expect((here.w - run) / here.w).toBeGreaterThan(0.5);
+      for (const side of [1, -1]) {
+        const air = { across: side, windMph: 38, driving: true, eye: [0, 1, 2] as const };
+        let least = Infinity, mostX = -Infinity, low = Infinity, top = -Infinity, bornLeast = Infinity, bornMost = -Infinity, deep = 0, off = 0;
+        for (const flake of list) for (let step = 0; step < 61; step++) {
+          const now = flakeAt(flake, step / 61, LOOP_S, here, air, S, false, true), u = (here.top - now.y) / high, from = (now.x - here.x) * side - run * u;
+          least = Math.min(least, (now.x - here.x) * side); mostX = Math.max(mostX, (now.x - here.x) * side); low = Math.min(low, now.y); top = Math.max(top, now.y);
+          bornLeast = Math.min(bornLeast, from); bornMost = Math.max(bornMost, from); deep = Math.max(deep, Math.abs(now.z - here.z));
+          if (Math.abs(now.pathRad - Math.atan2(-Math.tan(set.dropDeg * RAD), side)) > 1e-12 || !(now.grown >= 0 && now.grown <= 1)) off += 1;
+        }
+        // Born over the upwind share of the top and nowhere else, and down its path at the box's drop, with the wind.
+        expect(bornLeast).toBeGreaterThanOrEqual(-here.w / 2 - 1e-9); expect(bornMost).toBeLessThanOrEqual(here.w / 2 - run + 1e-9);
+        expect(bornLeast).toBeLessThan(-here.w / 2 + 0.01); expect(bornMost).toBeGreaterThan(here.w / 2 - run - 0.01);
+        expect(off).toBe(0);
+        expect(deep).toBeLessThan(here.d / 2 + (run * Math.tan(SNOW.driving.scatterDeg * RAD)) / 2 + 1e-9);
+        // No fleck past either end of the box, none over its top or under its floor; the fall fills the box to both ends.
+        expect(least).toBeGreaterThanOrEqual(-here.w / 2 - 1e-9); expect(mostX).toBeLessThanOrEqual(here.w / 2 + 1e-9);
+        expect(least).toBeLessThan(-here.w / 2 + 0.01); expect(mostX).toBeGreaterThan(here.w / 2 - 0.01);
+        expect(low).toBeGreaterThanOrEqual(here.top - high - 1e-9); expect(top).toBeLessThanOrEqual(here.top + 1e-9);
+      }
+    }
+    // It travels by the box's scale (the lead's ruling of Dec 8, 2026, 5:04 AM MT; M8's form): between two frames 0.1 s apart a
+    // tracked fleck in the air has gone the way its law gives (the stream's speed by the wind and its own share) times the
+    // box's width over the stream's (the Map's 0.444 m of Now's 3.6 m), within 10 percent, down its path at the box's drop;
+    // the speed it shows, which its dash is drawn by, stays the world's.
+    expect(set.streamM).toBe(3.6);
+    const air = { across: 1, windMph: 35, driving: true }, apartS = 0.1;
+    let here: SnowBox = { x: 0, z: 0, w: 0.444, d: 0.075, top: 0.44, h: 0.1147 };
+    const at = (flake: (typeof list)[number], loop: number) => flakeAt(flake, loop, LOOP_S, here, air, S, false, true);
+    const inAir = (flake: (typeof list)[number]) => [...Array(4000).keys()].map((n) => n / 4000).find((loop) => { const a = at(flake, loop), b = at(flake, loop + apartS / LOOP_S); return b.y < a.y && a.grown > 0.9 && b.grown > 0.9; })!;
+    for (const high of [0.1147, 0.0999, 0.0814]) {
+      here = { ...here, h: high };
+      for (const flake of list.slice(0, 40)) {
+        const loop = inAir(flake), a = at(flake, loop), b = at(flake, loop + apartS / LOOP_S), went = Math.hypot(b.x - a.x, b.y - a.y);
+        const law = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary) * (here.w / set.streamM) * apartS;
+        expect(Math.abs(went / law - 1), `went ${went} m for the law's ${law} m`).toBeLessThan(0.1);
+        expect((a.y - b.y) / (b.x - a.x)).toBeCloseTo(Math.tan(set.dropDeg * RAD), 6);
+        expect(a.speedMS * (here.w / set.streamM) * apartS).toBeCloseTo(went, 9);
+        expect(a.speedMS).toBeGreaterThan(SNOW.driving.speedMS * (1 - SNOW.driving.vary) * 0.9); expect(a.speedMS).toBeLessThan(SNOW.driving.speedMS * (1 + SNOW.driving.vary) * 1.1);
+      }
+    }
+    here = { ...here, h: 0.1147 };
+    const flake = list[5]!, loop0 = inAir(flake), a = at(flake, loop0);
+    // The same again a loop on, and the open stream untouched where no box is said.
+    const again = at(flake, loop0 + 1);
+    expect(again.x).toBeCloseTo(a.x, 9); expect(again.y).toBeCloseTo(a.y, 9); expect(again.z).toBeCloseTo(a.z, 9); expect(again.grown).toBeCloseTo(a.grown, 9);
+    expect(flakeAt(flake, 0.3, LOOP_S, here, air, S)).toEqual(flakeAt(flake, 0.3, LOOP_S, { ...here, h: undefined }, air, S, false, false));
+    // The drawer: the box's share by the carry's own word, the open stream beside it through a move, each by its share; a fleck in its box is drawn after the glass.
+    const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
+    expect(drawer).toContain('const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0');
+    expect(drawer).toContain('for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false])');
+    expect(drawer).toContain('(inBox ? set.size * boxed : 1 - boxed)');
+  });
+
   it('comes down faster as the wind rises past the calm, to the driving snow\'s own way down at 35 mph', () => {
     const RAD = Math.PI / 180, down = Math.sin(((SNOW.driving.dropDeg[0] + SNOW.driving.dropDeg[1]) / 2) * RAD);
     for (const flake of flakes.slice(0, 60)) {
@@ -273,13 +347,13 @@ describe('the snow', () => {
     expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeCloseTo(0.5, 1);
   });
 
-  it('reads its box from the frame\'s object: the middle, the width and depth, the top over the water', () => {
-    expect(snowBox(snow({}))).toEqual({ x: 0, z: 0, w: 0.6, d: 0.3, top: 0.23 });
+  it('reads its box from the frame\'s object: the middle, the width and depth, the top over the water, its height', () => {
+    expect(snowBox(snow({}))).toEqual({ x: 0, z: 0, w: 0.6, d: 0.3, top: 0.23, h: 0.23 });
     const moved = snowBox(snow({}, { at: { position: [0.1, 0.65, -1], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [6, 1.3, 1] } as Partial<WorldObject>));
     expect(moved.x).toBe(0.1); expect(moved.z).toBe(-1); expect(moved.w).toBe(6); expect(moved.d).toBe(1); expect(moved.top).toBeCloseTo(1.3, 12);
   });
 
-  it('is a closed body of six arms with a plate at the middle, its faces flat and turned outward; the small snow is round grains', () => {
+  it('is a closed body of six arms with a plate at the middle, its corners carrying a ridge\'s normals; the small snow is round grains, flat faced or a ball\'s where the snow asks', () => {
     const closed = (triangles: number[][][]) => {
       const edges = new Map<string, number>(), key = (p: number[]) => p.map((v) => v.toFixed(9)).join(',');
       for (const triangle of triangles) for (let i = 0; i < 3; i++) {
@@ -324,16 +398,44 @@ describe('the snow', () => {
     const mesh = flakesMesh(0.03, 'large', SNOW.perDraw), each = flakeTriangles(0.03, true).length * 3;
     expect(mesh.positions.length).toBe(each * 3 * SNOW.perDraw); expect(mesh.indices.length).toBe(each * SNOW.perDraw);
     expect(mesh.piece![0]).toBe(0); expect(mesh.piece![each]).toBe(1); expect(mesh.piece![mesh.piece!.length - 1]).toBe(SNOW.perDraw - 1);
-    for (const [make, size] of [['large', 0.03], ['small', 0.007]] as const) {
-      const body = flakesMesh(size, make, 1);
-      for (let i = 0; i < body.indices.length; i += 3) { // unit normals, the same at a face's three corners, looking away from the flake's plane (or the grain's middle)
-        const n = [body.normals[i * 3]!, body.normals[i * 3 + 1]!, body.normals[i * 3 + 2]!];
-        expect(Math.hypot(n[0]!, n[1]!, n[2]!)).toBeCloseTo(1, 6);
-        for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(body.normals[(i + c) * 3 + k]).toBe(n[k]);
-        const mid = [0, 1, 2].map((k) => (body.positions[i * 3 + k]! + body.positions[(i + 1) * 3 + k]! + body.positions[(i + 2) * 3 + k]!) / 3);
-        if (make === 'large') expect(Math.sign(n[2]!)).toBe(Math.sign(mid[2]!));
-        else expect(n[0]! * mid[0]! + n[1]! * mid[1]! + n[2]! * mid[2]!).toBeGreaterThan(0);
+    // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT (the dress's mend: flat faces drew stepped edges, for the glass's soft outline reads a corner's turn to the eye).
+    for (const [make, size, ball] of [['large', 0.03, false], ['small', 0.007, false], ['small', 0.007, true]] as const) {
+      const body = flakesMesh(size, make, 1, ball);
+      for (let i = 0; i < body.indices.length; i += 3) {
+        const at = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.positions[(i + c) * 3 + k]!)), n = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.normals[(i + c) * 3 + k]!));
+        for (const one of n) expect(Math.hypot(one[0]!, one[1]!, one[2]!)).toBeCloseTo(1, 6); // unit normals
+        if (make === 'large') { // a ridge's: ONE corner of each face off the flake's plane, looking straight out of it its own way; the two in the plane look outward in it from under that one
+          const tops = [0, 1, 2].filter((c) => at[c]![2] !== 0), top = at[tops[0]!]!;
+          expect(tops.length).toBe(1);
+          for (let c = 0; c < 3; c++) {
+            if (c === tops[0]) { expect(n[c]![2]).toBe(Math.sign(top[2]!)); expect(Math.hypot(n[c]![0]!, n[c]![1]!)).toBe(0); }
+            else { expect(n[c]![2]).toBe(0); expect(n[c]![0]! * (at[c]![0]! - top[0]!) + n[c]![1]! * (at[c]![1]! - top[1]!)).toBeGreaterThan(0); }
+          }
+        } else if (ball) { // a ball's: each corner looks out from the grain's middle
+          for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) expect(n[c]![k]).toBeCloseTo(at[c]![k]! / (size / 2), 5);
+        } else { // flat: the same at a face's three corners, looking away from the grain's middle (the ice's bodies and the embers' stand on this)
+          for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(n[c]![k]).toBe(n[0]![k]);
+          const mid = [0, 1, 2].map((k) => (at[0]![k]! + at[1]![k]! + at[2]![k]!) / 3);
+          expect(n[0]![0]! * mid[0]! + n[0]![1]! * mid[1]! + n[0]![2]! * mid[2]!).toBeGreaterThan(0);
+        }
       }
     }
+  });
+
+  it('wears no glow and no bright line, is thin and sturdy, and leaves the ice and the embers as they stood', () => {
+    // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT. No glow: a body brighter than white is what the stage's bloom draws a halo about.
+    expect(SNOW.glass.frost.bright).toBeLessThan(1); expect(SNOW.glass.rim).toBe(0); expect(SNOW.glass.glint.gain).toBe(0);
+    // Edge on it is a thin line and no lump; its arms are slender with few leaves, as the approved Snow's (the lead's ruling of 9:16 PM MT the same day: at an eighth of the flake across it read as a fat star).
+    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.08); expect(SNOW.shape.wide).toBeLessThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBeLessThanOrEqual(3);
+    // The driven fleck's frost is as it stood (fault 157: no change to the flecks' colour): the falling flake's two moved, the fleck's did not.
+    expect(SNOW.driving.layers.fill).toEqual([0, 70, 0]); expect(SNOW.driving.layers.facet).toBe(0.4);
+    // The falling flake's body colour is a cream of its own (the lead's ruling of 9:42 PM MT the same day): it keeps more of the light's red and green than of its blue. The fleck names none.
+    expect(SNOW.glass.frost.tint[0]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect(SNOW.glass.frost.tint[1]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect('tint' in SNOW.driving.layers).toBe(false);
+    // The grain's soft outline is wider than the flake's (a round dot with a hard edge read as confetti).
+    expect(SNOW.glass.grainCoverPx).toBeGreaterThan(SNOW.glass.edgeCoverPx);
+    // The ice's frost is its own, the numbers the flake stood on when the ice was fitted; and a grain's glass bends by its own share, not by the arm's width.
+    expect(ICE.frosted).toEqual({ floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06, frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0], sun: 0.5, facet: 0.7 } });
+    expect(flakesMesh(0.007, 'small', 1).radius).toBe((0.06 * 0.007) / 2); expect(flakesMesh(0.007, 'small', 1, true).radius).toBe((0.06 * 0.007) / 2);
+    expect(flakesMesh(0.03, 'large', 1).radius).toBe((SNOW.shape.wide * 0.03) / 2);
   });
 });

@@ -4,7 +4,9 @@
 // plates of the platform row with their icons (12.3, SP35). A piece with two
 // makes is tested within each make: the hour ring (iPad and iPhone only), the
 // Sun's arch (wide on desktop and iPad, narrow on iPhone, SP29), the Storm
-// sculpture (0.60 m on desktop and iPad, 0.44 m on iPhone, SP33).
+// sculpture (0.60 m on desktop and iPad, 0.44 m on iPhone, SP33), the dome of
+// Places with the two boxes inside it (1.39 m tall on desktop and iPad, 0.83 m
+// on iPhone: the lead's ruling of Dec 8, 2026, 11:17 AM MT).
 import { describe, expect, it } from 'vitest';
 import type { Layout } from '../src/core/config';
 import { LAYOUTS, SCREENS, config, staged } from './camera-shared';
@@ -16,8 +18,9 @@ const NOT_TESTED = /^(world\.|[a-z_]+\.(sky|water)$|now\.plate\.|storm\.curtain$
 /** A piece with two makes: the layouts of each make. */
 const MAKES: { id: RegExp; makes: Layout[][] }[] = [
   { id: /^sun\.arch\./, makes: [['desktop', 'ipad'], ['iphone']] },
-  { id: /^storm\.sculpture\.\w+$/, makes: [['desktop', 'ipad'], ['iphone']] },
+  { id: /^storm\.sculpture\.(iphone\.)?\w+$/, makes: [['desktop', 'ipad'], ['iphone']] },
   { id: /^now\.ring\./, makes: [['ipad', 'iphone']] },
+  { id: /^places\.dome\.\d+(\.\w+)?$/, makes: [['desktop', 'ipad'], ['iphone']] },
 ];
 
 /** Routes where a size differs between layouts today, and why (Dec 5, 2026). They run with `it.fails` and turn red the day they hold. */

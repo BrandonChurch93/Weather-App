@@ -5,7 +5,7 @@
 
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
-import { at, instrumentCamera, instrumentPlace, ringMarks } from '../instruments';
+import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
 import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
@@ -26,7 +26,8 @@ export default defineScene({
     // The hover is that of the lowest point, the pointed mark under the ring; the ring's own glass ends that much higher.
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
-    objects.push(box(UNIT, 'wind.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point }));
+    const asideM = ringAsideM(ring.widthM, ring.heightM, screenRest(config, UNIT, layout).distanceM);
+    objects.push(box(UNIT, 'wind.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point, asideM }));
     // The arrow that points where the wind is going (SCREENS section 4), drawn by the stage's rods (src/world/stage): a shaft through the
     // ring's middle in the ring's plane, north up and east to the right, turned to `towardDeg` (the bearing the wind comes from, `wind.deg`,
     // and half a turn); with no value it points up with `towardDeg` null. The wind moving through the ring is the world's vapour and is not staged here.
@@ -36,8 +37,9 @@ export default defineScene({
     const thick = ring.widthM * ARROW_THICK_SHARE;
     // The whole arrow's middle is the ring's hub, where the pictures have it (`ARROW_HUB_EAST_SHARE`): west of the outline's middle on Desktop and iPad.
     const hub = at(place, ring.hoverM + point + ring.heightM / 2);
-    // The ring's marks (../instruments.ts, `ringMarks`: the same set as Pressure's), about the ring's own middle.
-    objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, hub));
+    // The ring's marks (../instruments.ts, `ringMarks`: the same set as Pressure's), about the middle of the ring's body as it is drawn
+    // (`ringAsideM`: the body stands aside of its box; the lead's ruling of Dec 8, 2026, 4:53 PM MT, form A). The arrow keeps its hub.
+    objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, [hub[0] + asideM, hub[1], hub[2]]));
     const middle: [number, number, number] = [hub[0] + ring.widthM * ARROW_HUB_EAST_SHARE[layout], hub[1], hub[2]];
     // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,

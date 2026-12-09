@@ -21,6 +21,8 @@ export const NEAR_ORDER = [
   // The weather's own short-lived lights (./lightning.ts): entered by the pipeline at the frame's start (the part `light`), before any draw.
   { name: 'lightning', parts: ['light'], named: true },
   { name: 'ring', parts: ['hour-ring'], named: true },
+  // The lights inside the jars of Places (../land/dome-inside.ts): entered by their part in the frame's first pass.
+  { name: 'jars', parts: ['dome-weather'], named: true },
   { name: 'suns', parts: ['platforms', 'small-icons'], named: false },
 ] as const;
 export type NearGroup = (typeof NEAR_ORDER)[number]['name'];
@@ -46,7 +48,7 @@ export interface NearCount {
 export interface NearBook {
   /** At a frame's start: the places each named group asks for. Clears every place when the shares change, and a named group's places always. */
   open(asked: Partial<Record<NearGroup, number>>): void;
-  /** The uniforms a part's drawer is handed: its group's desk, or the real ones (to read) for a part of no group. */
+  /** The uniforms a part's drawer is handed: its group's desk, or the real ones to read for a part of no group (in the dev server and the tests a face over them that stops by the part's name on a write). */
   deskOf(part: string | null): NearUniforms;
   count(): NearCount;
 }
@@ -106,6 +108,14 @@ export function nearBook(real: NearUniforms): NearBook {
     },
     deskOf(part) {
       const g = NEAR_ORDER.findIndex((group) => (group.parts as readonly string[]).includes(part ?? ''));
+      // A part of no group reads the real places and writes none. In the dev server and in every test it is handed a
+      // face over them that stops by the part's name on a write (a drawer of no group that wrote here wrote over every
+      // group's places; the lead's ruling of Dec 7, 2026, 5:35 PM MT). In the product the block is dropped at the build
+      // (the pattern of src/core/config/index.ts, loadConfig) and the real ones are handed, as before.
+      if (import.meta.env.DEV && g < 0) {
+        const stop = { set(): boolean { throw new Error(`near: the part ${part} has no group in NEAR_ORDER and writes no light`); } };
+        return { uGlowAt: { value: new Proxy(real.uGlowAt.value, stop) }, uGlowCol: { value: new Proxy(real.uGlowCol.value, stop) } } as NearUniforms;
+      }
       return g < 0 ? real : desks[g];
     },
     count() {

@@ -222,14 +222,23 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
 export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number, crossOver = false): number {
   let value = of(mover.shown);
   for (const leg of mover.legs) {
-    const state = legState(leg, nowBars);
-    const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
-    const begun = state.running || state.done;
-    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : crossOver && skyCrosses(state.move) ? (begun ? 1 : 0) : sky?.place ?? travelPlace(state);
+    const place = numberPlace(legState(leg, nowBars), crossOver);
     const to = of(leg.to);
     value = value === to ? value : value + (to - value) * place;
   }
   return value;
+}
+
+/**
+ * How far a number of the state has gone across one move, 0 to 1, as `moverNumber` carries it: 1 when the move is done; under a
+ * reduced fade 1 once its share is over 0; with `crossOver`, in a move whose sky crosses over, 1 from its first frame; else the
+ * sky's traveller's place, and where the move has no such traveller the travel's own place. Said once, here, for every caller
+ * that carries a number across a move it holds the state of (the late values' arrival, src/capture/drawn.ts).
+ */
+export function numberPlace(state: MoveState, crossOver = false): number {
+  const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+  const begun = state.running || state.done;
+  return state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : crossOver && skyCrosses(state.move) ? (begun ? 1 : 0) : sky?.place ?? travelPlace(state);
 }
 
 /** A number of the sky (the start of its instant) through the moves: as `moverNumber`, and where the cross-over is handed (O27) it is the arriving end's from the first frame of a move whose sky crosses over. */
@@ -240,12 +249,22 @@ export function moverSkyNumber(mover: Mover, nowBars: MotionBars, of: (shown: Sh
 /** The leaving end of the frame's cross-over (O27): the state the newest move whose sky crosses over left, and its sky's part of the mix. Null outside such a move. */
 export interface SkyFrom { from: Shown; share: number }
 export function moverSkyFrom(mover: Mover, nowBars: MotionBars, crossOver: boolean = SKY_CROSSES_OVER): SkyFrom | null {
-  if (!crossOver) return null;
+  const ends = crossOver ? moverSkyEnds(mover, nowBars) : null;
+  return ends && { from: ends.from, share: ends.share };
+}
+
+/**
+ * The two ends of the frame's cross-over of the sky (`WorldFrame.skyEnds`), whatever `SKY_CROSSES_OVER` says: the states the newest
+ * running move whose sky crosses over left and arrives at, the leaving sky's part of the mix and the motion time the move began at.
+ * Null outside such a move: at rest, in every other move and under a reduced fade (its name is not one of `SKY_CROSS_MOVES`).
+ */
+export interface SkyEnds { from: Shown; to: Shown; share: number; startBars: MotionBars }
+export function moverSkyEnds(mover: Mover, nowBars: MotionBars): SkyEnds | null {
   for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
     const leg = mover.legs[i];
     if (!skyCrosses(leg.move.name)) continue;
     const state = legState(leg, nowBars);
-    if (state.running) return { from: leg.from, share: skyFromShare(state) };
+    if (state.running) return { from: leg.from, to: leg.to, share: skyFromShare(state), startBars: leg.startedAtBars };
   }
   return null;
 }

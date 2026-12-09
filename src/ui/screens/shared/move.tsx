@@ -13,6 +13,9 @@ import type { Route, ScreenPart, ScreenProps } from '../contract';
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
 const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
 
+/** The ring's own type by its parts' names (src/ui/screens/now/): the hours with their degrees, and the word NOW. */
+const RING_TYPE = /^(hour:|own:now-mark)/;
+
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** A traveller's state by name, with the word the move gives it. */
@@ -43,11 +46,16 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from'][
  * - Kind to kind: the words and numbers that change with the kind cross the same way, through the beat the
  *   vapour moves into the new outline (beat 2 of the bar; beat 1 of the 2-beat move under a finger), so no word
  *   steps. Only on the screens whose numbers are the place's.
+ *   The ring's own type alone (`RING_TYPE`: the hours with their degrees, the word NOW) dips there instead, about
+ *   the move's half, where the ring's icons change (the lead's ruling of Dec 8, 2026, 7:14 PM MT): the side left
+ *   goes out over the second half of the vapour's beat and the side arrived at comes in over the first half of the
+ *   beat the new glass clears, so two numbers never stand one over the other and the word NOW never stands at the
+ *   new end's place while the icons stand at the old end's. Place to place keeps its cross for them (line 1130).
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
  * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
  * `props.opening`).
  */
-export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null): number {
+export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null, part?: string): number {
   if (!move || move.state.done || !move.state.running) return 1;
   const routes = move.from.route !== move.to.route;
   const places = move.from.place !== move.to.place;
@@ -84,6 +92,8 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null)
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
+    const clears = !places && part !== undefined && RING_TYPE.test(part) ? traveller(move, 'new-glass-clears') : null;
+    if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
   }
   return 1;
@@ -103,7 +113,7 @@ function Shown({ shown, inControl, children }: { shown: number; inControl: boole
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address)} inControl={part.press !== undefined}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */

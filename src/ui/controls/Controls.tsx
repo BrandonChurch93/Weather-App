@@ -177,6 +177,10 @@ export const clearShown = (inUse: boolean, value: string): boolean => inUse && v
 
 export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false, phone = false }: SearchFieldProps) {
   const drawnCaret = caret && inUse;
+  // With nothing typed the placeholder stands where the letters will: the bar then stands BEFORE it, as far before
+  // the letters' start as it stands after a word's end, clear of the first letter (the lead's eye, Dec 6, 2026:
+  // the bar crossed the "S" of the placeholder, where the approved bar stands clear after its word).
+  const bare = drawnCaret && value === '';
   const at = phone ? FIELD_PLACES.phone : FIELD_PLACES.wide;
   const empty = (inUse ? value : '') === '';
   const lift = fieldLift(at.lift);
@@ -232,11 +236,12 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
               width={(CARET.width + 2 * CARET.pad) * s}
               height={(CARET.height + 2 * CARET.pad) * s}
               viewBox={`0 0 ${CARET.width + 2 * CARET.pad} ${CARET.height + 2 * CARET.pad}`}
-              style={{ marginLeft: (CARET.after - CARET.pad) * s }}
+              style={{ marginLeft: (bare ? -(CARET.after + CARET.width + CARET.pad) : CARET.after - CARET.pad) * s }}
               data-caret-bar=""
+              data-caret-before={bare ? '' : undefined}
             >
               {/* The browser stands the drawing's box on whole px (MEASURED, iPhone 3x: a third of a px more margin moved the bar 3 device px): what the phone's bar stands further is a move inside the drawing. */}
-              <rect x={CARET.pad + (at.after - CARET.after)} y={CARET.pad} width={CARET.width} height={CARET.height} rx={CARET.width / 2} fill="#fff" />
+              <rect x={CARET.pad + (bare ? -1 : 1) * (at.after - CARET.after)} y={CARET.pad} width={CARET.width} height={CARET.height} rx={CARET.width / 2} fill="#fff" />
             </svg>
           </span>
         ) : null}
@@ -320,12 +325,11 @@ export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spok
           onPress={() => onPage(page.id)}
           current={page.id === lit}
           stop={page.id === lit}
-          style={{
-            boxShadow: page.id === lit ? `0 ${2 * s}px 0 0 #fff` : 'none',
-            paddingBottom: 2 * s,
-          }}
+          style={{ paddingBottom: 2 * s }}
         >
           <span className={typeClass('rowWord', { lit: page.id === lit })}>{page.word}</span>
+          {/* The bar under the lit word (SCREENS line 161): a part of its own, 2 px thick, 2 px under the box, its ends round; as wide as the box and half a px to its right, where the approved pictures have its ends. */}
+          {page.id === lit && <span className={styles.bar} style={{ left: s / 2, right: -s / 2, bottom: -4 * s, height: 2 * s, borderRadius: s }} />}
         </Press>
       ))}
     </nav>

@@ -13,9 +13,30 @@ export function closeOf(camX: number, camZ: number, standM: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** The height the sky is read at with the camera close, and the width of the fall toward the frame's foot. */
-export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number } {
-  const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
-  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall };
-  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close };
+/**
+ * The height the sky is read at with the camera close, the width of the fall toward the frame's foot, and the kind's
+ * share of the night's dark band under the line (`WATER.farLift`): nothing under the curtains (under 0 there, so a
+ * change of kind is out of it early; the pipeline holds it at 0), whole under every other kind; and how much higher
+ * the sky given back is read (`skyLift`): the layout's own, the curtains' kind its own.
+ */
+export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number; farLift: number; skyLift: number } {
+  const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind, layout); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
+  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall, farLift: 1, skyLift: WATER.skyLift[layout] };
+  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift, skyLift: WATER.curtainsImage.skyLift[layout] };
+}
+
+/** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */
+export interface AirBetween { kind: string; kindFrom?: string | null; kindTo?: string | null; kindShare?: number }
+
+/**
+ * The sea state's numbers by kind across a change of kind (the lead's fault and ruling of Dec 8, 2026, 1:03 AM MT:
+ * they moved whole on the one frame the word changed hands). `of` is read for the two kinds the air is between and
+ * crossed by the air's own share, over the whole bar (kit/spec/MOTION.md, "Kind to kind"). At rest, and in a move
+ * with one kind at both ends, it is `of` of the frame's kind, to the bit.
+ */
+export function acrossKinds(air: AirBetween, of: (kind: string) => readonly number[]): number[] {
+  const { kindFrom, kindTo, kindShare } = air;
+  if (kindFrom == null || kindTo == null || kindFrom === kindTo || typeof kindShare !== 'number') return [...of(air.kind)];
+  const to = of(kindTo);
+  return of(kindFrom).map((from, i) => from + (to[i] - from) * kindShare);
 }

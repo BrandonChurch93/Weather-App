@@ -52,9 +52,10 @@ describe('the Map\'s glass clouds', () => {
     }
   });
 
-  it('a body is 4,500 triangles, the same at every level of the device', () => {
+  it('a cloud is 4,500 triangles and a cell three times that (built in three groups along its width), the same at every level of the device', () => {
     expect(mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).triangles).toBe(4500);
-    expect(mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail).triangles).toBe(4500);
+    expect(MAP_CLOUDS.cell.groups.count).toBe(3);
+    expect(mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail).triangles).toBe(4500 * MAP_CLOUDS.cell.groups.count);
   });
 
   it('the body is the glass\'s own lobes, one soft mass of vapour a lobe, each inside its lobe', () => {
@@ -71,12 +72,13 @@ describe('the Map\'s glass clouds', () => {
     }
   });
 
-  it('the cell is heaped of its own lobes, as many as the glass\'s cloud has, so one program draws both kinds', () => {
+  it('the cell is heaped of its own lobes (a low row, the near studs, a heap and its top): 25, one soft mass of vapour each, so the cell is drawn by a program of its own', () => {
     expect(MAP_CLOUDS.cloud.lobes).toBeNull();
-    expect(MAP_CLOUDS.cell.lobes!.length).toBe(CLOUD_LOBES.length);
+    expect(MAP_CLOUDS.cell.lobes!.length).toBe(25);
     const cell = mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail);
-    expect(cell.lobes.length).toBe(CLOUD_LOBES.length);
-    expect(mapCloudDress('cell', BOXES.cell[0], cell.lobes).milk!.lobes.length).toBe(mapCloudDress('cloud', BOXES.cloud[0], mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).lobes).milk!.lobes.length);
+    expect(cell.lobes.length).toBe(25);
+    expect(mapCloudDress('cell', BOXES.cell[0], cell.lobes).milk!.lobes.length).toBe(25);
+    expect(mapCloudDress('cloud', BOXES.cloud[0], mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).lobes).milk!.lobes.length).toBe(CLOUD_LOBES.length);
   });
 
   it('a cell is the same body in a darker dress, holding its own violet light; the cloud holds none', () => {
@@ -84,7 +86,11 @@ describe('the Map\'s glass clouds', () => {
     const cloud = mapCloudDress('cloud', BOXES.cell[0], mesh.lobes), cell = mapCloudDress('cell', BOXES.cell[0], mesh.lobes);
     expect(cell.milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     expect(cell.milk!.bright).toBeLessThan(cloud.milk!.bright);
-    expect(cell.milk!.sigmaPerM).toBeGreaterThan(cloud.milk!.sigmaPerM);
+    // Its dark side by the masses that only cover and a lit heart on the rest (the lead's ruling of Dec 8, 2026, 8:44 PM MT), no more by a deeper vapour.
+    expect(cell.milk!.unlit).toBeGreaterThan(0);
+    expect(cell.milk!.unlit).toBeLessThan(cell.milk!.lobes.length);
+    expect(cell.milk!.heart).toBeDefined();
+    expect(cloud.milk!.tint).toBeUndefined();
     expect(cloud.inner).toBeUndefined();
     const [r, g, b] = cell.inner!.own!;
     expect(b).toBeGreaterThan(r);

@@ -3,8 +3,12 @@
 import { existsSync, readdirSync, createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
+import { noteAsked, runName } from './asked.mjs';
+import { watchEnd, withEnd } from './browser-ended.mjs';
+import { watchBuild } from './build-mark.mjs';
+import { LOST_HOOK, lostWords, readLost } from './drawn-whole.mjs';
 import { ROOT } from './facts.mjs';
 import { LINK_HOOK, readLinks } from './links.mjs';
 
@@ -65,13 +69,32 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
 };
 
+// What this process's servers of dist/ sent, by path alone, for the log of what the build's pages asked (./asked.mjs,
+// `npm run unasked`): written once, when the process ends, under the run's own words; a run that ends red is entered
+// with its exit code, so a walk that failed is never read as the whole walk. A run stopped by a signal writes nothing.
+const asked = new Set();
+const missing = new Set();
+let noted = false;
+function noteAtEnd() {
+  if (noted) return;
+  noted = true;
+  process.once('exit', (code) => noteAsked(DIST, asked, missing, { run: code === 0 ? runName() : `${runName()} (exit ${code})` }));
+}
+
 /** Serves dist/ on this machine only. Every path that is not a file gets the app, as the host will do. */
 export function serveDist() {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is not built. Run `npm run build` first.');
+  noteAtEnd();
   const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(DIST, path);
-    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) {
+      // A path with a file's ending that the folder does not hold: a page asking for a file that is not shipped.
+      // (/favicon.ico is the browser's own ask where a page names no icon, not a page's.)
+      if (extname(path) !== '' && path !== `${sep}favicon.ico`) missing.add(path.split(sep).join('/').replace(/^\/+/, ''));
+      file = join(DIST, 'index.html');
+    }
+    asked.add(relative(DIST, file).split(sep).join('/'));
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     createReadStream(file).pipe(response);
   });
@@ -83,9 +106,15 @@ export function serveDist() {
   });
 }
 
+/**
+ * Starts the browser. Every browser started here is watched to its end (tools/lib/browser-ended.mjs): if its
+ * process ends before the tool calls `browser.close()`, how it ended is written to out/work/browser-ended.log and
+ * onto the tool's error stream. Nothing is tried again.
+ */
 export async function launch(flags = LAUNCH_FLAGS) {
   const executablePath = findBrowser();
   const browser = await chromium.launch({ executablePath, headless: true, args: flags });
+  watchEnd(browser, flags);
   return { browser, executablePath, version: browser.version() };
 }
 
@@ -108,14 +137,20 @@ export function formatFor(config, name) {
  * `init` is a script run in the page before any of its own (a check's own probe; the app's files are not changed).
  * Every capture carries the compile read (tools/lib/links.mjs), before `init`: a program that did not compile or
  * link is in `errors` with the driver's own words and which program it was, and `links()` gives the whole list.
+ * `mark(info)` gives the mark of the build this page was served (tools/lib/build-mark.mjs): the folder, index.html and
+ * every script as the page received them, and the tree's commit where the folder says it. Nothing of it is read until asked.
+ * Every capture carries the lost world's hook as well (tools/lib/drawn-whole.mjs, LOST_HOOK): a WebGL context lost on a
+ * page that asks for the world is in `errors` when it happens, and `close()` asks once more before the page goes.
  */
 export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
   await context.addInitScript(LINK_HOOK);
+  await context.addInitScript(LOST_HOOK);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const outside = [];
   const errors = [];
+  const mark = watchBuild(page, origin, DIST);
   page.on('request', (request) => {
     const url = request.url();
     if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
@@ -124,7 +159,17 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
   await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
   await waitReady(page, { what: `/?${query}${route ? `#/${route}` : ''} at ${format.name ?? `${format.viewport.width}x${format.viewport.height}`}`, errors });
-  return { page, context, outside, errors, links: () => readLinks(page), close: () => context.close() };
+  const close = async () => {
+    // A page that is gone cannot be asked: how it ended is said where the browser's end is (withEnd).
+    // Nor is a page whose thread is held waited for: two seconds, then it goes unasked.
+    let timer;
+    const read = await Promise.race([readLost(page).catch(() => null), new Promise((done) => { timer = setTimeout(() => done(null), 2000); })]);
+    clearTimeout(timer);
+    const why = lostWords(read);
+    if (why) errors.push(why);
+    await context.close();
+  };
+  return { page, context, outside, errors, links: () => readLinks(page), mark, close };
 }
 
 /**
@@ -185,12 +230,18 @@ export async function waitReady(page, { seconds = READY_LIMIT_SECONDS, has = nul
   throw red(warm === LATE ? 'the page did not answer when asked for warm() (its thread is held)' : warm.error ? `warm() threw ${String(warm.error).slice(0, 300)}` : warmWords(warm.answer));
 }
 
-/** Runs `work` with a browser and a server, and closes both whatever happens. */
+/**
+ * Runs `work` with a browser and a server, and closes both whatever happens. An error of `work` goes through as
+ * it was thrown, with one line added where the browser ended under it (how: tools/lib/browser-ended.mjs) or where
+ * a page was closed and the browser still ran.
+ */
 export async function withApp(work, flags = LAUNCH_FLAGS) {
   const server = await serveDist();
   const { browser, executablePath, version } = await launch(flags);
   try {
     return await work({ browser, origin: server.origin, executablePath, version });
+  } catch (error) {
+    throw await withEnd(browser, error);
   } finally {
     await browser.close();
     await server.close();

@@ -17,6 +17,7 @@ export interface CarriedPair { traveller: string; one: string; other: string }
 export interface ChosenPair extends CarriedPair { holder: string; key: string }
 export interface LiftedThing { traveller: string; id: string; key: string }
 export interface SeaThing { traveller: string; id: string; beneath: string | null }
+export interface MakePair { one: string; other: string }
 
 /**
  * 9.4, Now to This week: "The seven icons of the platforms row rise".
@@ -41,6 +42,41 @@ export const OF_THE_SEA: readonly SeaThing[] = [
 ];
 
 /** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */
+/**
+ * 12.8 SP33, two makes of one thing: "In a move that crosses between iPhone and the other two layouts the sculpture clouds
+ * over and clears into the other make, as in a change of kind (9.3)." The two words are what the pieces of each make are
+ * named by, before a dot and the piece's own name (src/scenes/storm/settings.ts, `SCULPTURE_ID`). The old make stands whole
+ * in its own boxes until the move's words change hands and the new make whole in its own from then, under whole vapour, the
+ * glass clouding over to that frame and clearing after it, never under `MAKES_GLASS_LEAST`; no box glides from the one make to
+ * the other (stageMove.ts, the pair of makes; the lead's ruling of Dec 8, 2026, 2:48 AM MT).
+ */
+export const MAKES: readonly MakePair[] = [
+  { one: 'storm.sculpture', other: 'storm.sculpture.iphone' },
+];
+/**
+ * The least glass a make holds while it clouds over and clears into the other (the lead's ruling of Dec 8, 2026, 9:12 AM MT, on
+ * the lab's sheet of four looks at shares 0.40, 0.50 and 0.60): with the glass gone whole the two makes met as flat vapour with
+ * no form; held at this least the tower keeps a body with a lit side through the hand-over. An assumption by his eye: no
+ * approved picture shows a step of size. IT DEPARTS FROM THE KIT, and is entered among the assumptions (his word of 9:46 AM MT):
+ * kit/spec/MOTION.md 12.8 (SP33) says the sculpture "clouds over and clears into the other make, as in a change of kind
+ * (9.3)", and 9.3's glass clouds over whole. The tower keeps half its glass through a change of make because its vapour body is
+ * not built and the whole clouding read as flat paper; the least falls when the tower's body is built.
+ */
+export const MAKES_GLASS_LEAST = 0.5;
+/**
+ * A CHANGE OF KIND WHOSE HERO IS ANOTHER PART (9.3, beat 2: "the vapour moves between the two outlines"; the lead's ruling of Dec 9,
+ * 2026, 3:31 AM MT, on the sheet of the mover's cell V7). Where the move names that beat (`beats`), both bodies stand in the one
+ * travelling box through it, as vapour: the old body's share runs down to nothing over the first `wasGone` of the beat and the new
+ * body's rises to whole over its first `willRest` (frames 60 to 84 and 60 to 112 of a beat of 60 to 120), each by the beat's own
+ * time. Before it the tree stood still through the beat and swapped the whole hero in its last frame. `was`, `will`: what the id of
+ * the body whose turn it is not ends with. WHAT IT DOES NOT DO is fault 313: the old body does not cloud and thin inside the new
+ * one's outline, since the small drawer draws the arriving body over the leaving one.
+ * `pairs` (the lead's ruling of Dec 9, 2026, 4:13 AM MT): ONLY a pair of parts whose strip has been seen goes this way, the old part
+ * first: the crescent of partly cloudy night to the full moon's ball. Every other change of part keeps the tree's form (the old body
+ * holds through the beat and the whole hero is swapped in its last frame) until its own strip is seen: a sun arriving in a cloud's
+ * box stood larger than its rest and shrank, and a cloud arriving bit the leaving sun.
+ */
+export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will' } as const;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
@@ -48,6 +84,19 @@ export const CHOSEN: readonly ChosenPair[] = [
 export const LIFTED: readonly LiftedThing[] = [
   { traveller: 'dome-glass-lifts', id: 'places.dome.#', key: 'place' },
 ];
+
+const PIECE_MARK = '.';
+/** The piece's own name where the id is a piece of the make of that word (`MAKES`); null when it is not. */
+export function pieceIn(make: string, id: string): string | null {
+  const head = make + PIECE_MARK;
+  if (!id.startsWith(head)) return null;
+  const piece = id.slice(head.length);
+  return piece.length > 0 && !piece.includes(PIECE_MARK) ? piece : null;
+}
+/** The id of that piece in the make of that word. */
+export function pieceOf(make: string, piece: string): string {
+  return make + PIECE_MARK + piece;
+}
 
 const NUMBER_MARK = '#';
 /** The number an id carries where the name has its mark; null when the id is not of that name. */

@@ -21,6 +21,8 @@ export type VapourKind = {
   /** The share the vapour takes of light()'s nearby lights, read along the ray (a flash inside the cloud: the storm's
    *  burst). 0 or left out: none, and nothing is read. No lamp of the vapour's own: what light() does not hold is not lit. */
   near?: number;
+  /** The slope's shade on this kind's body (VAPOUR.slopeShade). 0: the mounds have no side of their own. */
+  slope?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -32,6 +34,13 @@ export type VapourKindSet = Required<VapourKind>;
  * at the last, and the two bound the row's whole reach. Shares, as `masses` below.
  */
 const bank = (s: number, y: number, r: number, x = 0, t = 0, w = 0) => Array.from({ length: 8 }, (_, i) => [x + (i - 3.5) * s, y - w * (i - 3.5), 0, r * (1 + t * (i - 3.5)) * (i % 7 ? 1 : 1e-3)] as const);
+
+/**
+ * A row of heaps standing on the floor of the box: the bank's eight places, each of its own radius (a share of the
+ * box's height) with its foot on the box's floor, so the row's top is uneven and, travelling, its heights go by.
+ */
+const heaps = (r: readonly number[]) => bank(0.275, 0, 1).map(([x, , z, e], i) => [x, 2 * r[i] - 1, z, r[i] * e] as const);
+const HEAPS = heaps([0.5, 0.5, 0.36, 0.48, 0.4, 0.5, 0.38, 0.5]);
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -78,6 +87,8 @@ export const VAPOUR = {
   // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step. From thinRamp up to thickRamp the step
   // shortens evenly to the march's own (ruling D136 item 4: the veils and the thin right are smooth, by veilEven and
   // veilSoft, so they need no short steps; the thick body, where the threads are, keeps every step).
+  // NOT ON A FILM FRAME: where the frame's count is the capture's, the glass's full-size march takes no long step at
+  // all (the stair's cure, ../glass/vapour.ts; the lead's ruling of 3:31 AM MT, Dec 9, 2026). Live pages keep it.
   longStepM: 0.0105, thinRamp: 0.3, thickRamp: 0.7,
   // thinRampHalf, thickRampHalf: the same two where the march is drawn at half size (the drawer of the small target
   // defines VAPOUR_HALF in the text): the long step ends as soon as there is any body, so the veil is marched in
@@ -167,8 +178,15 @@ export const VAPOUR = {
   // rounds a loop; phaseSpread shifts the phase by the still low read, so the whole mass never breathes at once.
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
+  // THE TWO WIDE ROLLS (the lead's rulings of 7:21 and 7:37 PM MT, Dec 8: taken for the body's MOTION, not as the
+  // picture's billows): radius 0.4 of the half width each, turning against each other at 0.0152, with bodyCarry
+  // and bumpCarry 0.5 and phaseTurns 2. 0.0152 is the largest speed at which tests/cloud-loop.test.ts prints the
+  // field's mean at 19.8 mm/s (its pin is 10 to 20; 0.016 printed 20.5). MEASURED Dec 8, Desktop Now, rainbow,
+  // frames 0 to 3, by the tools' rolls.py: seen median 9.6 mm/s, the middle rising 12.0, the walls sinking 2.3 and
+  // 3.8 (rows 40 px apart). Before: [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014], both carries 0.15,
+  // phaseTurns 1.
   rolls: [
-    [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
+    [-0.45, -0.3, 0.4, 0.0152], [0.45, -0.2, 0.4, -0.0152],
     [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
   windSeconds: 2,
@@ -195,10 +213,10 @@ export const VAPOUR = {
   //     eatLow / eatHigh 0.33 / 0.5 to 0.2 / 0.65 (the narrow band cut the gaps as ribbons with ruled edges).
   //   NOT TAKEN: noise.threadPeriods 2, 4, 8 and the gaps from the puffs alone (contour bands, like wood grain);
   //     carryScale 0.18 to 0.24 (wider, and a large hole opens at the foot); creaseDepth 0 to 0.4 (little change).
-  bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
+  bumpCarry: 0.5, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
-  bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
-  phaseTurns: 1, phaseSpread: 0.6, loopSeconds: 8,
+  bodyCarry: 0.5, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
+  phaseTurns: 2, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
   // taken away, so it has no low waves and no lines) moved on by jitterTurns WHOLE turns a loop: the same frame gives
   // the same pixels, the loop closes, and no frame's grain is the last one's.
@@ -245,6 +263,13 @@ export const VAPOUR = {
   // middle, right; mean R G B): the picture 175 142 140, 109 93 102, 40 66 97; before 197 166 152, 110 96 113,
   // 50 59 94; now 178 147 136, 110 94 109, 47 58 93. The boxes and what each number moves: out/looks/vapour/RECIPE.md.
   sunStepM: 0.02, deepLight: 0.12, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.8,
+  // slopeShade, slopeShadeM: FITTED by eye on the look sample's close view and on Now's cloud on the three sizes (the
+  // lead's ruling of 12:45 PM MT, Dec 8, 2026, turn 4 of five looked at). The six steps toward the light read the still
+  // body, which is smooth, so the carried mounds had no side of their own and the body stood as one cream mass. The
+  // carried read's low part is read once more, slopeShadeM toward the light (at massRefM; it goes with the handed half
+  // width), and its rise there is a further depth of shade, its fall that much less: a mound is lit on the light's side
+  // and shaded on the other. 2 on the eaten read's slope barely showed; 5 there drew hard grey strokes (refused).
+  slopeShade: 8.0, slopeShadeM: 0.03,
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -565,7 +590,21 @@ export const VAPOUR = {
   // is what tells down from up: a wider halo carries the light out and a heavier shade holds it from the dense body
   // above. After: down 128 113 111 128 133 128 96, up 131 114 90 72 55; core 241 (the picture's 236). The kind's
   // share fell to 0.2 so the vapour's rise stays 5 % on Desktop (4.97 % at frame 1321; kit M10).
-  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [45, 0.45] as readonly [number, number],
+  // THE HALO LOWERED, 45 to 28 (fault 298, the lead's order of 10:27 PM MT, Dec 8, 2026: the cloud's rows at frame 1321
+  // no brighter than before the two wide rolls). MEASURED on Desktop Now, thunderstorm, luma 709 over the whole frame:
+  // the vapour's part of the stroke ((1321 less 1321 with the share 0) over frame 242, in 100) was 5.63 before the
+  // rolls and 6.56 with them; it is linear in the halo's height (5.69 at 31), which carries 42 in 100 of it. The heart's
+  // bell is not touched: the white core stands and the wide pale sheet round it is what falls. On take 182 (89e6bd13):
+  // 6.64 at 45, 5.48 at 28, against 5.63 with the vapour's numbers of before the rolls.
+  // THE HALO NARROWED, 0.45 to 0.1125 of the half width (fault 298, the lead's ruling of 3:08 AM MT, Dec 9, 2026). With
+  // the height at 28 the tools read the whole frame's rise at the stroke +8.02 in 100 on Desktop and +9.24 on iPhone
+  // at halo 45, over the law's 10 with the stroke's own; the width is what carries the light out through the body.
+  // MEASURED on Desktop Now and the close view, thunderstorm, frame 1321, at height 28: the core over level 240 is
+  // 37 by 45 px (39 by 48 at 0.45), so the white core stands; the mean of the burst's box falls 64.6 to 41.7. The
+  // frame's rise by my own count 8.63 in 100 against 11.91 (RECKONED across two trees; the tools read the law). It
+  // gives back the widening of the one refit above (0.25 to 0.45): the light it carried down to the cloud's floor
+  // goes with it, and the close view stays over the law (not this number's to mend).
+  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [28, 0.1125] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
@@ -576,7 +615,31 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // THE SLOPE BY KIND (the lead's rulings of 2:14 and 3:09 PM MT, Dec 8, 2026). Snow, ice and blizzard had no row and
+    // drew by rainbow's; each has rainbow's numbers and its own slope. At rainbow's 8 the thin pale bodies of snow and
+    // ice carried a bright upright streak down their middle (MEASURED, Desktop Now, frame 240: the brightest column 17
+    // levels over the tree's; 9 at 4, 4 at 2, still a streak): 0, they draw as the tree drew. Blizzard's dense grey
+    // body keeps its relief at 4 with no streak (3 levels). Thunderstorm and the tower: 0, so their bodies rest.
+    snow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
+    ice: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
+    blizzard: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 4 },
+    // Tornado's cloud (the lead's word of 8:31 PM MT, Dec 7: its OWN row; with none it took rainbow's pale body, and
+    // approved Tornado's is dark). Thunderstorm's body with no share of the small lights, and `bright` set by one
+    // sheet on Desktop Now, frame 240, against the picture's rings about its heart (the lead's measure, medians sRGB:
+    // (33, 37, 53) at 110 to 160 px, (18, 24, 31) at 160 to 220; the vapour at its far left (23, 35, 34)). MEASURED,
+    // the body's middle in rings of the same share of the cloud's width: 0.18 (12, 27, 44); 0.25 (17, 33, 53); 0.35
+    // (24, 41, 62). 0.25 taken. The blue where the picture is green-grey is the frame's own light: no tint here.
+    // Hurricane takes no row until its glass stands (a row moves no pixel there).
+    tornado: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25 },
+    // Fog's cloud in the glass (the lead's ruling of 3:08 AM MT, Dec 9, 2026: its OWN row; with none it took rainbow's
+    // pale body, and approved Fog's is a grey, shaded vapour, darker than its air). Heavy rain's body with `bright` set
+    // by one sheet. MEASURED on Desktop Now, frame 240, the vapour's lower body as a share of the air beside it (luma
+    // 709; the picture's is 0.45, spread 0.36 to 0.55, and its clear glass 0.80): no row 1.38; bright 0.15 0.95; 0.10
+    // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
+    // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
+    // where the picture is blue-grey is the frame's own light: no tint here.
+    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
@@ -590,11 +653,20 @@ export const VAPOUR = {
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
     'fog-bank': { dense: 1.2, darkBase: 0.5, fill: 0.9, bright: 0.09 },
+    // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
+    // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
+    // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
+    'hot-haze': { dense: 0.1, darkBase: 0, fill: 0.9, bright: 1 },
+    'cold-sea-smoke': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
     // of the body's own: with no strike in the frame the share reads nothing.
-    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // The clouds inside the jars of Places (the land's, ../land/dome-inside.ts; approved 16): the fog's pale puff and the
+    // storm's dark one, lit from under by the jar's own light (`near`). Read on Desktop stills at frame 600, Dec 8, 2026.
+    'jar-puff': { dense: 3, darkBase: 0.25, fill: 1, bright: 1.6 },
+    'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -644,6 +716,9 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
+    // The jars' clouds of Places: inside glass, so the wall is their edge (free 0).
+    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
     // right where it ends). Each number read by stills on Desktop Now, frame 240, Dec 7. Eight masses in a row
@@ -662,13 +737,46 @@ export const VAPOUR = {
     // the row, so the read and the outline go at one speed: MOTION's "far bank 2% of the frame's width per beat" on
     // Desktop. Its masses stand INSIDE the box the stage hands, as they are drawn (the lead's ruling of 10:40 AM MT,
     // Dec 7), in shares of it: the box as it stood at 1:03 PM MT (4.800 by 0.590 by 1.200 m, up to the sculpture's top).
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // small 0.6 (the lead's order of 4:28 PM MT, Dec 7: the bank's live cost under 3 % of a frame on all three sizes): the
+    // share of the half size the row's march is drawn at on a live page; a capture marches whole all the same, so no
+    // capture still and no film frame moves by it. The cost is by the pixel, not by the step (above; MEASURED again on
+    // tree d8cffe97, the body's two draws each timed by a one-pixel read before and after, live at level low: Desktop
+    // 12 steps 100.5 ms, forced to 8: 77.2, to 4: 55.7 ms of a frame of about 2,100 ms, so no count of steps the
+    // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
+    // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
+    // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+    // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
+    // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
+    // way: a row of heaps on the floor of the box as the stage hands it (HEAPS), drawn long so that they join, crossed
+    // through their section, the read travelling by whole lengths a loop, marched small on a live page as the bank.
+    // The fineness keeps a heap's radius near the depth its edge fades over; each was read by stills (Dec 8) on the
+    // boxes first handed (hot 1.54 by 0.06 m, cold 143 by 2.1 m), as `grain` and `long`: hot at grain 12 and long 4.5
+    // stood as four smudges apart, at 7 as one veil; cold at grain 30 and long 12 as four lenses apart, at 48 a ribbon
+    // with a cut edge, at 40 and 16 one soft streak. THE ROWS FOLLOW THEIR BOX (the lead's order of 5:27 AM MT, Dec 8):
+    // those two words went with the box's width over its height (another box asked others), so the rows say the same
+    // fit by the box's own form (./body.ts, bodyScene): `high`, the box's height in metres of the march (0.6 * grain *
+    // height / width: hot 0.2785, cold 0.3516 on the first boxes), and `across`, the share of the box's width a heap
+    // as high as the box reaches each way (long * height / width: 0.2708, 0.2344); on the boxes the lead ruled at
+    // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
+    // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
+    // no taller than their boxes (the stage's numbers, not moved here).
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 0.275, travel: 1, masses: HEAPS },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
 
 };
+
+/**
+ * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half
+ * depth) where a frame marches fewer steps than capture: the ramp's own width times the ratio of capture's steps to the
+ * frame's, less the ramp itself, halved. 0 at capture's count, so capture draws as it drew. By the step's length alone:
+ * no number per kind. The shader reads it as uVFace (../glass/vapour.ts), the model as its own march's count (model.ts).
+ */
+export const vapourFace = (steps: number): number => 0.5 * (VAPOUR.depthOut - VAPOUR.depthIn) * Math.max(VAPOUR.steps.capture / steps - 1, 0);
 
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];
@@ -680,6 +788,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade,
   };
 }

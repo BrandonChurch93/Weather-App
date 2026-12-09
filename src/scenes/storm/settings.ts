@@ -93,6 +93,15 @@ export const SCULPTURE_MAKE_IPHONE: readonly SculptureBox[] = [
   { name: 'base', widthShare: 0.396, heightShare: 0.084 },
 ];
 export const SCULPTURE_BOXES: Readonly<Record<Layout, readonly SculptureBox[]>> = { desktop: SCULPTURE_MAKE_WIDE, ipad: SCULPTURE_MAKE_WIDE, iphone: SCULPTURE_MAKE_IPHONE };
+/**
+ * What the sculpture's three boxes are named by, before the piece's own name: one word where two layouts share a make, another
+ * for iPhone's (the lead's ruling of Dec 7, 2026, 11:29 PM MT). So a step of size between the two makes is the one leaving and
+ * the other arriving, each whole in its own boxes, and never one object whose box glides from the one make to the other: the
+ * tower's meshes are made to their boxes (src/world/stage/tower.ts), and a box between the two was a new tower every frame.
+ * Between the two the tower clouds over and clears into the other make, as in a change of kind (kit/spec/MOTION.md 12.8
+ * SP33, line 1460): the mover's pair of makes (src/motion/travellers.ts, `MAKES`, which names these two words).
+ */
+export const SCULPTURE_ID: Readonly<Record<Layout, string>> = { desktop: 'storm.sculpture', ipad: 'storm.sculpture', iphone: 'storm.sculpture.iphone' };
 
 /** A sculpture box's depth, and the rain curtain's width and depth, as shares of the sculpture's width (the box's own for its depth). */
 export const SCULPTURE_DEPTH_SHARE = 0.5;

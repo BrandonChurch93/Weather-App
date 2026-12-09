@@ -54,6 +54,10 @@ export function bodyLobes(shape: BodyShape, scale: number, flat: number, long = 
  * box is the one `vapourUniforms` and the model make from a width, a low point and a height, with nothing set after.
  * `hull`: the box the body is drawn on, the same bounds, in the march's frame. `flat`, `long`: the frame is drawn at
  * that share of its height and that many times its length across; the masses are round in it (./settings.ts).
+ * A ROW THAT FOLLOWS ITS BOX'S FORM (the lead's order of Dec 8, 2026, 5:27 AM MT) says `high` and `across` in place of
+ * `grain` and `long`: the box's own height is `high` metres of the march (so the read is as fine against the body's
+ * height in a box of any width), and a mass as high as the box reaches `across` of the box's width each way (so the
+ * row's masses join, and stand inside it across, in a box of any form).
  */
 export interface BodyScene {
   scale: number; flat: number; long: number; at: readonly [number, number, number];
@@ -61,8 +65,9 @@ export interface BodyScene {
   widthM: number; lowM: number; heightM: number;
   hull: { middle: THREE.Vector3; size: THREE.Vector3 };
 }
-export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number; long?: number } = {}): BodyScene {
-  const scale = bodyScale(shape, row.grain ?? 1), flat = row.flat ?? 1, long = row.long ?? 1;
+export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number } = {}): BodyScene {
+  const form = shape.widthM / shape.heightM, flat = row.flat ?? 1;
+  const scale = row.high ? shape.heightM / row.high : bodyScale(shape, row.grain ?? 1), long = row.across ? row.across * form : row.long ?? 1;
   const raw = bodyLobes(shape, scale, flat, long);
   const lobeK = (row.join ?? 1) * Math.max(...raw.map((l) => l.w));
   // Every mass's own bound of the march: its ball, shrunk and padded as the text does it.
@@ -149,11 +154,12 @@ export const BODY_PASSES = ['mirror', 'behind'] as const;
 
 /**
  * The share of its pass a body is marched at: the cloud's own (VAPOUR.halfSize by layout, a capture's own), so a live
- * page marches a body at half size and a capture whole. 1 where the card keeps no float target.
+ * page marches a body at half size and a capture whole. 1 where the card keeps no float target. `small`: the row's own
+ * share of that small size (./settings.ts, a long soft body's): a capture and a card with no float target march whole all the same.
  */
-export function bodyHalfShare(layout: 'desktop' | 'ipad' | 'iphone', capture: boolean, floatOk = true): number {
+export function bodyHalfShare(layout: 'desktop' | 'ipad' | 'iphone', capture: boolean, floatOk = true, small = 1): number {
   const share = capture ? ((VAPOUR.halfSize as { capture?: number }).capture ?? 1) : VAPOUR.halfSize[layout];
-  return floatOk && share < 1 ? share : 1;
+  return floatOk && share < 1 ? share * small : 1;
 }
 /**
  * A pass's picture as the pipeline sizes it, for the door, which is handed no pass: the pipeline's ONE rule, its own
@@ -202,8 +208,8 @@ function smallsFreed(renderer: object, user: object): void {
 
 const smallOf = (w: number, h: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
 /** The march's material: ONE way of making it, so the door's and a draw's are the same program to three.js (same texts, same defines, same words). */
-const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean): THREE.ShaderMaterial => {
-  const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
+const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean, free = false): THREE.ShaderMaterial => {
+  const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: { ...(near ? { VAPOUR_NEAR: 1 } : {}), ...(free ? { VAPOUR_FREE: 1 } : {}) } });
   m.toneMapped = false; return m;
 };
 /** The small targets that stand at their present size by a draw's or the door's own making (the door makes none twice). */
@@ -252,6 +258,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   const lift = () => { const m = new THREE.ShaderMaterial({ vertexShader: LIFT_VERT, fragmentShader: LIFT_FRAG, uniforms: { uBodyHalf: { value: null }, uBodyView: { value: new THREE.Vector4() } }, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL }); m.toneMapped = false; return m; };
   // The steps a pass takes: the layout's own, by the row's share (a thin body needs fewer) and the pass's, never under VAPOUR.body.leastSteps.
   const stepsOf = (steps: number, share: number): number => bodySteps(steps, row.steps ?? 1, share);
+  // A row with a small size of its own keeps targets of its own: a body of another row beside it re-sizes none (fault 158).
+  const keyOf = (pass: string): string => pass + (row.small ?? '');
 
   const make = (frame: Readonly<Record<string, THREE.IUniform>>, shape: BodyShape, steps: number) => {
     const scene = bodyScene(shape, row);
@@ -265,7 +273,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
-    const march = marchOf(bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), near);
+    const march = marchOf({ ...bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), uSoftShadeFrame: { value: [0, 1] }, uVField: { value: 0 } }, near, !!row.free);
     return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, ls: scene.lobes.map((l) => l.clone()) };
   };
 
@@ -313,7 +321,13 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // turned inside out there (HULL_FLIP: the unit box is its own image in x, so the same box with every face wound
       // the other way round); three.js then winds the front the other way for it, and the text and the program stay one.
       mesh.material = m; mesh.matrix.multiplyMatrices(whole, made.hull); if (pass.name === 'mirror') mesh.matrix.multiply(HULL_FLIP); mesh.matrixWorld.copy(mesh.matrix);
-      const share = bodyHalfShare(format.layout, format.capture, floatOk);
+      const share = bodyHalfShare(format.layout, format.capture, floatOk, row.small);
+      // A free body under type (the lead's rulings of 8:46 and 10:42 AM MT, Dec 8, 2026): the scene's field is read at the
+      // pixel of the picture the march is drawn into: the frame's own numbers where it is marched whole, the small
+      // target's where at half size. The frame's holder is read here and never written; the mirror's pass reads none.
+      const fieldOf = frame.uSoftShadeFrame?.value as number[] | undefined, field = m.uniforms.uSoftShadeFrame.value as number[];
+      m.uniforms.uVField.value = pass.name === 'behind' && fieldOf ? 1 : 0;
+      if (fieldOf) { field[0] = fieldOf[0]; field[1] = fieldOf[1]; }
       if (share < 1) {
         // The half-size march: the same hull, camera and text into the small target (cleared to nothing, so the
         // march's own answer stands in it), then the hull once more in the pass's picture, reading it. The pass's
@@ -321,9 +335,10 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         const into = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), auto = renderer.autoClear;
         renderer.getCurrentViewport(view);
         const [w, h] = bodyHalfPx(view.z, view.w, share);
+        if (fieldOf) { field[0] = h; field[1] = fieldOf[1] * h / view.w; }
         if (!half) half = { targets: smallsOf(renderer, self), up: lift() };
-        let small = half.targets.get(pass.name);
-        if (!small) { small = smallOf(w, h); half.targets.set(pass.name, small); STORED.add(small); }
+        let small = half.targets.get(keyOf(pass.name));
+        if (!small) { small = smallOf(w, h); half.targets.set(keyOf(pass.name), small); STORED.add(small); }
         else if (small.width !== w || small.height !== h) small.setSize(w, h);
         const clearAlpha = renderer.getClearAlpha(); renderer.getClearColor(clearWas);
         renderer.autoClear = false;
@@ -342,7 +357,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     },
     info: () => ({ ...last }),
     warm(layout) {
-      const share = bodyHalfShare(layout, false, floatOk);
+      const share = bodyHalfShare(layout, false, floatOk, row.small);
       // 1 and 2. The renderer's pair, a target a call, each at its own pass's size with its storage, so the first draw
       // re-sizes nothing. The size is the frame's own where one is being drawn (the glass's uRT, read only), else the
       // renderer's own size and pixel ratio by the pipeline's rule (bodyPassPx). Both are made whatever the level:
@@ -354,9 +369,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         if (rt && rt.isVector2) drawing.copy(rt); else renderer.getSize(drawing);
         for (const pass of BODY_PASSES) {
           const [w, h] = bodyHalfPx(...bodyPassPx(pass, layout, drawing.x, drawing.y, ratio, context.config as PipelineConfig | undefined), share);
-          let small = half.targets.get(pass);
+          let small = half.targets.get(keyOf(pass));
           if (small && small.width === w && small.height === h && STORED.has(small)) continue;
-          if (!small) { small = smallOf(w, h); half.targets.set(pass, small); } else if (small.width !== w || small.height !== h) small.setSize(w, h);
+          if (!small) { small = smallOf(w, h); half.targets.set(keyOf(pass), small); } else if (small.width !== w || small.height !== h) small.setSize(w, h);
           renderer.initRenderTarget(small); STORED.add(small);
           return true;
         }
@@ -370,12 +385,12 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // The door's material of the march is kept to the body's end: three.js frees a program with its last material.
       const which = warmed.march !== 'done' ? 'march' : share < 1 && warmed.lay !== 'done' ? 'lay' : null;
       if (!which) return false;
-      const material = which === 'march' ? (doorMarch ??= marchOf({}, kindSet(name).near > 0)) : half!.up;
+      const material = which === 'march' ? (doorMarch ??= marchOf({}, kindSet(name).near > 0, !!row.free)) : half!.up;
       const program = (): DoorProgram | undefined => (renderer.properties.get(material) as { currentProgram?: DoorProgram }).currentProgram;
       const calls = warmed[which] as number;
       if (calls > 0 && program() && !program()!.isReady() && calls <= VAPOUR.body.doorWaits) { warmed[which] = calls + 1; return true; }
       const into = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), auto = renderer.autoClear;
-      const small = half ? half.targets.get(BODY_PASSES[0])! : null;
+      const small = half ? half.targets.get(keyOf(BODY_PASSES[0]))! : null;
       const own = small ?? new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
       mesh.material = material; mesh.matrix.copy(DOOR_HULL); mesh.matrixWorld.copy(DOOR_HULL);
       renderer.setRenderTarget(own);

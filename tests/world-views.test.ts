@@ -31,6 +31,25 @@ describe('the views raw and layer-weather', () => {
     expect(RAW_FRAG).toContain('uExposure');
   });
 
+  // The suns' deeper orange (the lead's ruling of Dec 8, 2026, 10:30 PM MT, term iv): the curve's outer floor of 0 is
+  // gone, so a fire's body may hand it a blue under 0. What must still hold is held here by the text: the mark for a
+  // not-a-number stands first, on the frame's own light, and nothing between it and the curve can take a light of 0
+  // or more under 0 (the glow is added, and its three copies are what the glow's own passes wrote, never under 0).
+  // That the mark still paints is proven in a browser on every run of tests/no-magenta.mjs.
+  it('the last pass marks a not-a-number before anything else, and hands the curve the light as it stands', () => {
+    const rows = POST_FRAG.split('\n').map((row) => row.trim()).filter((row) => row !== '' && !row.startsWith('//'));
+    const from = rows.indexOf('vec3 c = texture2D(uTex, vUv).rgb * uExposure;');
+    expect(from).toBeGreaterThan(0);
+    expect(rows.slice(from + 1, from + 4)).toEqual([
+      'if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta',
+      'c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (uBloom / 3.0);',
+      'c = AgXToneMapping(c);',
+    ]);
+    expect(POST_FRAG.split('AgXToneMapping(').length).toBe(2); // the curve is asked once
+    expect(RAW_FRAG).toContain('if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta');
+    expect(RAW_FRAG).toContain('c = clamp(c, vec3(0.0), vec3(1.0));'); // the plain pass keeps its own floor and ceiling
+  });
+
   it('only the words known here change what is drawn: an unknown word draws the taken frame', () => {
     // Every read of the view word in the pipeline is one of these three: the layer's parts, raw, no-glow.
     const reads = pipeline.split('\n').filter((line) => line.includes('frame.format.diagnostic') || /\bview\b ===|\bview\b !==/.test(line));

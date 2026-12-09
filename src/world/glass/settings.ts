@@ -147,7 +147,10 @@ export const GLASS = {
   // (the sky's fill is a share, `fill`, of the milk's, milkFill); mirrorPx: the edge cover, pixels, the sea's image of a forming body is
   // drawn with where its dress asked none (next to nothing: the image needs an alpha, not a softer outline).
   // Starting numbers, by eye on one plate; the family's builder fits them on its own bodies.
-  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001 },
+  // grain, edgeFloor, disc (./dress.ts, `arrival`): the cover's lumps are OFF here and the outline's fade has no
+  // floor, so a dress that names neither is drawn as it was; each seat names its own numbers on its own bodies.
+  // disc: the share of a body left inside a ball behind it, and the share of the ball's radius it comes back from.
+  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001, grain: [0, 0, 0, 0], edgeFloor: 0, disc: [0.5, 0.7] },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
@@ -361,11 +364,12 @@ export const GLASS = {
   // faces). THE THREE OTHERS on iPhone at `low` take the fourth rung (fault 185: 11,700 triangles fewer on the page;
   // by look on the live page at 1:1 nothing of the outline, the rim or the body moves, and in capture a faint strip
   // at the cloud's lower left edge alone). Desktop is as it was. A capture keeps one mesh for all.
+  // THE THREE OTHERS on iPhone at `medium` take the third rung (fault 144: 32,400 triangles fewer in a frame of Storm's opening; by look nothing of the outline or the rim moves).
   meshRungs: [1, 0.7, 0.48, 0.36],
   meshBy: {
     desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 1] },
     ipad: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 2, 2] },
-    iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 3] },
+    iphone: { high: [0, 1, 1], medium: [0, 1, 2], low: [2, 1, 3] },
   } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light'],

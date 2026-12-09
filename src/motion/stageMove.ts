@@ -29,7 +29,7 @@ import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
-import { CARRIED, CHOSEN, LIFTED, OF_THE_SEA, idOf, numberIn } from './travellers';
+import { CARRIED, CHOSEN, KIND_BODIES, LIFTED, MAKES, MAKES_GLASS_LEAST, OF_THE_SEA, idOf, numberIn, pieceIn, pieceOf } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -335,6 +335,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
   const stops = fallStops(from, to);
   const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
   const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
+  // The move's own beat for the vapour between two outlines (9.3, beat 2), where it names one.
+  const moves = firstNamed(state.travels, KIND_BODIES.beats);
   // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
   const pairs = new Map<string, { next: MovedObject; way: Share }>();
   const carriedTo = new Set<string>();
@@ -349,6 +351,23 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
           pairs.set(old.id, { next, way });
           carriedTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
+  // A pair of makes (12.8 SP33; travellers.ts, `MAKES`): the old screen's piece and the new screen's are two makes of one thing.
+  const makes = new Map<string, MovedObject>();
+  const madeTo = new Set<string>();
+  for (const pair of MAKES) {
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id) || pairs.has(old.id)) continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        const piece = pieceIn(here, old.id);
+        const next = piece === null ? undefined : toById.get(pieceOf(there, piece));
+        if (next && !fromIds.has(next.id) && !carriedTo.has(next.id) && !madeTo.has(next.id)) {
+          makes.set(old.id, next);
+          madeTo.add(next.id);
           break;
         }
       }
@@ -423,6 +442,15 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
       continue;
     }
+    const made = next ? undefined : makes.get(old.id);
+    if (made) {
+      // Two makes of one thing: it clouds over and clears as one name with two things does below, the old make whole in its own
+      // box until the words change hands and the new make whole in its own from then, with no frame between them empty. Its
+      // glass is held at the makes' least (`MAKES_GLASS_LEAST`), so the two forms meet as bodies and not as flat vapour.
+      const clouded = late ? 1 - arriving : leaving;
+      objects.push(withArrival(late ? made : old, { way: 'cloud', share: state.share, vapour: 1, glass: Math.max(MAKES_GLASS_LEAST, 1 - clouded), opacity: 1, weatherBorn: true }));
+      continue;
+    }
     const one = next ? undefined : chosen.get(old.id);
     if (one) {
       // One thing with two names, of the place chosen: handed on every frame of the move.
@@ -445,8 +473,18 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
-        const clouded = late ? 1 - arriving : leaving;
-        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: true }));
+        const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
+        if (moves && KIND_BODIES.pairs.some(([was, will]) => was === old.part && will === next.part)) {
+          // Through the vapour's own beat BOTH bodies of a seen pair stand in the one travelling box (`KIND_BODIES`): the old one's share runs down from the
+          // beat's start and the new one's rises to its rest, so no frame swaps the whole hero. No frame is without the name: the old body
+          // keeps it while it stands and the words have not changed hands (or the new one does not stand yet); from then it is the new one's.
+          const way = moves.place, was = Math.max(0, 1 - moves.share / KIND_BODIES.wasGone), will = Math.min(1, moves.share / KIND_BODIES.willRest);
+          const wasStands = way < 1 && was > 0, willStands = way > 0, wasNamed = wasStands && !(late && willStands);
+          if (wasStands) objects.push(withArrival({ ...objectBetween(old, next, way, false), id: wasNamed ? old.id : `${old.id}${KIND_BODIES.was}` }, { way: 'cloud', share: state.share, vapour: was, glass: late ? 0 : glass, opacity: 1, weatherBorn: true }));
+          if (willStands) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: wasNamed ? `${next.id}${KIND_BODIES.will}` : next.id }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
+          continue;
+        }
+        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
@@ -465,7 +503,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }));
   }
   for (const next of to.objects as MovedObject[]) {
-    if (fromIds.has(next.id) || carriedTo.has(next.id)) continue;
+    if (fromIds.has(next.id) || carriedTo.has(next.id) || madeTo.has(next.id)) continue;
     const lands = liftWay(next, places?.from);
     if (lands !== null) {
       if (lands > 0) objects.push(liftedBy(next, 1 - lands, 'form'));

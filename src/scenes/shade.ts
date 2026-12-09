@@ -2,7 +2,9 @@
 // Dec 6, 2026): `WorldFrame.shade` of a staged frame. The field itself is `src/world/shared/shade.ts`; this file says only where
 // the blocks and the keep-out are, how wide the fall-off is, and how deep the shade is at this frame's kind and hour.
 //
-// Deep where a kind is bright behind type (`look.shade.kinds`) and the sun is up; 0 by night and in every other kind. Type wins
+// Deep where a kind is bright behind type (`look.shade.kinds`) and the sun is up, and where a kind is bright behind type by night
+// (`look.shade.nightKinds`: the northern lights' curtains; the lead's ruling of 7:44 AM MT, Dec 8, 2026) and the sun is down; 0 in
+// every other kind and hour. Type wins
 // over the ring and the plates: neither is a keep-out. The sculpture wins over type: its seen box is the one keep-out.
 
 import type { FrameRect, WorldCamera, WorldFormat, WorldObject, WorldShade, WorldShadeBlock } from '../core/frame';
@@ -18,6 +20,8 @@ interface ShadeRows {
   fallShare: number;
   /** The kinds that are bright behind type (SCREENS 8 names the seven). */
   kinds: readonly string[];
+  /** The kinds that are bright behind type by night: they carry the day's depth where the sun is down. */
+  nightKinds: readonly string[];
   /** The field inside a block at full day in one of those kinds, 0 to 1. */
   depthMost: number;
   /** How many degrees over the day's line the sun's centre stands where the shade is whole. */
@@ -32,7 +36,7 @@ function shadeRows(config: SceneInput['config']): ShadeRows {
   if (!Array.isArray(kinds) || kinds.some((kind) => typeof kind !== 'string')) throw new Error('config: look.shade.kinds must be a list of kind names.');
   if (typeof most !== 'number' || !(most >= 0 && most <= 1)) throw new Error('config: look.shade.depthMost must be a number from 0 to 1.');
   if (typeof whole !== 'number' || !(whole > 0)) throw new Error('config: look.shade.wholeSunDeg must be a number over 0 (degrees over the day\'s line).');
-  return { fallShare: share, kinds, depthMost: most, wholeSunDeg: whole };
+  return { fallShare: share, kinds, nightKinds: rows?.nightKinds ?? [], depthMost: most, wholeSunDeg: whole };
 }
 
 /**
@@ -46,11 +50,17 @@ export function shadeDayShare(worldMs: number, place: SceneInput['place'], whole
   return t * t * (3 - 2 * t);
 }
 
-/** The shade's depth for a kind at an instant: `look.shade.depthMost` by day in a bright kind, 0 by night and in every other kind. */
+/**
+ * The shade's depth for a kind at an instant: `look.shade.depthMost` by day in a kind bright by day and by night in a kind bright
+ * by night, 0 in every other kind and hour. The night's share is what the day's leaves. A kind is the day's or the night's, not
+ * both: the build's validator refuses a kind named in both lists, so this reader does not ask again.
+ */
 export function shadeDepth(input: Pick<SceneInput, 'config' | 'worldMs' | 'place'>, kind: string | null): number {
   const rows = shadeRows(input.config);
-  if (kind === null || !rows.kinds.includes(kind)) return 0;
-  return rows.depthMost * shadeDayShare(input.worldMs, input.place, rows.wholeSunDeg);
+  const night = rows.nightKinds.includes(kind!);
+  if (!night && !rows.kinds.includes(kind!)) return 0;
+  const share = shadeDayShare(input.worldMs, input.place, rows.wholeSunDeg);
+  return rows.depthMost * (night ? 1 - share : share);
 }
 
 /** The sculpture's seen box on the frame, CSS px, or none where the frame stages none or a corner of it stands behind the camera. */
@@ -73,6 +83,18 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
     fallPx: rows.fallShare * Math.min(input.format.width, input.format.height),
     depth: shadeDepth(input, kind),
   };
+}
+
+/**
+ * The shade of a frame in a move (kit/spec/MOTION.md, D58, R04 and law M11: the start of a move is the left address drawn alone,
+ * its end the arrived one, and nothing steps between). `shade` is the arrived state's as staged: its fall-off is the frame's own
+ * and its blocks are laid on after (`shadeWithBlocks`). `staged` is the mover's fold of this frame: the keep-out is the sculpture's
+ * seen box as it stands at this instant under this instant's camera, so it is the left's on the first frame, the arrived's on the
+ * last and goes with the glass between. `depth` is the two ends' depths carried by the mover as any number of a state is.
+ */
+export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number): WorldShade | null | undefined {
+  if (!shade) return shade;
+  return { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
 }
 
 /**

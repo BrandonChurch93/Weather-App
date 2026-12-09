@@ -4,7 +4,25 @@ export const STAND = {
   plateParts: ['platforms', 'dome-plates'], // the parts whose objects are plates lying at the water
   bodyPart: 'glass', // the part of the large sculpture
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
+  fallBeats: 1.25, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
 };
+
+/**
+ * How far a thing is here as glass, 0 to 1: whole at rest; in a move its fade times its glass (the stage's `opacity`
+ * alone stays 1 while a thing forms, unforms or clouds over, so what the sea holds of it goes by its glass).
+ */
+export const glassHere = (o: { arrival?: { opacity: number; glass: number } }): number => (o.arrival ? o.arrival.opacity * o.arrival.glass : 1);
+
+/**
+ * How far the slush lies under a fall, 0 to 1, by the fall's own two words (the stage's, src/scenes/contract.ts):
+ * whole under a fall that runs. Under one whose births have stopped it goes as the last flakes land, at nothing on
+ * the frame the stage lets the held fall go (`fallBeats` after the stop); under one just begun it comes over the
+ * same beats. So no frame of a move steps, and the Map's live stop and start of the fall are the same reading.
+ */
+export function slushLies(values: Readonly<Record<string, unknown>>): number {
+  const stopped = values.bornStoppedBeats, begun = values.bornStartedBeats;
+  return typeof stopped === 'number' ? Math.max(0, 1 - stopped / STAND.fallBeats) : typeof begun === 'number' ? Math.min(1, begun / STAND.fallBeats) : 1;
+}
 
 export interface StoodObject { part: string; at: { position: readonly [number, number, number] }; box?: readonly [number, number, number] }
 

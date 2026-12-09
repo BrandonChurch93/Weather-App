@@ -143,6 +143,16 @@ describe('glass dressed on any closed mesh', () => {
     expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
   });
 
+  // The lead's word of 12:48 PM MT, Dec 8, 2026: the line of a top with no light of its own was shipped text that no address
+  // linked, so no gate ever compiled it. It is out: a top's lines are written with its light alone.
+  it('a slab\'s top by picture writes its lines with its light alone: a top with no light has its normal and no line', () => {
+    const text = readFileSync(join(__dirname, '../src/world/glass/shaders.ts'), 'utf8');
+    expect(text).not.toContain('const SLAB_TOP_LINE =');
+    const line = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb';
+    const bare = glassFrag(0, false, 'solid', false, { small: true, slabTop: true }), lit = glassFrag(0, false, 'solid', false, { small: true, slabTop: true, slabLight: true });
+    expect(bare).toContain('uSlabTopNormal'); expect(bare).not.toContain(line);
+    expect(lit.split(line).length - 1).toBe(1);
+  });
   // A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT; named by the family's builder).
   it('compiles a slab\'s further options only for a dress that names one, and leaves every other small text to the letter', () => {
     const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
@@ -274,9 +284,10 @@ describe('glass dressed on any closed mesh', () => {
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
     expect(small).not.toContain('uSmallArrival'); expect(small).not.toContain('arrGlass');
     expect(glassFrag(0, true)).not.toContain('uSmallArrival'); // the large cloud keeps its own arrival
-    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n').length).toBe(2);
+    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n').length).toBe(2);
     // Whole (glass 1 and opacity 1) the block is not entered: the glass is all of the pixel and the cover is nothing.
-    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    expect(forms.split('  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){\n').length).toBe(2);
     expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
     const block = forms.slice(from, to);
     expect(block).not.toContain('texture2D'); // it reads nothing of the frame
@@ -285,7 +296,7 @@ describe('glass dressed on any closed mesh', () => {
     expect(block).toContain('arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
     expect(block).toContain('float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;');
     // cover out, the colour times its cover; in the sea's image by the straight alpha that image is laid with
-    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);\n');
+    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * arrBody, (arrGlass + arrMist.a * (1.0 - arrGlass)) * arrBody);\n');
     expect(forms).not.toContain('  gl_FragColor = vec4(col, 1.0);\n');
     expect(forms).toContain('/ max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;');
     const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
@@ -295,6 +306,29 @@ describe('glass dressed on any closed mesh', () => {
   });
 
   // A shell's forming (the lead's order of Dec 6, 2026, 6:06 PM MT): the large cloud's own text, not a second one.
+  // The road from vapour to glass (fault 284; the lead's ruling of Dec 8, 2026, 9:21 PM MT): the cover's lumps, the outline's floor and the ball behind the body, each OFF until a dress names it.
+  it('gives the forming cover lumps, an outline\'s floor and a ball behind the body only by a dress\'s numbers: with the glass\'s own every term is the text it was', () => {
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    // The lumps stand inside one test of the soft width: at 0 nothing of them is run, and the cover and its light are as they were.
+    expect(forms).toContain('    if(uSmallGrain.w > 0.0){\n      float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));\n      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;\n    }\n');
+    expect(GLASS.smallArrival.grain).toEqual([0, 0, 0, 0]);
+    // The lumps stand still in the body: they read the pixel's place about the body's own origin, before the offset is flattened across the sight.
+    expect(forms).toContain('    arrOff = modelMatrix[3].xyz - vWp; vec3 arrAt = arrOff * uSmallGrain.x; arrOff -= V * dot(arrOff, V);\n');
+    // The floor is the least the outline's fade leaves: at 0 the larger of 0 and the fade is the fade.
+    expect(forms).toContain('gather *= max(uSmallCover.z, clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0)); }');
+    expect(GLASS.smallArrival.edgeFloor).toBe(0);
+    // The ball: with no radius the step is 1 at every pixel (a length over a millionth), so the body's share is the share it had.
+    expect(forms).toContain('  float arrBody = uSmallArrival.z * mix(uSmallCover.x, 1.0, smoothstep(uSmallCover.y, 1.0, length(arrOff) / max(uSmallDisc.w, 1e-6)));\n');
+    expect(GLASS.smallArrival.disc[1]).toBeLessThan(1);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('own.uSmallGrain = { value: new THREE.Vector4(...(opts.arrival?.grain ?? GLASS.smallArrival.grain)) };');
+    expect(dress).toContain('own.uSmallDisc = { value: new THREE.Vector4() };'); // no ball until `disc()` names one
+    expect(dress).toContain('own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };');
+    // The ball thins the body in the eye's pass alone (the sea's image and the back pass keep the whole body), and a body that is whole but for the ball is still blended.
+    expect(dress).toContain("(own.uSmallDisc!.value as THREE.Vector4).w = as === 'glass' ? forming.disc : 0;");
+    expect(dress).toContain("const whole = forming.glass >= 1 && forming.opacity >= 1 && !(as === 'glass' && forming.disc > 0);");
+  });
+
   it('hands a shell that names `arrival` the large cloud\'s own forming, and leaves every other shell\'s text as it was', () => {
     const plain = glassFrag(0, false, 'shell', false, {}), forms = glassFrag(0, false, 'shell', false, { arrival: true });
     expect(plain).not.toContain('uArrival');
@@ -354,12 +388,13 @@ describe('glass dressed on any closed mesh', () => {
     expect(drawn.length).toBe(0);
     publishGlass(card, {});
     try {
-      // Three programs (the mirror's, the back's, the glass's), one a call; then the door is shut and draws nothing.
-      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, false, false, false]);
+      // Three programs (the mirror's, the back's, the glass's), one a call, each answered true: the dress DREW (the
+      // lead's ruling of Dec 7, 2026, 7:52 PM MT); then the door is shut, draws nothing and answers false.
+      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, true, false, false]);
       expect(drawn.length).toBe(GLASS_PASSES.length);
       expect(new Set(drawn.map((d) => d.material)).size).toBe(GLASS_PASSES.length);
       // A dress with a grown ring has the ring's program as a fourth.
-      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, false, false]);
+      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, true, false]);
       expect(drawn.length).toBe(2 * GLASS_PASSES.length + 1);
       expect(drawn[drawn.length - 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
       // Every draw is of no triangles and clears nothing; after it the renderer and the mesh are as they were.
@@ -376,14 +411,49 @@ describe('glass dressed on any closed mesh', () => {
       // nothing no frame draws; what a pass's call met, the whole door does not meet again.
       const one = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 }), at = drawn.length;
       try {
-        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, false, false]);
+        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, true, false]);
         expect(drawn.length).toBe(at + 2);
         expect(drawn[at + 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
-        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([false, false]);
-        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([false, false]);
+        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([true, false]);
+        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([true, false]);
         expect(new Set(drawn.slice(at).map((d) => d.material)).size).toBe(GLASS_PASSES.length + 1);
       } finally { one.dispose(); }
     } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
+  });
+
+  // seam (world), the lead's ruling of Dec 7, 2026, 10:57 PM MT: a thing forming through its levels wears a dress a
+  // level, and each dress made the mesh's four or five buffers again at its first draw, in sight.
+  it('keeps one geometry to a mesh object however many dresses it wears, and ends it once, with the mesh\'s last dress', () => {
+    const seen: { addEventListener(name: string, heard: () => void): void; drawRange: { count: number } }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { geometry: (typeof seen)[number] }[] }) { seen.push(scene.children[0]!.geometry); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = () => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 });
+    const mesh = tetra(), copy = tetra();
+    const first = dressGlass(card, mesh, { body: 'solid', grade: 'light' }), second = dressGlass(card, mesh, { body: 'solid', grade: 'light', blur: 1, arrival: {} }), other = dressGlass(card, copy, { body: 'solid', grade: 'light' });
+    publishGlass(card, {});
+    try {
+      const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], pass = { name: 'glass', camera: {} as never };
+      for (const dress of [first, second, other]) expect(dress.draw(pass, identity)).toBe(true);
+      // Two dresses of one mesh object draw the same geometry (its buffers go to the card once); a copy of equal numbers is another mesh.
+      expect(seen[1]).toBe(seen[0]);
+      expect(seen[2]).not.toBe(seen[0]);
+      let ended = 0; seen[0]!.addEventListener('dispose', () => { ended += 1; });
+      // The door's range on the shared geometry is given back inside its call: the other dress still draws the mesh whole.
+      while (first.warmBuffers()) { /* one program a call */ }
+      expect(second.draw(pass, identity)).toBe(true);
+      expect(seen[seen.length - 1]!.drawRange.count).toBe(Infinity);
+      // Ended once, with the last dress: the first let go (and let go again) leaves the second its buffers.
+      first.dispose(); first.dispose();
+      expect(ended).toBe(0);
+      expect(second.draw(pass, identity)).toBe(true);
+      expect(seen[seen.length - 1]).toBe(seen[0]);
+      second.dispose();
+      expect(ended).toBe(1);
+      // A dress made after the last one went starts a geometry of its own.
+      const again = dressGlass(card, mesh, { body: 'solid', grade: 'light' });
+      try { expect(again.draw(pass, identity)).toBe(true); expect(seen[seen.length - 1]).not.toBe(seen[0]); } finally { again.dispose(); }
+      expect(ended).toBe(1);
+    } finally { publishGlass(card, null); first.dispose(); second.dispose(); other.dispose(); }
   });
 
   it('hands the floor as a value, no word of the text: two dresses that differ by their floor alone are drawn by the same texts, each with its own floor', () => {
@@ -538,5 +608,28 @@ describe('glass dressed on any closed mesh', () => {
     expect(fired).toContain('lines *= fireWall;');
     expect(plain).not.toContain('uFireWall');
     expect(plain).not.toContain('fireWall');
+  });
+
+  // The suns' deeper orange (the lead's ruling of Dec 8, 2026, 10:30 PM MT; the family's form and numbers): two terms of a
+  // fire's body, each nothing until a dress names it.
+  it('gives a fire a deeper colour away from its core and a share of its red off its blue only by a dress\'s numbers: with none the light is the light it was', () => {
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    // Away from the core: the body's own glass over more of the way, by the core's bell. At 0 the term is e to the 0, a 1 the light is multiplied by.
+    const core = fired.split('\n').find((row) => row.trim().startsWith('if(uFireCore.x > 0.0){'))!;
+    expect(core.endsWith('float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));')).toBe(true);
+    // The red's share off the blue: one line, right after the body's colour is made, in a fire's text alone. At a share of 0 it takes 0 off.
+    const gold = "  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;";
+    expect(fired.split(gold).length).toBe(2);
+    expect(fired.indexOf(gold)).toBeGreaterThan(fired.indexOf('  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * '));
+    expect(fired.slice(fired.indexOf('  vec3 col = mix('), fired.indexOf(gold)).split('\n').filter((row) => !row.trim().startsWith('//')).length).toBe(2); // no line of text between the two rows
+    expect(plain).not.toContain('uFireGold'); expect(plain).not.toContain('uFireCore');
+    expect(fired.replace(/^  col\.b -= uFireGold.*\n/m, '').split('uFireGold').length).toBe(2); // declared once, read in that one line
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('own.uFireCore = { value: new THREE.Vector3(f.coreReach ?? 0, f.coreLeast ?? 1, f.coreDeep ?? 0) };');
+    expect(dress).toContain('own.uFireGold = { value: new THREE.Vector3(...(f.gold ?? [0, 0, 0])) };');
+    // The core's place unturned (the lead's rulings of Dec 8, 9:28 PM, and Dec 9, 12:02 AM MT): between the body's axes and the world's by a named share, in the slot of uFireEdge no text read. At 0 the place is the body's own, as before.
+    expect(core).toContain('+ mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y));');
+    expect(fired.split('uFireEdge.y').filter((_, n) => n > 0).length).toBe(2); // the line, and the note over it
+    expect(dress).toContain('own.uFireEdge = { value: new THREE.Vector4(f.raySide ?? 0, f.coreUnturned ?? 0, f.mirror ?? 1, f.under ?? 0) };');
   });
 });

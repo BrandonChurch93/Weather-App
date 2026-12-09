@@ -3,15 +3,21 @@
   "quality": {
     "hours": 36,
     "pickedOn": "2026-12-04",
-    "added": [],
-    "usedHours": 36.0026,
+    "added": [
+      {
+        "hours": 24,
+        "words": "Hi, you've been doing a wonderful job, but the quality is not good enough yet for the graphics and the 3-D work, or the animations let's do another 24 hours of constant iteration and let's take a look at where we are at then?",
+        "date": "2026-12-08"
+      }
+    ],
+    "usedHours": 53.3117,
     "startedAt": "2026-12-06T03:21:29.446Z",
-    "running": false,
+    "running": true,
     "buildTeamDone": false,
-    "check": "waiting"
+    "check": "answered"
   },
-  "lastTickAt": "2026-12-08T02:06:51.239Z",
-  "lastStatusAt": "2026-12-08T02:06:51.239Z",
+  "lastTickAt": "2026-12-09T11:32:35.950Z",
+  "lastStatusAt": "2026-12-09T11:32:35.950Z",
   "log": [
     {
       "event": "start",
@@ -71,9 +77,9 @@
     {
       "event": "build time",
       "phase": "3",
-      "hours": 37.8576,
+      "hours": 71.2868,
       "firstAt": "2026-12-06T12:23:32.733Z",
-      "lastAt": "2026-12-08T02:06:51.239Z"
+      "lastAt": "2026-12-09T11:32:35.950Z"
     },
     {
       "event": "start",
@@ -88,6 +94,20 @@
     {
       "event": "check waiting",
       "at": "2026-12-07T15:56:02.257Z"
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-08T18:14:02.847Z",
+      "hours": 24,
+      "newLimit": 60
+    },
+    {
+      "event": "check answered",
+      "at": "2026-12-08T18:14:03.140Z"
+    },
+    {
+      "event": "quality on",
+      "at": "2026-12-08T18:14:03.434Z"
     }
   ]
 }

@@ -8,6 +8,8 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 // Slots: one buffer, every drop a formula of its age (METHOD part 5).
 // The lean (MOTION 2.3): uLeanK is [the across-screen share of the wind, the wind at the sculpture in m/s], written
 // each frame from the frame's air (./setup.ts, ./lean.ts). slotLean() is the same lines as leanTan() in ./lean.ts.
+// The span (RAIN.box.spans, uKept): an open rain kept across its box draws only the drops born inside the box's
+// width and depth about its own place (one over each half, times the share said). At 0 every drop is kept.
 export const SLOT = /* glsl */ `
 attribute vec4 aSlot; attribute vec4 aSlot2;
 uniform float uLoopSec, uS, uHang, uG, uCount;
@@ -29,6 +31,7 @@ float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x +
 // the births stopped (its age is no less than the seconds since), after they began, and its place in the rate's
 // order is kept. With uBirths all 0 every slot in use is live.
 uniform vec4 uBirths;
+uniform vec2 uKept;
 float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f(RAIN.rate.rank[1])} + aSlot.w * ${f(RAIN.rate.rank[2])}); }
 // The pool (./slots.ts; the lead's ruling of Dec 6, fault 114): a slot of a further list carries its list's number
 // whole in its birth. The list itself is 0. A frame's rate of K lists keeps the list by its rank as it always did,
@@ -36,7 +39,7 @@ float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f
 float slotTier(){ return floor(aSlot.x); }
 float slotLive(){
   float age = slotAge(); float tier = slotTier();
-  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank());
+  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
 `;
 
@@ -56,9 +59,9 @@ varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; va
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
-uniform vec4 uBox; uniform vec4 uBoxFoot;
+uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn;
 void main(){
-  float age = slotAge(); float fallAge = age - uHang;
+  float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken uBoxOwn.z times (1 but in a boxed miniature's one run)
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
   float y0 = slotY0(); float lean = slotLean();
   // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT): a rain that states its box is born at the box's top,
@@ -75,9 +78,10 @@ void main(){
   // A bead is its own mark (the lead's ruling D155): a share of the heavier drops fall as round beads with no
   // streak, and the rest draw the long streak and carry no ball at the foot. Which: by the drop's own seeds.
   float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);
-  float bead = step(uBead.x, aSlot.w) * apart;
+  float mm = aSlot.w; if (boxed && uBoxOwn.y > 0.0) mm = aSlot.w * openBy + uBoxOwn.y * boxedBy; // a boxed miniature's drops are of one size (RAIN.box.drops)
+  float bead = step(uBead.x, mm) * apart;
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
-  float lead = smoothstep(uLead.x, uLead.y, aSlot.w) * (1.0 - apart);
+  float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
   // drops (the lead's order of Dec 6, 5:14 AM MT), from the small draw at the first size to the full draw at the last.
   float pathK = length(vec2(lean, 1.0));
@@ -97,12 +101,13 @@ void main(){
   // the rain's: with no small light by the drop it is 0 and the mark is as it was.
   vec3 dropAt = c + place;
   float minW = uMinPx * length(c - eye) / uFocal;
+  if (boxed && uBoxOwn.x > 0.0) minW *= openBy + ${f(RAIN.box.far.fine)} * boxedBy; // a high box is seen from far: its marks are finer (RAIN.box.far)
   // A drop's body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water there, in px of the layout's frame. Under uDropPx.x the drop is its thread's end only, with no body,
   // no swelling and no larger draw; over uDropPx.y the body is whole. One rule for every size and every scene: it
   // reads the drop, the eye and the lens, and nothing of the layout or the kind.
-  vBody = smoothstep(uDropPx.x, uDropPx.y, aSlot.w * 0.001 * uFocal / max(length(c - eye), 1e-4));
-  float D = aSlot.w * 0.001 * mix(1.0, mix(uBeadDraw.x, uBead.y, smoothstep(uBeadDraw.y, uBeadDraw.z, aSlot.w)), bead * vBody) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
+  vBody = smoothstep(uDropPx.x, uDropPx.y, mm * 0.001 * uFocal / max(length(c - eye), 1e-4));
+  float D = mm * 0.001 * mix(1.0, mix(uBeadDraw.x, uBead.y, smoothstep(uBeadDraw.y, uBeadDraw.z, mm)), bead * vBody) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW * mix(uFine.z, 1.0, bead));
@@ -113,7 +118,7 @@ void main(){
   seen *= mix(1.0, mix(uSpeck.x, uSpeck.y, safePow(fract(aSlot2.z * 11.3 + 0.27), uSpeckSkew.x)), speckOnly);
   // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
   // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
-  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(aSlot.w * 0.001 / lineW, 1.0);
+  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(mm * 0.001 / lineW, 1.0);
   // The card holds the long streak's line with its soft edge: it is never narrower than this many of its widths.
   float wdt = max(seen / uEdge, lead * uLead.w * lineW);
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
@@ -132,14 +137,14 @@ void main(){
   // bright strokes among many short faint ones).
   vec3 bodyBright = light(vec3(0.0), vec3(0.0, 1.0, 0.0)).horizon * uDrop.x;
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
-  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
-  if (boxed) streak = max(streak, (uBox.x - ${f(RAIN.box.run[0])}) * boxedBy * ${f(RAIN.box.run[1])}); // the longer runs of a high box (RAIN.box.run)
+  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (mm - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
+  if (boxed) streak = max(streak, uBoxOwn.x * boxedBy); // the longer runs of a high box (RAIN.box.run)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
   // until the drop has fallen the hair's own length; then it lets go of the belly and falls behind the drop, thinning
   // away from its upper end.
-  float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, aSlot.w)) * mix(uHairLen.w, 1.0, aSlot2.y)
+  float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, mm)) * mix(uHairLen.w, 1.0, aSlot2.y)
     * step(aSlot2.z, uTail.z); // only a few drops draw a hair out of the belly; the rest let go clean
   float tLet = sqrt(2.0 * own / uG) / uS; // the shown seconds from let-go to the hair's break
   float back = smoothstep(0.0, uHair.y, fallAge - tLet);
@@ -486,6 +491,7 @@ void main(){
   // vWp stays about the sculpture's axis; the column is set down at its place (uPlace) as it is drawn.
   vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp + vec3(uPlace.x, 0.0, uPlace.y), 1.0);
   gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
+  if (uVeil.x <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // a column of no haze (a boxed rain whole) stands off the frame: no pixel of it is shaded
 }`;
 
 export const VEIL_FRAG = /* glsl */ `
@@ -522,4 +528,34 @@ void main(){
   // step of its own along the horizon or at its foot.
   gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
   ${COAT('uCoat')}
+}`;
+
+// The bubbles' text: a small round a speck (one triangle about it), turned to the eye. Its width is the speck's own in
+// metres, carried to the frame's pixels by the camera and the frame's height (uRT, the glass's), so it is one speck on
+// every size; under one pixel it is drawn one pixel wide with its share of the light, and it falls off round and soft
+// to nothing at its own width times the soft fall's. Its light is light()'s sun where the speck stands to the sun's
+// side of its pillar; on the other side light()'s zenith with a lesser share of that sun. It adds light and hides nothing.
+export const BUBBLE_VERT = /* glsl */ `${GUARD}${ENV_PANO}
+attribute vec3 aAt; // the speck's place
+attribute vec4 aBub; // from the pillar's axis across and in depth, width in metres, light
+uniform vec4 uBub; // the lift toward the eye in metres, the zenith's share, the sun's share, the soft fall's width in speck's widths
+uniform float uFar; // the sun's share on the wall away from the sun
+uniform vec2 uRT;
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  vec4 at = viewMatrix * vec4(aAt, 1.0);
+  float px = aBub.z * uRT.y * projectionMatrix[1][1] * 0.5 / max(-at.z, 1e-4);
+  at.xyz *= 1.0 - uBub.x / max(length(at.xyz), 1e-4);
+  gl_Position = projectionMatrix * at;
+  gl_Position.xy += position.xy * (max(px, 1.0) * uBub.w + 1.0) / uRT * gl_Position.w;
+  Light L = light(aAt, vec3(aBub.x, 0.0, aBub.y));
+  float lit = step(0.0, dot(aBub.xy, L.sunDir.xz));
+  vBub = mix(L.zenith * uBub.y + L.sun * uFar, L.sun * uBub.z, lit) * aBub.w * min(px * px, 1.0);
+  vAt = position.xy;
+}`;
+export const BUBBLE_FRAG = /* glsl */ `
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  float fall = max(1.0 - dot(vAt, vAt), 0.0);
+  gl_FragColor = vec4(vBub * fall * fall, 0.0);
 }`;

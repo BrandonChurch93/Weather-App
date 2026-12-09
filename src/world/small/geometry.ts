@@ -67,7 +67,9 @@ export function tube(path: readonly Point[], radiusM: number, sides: number): Fa
   return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(radiusM), along: new Float32Array(P.length / 3) });
 }
 
-/** A plate with a rolled rim: its outline is the union of the ellipses `of` (each x, y, rx, ry) as seen from `centre` (the union must be seen whole from it), `steps` points round; the rim rolls over `rollM` from the outline (normal sideways) to the flat face (normal to the camera) `thickM` before the outline's plane; a point behind closes it. 6 * steps triangles. */
+/** The rings of a plate's rolled rim, degrees of the roll from the outline (0) to the flat face (90). Dec 9, 2026, 3:39 AM MT: 0, 45, 90 became these. The glass fades a small body into what is behind it by the square of the face's turn to the eye (EDGE_PX); between two rings the turn goes evenly, so its square rose slowly over the first ring's 2.6 px of the list's cloud and the fade ran 4.5 px where 2.25 is asked. MEASURED across the cloud's upper left outline (Desktop 15 Search, frame 240, numpy over the PNG, luminance from outside inward, no line on the body): with three rings 12, 23, 45, 54, 71; with 0, 15, 30, 45, 90 it was 12, 35, 95 and the body's 93 from the third pixel. Five rings at 80 steps are 800 triangles and put the joined codes over a small thing's 1,200 (I20 1,484), so the ring at 30 went and the steps went 80 to 60 (LIST_CLOUD.outline.steps): 480 as before. MEASURED with the list's dress on, the same cut: five at 80 gave 11, 58, 126, 95; these at 60 give 11, 54, 121, 95. */
+const PLATE_RIM_DEG = [0, 15, 45, 90];
+/** A plate with a rolled rim: its outline is the union of the ellipses `of` (each x, y, rx, ry) as seen from `centre` (the union must be seen whole from it), `steps` points round; the rim rolls over `rollM` from the outline (normal sideways) to the flat face (normal to the camera) `thickM` before the outline's plane; a point behind closes it. Two triangles a step between each ring and the next of PLATE_RIM_DEG and two more that close it: 8 * steps. */
 export function plateMesh(of: readonly (readonly number[])[], centre: Point, steps: number, rollM: number, thickM: number, fitM: number): FamilyMesh {
   const reach: number[] = [], rim: Point[] = [];
   for (let j = 0; j < steps; j++) {
@@ -79,7 +81,7 @@ export function plateMesh(of: readonly (readonly number[])[], centre: Point, ste
     }
     reach.push(far); rim.push([centre[0] + dx * far, centre[1] + dy * far]);
   }
-  const P: number[] = [centre[0], centre[1], thickM], N: number[] = [0, 0, 1], I: number[] = [], rings = [0, 45, 90];
+  const P: number[] = [centre[0], centre[1], thickM], N: number[] = [0, 0, 1], I: number[] = [], rings = PLATE_RIM_DEG;
   for (const deg of rings) {
     const f = (deg * Math.PI) / 180, s = Math.sin(f), c = Math.cos(f);
     for (let j = 0; j < steps; j++) {
@@ -321,19 +323,27 @@ function roundStar(spanM: number, shape: StarShape): FamilyMesh {
 /** The round star's tip, a share of its widest (a point of no width has no face to light), and how far its section is pressed toward the camera. */
 const STAR_TIP = 0.12, STAR_FLAT = 0.8;
 
-/** One wind ribbon's path, shares of the span: a straight run from its tail, then a curl that winds inward. */
-export function ribbonPath(index: number): Point[] {
-  const r = WIND.ribbons[index], out: Point[] = [];
-  for (let k = 0; k < 5; k++) out.push([r.tail[0] + ((r.end[0] - r.tail[0]) * k) / 5, r.tail[1]]);
-  const way = r.up ? 1 : -1, cy = r.end[1] + way * r.r0;
+/** One wind ribbon's path, shares of the span: a straight run from its tail to its end, then a curl that winds inward from the run's own way. `r`: a ribbon of another table (settings: BLIZZARD), whose run may lean; left out, the wind's by `index`. */
+export function ribbonPath(index: number, r: { readonly tail: Point; readonly end: Point; readonly r0: number; readonly r1: number; readonly up: boolean } = WIND.ribbons[index]): Point[] {
+  const out: Point[] = [], dx = r.end[0] - r.tail[0], dy = r.end[1] - r.tail[1], lean = Math.atan2(dy, dx);
+  for (let k = 0; k < 5; k++) out.push([r.tail[0] + (dx * k) / 5, r.tail[1] + (dy * k) / 5]);
+  const way = r.up ? 1 : -1, cx = r.end[0] - way * r.r0 * Math.sin(lean), cy = r.end[1] + way * r.r0 * Math.cos(lean);
   for (let k = 0; k <= WIND.curlSteps; k++) {
-    const u = k / WIND.curlSteps, a = way * (-Math.PI / 2 + TURN * WIND.curlTurn * u), rad = r.r0 + (r.r1 - r.r0) * u;
-    out.push([r.end[0] + rad * Math.cos(a), cy + rad * Math.sin(a)]);
+    const u = k / WIND.curlSteps, a = lean + way * (-Math.PI / 2 + TURN * WIND.curlTurn * u), rad = r.r0 + (r.r1 - r.r0) * u;
+    out.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]);
   }
   return out;
 }
 /** One of the fog's bars: a round bar lying level, `half` of the span each way from its middle. */
-export const fogBarMesh = (spanM: number, half: number): FamilyMesh => tube(scaled([[-half + FOG.tube, 0], [0, 0], [half - FOG.tube, 0]], spanM), spanM * FOG.tube, FOG.sides);
+export const fogBarMesh = (spanM: number, half: number, r: number = FOG.tube): FamilyMesh => {
+  // A capsule: rings on each end's half circle at FOG.cap's angles from the axis.
+  const path: Point[] = [], radii: number[] = [], n = FOG.cap.length;
+  for (const side of [-1, 1]) for (let k = 0; k < n; k++) { const t = FOG.cap[side < 0 ? k : n - 1 - k]; path.push([side * (half - r + r * Math.cos(t)), 0]); radii.push(r * Math.sin(t)); }
+  const made = taperTube(scaled(path, spanM), (u) => spanM * radii[Math.round(u * (radii.length - 1))], FOG.sides, 1), c = (half - r) * spanM, P = made.positions, N = made.normals;
+  // The capsule's own normals, from the nearest point of its axis: the tube's are square to the axis on the caps too, and the glass's edge then eats a round end to a point.
+  for (let i = 0; i < P.length; i += 3) { const dx = P[i] - Math.max(-c, Math.min(c, P[i])), l = Math.hypot(dx, P[i + 1], P[i + 2]) || 1; N[i] = dx / l; N[i + 1] = P[i + 1] / l; N[i + 2] = P[i + 2] / l; }
+  return made;
+};
 export const windMesh = (spanM: number): FamilyMesh => merge(WIND.ribbons.map((_, i) => tube(scaled(ribbonPath(i), spanM), spanM * WIND.tube, WIND.sides)));
 
 /** The place a share `u` of the way along a path. */

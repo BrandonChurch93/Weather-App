@@ -9,8 +9,8 @@
 // four layers.
 
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
-import { cameraConfig, frameScale } from '../camera';
-import { fallByCloud, fallUnderCloud, mapFallHeard } from './fall';
+import { cameraConfig, fitScale } from '../camera';
+import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
@@ -29,7 +29,7 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
   return { middle, widthM, under: [middle[0], middle[1] - (widthM * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
 }
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
-const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM); };
+const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM, input.format.layout); };
 
 export default defineScene({
   unit: UNIT,
@@ -39,7 +39,7 @@ export default defineScene({
     const { address, format, config } = input;
     const layout = format.layout;
     const camera = cameraConfig(config);
-    const k = frameScale(config, format);
+    const k = fitScale(config, format);
     const slab = mapSlabStaged(config, mapStagingOf(format, config));
     const staging = mapStagingOf(format, config);
     const seat = cloudSeat(input);
@@ -89,6 +89,7 @@ export default defineScene({
       far: CAMERA_FAR_M,
       farSoftPx: camera.farSoftPx[layout] * k,
     };
-    return { camera: worldCamera, air: airOf(address, config), objects };
+    // The Map's air is still, so what falls under its cloud is plumb (`mapAir`, ./fall.ts).
+    return { camera: worldCamera, air: mapAir(airOf(address, config), objects), objects };
   },
 });
