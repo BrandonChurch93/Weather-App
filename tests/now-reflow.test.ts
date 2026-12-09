@@ -418,6 +418,43 @@ describe('Now inside a move between two layouts', () => {
     for (const t of [0, 0.5, 0.9999]) expect(words(of(listed[2]!, t))).toEqual(words(html(named(partsOf(day, step.W, step.H, 'ipad'), listed[2]!))));
   });
 
+  it('an hour, list to ring: the list\'s dot and rule stand where the row had them while the row is open and go out with its label', () => {
+    const step = STEPS[2]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
+    const rest = partsOf(day, step.W, step.H, 'desktop');
+    const listed = rest.filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    const fresh = partsOf(day, step.W, step.H, 'ipad').map((part) => part.name).filter((name) => name.startsWith('hour:') && !listed.includes(name));
+    const of = (name: string, t: number) => html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('desktop')), name));
+    const count = (markup: string, mark: string) => markup.split(`data-${mark}=""`).length - 1;
+    listed.forEach((name, i) => {
+      // The row at rest: its dot's middle across the row, and how wide the dot's light is, px of the frame.
+      const row = /left:([\d.e-]+)px;top:[\d.e-]+px;transform:translateX\(-50%\)"><span data-dot="" style="display:block;width:([\d.e-]+)px/.exec(html(named(rest, name)))!;
+      for (const t of [0, 0.25]) {
+        const markup = of(name, t);
+        expect(count(markup, 'dot'), `${name} at ${t}`).toBe(1);
+        expect(count(markup, 'hairline'), `${name} at ${t}`).toBe(i < listed.length - 1 ? 1 : 0);
+        // Both hang from the stack's hang point (the middle of its top), which stands the hang's px right of the row's corner.
+        expect(markup, `${name} at ${t}`).toContain(`<span data-goes="" style="position:absolute;left:50%;top:0${t === 0 ? '' : ';opacity:0.5'}">`);
+        const dot = /data-dot="" style="position:absolute;left:(-?[\d.e-]+)px;top:(-?[\d.e-]+)px;width:([\d.e-]+)px/.exec(markup)!;
+        expect(Number(dot[3]), name).toBeCloseTo(Number(row[2]), 6);
+        expect(Number(dot[1]) + Number(dot[3]) / 2 + HOUR_ROW.hang * was, name).toBeCloseTo(Number(row[1]), 6);
+        expect(Number(dot[2]) + Number(dot[3]) / 2, name).toBeCloseTo(18 * was, 6);
+        if (i < listed.length - 1) {
+          const rule = /data-hairline="" style="position:absolute;left:(-?[\d.e-]+)px;top:([\d.e-]+)px;width:([\d.e-]+)px;height:1px/.exec(markup)!;
+          expect(Number(rule[1]), name).toBeCloseTo(-HOUR_ROW.hang * was, 6);
+          expect(Number(rule[2]), name).toBeCloseTo(36 * was, 6);
+          expect(Number(rule[3]), name).toBeCloseTo(300 * was, 6);
+        }
+      }
+      // From the half on the row is closed: the stack is the stack, and nothing of the list is in it.
+      for (const t of [0.5, 0.75, 0.9999]) expect(of(name, t), `${name} at ${t}`).not.toMatch(/data-dot|data-hairline|position:relative/);
+    });
+    // An hour the list did not have never has them; nor has any hour between the two rings.
+    for (const t of [0, 0.25]) expect(of(fresh[0]!, t)).not.toMatch(/data-dot|data-hairline/);
+    const toPad = STEPS[0]!;
+    for (const part of partsOf(day, toPad.W, toPad.H, 'ipad', at(0)('iphone'))) if (part.name.startsWith('hour:')) expect(html(part), part.name).not.toMatch(/data-dot|data-hairline/);
+  });
+
   it('an hour with a chance of rain: the chance is of the ring and of the row but never of the narrow stack that travels', () => {
     const [, wider, narrower] = STEPS;
     const rows = partsOf(warned, wider!.W, wider!.H, 'desktop', undefined, 'atlanta-ga').filter((part) => part.name.startsWith('hour:'));
