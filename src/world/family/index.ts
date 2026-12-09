@@ -15,7 +15,7 @@ import { setNear, type NearLight } from '../light/bodies';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale } from './geometry';
-import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -373,13 +373,13 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
     const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
     const floats = plate ? plateAt(plate, frame, plates.length) : null;
-    const span = icon.box[0] * icon.at.scale[0];
+    const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
     const [x, y0, z] = icon.at.position;
     const scale = scaleAt(frame, span, x, z);
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
-    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + span / 2 : y0;
-    const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
+    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
+    const y = rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion);
     lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
   }
   return lights;
@@ -443,7 +443,7 @@ export function createPlatesDrawer(context: PartContext, part = 'platforms', pla
       for (const plate of plates) {
         const { at, one } = dressed(plate, pass.frame, pass.objects.length, turned);
         model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
-        // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon stands on the plate's top, so it rises with it); the rim's brightening is drawn here.
+        // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon does not ride it: the kit gives the plate its swell, MOTION 2.5, and the icon its own hover, 4.4; the lead's ruling of Dec 8, 2026, 4:35 PM MT, item 4); the rim's brightening is drawn here.
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
         one.dress.arrival(...arrivalOf(plate));
         one.dress.rimTimes(rimOfTouch(plate));
@@ -519,13 +519,14 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
         const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
         const floats = plate ? plateAt(plate, frame, plates.length) : null;
-        // The icon is as wide as its staged box, under a plate too (the lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3): the stage's share by layout (iPad's 0.64) reaches the drawn icon.
-        const span = icon.box[0] * icon.at.scale[0];
+        // The icon is sized from its plate, 0.68 of it on every layout (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i): iPad's clouds are the picture's width again); with no plate under it, from its own box.
+        // The lone sun alone is smaller by layout (`SUN.aloneTimes`: iPad's ball is the picture's 80 px), about its own middle: the icon stands and hovers by the whole span.
+        const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
         const [x, y0, z] = icon.at.position;
         const scale = scaleAt(frame, span, x, z);
         // The icon stands over its plate's top face as the row's picture has it (`ICON.gapShares`, by layout), not over the staged box: the plate rides lower than staged, by its draught.
-        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + span / 2 : y0;
-        const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
+        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
+        const y = rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion);
         if (make !== 'built') {
           // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
@@ -617,7 +618,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
 /** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
 export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
   const K: KindSun = KIND_SUNS[kind], tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
-  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
+  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, { rays: SUN.kindRays, ...K.shape }), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
   const dress = dressOf(piece, 'medium', fire, mirror), own: NonNullable<KindSun['fire']> & { raySide?: number; ballRimThin?: number } = { coreAt: SUN.coreAt, arms: SUN.arms, swirl: undefined, ...(K.fire ?? {}) };
   // The icon's names a kind sets its own: which edge of a ray takes the bright line, how thin the ball's own line is, and the seed bubbles' size, fill and rim.
   if (K.look.raySide !== undefined) own.raySide = K.look.raySide;
@@ -650,11 +651,12 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           if (!here(object)) continue;
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
           const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, 1, led));
-          one.dress.fireLight(fire);
+          // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion.
+          one.dress.fireLight(kind === 'sunny' && !pass.frame.reducedMotion ? fire * coreBreath(loop) : fire);
           if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
-          model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop)));
+          model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop, SUN.kindRays)));
           const drawn = way.put(one.dress, pass, model) ? 1 : 0;
           if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
         }

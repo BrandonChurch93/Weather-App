@@ -44,7 +44,7 @@ export interface HeroesConfig {
   drop: { widthM: number; heightM: number; hoverM: Record<Layout, number> };
   archWide: { widthM: number; heightM: number; layouts: Layout[] };
   archNarrow: { widthM: number; heightM: number; layouts: Layout[] };
-  ball: { widthM: number; hoverM: number };
+  ball: { widthM: number; hoverM: Record<Layout, number> };
   domes: { widthM: number; plateWidthM: number };
   storm: { widthM: PerLayout<number>; heightM: number; hoverM: number };
   rod: { heightM: number };
@@ -65,10 +65,8 @@ export function cameraConfig(config: AppConfig): CameraConfig {
   return config.camera as unknown as CameraConfig;
 }
 
-/** This frame's width over its reference frame's: every px figure of the config is scaled by it. */
-export function frameScale(config: AppConfig, format: WorldFormat): number {
-  return format.width / config.sizes[format.layout].width;
-}
+/** What the fitted scale reads of a frame: the layout it is staged as and its own size in CSS px. */
+export type FitFrame = Pick<WorldFormat, 'layout' | 'width' | 'height'>;
 
 /** The hold of the iPhone layout's scale (kit/spec/SCREENS.md R03, line 48: "held between 1.00 and 1.60"; the interface's own pair is `LAYOUT_RULES.iphone`). */
 export const IPHONE_SCALE_HELD = { low: 1, high: 1.6 };
@@ -77,7 +75,7 @@ export const IPHONE_SCALE_HELD = { low: 1, high: 1.6 };
  * The scale s the camera follows (kit/spec/MOTION.md 12.11): the lesser of the frame's width and height over the layout's
  * reference frame's, the iPhone layout's held. The interface lays its type by the same number (SCREENS R03).
  */
-export function fitScale(config: AppConfig, format: WorldFormat): number {
+export function fitScale(config: AppConfig, format: FitFrame): number {
   const size = config.sizes[format.layout];
   const s = Math.min(format.width / size.width, format.height / size.height);
   return format.layout === 'iphone' ? Math.min(IPHONE_SCALE_HELD.high, Math.max(IPHONE_SCALE_HELD.low, s)) : s;
@@ -103,7 +101,7 @@ const HALF = 0.5;
  * the extra room, and the horizon's row and the axis's column keep their places about it. More sky and water are seen and nothing
  * is stretched. On a reference frame the scale is 1 and both shifts are nothing.
  */
-export function fitFraming(config: AppConfig, format: WorldFormat): Framing {
+export function fitFraming(config: AppConfig, format: FitFrame): Framing {
   const size = config.sizes[format.layout];
   const scale = fitScale(config, format);
   return { scale, shiftX: (format.width - size.width * scale) * HALF, shiftY: (format.height - size.height * scale) * HALF };
