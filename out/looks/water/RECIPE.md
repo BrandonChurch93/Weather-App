@@ -623,3 +623,31 @@ The sky's lift under the curtains (`northern_lights` on iPhone):
 - Still unlike the picture: iPhone's far sea is still over the picture's (91 for 85 in green, 47 for 36 in red);
   Desktop's far sea is dark (50 for 85); iPad is dark under the line; the curtains' image has hard upright edges.
 - Bytes: see the head's report (a pair of one worktree).
+
+## A pale slab along the line beside the bolt's foot in a flash (fault 298, the slab; Dec 9, 2026)
+
+- What it was: on the lit frames of a strike a flat pale band, about 650 px wide and 30 px tall, lay along the line
+  on both sides of the bolt's foot and ended at the plates' row. The picture has no band there: its sea beside
+  the foot stays dark and only the foot itself is bright.
+- The cause: the block that puts the column of light out round the bolt's own image (`uBoltFoot`'s box) held only
+  between the eye and the foot (`bfAlong < bfFar` stood in the box's test). The water just behind the foot was
+  outside the box, so it read the mirrored channel through the column's tall soft taps, and the blurred level
+  spread the bolt across the line. It ended at the plates' row because the column is stripped there.
+- The mend: the box's test is the side reach alone (`bfOff < bfReach * boxReach`), so the block holds before AND
+  behind the foot; the tight image itself still stands before the foot alone (`* step(bfAlong, bfFar)` on the
+  image's own line). No new uniform, no new read. Settings: `WATER.boltFoot` (`boxReach` 12, `share` 1).
+- MEASURED in the lab on 923c16ba, Desktop Now, frame 1321 (the stroke's brightest): the slab's box (luma, rows
+  1095 to 1125, x 1030 to 1680) 67.9 to 48.9 (31.2 on frame 1290, before the stroke). The frame's rise in the
+  flash (plain mean of the three channels, 1321 over 1290): Desktop 12.48 to 11.13 in 100, iPhone 12.72 to 8.75.
+  The gate on tree ee0b603d (which had not the row of dots' mend), tree to head cc5151c3: the slab's box 75.8 to
+  48.5 (30.7 before the stroke); the rise on Desktop 13.32 to 11.13, iPad 5.94 to 4.94, iPhone 13.76 to 8.80, the
+  Desktop close view 26.46 to 21.10. Frame 1290 is equal to the tree's by hash on all three sizes.
+- Do not: put `bfAlong < bfFar` back in the box's test (the slab returns); cut the column everywhere in a flash
+  (lab cell k2: Desktop 10.58, iPhone 7.24, but the sea loses the cloud's glow it should keep).
+- Still unlike the picture: no burst of spray at the foot (the picture's is a tall white burst with thrown drops);
+  the image is a few thin bars where the picture has a long bright ladder of broad broken ripples; the sea round
+  the foot is flat and dark where the picture's has lit swells; Desktop's rise is 11.13 for the kit's 10.
+- No dark hole: round the foot the sea in a flash reads as the unlit sea does at the same rows (blocks of 40 px,
+  frame 1321 less 1290; what moves there is the waves' own drift, equal far from the foot). It takes NO light from
+  the flash either, which is the wrong named above.
+- Bytes: see the head's report (a pair of one worktree).
