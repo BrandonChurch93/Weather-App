@@ -18,8 +18,15 @@ export const SCULPTURE_HEIGHT_SHARE = 0.98;
 export const SCULPTURE_WIDTH_M = 0.37;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 1 };
-/** The small stars beside the sculpture, one box a star. */
+/**
+ * The small stars beside the sculpture, one box a star. THREE, as the picture shows them (the lead's ruling of Dec 8,
+ * 2026, 10:04 PM MT: the picture wins over kit/spec/MOTION.md lines 671 and 675, which say two; put to Brandon as an
+ * open item). The third: MEASURED on `Showcase Full Moon` at 1 to 1, its bright box px 1,910 to 1,989 by 970 to 1,068
+ * of 2,816 by 1,584 against the ball's box 987 to 1,815 by 296 to 1,116, so its middle stands at (0.66, -0.38) of the
+ * ball's box. It takes the two motions the kit gives the others (`hover`, `twinkle`) and nothing new.
+ */
 export const SMALL_STARS: readonly InShare[] = [
   { x: 0.7, y: 0.3, z: 0, w: 0.08, h: 0.08, d: 0.02 },
   { x: -0.73, y: -0.13, z: 0, w: 0.08, h: 0.08, d: 0.02 },
+  { x: 0.66, y: -0.38, z: 0, w: 0.08, h: 0.08, d: 0.02 },
 ];
