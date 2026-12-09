@@ -557,7 +557,10 @@ export const SUN = {
   // 0.035, small 0.044 to 0.039: the picture's top ray on Desktop 01 is 11.7 px at its widest, ours stood 13.3) is the nearest. The ray begins a little inside the ball (`rayFromShare` 0.298 to
   // 0.294). STILL WRONG: a hair's dark gap between a neck and the ball's bright line on the three sizes; the picture's belly a little nearer the ball. A kind's sun says belly 0 and keeps its pin.
   // MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): Desktop 90.8 | 89.2, iPad 67.8 | 66.7, iPhone 53.5 | 52.6 (`rowSmall` 0.556 to 0.54).
-  ballShare: 0.3, rayFromShare: 0.294, rayToShare: 0.5, rowSmall: { rayToShare: 0.54 }, rayFootShare: { medium: 0.035, small: 0.039 }, rayNeck: 0.6, rayBelly: 0.35, rayRound: 0.7, rayTipShare: 0.3, rayTaper: 1.0,
+  // THE CLUB AGAIN (the lead's pick of Dec 9, 2026, 3:59 AM MT, on the grab of five, cell g_5: "the picture's rays are CLUBS, narrow at the root, widest about two thirds of the way out, a round tip;
+  // ours are LEAVES, widest at the middle"): `rayNeck` 0.6 to 0.5, `rayBelly` 0.35 to 0.65, and the rings before the belly widen straight from the neck to the widest where they stood at full
+  // width from the first ring (`sunRaysMesh`). `rayTipShare` 0.3 to 0.5: the tip a rounder end (the lead's item 4: a round tip rides if it is free; it is a number, the triangles as they were).
+  ballShare: 0.3, rayFromShare: 0.294, rayToShare: 0.5, rowSmall: { rayToShare: 0.54 }, rayFootShare: { medium: 0.035, small: 0.039 }, rayNeck: 0.5, rayBelly: 0.65, rayRound: 0.7, rayTipShare: 0.5, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
@@ -585,13 +588,14 @@ export const SUN = {
    * line stands outside its amber, so by the eye at 3x the ball stood 3 to 4 px too big on Desktop and up to 3 on iPad. The second ruler (lab/family/ball_light.py: the outline by light, the
    * middle by a circle fitted to our sharp edge) on the same pages, picture | at 1.046, 0.92, 1.035 | these: Desktop 55.00 | 59.49 | 57.13, iPad 42.50 | 43.32 | 41.76, iPhone 32.00 | 31.44 |
    * 32.10; the first ruler 56.25 | 57.00 | 54.50, 41.75 | 41.50 | 39.75 (on iPad it is drawn aside by the row's gold halo: not a size), 31.00 | 31.25 | 31.75. By the eye at 4x the outline
-   * lies on the picture's circle on Desktop and iPad. The lone sun over a plate alone: no other sun reads this. */
-  aloneTimes: { desktop: 1, ipad: 0.89, iphone: 1.035 },
+   * lies on the picture's circle on Desktop and iPad. Desktop 1 to 0.985 (the lead's ruling of Dec 9, 2026, 2:56 AM MT, item 1: by the eye at 3x the ball stood about 1 px big; the outline by
+   * light 57.13 px times 0.985 is 56.27, the picture's 56.25 by the first ruler). The lone sun over a plate alone: no other sun reads this. */
+  aloneTimes: { desktop: 0.985, ipad: 0.89, iphone: 1.035 },
   /** The lone sun's rays' far end on the week row by layout (the same ruling, item 2: the ball smaller, the tips where the picture's are), handed by the plates' icons' drawer in `rowSmall`'s
    * place to I01 alone. MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): see the head's message.
    * `rings` 12 on iPhone (the lead's yes of Dec 9, 2026, 2:22 AM MT, item 5): the small ball's profile has 6 rings, so its outline stood a twelve-sided polygon (flat 3.41 in 100, MEASURED by the
-   * small icons' seat); with 12, +144 triangles (I01 small 552). The lone sun alone: `SUN.rings.small` 12 put I14 small at 1,340 triangles, I29 at 1,260 (METHOD part 15: 1,200), so it stays 6. */
-  rowAlone: { desktop: { rayToShare: 0.541 }, ipad: { rayToShare: 0.529 }, iphone: { rayToShare: 0.552, rings: 12 } },
+   * small icons' seat); with 12, +144 triangles (I01 small 552). Desktop's 0.541 to 0.537 (Dec 9, 2026, 4:09 AM MT; rulers lab/family/rays.py 12 and ball_light.py on the approved Desktop 01 and the head's own still): the ball 0.985 on Desktop alone, and the club's rounder end is lit to its tip, so the tips read 92.8 px at 0.549 against the picture's 90.8, and 90.6 at 0.537. iPad and iPhone keep their shares (iPhone's tips 54.1 against 53.5, inside the ruler's 1 px). The lone sun alone: `SUN.rings.small` 12 put I14 small at 1,340 triangles, I29 at 1,260 (METHOD part 15: 1,200), so it stays 6. */
+  rowAlone: { desktop: { rayToShare: 0.537 }, ipad: { rayToShare: 0.529 }, iphone: { rayToShare: 0.552, rings: 12 } },
   /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
    * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
    * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
