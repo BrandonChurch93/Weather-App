@@ -60,10 +60,14 @@ const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 const SCALE_FLOOR = 0.78;
 /** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
 const RING_RISE = 14;
-/** A plate's own point as the stage reads it out stands this far under the row of its top face, px of the reference frame (MEASURED at rest, Dec 9, 2026: 3.0 on Desktop, 2.8 on iPad). */
-const PLATE_UNDER = 2.9;
+/** A plate's own point as the stage reads it out stands this far under the row of its top face, px of the layout's reference frame (MEASURED at rest, Dec 9, 2026). */
+const PLATE_UNDER: Readonly<Partial<Record<LayoutName, number>>> = { desktop: 3, ipad: 2.8 };
 /** Between iPad and Desktop a reading goes sideways over this much less of its way than it goes up or down: the bend in its way. */
 const READ_BEND = 0.3;
+/** On the way to iPhone the left pair of readings stand this far over their row, CSS px (the rows' pitch is not scaled either), while they are there in the grid's form: iPad's two lines are taller than the column's row, and the value that goes across needs air over the row under it (clocks.ts, `COLUMN`). */
+const READ_LIFT = 6;
+/** A reading's ease between iPad and Desktop: slower into its end than `swell` (the last tenth of a second of 270 px in 1.5 s is under 1 px; `swell`'s is 3.6). */
+const soft = (x: number): number => x * x * x * (x * (6 * x - 15) + 10);
 /** The parts that stand whole where the slide would begin too small. */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 
@@ -147,8 +151,10 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   // LAB (the lead's order of Dec 9, 2026, 1:45 PM MT): between iPad and Desktop a day's words keep their gap to the plates' row as the
   // world stages it in this frame: the gap of the layout left in px of the size it was left at at the first instant, the one arrived at at the last, on the move's word
   // between; never the picture's own scale. Across, the words' middle is carried, not their corner (the two layouts' boxes differ in width).
-  const gapOf = (layout: LayoutName, s: number): number | null => { const rise = now.rise?.[layout]; return rise === null || rise === undefined ? null : (rise - PLATE_UNDER) * s; };
+  const gapOf = (layout: LayoutName, s: number): number | null => { const rise = now.rise?.[layout]; return rise === null || rise === undefined ? null : (rise - (PLATE_UNDER[layout] ?? 0)) * s; };
   const gapWas = gapOf(now.from, now.scaleLeft ?? from.frame.s), gapHere = gapOf(frame.layout, frame.s);
+  // Over the move's last twentieth the words come off the plate onto the layout's own place: the end is the layout at rest to the px (the plates' row is read to about half a px).
+  const onPlate = 1 - clamp((way - 0.95) / 0.05) ** 2;
   const underPlate = pair && typeof now.weekY === 'number' && gapWas !== null && gapHere !== null ? now.weekY + gapWas * left + gapHere * way : null;
   const spreadOf = (layout: LayoutName): number => PLATE_SPREAD[layout === 'iphone' || layout === 'desktop' ? layout : 'ipad'];
   const spread = spreadOf(now.from) * left + spreadOf(frame.layout) * way;
@@ -180,12 +186,13 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
       const ipad = up ? before : at, desk = up ? at : before;
       const grown = up ? swell(travel) : 1 - swell(1 - travel);
-      return { x: ipad[0] + (desk[0] - ipad[0]) * swell(clamp((toDesk - READ_BEND) / (1 - READ_BEND))) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * swell(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
+      return { x: ipad[0] + (desk[0] - ipad[0]) * soft(clamp((toDesk - READ_BEND) / (1 - READ_BEND))) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * soft(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
     }
     const rest = column && name.startsWith('reading') ? 1 - clock(name).travel : left;
+    const lift = column && frame.layout === 'iphone' && /^reading:(wind|pressure)/.test(name) ? READ_LIFT * clock(name).travel * (1 - clock(name).arrange) : 0;
     const plate = overPlate(name);
     const day = /^day:\d$/.test(name), wide = day ? (wideWas.get(name) ?? 0) - (wideHere.get(name) ?? 0) : 0;
-    return before && fits && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : plate - at[0], y: day && underPlate !== null ? underPlate - at[1] : (before[1] - at[1]) * rest, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
+    return before && fits && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : (plate - at[0]) * (pair ? onPlate : 1), y: day && underPlate !== null ? (underPlate - at[1]) * onPlate : (before[1] - at[1]) * rest - lift, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
@@ -205,7 +212,9 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       if (rowOf(name, listed) !== null ? clock(name).travel === (up ? 1 : 0) : up && LIST.test(name)) { rows += 1; continue; }
       if (RING.test(name) || (up && !before)) continue;
       // From its place in the ring's layout: the layout in view on the way to it, the layout left on the way from it.
-      const far = up && before ? Math.max(Math.abs(at[0] + slid.x - before[0]), Math.abs(at[1] + slid.y - before[1])) : Math.max(Math.abs(slid.x), Math.abs(slid.y));
+      // A day's words are carried by their middle (the two layouts' boxes differ in width), and their place in the ring's layout is under its plates, the gap in px of the size left.
+      const day = /^day:\d$/.test(name), mid = day ? ((wideWas.get(name) ?? 0) - (wideHere.get(name) ?? 0)) / 2 : 0;
+      const far = up && before ? Math.max(Math.abs(at[0] + slid.x - before[0] - mid), Math.abs(at[1] + slid.y - (day && underPlate !== null ? now.weekY! + gapWas! : before[1]))) : Math.max(Math.abs(slid.x), Math.abs(slid.y));
       const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
       if (off > px) { px = off; part = name; }
     }
