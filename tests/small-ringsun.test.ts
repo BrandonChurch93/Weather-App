@@ -27,10 +27,12 @@ describe("the small things: the ring's whole sun", () => {
       expect(dress.bubbles, scale).toEqual(theirs.bubbles && { ...theirs.bubbles, gain: theirs.bubbles.gain * look.beads });
       // No option of the glass is added or dropped, so the glass's text for it is the family's and no program is made for it (the lead's condition of Dec 7, 2026, 7:05 AM MT).
       expect(Object.keys(dress).filter((name) => name !== 'rimTint').sort(), scale).toEqual(Object.keys(theirs).filter((name) => name !== 'rimTint').sort());
-      expect(Object.keys(fire).sort(), scale).toEqual(Object.keys(their).sort());
+      // The rays' middle line is the glass's own `fire.rayLine`, a number in a uniform and no text of its own: where the table names it, it is the table's; all the fire's other names are the family's.
+      expect(Object.keys(fire).filter((name) => name !== 'rayLine').sort(), scale).toEqual(Object.keys(their).filter((name) => name !== 'rayLine').sort());
+      expect(fire.rayLine, scale).toEqual(look.rayLine ?? their.rayLine);
       expect(dress.milk, scale).toBeUndefined();
       // All else of the family's dress stands: its body, its grade, its fire's shape.
-      const { rgb: _a, skinTimes: _b, ballRim: _c, ballRimThin: _d, ...shape } = fire, { rgb: _e, skinTimes: _f, ballRim: _g, ballRimThin: _h, ...theirShape } = their;
+      const { rgb: _a, skinTimes: _b, ballRim: _c, ballRimThin: _d, rayLine: _i, ...shape } = fire, { rgb: _e, skinTimes: _f, ballRim: _g, ballRimThin: _h, rayLine: _j, ...theirShape } = their;
       expect(shape, scale).toEqual(theirShape);
       expect([dress.body, dress.grade, dress.floorM, dress.blur, dress.reachM, dress.glint], scale).toEqual([theirs.body, theirs.grade, theirs.floorM, theirs.blur, theirs.reachM, theirs.glint]);
     }

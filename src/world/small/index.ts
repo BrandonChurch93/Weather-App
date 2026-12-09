@@ -143,7 +143,7 @@ function ringSunDress(dress: GlassDressOptions, look: RingSunLook): GlassDressOp
   const fire = dress.fire, amber = dress.absorbPerM, beads = dress.bubbles;
   return { ...dress, ...(amber ? { absorbPerM: [amber[0] * look.amber[0], amber[1] * look.amber[1], amber[2] * look.amber[2]] } : {}), rim: look.rim, rimThin: look.rimThin, rimTint: look.tint,
     ...(beads ? { bubbles: { ...beads, gain: beads.gain * look.beads } } : {}),
-    ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * look.glow, fire.rgb[1] * look.glow, fire.rgb[2] * look.glow], ...(look.skinTimes ? { skinTimes: look.skinTimes } : {}), ballRim: look.ballRim, ballRimThin: look.ballRimThin } } : {}) };
+    ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * look.glow, fire.rgb[1] * look.glow, fire.rgb[2] * look.glow], ...(look.skinTimes ? { skinTimes: look.skinTimes } : {}), ...(look.rayLine ? { rayLine: look.rayLine } : {}), ballRim: look.ballRim, ballRimThin: look.ballRimThin } } : {}) };
 }
 /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). All the drops of a rain icon are one mesh and one draw (the family's one-mesh form: a piece a lane). */
 function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where, joined = false, slides = code === 'I03', rays = 1): Piece[] {
