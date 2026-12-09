@@ -28,6 +28,13 @@ export const CAP = {
   facet: 0.5,
   rim: 0.3,
   blur: 1,
+  // The cap while it forms (the glass's `arrival`; fault 283, the lead's order of Dec 8, 2026, 8:46 PM MT): with the
+  // glass's own starting numbers the forming cap stood crisp white over the cloud for three sixteenths of a bar and
+  // stepped down to the pale cap at the move's end. Its vapour now carries the light the snow itself shows when it
+  // has come: a cover that hides the body's late step, and a fill and a sun set by a strip of the move from Rain to
+  // Snow on Desktop so that the cap rises out of the veil in one curve and no bar of its forming stands more than
+  // 10 levels in 255 over the cap at the move's end.
+  arrival: { cover: 0.5, fill: [2.8, 21, 0], sun: 0.12 },
 } as const;
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
