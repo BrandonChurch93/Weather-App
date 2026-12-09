@@ -65,6 +65,12 @@ export const VAPOUR = {
   // march stops when less than this share of the light comes through, and the cover is counted from it: a body the
   // march stopped in lets nothing through (order of 5:14 AM, Dec 6: no rain and no bow inside the hollow).
   boundPad: 1, lightHoldM: 0.0, stopLight: 0.07,
+  // filmHullSteps (fault 289, the ladder under the dome; cell L1c, the lead's leave of 6:41 and ruling of 6:49 AM MT,
+  // Dec 9, 2026): on a film frame (VAPOUR_BACK, the glass's full-size march alone) the march's steps are counted from
+  // the ray's way in to the body's own smooth hull, found from the ball's way in by this many steps of the hull's own
+  // distance. MEASURED, Desktop Now frame 0, teeth under the dome: 1,688 at 0 (the steps counted from the glass), 1,168
+  // at 6, 1,180 at 16: more steps are not better. The ladder is fainter, not ended. No live page reads it.
+  filmHullSteps: 6,
   // lightBodyFrom, lightBodyTo, lightOneAtM, lightOneLenM (ruling of 7:24 AM, Dec 6: the line for the cost). The
   // light by the sample's own density: from lightBodyTo up the six steps toward the light; under lightBodyFrom one
   // long step, a single read lightOneAtM toward the light that counts for lightOneLenM of the way; between the two a
