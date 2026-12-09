@@ -557,10 +557,13 @@ export const SUN = {
   // 0.035, small 0.044 to 0.039: the picture's top ray on Desktop 01 is 11.7 px at its widest, ours stood 13.3) is the nearest. The ray begins a little inside the ball (`rayFromShare` 0.298 to
   // 0.294). STILL WRONG: a hair's dark gap between a neck and the ball's bright line on the three sizes; the picture's belly a little nearer the ball. A kind's sun says belly 0 and keeps its pin.
   // MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): Desktop 90.8 | 89.2, iPad 67.8 | 66.7, iPhone 53.5 | 52.6 (`rowSmall` 0.556 to 0.54).
-  // THE CLUB AGAIN (the lead's pick of Dec 9, 2026, 3:59 AM MT, on the grab of five, cell g_5: "the picture's rays are CLUBS, narrow at the root, widest about two thirds of the way out, a round tip;
-  // ours are LEAVES, widest at the middle"): `rayNeck` 0.6 to 0.5, `rayBelly` 0.35 to 0.65, and the rings before the belly widen straight from the neck to the widest where they stood at full
-  // width from the first ring (`sunRaysMesh`). `rayTipShare` 0.3 to 0.5: the tip a rounder end (the lead's item 4: a round tip rides if it is free; it is a number, the triangles as they were).
-  ballShare: 0.3, rayFromShare: 0.294, rayToShare: 0.5, rowSmall: { rayToShare: 0.54 }, rayFootShare: { medium: 0.035, small: 0.039 }, rayNeck: 0.5, rayBelly: 0.65, rayRound: 0.7, rayTipShare: 0.5, rayTaper: 1.0,
+  // THE RAY IS A SPIKE WITH A NARROWER ROOT (the lead's ruling of Dec 9, 2026, 4:16 AM MT, way (b), over his club of 3:59 AM whose belly at 0.65 read as a paddle): set from the picture's own read
+  // (approved Desktop 01 and iPhone 01 Now, FRI; widths on 18 rings between the ball's outline and the tip, typed inline in the report of 4:10 AM MT): widest at 0.20 and 0.25 of the way out, the
+  // first ring (0.1 of the way out) 0.77 and 0.82 of the widest, the width at 0.95 of the way out 0.37 and 0.50 of it. The three names, each a share along or across THE RAY'S OWN LENGTH, which
+  // begins `rayFromShare` from the middle, just inside the ball: `rayBelly` 0.65 to 0.28, where it is widest (0.23 of the seen way out on Desktop, 0.18 on iPhone, whose ball is larger);
+  // `rayNeck` 0.6 to 0.5, its width where it begins over its widest (so 0.78 of the widest at the ruler's first ring on Desktop); `rayTipShare` 0.3 to 0.5, the round end's radius over the widest's
+  // half width (so 0.40 of the widest at 0.95 of the seen way out). The side's rings follow the belly (`sunRaysMesh`); the triangles as they were.
+  ballShare: 0.3, rayFromShare: 0.294, rayToShare: 0.5, rowSmall: { rayToShare: 0.54 }, rayFootShare: { medium: 0.035, small: 0.039 }, rayNeck: 0.5, rayBelly: 0.28, rayRound: 0.7, rayTipShare: 0.5, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
