@@ -476,10 +476,12 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
         const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
         if (moves) {
           // Through the vapour's own beat BOTH bodies stand in the one travelling box (`KIND_BODIES`): the old one's share runs down from the
-          // beat's start and the new one's rises to its rest, so no frame swaps the whole hero. The one whose turn it is keeps the name.
+          // beat's start and the new one's rises to its rest, so no frame swaps the whole hero. No frame is without the name: the old body
+          // keeps it while it stands and the words have not changed hands (or the new one does not stand yet); from then it is the new one's.
           const way = moves.place, was = Math.max(0, 1 - moves.share / KIND_BODIES.wasGone), will = Math.min(1, moves.share / KIND_BODIES.willRest);
-          if (way < 1 && was > 0) objects.push(withArrival({ ...objectBetween(old, next, way, false), id: late ? `${old.id}${KIND_BODIES.was}` : old.id }, { way: 'cloud', share: state.share, vapour: was, glass: late ? 0 : glass, opacity: 1, weatherBorn: true }));
-          if (way > 0) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: late ? next.id : `${next.id}${KIND_BODIES.will}` }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
+          const wasStands = way < 1 && was > 0, willStands = way > 0, wasNamed = wasStands && !(late && willStands);
+          if (wasStands) objects.push(withArrival({ ...objectBetween(old, next, way, false), id: wasNamed ? old.id : `${old.id}${KIND_BODIES.was}` }, { way: 'cloud', share: state.share, vapour: was, glass: late ? 0 : glass, opacity: 1, weatherBorn: true }));
+          if (willStands) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: wasNamed ? `${next.id}${KIND_BODIES.will}` : next.id }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));

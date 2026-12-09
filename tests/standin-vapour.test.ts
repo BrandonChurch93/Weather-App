@@ -69,7 +69,11 @@ describe("the stand-in's vapour state", () => {
         expect(seen, `${from} to ${to}, frame ${f}`).toBeGreaterThan(0);
         least = Math.min(least, seen);
       }
-      expect(least, `${from} to ${to}`).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
+      // Where the hero is another part, both bodies stand through the vapour's beat, the old one running down as the new one rises (`KIND_BODIES`,
+      // src/motion/travellers.ts): the hero's least is where the two shares cross. Where it is one part, it is the whole vapour.
+      const part = (side: Staged): string => side.objects.find((one) => one.id === SCULPTURE_ID)!.part;
+      const cross = part(a) === part(b) ? 1 : motion.KIND_BODIES.wasGone / (motion.KIND_BODIES.wasGone + motion.KIND_BODIES.willRest);
+      expect(least, `${from} to ${to}`).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE * cross - 1e-9);
     }
   });
 
