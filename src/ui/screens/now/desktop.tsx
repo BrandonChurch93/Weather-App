@@ -17,7 +17,8 @@ import { frameLayout } from '../../layout/layout';
 import { typeScale } from '../../type/ease';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
-import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces } from './hourWords';
+import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces, HourTrace, TRACE, tracePath, tracePoints } from './hourWords';
+export { tracePath } from './hourWords';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -161,11 +162,20 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   const lineGrows = note === null ? restAfter(line, lineWas) : null;
   const lineShrinks = note === null ? restAfter(lineWas, line) : null;
   // The two lines differ by one stretch in their middle (the clock time before the day's mode): the words both have
-  // stay; coming, the tail makes room over the first half and the stretch comes over the second; going, the stretch
-  // goes first and the tail closes up after. The room is the stretch's own width, by its size: 0 em to 1 em.
+  // stay, and the stretch comes a letter at a time as the room for it opens, one share driving both (the lead's
+  // ruling of Dec 9, 2026, 1:02 PM MT: the line is never seen with an empty gap). The letters that have come stand
+  // whole; the one arriving is the room, by its size, 0 em to 1 em, so no letter is cut. Going is the mirror.
+  // What the stretch ends in that is no letter and no figure (the mark between two facts) comes FIRST, as one
+  // piece, and the letters then come in before it, so the line is well formed at every share (SEEN on the draw of
+  // 1:20 PM MT: with the mark last the time stood against the next word, '12:00Showcase').
   const lineMid = note === null && lineGrows === null && lineShrinks === null ? midOf(line, lineWas) ?? midOf(lineWas, line) : null;
   const midComes = line.length > lineWas.length;
-  const midRoom = midComes ? Math.min(1, 2 * flow.arrange) : 1 - Math.max(0, 2 * flow.arrange - 1);
+  const midEnds = lineMid === null ? '' : /[^\p{L}\p{N}]*$/u.exec(lineMid[1])![0];
+  const midLetters = lineMid === null ? [] : Array.from(lineMid[1].slice(0, lineMid[1].length - midEnds.length));
+  const midShare = (midComes ? flow.arrange : 1 - flow.arrange) * (midLetters.length + (midEnds === '' ? 0 : 1));
+  const midMark = midEnds === '' ? 1 : Math.min(1, midShare);
+  const midAt = Math.max(0, midShare - (midEnds === '' ? 0 : 1));
+  const midWhole = Math.min(midLetters.length, Math.floor(midAt));
   const seen = (share: number): CSSProperties => (share > 0 ? { opacity: share < 1 ? share : undefined } : { visibility: 'hidden' });
   const body = (words: string): ReactNode => <T role="body"><Noted line={words} note={note} separator={SEPARATOR} /></T>;
   return (
@@ -196,7 +206,7 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
             ) : lineShrinks !== null ? (
               <T role="body">{line}<span data-goes="" style={seen(goes(flow))}>{lineShrinks}</span></T>
             ) : lineMid !== null ? (
-              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }} style={{ ...seen(midComes ? comes(flow) : goes(flow)), fontSize: midRoom < 1 ? `${midRoom}em` : undefined }}>{lineMid[1]}</span>{lineMid[2]}</T>
+              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }}>{midLetters.slice(0, midWhole).join('')}{midAt > midWhole ? <span style={{ fontSize: `${midAt - midWhole}em` }}>{midLetters[midWhole]}</span> : null}{midMark < 1 ? (midMark > 0 ? <span style={{ fontSize: `${midMark}em` }}>{midEnds}</span> : null) : midEnds}</span>{lineMid[2]}</T>
             ) : line === lineWas ? (
               body(line)
             ) : (
@@ -542,43 +552,6 @@ export function listedHours(values: ScreenProps['values']): number[] {
   }
   return out;
 }
-/**
- * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
- * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
- * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1222) to
- * rgb(244 199 141) at the warmest (x 1294), the same down a stretch where two hours are as warm (y 284 to 302).
- */
-const TRACE = {
-  width: 2,
-  past: 15,
-  /** Read off the picture half way between two dots and at both ends: how far from the coolest dot's place to the warmest's, and the colour there. */
-  colours: [[0, 'rgb(164 199 229)'], [0.14, 'rgb(170 202 228)'], [0.25, 'rgb(185 205 221)'], [0.36, 'rgb(203 211 212)'], [0.625, 'rgb(232 216 190)'], [0.875, 'rgb(239 200 150)'], [1, 'rgb(244 199 141)']],
-} as const;
-
-/**
- * The line as one path, reference px inside the list: a smooth curve through the points (each bend takes its slope
- * from its two neighbours), carried past both ends along the end's own slope.
- */
-export function tracePath(points: readonly (readonly [number, number])[], past: number): string {
-  if (points.length < 2) return '';
-  const first = points[0]!;
-  const last = points[points.length - 1]!;
-  const out = (from: readonly [number, number], to: readonly [number, number]): [number, number] => {
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
-    return [to[0] + ((to[0] - from[0]) / length) * past, to[1] + ((to[1] - from[1]) / length) * past];
-  };
-  const all = [out(points[1]!, first), ...points, out(points[points.length - 2]!, last)];
-  let path = `M${all[0]![0]} ${all[0]![1]}`;
-  for (let i = 0; i < all.length - 1; i += 1) {
-    const p0 = all[Math.max(0, i - 1)]!;
-    const p1 = all[i]!;
-    const p2 = all[i + 1]!;
-    const p3 = all[Math.min(all.length - 1, i + 2)]!;
-    path += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
-  }
-  return path;
-}
-
 /** The six hours of the list: each row a part, and one control over the whole list that opens Tonight. */
 export function hoursList(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -590,12 +563,15 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   const raws = rows.map((row) => (typeof row.temp.raw === 'number' ? row.temp.raw : null));
   const places = dotPlaces(raws);
   const dotAt = (i: number): number | null => places[i] ?? null;
-  const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(i)!, i * HOURS.step + 18]]));
+  const points = tracePoints(places);
+  // Inside a move between two layouts each row draws its own piece of the line (hourWords.tsx, `HourTrace`), so the
+  // line comes and goes with its rows and never stands without its dots: the one line is not a part then.
+  const moving = rows.some((row) => flowOf(props, `hour:${row.k}`) !== null);
   const height = rows.length * HOURS.step;
   // The line lies under the rows, so every dot stands on it. In an opening it comes up with the rows it runs
   // through (R47): the part names `hours` as its arrival and the frame brings it up with them.
   const trace: ScreenPart[] =
-    points.length < 2
+    points.length < 2 || moving
       ? []
       : [
           {
@@ -647,7 +623,8 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
               {row.pop ? <Put frame={frame} x={HOUR_ROW.chance.x} y={HOUR_ROW.chance.y}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
             </>
           )}
-          {/* The dot and the rule are the list's own: from the ring they come once the words are half way to their seats. */}
+          {/* The dot, the rule and the row's piece of the line are the list's own: from the ring they come once the words are half way to their seats. */}
+          {flow && furniture > 0 ? <span data-comes="" style={{ opacity: furniture < 1 ? furniture : undefined }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
           {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
               <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px), opacity: furniture < 1 ? furniture : undefined }} />

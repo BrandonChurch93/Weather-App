@@ -70,6 +70,88 @@ export function dotPlaces(raws: readonly (number | null)[]): (number | null)[] {
   return raws.map((raw) => (raw === null ? null : HOUR_LIST.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOUR_LIST.dotWarm - HOUR_LIST.dotCool)));
 }
 
+/**
+ * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
+ * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
+ * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1222) to
+ * rgb(244 199 141) at the warmest (x 1294), the same down a stretch where two hours are as warm (y 284 to 302).
+ */
+export const TRACE = {
+  width: 2,
+  past: 15,
+  /** Read off the picture half way between two dots and at both ends: how far from the coolest dot's place to the warmest's, and the colour there. */
+  colours: [[0, 'rgb(164 199 229)'], [0.14, 'rgb(170 202 228)'], [0.25, 'rgb(185 205 221)'], [0.36, 'rgb(203 211 212)'], [0.625, 'rgb(232 216 190)'], [0.875, 'rgb(239 200 150)'], [1, 'rgb(244 199 141)']],
+} as const;
+
+/**
+ * The line as one path, reference px inside the list: a smooth curve through the points (each bend takes its slope
+ * from its two neighbours), carried past both ends along the end's own slope.
+ */
+export function tracePath(points: readonly (readonly [number, number])[], past: number): string {
+  if (points.length < 2) return '';
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const out = (from: readonly [number, number], to: readonly [number, number]): [number, number] => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    return [to[0] + ((to[0] - from[0]) / length) * past, to[1] + ((to[1] - from[1]) / length) * past];
+  };
+  const all = [out(points[1]!, first), ...points, out(points[points.length - 2]!, last)];
+  let path = `M${all[0]![0]} ${all[0]![1]}`;
+  for (let i = 0; i < all.length - 1; i += 1) {
+    const p0 = all[Math.max(0, i - 1)]!;
+    const p1 = all[i]!;
+    const p2 = all[i + 1]!;
+    const p3 = all[Math.min(all.length - 1, i + 2)]!;
+    path += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
+  }
+  return path;
+}
+
+/** The line's points, reference px inside the list: each row's dot, at the row's middle (an hour with no dot has no point). */
+export function tracePoints(dots: readonly (number | null)[]): [number, number][] {
+  return dots.flatMap((dot, i): [number, number][] => (dot === null ? [] : [[dot, i * HOUR_LIST.step + HOUR_LIST.step / 2]]));
+}
+
+/**
+ * One row's piece of the line, inside a move between two layouts: the whole line as the list draws it at rest, seen
+ * through the band from this row's dot down to the next row's (the first row has the line's beginning over its dot
+ * too, the last row its end). Six pieces are the line, so a row that goes takes its piece with it and the line never
+ * stands without its dots (SEEN on full size stills, Dec 9, 2026, 12:50 PM MT: the one line went about 10 frames
+ * before the first row). Each piece runs half a px under the next row's dot's middle, where the dot covers the seam.
+ * `px`: a length of the list in px of the frame; `left`: the list's left edge from the piece's own corner.
+ */
+export function HourTrace({ dots, row, px, left }: { dots: readonly (number | null)[]; row: number; px: (n: number) => number; left: number }) {
+  const points = tracePoints(dots);
+  if (points.length < 2) return null;
+  const middle = (i: number): number => i * HOUR_LIST.step + HOUR_LIST.step / 2;
+  const first = points[0]![1];
+  const last = points[points.length - 1]![1];
+  const reach = TRACE.past + TRACE.width;
+  const top = row === 0 ? Math.min(first, middle(0)) - reach : middle(row);
+  const bottom = row === dots.length - 1 ? Math.max(last, middle(row)) + reach : middle(row + 1) + 0.5;
+  const high = HOUR_LIST.step * dots.length;
+  const id = (name: string): string => `hours-trace-${name}-${row}`;
+  return (
+    <svg data-trace="" aria-hidden="true" width={px(HOUR_LIST.width)} height={px(bottom - top)} viewBox={`0 ${top} ${HOUR_LIST.width} ${bottom - top}`} style={{ position: 'absolute', left: px(left), top: px(top - row * HOUR_LIST.step), overflow: 'hidden', pointerEvents: 'none' }}>
+      <defs>
+        <linearGradient id={id('colour')} gradientUnits="userSpaceOnUse" x1={HOUR_LIST.dotCool} y1={0} x2={HOUR_LIST.dotWarm} y2={0}>
+          {TRACE.colours.map(([offset, colour]) => <stop key={colour} offset={offset} stopColor={colour} />)}
+        </linearGradient>
+        <linearGradient id={id('ends')} gradientUnits="userSpaceOnUse" x1={0} y1={first - TRACE.past} x2={0} y2={last + TRACE.past}>
+          <stop offset={0} stopColor="#000" />
+          <stop offset={TRACE.past / (last - first + 2 * TRACE.past)} stopColor="#fff" />
+          <stop offset={1 - TRACE.past / (last - first + 2 * TRACE.past)} stopColor="#fff" />
+          <stop offset={1} stopColor="#000" />
+        </linearGradient>
+        <mask id={id('mask')} maskUnits="userSpaceOnUse" x={0} y={-TRACE.past} width={HOUR_LIST.width} height={high + 2 * TRACE.past}>
+          <rect x={0} y={-TRACE.past} width={HOUR_LIST.width} height={high + 2 * TRACE.past} fill={`url(#${id('ends')})`} />
+        </mask>
+      </defs>
+      <path d={tracePath(points, TRACE.past)} fill="none" stroke={`url(#${id('colour')})`} strokeWidth={TRACE.width} strokeLinecap="round" mask={`url(#${id('mask')})`} />
+    </svg>
+  );
+}
+
 export type HourPiece = 'label' | 'value' | 'chance';
 const ROLE = { label: 'label', value: 'value', chance: 'chanceOfRain' } as const;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -131,11 +213,11 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
  * a row: the temperature is shifted from where the row had it by a shift that ends at nothing; the label and the
  * chance of rain stand at the row's seats and go out over the first half; the label comes in at the top of the stack
  * over the second, the chance under the temperature over the move's last tenth. `listed`: the hour was a row of the
- * list, and its first row (`lit`); an hour the list did not have is drawn as the stack alone. `marks`: the row's own
- * dot (where across the row) and whether a rule lay under it: they are the list's, so they stand where the row had
+ * list, and its first row (`lit`); an hour the list did not have is drawn as the stack alone. `marks`: the list's
+ * dots (where across each row) and which row this hour was; its dot, its rule and its piece of the line: they are the list's, so they stand where the row had
  * them while the row is open and go out with its label, and the list drops nothing at the flip.
  */
-export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dot: number | null; rule: boolean } | null }) {
+export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dots: readonly (number | null)[]; row: number } | null }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
@@ -144,6 +226,7 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   // A length of the list, reference px of Desktop, in px of the frame as the layout left drew it.
   const old = (n: number): number => n * flow.was;
   const dot = HOUR_DOT[lit ? 'lit' : 'rest'];
+  const at = marks ? marks.dots[marks.row] ?? null : null;
   // From the row: a word at the row's left stands `x - hang` from the hang point by its left edge, so its middle is half its own width further; one at the right, half its width nearer.
   const shift = (piece: HourPiece, share: number): CSSProperties | undefined => {
     if (!fromRow || share <= 0) return undefined;
@@ -162,8 +245,9 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined }}>
         {open && marks ? (
           <span data-goes="" style={{ position: 'absolute', left: '50%', top: 0, ...seen(goes(flow)) }}>
-            {marks.dot !== null ? <span data-dot="" style={{ position: 'absolute', left: old(marks.dot - HOUR_ROW.hang - dot.ends), top: old(HOUR_LIST.step / 2 - dot.ends), width: old(2 * dot.ends), height: old(2 * dot.ends), borderRadius: '50%', background: dotLight(dot, old) }} /> : null}
-            {marks.rule ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
+            <HourTrace dots={marks.dots} row={marks.row} px={old} left={-HOUR_ROW.hang} />
+            {at !== null ? <span data-dot="" style={{ position: 'absolute', left: old(at - HOUR_ROW.hang - dot.ends), top: old(HOUR_LIST.step / 2 - dot.ends), width: old(2 * dot.ends), height: old(2 * dot.ends), borderRadius: '50%', background: dotLight(dot, old) }} /> : null}
+            {marks.row < marks.dots.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
           </span>
         ) : null}
         <T role="label" lit={open && lit} style={crossed('label', comes(flow))}>{label.text}</T>
