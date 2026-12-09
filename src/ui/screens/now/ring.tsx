@@ -391,7 +391,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
         <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k) } : null} />
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
-          <T role="label" lit style={RING_NEAR}>{label.text}</T>
+          <T role="label" style={RING_NEAR}>{label.text}</T>
           <T role="value" style={RING_NEAR}>{temp.text}</T>
           {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
         </span>

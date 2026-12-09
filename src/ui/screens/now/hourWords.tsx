@@ -252,7 +252,7 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
             {marks.row < marks.dots.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
           </span>
         ) : null}
-        <T role="label" lit={open ? lit : true} style={{ ...RING_NEAR, ...crossed('label', comes(flow)) }}>{label.text}</T>
+        <T role="label" lit={open && lit} style={{ ...RING_NEAR, ...crossed('label', comes(flow)) }}>{label.text}</T>
         <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
         {chance ? <T role="chanceOfRain" style={{ ...RING_NEAR, ...crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING)) }}>{chance.text}</T> : null}
       </span>
