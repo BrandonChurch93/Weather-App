@@ -22,6 +22,9 @@ export interface Flake {
   turn0: number; roll: number;
   /** Its own whole number, from which each fall's place is made. */
   own: number;
+  /** Its lane across the open fall, a share of the width, and where in a fall it starts there (SNOW.lay: a large flake's; the driven fleck keeps `phase`). */
+  lane: number;
+  start: number;
   /** Shares for the driving snow: its speed's own part (-1 to 1), its scatter about the wind (-1 to 1) and its drop under the level. */
   vary: number; scatter: number; drop01: number;
 }
@@ -50,7 +53,7 @@ export function buildFlakes(seed: number, loopS: number, large: number = Math.ma
       out.push({
         large: isLarge, size01, sizeM: mix(sizes, size01),
         // The speeds are dealt evenly through the list, each with its own jitter: no run of flakes falls alike.
-        speed01: (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(),
+        speed01: (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: (0.5 + (i + 1) * SNOW.lay.across) % 1, start: (0.5 + (i + 1) * SNOW.lay.phase) % 1,
         swayTurns: whole(loopS, mix(SNOW.sway.periodS, rnd())), swayPhase: rnd(),
         rockTurns: whole(loopS, mix(SNOW.rock.periodS, rnd())), rockPhase: rnd(),
         spinTurns: rnd() < 0.5 ? -spin : spin,
@@ -185,9 +188,9 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   }
   const fall = flakeFalls(flake, loopS, box.top, air.windMph);
   falls = fall.falls;
-  const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
+  const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total);
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
-  x = box.x + (fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS, S) * u * box.top + sway;
+  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS, S) * u * box.top + sway;
   y = box.top * (1 - u);
   z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
   low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
