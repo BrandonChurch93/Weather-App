@@ -86,15 +86,16 @@ describe('family-core-breath: Sunny\'s core breathes 4% either way, one cycle a 
     for (const loop of [0, 0.25, 0.5, 0.75]) { const now = told(one, staged('/', loop), 'small-icons'); expect(now.length).toBeGreaterThan(0); expect(new Set(now.map((level) => level.toFixed(9)))).toEqual(new Set(['1.000000000'])); }
   });
 
-  it('the icon\'s sun has 14 rays and turns one spacing of 14 a loop; a kind\'s sun keeps 12 and turns one spacing of 12', () => {
-    expect(SUN.rays).toBe(14); expect(SUN.reach.length).toBe(14); expect(SUN.bend.length).toBe(14);
-    expect(raysTurn(1)).toBeCloseTo((2 * Math.PI) / 14, 12);
+  it('the icon\'s sun has 12 rays as a kind\'s and turns one spacing of 12 a loop (the lead\'s rulings of Dec 8, 2026, 10:27, 10:58 and 11:48 PM MT: RAYS TWELVE, one count for every sun of the family; 14 before, fault 260)', () => {
+    // The count's ruler: lab/family/rays.py, T 12, FRI's sun on approved Desktop, iPad and iPhone 01 Now: 12 tops on each.
+    expect(SUN.rays).toBe(12); expect(SUN.reach.length).toBe(12); expect(SUN.bend.length).toBe(12);
+    expect(raysTurn(1)).toBeCloseTo((2 * Math.PI) / 12, 12);
     expect(SUN.kindRays).toBe(12); expect(raysTurn(1, SUN.kindRays)).toBeCloseTo((2 * Math.PI) / 12, 12);
-    // The icon's 14 rays cost what its 12 did at medium size (1,680 triangles: three rings a side for a kind's four); every kind's sun is cut with 12 and its four rings.
+    // The icon's 12 rays are cut as a kind's at medium size (1,680 triangles: four rings a side); every kind's sun is cut with 12 and its four rings.
     const icon = sunRaysMesh(1, 'medium'), twelve = sunRaysMesh(1, 'medium', 1, { rays: 12 });
     expect(icon.indices.length / 3).toBe(1680); expect(twelve.indices.length / 3).toBe(1680);
     for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) { const K = KIND_SUNS[kind]; expect(kindSunDress(kind, 0.5).piece.mesh.indices.length, kind).toBe(sunMesh(0.5, 'medium', K.fine, { rays: 12, ...K.shape }).indices.length); }
-    // At small size the sun with 14 rays is no heavier than it was with 12 (384 triangles of rays then).
+    // At small size the twelve rays with their one ring at the belly are no heavier than the twelve were before fault 260 (384 triangles of rays then).
     expect(sunRaysMesh(1, 'small').indices.length / 3).toBeLessThanOrEqual(384);
   });
 });
