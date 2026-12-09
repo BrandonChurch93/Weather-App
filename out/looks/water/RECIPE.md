@@ -821,8 +821,25 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   gap of 4.5 cm turns 4.5 rad a row and a gap of 10 cm 2.0 rad: dropped by design. A gap of 0.19 m is the least
   that is whole at film size. The rain lands 2,548 drops a shown second in an oval 0.42 by 0.2 m and every drop of
   `fromMm` 0.5 mm and over rings, so no single ring can be told.
-- r12 (said, not drawn at this writing): `fromMm` 3.0, `crests` [2, 2, 2], `reachM` 0.4, `crestGapM` 0.19,
-  heights 0.04 m at 3 mm, power 1, most 0.06, `fadeS` 2.0, the ridge 2.5; speed and life unchanged.
+- r12: `fromMm` 3.0, `crests` [2, 2, 2], `reachM` 0.4, `crestGapM` 0.19, heights 0.04 m at 3 mm, power 1, most
+  0.06, `fadeS` 2.0, the ridge 2.5; speed and life unchanged. As sent 611,514 B. The first cell whose rings read as
+  a few broad ripples: about 3 arcs in the stage's box on Desktop Now at 1 to 1; nothing whole on the close view.
+- r13 = r12 with `fromMm` 2.7 and heights 0.06 m at 3 mm, most 0.09. As sent 611,517 B. Desktop Now: 5 to 6 broad
+  arcs with a dark trough in the stage's box at 1 to 1, 3 to 4 dark ovals at film size, none under a plate. Close
+  view: 2 to 3 half ovals cut by the frame's lower edge (the landings stand in the frame's last rows). Still wrong:
+  the rings stand nearly one inside the other round the whole rain (every landing falls in one oval 0.42 by 0.2 m);
+  the small drops have no ring and no hollow.
+
+## What the sea mirrors, kind by kind (row 343), lab, Dec 9, 2026
+
+- The survey: every kind's close view (`kind=<k>&diag=closeup&ui=0`, frame 300, 959 by 539) on tree 35 beside its
+  approved showcase. Lacking, worst first: the silver road under the night's bodies (clear_night, full_moon,
+  partly_cloudy_night, stars); the sun's road and the sea's blue under partly_cloudy, showers, hot, smoke, haze;
+  steep waves and foam under windy, blizzard, dust, hurricane, tornado; the light silver sea of cloudy, rain and
+  heavy_rain; the bolt's burst; cold's sparkles and images; fog's soft image of the cloud.
+- Cell N1: the glitter's rule (`./water/sunny.ts`) under the night's bodies: a table by kind of the part that is
+  the ball and a silver tint on one new uniform (`uGlitterTint`, rgb and how far the warm colour gives way).
+  +252 B as sent in its first text (611,751 against 611,499 in one worktree).
 
 ## The pads on the swell, lab, Dec 9, 2026
 
