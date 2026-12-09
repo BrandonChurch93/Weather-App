@@ -252,7 +252,7 @@ describe('Now inside a move between two layouts', () => {
     expect(begun.map((piece) => piece.left)).toEqual(was.map((piece) => expect.closeTo(piece.left, 6)));
   });
 
-  it('an hour, ring to list: the three words begin as the stack beside the row\'s icon and end on the row\'s seats; the dot and the rule come in the second half', () => {
+  it('an hour, ring to list: the words begin as the stack beside the row\'s icon and end on the row\'s seats; the temperature rides, the label crosses in place; the dot and the rule come in the second half', () => {
     const step = STEPS[1]!;
     const was = frameLayout(step.W, step.H, undefined, null, 'ipad').s;
     const s = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
@@ -281,7 +281,16 @@ describe('Now inside a move between two layouts', () => {
         const markup = html(named(partsOf(day, step.W, step.H, 'desktop', at(t)('ipad')), name));
         const drawn = pieces(markup).filter(worded).map((piece) => piece.text);
         expect(new Set(drawn).size, `${name} at ${t}`).toBe(drawn.length);
-        expect(drawn.length, `${name} at ${t}`).toBe(texts.length);
+        // At the half the label is out whole and not yet in: it is at one seat or the other, never at both, never between.
+        // The chance of rain (a row of three words) is not of the stack that travels: gone after the move's first tenth, back with the row's second half.
+        const wet = texts.length === 3 ? 1 : 0;
+        expect(drawn.length, `${name} at ${t}`).toBe(texts.length - (t === 0.5 ? 1 : 0) - (t > 0 && t <= 0.5 ? wet : 0));
+        const label = pieces(markup).filter(worded).find((piece) => piece.text === texts[0]);
+        if (t === 0.25) expect([label!.left, label!.hung, label!.shown], name).toEqual([begun[0]!.left, 0.5, 0.5]);
+        if (t === 0.75) expect([label!.left, label!.top, label!.hung, label!.shown], name).toEqual([here[0]!.left, here[0]!.top, 0, 0.5]);
+        // The temperature's left side never comes nearer the icon than the stack's own middle: its way crosses nothing.
+        const value = pieces(markup).filter(worded).find((piece) => piece.text === texts[texts.length - 1])!;
+        expect(value.left, `${name} at ${t}`).toBeGreaterThanOrEqual(HOUR_ROW.hang * s - 1e-6);
         expect(markup.includes('data-dot'), `${name} dot at ${t}`).toBe(t > 0.5);
       }
       const nearly = pieces(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.9999)('ipad')), name))).filter(worded);
@@ -294,12 +303,20 @@ describe('Now inside a move between two layouts', () => {
       }
     }
     expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.75)('ipad')), hours[0]!))).toMatch(/data-dot="" data-comes="" style="[^"]*opacity:0\.5"/);
-    // The first row's label is lit at rest: on the way its white goes from the ring's to the lit one.
-    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.5)('ipad')), hours[0]!))).toContain('--type-white:0.925');
-    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.5)('ipad')), hours[1]!))).not.toContain('--type-white');
+    // Just past the half the label is already at the row's seat, coming: the cross turns at the half and nowhere else.
+    const past = pieces(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.55)('ipad')), hours[1]!))).filter(worded)[0]!;
+    expect(past.left).toBe(0);
+    expect(past.shown).toBeCloseTo(0.1, 6);
+    // The first row's label is lit at rest: it goes out as the ring had it and comes in lit, as the row has it.
+    const lit = /class="([^"]*)"/.exec(html(named(rest, hours[0]!)).slice(html(named(rest, hours[0]!)).indexOf(pieces(html(named(rest, hours[0]!))).filter(worded)[0]!.text) - 200))![1]!;
+    const plain = /class="([^"]*)"/.exec(html(named(rest, hours[1]!)).slice(html(named(rest, hours[1]!)).indexOf(pieces(html(named(rest, hours[1]!))).filter(worded)[0]!.text) - 200))![1]!;
+    expect(lit).not.toBe(plain);
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.25)('ipad')), hours[0]!))).not.toContain(`class="${lit}"`);
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.75)('ipad')), hours[0]!))).toContain(`class="${lit}"`);
+    expect(html(named(partsOf(day, step.W, step.H, 'desktop', at(0.5)('ipad')), hours[0]!))).not.toContain('--type-white');
   });
 
-  it('an hour, list to ring: the stack is the stack at rest, each word shifted from where the row had it by a shift that ends at nothing', () => {
+  it('an hour, list to ring: the stack is the stack at rest; the temperature is shifted from where the row had it by a shift that ends at nothing, the label goes out at the row\'s seat and comes in at the stack\'s', () => {
     const step = STEPS[2]!;
     const was = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
     const listed = partsOf(day, step.W, step.H, 'desktop').filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
@@ -315,20 +332,63 @@ describe('Now inside a move between two layouts', () => {
     expect(begun[0]![2]).toBeCloseTo(12 * was, 6);
     expect(begun[1]![0]).toBeCloseTo((300 - HOUR_ROW.hang) * was, 6);
     expect(begun[1]![1]).toBe(-50);
-    const half = shifts(of(listed[1]!, 0.5));
-    expect(half[0]![0]).toBeCloseTo(begun[0]![0]! / 2, 6);
-    expect(half[0]![1]).toBe(25);
+    // The label stays at the row's seat while it goes (first half), then stands unshifted in the stack while it comes: it is never between.
+    const quarter = of(listed[1]!, 0.25);
+    expect(shifts(quarter)[0]).toEqual(begun[0]);
+    expect(quarter).toMatch(/translate\(calc\([^)]*\), [^)]*\);opacity:0\.5/);
+    expect(shifts(quarter)[1]![0]).toBeCloseTo(begun[1]![0]! * 0.75, 6);
+    const later = of(listed[1]!, 0.75);
+    expect(shifts(later)).toHaveLength(1);
+    expect(shifts(later)[0]![0]).toBeCloseTo(begun[1]![0]! * 0.25, 6);
+    expect(later).toMatch(/white-space:nowrap;opacity:0\.5"/);
     for (const [x, own, y] of shifts(of(listed[1]!, 0.9999))) {
       expect(Math.abs(x!)).toBeLessThan(0.05);
       expect(Math.abs(own!)).toBeLessThan(0.05);
       expect(Math.abs(y!)).toBeLessThan(0.05);
     }
-    // An hour the list did not have is the stack alone; the list's lit label gives its white back.
+    // An hour the list did not have is the stack alone; the list's lit label goes out lit and comes in as the ring has it.
     expect(shifts(of(fresh[0]!, 0.25))).toEqual([]);
-    expect(of(listed[0]!, 0.5)).toContain('--type-white:0.925');
-    expect(of(listed[1]!, 0.5)).not.toContain('--type-white');
+    expect(of(fresh[0]!, 0.25)).not.toContain('opacity');
+    const klass = (markup: string) => /class="([^"]*)"/.exec(markup)![1]!;
+    expect(klass(of(listed[0]!, 0.25))).not.toBe(klass(of(listed[1]!, 0.25)));
+    expect(klass(of(listed[0]!, 0.75))).toBe(klass(of(listed[1]!, 0.75)));
     const words = (markup: string) => markup.replace(/<[^>]*>/g, '|').split('|').filter(Boolean);
     for (const t of [0, 0.5, 0.9999]) expect(words(of(listed[2]!, t))).toEqual(words(html(named(partsOf(day, step.W, step.H, 'ipad'), listed[2]!))));
+  });
+
+  it('an hour with a chance of rain: the chance is of the ring and of the row but never of the narrow stack that travels', () => {
+    const [, wider, narrower] = STEPS;
+    const rows = partsOf(warned, wider!.W, wider!.H, 'desktop', undefined, 'atlanta-ga').filter((part) => part.name.startsWith('hour:'));
+    const wet = rows.find((part) => /\d%/.test(html(part).replace(/<[^>]*>/g, '|')))!;
+    expect(wet, 'an hour of the list with a chance of rain').toBeDefined();
+    const chance = pieces(html(wet)).filter(worded).find((piece) => /%/.test(piece.text))!;
+    const s = frameLayout(wider!.W, wider!.H, undefined, null, 'desktop').s;
+    const was = frameLayout(wider!.W, wider!.H, undefined, null, 'ipad').s;
+    // Ring to list, the hour's own clock held at 0 (it rides narrow) while the move's size clock runs: the chance goes under the temperature over the first tenth.
+    const riding = (size: number) => pieces(html(named(partsOf(warned, wider!.W, wider!.H, 'desktop', at(0, size)('ipad'), 'atlanta-ga'), wet.name))).filter(worded);
+    const under = riding(0).find((piece) => piece.text === chance.text)!;
+    expect([under.left, under.hung, under.shown]).toEqual([HOUR_ROW.hang * s, 0.5, 1]);
+    expect(under.top).toBeCloseTo((12 + HOUR_GAP.ipad + 17 + HOUR_GAP.ipad) * was, 6);
+    expect(riding(0.05).find((piece) => piece.text === chance.text)!.shown).toBeCloseTo(0.5, 6);
+    for (const size of [0.1, 0.5, 0.9]) {
+      const narrow = riding(size);
+      expect(narrow.map((piece) => piece.text), `size ${size}`).not.toContain(chance.text);
+      // What travels: the label over the temperature, no taller than the list's pitch of 36 px.
+      expect(narrow).toHaveLength(2);
+      expect(narrow[1]!.top + 17 * s, `size ${size}`).toBeLessThanOrEqual(36 * s);
+    }
+    // The row opens: the chance comes at the row's seat over the second half of the hour's clock.
+    const opening = (t: number) => pieces(html(named(partsOf(warned, wider!.W, wider!.H, 'desktop', at(t, 0.95)('ipad'), 'atlanta-ga'), wet.name))).filter(worded).find((piece) => piece.text === chance.text);
+    expect(opening(0.5)).toBeUndefined();
+    expect([opening(0.75)!.left, opening(0.75)!.top, opening(0.75)!.shown]).toEqual([chance.left, chance.top, 0.5]);
+    // List to ring: it goes at the row's seat over the first half, is not seen while the stack travels, and comes under the temperature over the last tenth.
+    const stack = (t: number, size: number) => html(named(partsOf(warned, narrower!.W, narrower!.H, 'ipad', at(t, size)('desktop'), 'atlanta-ga'), wet.name));
+    const last = (markup: string) => markup.slice(markup.lastIndexOf('<span class'));
+    expect(last(stack(0.25, 0.25))).toMatch(/transform:translate\([^;]*;opacity:0\.5"/);
+    expect(last(stack(0.5, 0.5))).toMatch(/nowrap;opacity:0"/);
+    expect(last(stack(1, 0.9))).toMatch(/nowrap;opacity:0"/);
+    expect(Number(/nowrap;opacity:([\d.]+)"/.exec(last(stack(1, 0.95)))![1])).toBeCloseTo(0.5, 6);
+    expect(last(stack(1, 0.9999))).not.toContain('transform');
   });
 
   it('an hour, ring to ring: one form, and the gap between its lines goes from the old ring\'s to this one\'s', () => {

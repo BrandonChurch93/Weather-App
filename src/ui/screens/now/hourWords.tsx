@@ -1,7 +1,16 @@
 // An hour's words inside a move between two layouts (fault 340; ../shared/reflow.tsx). An hour has two forms: on the
 // ring (iPad, iPhone) a stack hung by the middle of its top, the label over the temperature over the chance of rain;
 // in Desktop's list a row, the label at the left, the chance of rain 100 px in, the temperature at the right. The
-// three words are in both, so each goes between its two seats; none is ever drawn twice.
+// three words are in both, and none is ever drawn twice:
+//   the temperature RIDES between its two seats: both are right of the row's icon, so its way crosses nothing;
+//   the label CROSSES IN PLACE: its two seats are on the two sides of the icon, so a ride would carry it over the
+//     icon (MEASURED on the picture of frame 542, Dec 9, 2026, 11:38 AM MT: 1 PM, 2 PM, 4 PM, 5 PM and 6 PM lay on
+//     their icons half way). It goes out whole where it stands over the first half and comes in at its new seat
+//     over the second;
+//   the chance of rain is of the ring and of the row but NOT of the narrow stack that travels (the frame's ruling,
+//     11:37 AM MT: label over temperature is 34.5 px tall and fits the list's pitch of 36, with the chance under it
+//     the stack is 53): it goes or comes with the row's closing or opening, and at the ring's end of a move it goes
+//     or comes under the temperature over a tenth of the move, where the ring's hours still stand far apart.
 //
 // The two forms are tied at one point: the middle of the stack's top stands `HOUR_ROW.hang` px from the row's left,
 // at the row's top. That is 41 px right of the middle of the row's icon (the icon is 30 px wide from x 62), so the
@@ -10,11 +19,10 @@
 // the temperature lay over it. The frame carries the part's corner so that the icon follows the hour's sculpture.
 
 import type { CSSProperties } from 'react';
-import { inkStyle } from '../../type';
 import { typeScale } from '../../type/ease';
 import { TYPE_ROLES, type TypeLayout } from '../../type/roles';
 import type { FrameLayout, Value } from '../contract';
-import { Seated, Sized, type Flow, type Seat } from '../shared/reflow';
+import { comes, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { T } from '../shared/Type';
 
 /** The gap between two lines of an hour's stack on the ring, reference px of its layout. MEASURED on iPad 01 and iPhone 01 (ipad.tsx, phone.tsx). */
@@ -50,25 +58,34 @@ export function stackGap(flow: Flow, restPx: number): number {
   return ring(flow.from) && ring(flow.here) ? mix(HOUR_GAP[flow.from] * flow.was, restPx, flow.arrange) : restPx;
 }
 
-/** The label's share of white on the way: the first row of the list is lit, a label of the ring is not. */
-function labelInk(lit: boolean, t: number): CSSProperties | undefined {
-  const { white, litWhite } = TYPE_ROLES.label;
-  return lit && litWhite !== undefined ? (inkStyle({ white: mix(white, litWhite, t) }) as CSSProperties) : undefined;
-}
+/** The share of a move's size clock over which the chance of rain goes from, or comes to, the ring's stack. */
+export const CHANCE_ON_RING = 0.1;
+const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
+const seen = (shown: number): CSSProperties | undefined => (shown < 1 ? { opacity: shown } : undefined);
 
 /**
- * The three words of a row of Desktop's list on the way from the ring's stack: seated from the row's corner, each
- * between where the stack had it about the hang point and its seat in the row.
+ * The three words of a row of Desktop's list on the way from the ring's stack, seated from the row's corner: the
+ * temperature between where the stack had it about the hang point and its seat in the row; the label out at the
+ * stack over the first half and in at the row's left over the second; the chance of rain in with the label.
  */
 export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame: FrameLayout; flow: Flow; label: Value; value: Value; chance?: Value; lit: boolean }) {
   const gap = ring(flow.from) ? HOUR_GAP[flow.from] * flow.was : 0;
   const tops = stackTops({ ...flow, size: 0 }, gap);
   // A seat of the stack, written in the reference px of the layout left so that `Seated` puts it at these px of the frame.
   const hung = (piece: HourPiece): Seat => ({ x: (HOUR_ROW.hang * flow.s) / flow.was, y: tops[piece] / flow.was, align: 'centre' });
+  const closed = flow.arrange < 0.5;
+  // The ring's chance of rain leaves the stack on the move's own clock, not the row's: `goes` of this flow is 1 - size / CHANCE_ON_RING.
+  const leaving: Flow = { ...flow, arrange: clamp(flow.size / (2 * CHANCE_ON_RING)) };
   return (
     <>
-      <Seated frame={frame} flow={flow} was={hung('label')} here={HOUR_ROW.label}><T role="label" lit={lit} style={labelInk(lit, flow.arrange)}>{label.text}</T></Seated>
-      {chance ? <Seated frame={frame} flow={flow} was={hung('chance')} here={HOUR_ROW.chance}><T role="chanceOfRain">{chance.text}</T></Seated> : null}
+      {closed
+        ? <Seated frame={frame} flow={flow} was={hung('label')} here={null}><T role="label">{label.text}</T></Seated>
+        : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.label}><T role="label" lit={lit}>{label.text}</T></Seated>}
+      {chance
+        ? closed
+          ? <Seated frame={frame} flow={leaving} was={hung('chance')} here={null}><T role="chanceOfRain">{chance.text}</T></Seated>
+          : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.chance}><T role="chanceOfRain">{chance.text}</T></Seated>
+        : null}
       <Seated frame={frame} flow={flow} was={hung('value')} here={HOUR_ROW.value}><T role="value">{value.text}</T></Seated>
     </>
   );
@@ -76,29 +93,37 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
 
 /**
  * The ring's stack on the way from a row of Desktop's list, or from the other ring's stack. It stays the stack it is
- * at rest (one column, set by the browser) and each word is shifted from where the row had it, a shift that ends at
- * nothing: so the last frame of the move is the layout at rest, to the pixel. `listed`: the hour was a row of the
+ * at rest (one column, set by the browser), so the last frame of the move is the layout at rest, to the pixel. From
+ * a row: the temperature is shifted from where the row had it by a shift that ends at nothing; the label and the
+ * chance of rain stand at the row's seats and go out over the first half; the label comes in at the top of the stack
+ * over the second, the chance under the temperature over the move's last tenth. `listed`: the hour was a row of the
  * list, and its first row (`lit`); an hour the list did not have is drawn as the stack alone.
  */
 export function HourStackWords({ flow, label, value, chance, restGap, listed, lit }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
+  const open = fromRow && flow.arrange < 0.5;
   const tops = stackTops(flow, gap);
   // From the row: a word at the row's left stands `x - hang` from the hang point by its left edge, so its middle is half its own width further; one at the right, half its width nearer.
-  const shift = (piece: HourPiece): CSSProperties | undefined => {
-    if (!fromRow || left <= 0) return undefined;
+  const shift = (piece: HourPiece, share: number): CSSProperties | undefined => {
+    if (!fromRow || share <= 0) return undefined;
     const seat = HOUR_ROW[piece];
-    const x = (seat.x - HOUR_ROW.hang) * flow.was * left;
-    const own = (seat.align === 'right' ? -50 : 50) * left;
-    return { transform: `translate(calc(${x}px + ${own}%), ${(seat.y * flow.was - tops[piece]) * left}px)` };
+    const x = (seat.x - HOUR_ROW.hang) * flow.was * share;
+    const own = (seat.align === 'right' ? -50 : 50) * share;
+    return { transform: `translate(calc(${x}px + ${own}%), ${(seat.y * flow.was - tops[piece]) * share}px)` };
+  };
+  // A word that crosses in place: at the row's seat while it goes, at the stack's own while it comes; never at both.
+  const crossed = (piece: HourPiece, coming: number): CSSProperties | undefined => {
+    if (!fromRow) return undefined;
+    return open ? { ...shift(piece, 1), ...seen(goes(flow)) } : seen(coming);
   };
   return (
     <Sized flow={flow}>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap }}>
-        <T role="label" style={{ ...shift('label'), ...(fromRow ? labelInk(lit, left) : undefined) }}>{label.text}</T>
-        <T role="value" style={shift('value')}>{value.text}</T>
-        {chance ? <T role="chanceOfRain" style={shift('chance')}>{chance.text}</T> : null}
+        <T role="label" lit={open && lit} style={crossed('label', comes(flow))}>{label.text}</T>
+        <T role="value" style={shift('value', left)}>{value.text}</T>
+        {chance ? <T role="chanceOfRain" style={crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING))}>{chance.text}</T> : null}
       </span>
     </Sized>
   );
