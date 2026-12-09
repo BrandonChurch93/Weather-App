@@ -10,7 +10,7 @@ describe('the bolt\'s image in the water', () => {
   const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
   const src = backgroundFrag(WATER.trains);
 
-  it('is read only while a strike is lit, once, and only in its box before the foot', () => {
+  it('is read only while a strike is lit, once, and only in its box round the foot; the image stands before the foot alone', () => {
     expect(src).toContain('float boltImg = 0.0; float boltBlock = 0.0; vec4 boltM = vec4(0.0);');
     expect(src.split('if(uBoltFoot.w > 0.0)').length - 1).toBe(2); // the read and its use: both skipped whole with no strike
     // Fault 298, the slab: the box and the column's block hold on both sides of the foot; the image alone stands before it.
