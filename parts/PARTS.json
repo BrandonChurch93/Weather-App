@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "a6b79e2661320242670711157bfd51f088316605d8e6bfc114ca9ba75c8bb7c6",
+      "sha256": "351a4d426e4bf4b59f2b7f2694d76789b62bb5f7c8f8420932b806ac1012a10c",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -246,7 +246,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "327795d80b0526adcf3c3ac70e858a3a7b1acdffdbf98252fbdb43bf80fb185b",
+      "sha256": "af70f136793b082899e39af15b6edeb0defc5b1dc5cbf01d28d0902edb3556fa",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -510,7 +510,7 @@
       "unit": "partly_cloudy",
       "state": "built",
       "file": "src/scenes/partly_cloudy/index.ts",
-      "sha256": "41a97c354453e86456ea14c2e2bcaa7d0bdf0139ace9b552221d8864271acea7",
+      "sha256": "2e2c01088257d458bb22fb3711b699dcc7e0e8ef49111d093322afd7de5809bc",
       "says": "The hollow glass cloud with white vapour (MOTION 3.2). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `partly-cloudy-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the white of its vapour (the vapour's builder sets it); the sun behind it is still a stand-in. The unit `partly_cloudy` is not built."
     },
     {
@@ -526,7 +526,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/scenes/cloudy/index.ts",
-      "sha256": "56ac187514a0decd75d078acc719d4095e20abc55db9d8f84241e57cc6158765",
+      "sha256": "54682d6ac61155ecd1a25657b24ca3aab8995fabe70325b618e73713b10624bc",
       "says": "The front glass cloud with pale vapour (MOTION 3.3). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `cloudy-front-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the pale fill of its vapour (the vapour's builder sets it); the back cloud behind it is still a stand-in. The unit `cloudy` is not built."
     },
     {
@@ -550,7 +550,7 @@
       "unit": "showers",
       "state": "built",
       "file": "src/scenes/showers/index.ts",
-      "sha256": "3ee27a19b73cd5c3e4d36cbc0fee85d58033b15be3cab04b90e83b760ed3e983",
+      "sha256": "872ca0bdea23bcb74d9e382b4e35e10dc3bbf55975c5646c35b52b4d6884281c",
       "says": "The cloud of 3.2, raining (MOTION 3.5). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `showers-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the vapour's fill for the kind (the vapour's builder sets it); the sun behind it is still a stand-in. The unit `showers` is not built."
     },
     {
@@ -966,7 +966,7 @@
       "unit": "partly_cloudy_night",
       "state": "built",
       "file": "src/scenes/partly_cloudy_night/index.ts",
-      "sha256": "c961d8dce35188f56523f17d9629549d26d89e8c3ddded1e8144cb1d75aabcfc",
+      "sha256": "e9330bc8a7760acbc67b429b0525cc1ce1e26fa230739d878d63358363cab2c9",
       "says": "The small glass cloud in front of the crescent (MOTION 3.23). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.cloud` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `partly-cloudy-night-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the vapour's fill for the kind (the vapour's builder sets it); the crescent behind it is still a stand-in. The unit `partly_cloudy_night` is not built."
     },
     {
