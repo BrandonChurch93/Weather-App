@@ -242,17 +242,17 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
  * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
  * to u and v, 0 to 1).
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number): NightGlow[] {
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
     if (!kind) continue;
-    const G = MAP_CLOUDS[kind].glow, come = cloudCome(object.arrival), there = come.opacity * come.glow;
+    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow;
     if (there <= 0) continue;
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
     const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
-    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, to: G.to, share: G.share * there });
+    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share * there });
   }
   return glows;
 }
