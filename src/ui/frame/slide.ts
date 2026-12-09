@@ -36,8 +36,6 @@ const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 const SCALE_FLOOR = 0.78;
 /** The parts that stand whole where the slide would begin too small. */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
-/** What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left. */
-const COMES_AT = 0.75;
 
 function anchors(props: ScreenProps, parts: readonly ScreenPart[]): Map<string, readonly [number, number]> {
   const { frame, address } = props;
@@ -64,7 +62,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const begins = from.frame.s / frame.s;
   const k = begins * left + now.way;
   const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
-  const shown = clamp((now.share - COMES_AT) / (1 - COMES_AT));
+  // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
+  const shown = clamp(now.share * 4 - 3);
   return (name) => {
     const at = here.get(name);
     if (!at) return null;
