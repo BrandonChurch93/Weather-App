@@ -182,7 +182,7 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "9b547e4f436a22d7f72a516874e4dd3766876e9f58981b3b74153cd1e1284a67",
+      "sha256": "e9ade2a26ace4adaefcfb2a61da0591f7cd9e131e46ad393edcc6c4f19fa115a",
       "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
     },
     {
