@@ -86,12 +86,15 @@ const read = () => {
   }
   const panels = {};
   for (const one of face && face.panels ? face.panels : []) panels[one.id] = { x: round(one.rect.x), y: round(one.rect.y), w: round(one.rect.width), h: round(one.rect.height), phase: one.phase };
+  // The canvas's icons, kept in the readout for the report (no check reads them): where each stands and how much of it is seen.
+  const icons = {};
+  for (const one of face && face.icons ? face.icons : []) icons[one.id] = { x: round(one.rect.x), y: round(one.rect.y), w: round(one.rect.width), h: round(one.rect.height), phase: one.phase };
   const move = info.move ?? null;
   return {
     frames: info.framesDrawn, layout: info.format ? info.format.layout : null, move: move ? { name: move.name, share: move.share } : null,
     opening: (info.opening ?? null) !== null, ended: window.drawn.warm().ended, gone: document.getElementById('pre') === null,
     canvas: (() => { const c = document.querySelector('canvas'); return c ? [c.width, c.height] : null; })(),
-    parts, panels,
+    parts, panels, icons,
   };
 };
 
