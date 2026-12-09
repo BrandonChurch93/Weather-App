@@ -1347,7 +1347,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     // A material that reads the rings' stamp (the sea's) is drawn into another target of the same make: a draw into the texture it samples is refused by the card (fault 295) and links nothing.
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
-    // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material and the outline's (softMat) are drawn into what was bound at the call, as a frame draws them: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
     const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
     bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
@@ -1356,7 +1356,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     renderer.autoClear = false; warmAt += 1;
     try {
       if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
-      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat && warmMesh.material !== softMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
