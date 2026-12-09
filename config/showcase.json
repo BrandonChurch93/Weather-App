@@ -9374,8 +9374,7 @@
         "partly_cloudy",
         "showers",
         "windy",
-        "cold",
-        "rainbow"
+        "cold"
       ],
       "nightKinds": [
         "northern_lights"

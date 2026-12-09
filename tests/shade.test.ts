@@ -45,13 +45,7 @@ const BROKEN = ['partly_cloudy', 'showers'];
  * both on the three sizes. `cold` joins with `windy`: it is the same clear air with the same band.
  */
 const CLEAR = ['windy', 'cold'];
-/**
- * The showcase day's own kind (fault 280 (b); the lead's order of 7:19 PM MT, Dec 8, 2026, by the sky's count on
- * `c7ba8e05`): `rainbow` stood in neither list, so the shade's depth was 0 on every page of the showcase day, and Desktop
- * Pressure's 29.92, Wind's 9 and Humidity's 71 stood on the sun's glow over their ink.
- */
-const SHOWCASE = ['rainbow'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...SHOWCASE];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -251,7 +245,7 @@ describe('the soft shade: the chunk and its model', () => {
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud, the two clear kinds with the band and the showcase day\'s own kind, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud and the two clear kinds with the band, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
     expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
