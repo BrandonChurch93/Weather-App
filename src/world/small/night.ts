@@ -9,11 +9,12 @@ import type { WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
-import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, type Grade } from './arrival';
+import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { doorPass, FILL, plainDoor, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
-import { NIGHT_BODIES, type NightBody } from './settings';
+import { byNight } from './ownlight';
+import { ARRIVAL, NIGHT_BODIES, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -34,19 +35,23 @@ export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}) };
 }
 
+/** A forming body's vapour by night (settings: ARRIVAL.clouded.nightBright): the light `bright` its dress was made with at a grade, lifted by how far its glass is clouded over and how far it is night (NIGHT_LINE's ramp); by day, and where no height is handed, exactly `bright`. */
+export const formingBright = (bright: number, grade: Grade, sunDeg: unknown): number =>
+  bright + (ARRIVAL.clouded.nightBright - ARRIVAL.clouded.bright) * (1 - sharesOf(grade).glass) * byNight(sunDeg);
+
 /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
 export function createNightDrawer(part: string): PartFactory {
   const body = NIGHT_BODIES[part];
   return (context: PartContext): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number }>(), group = new Map<string, { dress: GlassDress; triangles: number; opts: GlassDressOptions }>(), door = plainDoor(context.renderer);
+    const kept = new Map<string, { dress: GlassDress; triangles: number; milk?: GlassDressOptions['milk'] }>(), group = new Map<string, { dress: GlassDress; triangles: number; opts: GlassDressOptions }>(), door = plainDoor(context.renderer);
     let handed: PartPass | null = null;
     const model = new Matrix4(), turn = new Matrix4();
     let last: { id: string; drawn: boolean; spanM: number; triangles: number }[] = [];
     const wearOf = (spanM: number, px: number, grade: Grade): GlassDressOptions => arrivalDress(nightDress(body, spanM), grade, spanM, px);
-    const dressOf = (spanM: number, px: number, grade: Grade): { dress: GlassDress; triangles: number } => {
+    const dressOf = (spanM: number, px: number, grade: Grade): { dress: GlassDress; triangles: number; milk?: GlassDressOptions['milk'] } => {
       const key = `${Math.round(spanM * MICRO)}${gradeKey(grade)}`;
       let one = kept.get(key);
-      if (!one) { const mesh = nightMesh(body, spanM); one = { dress: dressGlass(context.renderer, mesh, wearOf(spanM, px, grade)), triangles: mesh.indices.length / 3 }; kept.set(key, one); }
+      if (!one) { const mesh = nightMesh(body, spanM), opts = wearOf(spanM, px, grade); one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, milk: opts.milk }; kept.set(key, one); }
       return one;
     };
     /**
@@ -87,7 +92,9 @@ export function createNightDrawer(part: string): PartFactory {
         const [x, y, z] = object.at.position, camera = pass.frame.camera;
         const px = (spanM * camera.focalPx) / Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z));
         if (rest) { rest.push({ dress: () => dressOf(spanM, px, grade).dress, wear: { opts: wearOf(spanM, px, grade), pieced: false } }); continue; }
-        const one = dressOf(spanM, px, grade);
+        const one = dressOf(spanM, px, grade), milk = one.milk;
+        // A body on its way in or out: its vapour's light is told for each draw, since by night it is another (formingBright); by day it is told the one it was made with.
+        if (milk?.fill && !isWhole(grade)) one.dress.milkLight(formingBright(milk.bright, grade, pass.shared.light?.sunAltitudeDeg), milk.cover, milk.sun, milk.shade ?? 0, milk.fill);
         model.makeTranslation(x + body.middle[0] * spanM, y + body.middle[1] * spanM, z).multiply(turn.makeRotationZ(object.at.rotation[2] * RAD));
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
       }
