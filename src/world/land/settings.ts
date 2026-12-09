@@ -502,7 +502,7 @@ export const MAP_CLOUDS = {
  * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
  * no picture and the weather inside was gone, SEEN Dec 7, 2026).
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full' } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full', rimTint: [1, 0.86, 0.72], rimFar: { rgb: [1, 0.78, 0.55], share: 1 } } as const;
 
 /**
  * WHAT STANDS INSIDE A JAR (./dome-inside.ts; MOTION 7.5 and 12.6, approved 16). Each number read on Desktop stills of
@@ -511,20 +511,53 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  * - `clouds`: a kind whose jar holds a cloud of vapour and no icon: the vapour's row, and its box's width and height in
  *   jar widths (the body's own reach; the cloud seen is narrower than its box).
  * - `rain`: the fall under the body of a kind that rains (the config's `rateMmH`) and holds no cloud of vapour: its
- *   width and depth as shares of the body's box.
+ *   width and depth as shares of the body's box; `drop`: the one size its drops are drawn at, mm, and `born`: the
+ *   share of the rain's drops that fall (the rain's row for a miniature, ../weather/settings.ts RAIN.box.drops:
+ *   approved 16's few fat teardrops). One size on every layout: MEASURED on iPhone, Dec 9, 2026, at 6 and at 3.5 mm
+ *   the drops go to a few specks (the rain draws no body under its own least size in px), so 10 stands there too,
+ *   where the picture's are finer.
  * - `lights`: a kind's light, its colour at its ball's face and where it hangs in the fall's box (0 the plate, 1 the
  *   body's base, over 1 in the body); `lightRadiusM`: the ball's radius.
  * - `bolt`: in the jar of its `kind`, from `topShare` of the fall's box (over 1: in the body's belly) to the plate, `sideM` aside at each end;
  *   `share` of the flash's light, `wide` of the channel's width, `shape` the bar its lines are seeded by.
+ * - `air`: the air a jar holds (approved 16: the fog's jar is filled to its middle with fog; the storm's holds a violet
+ *   mist at its foot, the moon's a cool one, the rain's a wet grey; the sun's holds none: the lead's ruling of Dec 9,
+ *   2026): half walls turned to the eye, one inside another at `rings` of the jar's radius, of `steps` by `rows`, each
+ *   to `tops` of the air's top and none higher than the jar's straight wall. A kind's air (`kinds`; `wet` for a kind
+ *   that rains and has none of its own; any other kind: none): its top at `top` of the jar's height (0: no air), its
+ *   `colour` times the frame's horizon light (never over 1), laid over the frame so that it hides what is behind it
+ *   by as much as it lights; and what it says of the form in place of `mist`, the form of a low mist:
+ *   `cover`: what a wall covers of what is behind it at the plate (an inner wall less toward its two sides);
+ *   `fall`: the cover falls with height by this power of the height left, to nothing at the top;
+ *   `rise`: and grows by this much of itself over the height (0: thickest at the plate);
+ *   `lump`: it goes up and down by this much of itself at the top (nothing at the plate) along the wall, a sine of
+ *     `waves[1]` turns, begun `phase[1]` a row apart (0: no lumps: the fog's top is soft);
+ *   `lift`: the wall's top is lifted and dropped along it by a sine of `waves[0]` turns, this much of its height,
+ *     begun `phase[0]` a wall apart;
+ *   `round`: the top falls to nothing toward the wall's two ends by this power of the sine of the way along, a mound
+ *     (0: the air's sides are the jar's walls).
+ *   THE FOG'S NUMBER IS 0 (the lead's ruling of Dec 9, 2026): its form stands (no lumps, a long soft fall, a low
+ *   mound from wall to wall, the second cell of its last sitting) and waits for a later sitting; at the jar's two
+ *   sides low down it still showed an upright edge where it met the glass's rim.
  */
 export const JARS = {
   icons: 'jar-icons',
   iconsSmall: 'jar-icons-small',
   clouds: { fog: { part: 'jar-puff', wide: 0.85, high: 0.44 }, thunderstorm: { part: 'jar-thunder', wide: 1, high: 0.5 } },
-  rain: { wide: 0.6, deep: 0.3 },
+  rain: { wide: 0.6, deep: 0.3, drop: 10, born: 0.3 },
   // A kind whose jar holds another code's body than its place's own: the rainbow's jar holds the rain's cloud and drops, with no bow (approved 16's first jar; the lead's ruling of Dec 9, 2026).
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
+  air: {
+    rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7],
+    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0 },
+    kinds: {
+      fog: { top: 0, colour: [10, 10, 10], cover: [0.5, 0.3, 0.3], fall: 3, lift: 0.1, lump: 0, round: 0.35, rise: 3 },
+      thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
+      clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
+    },
+    wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
+  },
 } as const;

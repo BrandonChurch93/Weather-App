@@ -673,13 +673,6 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);
     sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
   }
-  // The far wall of dust and of smoke (DECK_WALL): the stretched field's soft share between three gains by channel.
-  if(uWallLight.x > 0.0){
-    vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
-    float wide = texture(uNoise, vec3(q, 0.31)).r;
-    float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
-    sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
-  }
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
@@ -687,6 +680,14 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uNightCloud.z < 1.0){
     float part = uNightCloud.z > 0.0 ? 1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${f(DECK_SHEET.slantLeast)})) : 0.0;
     sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, part); cloud.a *= part;
+  }
+  // The far wall of dust and of smoke and the low sun's air of a hot evening (DECK_WALL): the stretched field's soft
+  // share between three gains by channel. After the clear branch, so that a clear kind's air can take it too.
+  if(uWallLight.x > 0.0){
+    vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
+    float wide = texture(uNoise, vec3(q, 0.31)).r;
+    float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
+    sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
   }
   // The clear day's far banks (DAY_HEAPS): heaps met at their sides, low over the line. Where a bank stands along the
   // line its tops reach their share of the height; a head is the field over a level that rises from the feet to the
