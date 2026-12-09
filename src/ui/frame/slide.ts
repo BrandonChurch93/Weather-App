@@ -58,6 +58,8 @@ const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 
 /** SCREENS.md line 52: the lowest scale a layout is drawn at. */
 const SCALE_FLOOR = 0.78;
+/** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
+const RING_RISE = 14;
 /** The parts that stand whole where the slide would begin too small. */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 
@@ -115,14 +117,22 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   /** A point of the ring's layout, where the ring as drawn carries it. */
   const onRing = (at: readonly [number, number]): readonly [number, number] => (seen && now.ring ? [now.ring.x + ringK * (at[0] - seen.x), now.ring.y + ringK * (at[1] - seen.y)] : at);
   const listShown = furniture(up, now.share);
+  /** A point of the ring's type on its way out of the ring: `RING_RISE` px of the ring's layout nearer the ring's middle while none of it is seen, at its seat when all of it is. */
+  const risen = (to: readonly [number, number], shownNow: number): readonly [number, number] => {
+    const middle = now.ring ?? seen;
+    if (!middle) return to;
+    const far = Math.hypot(middle.x - to[0], middle.y - to[1]), short = far > 0 ? Math.min(1, ((1 - swell(shownNow)) * RING_RISE * (up ? from.frame.s : frame.s)) / far) : 0;
+    return [to[0] + (middle.x - to[0]) * short, to[1] + (middle.y - to[1]) * short];
+  };
   const gap = (a: string, b: string, i: 0 | 1): number => { const w0 = was.get(a), w1 = was.get(b), h0 = here.get(a), h1 = here.get(b); return w0 && w1 && h0 && h1 && h1[i] !== h0[i] ? (w1[i] - w0[i]) / (h1[i] - h0[i]) : begins; };
   const small = Math.min(begins, gap('reading:wind', 'reading:humidity', 0), gap('reading:wind', 'reading:pressure', 1));
   const olds: Old[] = [];
   if (pair) for (const part of left0) {
     const at = was.get(part.name);
     if (!at || here.has(part.name) || !(up ? RING : LIST).test(part.name)) continue;
-    const to = up ? onRing(at) : at;
-    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: up ? clock(part.name).seen ?? 0 : listShown, at } });
+    const shownNow = up ? clock(part.name).seen ?? 0 : listShown;
+    const to = up ? risen(onRing(at), shownNow) : at;
+    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at } });
   }
   // LAB W (row 340): between iPad and iPhone a day's words stand over their plate as the world stages it in this frame
   // (`now.week`), not on the straight line between the two layouts' columns: the plates' row, drawn in by the spread the
@@ -147,11 +157,11 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const hung = onRing(up ? before : at);
       const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
       const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - seen) * 12 * from.frame.s];
-      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : ring;
+      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : risen([ring[0], ring[1]], seen);
       return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seen, icon: inList ? seen : 0, at };
     }
     if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
-    if (down && RING.test(name)) { const to = onRing(at); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: clock(name).seen ?? 0, at }; }
+    if (down && RING.test(name)) { const shownNow = clock(name).seen ?? 0, to = risen(onRing(at), shownNow); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at }; }
     if (pair && before && name.startsWith('reading:')) {
       // The share of the way from iPad's place to Desktop's: the same arc both ways.
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
