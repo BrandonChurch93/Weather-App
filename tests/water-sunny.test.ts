@@ -17,7 +17,7 @@ describe('the sea of sunny: the blue, by kind', () => {
     for (const kind of [...KINDS, null]) {
       if (kind !== SUNNY_SEA.kind && kind !== DUST_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaDeepTimes(kind)).toEqual([1, 1, 1]);
       for (const layout of LAYOUTS) {
-        if (kind !== RAINBOW_SEA.kind) expect(seaDeepFarTimes(kind, layout)).toEqual([0, 0, 0]);
+        if (kind !== RAINBOW_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaDeepFarTimes(kind, layout)).toEqual([0, 0, 0]);
         if (kind !== SUNNY_SEA.kind && kind !== RAINBOW_SEA.kind && kind !== DUST_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaFallOverTimes(kind, layout)).toBe(1);
       }
     }
@@ -61,30 +61,40 @@ describe('the sea of dust and of smoke: a brown sea, by kind', () => {
     for (const sea of [DUST_SEA, SMOKE_SEA]) expect(KINDS).toContain(sea.kind);
     expect(new Set([DUST_SEA.kind, SMOKE_SEA.kind, SUNNY_SEA.kind, RAINBOW_SEA.kind]).size).toBe(4);
   });
-  it('turns the navy brown: the red rises most, then the green, then the blue, and no channel falls', () => {
+  it('turns the navy brown: the red rises most, then the green, and the blue falls by less than half', () => {
     for (const sea of [DUST_SEA, SMOKE_SEA]) {
       const [r, g, b] = sea.deepTimes;
       expect(r).toBeGreaterThan(g);
-      expect(g).toBeGreaterThan(b);
-      expect(b).toBeGreaterThanOrEqual(1);
+      expect(g).toBeGreaterThan(1);
+      expect(b).toBeLessThanOrEqual(1);
+      expect(b).toBeGreaterThan(0.5);
       expect(seaDeepTimes(sea.kind)).toEqual(sea.deepTimes);
       // brown, not navy: the deep colour's red stands over its blue
       expect(WATER.deep[0] * r).toBeGreaterThan(WATER.deep[2] * b);
     }
   });
   it('is muddier under dust than under smoke, whose water is dark', () => {
-    DUST_SEA.deepTimes.forEach((times, i) => expect(times).toBeGreaterThanOrEqual(SMOKE_SEA.deepTimes[i]));
+    for (const i of [0, 1]) expect(DUST_SEA.deepTimes[i]).toBeGreaterThan(SMOKE_SEA.deepTimes[i]); // the red and the green: the mud
   });
-  it('carries the sky\'s share toward the frame\'s foot by kind, through the one write of the fall, and takes no lift by the sky\'s share', () => {
+  it('carries the sky\'s share toward the frame\'s foot by kind, through the one write of the fall', () => {
     for (const sea of [DUST_SEA, SMOKE_SEA]) {
       expect(sea.fallOverTimes).toBeGreaterThanOrEqual(1);
       for (const layout of LAYOUTS) {
         expect(seaFallOverTimes(sea.kind, layout)).toBe(sea.fallOverTimes);
-        expect(seaDeepFarTimes(sea.kind, layout)).toEqual([0, 0, 0]);
         for (const close of [0, 0.3, 1]) expect(curtainsRead(sea.kind, layout, close).fallOver).toBe(WATER.steepFall[layout][1] * sea.fallOverTimes);
       }
     }
-    expect(SMOKE_SEA.fallOverTimes).toBeGreaterThan(1); // the pale wall is given back near the eye
+    // Longer than the layout's own, so the wall's image carries ripples toward the foot; and short enough that the
+    // pale wall does not lift the near sea under the type (at 8 the day labels stood over their ink under Smoke).
+    for (const sea of [DUST_SEA, SMOKE_SEA]) { expect(sea.fallOverTimes).toBeGreaterThan(1); expect(sea.fallOverTimes).toBeLessThanOrEqual(2); }
+  });
+  it('holds the far sea of smoke at the sea\'s own colour, so the brown comes in only as the sea steepens toward the eye; dust takes no such hold', () => {
+    for (const layout of LAYOUTS) {
+      expect(seaDeepFarTimes(DUST_SEA.kind, layout)).toEqual([0, 0, 0]);
+      expect(seaDeepFarTimes(SMOKE_SEA.kind, layout)).toEqual(SMOKE_SEA.deepFarTimes);
+    }
+    // where the sea stands flat to the eye the two sum to the sea's own (a brown far sea put two readings' labels over their ink)
+    SMOKE_SEA.deepTimes.forEach((times, i) => expect(times + SMOKE_SEA.deepFarTimes[i]).toBeCloseTo(1, 9));
   });
 });
 
