@@ -263,3 +263,27 @@ The lead passed tip 6's (a) and (b) by eye at 4:14 PM MT (lab's form for the arc
   for arc21 (tip 6 with its trim and way B), 613,720 B for arc22 (the lab knob and the tick mend added); the line is
   614,400. NOT yet measured: the first forming frame's time on the live page.
 - Patch: `lab-arc11-tip6-wayB.patch` (the whole lab on tree 35 at 3407463b; replaces `lab-arc10-tip6.patch`).
+
+### 5.19 Way B's time on the live page, and the follow-up stills — written 4:30 PM MT as read
+
+- WAY B with a fuller puff (lab knob: cover 1, soft 0.5, fill x3, sun 1.5; NOT in settings):
+  `lab-arc11-wayB-puff2-hour188-beside-road-ii-ipad2x.png` and `...hour278...`, form 0.2, 0.5, 0.8 over road (ii).
+  WRONG by my eye: at 0.2 (vapour 0.4) the puff is a thin mist and the tube's lines run through it bright; at 0.5
+  the lines are covered in the puff's middle and show at its ragged lower rim; the puff sits on the hour's whole
+  box, so up and right of the cloud's body; at 0.8 (glass 0.6) the body already reads all but whole.
+- TIME, live page, iPad 2x, level low, kind rainbow, this machine (no graphics card), one run each. MEASURED.
+  AFTER the entrance (17 ms steps): rest 2,205 / 2,153 / 2,157 ms; way B, all 12 hours set forming at once, first
+  frame 3,652 ms then 2,105 / 2,176 / 2,104 (1.70 times the rest's median: FAILS the term of 1.5); the tree's road
+  the same way 2,215 / 2,058 / 2,117 / 2,106; calls 89 at rest, 101 with 12 forming on way B (+1 an hour at low);
+  programs 111 at every frame (none linked in a frame). The arc's 12-fold mesh at `drawn` 0.5: 2,137 / 2,121 /
+  2,148 / 2,080 ms: no cost seen against rest.
+  INSIDE the entrance itself (250 ms steps from the page's first frame; every step one frame): the TREE's road:
+  first frame with the hours 5,552 ms, first frame at rest 3,816 ms, median 2,129; way B: 5,927 ms and 5,068 ms,
+  median 2,192. So the tree itself fails the term in its own entrance on this machine (2.6 and 1.8 times), and
+  way B is worse (2.7 and 2.3 times). STATED cause: a program's first DRAW is dear here whether or not it was linked
+  at the door (the after-entrance run of the tree is smooth only because the entrance drew its programs first).
+  NOT measured: iPhone; a real device.
+- `tree35-rest-now-seat-1to1-ipad2x.png` (300 x 300 at 1 to 1) and `...-4x...` (150 box): the tree at rest at the
+  NOW seat. By my eye the core's stair pattern is not seen at 1 to 1; at 4x it is a dotted patch about 8 px long.
+- `lab-arc11-tip6-tickmend-drawn07-ipad2x.png`: the cap at `drawn` 0.7 before and after the tick mend: the speck
+  at the core's end is gone.
