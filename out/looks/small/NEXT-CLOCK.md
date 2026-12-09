@@ -54,3 +54,38 @@ So the hours do not cross 48 px together: across the ring they are 0.41 px apart
 UNKNOWN: the live change itself (I drew pages opened at a size, not the frame's change of size, where the layout is kept and the ring lives past 1301 px); why the ring's hours grow through 48 px there when the height falls from 834 to 792 between the two sizes (the frame's words are `small` to `medium`; on my pages a lower frame gives a smaller hour); iPhone (its hours are 32.3 to 32.4 px, far under).
 
 A mend is not in this file. STATED as ways only: one look held for the whole of a live change of size (the look of the size the change began at), or a crossing of the two looks over a band of widths. Either adds dresses to the door and needs the picture's size named for each look first.
+
+## 5. Row 340, the ring in a change of size: lab cells on lead/tree35 3407463b (Dec 9, 2026, 10:44 to 11:24 AM MT, clock read)
+
+Lab only; nothing here is a head. Every number is MEASURED in one worktree (/tmp/main-wt) unless it says STATED or UNKNOWN.
+
+### 5.1 Fault 338, the cell `over` (`lab-f338-over-scratch.patch`, the whole lab scratch; it reads its settings from a global and is not a clean form)
+
+Both looks of an hour are drawn while it is between 44.0 and 48.9 px wide and mixed by one share of that width (the medium look first at `min(1, 5t)`, the small look over it at `1 - t`); above the band the medium look alone, below it the small look alone.
+
+- Capture's own size move iPhone to iPad, 120 frames. Tree: all twelve small through f107, ten small at f108, six at f109, none at f110. The low sun goes from pale peach to deep orange between f107 and f108.
+- Cell: both looks in every hour from f98 (44.9 px) to f112; the hours' draws 28 against 14, calls 169 to 171 against 141 to 143; f113 26 draws, from f114 22; f116 and f120 equal to the tree.
+- Wrong in the cell, by eye at 1 to 1: the sun wears two looks at once (the small look's pale rim round the medium look's orange disc, about f102 to f107). The cell hides the switch; it does not make the two looks one.
+- Clip: `small-f338-ring-iphone-to-ipad` (frames 98 to 116, tree beside cell, crop 620,270,1100,980 of the 2816 x 1720 still, 2.53 s), sent to the lead at 11:24. Not in the repo.
+- Price in bytes: UNKNOWN (no clean form built).
+
+### 5.2 The glass's own share as a word (`lab-ring-shares.patch`, applies on 3407463b)
+
+`ringShares(objects)` in `src/world/small/arrival.ts`, and `drawn.info().world.parts['hour-ring'].shares`: each hour and each mark by its object's id, and the tube, `glass` and `here`, 0 to 1; 0 and 0 where nothing is drawn.
+
+- iPad to Desktop, f0, 24, 36, 48, 56, 60 of 120: every hour's share equal to the readout's row. f0 glass 1 here 1; f24 glass 0.25 here 1; f36 glass 0 here 0.75; f48 0 and 0.375; f56 0 and 0.125; f60 no hour and no mark staged.
+- Price: tree 35 is 1,868,002 B as written and 611,499 as sent; with the cell 1,868,368 and 611,681: +366 written, +182 sent.
+- Ruled by the lead at 11:16: held in the lab until the frame says which of its cells reads it.
+
+### 5.3 The ring's leaving, as built (my fault, found on the lead's question of 11:03)
+
+- The stage hands the ring's hours an `unform` on the first half of the move (`src/motion/stageMove.ts` line 77) and stages nothing from share 0.5.
+- At f55 and f58 of 120 (move share 0.458 and 0.483) the hours stand at glass 0, here 1/8; at f59 none is drawn (vapour under 1/16).
+- Seen at f58 at 1 to 1: the tube is a wide solid pale blue bar, its ticks hard, the moons whole and solid. The glass has clouded over (beat 1), but the thinning (beat 2) mixes a body away from its outline inward only, so the middle of the tube and of a moon stays whole; then the last eighth goes in one frame.
+
+### 5.4 Fault 347: a frame near the flip leans on what was drawn before it
+
+- f108 first on a page and f108 after f112 to f115 and f107: 2e0709d44c. f108 after f100 and f104: 1eb129d846 (70,441 px differ, 58,438 of them by 1 of 255, most 5). f107 after f106 against f107 after f115: 69,984 px, most 10.
+- Not every first frame: f20 first = f20 after f0 and f10 (77ffa48dc4); f112 first = f112 after f100, f104, f108 (ba63b86148).
+- Where: the ring's tube alone, its two lit arcs left and right and the bloom round them; no hour, no label.
+- Cause: UNKNOWN.

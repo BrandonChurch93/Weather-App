@@ -1,0 +1,86 @@
+diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
+index 61dc7368..21feffb7 100644
+--- a/src/world/small/arrival.ts
++++ b/src/world/small/arrival.ts
+@@ -1,7 +1,7 @@
+ // How a small thing is drawn while it arrives or leaves in a move (kit/spec/MOTION.md 9.1 `form` and `unform`, 9.2 the
+ // fade under reduced motion; the frame's `WorldArrival`). The three grades the frame hands are all drawn: how far the
+ // glass is clear, how far the vapour stands, and the opacity. Pure numbers and dress options; nothing here draws.
+-import type { WorldArrival } from '../../core/frame';
++import type { WorldArrival, WorldObject } from '../../core/frame';
+ import type { GlassDressOptions } from '../glass/dress';
+ import { ARRIVAL } from './settings';
+ 
+@@ -29,6 +29,24 @@ export function gradeOfPhase(phase: number): Grade | null {
+   const level = Math.round(unit(phase) * ARRIVAL.levels);
+   return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here: level };
+ }
++/** How much of a thing of the ring stands in a frame, as it is drawn, 0 to 1: `glass` how far its glass is clear, `here` how much of its body stands. Nothing of it drawn: 0 and 0. */
++export interface RingShare { readonly glass: number; readonly here: number }
++const NONE: RingShare = { glass: 0, here: 0 };
++/**
++ * The ring's own shares for one frame's objects, by the numbers the ring's drawer draws with (`gradeOf`): each hour and each
++ * mark by its object's id, and the tube, which is here as far as its fullest hour is. Pure: the interface asks it for the frame
++ * it is about to draw, so a label goes down and comes up on its medallion's own share, in the frame the medallion does.
++ */
++export function ringShares(objects: readonly WorldObject[]): { readonly hours: Readonly<Record<string, RingShare>>; readonly marks: Readonly<Record<string, RingShare>>; readonly tube: RingShare } {
++  const of = (object: WorldObject): RingShare => { const grade = gradeOf(object.arrival); return grade ? sharesOf(grade) : NONE; };
++  const hours: Record<string, RingShare> = {}, marks: Record<string, RingShare> = {};
++  let glass = 0, here = 0, n = 0;
++  for (const object of objects) {
++    if (typeof object.values.hour === 'number') { const one = of(object); hours[object.id] = one; n += 1; glass = Math.max(glass, one.glass); here = Math.max(here, one.here); }
++    else if (object.values.mark === true) marks[object.id] = of(object);
++  }
++  return { hours, marks, tube: n > 1 && here > 0 ? { glass, here } : NONE };
++}
+ export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
+ /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
+ export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index f5967caf..e71c10ac 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -22,7 +22,7 @@ import { createNightDrawer, NIGHT_PARTS } from './night';
+ import { createIceDrawer } from './ice';
+ import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
+ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+-import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
++import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, ringShares, sharesOf, type Grade } from './arrival';
+ import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+ import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+ import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+@@ -971,14 +971,14 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
+ 
+ export function createHourRingDrawer(context: PartContext): PartDrawer {
+   const shop = workshop(context), base = new Matrix4(), nearer = new Vector3(), held = new Map<number, string>();
+-  let last: Readout[] = [];
++  let last: Readout[] = [], seen: readonly WorldObject[] = [];
+   // THE DOOR (./door.ts): the last frame handed that staged an hour, and every dress an hour's body can ever wear.
+   let handed: PartPass | null = null;
+   const all = [...everyRingBody(), ...everyRingWear()];
+   /** Draws the ring in one pass. `rest` (the door's walk, in which nothing is drawn): every staged thing as it stands when it has arrived, the mark at every level of its swell, and no light entered. */
+   const walk = (pass: PartPass, rest: boolean): void => {
+       const frame = pass.frame, readout: Readout[] = [], lights: NearLight[] = [];
+-      if (frame.format.diagnostic === OFF_VIEW) { if (rest) return; last = []; if (pass.shared.near) enterNear(pass.shared.near, [], held); return; }
++      if (frame.format.diagnostic === OFF_VIEW) { if (rest) return; last = []; seen = []; if (pass.shared.near) enterNear(pass.shared.near, [], held); return; }
+       const gradeOfIt = (object: WorldObject): Grade | null => (rest ? WHOLE : gradeOf(object.arrival));
+       // The ring's share of the frame (settings: RING_SHARE): which passes its bodies are in at this layout and level. The door's walk makes every body, whatever the pass.
+       const share = shareOf(frame), ownHere = rest || share.own.includes(pass.name), hoursHere = rest || share.hours.includes(pass.name);
+@@ -1036,7 +1036,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         // The door's walk asks every level of the swell, so the bar's first beat makes nothing (the lead's ruling of Dec 7, 2026, 12:22 AM MT, (c)).
+         for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(r, 16, 8), markWear(r, level, at, markPx), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
+       }
+-      if (!rest && pass.name === 'glass') last = readout;
++      if (!rest && pass.name === 'glass') { last = readout; seen = pass.objects; }
+   };
+   return {
+     passes: GLASS_PASSES,
+@@ -1044,7 +1044,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+       if (pass.name === GLASS_PASSES[0]) shop.next();
+       walk(pass, false);
+     },
+-    info: () => ({ small: RING_PART_NAME, hours: last, notDrawn: last.filter((one) => !one.drawn).map((one) => one.code), door: shop.doorInfo() }),
++    info: () => ({ small: RING_PART_NAME, hours: last, notDrawn: last.filter((one) => !one.drawn).map((one) => one.code), door: shop.doorInfo(), shares: ringShares(seen) }),
+     // The door behind the preloader (./door.ts): the ring of the frame that will be drawn (the door by name), or of the frame last handed with its hours, as it stands at rest, the mark at every level; then every program the ring can ever be drawn by. One piece a call.
+     warmBuffers(_renderer, layout: Layout, frame, step) {
+       if (step === FILL) return false;
