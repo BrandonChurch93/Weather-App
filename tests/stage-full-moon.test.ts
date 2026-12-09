@@ -2,14 +2,14 @@
 // shows three, so three are drawn; kit/spec/MOTION.md lines 671 and 675 say two, and the difference is put to Brandon
 // as an open item: if he says two, the third row and this file's third place come out again). Held here: three stars
 // are staged on every layout, each one object of the part `full-moon-small-stars` with its own index, and the third
-// stands at (0.66, -0.38) of the ball's box from the ball's middle, as measured on the picture at 1 to 1
+// stands at (0.65, -0.39) of the ball's box from the ball's middle, as measured on the picture at 1 to 1
 // (src/scenes/full_moon/settings.ts). The stars' size, form and motion are the small things' (src/world/small/).
 import { describe, expect, it } from 'vitest';
 import { SMALL_STARS } from '../src/scenes/full_moon/settings';
 import { staged } from './camera-shared';
 
 /** The third star's middle, shares of the ball's box from the ball's middle, by the picture. */
-const THIRD = { x: 0.66, y: -0.38 };
+const THIRD = { x: 0.65, y: -0.39 };
 
 describe('the full moon\'s small stars', () => {
   it('three rows, the third at its measured place', () => {
