@@ -54,6 +54,7 @@ import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
 import { nearBook, ringLightsAsked } from './light/near';
+import { jarLightsAsked } from './land/dome-inside';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
 import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
@@ -1165,7 +1166,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       }
     };
     drawnBy.clear();
-    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length, jars: jarLightsAsked(drawers.find((d) => !d.standIn && d.part === 'dome-weather')?.objects ?? []) }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
     // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
     // (what its drawers write again as they draw): the glass in the mirror pass and the rain read light()'s nearby

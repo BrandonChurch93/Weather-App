@@ -1,0 +1,156 @@
+// What stands inside a jar of Places (src/world/land/dome-inside.ts; kit/spec/MOTION.md 7.5 and 12.6, approved 16): the
+// stage's two boxes stay as they stand, and the land stages beside them what the jar's own place holds: a cloud of
+// vapour for the fog and the storm, the icon of the place's code for any other kind, the rain under a wet body, once a
+// frame. A jar with no place holds nothing. The jars' lights have a group of their own in the stated order.
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import { screenValues, setValues, type SetValues } from '../src/data/load';
+import scene from '../src/scenes/places';
+import { stageFrame } from '../src/scenes';
+import { COLUMNS, ROWS } from '../src/scenes/places/settings';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { makeOf } from '../src/world/family/index';
+import { DOME_WEATHER, JAR_PARTS, jarLightsAsked, stageJarInside } from '../src/world/land/dome-inside';
+import { JARS } from '../src/world/land/settings';
+import { NEAR_ORDER } from '../src/world/light/near';
+import { VAPOUR } from '../src/world/vapour/settings';
+import { config, LAYOUTS } from './camera-shared';
+import { SHOWCASE, diskSet } from './dataSet';
+
+let showcase: SetValues;
+beforeAll(async () => { showcase = setValues(await diskSet(SHOWCASE), 'showcase'); });
+
+const frameOf = (layout: (typeof LAYOUTS)[number], page: number, values: boolean): WorldFrame => {
+  const size = config.sizes[layout];
+  return stageFrame({
+    address: parseAddress(`/places?page=${page}`, config),
+    format: { width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null, layout },
+    motionBars: 0,
+    worldMs: Date.parse(config.showcase.moment),
+    place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+    values: values ? screenValues(showcase, 'denver-co') : (null as never),
+    config,
+  });
+};
+
+/** The stage's two boxes of one jar, as the scene lays them. */
+const twoBoxes = (kind: string | null): WorldObject[] => {
+  const at = { position: [0.5, 1, -0.25] as [number, number, number], rotation: [0, 0, 0] as [number, number, number], scale: [1, 1, 1] as [number, number, number] };
+  return [
+    { id: 'places.dome.3.weather', part: DOME_WEATHER, unit: 'places', at, box: [0.6, 0.4, 0.3], values: { index: 3, kind, piece: 'body' } },
+    { id: 'places.dome.3.fall', part: DOME_WEATHER, unit: 'places', at: { ...at, position: [0.5, 0.4, -0.25] }, box: [0.6, 0.7, 0.3], values: { index: 3, kind, piece: 'fall', gapM: 0.7 } },
+  ] as unknown as WorldObject[];
+};
+
+describe('what stands inside the jars of Places', () => {
+  it('a jar with no kind holds nothing, and the two boxes are never changed', () => {
+    const objects = twoBoxes(null), before = JSON.stringify(objects);
+    stageJarInside(objects, 'I01', 0.84, null);
+    expect(JSON.stringify(objects)).toBe(before);
+    const wet = twoBoxes('rain'), two = JSON.stringify(wet.slice(0, 2));
+    stageJarInside(wet, 'I12', 0.84, 7.5);
+    expect(JSON.stringify(wet.slice(0, 2))).toBe(two);
+  });
+
+  it('the fog and the storm hold a cloud of vapour and no icon: the vapour\'s row, in a box of the jar\'s width, at the body\'s place', () => {
+    for (const [kind, cloud] of Object.entries(JARS.clouds)) {
+      const objects = twoBoxes(kind);
+      stageJarInside(objects, 'I17', 0.84, null);
+      expect(objects.map((one) => one.part), kind).toEqual([DOME_WEATHER, DOME_WEATHER, cloud.part]);
+      const body = objects[2]!;
+      expect(body.id).toBe('places.dome.3.cloud');
+      expect(body.at.position).toEqual(objects[0]!.at.position);
+      expect(body.box).toEqual([0.84 * cloud.wide, 0.84 * cloud.high, 0.3]);
+      // The vapour gives a drawer to every row with masses (src/world/vapour/parts.ts): the row is there, a body in glass.
+      expect(VAPOUR.bodies[cloud.part]?.masses?.length, cloud.part).toBeGreaterThan(0);
+      expect(VAPOUR.bodies[cloud.part]?.free, cloud.part).toBe(0);
+      expect(VAPOUR.kinds[cloud.part], cloud.part).toBeDefined();
+    }
+  });
+
+  it('any other kind holds the icon of the place\'s code at the body\'s own box (MOTION 12.6: the 0.60 m showcase): the family\'s where it has a body of the code, the small things\' where it has none', () => {
+    for (const [code, part] of [['I01', JARS.icons], ['I06', JARS.icons], ['I12', JARS.icons], ['I25', JARS.iconsSmall], ['I27', JARS.iconsSmall]] as const) {
+      const objects = twoBoxes('sunny');
+      stageJarInside(objects, code, 0.84, null);
+      expect(objects.map((one) => one.part), code).toEqual([DOME_WEATHER, DOME_WEATHER, part]);
+      expect(part === JARS.icons, code).toBe(['built', 'moon', 'stars'].includes(String(makeOf(code))));
+      const icon = objects[2]!;
+      expect([icon.id, icon.values.code, icon.values.index]).toEqual(['places.dome.3.icon', code, 3]);
+      expect(icon.box).toEqual(objects[0]!.box);
+      expect(icon.at.position).toEqual(objects[0]!.at.position);
+    }
+    // No code: no icon.
+    const none = twoBoxes('sunny');
+    stageJarInside(none, null, 0.84, null);
+    expect(none).toHaveLength(2);
+  });
+
+  it('a wet kind has the rain\'s fall in the fall\'s box, by the kind\'s rate, and one a frame', () => {
+    for (const kind of JARS.rain.kinds) {
+      const objects = twoBoxes(kind);
+      stageJarInside(objects, null, 0.84, 7.5);
+      const rain = objects.filter((one) => one.part === 'rain');
+      expect(rain, kind).toHaveLength(1);
+      expect(rain[0]!.at.position).toEqual(objects[1]!.at.position);
+      expect(rain[0]!.box).toEqual([0.6 * JARS.rain.wide, 0.7, 0.6 * JARS.rain.deep]);
+      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: 7.5 });
+      // A second wet jar of the frame gets none.
+      objects.push(...twoBoxes(kind));
+      stageJarInside(objects, null, 0.84, 7.5);
+      expect(objects.filter((one) => one.part === 'rain'), kind).toHaveLength(1);
+    }
+    const dry = twoBoxes('sunny');
+    stageJarInside(dry, null, 0.84, null);
+    expect(dry.some((one) => one.part === 'rain')).toBe(false);
+  });
+
+  it('the scene of Places: every jar keeps its two boxes, every part staged is one the scene names, and with no values nothing more is staged', () => {
+    const ids = screenValues(showcase, 'denver-co').ids('place');
+    for (const layout of LAYOUTS) {
+      const held = COLUMNS[layout] * ROWS[layout];
+      const bare = frameOf(layout, 1, false);
+      expect(bare.objects.filter((one) => (JAR_PARTS as readonly string[]).includes(one.part) && one.id.startsWith('places.dome.')), layout).toEqual([]);
+      const kinds = new Set<string>();
+      for (let page = 1; page <= Math.ceil(ids.length / held); page += 1) {
+        const frame = frameOf(layout, page, true);
+        for (const one of frame.objects) expect(scene.parts, `${layout} ${one.id}`).toContain(one.part);
+        for (const dome of frame.objects.filter((one) => one.part === 'domes')) {
+          const kind = dome.values.kind as string | null;
+          const inside = frame.objects.filter((one) => one.id.startsWith(`${dome.id}.`));
+          expect(inside.slice(0, 2).map((one) => [one.part, one.values.piece]), dome.id).toEqual([[DOME_WEATHER, 'body'], [DOME_WEATHER, 'fall']]);
+          if (kind === null) { expect(inside, dome.id).toHaveLength(2); continue; }
+          kinds.add(kind);
+          const cloud = (JARS.clouds as Record<string, { part: string }>)[kind];
+          const body = inside.filter((one) => one.part !== DOME_WEATHER && one.part !== 'rain');
+          // One body a jar: the cloud of its kind, or an icon.
+          expect(body, `${layout} ${dome.id} ${kind}`).toHaveLength(1);
+          expect(cloud ? body[0]!.part === cloud.part : [JARS.icons, JARS.iconsSmall].includes(body[0]!.part as never), `${layout} ${dome.id} ${kind}`).toBe(true);
+        }
+        expect(frame.objects.filter((one) => one.part === 'rain').length, `${layout} page ${page}`).toBeLessThanOrEqual(1);
+      }
+      // The showcase's places show both makes: a cloud of vapour and an icon.
+      expect([...kinds].some((kind) => kind in JARS.clouds) && [...kinds].some((kind) => !(kind in JARS.clouds)), layout).toBe(true);
+    }
+  });
+
+  it('the jars\' lights: one for each jar whose kind has one, in a group of their own in the stated order, entered by the stage\'s part', () => {
+    const group = NEAR_ORDER.find((one) => one.name === 'jars');
+    expect(group).toEqual({ name: 'jars', parts: [DOME_WEATHER], named: true });
+    const lit = Object.keys(JARS.lights);
+    expect(lit).toHaveLength(2);
+    for (const kind of ['sunny', 'thunderstorm', 'fog', 'rain', 'clear_night']) expect(jarLightsAsked(twoBoxes(kind)), kind).toBe(lit.includes(kind) ? 1 : 0);
+    expect(jarLightsAsked(twoBoxes(null))).toBe(0);
+    // On the showcase's Desktop page: as many as its jars of those kinds.
+    const frame = frameOf('desktop', 1, true), own = frame.objects.filter((one) => one.part === DOME_WEATHER);
+    expect(jarLightsAsked(own)).toBe(frame.objects.filter((one) => one.part === 'domes' && lit.includes(String(one.values.kind))).length);
+    expect(jarLightsAsked(own)).toBeGreaterThan(0);
+  });
+
+  it('the file has no body, dress or shader text of its own: each drawer is another seat\'s by import', () => {
+    const text = readFileSync('src/world/land/dome-inside.ts', 'utf8');
+    expect(text).not.toMatch(/ShaderMaterial|gl_FragColor|dressGlass|BufferGeometry/);
+    for (const name of ['createIconsDrawer', 'createDomeWeatherDrawer', 'createBolt', 'setNear']) expect(text, name).toContain(name);
+  });
+});
