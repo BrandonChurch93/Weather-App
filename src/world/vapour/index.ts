@@ -52,7 +52,7 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
   (u.uVGain.value as THREE.Vector3).set(k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain);
   u.uVShade.value = k.skyShade ?? VAPOUR.skyShade;
   (u.uVFill.value as THREE.Vector4).set(k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth);
-  (u.uVLit.value as THREE.Vector2).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0);
+  (u.uVLit.value as THREE.Vector3).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0, k.slope ?? VAPOUR.slopeShade);
 };
 
 /** The face's widening for the frame's own step count (vapourFace, settings.ts): one value for every material of the frame, 0 at capture's count. */
@@ -66,7 +66,7 @@ export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUnifor
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
     uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVFace: FACE, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
-    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector3() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },

@@ -60,7 +60,8 @@ describe('cloud-lit', () => {
     // the shade's depth takes the slope with the fold; never under 0.
     expect(GLSL.split('vCarried(').length - 1).toBe(3);
     expect(GLSL).toContain(`vSlope += (1.0 - abs(2.0 * fk - 1.0)) * (vCarried(qc + vSunWay * (${fl(S.slopeShadeM)} * uVMassR.x / ${fl(S.massRefM)})).r - c.r);`);
-    expect(GLSL).toContain(`float tau = max(tau6 * sigma * fk.w + ${fl(S.foldShade)} * fold + ${fl(S.slopeShade)} * slope, 0.0);`);
+    expect(GLSL).toContain(`float tau = max(tau6 * sigma * fk.w + ${fl(S.foldShade)} * fold + lit.z * slope, 0.0);`); // the strength is the kind's (below)
+    expect(GLSL).toContain(`vec3 vLitK(){ return uVOwn > 0.5 ? uVLit : vec3(${fl(S.lightFront)}, 0.0, ${fl(S.slopeShade)}); }`);
     // The glass's body alone: in a body free of glass the read is not compiled (fog's bank read worse by it: the look of 1:51 PM), so the free bodies stand as they stood and pay nothing.
     expect(GLSL).toMatch(/#ifndef VAPOUR_FREE\n    vSlope \+= [^\n]*\n    #endif\n/);
     expect(GLSL).toContain('vSunWay = ln;');
