@@ -20,12 +20,18 @@
 // IN EVERY CASE: no part seen steps more than 40 px between two frames, and the move over, every part stands where
 // the last stop has it within REST_WITHIN px. The 40 px is SCREENS.md line 66's, which is the test of the recorded
 // sweep alone (393 x 852 to 1408 x 792 over 8 beats); holding these cases to it is the lead's ruling of Dec 9, 2026,
-// 2:36 AM MT, not the kit's word.
+// 2:36 AM MT, not the kit's word. ONE PART IS EXEMPT BY NAME: the tab pill where the layout left is iPhone and the
+// slide fits (its ruled travel from the foot, about 740 px in 2 beats, is over 40 px a frame of this test, which is
+// 4.9 film frames); tests/size-sweep.mjs holds it to line 66 itself, at 60 frames a second.
 // WHERE THE SLIDE FITS (the layout left would be drawn between SCALE_FLOOR and its inverse of the rest scale):
-//   - EVERY PART both layouts have TRAVELS: whole from the first frame, never coming in; the case's `travels` are
-//     away from their rest places at the first frame.
-//   - FROM iPHONE the tab pill and the four readings STAND whole at rest from the first frame (the case's `stands`):
-//     the pill is at the foot there, the readings a column there and a grid elsewhere; the rest travels.
+//   - EVERY PART both layouts have TRAVELS: whole from the first frame; the case's `travels` are away from their
+//     rest places at the first frame. From iPhone the tab pill travels too (fault 311, the lead's ruling of Dec 9,
+//     2026, 3:31 AM MT: R05 stands as written).
+//   - A PART WHOSE FORM IN THE LAYOUT LEFT IS THE ONE THAT TRAVELS (the case's `olds`: an hour from iPad to Desktop, a
+//     label by the ring there and a row of the list here; the four readings from iPhone, rows of a column there and
+//     cells of a grid here) is on the page under `was:` and its name: seen from the first frame, nearer its new
+//     place at every frame, gone by COMES_AT; the form of the layout arrived at comes in at rest from COMES_AT.
+//     NEVER TWO OF ONE NAME AT ONCE (the lead's ruling of Dec 9, 2026, 4:00 AM MT). No other part comes in.
 //   - THE TRAVEL IS THE MOVE'S WORD: what is left of a travelling part's way is 1 less the move's own `place`
 //     (`swell`), within TRAVEL_WITHIN of the whole way, at every frame inside the move; and it never grows.
 // WHERE IT DOES NOT (under the floor; the kit is silent, the lead's ruling):
@@ -39,7 +45,8 @@
 //   - WHAT COMES IN is not seen before COMES_AT of the move (inside R05's second half; by then the picture under it
 //     has under a sixth of its way left, so a label does not stand on another part's thing), where it will stand.
 //   - GLASS AND TYPE ARE ONE: at every frame the canvas's panel of the tab pill, and of the search field or button,
-//     is the page's part within GLASS_WITHIN px on every side, and as much of it is seen.
+//     is the page's part within GLASS_WITHIN px on every side, and as much of it is seen. The search control opens
+//     from the width it left by its right edge: the part is measured as wide as it is drawn (its box less its cut).
 // A CHANGE BACK INSIDE THE SLIDE goes on from where the parts stand: the move begins again, and no part seen moves
 // more at that change than the size's own step moves one, nor more than 40 px into the frame after it.
 // UNDER REDUCED MOTION nothing travels and nothing comes in by the slide: the move is the fade (MOTION.md 1498).
@@ -60,11 +67,11 @@ const CASES = {
   'jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone' },
   'pad-phone': { from: { width: 1194, height: 834 }, to: { width: 393, height: 852 }, was: 'ipad', is: 'iphone' },
   'pad-phone-drag': { from: { width: 960, height: 834 }, to: { width: 890, height: 834 }, was: 'ipad', is: 'iphone' },
-  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop', travels: ['search-field', 'place', 'hero', 'reading:wind', 'hour:2', 'day:0'] },
+  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop', travels: ['search-field', 'place', 'hero', 'reading:wind', 'day:0'], olds: ['hour:2'] },
   'inside-same': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1230, height: 792 }, is: 'ipad' } },
   'reduced-drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', reduced: true },
   'reduced-jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone', reduced: true },
-  'phone-pad': { from: { width: 890, height: 834 }, to: { width: 960, height: 834 }, was: 'iphone', is: 'ipad', travels: ['search-field', 'place', 'hero', 'hour:2', 'day:0'], stands: ['tab-pill', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'] },
+  'phone-pad': { from: { width: 890, height: 834 }, to: { width: 960, height: 834 }, was: 'iphone', is: 'ipad', travels: ['search-field', 'place', 'hero', 'hour:2', 'day:0', 'tab-pill'], olds: ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'] },
   'inside-back': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1408, height: 792 }, is: 'desktop' } },
   'desk-short': { from: { width: 1408, height: 792 }, to: { width: 1408, height: 600 }, was: 'desktop', is: 'short', named: 'fault 310, the tree\'s own, at rest: the runtime has no Short and reads "desktop" at 1408 x 600, so the glass and the picture are the Desktop\'s under the Short\'s type' },
   'short-desk': { from: { width: 1408, height: 600 }, to: { width: 1408, height: 792 }, was: 'short', is: 'desktop', named: 'fault 310, from the other side' },
@@ -119,7 +126,9 @@ const read = () => {
     const box = element.getBoundingClientRect();
     let opacity = 1;
     for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
-    parts[element.getAttribute('data-part')] = { x: round(box.left), y: round(box.top), w: round(box.width), h: round(box.height), opacity: Math.round(opacity * 1000) / 1000 };
+    const inset = /^inset\(\S+ (-?[\d.]+)px/.exec(element.style.clipPath);
+    const cut = inset && element.offsetWidth > 0 ? Number(inset[1]) * box.width / element.offsetWidth : 0;
+    parts[element.getAttribute('data-part')] = { x: round(box.left), y: round(box.top), w: round(box.width), h: round(box.height), opacity: Math.round(opacity * 1000) / 1000, cut: round(cut) };
   }
   const panels = {};
   for (const one of face && face.panels ? face.panels : []) panels[one.id] = { x: round(one.rect.x), y: round(one.rect.y), w: round(one.rect.width), h: round(one.rect.height), phase: one.phase };
@@ -139,11 +148,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const swell = (x) => x * x * (3 - 2 * x);
 const far = (a, b) => (a && b ? Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) : Infinity);
 const seen = (one, part) => (one.parts[part] ? one.parts[part].opacity : 0);
-/** The most any part seen in both reads moves between them, px, and which. */
-const step = (a, b) => {
+/** The most any part seen in both reads moves between them, px, and which; `but`: a part left out by name. */
+const step = (a, b, but = null) => {
   let most = 0, which = '';
   for (const part of Object.keys(b.parts)) {
-    if (!a.parts[part] || seen(a, part) < 0.05 || seen(b, part) < 0.05) continue;
+    if (part === but || !a.parts[part] || seen(a, part) < 0.05 || seen(b, part) < 0.05) continue;
     const by = Math.max(Math.abs(a.parts[part].x - b.parts[part].x), Math.abs(a.parts[part].y - b.parts[part].y));
     if (by > most) { most = by; which = part; }
   }
@@ -226,13 +235,18 @@ for (const name of asked) {
       const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
       console.log(`${name}: the slide would begin at ${begins.toFixed(3)} of the rest scale: ${the.reduced ? 'reduced motion, no slide' : fits ? 'it travels' : 'under the floor, nothing travels'}`);
       // The largest step of any part seen between two frames (SCREENS.md line 66: 40 px a frame, of the film's sweep).
-      let worst = { most: 0, which: '', stop: 0 };
+      // EXEMPT BY NAME, the tab pill where the layout left is iPhone: a frame of this test is 0.0813 s of the page's clock, 4.9 film frames, and the pill's ruled travel from the foot is about 740 px in 2 beats; tests/size-sweep.mjs holds it to SCREENS.md line 66 itself, 40 px a frame at 60 a second (the lead's ruling of Dec 9, 2026, 6:17 AM MT).
+      const exempt = the.was === 'iphone' && fits ? 'tab-pill' : null;
+      let worst = { most: 0, which: '', stop: 0 }, pill = 0;
       for (let i = 0; i < stops.length; i += 1) {
-        const by = step(i === 0 ? walk : stops[i - 1], stops[i]);
-        if (the.then && stops[i].stop === the.then.at + 1) { const s2 = step(again, stops[i]); by.most = s2.most; by.which = s2.which; }
+        const by = step(i === 0 ? walk : stops[i - 1], stops[i], exempt);
+        if (the.then && stops[i].stop === the.then.at + 1) { const s2 = step(again, stops[i], exempt); by.most = s2.most; by.which = s2.which; }
         if (by.most > worst.most) worst = { ...by, stop: stops[i].stop };
+        const a = (i === 0 ? walk : stops[i - 1]).parts[exempt], b = stops[i].parts[exempt];
+        if (a && b) pill = Math.max(pill, Math.abs(a.x - b.x), Math.abs(a.y - b.y));
       }
-      say(worst.most <= 40, `no part seen steps more than 40 px between two frames (the lead's ruling; the kit's line 66 is of the recorded sweep) (the most ${worst.most.toFixed(1)} px, "${worst.which}", into frame ${worst.stop})`);
+      if (exempt) console.log(`${name}: "${exempt}" is not held to the 40 px here (tests/size-sweep.mjs holds it at 60 frames a second): its largest step between two frames of this test ${pill.toFixed(1)} px`);
+      say(worst.most <= 40, `no part seen${exempt ? ` but "${exempt}"` : ''} steps more than 40 px between two frames (the lead's ruling; the kit's line 66 is of the recorded sweep) (the most ${worst.most.toFixed(1)} px, "${worst.which}", into frame ${worst.stop})`);
       const atStep = step(before, walk);
       console.log(`${name}: at the size's step itself (before to the walk) the most a part seen in both moves ${atStep.most.toFixed(1)} px ("${atStep.which}")`);
       if (the.then) {
@@ -267,9 +281,23 @@ for (const name of asked) {
         return;
       }
       if (fits) {
-        say(coming.length === 0, `the slide fits: no part both layouts have comes in (${coming.join(', ')})`);
+        const olds = both.filter((part) => first.parts[`was:${part}`]);
+        const alone = coming.filter((part) => !olds.includes(part));
+        say(alone.length === 0, `the slide fits: no part both layouts have comes in but one that travels in the form it left (${alone.join(', ')})`);
         for (const part of the.travels ?? []) say(travelling.includes(part), `"${part}" travels: whole and away from its rest place at the first frame`);
-        for (const part of the.stands ?? []) say(standing.includes(part) && seen(walk, part) >= seen(rest, part) - 0.001, `"${part}" stands whole at rest through the walk and the move`);
+        for (const part of the.olds ?? []) say(olds.includes(part) && coming.includes(part), `"${part}" travels in the form it left and comes in at rest in its own`);
+        for (const part of olds) {
+          const was = `was:${part}`;
+            say(seen(first, was) >= seen(before, part) - 0.001 && seen(walk, was) >= seen(before, part) - 0.001, `"${was}" is seen through the walk and at the first frame as much as "${part}" was (${seen(walk, was)}, ${seen(first, was)}; ${seen(before, part)})`);
+            const twice = [walk, ...stops].filter((one) => seen(one, was) > 0 && seen(one, part) > 0).map((one) => one.stop ?? 'walk');
+            say(twice.length === 0, `"${part}" is never seen twice (frames ${twice.slice(0, 6).join(', ')})`);
+            const late = stops.filter((one) => (one.move === null || one.move.share >= COMES_AT) && seen(one, was) > 0).map((one) => one.stop);
+            say(late.length === 0, `"${was}" is gone by ${COMES_AT} of the move (frames ${late.slice(0, 6).join(', ')})`);
+            const away = (one) => Math.hypot(one.parts[was].x - rest.parts[part].x, one.parts[was].y - rest.parts[part].y);
+            const going = inMove.filter((one) => one.parts[was] && seen(one, was) > 0);
+            const back = going.filter((one, i) => i > 0 && away(one) > away(going[i - 1]) + 0.5).map((one) => one.stop);
+            say(going.length >= 2 && back.length === 0 && away(going[going.length - 1]) < away(going[0]), `"${was}" is nearer its new place at every frame (${going.length} frames seen; from ${going.length ? away(going[0]).toFixed(0) : '-'} px to ${going.length ? away(going[going.length - 1]).toFixed(0) : '-'} px; back at ${back.slice(0, 6).join(', ')})`);
+        }
       }
       else {
         say(travelling.length === 0, `under the floor nothing travels (${travelling.join(', ')})`);
@@ -302,7 +330,8 @@ for (const name of asked) {
       for (const one of stops) {
         for (const [panel, part] of [['tab-pill', 'tab-pill'], ['search-field', 'search-field'], ['search-button', 'search-field']]) {
           if (!rest.panels[panel] || !rest.parts[part]) continue;
-          const by = far(one.panels[panel], one.parts[part]);
+          const drawn = one.parts[part] ? { ...one.parts[part], w: one.parts[part].w - (one.parts[part].cut ?? 0) } : undefined;
+          const by = far(one.panels[panel], drawn);
           const share = one.panels[panel] && one.parts[part] ? Math.abs(one.panels[panel].phase - one.parts[part].opacity) : Infinity;
           if (!(by <= GLASS_WITHIN && share <= SEEN_WITHIN)) say(false, `frame ${one.stop}: the canvas's panel "${panel}" is the page's part "${part}" within ${GLASS_WITHIN} px and as much seen (${by === Infinity ? 'one is missing' : by.toFixed(1)} px; ${JSON.stringify(one.panels[panel])} and ${JSON.stringify(one.parts[part])})`);
         }
