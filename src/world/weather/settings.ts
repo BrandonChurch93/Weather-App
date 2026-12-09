@@ -608,23 +608,30 @@ export const SNOW = {
   /**
    * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
    * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
-   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thick enough that the two
-   * sides of each ridge take the light apart: a lit side and a shaded side. The small snow is round grains, each of
-   * twenty faces split `grainSplit` times into four (twenty alone reads as a six-sided chip at the close-up).
+   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thin and sturdy, as the
+   * approved Snow's are (the lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT): arms about an eighth of the flake
+   * across with three fat leaves a side, and a body thin enough that a flake seen edge on is a line and no lump. The
+   * small snow is round grains, each of twenty faces split `grainSplit` times into four (twenty alone reads as a
+   * six-sided chip at the close-up); `grain`: the share of a grain's size its glass bends by (the ice's bodies and the
+   * embers' are fitted on it, so it does not follow the arm's width).
    */
-  shape: { arms: 6, wide: 0.06, thick: 0.16, waist: 0.3, barbs: [[0.26, 0.1], [0.4, 0.2], [0.55, 0.17], [0.7, 0.12], [0.85, 0.07]] as const, barbDeg: 60, barbWide: 0.045, hub: 0.14, grainSplit: 1 },
+  shape: { arms: 6, wide: 0.12, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.2], [0.58, 0.22], [0.8, 0.12]] as const, barbDeg: 60, barbWide: 0.09, hub: 0.14, grainSplit: 1, grain: 0.06 },
   /**
    * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
    * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
-   * soft light and no image; `edgeCoverPx`: its soft outline; `glint`: the sun of light() on its faces; `reachM`: how
+   * soft light and no image; `edgeCoverPx`: its soft outline, and `grainCoverPx` the grain's (the flake's corners carry
+   * a ridge's normals and the grain's a ball's, ./flake.ts, so the outline fades however the body is turned; flat
+   * faces drew stepped edges); `glint`: the sun of light() on its faces; `reachM`: how
    * far behind it the picture is read. `frost`: the body, the glass's own vapour by formula as one mass that fills the
    * air the snow falls in (`massM`, its soft radius about the stage's origin; `perM`, what a metre of it takes), so
    * every flake holds the same frost: `cover`, the most it hides of what is behind the flake; `bright`, its light;
    * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
-   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone.
+   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone. No bright line and no glint, and
+   * a light under white (the same rulings): brighter than white the stage's bloom drew a glow about every flake, and
+   * the picture's flakes have none. The horizon's light alone: the whitest Snow's light gives.
    */
-  glass: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
+  glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 70, 0] as const, sun: 0, facet: 0.4 } },
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
@@ -676,9 +683,12 @@ export const ICE = {
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
-   * snow's frost whole.
+   * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice
+   * was fitted, so a change of the flake's dress does not move the ice (the lead's ruling of Dec 8, 2026, 4:41 PM MT).
    */
   glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
+  frosted: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
   /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
