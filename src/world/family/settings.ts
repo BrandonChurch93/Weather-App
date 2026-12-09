@@ -64,8 +64,11 @@ export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I0
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
  * by measure on the five approved platform pictures at their full 2,816 px (span 860 px: 0.68 of the plate's 1,267; +-10 px): I02 the sun's tips 650 across, the cloud 375 wide; I04 the cloud 955 (over the span: 1
  * here), the sun's tips 490; I05 the front cloud 960, the back one about 560 (0.62 of the span: 0.5 was a small dark cloud beside the front one, not behind it); I08 the crescent's outer circle 730 across, the cloud 455; I10 the cloud 870, the crescent's circle 450.
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; my own fault in head b2ada391, found by the trios' bound at the small word): a sun's share here is its whole width, and `SUN.ballShare` went from 0.27 to
+ * 0.30 of it with `aloneShare` and `behindShare` lowered to keep I01's and I03's balls; these rows were not lowered, so their balls stood a ninth larger than their pictures' (I18: the ball 126 px where the
+ * tips are 246). Lowered as those two were (0.27 over 0.30): I02 0.76 to 0.684, I04 0.52 to 0.468. The ball is the measured one again; the rays' far end is the row's (medium) or the measured one (small).
  */
-export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
+export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.684, 0.44], I04: [0.468, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 /**
  * GROUP 2 OF THE 28, THE RAIN FAMILY (the lead's ruling of Dec 7, 2026, 12:47 PM MT, (d): "rows of shares and places"): I12's cloud with other drops under it. A row: its lanes (I12's meaning, `DROPS.lanes`:
@@ -98,8 +101,9 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  *   over the cloud's; the bolt's middle under the cloud's.
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
  * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; see `PAIRS`): I14 0.52 to 0.468, I18 0.53 to 0.477, so their balls are the measured ones again under `SUN.ballShare` 0.30. I15's is a crescent: as it was.
  */
-export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.468, 0.96, 10], I15: [0.495, 0.94], I18: [0.477, 0.86] };
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -535,7 +539,17 @@ export const SUN = {
    * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
    * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
    */
-  ballShare: 0.27, rayFromShare: 0.268, rayToShare: 0.5, rayFootShare: { medium: 0.05, small: 0.055 }, rayTipShare: 0.25, rayTaper: 1.0,
+  // The lead's yes of Dec 8, 2026, 6:31 PM MT (the lab cell of 6:27 PM, draw a2, beside approved Desktop 01 Now's FRI and SAT at 3x: "a2 is the nearest by shape only: larger ball, shorter plumper
+  // rays"): the ball 0.27 to 0.30 of the whole width, the rays from 0.268 to 0.305 (a hair off the ball, as the picture's stand at its wall; rooted inside it, 0.285, a ray's foot stood before the
+  // ball's limb as a dark notch), the foot at medium size 0.05 to 0.052, the tip 0.25 to 0.4 of the foot (a club, not a blade). The picture's rays reach about 1.5 ball radii from the middle, ours
+  // stood at 1.85 and stand at 1.67 by these shares; the ball's size on the screen is kept by `aloneShare` and `behindShare` below. Shape alone: no text, the swirl and the fire as they stood.
+  // CORRECTED Dec 8, 2026, 7:26 PM MT (the ruler kept at lab/family/rays.scratch.py; the "about 1.5" above was a misreading): FRI's rays on the approved Now pages reach 1.64 ball radii on Desktop
+  // (tips 91 px, ball 55.5; the top ray alone 97), 1.70 on iPad (68, 40) and 1.83 on iPhone (55, 30). Ours by these shares read 1.62, 1.63 and 1.64. The lead's ruling of 7:31 PM MT, point 4: the
+  // small sun (iPhone's row is the one of the three drawn at the word `small`) keeps the longer reach it had, 1.85 by the shares. The reach is given to the rays' far end and not to the ball: 0.556
+  // over 0.30 is 0.5 over 0.27, the ball's size on the screen stays. It is the ROW's own shape, `rowSmall`, handed by the plates' icons' drawer to an icon over a plate alone (the lead's rule of 8:18 PM MT: the word is
+  // taken where it brings a sun nearer its picture). The small icons' seat asks `iconPieces` without it: its hour ring's sun (picture's tips 50.0 px on iPhone 01, ours 56.7) and the pillars' suns of /week on
+  // iPhone 03 (this drawer's, no plate under them) went away from their pictures with the longer rays (62.5; FRI 72.6 beside SUN's 67.7 on one page), so they keep `rayToShare`.
+  ballShare: 0.3, rayFromShare: 0.305, rayToShare: 0.5, rowSmall: { rayToShare: 0.556 }, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
@@ -552,7 +566,8 @@ export const SUN = {
   // The lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3: Desktop's lone sun's ball to the picture's 110 px (ours 103.8 by the tools' hand measure at frame 600): `aloneShare` 1.08 to 1.145, the whole sun
   // (the picture's is larger tip to tip too), which leaves the cloud's width. On iPad the picture's sun is 0.70 of Desktop's and ours about 0.78 with its smaller box: still wide there.
   // `behindShare` 0.76 to 0.875 with I03's places (Dec 8, 2026): the picture's ball behind the cloud is about 40 px in radius on Desktop's SAT where ours stood 33.5 (read on the grid: its top and right edge).
-  aloneShare: 1.145, behindShare: 0.875,
+  // With the ball at 0.30 of the width (Dec 8, 2026, 6:31 PM MT, above) both fall by 0.27 / 0.30, so the ball keeps the size the rulings above gave it: 1.145 to 1.03, 0.875 to 0.79.
+  aloneShare: 1.03, behindShare: 0.79,
   /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
    * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
   aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
