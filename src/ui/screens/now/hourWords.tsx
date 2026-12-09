@@ -217,7 +217,7 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
  * dots (where across each row) and which row this hour was; its dot, its rule and its piece of the line: they are the list's, so they stand where the row had
  * them while the row is open and go out with its label, and the list drops nothing at the flip.
  */
-export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dots: readonly (number | null)[]; row: number } | null }) {
+export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dots: readonly (number | null)[]; row: number; under?: number } | null }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
@@ -227,6 +227,9 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   const old = (n: number): number => n * flow.was;
   const dot = HOUR_DOT[lit ? 'lit' : 'rest'];
   const at = marks ? marks.dots[marks.row] ?? null : null;
+  // The list's line under the row's foot: whole above the foot, `under` of it below (ring.tsx says how much; left out, whole).
+  const under = marks?.under ?? 1;
+  const cut = `linear-gradient(#000 ${old(HOUR_LIST.step)}px, rgb(0 0 0 / ${under}) ${old(HOUR_LIST.step)}px)`;
   // From the row: a word at the row's left stands `x - hang` from the hang point by its left edge, so its middle is half its own width further; one at the right, half its width nearer.
   const shift = (piece: HourPiece, share: number): CSSProperties | undefined => {
     if (!fromRow || share <= 0) return undefined;
@@ -245,7 +248,14 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined }}>
         {open && marks ? (
           <span data-goes="" style={{ position: 'absolute', left: '50%', top: 0, ...seen(goes(flow)) }}>
-            <HourTrace dots={marks.dots} row={marks.row} px={old} left={-HOUR_ROW.hang} />
+            {/* The row's piece of the line runs on to the next row's dot: under the row's foot it is seen as much as the next row is (`under`), so it ends at the foot of the last row still seen. */}
+            {under < 1 ? (
+              <span data-under="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: 0, width: old(HOUR_LIST.width), height: old(2 * HOUR_LIST.step), pointerEvents: 'none', maskImage: cut, WebkitMaskImage: cut }}>
+                <HourTrace dots={marks.dots} row={marks.row} px={old} left={0} />
+              </span>
+            ) : (
+              <HourTrace dots={marks.dots} row={marks.row} px={old} left={-HOUR_ROW.hang} />
+            )}
             {at !== null ? <span data-dot="" style={{ position: 'absolute', left: old(at - HOUR_ROW.hang - dot.ends), top: old(HOUR_LIST.step / 2 - dot.ends), width: old(2 * dot.ends), height: old(2 * dot.ends), borderRadius: '50%', background: dotLight(dot, old) }} /> : null}
             {marks.row < marks.dots.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
           </span>
