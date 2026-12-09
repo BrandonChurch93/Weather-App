@@ -28,10 +28,10 @@ const SUNS_PLACED = Math.min(SUNS.length, NEAR.count - RING_ASKS), SUNS_DROPPED 
 
 describe('the small lights enter in a stated order', () => {
   it('the order names the weather\'s own lights first, then the ring, and the week\'s suns last; every part stands in one group', () => {
-    expect(NEAR_ORDER.map((group) => [group.name, group.named])).toEqual([['lightning', true], ['ring', true], ['suns', false]]);
+    expect(NEAR_ORDER.map((group) => [group.name, group.named])).toEqual([['lightning', true], ['ring', true], ['jars', true], ['suns', false]]);
     const parts = NEAR_ORDER.flatMap((group) => [...group.parts]);
     expect(new Set(parts).size).toBe(parts.length);
-    expect(parts).toEqual(['light', 'hour-ring', 'platforms', 'small-icons']);
+    expect(parts).toEqual(['light', 'hour-ring', 'dome-weather', 'platforms', 'small-icons']);
   });
 
   it('with no ring (Desktop) the suns hold every place, as they did: nothing is dropped', () => {
@@ -40,7 +40,7 @@ describe('the small lights enter in a stated order', () => {
     setNear(book.deskOf('platforms'), SUNS); setNear(book.deskOf('small-icons'), SUNS);
     setNear(plain, SUNS);
     expect(real).toEqual(plain);
-    expect(book.count()).toEqual({ places: NEAR.count, groups: [NO_FLASH, { name: 'ring', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count, dropped: 0 }], namedDropped: 0 });
+    expect(book.count()).toEqual({ places: NEAR.count, groups: [NO_FLASH, { name: 'ring', named: true, places: 0, dropped: 0 }, { name: 'jars', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count, dropped: 0 }], namedDropped: 0 });
   });
 
   it('with the ring (iPhone, iPad) the mark and the runner are entered whoever draws first; the suns take the rest, and each sun with no place is counted', () => {
@@ -55,7 +55,7 @@ describe('the small lights enter in a stated order', () => {
       expect(real.uGlowCol.value.slice(0, entered.length * 3)).toEqual(entered.flatMap((light) => [...light.colour]));
       const count = book.count();
       expect(count.namedDropped).toBe(0); // a named light is never dropped: this line fails when the mark or the runner has no place
-      expect(count.groups).toEqual([NO_FLASH, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count - RING_ASKS, dropped: SUNS_DROPPED }]);
+      expect(count.groups).toEqual([NO_FLASH, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'jars', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: NEAR.count - RING_ASKS, dropped: SUNS_DROPPED }]);
     }
   });
 
@@ -69,7 +69,7 @@ describe('the small lights enter in a stated order', () => {
       expect(places(real)).toEqual(filled([...flash, MARK, RUNNER, ...SUNS.slice(0, placed)]));
       const count = book.count();
       expect(count.namedDropped).toBe(0);
-      expect(count.groups).toEqual([{ name: 'lightning', named: true, places: flash.length, dropped: 0 }, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'suns', named: false, places: left, dropped: SUNS.length - placed }]);
+      expect(count.groups).toEqual([{ name: 'lightning', named: true, places: flash.length, dropped: 0 }, { name: 'ring', named: true, places: RING_ASKS, dropped: 0 }, { name: 'jars', named: true, places: 0, dropped: 0 }, { name: 'suns', named: false, places: left, dropped: SUNS.length - placed }]);
       // The flash is over: its places go back, and nothing of it stays lit.
       book.open({ lightning: 0, ring: RING_ASKS });
       enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held); setNear(book.deskOf('platforms'), SUNS);
@@ -90,7 +90,7 @@ describe('the small lights enter in a stated order', () => {
     const real = nearUniforms(), book = nearBook(real), held = new Map<number, string>();
     book.open({ ring: 2 }); setNear(book.deskOf('platforms'), SUNS); enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held);
     book.open({ ring: 2 }); setNear(book.deskOf('platforms'), SUNS.slice(0, 2)); enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held);
-    expect(book.count().groups[2].dropped).toBe(0);
+    expect(book.count().groups[3].dropped).toBe(0);
     book.open({ ring: 0 });
     expect(real).toEqual(nearUniforms());
     setNear(book.deskOf('platforms'), SUNS);

@@ -717,8 +717,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
-          // Built since: the Map's storm cell (the land's), Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026), and the Moon's stars (the stage's, Dec 8, 2026).
-          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars'].includes(part) ? 'built' : 'stand-in');
+          // Built since: the Map's storm cell (the land's), Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026), the Moon's stars (the stage's, Dec 8, 2026), and what a jar of Places holds (the land's, Dec 8, 2026).
+          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather'].includes(part) ? 'built' : 'stand-in');
         }
       }
     }
