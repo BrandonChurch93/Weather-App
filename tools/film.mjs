@@ -26,6 +26,10 @@
 //   closed before the first frame is recorded. After each shot the ORDER PIN is taken: one frame of the shot is drawn
 //   on a fresh page and must be the recorded frame byte for byte. The first that differs stops the run (exit 1); the
 //   shot, the frame and both hashes stand in the log and in `<the preview's name> - order pin.json`.
+//   --pins-noted       a preview's choice, never the final's: a pin that differs does not stop the run. It is written
+//                      whole into the log, the pin's record and the preview's record (`orderPin.differing`), both
+//                      pictures kept, and the run goes on. The file then carries frames that hang on their order
+//                      and the run's last line reads red, with exit 3 (D394)
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -45,7 +49,7 @@ import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
+const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
 const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
 
 /**
@@ -709,7 +713,12 @@ async function record() {
       const pin = { shot: shot.shot, starts_on: shot.starts_on, frame, showsTheApp: showsTheApp[frames.indexOf(frame)], recorded: sha256(readFileSync(recordedFile)), fresh: sha256(readFileSync(freshFile)), recordedFile: relative(ROOT, recordedFile), freshFile: relative(ROOT, freshFile), seconds: (Date.now() - began) / 1000 };
       pin.same = pin.recorded === pin.fresh;
       orderPins.push(pin);
-      writeJson(PIN_RECORD, { rule: ORDER_PIN_RULE, film: NAME, build: buildHash, commit: here.commit, pins: orderPins, stoppedOn: pin.same ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }, made: now() });
+      const differing = orderPins.filter((p) => !p.same).map((p) => ({ shot: p.shot, starts_on: p.starts_on, frame: p.frame, recorded: p.recorded, fresh: p.fresh, recordedFile: p.recordedFile, freshFile: p.freshFile }));
+      writeJson(PIN_RECORD, { rule: ORDER_PIN_RULE, film: NAME, build: buildHash, commit: here.commit, pins: orderPins, pinsNoted: flag('pins-noted'), differing, stoppedOn: pin.same || flag('pins-noted') ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }, made: now() });
+      if (!pin.same && flag('pins-noted')) {
+        say(`ORDER PIN DIFFERS, NOTED (--pins-noted), the run goes on: shot ${pin.shot} (${pin.starts_on}), frame ${pin.frame}: the recorded frame is ${pin.recorded} and the same frame drawn on a fresh page is ${pin.fresh}. Both pictures are kept (${pin.recordedFile}, ${pin.freshFile}).`);
+        return;
+      }
       if (!pin.same) throw new Error(`ORDER PIN: shot ${pin.shot} (${pin.starts_on}), frame ${pin.frame}: the recorded frame is ${pin.recorded} and the same frame drawn on a fresh page is ${pin.fresh}. The frame hangs on what the page drew before it. Both pictures are kept (${pin.recordedFile}, ${pin.freshFile}); the pins of this run: ${relative(ROOT, PIN_RECORD)}.`);
       say(`order pin: shot ${pin.shot}, frame ${pin.frame}: byte for byte the frame a fresh page draws (${pin.recorded.slice(0, 12)})`);
     };
@@ -906,7 +915,7 @@ async function record() {
     withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
-    orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, record: relative(ROOT, PIN_RECORD) },
+    orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, pinsNoted: flag('pins-noted') ? 'a pin that differs was noted and the run went on (--pins-noted): a preview\'s choice, never the final\'s' : false, differing: orderPins.filter((p) => !p.same).map((p) => ({ shot: p.shot, starts_on: p.starts_on, frame: p.frame, recorded: p.recorded, fresh: p.fresh })), record: relative(ROOT, PIN_RECORD) },
     appDrawnBy: APP_DRAWN_BY,
     events: { ...eventCues, framesRunning: eventFrames, framesWaiting: eventWaits },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
@@ -922,6 +931,12 @@ async function record() {
   if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
   say(`made: ${relative(ROOT, OUT)} (${total} frames, ${seconds.toFixed(3)} s, ${video.width}x${video.height}${music ? ', with the music' : ', silent'})`);
   say(`record: ${relative(ROOT, RECORD)}`);
+  // D394: a file made with pins noted never ends green. Its last line is red and the exit is 3.
+  const pinsDiffering = orderPins.filter((p) => !p.same);
+  if (pinsDiffering.length > 0) {
+    process.exitCode = 3;
+    say(`RED, WITH PINS NOTED (--pins-noted): ${pinsDiffering.length} of ${orderPins.length} order pins differ from the fresh page: ${pinsDiffering.map((p) => `shot ${p.shot} (${p.starts_on}) frame ${p.frame}, recorded ${p.recorded.slice(0, 12)}, fresh ${p.fresh.slice(0, 12)}`).join('; ')}. The file is a preview's alone: no final may be made this way.`);
+  }
 }
 
 /**
