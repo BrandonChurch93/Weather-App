@@ -29,6 +29,7 @@ UNKNOWN: iPad; frame time and the cost of a new dress nearly every frame of a mo
 - 64 levels: 60 to 61 6.30 (most 174), 3.27, 2.16, 1.72. The old icons still go in ONE frame, only earlier, and each new moon begins as a bright knot in its middle.
 - 64 levels with the thinning capped at one width in `thinPx`: 60 to 61 27.42 (most 238): the new icons arrive whole in one frame. So the cap is not for the boxes.
 - STATED: 64 levels alone does not mend the list. A box needs its own crossing of the old icon and the new.
+- The ring at 64 levels, MEASURED at 10:31 AM MT (clock read), one run each, iPhone, clear night to full moon, the scratch build with no lab setting and with `{ levels: 64 }` alone: the whole frame is equal by hash at frames 60, 61, 62, 63, 64, 66 and 68, and all twelve hours of the ring stand whole (glass 1, here 1) in every one of them: the ring's hours do not move in the frames where the list's icons do. UNKNOWN: the frames where the ring's hours cross (not found in the time), and so what 64 levels does to them there.
 
 ## 3. The list's sun at noon (fault 319): `next-clock-list-sun.patch`
 
