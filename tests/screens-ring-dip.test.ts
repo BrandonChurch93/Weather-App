@@ -32,8 +32,11 @@ const near = (x: number, y: number) => expect(Math.abs(x - y)).toBeLessThan(1e-3
 const [OLD, NEW] = ['#/?kind=clear_night', '#/?kind=partly_cloudy_night'];
 const turn = (beats: number) => moveAt(OLD, NEW, beats);
 const RING = ['hour:0', 'hour:5', 'own:now-mark'];
-/** Every sixteenth of a beat of the bar. */
-const INSTANTS = Array.from({ length: 65 }, (_, i) => i / 16);
+/**
+ * Every sixteenth of a beat of the bar while the move stands: 0 to 3.9375 beats. At 4 beats the move has ended, no
+ * move is handed (`moveNow`, src/motion/mover.ts) and the page draws the new end alone, so there are no two sides to ask.
+ */
+const INSTANTS = Array.from({ length: 64 }, (_, i) => i / 16);
 
 describe('the ring\'s own type in a kind move', () => {
   it('two numbers of the ring never stand at once: one side is gone wherever the other is there', () => {
@@ -44,6 +47,10 @@ describe('the ring\'s own type in a kind move', () => {
       if (beats <= 2) expect(shown(turn(beats), NEW, name), `${name}, the new end at ${beats} beats`).toBe(0);
       if (beats >= 2) expect(shown(turn(beats), OLD, name), `${name}, the old end at ${beats} beats`).toBe(0);
     }
+  });
+  it('the move stands from its start to its last sixteenth and not at 4 beats, where the new end is drawn alone', () => {
+    for (const beats of INSTANTS) expect(turn(beats), `${beats} beats`).not.toBeNull();
+    expect(turn(4)).toBeNull();
   });
   it('the dip is half a beat a side, whole before it and after it', () => {
     for (const name of RING) {
