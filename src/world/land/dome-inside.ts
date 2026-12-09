@@ -28,15 +28,18 @@ export const JAR_PARTS = [JARS.icons, JARS.iconsSmall, ...Object.values(JARS.clo
 /**
  * Stages what a jar holds, after the stage's two boxes (the last two of `objects`: the body's, then the fall's). With
  * no kind the jar stands empty. `code`: the place's icon as the values hold it (no string: no icon); `jarWidthM`: the jar's width; `kinds`: the config's kinds,
- * for the kind's rain: a kind that rains and holds no cloud of vapour has the fall.
+ * for the kind's rain: a kind that rains and holds no cloud of vapour has the fall. A kind of JARS.inside holds that
+ * code's body in place of its place's own (the rainbow's jar: the rain's cloud, and no bow).
  */
 export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM: number, kinds: AppConfig['kinds']): void {
   const body = objects[objects.length - 2], fall = objects[objects.length - 1], kind = body.values.kind;
   if (typeof kind !== 'string') return;
   const put = (name: string, part: string, from: WorldObject, box: WorldObject['box'], values: WorldObject['values']) => objects.push({ ...from, id: body.id.replace(/weather$/, name), part, box, values });
   const cloud = (JARS.clouds as Record<string, { part: string; wide: number; high: number }>)[kind];
+  // The code the jar's icon is made of: the place's own, or the kind's own where it has one (JARS.inside); with no code of the place, none.
+  const shown = typeof code === 'string' ? (JARS.inside as Record<string, string>)[kind] ?? code : code;
   if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], {});
-  else if (typeof code === 'string') put('icon', (makeOf(code) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code });
+  else if (typeof shown === 'string') put('icon', (makeOf(shown) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code: shown });
   const rateMmH = kinds[kind]?.rateMmH;
   if (!cloud && rateMmH && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH });
 }
