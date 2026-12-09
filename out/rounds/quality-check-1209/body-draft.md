@@ -1,4 +1,4 @@
-The 18 units with a First look, by the 204 faults both reviewers name (STATED, the records' matching, each count a floor): both small is seen by both at the small size of the pairs sheets at least in part, full size only is seen by at least one only at full size, clip is seen only in the clip's still frames.
+The 18 units with a First look, by the 201 counted faults both reviewers name (STATED, the records' matching, each count a floor): both small is seen by both at the small size of the pairs sheets at least in part, full size only is seen by at least one only at full size, clip is seen only in the clip's still frames.
 
 | Unit | Both small | Full size only | Clip |
 |---|---|---|---|
@@ -14,13 +14,15 @@ The 18 units with a First look, by the 204 faults both reviewers name (STATED, t
 | `stars` | 6 | 6 | 0 |
 | `full_moon` | 7 | 5 | 0 |
 | `northern_lights` | 6 | 5 | 0 |
-| `week` | 10 | 4 | 1 |
+| `week` | 9 | 4 | 1 |
 | `pressure` | 6 | 4 | 0 |
-| `map` | 6 | 2 | 0 |
-| `storm` | 9 | 2 | 1 |
+| `map` | 5 | 2 | 0 |
+| `storm` | 8 | 2 | 1 |
 | `glyphs` | 6 | 5 | 1 |
 | `rainbow` | 9 | 1 | 0 |
-| Sum | 113 | 85 | 6 |
+| Sum | 110 | 85 | 6 |
+
+Three more lines that both reviewers mark small are not counted, because they are not the app's: on the iPhone pages of `week` and `map` the approved picture holds a status bar and a home bar that the page does not draw (the phone's frame is not the app's to draw), and on `storm` the review pack gave the whole Desktop screen as one close-up picture. Of the 110 both small, `rainbow`'s 9 are rows already open in kit/FAULTS.md.
 
 ## Units at 4 (23)
 
@@ -42,8 +44,8 @@ All 23 score 4: sixteen hold a stand-in (fifteen by the parts list, and `desk` b
 - `wind`, 4, First look owed, sheet 4 row 2 left. No stand-in. Still: no ribbons of wind where the picture has three glass ribbons through the ring (fault 278); the arrow a dark plain bar, not clear glass (fault 277). Open severe: none entered. Tried: the arrow built, the ring as glass, its marks as one body.
 - `humidity`, 4, sheet 4 row 2 right. 1 stand-in: the glass drop, one box. Still: a box where the picture is a glass drop half full of water. Open severe: 39, small icon touches the word HUMIDITY, ordered. Tried: nothing names it since Dec 7.
 - `sun`, 4, sheet 4 row 3 right. 2 stand-ins: the arch, three boxes; the sun on the arch, one ball. Still: boxes where the picture is a glass arch with the sun setting in it. Open severe: 42, sun off place, arch square, mended in part. Tried: nothing names it since Dec 7.
-- `moon`, 4, First look owed, sheet 4 row 4 left. No stand-in. Still: flat cut stars with a cream arm where the picture has plump clear glass; the ball against its picture is UNKNOWN. Open severe: 44, star stand-ins outside the disc, mended since. Tried: the ball built as clear glass with a pearl crescent; the stars built.
-- `places`, 4, First look owed, sheet 5 row 1 right. No stand-in. Still: clean dry glass with no fog pools; a white bolt for violet in the storm's jar; no measure of the jars against the picture (fault 219). Open severe: 57, icons missing from Search's rows; 61, time sits on slab's base. Tried: jars, plates and their weather built.
+- `moon`, 4, First look owed, sheet 4 row 4 left. No stand-in. Still: flat cut stars with a cream arm where the picture has plump clear glass; the crescent against its picture by the stage's ruler on this tree (read by eye, STATED): a flat blown white crescent in a thin blue rim where the picture has lit moon rock in thick glass, its lower horn ending about 180 px short of the picture's lip. Open severe: 44, star stand-ins outside the disc, mended since. Tried: the ball built as clear glass with a pearl crescent; the stars built.
+- `places`, 4, First look owed, sheet 5 row 1 right. No stand-in. Still: clean dry glass with no fog pools; a white bolt for violet in the storm's jar; by the stage's ruler on this tree (read by eye, STATED; fault 219) the jar stands about 6 in 100 too tall with a cap of 216 px for the picture's 160, the cloud an outline for a glass one, and two white flasks stand in the rain's jar (fault 325). Open severe: 57, icons missing from Search's rows; 61, time sits on slab's base. Tried: jars, plates and their weather built.
 - `icons`, 4, sheet 5 row 2 left. 2 stand-ins: the icon boxes of the hours list and readings; the bead for a code not yet shown. Still: the week row's bodies are matte card clouds and opaque orange balls, not glass (fault 237). Open severe: none entered. Tried: every remaining icon first made; the week row's suns reworked.
 - `interface`, 4, sheet 5 row 3 left. 5 stand-ins: empty page icon, plain search glyph and Back chevron, small icons off the canvas, no ring of light on press, no level steps; 2 fallbacks. Still: no Search row shows its weather icon (fault 303). Open severe: 117, reduced motion, mended since. Tried: a change of size slides the interface.
 - `street`, 4, First look owed, sheet 5 row 3 right. No stand-in rows; no approved picture, judged on its own. Still: no walker, hand or thumb; the dark phone with drops is the kit's named fallback. Open severe: 3, under the film. Tried: nothing names it since Dec 7.
@@ -218,7 +220,6 @@ Severe as read by the lead (both reviewers, small size):
 - Inside each pillar is one flat ribbon, alike in all.
 - The sky is flat bands with hard edges.
 - The pillars' shape and size do not match.
-- Phone: one picture has status and home bars, the other neither.
 
 Major 4, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 35.
 
@@ -244,7 +245,6 @@ Severe as read by the lead (both reviewers, small size):
 - The clouds read as cream or plastic lobes.
 - The rain cannot be seen and lands on nothing.
 - The sea is flat and dark with pink in one corner.
-- Phone: one picture has status and home bars, the other neither.
 
 Major 2, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 48, 49, 50, 51.
 
@@ -260,7 +260,6 @@ Severe as read by the lead (both reviewers, small size):
 - The sky has a hard-edged flat patch and no cloud glow.
 - The slab's front edge is one flat band.
 - The gauge reads as a dark opaque post.
-- One close-up picture is the whole Desktop screen (of the review pack).
 
 Major 2, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 53, 56.
 
@@ -291,7 +290,7 @@ Severe as read by the lead (both reviewers, small size):
 - The sky is near-black navy with smeared streak clouds.
 - Two orange points on the left rims read as lamps.
 
-Major 1, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 64, 65, 67, 68, 69, 70, 72, 73, 75, 117, 176, 181, 203.
+Major 1, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 64, 65, 67, 68, 69, 70, 72, 73, 75, 117, 176, 181, 203. The nine lines above are rows 64, 65, 67, 68, 69, 70, 72, 73 and 75 of those, in that order, so they are not nine more faults.
 
 ## The film and the moves
 
