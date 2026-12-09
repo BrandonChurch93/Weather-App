@@ -53,6 +53,17 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
 /**
+ * How far apart the plates stand, as a share of how far apart their days' words stand (fault 273, the lead's ruling of Dec 8, 2026,
+ * 4:57 PM MT). The pictures' plates are a little wider apart than the words over them: the row is spread about the middle of the
+ * frame's seven columns by this. One method on the three layouts: the least squares slope of the seven middles above
+ * (`PLATES_SEEN_X`) on the frame's seven columns of the reference frame (src/ui/frame/week.ts); tests/stage-week-pitch.test.ts holds
+ * each to that slope. MEASURED, CSS px, a plate's middle less the picture's, TODAY first. Desktop, at 1: 3.0, -0.9, -3.2, 0.5, 2.1,
+ * 0.3, -1.8; at this: 2.3, -1.4, -3.4, 0.5, 2.3, 0.8, -1.1 (the picture's own row is uneven by up to 3.4, so no even row does
+ * better). iPad, at 1: 3.4, 2.1, 1.0, 0.0, -0.8, -2.0, -2.0; at this: 0.6, 0.2, 0.1, 0.0, 0.1, -0.1, 0.8. iPhone, at 1: 1.2, 0.6,
+ * 0.9, 0.5, 0.1, 0.7, 0.1; at this: 0.8, 0.3, 0.8, 0.5, 0.2, 1.0, 0.5 (what is left there is the whole row 0.6 to the right).
+ */
+export const PLATE_SPREAD: Readonly<Record<Layout, number>> = { desktop: 1.0015, ipad: 1.0068, iphone: 1.0026 };
+/**
  * A plate's thickness as a share of its width, DESKTOP'S (the three layouts' own: `PLATE_THICK_SHARES` below). It was one number on
  * the three layouts, a plate being one object (the lead's ruling of Dec 6, 2026, after 3:33 AM MT). It was 0.12, and the wall seen over the water was short at its foot against the three approved
  * Now pictures: SAT's plate's foot stood 3.5, 4.5 and 3.0 CSS px over the picture's on Desktop, iPad and iPhone, with the rim

@@ -18,7 +18,7 @@ import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsid
 import { corners, seenBox } from '../closeup';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
+import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -186,13 +186,16 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // width: a px of the frame is taken back through the ring's framing to the reference frame's, and from there to metres at the row's
   // depth. With no such word the row is even, at the config's pitch about the picture's middle, as before.
   const columns = weekColumns(format, count);
+  // The plates stand a little wider apart than their words (settings.ts, `PLATE_SPREAD`): spread about the columns' middle.
+  const columnsMiddle = columns ? columns.reduce((sum, column) => sum + column, 0) / count : 0;
+  const spread = PLATE_SPREAD[layout];
   const framing = ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
   // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
   const whole = restCamera(config, format, rest, kind.headingDeg, framing);
   const bodies: { plate: WorldObject; icon: WorldObject }[] = [];
   for (let index = 0; index < count; index += 1) {
-    const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
+    const x = columns ? ((columnsMiddle + (columns[index] - columnsMiddle) * spread - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
