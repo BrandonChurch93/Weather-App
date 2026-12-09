@@ -166,6 +166,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   return { ...solid, ...piece.wall };
 }
 
+/** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
+const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
+  const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
+  return { ...dress, rimTint: R.rimTint, bubbles: undefined, absorbPerM: [takes[0], takes[1] * R.green, takes[2]], fire: { ...fire, ...R.fire, rgb: [fire.rgb[0] * R.glow, fire.rgb[1] * R.glow, fire.rgb[2] * R.glow] } };
+};
+
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
 /**
@@ -545,7 +551,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE KEEP (the lead's ruling of Dec 7, 2026, 6:07 PM MT): `iconPieces` builds an icon's meshes anew on every call, and the walk asked it for every icon in every pass of every frame (the Moon
         // screen's crescent 16.5 ms a call, three calls a frame; a row's icon 0.1 to 0.4 ms), though a dress, once made, never reads its mesh again. An icon's seat keeps its pieces by the dress's own
         // key (code, scale, size), each cut of the layout's levels once: a new key lets the seat's old pieces go and its old dresses loose (`wardrobe`: disposed once no seat asks for them), so the list is one entry a seat.
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = floats && scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${rowSun ? '|row' : ''}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = floats && scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
@@ -557,7 +563,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
-          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, dressOf(piece, scale, 1, led));
+          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, floats && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led));
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));
