@@ -67,7 +67,7 @@ describe('the crown of every rain: fine spray and short jets', () => {
     // By the bolt's foot, not the heart in the cloud: whole near the foot, a named share far along the line and with no strike.
     expect(CROWN_FRAG).toContain(`float nearFall = ${CROWN.nearFoot.far.toFixed(4)};`);
     expect(CROWN_FRAG).toContain(`if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${CROWN.nearFoot.reach[0].toFixed(4)}, ${CROWN.nearFoot.reach[1].toFixed(4)}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));`);
-    expect(CROWN.nearFoot.far).toBeGreaterThan(0); expect(CROWN.nearFoot.far).toBeLessThan(1);
+    expect(CROWN.nearFoot.far).toBeGreaterThanOrEqual(0); expect(CROWN.nearFoot.far).toBeLessThan(1); // fault 298: 0, the crowns far from the foot take none
     expect(CROWN.nearFoot.reach[0]).toBeGreaterThan(0); expect(CROWN.nearFoot.reach[1]).toBeGreaterThan(CROWN.nearFoot.reach[0]);
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('uCrownNear: { value: 0 }');

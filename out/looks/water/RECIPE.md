@@ -582,3 +582,44 @@ Still wrong after it: Dust is a smooth brown floor with faint long ripples where
 pale crests and glints; on iPhone the near sea of both kinds is an even floor (relief 1.0 and 0.7); Smoke has no
 ember sparks and its right half is not pale to the foot as the picture's is. The type judge does not gate these
 two kinds: 28 lines stand over their ink on the tree by the wall's light.
+
+## A row of white dots along the line in a flash, and a bright sea under the curtains on a phone (fault 298 and the sky's lift by kind; Dec 9, 2026)
+
+Two small mends by numbers, gated as one head on take 186 (5a95d67d).
+
+The crowns in a flash (fault 298):
+
+- The sign: at a stroke of `thunderstorm` (Desktop Now, frame 1321) a level row of white dots stands along the sea
+  from x 992 to 1,682 of 2,816, a quarter of the frame, where MOTION has "a long broken column under the bolt".
+- What it is: the crowns of the rain, whitened by the flash. `CROWN.nearFoot` gave the flash's share whole within
+  2 of the glare's reaches of the bolt's foot, fell to 0.4 of it by 8 reaches, and kept 0.4 with no strike.
+- What mends it: `CROWN.nearFoot` is `{ reach: [0.8, 1.6], far: 0 }`: the column's own width and nothing past it.
+  A flash with no strike on the water whitens no crown. Numbers in the crowns' text alone, no new line.
+- To see it: `node tests/type-ground.mjs --layouts=desktop,iphone --route=now --kinds=thunderstorm --frame=1321`
+  and the same at 1290 (the frame before the stroke); the stroke's rise is the mean of the still at 1321 over the
+  mean at 1290.
+- MEASURED: the rise 13.30 to 12.48 in 100 on Desktop, 13.63 to 12.72 on iPhone. This is 6 in 100 of the rise:
+  it does not bring the stroke under the kit's 10 in 100 (law M10).
+- Still wrong after it: a pale level slab stands behind the foot (rows 1,095 to 1,125, x 1,030 to 1,680; luma 76.0
+  to 67.9 by this head, 31.2 before the stroke); our column is a broad soft block where the picture's is thin
+  broken bars.
+
+The sky's lift under the curtains (`northern_lights` on iPhone):
+
+- The sign: iPhone's far sea under the curtains reads 62, 109, 76 where the picture's reads 36, 85, 65, a bright
+  green field. The cause is iPhone's `WATER.skyLift` (0.08: the mirrored ray reads the sky higher), fitted by day.
+- What mends it: the lift goes by kind, as the fall's reach and the far band already do. `WATER.curtainsImage`
+  carries `skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }`; `curtainsRead` gives it as a fourth number (every other
+  kind: `WATER.skyLift` of the layout); the pipeline's one line of `acrossKinds` crosses it between two kinds and
+  sets `uSkyLift`. No shader text moves.
+- The same line takes the night's strip out of the change of kind: the far band's rise is held at zero or more
+  (`Math.max(farLift, 0)`) and `curtainsImage.farLift` is -3, so across a change into the curtains the band is gone
+  by a quarter of the bar and not at its end (MEASURED in the lab at 0.25 of clear night into northern lights: the
+  bar 18, 57, 41 to 13, 50, 36 on a sea of 3, 19, 30; gone at 0.46, 0.54 and 0.75).
+- MEASURED, Now, frame 240: iPhone's far sea 62, 109, 76 to 47, 91, 65; Desktop's and iPad's stills equal to the
+  tree's by hash. The type judge on iPhone: 8 lines over before and after; "5 AM" 0.307 to 0.249 of 0.141, "14°"
+  0.289 to 0.205 of 0.183.
+- Do not: take iPad's lift to 0.06 for its dark under the line. It puts four lines of type over their ink.
+- Still unlike the picture: iPhone's far sea is still over the picture's (91 for 85 in green, 47 for 36 in red);
+  Desktop's far sea is dark (50 for 85); iPad is dark under the line; the curtains' image has hard upright edges.
+- Bytes: see the head's report (a pair of one worktree).
