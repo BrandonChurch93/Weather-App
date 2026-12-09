@@ -1,19 +1,19 @@
 # The small icons: heads for a next clock
 
-Kept by the builder of the small icons (`src/world/small/`). Dec 9, 2026, 10:06 AM MT (clock read). Every number here is MEASURED, STATED or UNKNOWN and says which. Nothing in this file is in the program: the two patches beside it are LAB SCRATCH (they read lab settings from `globalThis.__labg`) and are kept only so a next clock can start from them. Both apply on the head cf78f384.
+Kept by the builder of the small icons (`src/world/small/`). Dec 9, 2026, 10:06 AM MT (clock read); the cap's place mended in the scratch and measured at 10:14 AM MT (clock read). Every number here is MEASURED, STATED or UNKNOWN and says which. Nothing in this file is in the program: the two patches beside it are LAB SCRATCH (they read lab settings from `globalThis.__labg`) and are kept only so a next clock can start from them. Both apply on the head cf78f384.
 
 ## 1. The crossing of two night bodies (faults 313 and 324): `next-clock-soft64.patch`
 
 What is wrong on the tree (MEASURED, Desktop, crescent to full moon, mean step of 255 a frame over the body's box 512 x 576 px at x 1088, y 192 of the 2816 x 1584 frame): the arriving ball is not drawn for frames 61 to 63 and arrives whole in one frame, 63 to 64, a step of 25.4 (most 181). Cause, read in `arrival.ts`: `gradeOf` rounds vapour x opacity to eighths, so nothing is drawn below one sixteenth and level 1 is a whole body of vapour.
 
-The pick of the lab (the settings `{ levels: 64, smooth: true, soft: true, far: true, now: true, pow: 0, gain: 2, ease: 1.5, frost: 1, thinCap: 1 }`):
+The pick of the lab (the settings `{ levels: 64, smooth: true, soft: true, far: true, now: true, pow: 0, gain: 2, ease: 1.5, frost: 1, nightCap: 1 }`):
 
 - `ARRIVAL.levels` at 64.
 - A night body on its way in or out keeps its level's thinned edge AND is mixed over the frame by the stage's continuous share (vapour x opacity) through the plain arrival its dress names.
 - The arriving body's mix is (twice its share, at most 1) to the power 1.5.
 - The leaving body is drawn in its own turn, in place: not after the arriving body and not pulled nearer. No added blur.
 - The leaving body's frost cover is its own times its share.
-- The edge thinning of a night body is at most one width of the body. This cap must stay in the night drawer: in `thinPx` it reaches the list (see 2).
+- The edge thinning of a night body is at most one width of the body. This cap stays in the night drawer (the scratch setting `nightCap`, in `night.ts`): in `thinPx` (the scratch setting `thinCap`, left in the patch only so the wrong place can be drawn again) it reaches the list (see 2). MEASURED, one run each, with `nightCap: 1` in place of `thinCap: 1`: the Desktop frame's body box is equal pixel for pixel at frames 60, 61, 62, 64, 68, 69, 75, 76, 82 and 90, and the whole iPhone frame at 60, 61, 62, 64, 68, 69, 75, 82 and 90, so the numbers below hold for it; and the list's box at 64 levels (clear night to full moon, Desktop, frames 60, 61, 62, 64) is equal pixel for pixel to the list at 64 levels with no cap, so the cap in the night drawer does not reach the list.
 
 MEASURED on the pick, one run each: Desktop steps 1.98, 2.58, 2.78 (62 to 64), 2.78 (64 to 68), 2.89, 2.29 (69 to 75), 2.20, 3.10 (76 to 82), 2.44 (82 to 90). iPhone (box 370 x 380 px at x 400, y 1070): 1.71, 2.20, 2.32, 2.31, 2.45, 1.99, 2.49, 1.87. No step above 3.1. Programs equal to the way 4 head (99 Desktop, 112 iPhone), draws and triangles equal from frame 68; the ball's three draws begin at frame 61. A night drawer held 3 dresses for one body in the crossing (soft at 64 levels, frame 68). The standing frame 60 is equal (the body's box pixel for pixel on Desktop, the whole frame by hash on iPhone). With `ARRIVAL.levels` at 64 and no lab setting, all 19 files of `tests/small-*` pass (183 passed, 1 expected fail).
 

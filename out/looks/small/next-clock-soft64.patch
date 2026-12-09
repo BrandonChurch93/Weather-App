@@ -12,7 +12,7 @@ index 61dc7368..f6f15dfd 100644
  /**
   * A body's dress at a grade. As its glass clouds over (MOTION 9.1) a body of vapour stands through the whole of it, ever
 diff --git a/src/world/small/night.ts b/src/world/small/night.ts
-index 46f23bfd..2ce4e1f5 100644
+index 46f23bfd..4356682b 100644
 --- a/src/world/small/night.ts
 +++ b/src/world/small/night.ts
 @@ -39,7 +39,8 @@ export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
@@ -34,7 +34,17 @@ index 46f23bfd..2ce4e1f5 100644
    return (context: PartContext): PartDrawer => {
      /**
       * A DRESS IS LET GO WHEN IT HAS NOT BEEN DRAWN FOR TWO FRAMES (`draw`). In a move a body is a new dress a frame: a new
-@@ -130,7 +131,8 @@ export function createNightDrawer(part: string): PartFactory {
+@@ -91,7 +92,8 @@ export function createNightDrawer(part: string): PartFactory {
+         let mesh: FamilyMesh | undefined;
+         for (const other of kept.values()) if (other.span === span) mesh = other.mesh;
+         mesh ??= nightMesh(body, spanM);
+-        const opts: GlassDressOptions = leaves ? leavingDress(body, spanM, px, grade) : wearOf(spanM, px, grade);
++        const worn: GlassDressOptions = leaves ? leavingDress(body, spanM, px, grade) : wearOf(spanM, px, grade), cap = (globalThis as { __labg?: { nightCap?: number } }).__labg?.nightCap; // SCRATCH, lab only
++        const opts: GlassDressOptions = cap !== undefined && worn.edgeCoverPx !== undefined ? { ...worn, edgeCoverPx: Math.min(worn.edgeCoverPx, (nightDress(body, spanM).edgeCoverPx ?? 0) + cap * px) } : worn;
+         one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, milk: opts.milk, mesh, span, pin: pinned(opts) }; kept.set(key, one);
+       }
+       return one;
+@@ -130,7 +132,8 @@ export function createNightDrawer(part: string): PartFactory {
          return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
        }
        for (const [index, object] of objects.entries()) {
@@ -44,7 +54,7 @@ index 46f23bfd..2ce4e1f5 100644
          if (!grade) { rows.push({ id: object.id, drawn: false, spanM, triangles: 0 }); continue; }
          const [x, y, z] = object.at.position, camera = pass.frame.camera;
          const away = Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z)), px = (spanM * camera.focalPx) / away;
-@@ -143,14 +145,16 @@ export function createNightDrawer(part: string): PartFactory {
+@@ -143,14 +146,16 @@ export function createNightDrawer(part: string): PartFactory {
          if (leaves) {
            // The leaving body of a crossing: mixed over the frame by its share, a crescent's inner limb softened (the glass's ball-behind thinning on its inner disc, grown as it leaves), and drawn AFTER the arriving body, by that part's drawer. To the eye it is drawn its own width nearer along the eye's line, at the same place and size in the picture, so the arriving body does not hide it; its image in the sea stays where it is.
            const share = Math.min(1, Math.max(0, object.arrival!.vapour)), lune = body.form === 'crescent' ? body.shape.lune : undefined, lean = body.form === 'crescent' ? (body.shape.tiltDeg + object.at.rotation[2]) * RAD : 0;
@@ -61,7 +71,7 @@ index 46f23bfd..2ce4e1f5 100644
            rows.push({ id: object.id, drawn: true, spanM, triangles: one.triangles });
            continue;
          }
-+        if (smooth) one.dress.arrival(1, 1, Math.min(1, mixed * ((globalThis as { __labg?: { gain?: number } }).__labg?.gain ?? 1)) ** ((globalThis as { __labg?: { ease?: number } }).__labg?.ease ?? 1)); // SCRATCH, lab only
++        if (smooth) one.dress.arrival(1, 1, grade.glass === 0 ? Math.min(1, mixed * ((globalThis as { __labg?: { gain?: number } }).__labg?.gain ?? 1)) ** ((globalThis as { __labg?: { ease?: number } }).__labg?.ease ?? 1) : mixed); // SCRATCH, lab only: the eased mix is the arriving body's (its glass still clouded over); a leaving body is mixed by its share
          rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
        }
        return rows;
