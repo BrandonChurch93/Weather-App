@@ -604,6 +604,11 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     // Inside a move between two layouts (hourWords.tsx): the row's words on their way from the ring's stack.
     const flow = flowOf(props, `hour:${row.k}`);
     const furniture = flow ? comes(flow) : 1;
+    // The row's piece of the line runs on to the next row's dot. Under the row's foot it is seen as much as the NEXT row is (the lead's word of
+    // Dec 9, 2026, 4:31 PM MT): the line ends at the foot of the last row still seen, by the same share that folds that row.
+    const shows = (at: number): number => { const k = rows[at]?.k; return k === undefined ? 1 : props.reflow?.arrange(`hour:${k}`) === 1 ? props.reflow.seen?.(`hour:${k}`) ?? 1 : 0; };
+    const under = flow && i < rows.length - 1 && shows(i) > 0 ? Math.min(1, shows(i + 1) / shows(i)) : 1;
+    const cut = `linear-gradient(#000 ${frame.px(HOURS.step)}px, rgb(0 0 0 / ${under}) ${frame.px(HOURS.step)}px)`;
     return {
       name: `hour:${row.k}` as const,
       sized: sizedIn(flow),
@@ -624,7 +629,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
             </>
           )}
           {/* The dot, the rule and the row's piece of the line are the list's own: from the ring they come once the words are half way to their seats. */}
-          {flow && furniture > 0 ? <span data-comes="" style={{ opacity: furniture < 1 ? furniture : undefined }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
+          {flow && furniture > 0 ? <span data-comes="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: frame.px(2 * HOURS.step), pointerEvents: 'none', opacity: furniture < 1 ? furniture : undefined, ...(under < 1 ? { maskImage: cut, WebkitMaskImage: cut } : null) }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
           {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
               <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px), opacity: furniture < 1 ? furniture : undefined }} />

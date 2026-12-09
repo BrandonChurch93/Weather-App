@@ -14,8 +14,13 @@
 import { RING_STEPS } from '../../scenes/now/settings';
 import type { LayoutName } from '../layout/layout';
 
-/** The list's rows, in shares of the ROOM's step. LAB (row 4, the lead's ruling of Dec 9, 2026, 3:51 PM MT): they fold from the FOOT up over the room's first beat, each `apart` after the one under it, each `opens` long (0.2 s, 0.15 s apart), so every row is gone before the readings rise to where it stood; the way up is the mirror (the first row opens first). */
-export const HOURS = { apart: 0.075, opens: 0.1, rows: 6 } as const;
+/**
+ * The list's rows, in shares of the ROOM's step. LAB (row 4, the lead's rulings of Dec 9, 2026, 3:51 and 4:31 PM MT): they fold from the FOOT up, each `apart`
+ * after the one under it, each `opens` long (0.2 s, 0.11 s apart), so every row is gone before the readings rise to where it stood; the way up is the mirror
+ * (the first row opens first). Term (f): no row is drawn at the instant the layout switches. R04 puts that at 1324 px going up (SCREENS 64), 0.42 of the
+ * step from Desktop's rest between the film's two sizes, so the six rows take the step's last 0.375 on the way up and its first 0.375 on the way down.
+ */
+export const HOURS = { apart: 0.055, opens: 0.1, rows: 6 } as const;
 /** Between iPad and Desktop, in shares of the room's step: the second pair leaves `apart` after the first, each is `long` on its way. */
 export const READINGS = { apart: 0.1, long: 0.75 } as const;
 /**
