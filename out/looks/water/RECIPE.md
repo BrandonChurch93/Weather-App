@@ -681,3 +681,46 @@ The sky's lift under the curtains (`northern_lights` on iPhone):
   blur of depth near the eye; the road is a quarter of the picture's width and its sparks are faint; the swell is
   a slope read on a flat sea, so no crest rises.
 - Bytes: see the head's report (a pair of one worktree).
+
+## The thin hard crest line on Sunny's close sea: it is the fold of the mirrored ray (lab only, Dec 9, 2026)
+
+Nothing in this section is in the tree. It is the record of the lab cells drawn on head 5c7b0bcb, so that a next
+clock begins where this one stopped. View: `kind=sunny&diag=closeup&ui=0`, Desktop, frame 1, x 60 to 650.
+
+- What it is: the hairline along each crest is the place where the mirrored ray meets the horizon,
+  `r.y = abs(r.y) + 1e-3` in `backgroundFrag`. At the close swell's gain most near faces lie past that fold, and
+  `abs` turns the ray back up at a point, so the sky's brightest row is read on a line one pixel tall.
+- The ruler: light = the brightest tenth of the crop, its height by area, rows 40 to 139 and 140 to 259 under
+  the line. The picture 5.2 and 16.1 px. The head 2.0 and 7.8 px.
+- Cell as24 (the last, not carried, not a head): the far side of the fold read lower,
+  `r.y = mix(abs(r.y), max(r.y, -r.y * 0.4), close) + 1e-3`, and `SUNNY_SEA.close.swellLonger` 3.5 for 2.
+  MEASURED: line 92, foot 67, relief 30 and 59, light 6.7 and 12.2 px; as sent +17 B on the head (two runs of one
+  worktree). Still wrong: the crest line stays as the one hard edge (dark to full light in about 6 rows, the fade
+  below it about 20), both edges hard on the two bands nearest the line; the swells are long level bands for the
+  picture's short crossed ones. Its frame time and its hashes on the other views were not drawn.
+- Cell as1 (0.25, the swell as in the head): 97, 73, relief 23 and 64, light 2.3 and 7.1 px. The fold alone does
+  not make the light taller; the longer swell does, and it lengthens the bands with it.
+- Do not: clamp the ray at the horizon (flat pale plates, foot 99); a knee `length(vec2(r.y, 0.02))` by `close`
+  (the hairline softens and the relief falls to 16, with a softer read to 5); a second shorter set of swells under
+  the first (each one adds its own hairlines, the light thins to 2.0 to 3.9 px, about +100 B as sent); the far
+  side below 0.25 with the longer swell (foot 87 to 100, over the picture's 61); the sky read higher to darken the
+  foot (`skyLow` 4: the relief falls to 17).
+- What would mend it, not drawn: a read that is soft across the fold over a width set by the slope's change in a
+  pixel, so the crest's light has a height. Every soft form tried without that width gave back the relief.
+
+## Rainbow's long level lines for short broad ripples (lab only, Dec 9, 2026)
+
+Nothing in this section is in the tree. View: `kind=rainbow`, iPad Now, frame 240, the left sea.
+
+- The ruler (`ripmeas`): run length of the ripples near the line to the foot, the swing, and down to along. The
+  picture 60 to 10, 13.2, 3.5. The base e4b0a6ca 62 to 8, 13.6, 5.4.
+- Cell rr9 (does not stand, not carried): the close view's crossed read let in on iPad's Now at 60 degrees and
+  the same length (`cx = max(close, crossNow)` in the swell's block, `uSwell` (1, 2.8, 60 degrees) on iPad).
+  60 to 8, 14.5, 5.2; as sent +43 B; a frame on iPad 12.818 to 13.305 s, on iPhone 11.213 to 11.330 s; Desktop
+  Now and the close view equal by hash. By eye the lines stay long and level.
+- Cells rr7 (40 to 8, 16.7, 4.1) and rr10 (18 to 4, 24.8, 3.3) shorten the far lines below the picture's and do
+  not stand.
+- What would mend it, not drawn (STATED): the picture's ripples are short near the eye and long far off, so the
+  read's length must grow with distance: one or two more reads of `uSea` at octaves chosen by the ray's `t`,
+  blended. Reckoned from rr9's one read: about 150 B as sent and about 1 s a frame on iPad for two. It is a new
+  mechanism and needs the lead's word (D88).
