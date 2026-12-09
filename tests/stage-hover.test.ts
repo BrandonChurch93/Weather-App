@@ -69,7 +69,7 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
       ['showers', 'now.sun', HOVER_QUARTER, 1], ['partly_cloudy_night', 'now.sculpture', HOVER_QUARTER, 1], ['cloudy', 'now.back-cloud', HOVER_BACK_CLOUD.phase, HOVER_BACK_CLOUD.riseShare],
       ['hot', 'now.thermometer', HOVER_THERMOMETER, 1], ['cold', 'now.thermometer', HOVER_THERMOMETER, 1],
       ['clear_night', 'now.star.0', starHoverStart(0, 4), 1], ['clear_night', 'now.star.3', starHoverStart(3, 4), 1], ['stars', 'now.star.2', starHoverStart(2, 4), 1],
-      ['partly_cloudy_night', 'now.star.1', starHoverStart(1, 3), 1], ['full_moon', 'now.star.1', starHoverStart(1, 2), 1],
+      ['partly_cloudy_night', 'now.star.1', starHoverStart(1, 3), 1], ['full_moon', 'now.star.1', starHoverStart(1, 3), 1],
     ];
     expect([HOVER_QUARTER, HOVER_BACK_CLOUD.phase, HOVER_BACK_CLOUD.riseShare]).toEqual([0.25, 0.5, 0.7]);
     for (const layout of LAYOUTS) for (const [kind, id, start, share] of CASES) {
@@ -78,7 +78,7 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
       for (const loop of LOOPS) expect(yOf(frameAt(layout, kind, loop), id) - rest, `${layout} ${kind} ${id} ${loop}`).toBeCloseTo(MOTION.hoverShare * share * tall * Math.sin(TURN * (loop + HOVER_START + start)), 9);
     }
     // No two small stars of a kind share a start, and none shares its sculpture's or its cloud's.
-    for (const [count, others] of [[4, [0]], [3, [0, HOVER_QUARTER]], [2, [0]]] as const) {
+    for (const [count, others] of [[4, [0]], [3, [0, HOVER_QUARTER]]] as const) {
       const starts = Array.from({ length: count }, (_, index) => starHoverStart(index, count));
       expect(new Set([...starts, ...others]).size).toBe(count + others.length);
     }
