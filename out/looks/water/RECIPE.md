@@ -910,6 +910,18 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   a pale broken copy of the body, not the picture's bright core and sparkling glints; Sunny shows ghost spikes
   where the picture has glitter alone; the rim breaks in stair dashes of the mirror's size.
 - Rainbow close and Desktop Now hold against tree 35 by eye.
+- Cell h: g with the glints of N2 laid over it. Still a filled copy under the flecks.
+- Cell l, on the lead's terms: no filled copy. The image is only what the tight read holds over its own soft
+  column (`softN`), shown where the fine waves face the eye (`WATER.image.gain` 12, `breakBy` 0.004, `push` 0.8,
+  `tallRad` 0.012) and added as light. Glints under clear_night, partly_cloudy_night and full_moon alone;
+  `STAND.lit` is crescent and sphere, so Sunny, Hot and Smoke draw no image (approved Hot shows none of the
+  thermometer). +689 B as sent over the world's tall target.
+- Cell l against the pictures: a wedge of alike white flecks where Clear Night has a core and one broken arc;
+  blue smears and colour fringes inside the image; the core on the line too bright and the field too dim; the
+  flecks blink in fixed places and do not travel with the sea; a white patch on the line on Clear Night Now.
+- The rings and the eye: at Desktop Now's eye height (0.098 m) a true circle on the water where Desktop 01's
+  rings stand is 10 to 21 times wider than tall; the picture's are about 3 to 1. A ring like the picture's is
+  drawn 4 to 5 times taller along the view than physics.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
