@@ -17,7 +17,7 @@ import type { LayoutName } from '../layout/layout';
 /** The list's rows, in shares of the ROOM's step: each `apart` after the one over it, each `opens` long; the six are done in a quarter of the step (the step is as long as the old whole move, so a row is as far behind the last in time as it was) (cell D's `leaves` and `flight` are in its commit). */
 export const HOURS = { apart: 0.03, opens: 0.1, rows: 6 } as const;
 /** Between iPad and Desktop, in shares of the room's step: the second pair leaves `apart` after the first, each is `long` on its way. */
-export const READINGS = { apart: 0.1, long: 0.55 } as const;
+export const READINGS = { apart: 0.1, long: 0.75 } as const;
 /**
  * iPad to iPhone, each reading's two windows in shares of the move: [travel from, travel long, arrange from, arrange long].
  * The left pair (wind, pressure) rise a row in the grid's form, then open into rows; the right pair turn where they stand.
@@ -81,7 +81,7 @@ export function furniture(up: boolean, share: number): number {
   return up ? clamp((step - (1 - LIST_LONG)) / LIST_LONG) : 1 - clamp(step / LIST_LONG);
 }
 
-/** A reading's way toward Desktop's place: the lower pair first on the way down, the upper pair first on the way up, both inside the room's step. */
+/** A reading's way toward Desktop's place, not eased (slide.ts eases it): toward Desktop the lower pair leaves first, from it the upper pair; both inside the room's step, three quarters of it each (a way shorter than 1.25 s ends on a step over 2 px a frame at 15 a second). */
 function read(name: string, toward: number): number {
   return clamp((toward - (/pressure|sun/.test(name) ? 0 : READINGS.apart)) / READINGS.long);
 }
