@@ -853,7 +853,23 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   approved Stars 53 and 174, N1b 139 and 220.
 - The find: approved Clear Night's sea holds the moon's own image, whole arcs broken into level streaks, and a thin
   bright line on the horizon. Our sea gives a standing thing no copy (a tall soft column: METHOD 3, D88, D200), so
-  a road of flecks stands in for light and not for that image. Asked of the lead, not drawn.
+  a road of flecks stands in for light and not for that image.
+- N1c: the star's tint 0.05, 0.06, 0.08 and the night's light at 0.35 of itself with the camera at its stand:
+  +308 B as sent. N2 over it: partly_cloudy, showers and hot on their suns with sunny's own light, smoke with a red
+  tint 0.9, 0.2, 0.08 and flat discs, the star's tint 0.02, 0.025, 0.035: +62 B more (611,869). A road reads
+  under each sun; the pictures' seas under these kinds are deep blue chop and ours pale and calm, so none matches.
+- N3: the share 0.8 of the tight read of the mirror kept for a thing over the water with the camera close, by
+  kind (+145 B on the tree alone). Failed: the close view of clear_night is the tree's to the bit. Two debug draws:
+  the mirror read plainly is empty over the whole sea with the camera close, and the whole sea lies past the cut
+  `mirrorPastM` after the farthest standing thing. The first is not the water's to mend.
+- The rings' ovals, Desktop Now at 2816, width over height: a plate's top 6.9 and 7.0 to 1 in approved Desktop 01,
+  6.6 and 6.8 in ours (TODAY, WED): the eye's height agrees. The picture's rings stand 2.4 to 3.1 to 1; ours 6.8.
+  The picture drew its rings 2.2 to 2.9 times taller than its view gives.
+- G1, the grey seas with the camera close (cloudy, rain, heavy_rain): the sky's share falls toward the foot over
+  0.25 of the cosine, the deep colour 1.8, 1.5, 1.25 times, the close swell's gain 2 times; +86 B over N2. The
+  foot at the frame's sides: Cloudy 100, 117, 143 (picture 107, 118, 133, tree 46, 60, 82); Rain 88, 109, 134
+  (101, 120, 137; 46, 63, 85); Heavy Rain 41, 51, 65 (49, 66, 80; 17, 26, 40). Still wrong: blue where the
+  pictures are silver, smooth where they have crisp ripple lines (relief 10 to 17 against 23 to 26).
 
 ## The pads on the swell, lab, Dec 9, 2026
 
