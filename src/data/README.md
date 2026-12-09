@@ -42,7 +42,7 @@ const slot = screenValues(values, placeId);         // the screens' Values
 
 A file that carries `"authored": true` is refused with `AuthoredError` on a recorded day and in Live mode (DATA 10.1). In Showcase mode and on a recorded day the instant is the set's own and no host is called.
 
-`?time=HH:MM` (DATA 1.3) gives Showcase mode a clock that is not the set's instant: that hour on the set's date, in the zone of the place in view (`clockMs` in the options of `setValues`, worked by the source as the world's own clock is). The date, the stamp (`place.time`), the hours' labels, the Map's bar, the sun's and the moon's times, the hour the rain ends by and the time of the oldest reading are written at the clock; every other value is the set's own, read at its instant. A warning's own times stay the set's. With no `time`, in Live mode and on a recorded day the clock is the instant.
+`?time=HH:MM` (DATA 1.3) gives Showcase mode a clock that is not the set's instant: that hour on the set's date, in the zone of the place in view (`clockMs` in the options of `setValues`, worked by the source as the world's own clock is). The date, the stamp (`place.time`), the hours' labels, the Map's bar, the sun's and the moon's times, the hour the rain ends by and the time of the oldest reading are written at the clock; every other value is the set's own, read at its instant. Under the clock `hour[1]` is named the whole hour nearest the clock, the bar's first hour, and `listFrom` follows the clock (1 past a half hour, else 2), as the ring counts them. A warning's own times stay the set's. With no `time`, in Live mode and on a recorded day the clock is the instant.
 
 ## Live, beyond the first round
 

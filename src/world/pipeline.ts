@@ -19,6 +19,7 @@ import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } 
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
+import { STREAMS, streamsMesh } from './glass/streams';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -183,6 +184,9 @@ export const BUILT_PARTS = {
   // The two bodies of Tornado (glass/tornado.ts): the funnel under the cloud and the spiral before it, through the glass's own dress.
   'tornado-spiral': ['glass'], // a card that faces the eye has no back wall, and the sea shows no image of it
   'tornado-funnel': ['mirror', 'glass-back', 'glass'],
+  // The wind sculpture of Windy and of Dust (glass/streams.ts): three streams of glass, one mesh, through the glass's own dress.
+  'windy-streams': ['mirror', 'glass-back', 'glass'],
+  'dust-streams': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -965,15 +969,31 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
+    if (part === 'windy-streams' || part === 'dust-streams') {
+      // Dressed for the first frame that carries them, the three cuts at once (a step of level makes nothing new), the mesh as wide as that
+      // frame's box. Every object of the part is drawn, at its own place, turn and width, formed as far as its own arrival says: the glass
+      // is rigid and moves only as a whole (its hover and its turn, one cycle a loop). Dust's stand a little lower and to the right.
+      for (const object of pass.objects) {
+        const wide = object.box[0] * object.at.scale[0], at = object.at, by = 2 * Math.PI * (envU.uLoop.value + hover.y), dust = part === 'dust-streams';
+        let one = streams.get(part);
+        if (!one) streams.set(part, one = { cuts: new Map(levelsHeld.map((l) => [l, dressGlass(r, streamsMesh(wide, capture ? 'high' : l), STREAMS.dress)])), wide });
+        const share = wide / one.wide, dress = one.cuts.get(level)!;
+        capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by), at.position[2])
+          .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
+        formed(dress, object);
+        dress.draw({ name: pass.name, camera: c }, capModel);
+      }
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: {}, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
+        formed(snowCap, pass.objects[0]);
         snowCap.draw({ name: pass.name, camera: c }, capModel);
       }
     }
@@ -1007,6 +1027,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
+  const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
+  /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
+  const formed = (dress: GlassDress, object: WorldObject) => { const a = object.arrival; dress.arrival(a ? a.glass : 1, a ? a.vapour : 1, a ? a.opacity : 1); };
   let funnel: GlassDress | undefined, spiral: GlassDress | undefined; // the two bodies of Tornado (./glass/tornado.ts): undefined until a frame carries them
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
@@ -1090,7 +1113,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; const field = bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0); if (fall) slushSizes(frame.shade, field, cam, frame.format.width, frame.format.height, bgMat.uniforms.uPadSize.value); } // the sizes: each pad gives up its size where the frame's type stands at its own middle (./water/slush.ts, slushSizes)
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here as glass: the pans go and come with the crystal's clouding over and clearing; all 0 in every kind but `cold`; see ./water/pans.ts).
     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * glassHere(crystal) : 0); }
-    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
+    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= farLift; } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
     { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
