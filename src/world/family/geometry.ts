@@ -165,7 +165,7 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [], rays = shape.rays ?? SUN.rays;
   for (let r = 0; r < rays; r++) {
-    const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+    const len = widthM * SUN.rayToShare[scale] * SUN.reach[r] - from, bend = SUN.bend[r] * len;
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
     const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);

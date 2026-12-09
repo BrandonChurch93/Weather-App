@@ -124,10 +124,14 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(SUN.rays).toBe(14);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
-    const mesh = sunRaysMesh(1, 'medium');
-    let widest = 0;
-    for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
-    expect(widest).toBeCloseTo(SUN.rayToShare, 2);
+    // The far end goes by the size's word (the lead's ruling of Dec 8, 2026, 7:31 PM MT, point 4: the small sun keeps the longer reach, iPhone's row): each word's own share, and the small one the longer.
+    for (const scale of ['medium', 'small'] as const) {
+      const mesh = sunRaysMesh(1, scale);
+      let widest = 0;
+      for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
+      expect(widest).toBeCloseTo(SUN.rayToShare[scale], 2);
+    }
+    expect(SUN.rayToShare.small).toBeGreaterThan(SUN.rayToShare.medium);
   });
 
   it('ruling D77: medium bodies are drawn at the full grade and small ones at light; the ball is amber and the thunder cloud\'s body is darker than the white cloud\'s', () => {
