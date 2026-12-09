@@ -922,6 +922,15 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - The rings and the eye: at Desktop Now's eye height (0.098 m) a true circle on the water where Desktop 01's
   rings stand is 10 to 21 times wider than tall; the picture's are about 3 to 1. A ring like the picture's is
   drawn 4 to 5 times taller along the view than physics.
+- Rings, lab cells r20 to r22 (Dec 9, 4 PM MT), tree 35 in one worktree, 611,499 B as sent:
+  r20 (alongView 4.5, crest gap 0.03 m, height 0.014 m, a lit line on a young front through the hollow's channel
+  taken under 0, a stamp for every drop, `ringFromMm` 3.07): +251 B, unseen at film size.
+  r21 (reach, train, height and gap times `gs`, the stamp's texel against the picture's; reach 0.12 m, height
+  0.026 m): +315 B. Seen at film size, but a system grows past 145 px there (the front's speed is not scaled, so
+  the ring runs three times as far) and its middle is a black blot (the train is longer than the front's radius).
+  r22 (reach 0.055 m, gap 0.0155 m, 3 crests, height 0.0134 m, the fall with the radius counted in crest gaps):
+  +317 B. At film size the followed drop's ring is seen from frame 200 to 224 and is no wider than the
+  picture's 160 px; by frame 236 it is gone, since the crests stand at the frame's fineness (`seenRad`).
 
 ## The pads on the swell, lab, Dec 9, 2026
 
