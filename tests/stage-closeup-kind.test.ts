@@ -4,6 +4,7 @@
 // none, and a call that names no kind, by the Rainbow's, to the last figure; every row is a box that can be seen (inside
 // Desktop's reference frame, its horizon under its glass's top); and each such kind's glass stands uncut, as kit/02-SUBJECT.md
 // asks of a close-up still, at its picture's width and on its picture's columns.
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -30,6 +31,37 @@ function glassSeen(frame: WorldFrame) {
 }
 const BODY = { widthM: 0.6, lowM: 0.23, heightM: 0.36 };
 
+/**
+ * The tools' table of the glass's box on the approved close picture of every kind that has one (their file
+ * `lab/tools/close/approved-boxes.txt`, read Dec 8, 2026, 7:14 PM to 7:28 PM MT; the lead's mail of 7:22 PM and 7:38 PM):
+ * left, right, top, bottom, px of the picture (2,816 by 1,584: two to a px of Desktop's frame). A row of
+ * `CLOSEUP_SEEN_BY_KIND` is these numbers halved. Rainbow's row is the tools' too; the product keeps `CLOSEUP_SEEN` for it,
+ * its own reading, within 4 px of theirs.
+ */
+const TOOLS_PX: Readonly<Record<string, readonly [number, number, number, number]>> = {
+  sunny: [872, 1923, 249, 1281], hot: [800, 1988, 59, 1195], haze: [998, 1860, 278, 1129], smoke: [993, 1861, 234, 1076], cold: [958, 1814, 181, 1161],
+  blizzard: [798, 2086, 232, 998], clear_night: [1066, 1886, 266, 1160], stars: [942, 1747, 289, 1209], cloudy: [729, 2128, 215, 1060],
+  dust: [595, 2214, 264, 1094], fog: [752, 2148, 236, 1078], ice: [810, 2063, 190, 925], full_moon: [987, 1815, 296, 1116],
+  heavy_rain: [676, 2216, 178, 1040], hurricane: [472, 2269, 115, 1310], northern_lights: [911, 1964, 205, 1221], partly_cloudy: [663, 1997, 170, 1094],
+  partly_cloudy_night: [925, 1902, 185, 1213], rain: [765, 2156, 239, 1056], rainbow: [813, 2131, 176, 972], showers: [644, 1959, 172, 1090],
+  snow: [784, 2088, 202, 972], thunderstorm: [819, 2070, 225, 985], tornado: [568, 2285, 186, 975], windy: [511, 2203, 247, 1145],
+};
+/** The picture's px to a px of Desktop's frame. */
+const PICTURE_PX = 2;
+/** The tools' file names a kind as its picture does. */
+const TOOLS_NAME: Readonly<Record<string, string>> = {
+  sunny: 'Sunny', hot: 'Hot', haze: 'Haze', smoke: 'Smoke', cold: 'Cold', blizzard: 'Blizzard', clear_night: 'Clear Night', stars: 'Clear Night Moon Down',
+  cloudy: 'Cloudy', dust: 'Dust', fog: 'Fog', ice: 'Freezing Rain and Sleet', full_moon: 'Full Moon', heavy_rain: 'Heavy Rain', hurricane: 'Hurricane',
+  northern_lights: 'Northern Lights', partly_cloudy: 'Partly Cloudy', partly_cloudy_night: 'Partly Cloudy Night', rain: 'Rain', rainbow: 'Rain With a Rainbow',
+  showers: 'Showers', snow: 'Snow', thunderstorm: 'Thunderstorm', tornado: 'Tornado', windy: 'Windy',
+};
+/** The tools' file, where this tree carries it (it stands on the tools' branch until it is merged). */
+const TOOLS_FILE = 'lab/tools/close/approved-boxes.txt';
+/** The sieve (the lead, Dec 8, 2026, 8:27 PM MT): a kind takes a row only if one of its five numbers lies further than this share of the frame from what it gets without a row. */
+const SIEVE_SHARE = 0.02;
+/** The Rainbow's own reading may lie this far from the tools' (the lead, 7:38 PM: "yours stays as it is, within 4 px"), px of the picture. */
+const RAINBOW_WITHIN_PX = 4;
+
 describe('the close view\'s box by kind', () => {
   it('a kind with no row, and a call that names no kind, is seen by the Rainbow picture\'s box', () => {
     expect(Object.keys(CLOSEUP_SEEN_BY_KIND)).not.toContain('rainbow');
@@ -47,6 +79,39 @@ describe('the close view\'s box by kind', () => {
       expect(rest.box, kind).toBe(row.box);
       expect(rest.horizonY, kind).toBe(row.horizonY);
       expect(rest.axisX, kind).toBe((row.box.x0 + row.box.x1) / 2);
+    }
+  });
+
+  it('every row is the tools\' box of that kind\'s approved picture, halved, number for number; Rainbow\'s own reading within 4 px of theirs', () => {
+    expect(Object.keys(CLOSEUP_SEEN_BY_KIND).sort()).toEqual(Object.keys(TOOLS_PX).filter((kind) => kind !== 'rainbow').sort());
+    for (const [kind, { box }] of Object.entries(CLOSEUP_SEEN_BY_KIND)) {
+      const [left, right, top, bottom] = TOOLS_PX[kind]!;
+      expect([box.x0, box.x1, box.y0, box.y1], kind).toEqual([left / PICTURE_PX, right / PICTURE_PX, top / PICTURE_PX, bottom / PICTURE_PX]);
+    }
+    const [left, right, top, bottom] = TOOLS_PX.rainbow!;
+    const own = CLOSEUP_SEEN.box;
+    for (const [mine, theirs] of [[own.x0, left], [own.x1, right], [own.y0, top], [own.y1, bottom]] as const) expect(Math.abs(mine * PICTURE_PX - theirs)).toBeLessThanOrEqual(RAINBOW_WITHIN_PX);
+  });
+
+  it('where this tree carries the tools\' file, the numbers held here are the file\'s', () => {
+    if (!existsSync(TOOLS_FILE)) return;
+    const lines = readFileSync(TOOLS_FILE, 'utf8').split('\n');
+    for (const [kind, numbers] of Object.entries(TOOLS_PX)) {
+      const line = lines.find((one) => one.startsWith(`${TOOLS_NAME[kind]} `) && /^\s+\d/.test(one.slice(TOOLS_NAME[kind]!.length)));
+      expect(line, kind).toBeDefined();
+      const read = [...line!.slice(TOOLS_NAME[kind]!.length).matchAll(/(\d+) [RH] \+-\d+/g)].map((found) => Number(found[1]));
+      expect(read, kind).toEqual([...numbers]);
+    }
+  });
+
+  it('the sieve: every row differs from the Rainbow\'s box or horizon by more than 2% of the frame on one of its five numbers', () => {
+    const { width, height } = config.sizes.desktop;
+    for (const [kind, { box, horizonY }] of Object.entries(CLOSEUP_SEEN_BY_KIND)) {
+      const far = Math.max(
+        Math.abs(box.x0 - CLOSEUP_SEEN.box.x0) / width, Math.abs(box.x1 - CLOSEUP_SEEN.box.x1) / width,
+        Math.abs(box.y0 - CLOSEUP_SEEN.box.y0) / height, Math.abs(box.y1 - CLOSEUP_SEEN.box.y1) / height, Math.abs(horizonY - CLOSEUP_SEEN.horizonY) / height,
+      );
+      expect(far, kind).toBeGreaterThan(SIEVE_SHARE);
     }
   });
 
