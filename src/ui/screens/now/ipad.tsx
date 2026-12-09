@@ -3,7 +3,7 @@ import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { flowOf } from '../shared/reflow';
 import { inksWithUnit } from '../shared/Type';
-import { DAY_ON_NOW, PLACE_ON_NOW, heroPart, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
+import { DAY_ON_NOW, PLACE_ON_NOW, heroPart, heroRowsOn, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { ringType } from './ring';
@@ -60,7 +60,7 @@ export function ipadParts(props: ScreenProps): ScreenPart[] {
   const ring = ringSeen(frame);
   return [
     ...placePart(props, { x: 44, y: 43 }, PLACE_ON_NOW.ipad.form, PLACE_ON_NOW.ipad.lineY),
-    ...heroPart(props, { x: 44, y: 136 }, { numeral: -15, condition: 148, feels: 187.5, note: 231, inset: 11.5 }),
+    ...heroPart(props, { x: 44, y: 136 }, heroRowsOn('ipad', props.frame)),
     ...warningPart(props, { x: 44, y: 136 + 231 }, 'bar'),
     // The hours' type MEASURED against approved iPad 01: 1 px left of the reach, 1.5 px up at the top and the foot, 2 px down at the sides; the word NOW 3 px down.
     ...(ring === null ? [] : ringType(props, { cx: ring.x, cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: ring.radiusPx, tube: frame.px(RING_TUBE), centre: [ring.x, ring.y], shift: [frame.px(-1), frame.px(-1.5)], drop: frame.px(3.5), mark: [frame.px(22), frame.px(-11.5)], nudge: Object.fromEntries(Object.entries(IPAD_HOUR_NUDGE).map(([face, [x, y]]) => [face, [frame.px(x), frame.px(y)] as const])), hours: hoursShown(props.values, 12) })),

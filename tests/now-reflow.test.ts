@@ -25,11 +25,11 @@ const STEPS: readonly { name: string; from: Layout; to: Layout; W: number; H: nu
 ];
 const never = () => undefined;
 
-function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow): ScreenPart[] {
+function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co'): ScreenPart[] {
   const address = parseAddress('#/now', CONFIG);
   const props = {
     frame: frameLayout(W, H, undefined, null, layout),
-    address: { ...address, place: 'denver-co', mode: 'capture' },
+    address: { ...address, place, mode: 'capture' },
     nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, askLocation: never, href: () => '', savePlace: never },
     values,
     state: { name: null, words: [], slot: null, note: null, bare: false },
@@ -56,8 +56,11 @@ function pieces(markup: string): { left: number; top: number; hung: number; show
 
 describe('Now inside a move between two layouts', () => {
   let day: Values;
+  let warned: Values;
   beforeAll(async () => {
-    day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
+    const set = setValues(await diskSet(SHOWCASE), 'showcase');
+    day = screenValues(set, 'denver-co') as unknown as Values;
+    warned = screenValues(set, 'atlanta-ga') as unknown as Values;
   });
 
   for (const step of STEPS) {
@@ -178,6 +181,71 @@ describe('Now inside a move between two layouts', () => {
       expect(row(partsOf(day, step.W, step.H, step.to, at(0)(step.from))), step.name).toBeCloseTo(was, 6);
       expect(Math.abs(row(partsOf(day, step.W, step.H, step.to, at(0.9999)(step.from))) - here), step.name).toBeLessThan(0.05);
     }
+  });
+
+  it('the hero: the numeral, the condition and the feels line begin on the rows the layout left had and end on this one\'s', () => {
+    for (const step of STEPS) {
+      const was = pieces(html(named(partsOf(day, step.W, step.H, step.from), 'hero')));
+      const here = pieces(html(named(partsOf(day, step.W, step.H, step.to), 'hero')));
+      const begun = pieces(html(named(partsOf(day, step.W, step.H, step.to, at(0)(step.from)), 'hero')));
+      const nearly = pieces(html(named(partsOf(day, step.W, step.H, step.to, at(0.9999)(step.from)), 'hero')));
+      for (const i of [0, 1, 2]) {
+        expect(begun[i]!.text, `${step.name} line ${i}`).toBe(was[i]!.text);
+        expect(begun[i]!.left, `${step.name} line ${i} left`).toBeCloseTo(was[i]!.left, 6);
+        expect(begun[i]!.top, `${step.name} line ${i} top`).toBeCloseTo(was[i]!.top, 6);
+        expect(Math.abs(nearly[i]!.left - here[i]!.left), `${step.name} line ${i}`).toBeLessThan(0.05);
+        expect(Math.abs(nearly[i]!.top - here[i]!.top), `${step.name} line ${i}`).toBeLessThan(0.05);
+        expect(begun[i]!.shown).toBe(1);
+      }
+      // No line of the block is drawn twice at any share.
+      for (const t of [0, 0.25, 0.5, 0.75, 0.9999]) {
+        const texts = pieces(html(named(partsOf(day, step.W, step.H, step.to, at(t)(step.from)), 'hero'))).map((piece) => piece.text).filter(Boolean);
+        expect(new Set(texts).size, `${step.name} at ${t}`).toBe(texts.length);
+      }
+    }
+  });
+
+  it('the hero: the note, which iPhone has no room for, comes over the second half from iPhone and goes over the first half to it', () => {
+    const [toPad, , , toPhone] = STEPS;
+    const count = (parts: ScreenPart[]) => pieces(html(named(parts, 'hero'))).length;
+    const least = (parts: ScreenPart[]) => Math.min(...pieces(html(named(parts, 'hero'))).map((piece) => piece.shown));
+    const atRest = count(partsOf(day, toPad!.W, toPad!.H, 'ipad'));
+    const onPhone = count(partsOf(day, toPad!.W, toPad!.H, 'iphone'));
+    expect(atRest).toBeGreaterThan(onPhone);
+    expect(count(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.5)('iphone')))).toBe(onPhone);
+    expect(count(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.75)('iphone')))).toBe(atRest);
+    expect(least(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.75)('iphone')))).toBeCloseTo(0.5, 6);
+    expect(count(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.25)('ipad')))).toBe(atRest);
+    expect(least(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.25)('ipad')))).toBeCloseTo(0.5, 6);
+    expect(count(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad')))).toBe(onPhone);
+    // The numeral's fit on a phone is eased with the sizes, and is the layout's own at the end.
+    const fit = (parts: ScreenPart[]) => /--hero-fit:([\d.e-]+)/.exec(html(named(parts, 'hero')))?.[1];
+    const phoneFit = Number(fit(partsOf(day, toPhone!.W, toPhone!.H, 'iphone')) ?? 1);
+    const half = Number(fit(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad'))) ?? 1);
+    expect(half).toBeCloseTo((1 + phoneFit) / 2, 6);
+  });
+
+  it('the warning: the bar with its two lines and iPhone\'s one label line cross in place, one form in a frame', () => {
+    const [toPad, toDesktop, , toPhone] = STEPS;
+    const of = (step: (typeof STEPS)[number], t: number) => html(named(partsOf(warned, step.W, step.H, step.to, at(t)(step.from), 'atlanta-ga'), 'own:warning'));
+    for (const t of [0, 0.25, 0.5, 0.75, 0.9999]) {
+      for (const step of [toPad!, toDesktop!, toPhone!]) expect(of(step, t).split('Severe Thunderstorm Warning').length - 1, `${step.name} at ${t}`).toBe(1);
+    }
+    expect(of(toPad!, 0.25)).toContain('data-dot');
+    expect(of(toPad!, 0.25)).not.toContain('data-bar');
+    expect(of(toPad!, 0.25)).toMatch(/data-goes="" style="display:block;opacity:0.5"/);
+    expect(of(toPad!, 0.75)).toContain('data-bar');
+    expect(of(toPad!, 0.75)).not.toContain('data-dot');
+    expect(of(toPad!, 0.75)).toMatch(/data-comes="" style="display:block;opacity:0.5"/);
+    expect(of(toPhone!, 0.25)).toContain('data-bar');
+    expect(of(toPhone!, 0.75)).toContain('data-dot');
+    // Between iPad and Desktop the form is one: nothing goes and nothing comes.
+    expect(of(toDesktop!, 0.5)).not.toMatch(/data-(goes|comes)/);
+    // The form left is drawn at its own lengths: the label's top in px of the frame is the one iPhone had.
+    const was = pieces(html(named(partsOf(warned, toPad!.W, toPad!.H, 'iphone', undefined, 'atlanta-ga'), 'own:warning')));
+    const begun = pieces(of(toPad!, 0));
+    expect(begun.map((piece) => piece.top)).toEqual(was.map((piece) => expect.closeTo(piece.top, 6)));
+    expect(begun.map((piece) => piece.left)).toEqual(was.map((piece) => expect.closeTo(piece.left, 6)));
   });
 
   it('inside a move the block wears its eased sizes, and none at the end', () => {
