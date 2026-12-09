@@ -732,7 +732,13 @@ export const WATER = {
   // sky higher than the mirrored ray; under a clear night that is dark sky, under the curtains it was one bright
   // row of them, a flat strip of green and rose about 25 rows deep with a hard top and foot (northern lights K,
   // fault 4; the lead, Dec 8, 2026, 3:59 PM MT). At 0 the strip is gone on the three sizes (MEASURED, a lab cell).
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: 0 },
+  // `skyLift`: this kind's own, in place of the layout's (`skyLift`, above), by layout (the lead, Dec 8, 2026, 7:46 and
+  // 10:59 PM MT). iPhone 0.03 for the layout's 0.08: the sea gave the curtains back from higher in the sky than the
+  // picture's and stood too green. MEASURED at 1179x2556, frame 240, the far sea's mean green: 109 at 0.08, 88 to 91
+  // at 0.03, the picture 85. iPad stays 0 (at 0.06 four lines of type went over their limit; it waits for the sky's
+  // shade), Desktop stays 0. `farLift` under 0: the strip is out by the quarter of a change of kind toward the
+  // curtains, not by its end (the share is crossed from 1 and held at nothing from there; see ./curtains.ts).
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'
