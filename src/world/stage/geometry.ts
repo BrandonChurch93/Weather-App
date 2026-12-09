@@ -119,27 +119,73 @@ export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[]): Gl
 }
 
 /**
- * A star of `STAR.points` points in one plane as ONE mesh about its middle (the Moon's glass stars): each point a cone
- * (`taperMesh`) from the middle out, flattened toward the eye by `STAR.deep`; the long ones up, down and to the two sides,
- * a short one between each two. `halfWideM`: half the star's width, the reach of a side point. The points stand through
- * one another at the middle. The mesh's radius is a long point's at its root.
+ * A CUT star of `STAR.points` points in one plane as ONE mesh about its middle (the Moon's glass stars): the long points up,
+ * down and to the two sides, a short one between each two. `halfWideM`: half the star's width, the reach of a side point.
+ * The outline (the points' tips and the valleys where two points' sides meet) lies in the star's plane; the heart is lifted to
+ * the star's own depth, before and behind, so each point's middle line is a ridge from the heart to its tip. Each of a point's
+ * four facets (two sides of the ridge, before and behind) is flat pieces that meet at the tip, every piece with corners of
+ * its own: a thin wedge along the outline, the face, a small face at the heart, and on the ridge's lit side a thin wedge along
+ * the ridge (`STAR.line`, `STAR.face`, `STAR.heart`). The pieces carry normals that are not their own planes': the glass's rim
+ * lights a wedge as a thin line and lies on a face as a pale veil that turns across it. The mesh's radius is the heart's depth.
  */
 export function starBody(halfWideM: number): GlassMesh {
-  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const deepM = halfWideM * STAR.wide * STAR.deep, line = STAR.line;
+  const arm = (k: number) => { const long = k % 2 === 0; return { reach: halfWideM * (!long ? STAR.diagonal : k === 0 ? STAR.up : k * 2 === STAR.points ? STAR.down : 1), wide: halfWideM * (long ? STAR.wide : STAR.wideDiagonal), turn: (k * TURN) / STAR.points }; };
+  const at = (x: number, y: number, turn: number): [number, number] => { const c = Math.cos(turn), s = Math.sin(turn); return [x * c - y * s, x * s + y * c]; };
+  const tips: [number, number][] = [], valleys: [number, number][] = [];
   for (let k = 0; k < STAR.points; k += 1) {
-    const long = k % 2 === 0, reach = halfWideM * (!long ? STAR.diagonal : k === 0 ? STAR.up : k * 2 === STAR.points ? STAR.down : 1);
-    const point = taperMesh(halfWideM * (long ? STAR.wide : STAR.wideDiagonal), reach, 0, STAR.sides), turn = (k * TURN) / STAR.points;
-    const c = Math.cos(turn), s = Math.sin(turn), base = positions.length / 3;
-    for (let v = 0; v < point.positions.length; v += 3) {
-      // The cone stands on its foot at the star's middle; a flattened body's normal is the round one's with its depth divided back.
-      const ax = point.positions[v], ay = point.positions[v + 1] + reach / 2, az = point.positions[v + 2] * STAR.deep;
-      const nx = point.normals[v], ny = point.normals[v + 1], nz = point.normals[v + 2] / STAR.deep, length = Math.hypot(nx, ny, nz) || 1;
-      positions.push(ax * c - ay * s, ax * s + ay * c, az);
-      normals.push((nx * c - ny * s) / length, (nx * s + ny * c) / length, nz / length);
-    }
-    for (const index of point.indices) indices.push(base + index);
+    const a = arm(k), b = arm((k + 1) % STAR.points);
+    const ta = at(0, a.reach, a.turn), tb = at(0, b.reach, b.turn), p = at(-a.wide, 0, a.turn), q = at(b.wide, 0, b.turn);
+    // Where the side of this point meets the side of the next: p + t (ta - p) = q + u (tb - q).
+    const dx = ta[0] - p[0], dy = ta[1] - p[1], ex = tb[0] - q[0], ey = tb[1] - q[1], det = ex * dy - dx * ey || 1;
+    const t = (ex * (q[1] - p[1]) - ey * (q[0] - p[0])) / det;
+    tips.push(ta); valleys.push([p[0] + t * dx, p[1] + t * dy]);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: halfWideM * STAR.wide * STAR.deep };
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  // One flat piece, wound to face `side` (before or behind). `normal`: one for the piece, or three, one a corner (a, b, c), so a
+  // piece may turn across itself; the piece's own plane's where none is given.
+  const cut = (side: number, a: readonly number[], b: readonly number[], c: readonly number[], normal?: readonly number[] | readonly (readonly number[])[]): void => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const turned = nz * side < 0, length = Math.hypot(nx, ny, nz) || 1, base = positions.length / 3;
+    if (turned) { nx = -nx; ny = -ny; nz = -nz; }
+    const own = [nx / length, ny / length, nz / length];
+    const three = (normal && typeof normal[0] !== 'number' ? normal : [normal ?? own, normal ?? own, normal ?? own]) as readonly (readonly number[])[];
+    const corners: [readonly number[], readonly number[]][] = turned ? [[a, three[0]], [c, three[2]], [b, three[1]]] : [[a, three[0]], [b, three[1]], [c, three[2]]];
+    for (const [point, n] of corners) { positions.push(point[0], point[1], point[2]); normals.push(n[0], n[1], n[2]); }
+    indices.push(base, base + 1, base + 2);
+  };
+  const mix = (a: readonly number[], b: readonly number[], share: number): number[] => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share];
+  const unit = (x: number, y: number, z: number): number[] => { const length = Math.hypot(x, y, z) || 1; return [x / length, y / length, z / length]; };
+  for (let k = 0; k < STAR.points; k += 1) {
+    const before = valleys[(k + STAR.points - 1) % STAR.points], after = valleys[k], tip = tips[k], reach = Math.hypot(tip[0], tip[1]) || 1;
+    const t = [tip[0], tip[1], 0], ux = tip[0] / reach, uy = tip[1] / reach;
+    for (const side of [1, -1]) {
+      const heart = [0, 0, side * deepM];
+      for (const valley of [before, after]) {
+        const v = [valley[0], valley[1], 0], along = valley[0] * ux + valley[1] * uy;
+        // Away from the point's middle line, in the star's plane.
+        const away = unit(valley[0] - along * ux, valley[1] - along * uy, 0);
+        // Out of the outline's edge (valley to tip), in the star's plane, on the side away from the middle line.
+        const ex = tip[0] - valley[0], ey = tip[1] - valley[1], sign = ey * away[0] - ex * away[1] > 0 ? 1 : -1;
+        const out = unit(sign * ey, -sign * ex, 0);
+        const edgeIn = mix(v, heart, line.edge), ridgeOut = mix(heart, v, line.ridge);
+        const lit = away[0] * line.light[0] + away[1] * line.light[1] > 0;
+        // The ridge's wedge, on its lit side only: one side of each ridge is a lit line and the other is not.
+        if (lit) cut(side, heart, ridgeOut, t, unit(away[0], away[1], side * line.graze));
+        // The face between the two lines: it leans by `STAR.face` at the ridge's line and at the outline's, the tip between the two.
+        const [near, far] = lit ? STAR.face.lit : STAR.face.shade;
+        cut(side, ridgeOut, edgeIn, t, [unit(away[0], away[1], side * near), unit(away[0], away[1], side * far), unit(away[0], away[1], (side * (near + far)) / 2)]);
+        // A small face at the heart with the facet's own plane, lifted a hair off it: the heart's own light has a face to stand on.
+        const lift = side * deepM * STAR.heart.lift, raised = [0, 0, heart[2] + lift], toValley = mix(heart, v, STAR.heart.share), toTip = mix(heart, t, STAR.heart.share);
+        toValley[2] += lift; toTip[2] += lift;
+        cut(side, raised, toValley, toTip);
+        // The outline's wedge: its normal turns from `line.turn[0]` out of the star's plane at its inner line to `line.turn[1]` at the outline.
+        cut(side, edgeIn, v, t, [unit(out[0], out[1], side * line.turn[0]), unit(out[0], out[1], side * line.turn[1]), unit(out[0], out[1], side * line.turn[1])]);
+      }
+    }
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: deepM };
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;
