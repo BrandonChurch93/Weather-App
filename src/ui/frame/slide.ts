@@ -7,9 +7,13 @@
 // alone comes in at its place, late in the move's second half. What the old layout had alone goes with the old
 // layout, at the step.
 //
-// Where the layout left would be drawn under the floor of SCREENS.md line 52 (or over its inverse), or is iPhone,
-// nothing travels: the place, the hero, the tab pill and the search control stand whole in the new layout from the
-// first frame, and the rest comes in as a new part does.
+// Where the layout left would be drawn under the floor of SCREENS.md line 52 (or over its inverse) nothing travels:
+// the place, the hero, the tab pill and the search control stand whole in the new layout from the first frame, and
+// the rest comes in as a new part does.
+//
+// From iPhone, where the slide fits, two things stand in the new layout from the first frame and the rest travels:
+// the tab pill, which is at the foot there (its way would be the frame's height, a step of over 40 px a frame),
+// and the four readings, a column of rows there and a grid of cells elsewhere (drawn on each other on the way).
 
 import { BACK_TREE } from '../../app/store';
 import { controlPlaces } from '../controls/places';
@@ -61,15 +65,16 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const left = 1 - now.way;
   const begins = from.frame.s / frame.s;
   const k = begins * left + now.way;
-  // From iPhone nothing travels either, as nothing does to it: its forms are its own (the readings a column, the tab pill at the foot).
-  const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR && now.from !== 'iphone';
+  const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
+  // From iPhone the tab pill and the four readings stand (see the head of this file).
+  const held = now.from === 'iphone' ? /^(tab-p|reading)/ : null;
   // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
   const shown = clamp(now.share * 4 - 3);
   return (name) => {
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
-    return before && fits ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && STAND.includes(name) ? 1 : shown, at };
+    return before && fits && !held?.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
 }
 

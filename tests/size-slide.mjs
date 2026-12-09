@@ -18,13 +18,17 @@
 //   `inside-back`: the size changed again, inside the slide, back across the boundary to the layout left.
 //   `reduced-drag`, `reduced-jump`: the first two under reduced motion.
 // IN EVERY CASE: no part seen steps more than 40 px between two frames, and the move over, every part stands where
-// the last stop has it within REST_WITHIN px.
-// WHERE THE SLIDE FITS (the layout left would be drawn between SCALE_FLOOR and its inverse of the rest scale, and is
-// not iPhone, whose forms are its own: its readings a column, its tab pill at the foot):
-//   - EVERY PART both layouts have TRAVELS: whole from the first frame, never coming in.
+// the last stop has it within REST_WITHIN px. The 40 px is SCREENS.md line 66's, which is the test of the recorded
+// sweep alone (393 x 852 to 1408 x 792 over 8 beats); holding these cases to it is the lead's ruling of Dec 9, 2026,
+// 2:36 AM MT, not the kit's word.
+// WHERE THE SLIDE FITS (the layout left would be drawn between SCALE_FLOOR and its inverse of the rest scale):
+//   - EVERY PART both layouts have TRAVELS: whole from the first frame, never coming in; the case's `travels` are
+//     away from their rest places at the first frame.
+//   - FROM iPHONE the tab pill and the four readings STAND whole at rest from the first frame (the case's `stands`):
+//     the pill is at the foot there, the readings a column there and a grid elsewhere; the rest travels.
 //   - THE TRAVEL IS THE MOVE'S WORD: what is left of a travelling part's way is 1 less the move's own `place`
 //     (`swell`), within TRAVEL_WITHIN of the whole way, at every frame inside the move; and it never grows.
-// WHERE IT DOES NOT (under the floor, or from iPhone; the kit is silent, the lead's ruling):
+// WHERE IT DOES NOT (under the floor; the kit is silent, the lead's ruling):
 //   - NOTHING TRAVELS; the names of STAND stand whole at their rest places through the walk and the move, and no
 //     other part does; the rest comes in.
 // IN BOTH:
@@ -52,15 +56,15 @@ import { withApp } from '../tools/lib/browser.mjs';
 const OUT = process.env.SIZE_SLIDE_OUT ?? join(ROOT, 'out', 'work', 'size-slide');
 const ADDRESS = 'index.html?level=high#/now?kind=sunny&time=12:00';
 const CASES = {
-  'drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad' },
+  'drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', travels: ['search-field', 'place', 'hero', 'reading:wind', 'hour:2', 'day:0'] },
   'jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone' },
   'pad-phone': { from: { width: 1194, height: 834 }, to: { width: 393, height: 852 }, was: 'ipad', is: 'iphone' },
   'pad-phone-drag': { from: { width: 960, height: 834 }, to: { width: 890, height: 834 }, was: 'ipad', is: 'iphone' },
-  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop' },
+  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop', travels: ['search-field', 'place', 'hero', 'reading:wind', 'hour:2', 'day:0'] },
   'inside-same': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1230, height: 792 }, is: 'ipad' } },
   'reduced-drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', reduced: true },
   'reduced-jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone', reduced: true },
-  'phone-pad': { from: { width: 890, height: 834 }, to: { width: 960, height: 834 }, was: 'iphone', is: 'ipad' },
+  'phone-pad': { from: { width: 890, height: 834 }, to: { width: 960, height: 834 }, was: 'iphone', is: 'ipad', travels: ['search-field', 'place', 'hero', 'hour:2', 'day:0'], stands: ['tab-pill', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun'] },
   'inside-back': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1408, height: 792 }, is: 'desktop' } },
   'desk-short': { from: { width: 1408, height: 792 }, to: { width: 1408, height: 600 }, was: 'desktop', is: 'short', named: 'fault 310, the tree\'s own, at rest: the runtime has no Short and reads "desktop" at 1408 x 600, so the glass and the picture are the Desktop\'s under the Short\'s type' },
   'short-desk': { from: { width: 1408, height: 600 }, to: { width: 1408, height: 792 }, was: 'short', is: 'desktop', named: 'fault 310, from the other side' },
@@ -219,8 +223,8 @@ for (const name of asked) {
       console.log(`${name}: moves seen ${moves.join(', ')}; the first frame's ${JSON.stringify(first.move)}; the last frame in a move ${lastIn}`);
       if (!the.reduced) say(first.move !== null && first.move.name === 'size-to-size' && first.move.share === 0, `the first frame after the walk is the size move's first (${JSON.stringify(first.move)})`);
       const begins = scaleOf(the.was, the.to.width, the.to.height) / scaleOf(the.is, the.to.width, the.to.height);
-      const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR && the.was !== 'iphone';
-      console.log(`${name}: the slide would begin at ${begins.toFixed(3)} of the rest scale: ${the.reduced ? 'reduced motion, no slide' : fits ? 'it travels' : 'under the floor or from iPhone, nothing travels'}`);
+      const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
+      console.log(`${name}: the slide would begin at ${begins.toFixed(3)} of the rest scale: ${the.reduced ? 'reduced motion, no slide' : fits ? 'it travels' : 'under the floor, nothing travels'}`);
       // The largest step of any part seen between two frames (SCREENS.md line 66: 40 px a frame, of the film's sweep).
       let worst = { most: 0, which: '', stop: 0 };
       for (let i = 0; i < stops.length; i += 1) {
@@ -228,7 +232,7 @@ for (const name of asked) {
         if (the.then && stops[i].stop === the.then.at + 1) { const s2 = step(again, stops[i]); by.most = s2.most; by.which = s2.which; }
         if (by.most > worst.most) worst = { ...by, stop: stops[i].stop };
       }
-      say(worst.most <= 40, `no part seen steps more than 40 px between two frames (the most ${worst.most.toFixed(1)} px, "${worst.which}", into frame ${worst.stop})`);
+      say(worst.most <= 40, `no part seen steps more than 40 px between two frames (the lead's ruling; the kit's line 66 is of the recorded sweep) (the most ${worst.most.toFixed(1)} px, "${worst.which}", into frame ${worst.stop})`);
       const atStep = step(before, walk);
       console.log(`${name}: at the size's step itself (before to the walk) the most a part seen in both moves ${atStep.most.toFixed(1)} px ("${atStep.which}")`);
       if (the.then) {
@@ -262,11 +266,15 @@ for (const name of asked) {
         console.log(`${name}: under reduced motion ${beats} frames stand in a move (${moves.join(', ')})`);
         return;
       }
-      if (fits) say(coming.length === 0, `the slide fits: no part both layouts have comes in (${coming.join(', ')})`);
+      if (fits) {
+        say(coming.length === 0, `the slide fits: no part both layouts have comes in (${coming.join(', ')})`);
+        for (const part of the.travels ?? []) say(travelling.includes(part), `"${part}" travels: whole and away from its rest place at the first frame`);
+        for (const part of the.stands ?? []) say(standing.includes(part) && seen(walk, part) >= seen(rest, part) - 0.001, `"${part}" stands whole at rest through the walk and the move`);
+      }
       else {
-        say(travelling.length === 0, `under the floor or from iPhone nothing travels (${travelling.join(', ')})`);
+        say(travelling.length === 0, `under the floor nothing travels (${travelling.join(', ')})`);
         const wrong = standing.filter((part) => !STAND.includes(part) && rest.parts[part].w + rest.parts[part].h > 0);
-        say(wrong.length === 0, `there only the names that stand do so whole from the first frame (${wrong.join(', ')})`);
+        say(wrong.length === 0, `under the floor only the names that stand do so whole from the first frame (${wrong.join(', ')})`);
         for (const part of STAND) if (rest.parts[part] && before.parts[part]) say(standing.includes(part) && seen(walk, part) >= seen(rest, part) - 0.001, `"${part}" stands whole through the walk and the move (${seen(walk, part)} in the walk)`);
       }
       const moved = both.filter((part) => far(walk.parts[part], first.parts[part]) > REST_WITHIN || seen(walk, part) !== seen(first, part));
