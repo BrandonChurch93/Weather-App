@@ -201,12 +201,12 @@ function parts(props: ScreenProps): ScreenPart[] {
     const temp = k === 0 ? values.get('now.temp') : values.get(`hour[${k}].temp`);
     const at = POINTS[layout][i];
     if (!label || !temp || !at) return;
-    const point = { k, x: frame.x(at[0]), y: frame.y(at[1]) };
+    const point = { k, x: frame.x(at[0], 'centre'), y: frame.y(at[1], 'middle') };
     ribbon.push(point);
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: { x: at[0], y: at[1], width: WIDTH[layout], hang: ['centre', 'top'] },
+      at: { x: at[0], y: at[1], width: WIDTH[layout], from: ['centre', 'middle'], hang: ['centre', 'top'] },
       // The box of its type, for the scene's shade (`block`, contract.ts): a label's line over a value's, from 2 px over the point.
       block: { y: -2, height: 2 + roleHigh('label', layout) + roleHigh('value', layout), limit: limitUnder(k === 0 ? 'label.lit' : 'label', 'value') },
       content: <Fixed props={props} point={point} label={label.text} value={temp.text} />,

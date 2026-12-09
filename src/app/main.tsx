@@ -232,7 +232,7 @@ function start(): void {
   })();
   /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
   const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout);
     return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
   };
   const worldMinutes = (): number => {
@@ -484,7 +484,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -504,7 +504,7 @@ function start(): void {
    */
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
@@ -604,7 +604,7 @@ function start(): void {
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
-        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout)),
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout)),
         // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
         ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
         // The cells of Places on the frame staged (D256 i 2; the seam's `WorldFormat.places`): the keeper's option to write, as `week`.

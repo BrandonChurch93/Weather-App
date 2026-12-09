@@ -21,6 +21,8 @@ export type VapourKind = {
   /** The share the vapour takes of light()'s nearby lights, read along the ray (a flash inside the cloud: the storm's
    *  burst). 0 or left out: none, and nothing is read. No lamp of the vapour's own: what light() does not hold is not lit. */
   near?: number;
+  /** The slope's shade on this kind's body (VAPOUR.slopeShade). 0: the mounds have no side of their own. */
+  slope?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -590,7 +592,15 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // THE SLOPE BY KIND (the lead's rulings of 2:14 and 3:09 PM MT, Dec 8, 2026). Snow, ice and blizzard had no row and
+    // drew by rainbow's; each has rainbow's numbers and its own slope. At rainbow's 8 the thin pale bodies of snow and
+    // ice carried a bright upright streak down their middle (MEASURED, Desktop Now, frame 240: the brightest column 17
+    // levels over the tree's; 9 at 4, 4 at 2, still a streak): 0, they draw as the tree drew. Blizzard's dense grey
+    // body keeps its relief at 4 with no streak (3 levels). Thunderstorm and the tower: 0, so their bodies rest.
+    snow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
+    ice: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 0 },
+    blizzard: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, slope: 4 },
     // Tornado's cloud (the lead's word of 8:31 PM MT, Dec 7: its OWN row; with none it took rainbow's pale body, and
     // approved Tornado's is dark). Thunderstorm's body with no share of the small lights, and `bright` set by one
     // sheet on Desktop Now, frame 240, against the picture's rings about its heart (the lead's measure, medians sRGB:
@@ -621,7 +631,7 @@ export const VAPOUR = {
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
     // of the body's own: with no strike in the frame the share reads nothing.
-    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -740,6 +750,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade,
   };
 }

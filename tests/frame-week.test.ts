@@ -31,7 +31,9 @@ function dayBoxes(frame: FrameLayout): { x: number; top: number }[] {
   const props = screenPropsOf({ frame, address: parseAddress('http://app.invalid/index.html#/', config), nav: {} as Navigation, values, motionBars: 0, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: null });
   return SCREENS.now.parts(props).filter((part) => part.name.startsWith('day:')).map((part) => {
     const inFrame = part.at.space === 'frame', scale = inFrame ? 1 : frame.s;
-    const left = inFrame ? part.at.x : frame.x(part.at.x), top = inFrame ? part.at.y : frame.y(part.at.y);
+    // The part's own `from` (the page's rule, `placeStyle`): Now's row on Desktop is laid from the centre with its plates.
+    const [across, down] = part.at.from ?? ['left', 'top'];
+    const left = inFrame ? part.at.x : frame.x(part.at.x, across), top = inFrame ? part.at.y : frame.y(part.at.y, down);
     return { x: left + (part.at.width ?? 0) * scale / 2, top };
   });
 }
