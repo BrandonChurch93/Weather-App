@@ -347,7 +347,7 @@ export interface Runtime {
 }
 
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
-export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[]; /** LAB R: in a change of size between the ring's layout and the list's, whether the room is made (src/ui/frame/slide.ts, `Room`). */ room?: { made: boolean; px: number; part: string | null; rows: number; off: number } }
+export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[]; /** LAB R: in a change of size between the ring's layout and the list's, whether the room is made (src/ui/frame/slide.ts, `Room`). */ room?: { made: boolean; px: number; part: string | null; rows: number } }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
 export interface FaceSize { width: number; height: number; layout: LayoutName }
 /**
@@ -1466,7 +1466,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'room': {
           // LAB R: whether the frame's blocks stand at the spacing of the ring's layout (the frame's word, slide.ts `Room`), and where in the move.
           const moving = moveNow(mover, motionBars);
-          return { layout: layout(), share: moving ? moving.state.share : null, ...(roomDrawn ?? { made: true, px: 0, part: null, rows: 0, off: 0 }) };
+          return { layout: layout(), share: moving ? moving.state.share : null, ...(roomDrawn ?? { made: null, px: null, part: null, rows: null }) };
         }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.

@@ -128,6 +128,8 @@ describe('the end of a size move: its panels, its icons and the cells of Places'
     const asked = page.split('\n').filter((line) => line.includes('frameLayout(') && line.includes('size.layout'));
     expect(asked).toHaveLength(4);
     // The fourth word is R04's `before` (the layout the frame had, with its give): an end has none. The fifth names the layout.
-    for (const line of asked) expect(line).toMatch(/, null, size\.layout\)/);
+    // LAB (capture's road): the panels' frame is laid in the layout a move between two layouts arrives at while that move stands, and in the layout named otherwise.
+    for (const line of asked) expect(line).toMatch(/, null, (arrives\(instant\.move\) \?\? )?size\.layout\)/);
+    expect(asked.filter((line) => line.includes('arrives(instant.move)'))).toHaveLength(1);
   });
 });
