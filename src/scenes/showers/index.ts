@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { behindSculpture, inSculpture, underSculpture } from '../now/boxes';
 import { loopPhase } from '../../motion/clock';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { HOVER_QUARTER } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN, RAIN, RATE_HIGH_MMH } from './settings';
 import { BORN, BORN_FULL } from '../now/settings';
 
@@ -32,7 +33,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
-          behindSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
+          behindSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: HOVER_QUARTER }),
           underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },
