@@ -888,6 +888,10 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   times the height; +107 B as sent. The nearest yet to Desktop 01 at 2816: two ring systems of thin crests. One
   ring can be followed for 60 frames at 30 a second, but only from about 48 frames after its landing: a young
   ring is 55 by 8 px at film size at +24 and its front has not left its own train, and no splash marks the drop.
+- Rings, cell r19: r18 with a crown three times as tall and as long on each ringing drop, the train starting at a
+  quarter and growing over 0.9 s; +170 B as sent over tree 35. No gain to the eye: the landing is still not marked
+  and the young ring is a thin dark sliver in the froth's row. Every ringing drop lands in rows 381 to 387 of 539,
+  where the eye stands 0.097 m over water 1.41 m away, so a ring born small is a line. Not carried.
 - Owed with any head from r13 to r18: with `fromMm` raised the stamps of the smaller drops are gone, and with them
   their hollows (D227). A head keeps a stamp for every drop and gives the small ones no ring's height.
 
