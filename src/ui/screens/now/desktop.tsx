@@ -15,7 +15,7 @@ import { lineWide, roleSize } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
 import { typeScale } from '../../type/ease';
-import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
+import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_ROW, HourRowWords } from './hourWords';
 
@@ -245,6 +245,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   return [
     {
       name: 'place',
+      sized: sizedIn(flow),
       at,
       block: wide > 0 ? { x: 0, y: -3 * unit, width: wide * unit, height: (lineY + 24) * unit, limit: limitUnder(place !== null ? 'title' : null, lineWords !== '' ? 'body' : null) } : false,
       title: true,
@@ -368,6 +369,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   return [
     {
       name: 'hero',
+      sized: sizedIn(flow),
       at,
       block:
         heroWide > 0
@@ -481,6 +483,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   return [
     {
       name: 'own:warning',
+      sized: sizedIn(flow),
       at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
       block: { limit: limitUnder(form === 'bar' ? 'sentence' : 'label') },
       press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
@@ -637,6 +640,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     const furniture = flow ? comes(flow) : 1;
     return {
       name: `hour:${row.k}` as const,
+      sized: sizedIn(flow),
       group: 'hours' as const,
       // The row's type takes the looks of the one control that covers the list.
       wears: 'own:hours' as const,
@@ -689,6 +693,7 @@ export function readingsGrid(props: ScreenProps): ScreenPart[] {
   const { frame, nav } = props;
   return readings(props).map((r) => ({
     name: `reading:${r.name}` as const,
+    sized: sizedIn(flowOf(props, `reading:${r.name}`)),
     at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: READING_WIDE.desktop, height: 56, from: RIGHT },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text), r.third ? 'secondLine' : null) },
     press: () => nav.go(r.name),
@@ -737,6 +742,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     const flow = flowOf(props, `day:${d}`);
     out.push({
       name: `day:${d}`,
+      sized: sizedIn(flow),
       group: 'days',
       at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference', from: row.from },
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },

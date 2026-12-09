@@ -6,7 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
-import { flowOf } from '../shared/reflow';
+import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { HOUR_ROW, HourStackWords } from './hourWords';
 import { hoursShown } from './hoursFrom';
@@ -380,6 +380,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const flow = flowOf(props, `hour:${k}`);
     out.push({
       name: `hour:${k}`,
+      sized: sizedIn(flow),
       group: 'hours',
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },

@@ -2,7 +2,7 @@
 import { HOUR_GAP } from './hourWords';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
-import { flowOf } from '../shared/reflow';
+import { flowOf, sizedIn } from '../shared/reflow';
 import { inksWithUnit } from '../shared/Type';
 import { DAY_ON_NOW, PLACE_ON_NOW, heroPart, heroRowsOn, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
 import { hoursShown } from './hoursFrom';
@@ -46,6 +46,7 @@ function readingBlock(props: ScreenProps): ScreenPart[] {
     const at = AT[r.name];
     return {
       name: `reading:${r.name}` as const,
+      sized: sizedIn(flowOf(props, `reading:${r.name}`)),
       at: { x: at.x, y: at.y, width: WIDTH, height: 44 },
       block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),

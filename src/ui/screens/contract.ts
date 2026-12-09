@@ -15,7 +15,6 @@ import type { Across, Down, FrameLayout, LayoutName } from '../layout/layout';
 import type { MoveNow, ObjectTouch, ScrollState } from '../../motion';
 import type { HandRead, TimeBarRead } from '../../motion/hand';
 import { PANELS_BY } from '../frame/settings';
-import type { Reflow } from './shared/reflow';
 
 export type { Address, Route } from '../../app/address';
 export type { Across, Down, FrameLayout, Insets, LayoutName, PhoneBands } from '../layout/layout';
@@ -467,11 +466,6 @@ export interface ScreenProps {
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
   /** The change of size the frame drawn is in; absent at rest and outside a size move, and the markup is then the layout's own. */
-  reflow?: Reflow;
-  /**
-   * The move between two layouts the screen is drawn in (fault 340; src/ui/screens/shared/reflow.tsx): the layout left and
-   * the two numbers a block of type draws itself by. Absent at rest and outside such a move.
-   */
   reflow?: Reflow;
   /**
    * The hours' hand of Now (kit/spec/MOTION.md 9.5), the runtime's own. The ring calls `drag` while a

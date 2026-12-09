@@ -4,7 +4,7 @@ import { HOUR_GAP } from './hourWords';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
-import { flowOf } from '../shared/reflow';
+import { flowOf, sizedIn } from '../shared/reflow';
 import { Box, inksWithUnit } from '../shared/Type';
 import { DAY_ON_NOW, PLACE_ON_NOW, desktopParts, heroRowsOn, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { hoursShown } from './hoursFrom';
@@ -52,6 +52,7 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   if (rows.length === 0) return [];
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
+    sized: sizedIn(flowOf(props, `reading:${r.name}`)),
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: <ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} />,

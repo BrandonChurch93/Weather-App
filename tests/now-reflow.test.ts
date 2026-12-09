@@ -342,6 +342,19 @@ describe('Now inside a move between two layouts', () => {
     expect(html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), both[0]!))).not.toContain('transform');
   });
 
+  it('every block that draws itself by the move says so to the frame (`sized`), and says nothing at rest', () => {
+    for (const step of STEPS) {
+      const moved = partsOf(warned, step.W, step.H, step.to, at(0.5)(step.from), 'atlanta-ga');
+      const old = new Set(partsOf(warned, step.W, step.H, step.from, undefined, 'atlanta-ga').map((part) => part.name));
+      const mine = moved.filter((part) => /^(place|hero|own:warning|reading:|day:|hour:)/.test(part.name) && old.has(part.name));
+      expect(mine.length, step.name).toBeGreaterThan(15);
+      for (const part of mine) expect(part.sized, `${step.name} ${part.name}`).toBe(true);
+      for (const part of moved.filter((part) => !/^(place|hero|own:warning|reading:|day:|hour:)/.test(part.name))) expect(part.sized, `${step.name} ${part.name}`).toBeUndefined();
+      for (const part of partsOf(warned, step.W, step.H, step.to, undefined, 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
+      for (const part of partsOf(warned, step.W, step.H, step.to, at(1)(step.from), 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
+    }
+  });
+
   it('inside a move the block wears its eased sizes, and none at the end', () => {
     const step = STEPS[0]!;
     const half = html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), 'reading:wind'));

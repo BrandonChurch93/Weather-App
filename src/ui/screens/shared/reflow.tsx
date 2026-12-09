@@ -16,18 +16,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { frameLayout, type LayoutName } from '../../layout/layout';
 import { easedType } from '../../type/ease';
 import type { TypeLayout } from '../../type/roles';
-import type { FrameLayout, ScreenProps } from '../contract';
+import type { FrameLayout, Reflow, ScreenProps } from '../contract';
 import { Put, type Align } from './Type';
 
-/** The move between two layouts the screen is drawn in, as the frame hands it (`ScreenProps.reflow`). */
-export interface Reflow {
-  /** The layout left. */
-  from: LayoutName;
-  /** How far the type's sizes have eased, 0 to 1, on the whole move's clock. */
-  size: number;
-  /** How far a part has gone from the old arrangement to the new, 0 to 1, on the part's own clock; asked by the part's name. */
-  arrange: (part: string) => number;
-}
+export type { Reflow };
 
 /** One part in a move: the two layouts, the scale each has on the frame of the instant, and the part's two numbers. */
 export interface Flow {
@@ -53,6 +45,9 @@ export function flowOf(props: Pick<ScreenProps, 'frame' | 'reflow'>, part: strin
   if (arrange >= 1 && size >= 1) return null;
   return { from: reflow.from, here: frame.layout, was: frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s, s: frame.s, arrange, size };
 }
+
+/** `ScreenPart.sized` for a part drawn by its flow: it wears its own eased sizes, so the frame shifts it and does not scale it. */
+export const sizedIn = (flow: Flow | null): true | undefined => (flow ? true : undefined);
 
 /** Where a piece stands in a part: px of its layout's reference frame from the part's corner, and which point of the piece stands there. */
 export interface Seat { x: number; y: number; align?: Align }
