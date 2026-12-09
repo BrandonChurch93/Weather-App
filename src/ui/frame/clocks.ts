@@ -11,12 +11,13 @@
 //   another (`COLUMN`), so no two of them are between their forms where their words could meet.
 // Every other block rides the move's own word (`way`); between iPad and Desktop the room's (`roomWay`).
 
+import { RING_STEPS } from '../../scenes/now/settings';
 import type { LayoutName } from '../layout/layout';
 
-/** The list's rows, in shares of the ROOM's step: each `apart` after the one over it, each `opens` long; the six are done in half the step (cell D's `leaves` and `flight` are in its commit). */
-export const HOURS = { apart: 0.06, opens: 0.2, rows: 6 } as const;
+/** The list's rows, in shares of the ROOM's step: each `apart` after the one over it, each `opens` long; the six are done in a quarter of the step (the step is as long as the old whole move, so a row is as far behind the last in time as it was) (cell D's `leaves` and `flight` are in its commit). */
+export const HOURS = { apart: 0.03, opens: 0.1, rows: 6 } as const;
 /** Between iPad and Desktop, in shares of the room's step: the second pair leaves `apart` after the first, each is `long` on its way. */
-export const READINGS = { apart: 0.1, long: 0.4 } as const;
+export const READINGS = { apart: 0.1, long: 0.55 } as const;
 /**
  * iPad to iPhone, each reading's two windows in shares of the move: [travel from, travel long, arrange from, arrange long].
  * The left pair (wind, pressure) rise a row in the grid's form, then open into rows; the right pair turn where they stand.
@@ -48,9 +49,9 @@ export function rowOf(name: string, listed: readonly number[]): number | null {
  * ring's glass drawn round, whole at `whole`; then the hours round it from NOW, seat by seat, the first at `whole`, each next
  * `apart` later, each `long`. iPad to Desktop is the mirror (1 - share), but the list's rows open in their own order.
  * THE STAGE OWNS THESE FOUR NUMBERS (its mail of 12:57 PM: a move of 7 beats; the room 2, the ring whole at 4, a seat every sixth
- * of a beat, each a beat long): they stand here in lab until its settings are in the tree, and are then read by name.
+ * of a beat, each a beat long): read by name from its settings (src/scenes/now/settings.ts, `RING_STEPS`).
  */
-export const STEPS = { room: 2 / 7, whole: 4 / 7, apart: 1 / 42, long: 1 / 7 } as const;
+export const STEPS = RING_STEPS;
 
 const swell = (x: number): number => x * x * (3 - 2 * x);
 
@@ -65,13 +66,17 @@ function towardDesktop(up: boolean, share: number): number {
   return up ? roomStep(up, share) : 1 - roomStep(up, share);
 }
 
-/** The room's word: how far every block that only travels has come from the layout left to the one arrived at, eased as the move's own word is. */
+/**
+ * The room's word as this file reckons it: how far every block that only travels has come from the layout left to the one arrived at.
+ * The blocks ride the mover's own word (its `parts` traveller, re-timed by the stage over the room's step); this is the check beside it
+ * (the readout `room`, `off`).
+ */
 export function roomWay(to: LayoutName, share: number): number {
   const toward = swell(towardDesktop(to === 'desktop', share));
   return to === 'desktop' ? toward : 1 - toward;
 }
 
-/** How much of the list's row `row` is seen: on the way to the ring's layout the rows fold away from the first over the step's first half, on the way from it they open from the first over its second half. */
+/** How much of the list's row `row` is seen: on the way to the ring's layout the rows fold away from the first over the step's first quarter, on the way from it they open from the first over its last quarter. */
 export function rowSeen(up: boolean, row: number, share: number): number {
   const step = roomStep(up, share);
   return up ? clamp((step - (1 - LIST_LONG) - row * HOURS.apart) / HOURS.opens) : 1 - clamp((step - row * HOURS.apart) / HOURS.opens);
@@ -122,8 +127,6 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
       const down = read(name, towardDesktop(up, share));
       return up ? { travel: down, arrange: down } : { travel: 1 - down, arrange: 1 - down };
     }
-    const room = roomWay(to, share);
-    return { travel: room, arrange: room };
   }
   const column = gridAndColumn(from, to) && name.startsWith('reading:') ? COLUMN[name.slice(8)] : undefined;
   if (column) {

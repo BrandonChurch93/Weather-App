@@ -43,7 +43,7 @@ export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: Scree
  * `part` that block's name, `rows` how many of the list's rows are seen at all, `made` true where `px` is 1 or less and `rows` is 0.
  * The ring is drawn and undrawn, and an hour comes or goes, only in a frame where `made` is true.
  */
-export interface Room { made: boolean; px: number; part: string | null; rows: number }
+export interface Room { made: boolean; px: number; part: string | null; rows: number; /** LAB: how far the mover's word stands from clocks.ts's own reckoning of the room's word, 0 to 1. */ off: number }
 
 /** Where an icon of the layout left stands now, from its place there, and how much of it is seen. */
 export interface Shift { x: number; y: number; shown: number }
@@ -58,6 +58,8 @@ const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 
 /** SCREENS.md line 52: the lowest scale a layout is drawn at. */
 const SCALE_FLOOR = 0.78;
+/** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
+const RING_RISE = 14;
 /** The parts that stand whole where the slide would begin too small. */
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 
@@ -88,8 +90,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const was = anchors(from, left0, new Map()), here = anchors(props, parts, wideHere);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
-  // LAB R: between iPad and Desktop every block that only travels rides the room's word (clocks.ts), not the whole move's.
-  const way = ringAndList(now.from, frame.layout) ? roomWay(frame.layout, now.share) : now.way;
+  // LAB R: between iPad and Desktop the move's own word is the room's (the stage re-timed the mover's `parts` traveller over the room's step).
+  const way = now.way;
   const left = 1 - way;
   // LAB FL (row 340): where the layout left would be drawn under the floor the ride's start is held at the floor, not dropped.
   const begins = Math.min(1 / SCALE_FLOOR, Math.max(SCALE_FLOOR, from.frame.s / frame.s));
@@ -115,14 +117,22 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   /** A point of the ring's layout, where the ring as drawn carries it. */
   const onRing = (at: readonly [number, number]): readonly [number, number] => (seen && now.ring ? [now.ring.x + ringK * (at[0] - seen.x), now.ring.y + ringK * (at[1] - seen.y)] : at);
   const listShown = furniture(up, now.share);
+  /** A point of the ring's type on its way out of the ring: `RING_RISE` px of the ring's layout nearer the ring's middle while none of it is seen, at its seat when all of it is. */
+  const risen = (to: readonly [number, number], shownNow: number): readonly [number, number] => {
+    const middle = now.ring ?? seen;
+    if (!middle) return to;
+    const far = Math.hypot(middle.x - to[0], middle.y - to[1]), short = far > 0 ? Math.min(1, ((1 - swell(shownNow)) * RING_RISE * (up ? from.frame.s : frame.s)) / far) : 0;
+    return [to[0] + (middle.x - to[0]) * short, to[1] + (middle.y - to[1]) * short];
+  };
   const gap = (a: string, b: string, i: 0 | 1): number => { const w0 = was.get(a), w1 = was.get(b), h0 = here.get(a), h1 = here.get(b); return w0 && w1 && h0 && h1 && h1[i] !== h0[i] ? (w1[i] - w0[i]) / (h1[i] - h0[i]) : begins; };
   const small = Math.min(begins, gap('reading:wind', 'reading:humidity', 0), gap('reading:wind', 'reading:pressure', 1));
   const olds: Old[] = [];
   if (pair) for (const part of left0) {
     const at = was.get(part.name);
     if (!at || here.has(part.name) || !(up ? RING : LIST).test(part.name)) continue;
-    const to = up ? onRing(at) : at;
-    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: up ? clock(part.name).seen ?? 0 : listShown, at } });
+    const shownNow = up ? clock(part.name).seen ?? 0 : listShown;
+    const to = up ? risen(onRing(at), shownNow) : at;
+    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at } });
   }
   // LAB W (row 340): between iPad and iPhone a day's words stand over their plate as the world stages it in this frame
   // (`now.week`), not on the straight line between the two layouts' columns: the plates' row, drawn in by the spread the
@@ -147,11 +157,11 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const hung = onRing(up ? before : at);
       const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
       const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - seen) * 12 * from.frame.s];
-      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : ring;
+      const to = inList ? (up ? [at[0], at[1] + (1 - seen) * 12 * frame.s] : list) : risen([ring[0], ring[1]], seen);
       return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seen, icon: inList ? seen : 0, at };
     }
     if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
-    if (down && RING.test(name)) { const to = onRing(at); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: clock(name).seen ?? 0, at }; }
+    if (down && RING.test(name)) { const shownNow = clock(name).seen ?? 0, to = risen(onRing(at), shownNow); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at }; }
     if (pair && before && name.startsWith('reading:')) {
       // The share of the way from iPad's place to Desktop's: the same arc both ways.
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
@@ -185,7 +195,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
       if (off > px) { px = off; part = name; }
     }
-    return { made: px <= 1 && rows === 0, px, part, rows };
+    return { made: px <= 1 && rows === 0, px, part, rows, off: pair ? Math.abs(way - roomWay(frame.layout, now.share)) : 0 };
   };
   return Object.assign(pose, { olds, left: down ? from : null, was: wasAt, room });
 }

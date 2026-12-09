@@ -3,6 +3,7 @@
 // is measured but the plates' middles and the icon's two. They go when the built parts bring their own shapes.
 
 import type { Layout } from '../../core/config';
+import { SIZE_RING } from '../../motion/settings';
 
 /** The sculpture's depth as a share of its width. */
 export const SCULPTURE_DEPTH_SHARE = 0.5;
@@ -10,12 +11,14 @@ export const SCULPTURE_DEPTH_SHARE = 0.5;
 /** The hours marked on the ring, one box each, at their clock positions. */
 export const RING_HOURS = 12;
 /**
- * LAB cell A2: how far into a change of size, as a share of its time, the ring that leaves is thinned whole to nothing (and, on
- * the way back, how far before the end the ring that arrives begins). MEASURED on tree 35, iPad to Desktop: the rigid ring's
- * seen radius is 183.0 px at rest, 187.0 at share 0.125 and 194.6 at 0.208 as the camera nears, so by this share it has swollen
- * under 1.06 times; left to the mover's own `unform` it stood to share 0.5 and 258.6 px.
+ * LAB, the ring's entrance (Brandon's words of Dec 9, 2026, 12:41 PM MT; the lead's order of 12:46 PM MT), in beats of the move that
+ * brings the ring (the move that takes it away reads the same clock backward). `ringFrom`, `ringBeats`: the tube arrives once the
+ * room is made (src/motion/settings.ts, `SIZE_RING.room`). `seatsFrom`: the first hour takes its seat once the tube is whole;
+ * `seatApart`: the beats from one seat's start to the next, in the ring's order from NOW; `seatBeats`: one seat's `form`.
  */
-export const RING_GONE_BY_SHARE = 0.2;
+export const RING_ENTRANCE = { ringFrom: 2, ringBeats: 2, seatsFrom: 4, seatApart: 1 / 6, seatBeats: 1 } as const;
+/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */
+export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: RING_ENTRANCE.seatsFrom / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: RING_ENTRANCE.seatBeats / SIZE_RING.beats } as const;
 /**
  * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
  * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the
