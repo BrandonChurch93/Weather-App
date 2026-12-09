@@ -186,14 +186,14 @@ describe("the pillars' wisp", () => {
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
     const cardOf = (ask: { matrix: number[] }) => new Matrix4().fromArray(ask.matrix);
     // The reach is the wisp's own measure: a share of the card's width, so the same share of the pillar on every layout
-    // and the same on every pillar of the row, the tallest and the shortest (4 mm of the world; about 6 px of a Desktop still).
-    expect(S.seaFade).toBe(0.05);
+    // and the same on every pillar of the row, the tallest and the shortest (12 mm of the world; about 18 px of a Desktop still: the lead's number of 12:45 PM MT, Dec 8, 2026, in place of 0.05).
+    expect(S.seaFade).toBe(0.15);
     // At rest every pillar's foot is on the sea: the card's foot row has no light, a point the reach over it and the top all of it, in the frame's picture and in the mirror's.
     for (const pass of ['front', 'mirror'] as const) {
       const rest = stand(); rest.draw(week, pass);
       rest.asks.forEach((ask, i) => {
         const card = cardOf(ask), tallM = ask.matrix[5]!, reachM = S.seaFade * S.wide * sized(pillars[i]!).w;
-        expect(reachM).toBeCloseTo(0.004, 12);
+        expect(reachM).toBeCloseTo(0.012, 12);
         expect(wispOverSea(card, -0.5, -0.5)).toBeCloseTo(0, 12); expect(wispOverSea(card, 0.5, -0.5)).toBeCloseTo(0, 12);
         expect(wispOverSea(card, 0, -0.5 + reachM / 2 / tallM)).toBeCloseTo(0.5, 9);
         expect(wispOverSea(card, 0, -0.5 + reachM / 4 / tallM)).toBeCloseTo(0.15625, 9); // the toe: a quarter of the reach keeps under a sixth of the light
