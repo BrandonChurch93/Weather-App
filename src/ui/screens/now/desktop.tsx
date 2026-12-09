@@ -1,9 +1,9 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
-import { useSyncExternalStore, type CSSProperties } from 'react';
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { Press } from '../../controls/Press';
 import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
-import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
+import type { FrameLayout, Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn, dayColumnInks, type DayArrangement } from '../shared/DayColumn';
 import { hoursShown } from './hoursFrom';
 import { hourShown, type HourShown } from './ring';
@@ -13,7 +13,7 @@ import { FEELS_LINE_INK, inkStyle } from '../../type';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
-import { flowOf } from '../shared/reflow';
+import { comes, Crossed, flowOf, goes, Seated, Sized, type Flow } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
@@ -140,20 +140,98 @@ function turnedHour(props: ScreenProps): HourShown | null {
   return !props.state.bare && (props.frame.layout === 'ipad' || props.frame.layout === 'iphone') ? hourShown(props) : null;
 }
 
+/**
+ * The place block inside a move between two layouts. A line whose longer form begins with its shorter one keeps
+ * those words standing and brings the rest in over the second half of `arrange` (or lets it go over the first); the
+ * pill beside the name is shifted by the rest's width over the other half, so it follows the name's end and its
+ * shift ends at nothing. A line whose letters differ otherwise goes out whole, then comes in.
+ */
+function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY, lineYWas, children }: { frame: FrameLayout; flow: Flow; place: string | null; placeWas: string | null; line: string; lineWas: string; note: string | null; lineY: number; lineYWas: number; children?: ReactNode }) {
+  const grows = place !== null && placeWas !== null ? restAfter(place, placeWas) : null;
+  const shrinks = place !== null && placeWas !== null ? restAfter(placeWas, place) : null;
+  const rest = grows ?? shrinks;
+  // The rest's width as the type's own advances give it (src/ui/type/width.ts), px of the frame, at the size of the layout that has it.
+  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? flow.s : flow.was);
+  // Wider: the pill makes room over the first half and the letters come over the second. Narrower: the letters go
+  // over the first half and the pill closes up over the second, the room kept by the letters unseen.
+  const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;
+  const lineGrows = note === null ? restAfter(line, lineWas) : null;
+  const lineShrinks = note === null ? restAfter(lineWas, line) : null;
+  const seen = (share: number): CSSProperties => (share > 0 ? { opacity: share < 1 ? share : undefined } : { visibility: 'hidden' });
+  const body = (words: string): ReactNode => <T role="body"><Noted line={words} note={note} separator={SEPARATOR} /></T>;
+  return (
+    <Sized flow={flow}>
+      <Box>
+        {place !== null ? (
+          <Put frame={frame} y={0}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
+              {grows !== null ? (
+                <T role="title" heading>{placeWas}<span data-comes="" style={seen(comes(flow))}>{grows}</span></T>
+              ) : shrinks !== null ? (
+                <T role="title" heading>{place}<span data-goes="" style={seen(goes(flow))}>{shrinks}</span></T>
+              ) : place === placeWas || placeWas === null ? (
+                <T role="title" heading>{place}</T>
+              ) : (
+                <Crossed flow={flow} was={<T role="title" heading>{placeWas}</T>}><T role="title" heading>{place}</T></Crossed>
+              )}
+              {children ? <span data-rides="" style={{ display: 'block', transform: pillShift !== 0 ? `translateX(${pillShift}px)` : undefined }}>{children}</span> : null}
+            </span>
+          </Put>
+        ) : (
+          <Unseen>{copy.tab.now}</Unseen>
+        )}
+        {line !== '' || lineWas !== '' || note !== null ? (
+          <Seated frame={frame} flow={flow} was={{ x: 0, y: lineYWas }} here={{ x: 0, y: lineY }}>
+            {lineGrows !== null ? (
+              <T role="body">{lineWas}<span data-comes="" style={seen(comes(flow))}>{lineGrows}</span></T>
+            ) : lineShrinks !== null ? (
+              <T role="body">{line}<span data-goes="" style={seen(goes(flow))}>{lineShrinks}</span></T>
+            ) : line === lineWas ? (
+              body(line)
+            ) : (
+              <Crossed flow={flow} was={body(lineWas)}>{body(line)}</Crossed>
+            )}
+          </Seated>
+        ) : null}
+      </Box>
+    </Sized>
+  );
+}
+
+/** How each layout sets the place block on Now: the form of its words and the top of the date line, reference px. */
+export const PLACE_ON_NOW: Record<TypeLayout, { form: 'canonical' | 'short'; lineY: number }> = {
+  desktop: { form: 'canonical', lineY: 31 },
+  ipad: { form: 'canonical', lineY: 27.5 },
+  iphone: { form: 'short', lineY: 27 },
+};
+
+/** `whole` less the words it begins with, or null where it does not begin with them (or is them). */
+function restAfter(whole: string, begins: string): string | null {
+  return whole !== begins && begins !== '' && whole.startsWith(begins) ? whole.slice(begins.length) : null;
+}
+
 export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
   const { frame, values, address, state } = props;
   const name = values.get('place.name');
   const region = values.get('place.state');
   const date = state.bare ? undefined : values.get('place.date');
   const time = state.bare ? undefined : values.get('place.time');
-  const place = name ? (form === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null;
+  const placeIn = (as: 'canonical' | 'short'): string | null => (name ? (as === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null);
+  const place = placeIn(form);
   // While the hours are turned the line gives the hour shown wherever it gives a time (R50). Past midnight it names
   // the next day by its weekday: no value carries that day's date written out.
   const shown = turnedHour(props);
   const day = shown?.nextDay ? values.get('day[1].name')?.spoken : date?.text;
   const clock = shown ? shown.clock : time?.text;
-  let line = date ? (form === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
-  if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
+  const lineIn = (as: 'canonical' | 'short'): string => {
+    const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
+    return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
+  };
+  const line = lineIn(form);
+  // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
+  // longer form has (", Colorado", the clock time) comes in or goes; the "Add" pill follows the name's end.
+  const flow = flowOf(props, 'place');
+  const old = flow ? PLACE_ON_NOW[flow.from] : null;
   // The box of the block's type, for the scene's shade (`block`, contract.ts): the name's line and the date's line
   // from the part's corner, 3 px over it (the title's line box), in the unit `at` is in. The "Add" pill beside the
   // name stands on its own glass and is none of it. Sizes only: nothing is placed by it.
@@ -167,7 +245,14 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       at,
       block: wide > 0 ? { x: 0, y: -3 * unit, width: wide * unit, height: (lineY + 24) * unit, limit: limitUnder(place !== null ? 'title' : null, lineWords !== '' ? 'body' : null) } : false,
       title: true,
-      content: (
+      content:
+        flow && old ? (
+          <PlaceInMove frame={frame} flow={flow} place={place} placeWas={placeIn(old.form)} line={line} lineWas={lineIn(old.form)} note={state.note} lineY={lineY} lineYWas={old.lineY}>
+            {address.place && !state.bare ? (
+              <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} />
+            ) : null}
+          </PlaceInMove>
+        ) : (
         <Box>
           {place !== null ? (
             <Put frame={frame} y={0}>
@@ -183,7 +268,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
           )}
           {line !== '' || state.note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={state.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
-      ),
+        ),
     },
   ];
 }
@@ -612,7 +697,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
 
 export function desktopParts(props: ScreenProps): ScreenPart[] {
   return [
-    ...placePart(props, { x: 50, y: 47 }, 'canonical', 31),
+    ...placePart(props, { x: 50, y: 47 }, PLACE_ON_NOW.desktop.form, PLACE_ON_NOW.desktop.lineY),
     ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 }),
     ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),

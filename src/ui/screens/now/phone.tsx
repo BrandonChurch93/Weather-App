@@ -5,7 +5,7 @@ import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { flowOf } from '../shared/reflow';
 import { Box, inksWithUnit } from '../shared/Type';
-import { DAY_ON_NOW, desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
+import { DAY_ON_NOW, PLACE_ON_NOW, desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_BOX, ringType } from './ring';
@@ -75,7 +75,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const fit = bands.heroNumeral / (112 * s);
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   return [
-    ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
+    ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, PLACE_ON_NOW.iphone.form, PLACE_ON_NOW.iphone.lineY),
     // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
     // still: its ink's top at 252.33 px, iPhone 01's at 252.00; at 28 it stood at 250.33. The page sets a line of type on
     // whole px, so 251.33 and 252.33 are the two tops within reach. The warning line of R12 below keeps its own place.

@@ -128,6 +128,58 @@ describe('Now inside a move between two layouts', () => {
     }
   });
 
+  it('the place: the name stands through the move; ", Colorado" and the clock time come over the second half and go over the first', () => {
+    const [toPad, , , toPhone] = STEPS;
+    const words = (markup: string): string => markup.replace(/<span data-(comes|goes)=\"\" style=\"visibility:hidden\">[^<]*<\/span>/g, '').replace(/<[^>]*>/g, '');
+    const share = (markup: string, kind: 'comes' | 'goes'): number[] => [...markup.matchAll(new RegExp(`data-${kind}="" style="(?:opacity:([\\d.e-]+))?"`, 'g'))].map((found) => (found[1] ? Number(found[1]) : 1));
+    const short = words(html(named(partsOf(day, toPad!.W, toPad!.H, 'iphone'), 'place')));
+    const long = words(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad'), 'place')));
+    expect(long.startsWith('Denver, Colorado')).toBe(true);
+    expect(short.startsWith('Denver')).toBe(true);
+    expect(short).not.toContain('Colorado');
+    // Wider: the first half shows the short words alone, the second brings the rest in.
+    for (const t of [0, 0.25, 0.5]) expect(words(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(t)('iphone')), 'place'))), `at ${t}`).toBe(short);
+    const coming = html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.75)('iphone')), 'place'));
+    expect(words(coming)).toBe(long);
+    expect(share(coming, 'comes')).toEqual([0.5, 0.5]);
+    // Narrower: the rest goes over the first half and is not seen from the half on.
+    const going = html(named(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.25)('ipad')), 'place'));
+    expect(words(going)).toBe(long);
+    expect(share(going, 'goes')).toEqual([0.5, 0.5]);
+    for (const t of [0.5, 0.75, 0.999]) expect(words(html(named(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(t)('ipad')), 'place'))), `at ${t}`).toBe(short);
+    // No word of the block is drawn twice at any share: the name is in the markup once.
+    for (const t of [0, 0.25, 0.5, 0.75, 0.999]) {
+      for (const [step, from, to] of [[toPad!, 'iphone', 'ipad'], [toPhone!, 'ipad', 'iphone']] as const) {
+        expect(html(named(partsOf(day, step.W, step.H, to, at(t)(from)), 'place')).split('Denver').length - 1, `${from} to ${to} at ${t}`).toBe(1);
+      }
+    }
+  });
+
+  it('the place: the pill beside the name is shifted by the width of the words to come, and by nothing at the end', () => {
+    const [toPad, , , toPhone] = STEPS;
+    const shift = (markup: string): number => Number(/data-rides="" style="display:block(?:;transform:translateX\((-?[\d.e-]+)px\))?"/.exec(markup)?.[1] ?? 0);
+    const wider = (t: number) => shift(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(t)('iphone')), 'place')));
+    const narrower = (t: number) => shift(html(named(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(t)('ipad')), 'place')));
+    expect(wider(0)).toBeLessThan(-40);
+    expect(wider(0.25)).toBeCloseTo(wider(0) / 2, 6);
+    expect(wider(0.5)).toBe(0);
+    expect(wider(0.9)).toBe(0);
+    expect(narrower(0)).toBe(0);
+    expect(narrower(0.5)).toBe(0);
+    expect(narrower(0.75)).toBeCloseTo(narrower(0.9999) / 2, 1);
+    expect(narrower(0.9999)).toBeLessThan(-40);
+  });
+
+  it('the place: the date line begins on the row the layout left had it and ends on this one', () => {
+    for (const step of STEPS) {
+      const row = (parts: ScreenPart[]) => pieces(html(named(parts, 'place')))[1]!.top;
+      const was = row(partsOf(day, step.W, step.H, step.from));
+      const here = row(partsOf(day, step.W, step.H, step.to));
+      expect(row(partsOf(day, step.W, step.H, step.to, at(0)(step.from))), step.name).toBeCloseTo(was, 6);
+      expect(Math.abs(row(partsOf(day, step.W, step.H, step.to, at(0.9999)(step.from))) - here), step.name).toBeLessThan(0.05);
+    }
+  });
+
   it('inside a move the block wears its eased sizes, and none at the end', () => {
     const step = STEPS[0]!;
     const half = html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), 'reading:wind'));
