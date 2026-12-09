@@ -206,7 +206,7 @@ Stills: `lab-arc9-tip4-beside-whole-ipad2x.png` (0.02, 0.05, 0.1, 0.4, 0.7), `la
 WRONG: at 0.02 the bud is a short bullet with a slanted flat end (a taper of 3.9 degrees, about 26 px, on a tube 22 px wide); at 0.05 and 0.1 the taper is still a pale blade of two tones on the dusk sky; tip 5's lines still end as two prongs, finer than tip 4's, stepped at 2x; at 0.25 a short dotted end of the inner line at 2x. UNKNOWN: moving; low; iPhone; with hours; the close.
 On the disk: the failed tips' frames removed at 3:30 PM (92,007,393 B by du).
 
-## 5.17 Tip 6, the end of a glass rod (lab on tree 35; Dec 9, 2026, 3:57 PM MT as read)
+## 5.17 Tip 6, the end of a glass rod (lab on tree 35; begun Dec 9, 2026, 3:54 PM MT as read; the stamp first written here, 3:57 PM, was reckoned and is mended)
 
 The lead's ruling of 3:40 PM MT closed the taper (tips 3, 4, 5 not carried) and ordered tip 6: the tube at its
 full width to its end, a round cap, the two edge lines round it and meeting, the core ending inside as a glint.
@@ -217,4 +217,23 @@ full width to its end, a round cap, the two edge lines round it and meeting, the
   MEASURED: 613,486 B as sent (+253 B over tip 5's 613,233: over the +150 B term); 114 calls at every `drawn`;
   `drawn` 1 = hash 9a83120d56.
 - SECOND BUILD (arc19), the cap a half ball of the tube's own radius, the core ending round over one cap's length:
-  MEASURED 613,380 B as sent (+147 B over tip 5). Stills being drawn as this is written.
+  MEASURED 613,380 B as sent (+147 B over tip 5). WRONG by my eye: the core still ended in a point about two of its
+  steps long.
+- THIRD BUILD (arc20, 4:02 PM MT as read), the build of the sheets: the lines' and the core's steps round the circle
+  12 times the ring's own while the arc is drawn (768; 3.1 px a step on iPad capture), the core ending round over
+  half a cap's length. Sheets: `lab-arc10-tip6-beside-whole-ipad2x.png` (drawn 0.02, 0.1, 0.4, 0.7, 0.97; whole
+  ring and tip in the same 150 px box at 1:1 and 2x, the tip's middle half at 4x) and
+  `lab-arc10-tip6-close-ipad2x.png` (steps 226 to 229, 239 and rest at the NOW seat). Patch: `lab-arc10-tip6.patch`
+  (the whole lab on tree 35 at 3407463b; replaces `lab-arc9-tip5.patch`, whose taper is closed).
+  MEASURED: 613,384 B as sent (+151 B over tip 5's 613,233: ONE byte over the +150 B term; tree 35 is 611,499;
+  the line 614,400); 114 calls at every `drawn` (110 with no tube, 114 at rest without hours); `drawn` 1 = hash
+  9a83120d56; the cap half a tube's width long (2.19 degrees; the ruling's most is 1.5 widths); the join's box
+  (819,902 150x150), frame to frame, mean step of 255: 226 to 227 0.592, 227 to 228 0.220, 228 to 229 0.088,
+  229 to 239 0.164, 239 to rest 0.718 (largest single step 129); `tests/small-arc.test.ts` 8 of 8 (lab file).
+  WRONG by my eye: (1) at rest the tree's core shows its own stair pattern beside the NOW ball (its 64 steps) and
+  the arc's core at step 239 is smooth: the pattern appears in the last frame; (2) a white speck stands inside
+  the cap at `drawn` 0.7: STATED a starting tick's glint, not proven; (3) the tube's start under the NOW ball has
+  no line round it (hidden by the ball in every still: UNKNOWN whether it ever shows); (4) the close takes three
+  steps (226 to 229): at the screen's pace that is under two frames, so the cap's opening into the tail's lines
+  is seen in a still, not in motion; (5) the mesh of the lines and core is 12 times its rest size while forming:
+  the frame's time on the live page is NOT yet measured.
