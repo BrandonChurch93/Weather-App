@@ -241,7 +241,7 @@ export const DUSK = {
  * the picture's outer eighths over the horizon: see the report of the head).
  * A kind not named has no term and is as it was to the bit: `rainbow` keeps its fit (its look is taken only for a
  * named fault); thunderstorm, tornado and hurricane stand at or over their pictures' upper sky already; snow and ice
- * have the sun under the horizon at their own hour, where the term is nothing, and wait for a picture of their day;
+ * have the sun under the horizon at their own hour, where the term is nothing, and their day is the row's (dayByKind);
  * the kinds whose weather is the air (fog, haze, smoke, dust) have their own many-times light.
  * shareByKind: how much of the deck a kind has, 0 to 1 (1 where not named): a kind of broken cloud shows the clear
  * air between, and its approved picture is a clear blue day with fair-weather cloud (the cumulus class, so the
@@ -271,8 +271,19 @@ export const DUSK = {
  * 0.00143, 0.00253, 0.02356 there (air.ts skyAir), brought down by what the air under the sheet adds toward the
  * line (the fourth trial's whole sky stood over the pictures' by a tenth to a fifth by channel, MEASURED). It
  * follows the zenith's light down into the night.
- * duskDayDeg: the sun's heights between which the twilight's share falls from all to nothing, so that by day these
- * kinds are as they were to the bit (their day waits for a picture of it). AUTHORED.
+ * dayByKind, dayByDeg (fault 349, the lead's rulings of 12:46 PM and 1:11 PM MT, Dec 9, 2026: Snow drew its noon
+ * darker than its dawn, a near black sky, since the row went out by 6 degrees of sun and no depth was named for the
+ * day; "the sheet keeps its dawn colour into the day"). The row stays the sheet's light at every hour. The clear
+ * zenith over it loses its blue as the sun climbs (this model's exposed zenith, thousandths: 5.8, 10.2, 94.9 with the
+ * sun on the horizon; 5.6, 10.9, 29.0 at 14.9 degrees; 7.4, 14.3, 32.8 at 29.2), so the dawn's shares would turn the
+ * sheet green and then grey (MEASURED on a trial: 71, 87, 79 at 9:00). The shares therefore turn, by a smooth step
+ * of the sun's height from 0 to dayByDeg, from the dawn's set to the kind's day set; with the sun on or under the
+ * horizon nothing moves, to the bit. AUTHORED and FITTED, a STAND-IN as the row is: snow's set so that the open sky
+ * reads blue over green over red with blue at least 1.3 times green from 8:00 to 14:00 on Jan 15 (MEASURED 1.72,
+ * 1.51, 1.38, 1.42) and no hour's frame is darker than the dawn's; ice's set lower, at the level where the judge of
+ * the type (tests/standin-type.mjs) counts no word under 3 to 1 on the noon sky on the three sizes (at 4.3, 4.7,
+ * 4.6 it counted three at 2.95 to 2.98). No depth is named for these two: the white sun through the sheet greyed
+ * the noon (MEASURED on a trial at depth 60: blue 1.25 times green).
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -286,7 +297,8 @@ export const DECK_SHEET = {
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
-  duskDayDeg: [0, 6] as readonly [number, number],
+  dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
+  dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6] } as Readonly<Record<string, readonly [number, number, number]>>,
 } as const;
 
@@ -311,6 +323,9 @@ export const DECK_SHEET = {
  * its place, DECK_WALL). band, the gain by channel the
  * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
  * relief and no band and is as it was to the bit.
+ * In a kind with a twilight row (DECK_SHEET.duskByKind: ice, whose 14, 5, 2 is the warm line of its picture's hour)
+ * the band goes out as the day turns (air.ts dayTurn), whole with the sun on or under the horizon: by day it stood
+ * as a pink band behind the type (fault 349, MEASURED Dec 9, 2026).
  * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
  * the pictures' level (1.8 on cloudy, 2.4 on rain; 1: none). Where the shade's blocks stand it falls to 1 and the
  * hollows stay, so each size has its pale gaps where its type is not and a frame with no type has the whole pale
