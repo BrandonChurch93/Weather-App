@@ -10,7 +10,7 @@ import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FINEST_PX, STILL_PIN_PX, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -117,7 +117,8 @@ describe('the small things: shapes', () => {
       expect(piece.dress.inner, code).toBeDefined();
       const lights = piece.lights!(moment);
       expect(lights.length, code).toBe(count);
-      for (const light of lights) { expect(light.amount).toBeGreaterThan(0); expect(light.radiusM).toBeGreaterThanOrEqual((1.5 / 2 / 30) * SPAN - 1e-12); }
+      // Every light at 1.5 CSS px or over, but the cloud's two still pins, at the floor their rows name (settings: STILL_PIN_PX; the lead's ruling of Dec 8, 2026, 3:29 PM MT: Law M9 binds what moves).
+      for (const [k, light] of lights.entries()) { expect(light.amount).toBeGreaterThan(0); expect(light.radiusM, `${code} ${k}`).toBeGreaterThanOrEqual(((key === 'cloud' && k < 2 ? STILL_PIN_PX : 1.5) / 2 / 30) * SPAN - 1e-12); }
     }
     // The moon's gleam is a band along the rim line, never a ball (D206): it has a length, longer than it is wide.
     const gleam = piecesOf('I06', SPAN, 'small', 30)![0].lights!(moment).at(-1)!;
@@ -259,14 +260,29 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length + 1);
     expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
-    // By night the two low ones stand at the share their rows name (`night`; the lead's ruling of Dec 8, 2026, 10:47 AM MT, a look of the eye: a level pair of round lights in a dark cloud read as a face),
-    // by NIGHT_LINE's ramp; the high one has no mark and stays, and from the horizon up every one is exactly the table's.
-    const low = CLEAR_CLOUD.ring.glints.map((light) => light.at[1] < 0);
-    expect([low, CLEAR_CLOUD.ring.glints.map((light) => light.night)]).toEqual([[true, true, false], [0, 0, undefined]]);
+    // The ring's glints are the cut's own pair of pins, close together on the left lump (the lead's ruling of Dec 8, 2026, 3:29 PM MT, form C: a level pair of round lights wide apart read as a face): two, low, left of the middle,
+    // nearer each other than a tenth of the cloud's width, and they hold through the night (the cut is a night cut) at a share of their own, more than nothing and less than the whole (`night`, fitted to the cut's pins against its body), by NIGHT_LINE's ramp; from the horizon up every one is exactly the table's.
+    const pins = CLEAR_CLOUD.ring.glints;
+    expect(pins.map((light) => light.at[1] < 0 && light.at[0] < 0 && light.night! > 0 && light.night! < 1)).toEqual([true, true]);
+    expect(Math.hypot(pins[0].at[0] - pins[1].at[0], pins[0].at[1] - pins[1].at[1])).toBeLessThan(0.1);
+    // Law M9's floor binds what moves (kit/spec/MOTION.md line 53): the pins name a floor of their own (settings: STILL_PIN_PX), so they stand still: the same light at every instant of the loop, on the ring and in the list, with motion reduced too, and never under their floor;
+    // every light that names none keeps FINEST_PX.
+    expect(STILL_PIN_PX).toBeLessThan(FINEST_PX);
+    for (const [where, scale, px] of [['ring', 'medium', 96], ['ring', 'small', 32], [undefined, 'small', 30], [undefined, 'small', 17]] as const) {
+      const cloud = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, table = where ? pins : GLEAM.listCloudGlow.lights;
+      const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px, windMph: 7, ...more } as Moment);
+      for (const loop of [0, 0.25, 0.5, 0.75, 0.999]) { expect(at(loop), `${where} ${px} ${loop}`).toEqual(at(0.1)); expect(at(loop, { reduced: true })).toEqual(at(0.1)); }
+      for (const [k, light] of at(0.1).entries()) {
+        const fine = (table[k] as { fine?: number }).fine;
+        expect(fine, `${where} ${k}`).toBe(k < 2 ? STILL_PIN_PX : undefined);
+        expect(light.radiusM, `${where} ${px} ${k}`).toBeGreaterThanOrEqual(((fine ?? FINEST_PX) / 2 / px) * SPAN - 1e-12);
+      }
+    }
     const amounts = (sunDeg?: number): number[] => piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0, sunDeg } as Moment).map((light) => light.amount);
     for (const sunDeg of [0, 0.01, 30, undefined]) expect(amounts(sunDeg), `${sunDeg}`).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount));
-    expect(amounts(-20)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (light.night ?? 1)));
-    expect(amounts(NIGHT_LINE.fullDeg / 2)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (1 + ((light.night ?? 1) - 1) / 2)));
+    // (To nine places: a share that is not 0 or 1 does not multiply out to the last bit.)
+    for (const [k, amount] of amounts(-20).entries()) expect(amount).toBeCloseTo(pins[k].amount * (pins[k].night ?? 1), 9);
+    for (const [k, amount] of amounts(NIGHT_LINE.fullDeg / 2).entries()) expect(amount).toBeCloseTo(pins[k].amount * (1 + ((pins[k].night ?? 1) - 1) / 2), 9);
   });
   it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
     expect(NIGHT_CLOUD.passes).toBe(1);

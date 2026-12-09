@@ -67,10 +67,10 @@ export const heldFire = (dress: GlassDressOptions, code: string, share: number):
   share < 1 && dress.fire && code !== 'sunset' && code !== 'sunrise' ? { ...dress, fire: { ...dress.fire, rgb: [dress.fire.rgb[0] * share, dress.fire.rgb[1] * share, dress.fire.rgb[2] * share] } } : dress;
 /** A body that holds lights of its own (a gleam, a sliding light, a swelling core): the glass's `inner` lights, given anew for each draw. `own`: the light's own colour, where the kit says the body glows (the bolt). */
 const lit = (piece: Piece, lights: NonNullable<Piece['lights']>, own?: readonly [number, number, number]): Piece => ({ ...piece, dress: { ...piece.dress, inner: own ? { own } : {} }, lights });
-type Glint = { amount: number; radius: number; half?: number };
-/** One light inside a body: its middle (shares of the span, in the body's own space), how much of it is there, and the way a band lies. Never under 1.5 CSS px wide. */
+type Glint = { amount: number; radius: number; half?: number; /** A still light's own floor, CSS px (settings: STILL_PIN_PX); unset: FINEST_PX. */ fine?: number };
+/** One light inside a body: its middle (shares of the span, in the body's own space), how much of it is there, and the way a band lies. Never under 1.5 CSS px wide (Law M9), but a still pin that names its own floor (`fine`; the lead's ruling of Dec 8, 2026, 3:29 PM MT: the law binds what moves). */
 const glint = (spanM: number, px: number, look: Glint, x: number, y: number, size: number, way?: Point): GlassInnerLight => ({
-  at: [x * spanM, y * spanM, 0], radiusM: Math.max(look.radius, FINEST_PX / 2 / px) * spanM, amount: look.amount * size,
+  at: [x * spanM, y * spanM, 0], radiusM: Math.max(look.radius, (look.fine ?? FINEST_PX) / 2 / px) * spanM, amount: look.amount * size,
   ...(way && look.half ? { along: [way[0] * look.half * spanM, way[1] * look.half * spanM, 0] as const } : {}),
 });
 /** A light that crosses a path `passes` times a loop: where it is, how much of it is there, and the way the path runs there. */
@@ -85,14 +85,14 @@ const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLi
 };
 
 /** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
-type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean; /** The share of it that stands by night (settings: NIGHT_LINE's ramp); unset: all of it. */ night?: number };
+type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean; /** The share of it that stands by night (settings: NIGHT_LINE's ramp); unset: all of it. */ night?: number; /** Its own floor, CSS px (settings: STILL_PIN_PX): a still pin's alone. */ fine?: number };
 function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false, table: readonly StillLight[] = GLEAM.listCloudGlow.lights): Piece {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = (x1 - x0) / spanM, cx = (x0 + x1) / 2 / spanM, cy = (y0 + y1) / 2 / spanM, sliding = cloudLight(spanM, px);
   return lit(piece, (moment) => {
     const share = moment.ownShare ?? 1;
-    return [...table.map((light) => glint(spanM, px, { amount: light.amount * (1 + ((light.night ?? 1) - 1) * byNight(moment.sunDeg)), radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
+    return [...table.map((light) => glint(spanM, px, { amount: light.amount * (1 + ((light.night ?? 1) - 1) * byNight(moment.sunDeg)), radius: light.radius * wide, ...(light.fine ? { fine: light.fine } : {}), ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
       ...(slide ? sliding(moment).map((light) => ({ ...light, amount: light.amount * share })) : [])];
   }, GLEAM.listMoon.own);
 }

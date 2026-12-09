@@ -6,11 +6,12 @@
 // final render draws the even frames first and the odd after, so a thing kept from a frame at another ratio shows.
 // The kinds: the cloud in the glass (showers, thunderstorm), the free bodies (fog's bank, tornado's).
 // The test proves that it sees: the frame between must be drawn at the other pixel ratio, and be another picture.
-// It builds the app first (dist/), so the page is this tree's own; under the heavy lock like every run of `npm run test`.
+// It builds the app first (dist/), so the page is this tree's own, unless `npm run test` built it once for the whole
+// plain half and said so (tools/lib/test-build.mjs); under the heavy lock like every run of `npm run test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
+import { buildForTest } from '../tools/lib/test-build.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
 
 const KINDS = ['showers', 'thunderstorm', 'fog', 'tornado'];
@@ -19,7 +20,7 @@ const OTHER = { width: 480, height: 300, pixelRatio: 0.5 };
 const FRAME = 120;
 
 test('the cloud\'s vapour keeps nothing of a frame drawn at another size and pixel ratio: the same frame is the same picture, by hash', { timeout: 600000 }, async () => {
-  execFileSync('node', ['tools/build.mjs'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  buildForTest();
   const format = { name: `${SIZE.width}x${SIZE.height}`, query: '', viewport: { width: SIZE.width, height: SIZE.height }, scale: SIZE.pixelRatio };
   await withApp(async ({ browser, origin }) => {
     for (const kind of KINDS) {
