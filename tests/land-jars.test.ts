@@ -87,6 +87,22 @@ describe('what stands inside the jars of Places', () => {
     expect(none).toHaveLength(2);
   });
 
+  it('the rainbow\'s jar holds the rain\'s cloud in place of its place\'s own icon, with the fall under it and no bow (approved 16\'s first jar); with no code of the place, no icon', () => {
+    expect(JARS.inside).toEqual({ rainbow: 'I12' });
+    expect(makeOf('I12')).toBe('built');
+    const objects = twoBoxes('rainbow');
+    stageJarInside(objects, 'I04', 0.84, config.kinds);
+    expect(objects.map((one) => one.part)).toEqual([DOME_WEATHER, DOME_WEATHER, JARS.icons, 'rain']);
+    expect([objects[2]!.id, objects[2]!.values.code, objects[2]!.values.index]).toEqual(['places.dome.3.icon', 'I12', 3]);
+    const none = twoBoxes('rainbow');
+    stageJarInside(none, null, 0.84, config.kinds);
+    expect(none.map((one) => one.part)).toEqual([DOME_WEATHER, DOME_WEATHER, 'rain']);
+    // Every other kind keeps its place's own code.
+    const dry = twoBoxes('sunny');
+    stageJarInside(dry, 'I04', 0.84, config.kinds);
+    expect(dry[2]!.values.code).toBe('I04');
+  });
+
   it('a kind that rains and holds no cloud of vapour has the rain\'s fall in the fall\'s box, by the kind\'s own rate, and one a frame', () => {
     const wet = Object.keys(config.kinds).filter((kind) => config.kinds[kind]!.rateMmH && !(kind in JARS.clouds));
     expect(wet).toEqual(expect.arrayContaining(['rain', 'showers', 'rainbow', 'heavy_rain']));
