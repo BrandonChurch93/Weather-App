@@ -130,6 +130,14 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(widest).toBeCloseTo(SUN.rayToShare, 2);
   });
 
+  it('the row\'s small sun alone has the longer rays (the lead\'s rule of Dec 8, 2026, 8:18 PM MT): `iconPieces` asked without a shape has the one reach at both sizes, as the small icons\' seat asks it; with `SUN.rowSmall` the rays are longer and the ball is the same', () => {
+    const far = (mesh: { positions: ArrayLike<number> }): number => { let widest = 0; for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1])); return widest; };
+    const plain = iconPieces('I01', 1, 'small', 'one')[0], row = iconPieces('I01', 1, 'small', 'one', undefined, undefined, SUN.rowSmall)[0];
+    expect(far(plain.mesh)).toBeCloseTo(far(iconPieces('I01', 1, 'medium', 'one')[0].mesh), 6);
+    expect(far(row.mesh) / far(plain.mesh)).toBeCloseTo(SUN.rowSmall.rayToShare / SUN.rayToShare, 2);
+    expect(row.acrossM).toBe(plain.acrossM);
+  });
+
   it('ruling D77: medium bodies are drawn at the full grade and small ones at light; the ball is amber and the thunder cloud\'s body is darker than the white cloud\'s', () => {
     expect(GRADE.medium).toBe('full'); expect(GRADE.small).toBe('light');
     const of = (code: 'I01' | 'I12' | 'I17', name: string) => dressOf(iconPieces(code, 0.05, 'medium').find((piece) => piece.name === name)!, 'medium');

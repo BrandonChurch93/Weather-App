@@ -608,23 +608,30 @@ export const SNOW = {
   /**
    * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
    * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
-   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thick enough that the two
-   * sides of each ridge take the light apart: a lit side and a shaded side. The small snow is round grains, each of
-   * twenty faces split `grainSplit` times into four (twenty alone reads as a six-sided chip at the close-up).
+   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thin and sturdy, as the
+   * approved Snow's are (the lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT): arms about an eighth of the flake
+   * across with three fat leaves a side, and a body thin enough that a flake seen edge on is a line and no lump. The
+   * small snow is round grains, each of twenty faces split `grainSplit` times into four (twenty alone reads as a
+   * six-sided chip at the close-up); `grain`: the share of a grain's size its glass bends by (the ice's bodies and the
+   * embers' are fitted on it, so it does not follow the arm's width).
    */
-  shape: { arms: 6, wide: 0.06, thick: 0.16, waist: 0.3, barbs: [[0.26, 0.1], [0.4, 0.2], [0.55, 0.17], [0.7, 0.12], [0.85, 0.07]] as const, barbDeg: 60, barbWide: 0.045, hub: 0.14, grainSplit: 1 },
+  shape: { arms: 6, wide: 0.12, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.2], [0.58, 0.22], [0.8, 0.12]] as const, barbDeg: 60, barbWide: 0.09, hub: 0.14, grainSplit: 1, grain: 0.06 },
   /**
    * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
    * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
-   * soft light and no image; `edgeCoverPx`: its soft outline; `glint`: the sun of light() on its faces; `reachM`: how
+   * soft light and no image; `edgeCoverPx`: its soft outline, and `grainCoverPx` the grain's (the flake's corners carry
+   * a ridge's normals and the grain's a ball's, ./flake.ts, so the outline fades however the body is turned; flat
+   * faces drew stepped edges); `glint`: the sun of light() on its faces; `reachM`: how
    * far behind it the picture is read. `frost`: the body, the glass's own vapour by formula as one mass that fills the
    * air the snow falls in (`massM`, its soft radius about the stage's origin; `perM`, what a metre of it takes), so
    * every flake holds the same frost: `cover`, the most it hides of what is behind the flake; `bright`, its light;
    * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
-   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone.
+   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone. No bright line and no glint, and
+   * a light under white (the same rulings): brighter than white the stage's bloom drew a glow about every flake, and
+   * the picture's flakes have none. The horizon's light alone: the whitest Snow's light gives.
    */
-  glass: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
+  glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 70, 0] as const, sun: 0, facet: 0.4 } },
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
@@ -676,9 +683,12 @@ export const ICE = {
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
-   * snow's frost whole.
+   * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice
+   * was fitted, so a change of the flake's dress does not move the ice (the lead's ruling of Dec 8, 2026, 4:41 PM MT).
    */
   glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
+  frosted: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
   /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
@@ -735,4 +745,30 @@ export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
+};
+
+/**
+ * THE RAIN'S FIELD ON THE MAP (approved 09; the lead's rulings of Dec 8, 2026, 2:31, 5:03, 5:16 and 5:47 PM MT): the
+ * grain that lies in the milk under a rain cloud, and the band under a storm cell. Its numbers are the rain's; the land
+ * lays and draws it through its own burst's maker (src/world/land/burst.ts, the form of its cell's burst: the specks'
+ * reach and depth as shares of the body's width, how they gather to the middle, a speck's width, the wide soft ones at
+ * the middle (cores), its light and its place as shares of that width), rigid with the land in a move and laid again
+ * only at rest. `count`: the grain's specks on a layout (`specks` is the most, the body's room); `by`: what a layout
+ * sets its own; `band`: what the band sets its own.
+ * Desktop's grain stands east of the milk's middle (the land's glow, `MAP_CLOUDS.cloud.glow`), so the field runs longer
+ * to the west as the picture's does, with a soft white heart from its two cores; iPad's and iPhone's lie on the milk's
+ * middle, even and without a heart (their pictures' have none there). The band lies through the cell's burst (the
+ * land's `MAP_CLOUDS.cell.burst` place), its middle to the west of it: where that burst moves, the band's place follows.
+ */
+type Field = { reachShare: number; deepShare: number; gather: number; sizeM: readonly [number, number]; fall: number; cores: readonly (readonly [number, number])[]; gain: number; sideShare: number; nearShare: number };
+export const GRAIN = {
+  specks: 12000, count: { desktop: 12000, ipad: 8000, iphone: 6000 } as Record<string, number>,
+  reachShare: 0.6, deepShare: 0.4, gather: 1.2, sizeM: [0.0005, 0.003] as readonly [number, number], least: 0.3, fall: 0.9,
+  cores: [[0.1, 0.03], [0.05, 0.07]] as readonly (readonly [number, number])[],
+  light: [0.25, 0.7, 1.0] as readonly [number, number, number], gain: 9, soft: 0.2, core: [0.6, 1.5] as readonly [number, number], leastPx: 1.1, liftM: 0.002, sideShare: 0.195, nearShare: 0.02,
+  by: {
+    ipad: { sideShare: 0.28, nearShare: 0.2, reachShare: 0.5, deepShare: 0.7, gather: 0.6, sizeM: [0.0004, 0.0014], fall: 1, cores: [], gain: 12 },
+    iphone: { sideShare: 0.33, nearShare: 0.12, reachShare: 0.45, deepShare: 0.6, gather: 0.6, sizeM: [0.0004, 0.0014], fall: 1, cores: [], gain: 12 },
+  } as Record<string, Partial<Field>>,
+  band: { specks: 5000, reachShare: 0.4, deepShare: 0.11, gather: 0.7, sizeM: [0.0003, 0.0012], cores: [], light: [0.1, 0.45, 1.0], gain: 7, sideShare: 0.03, nearShare: 0.15 } as Partial<Field> & { specks: number; light: readonly [number, number, number] },
 };

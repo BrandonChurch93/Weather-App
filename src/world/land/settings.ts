@@ -116,6 +116,8 @@ export const NIGHT = {
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
   picture: [160, 94],
+  // The most a light thrown on the land (./night.ts, a cloud's rain light) may turn a place's own light to: the picture's bytes hold this much (at 14 the edge of night stands within 0.43% of the slab's width, MEASURED by tests/map-night.test.ts; the bytes' step moves it, so a new number is measured there first).
+  thrownMost: 14,
   lineLeast: 0.3,
 } as const;
 
@@ -411,6 +413,9 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
+type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
+export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
@@ -440,7 +445,9 @@ export const MAP_CLOUDS = {
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
-    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
+    // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
+    // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
+    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
     height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, groups: { count: 3, lap: 0.25 },
@@ -469,12 +476,12 @@ export const MAP_CLOUDS = {
     // eye, as the glow's); `wide`: its width, times the world's; `share`: its light; `shape`: the start that names its form;
     // `grown`: how far it has run, held just under the world's `BOLT.foot.from` so the glare the world lays at a foot in
     // the sea is not lit over the land (the burst is the light at this foot).
-    bolt: { topAt: [0.03, -0.06, 0.06], underM: 0.215, foot: [0.245, 0.085], wide: 1.5, share: 2, shape: 3, grown: 0.99 } as { topAt: readonly [number, number, number]; underM: number; foot: readonly [number, number]; wide: number; share: number; shape: number; grown: number } | null,
-    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    bolt: { topAt: [0.03, -0.06, 0.06], underM: 0.215, foot: [0.075, 0.045], wide: 0.5, share: 2, shape: 3, grown: 0.99 } as { topAt: readonly [number, number, number]; underM: number; foot: readonly [number, number]; wide: number; share: number; shape: number; grown: number } | null,
+    glow: { to: [3.4, 0.8, 3.6], share: 1.3, radiusShare: 0.16, sideShare: 0.125, nearShare: 0.15 } as CloudGlow,
     burst: {
-      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      specks: 2400, reachShare: 0.22, deepShare: 0.75, gather: 2.6, sizeM: [0.0012, 0.003], least: 0.5, fall: 0.5,
       cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
-      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+      light: [0.85, 0.2, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.125, nearShare: 0.15,
     },
   },
 } as const;
