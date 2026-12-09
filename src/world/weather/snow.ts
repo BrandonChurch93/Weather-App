@@ -3,7 +3,7 @@
 // Each flake falls at its own steady speed, sways, rocks and spins; each takes the whole number of falls, sways and
 // turns a loop nearest its own (MOTION 2, Physical speed against the bar), so the loop closes.
 import { labList, labNum } from './lab';
-const LAB_LANES = labList('lablanes'), LAB_BEATS = labList('labbeats'); // LAB: a deal by list
+const LAB_LANES = labList('lablanes'), LAB_BEATS = labList('labbeats'), LAB_SIZES = labList('labsizes'); // LAB: a deal by list
 import type { Landing } from './hits';
 import { stream } from '../shared/seed';
 import { RAIN, SNOW } from './settings';
@@ -64,7 +64,7 @@ export function buildFlakes(seed: number, loopS: number, large: number = Math.ma
       const lay = isLarge && labNum('lablay', 0) > 0, one = labNum('lablay', 0) > 1, step = labNum('labstep', 0.381966), shownN = Math.round(SNOW.count[SNOW.word]! * labNum('labflakes')), isNear = i % 2 === 0, j = i >> 1, inLayer = Math.max(1, isNear ? Math.ceil(shownN / 2) : Math.floor(shownN / 2));
       out.push({
         ...(lay ? { near: isNear } : {}), ...(one ? { quick: labNum('labspread', 0) * ((i * labNum('labmul', 0.618034)) % 1) } : {}),
-        large: isLarge, size01, sizeM: mix(sizes, size01),
+        large: isLarge, size01, sizeM: isLarge && LAB_SIZES[i] ? LAB_SIZES[i]! / 1000 : mix(sizes, size01),
         // The speeds are dealt evenly through the list, each with its own jitter: no run of flakes falls alike.
         speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? LAB_LANES[i] ?? (((i * labNum('labstride')) % Math.max(shownN, 1)) + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? LAB_BEATS[i] ?? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
         swayTurns: whole(loopS, mix(SNOW.sway.periodS, rnd())), swayPhase: rnd(),

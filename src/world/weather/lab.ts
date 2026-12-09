@@ -13,5 +13,5 @@
 // The rain: `labstreak=<k>` the long streak's length and the open shutter's draw times k (the streak by the drop's shown speed); `labgap=<k>` a boxed rain's height times k, its top kept (the Map's fall taken down to the land); `labstroke=<m>` a high box's longer run in metres (absent: the box's height less RAIN.box.run).
 const words = new URLSearchParams((globalThis as { location?: { search?: string } }).location?.search ?? '');
 export const labNum = (name: string, absent = 1): number => { const v = Number(words.get(name)); return v > 0 ? v : absent; };
-// `lablanes=<list>` and `labbeats=<list>` (with lablay=2): each large flake's own lane and beat, 0 to 1, by its number in the list (a deal in loose groups); a flake past the list's end keeps the lattice's.
+// `lablanes=<list>` and `labbeats=<list>` (with lablay=2): each large flake's own lane and beat, 0 to 1, by its number in the list (a deal in loose groups); a flake past the list's end keeps the lattice's. `labsizes=<list>`: each large flake's size tip to tip, mm, by its number (absent or 0: its own).
 export const labList = (name: string): number[] => (words.get(name) ?? '').split(',').filter((v) => v !== '').map(Number).filter((v) => Number.isFinite(v));
