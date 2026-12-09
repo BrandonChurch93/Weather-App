@@ -27,7 +27,8 @@ describe('the full moon\'s small stars', () => {
       const ball = objects.find((object) => object.id === 'now.sculpture')!;
       const stars = objects.filter((object) => object.part === 'full-moon-small-stars');
       expect(ball.part, layout).toBe('full-moon-sphere');
-      expect(stars.map((object) => object.id), layout).toEqual(['now.star.0', 'now.star.1', 'now.star.2']);
+      // The names are not the seats' order: each star carries the name of partly cloudy night's star nearest its seat (`SMALL_STAR_NAMES`), so a move between the two kinds pairs near seats.
+      expect(stars.map((object) => object.id), layout).toEqual(['now.star.1', 'now.star.0', 'now.star.2']);
       expect(stars.map((object) => object.values.index), layout).toEqual([0, 1, 2]);
       const third = stars[2]!;
       expect((third.at.position[0] - ball.at.position[0]) / ball.box[0], `${layout} x`).toBeCloseTo(THIRD.x, 6);
