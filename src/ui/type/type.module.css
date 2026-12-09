@@ -96,7 +96,7 @@
   font-optical-sizing: auto;
   font-variant-numeric: tabular-nums;
   font-kerning: normal;
-  text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);
+  text-shadow: var(--type-shadow, 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;
@@ -111,7 +111,7 @@
   line-height: 1;
   font-weight: 200;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.05em;
 }
 
@@ -124,7 +124,7 @@
   line-height: 1;
   font-weight: 300;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: calc(var(--type-reading-tracking) * 1em);
   font-variant-numeric: proportional-nums;
 }
@@ -134,7 +134,7 @@
   line-height: 1;
   font-weight: 420;
   --type-white: 0.74;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
 
@@ -143,7 +143,7 @@
   line-height: calc(var(--type-headline-line) * 1px * var(--type-s) * var(--type-f));
   font-weight: 560;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.018em;
 }
 
@@ -152,7 +152,7 @@
   line-height: 1.25;
   font-weight: 560;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.018em;
 }
 
@@ -161,7 +161,7 @@
   line-height: 1.25;
   font-weight: 560;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.012em;
 }
 
@@ -170,7 +170,7 @@
   line-height: 1.25;
   font-weight: 600;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.006em;
 }
 
@@ -179,7 +179,7 @@
   line-height: 1.25;
   font-weight: 500;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.004em;
 }
 
@@ -188,7 +188,7 @@
   line-height: 1.25;
   font-weight: 450;
   --type-white: 0.76;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.003em;
 }
 
@@ -197,7 +197,7 @@
   line-height: 1.25;
   font-weight: 500;
   --type-white: 0.88;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord {
@@ -205,7 +205,7 @@
   line-height: 1.25;
   font-weight: 500;
   --type-white: 0.82;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord.lit {
@@ -218,7 +218,7 @@
   line-height: 1.25;
   font-weight: 500;
   --type-white: 0.74;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .unit {
@@ -226,7 +226,7 @@
   line-height: 1.25;
   font-weight: 500;
   --type-white: 0.74;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: 0em;
   margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));
 }
@@ -236,7 +236,7 @@
   line-height: 1.25;
   font-weight: 600;
   --type-white: 0.85;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -261,7 +261,7 @@
   line-height: 1.25;
   font-weight: 550;
   --type-white: 1;
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .tabWord.lit {
@@ -282,5 +282,5 @@
 /* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */
 
 .white {
-  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  color: rgb(var(--type-ink, 255 255 255) / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }

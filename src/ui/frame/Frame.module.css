@@ -156,3 +156,9 @@
 .interface:has([data-sheet-at='up']) .part[data-part='back-pill'] {
   visibility: hidden;
 }
+/* LAB (rows 121, 125; not a head): fog, an ink by kind. The words that stand on the fog's sky are set in a dark ink
+   with a pale glow in place of the dark shadow; the tab pill on its glass and the week row on the dark sea keep white. */
+.interface[data-lab-ink='dark'] .part:is([data-part='place'], [data-part='hero'], [data-part^='reading:'], [data-part^='hour:'], [data-part='own:now-mark']) {
+  --type-ink: 8 12 26;
+  --type-shadow: 0 0 calc(12px * var(--type-s)) rgb(255 255 255 / 0.4);
+}
