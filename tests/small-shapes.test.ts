@@ -415,7 +415,7 @@ describe('the small things: shapes', () => {
     const box = (mesh: FamilyMesh) => { let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y1 = Math.max(y1, mesh.positions[i + 1]); } return { wide: x1 - x0, top: y1 }; };
     for (const code of ['I03', 'I05', 'I09', 'I11', 'I12', 'I17', 'I20', 'I23', 'I27'] as const) {
       const list = cloudOf(code, 'box', 'small', 30);
-      expect(list.indices.length / 3, code).toBe(6 * LIST_CLOUD.outline.steps);
+      expect(list.indices.length / 3, code).toBe(8 * LIST_CLOUD.outline.steps);
       expect(volume(list), code).toBeGreaterThan(0);
       expect((list as FamilyMesh & { lobes: readonly unknown[] }).lobes.length, code).toBe(LIST_CLOUD.outline.of.filter((form) => form[4] > 0).length);
     }
@@ -425,7 +425,7 @@ describe('the small things: shapes', () => {
     expect(own.wide / theirs.wide).toBeLessThanOrEqual(1 + 2 * LIST_CLOUD.outline.grow + 1e-6);
     expect(Math.abs(own.top - theirs.top) / theirs.wide).toBeLessThan(0.01 + LIST_CLOUD.outline.grow);
     // The ring's cloud is the family's own mesh: it carries the family's balls, more than the list's forms.
-    expect(cloudOf('I12', 'ring', 'medium', 96).indices.length / 3).not.toBe(6 * LIST_CLOUD.outline.steps);
+    expect(cloudOf('I12', 'ring', 'medium', 96).indices.length / 3).not.toBe(8 * LIST_CLOUD.outline.steps);
     // I09 (the lead's trial of Dec 6, 2026, 12:08 PM MT, ruled in at 12:17 PM MT): the moon behind the list's cloud is this folder's own crescent cut coarser, which frees the triangles the finer cloud takes; the whole icon stays under 1,200, and the ring's moon behind its cloud keeps the moon's own cut.
     const count = (code: string, where: 'box' | 'ring', scale: Scale, px: number, key: (k: string) => boolean) => piecesOf(code, SPAN, scale, px, where)!.filter((one) => key(one.key)).reduce((sum, one) => sum + one.mesh().indices.length / 3, 0);
     const alone = count('I06', 'box', 'small', 30, () => true), behind = count('I09', 'box', 'small', 30, (k) => k.startsWith('moon'));
@@ -519,30 +519,44 @@ describe('the small things: the fog\'s bars and the list moon\'s streak (the lea
       let left = Infinity, right = -Infinity;
       for (let i = 0; i < made.positions.length; i += 3) { left = Math.min(left, made.positions[i]); right = Math.max(right, made.positions[i]); }
       for (const bar of FOG.bars) {
-        expect((bar.x - bar.half - bar.tube * 0.1) * SPAN, where).toBeGreaterThan(left + FOG.cloudAt[0] * SPAN);
-        expect((bar.x + bar.half + bar.tube * 0.1) * SPAN, where).toBeLessThan(right + FOG.cloudAt[0] * SPAN);
+        const at = where === 'box' ? FOG.list.cloudAt : FOG.cloudAt;
+        expect((bar.x - bar.half - bar.tube * 0.1) * SPAN, where).toBeGreaterThan(left + at[0] * SPAN);
+        expect((bar.x + bar.half + bar.tube * 0.1) * SPAN, where).toBeLessThan(right + at[0] * SPAN);
       }
       const look = where === 'box' ? FOG.list : FROST;
       expect([bars.dress.milk?.bright, bars.dress.milk?.sun], where).toEqual([look.bright, look.sun]);
       expect(bars.dress.milk?.cover, where).toBe(FROST.cover);
+      // In a box each bar's light is a row of masses of its own, low in the bar and as far as the bar slides; on the ring the frost's one mass.
+      const low = bars.dress.milk!.lobes.filter((lobe) => FOG.bars.some((bar) => Math.abs(lobe[1] - (bar.y - FOG.list.low * bar.tube) * SPAN) < 1e-9 && lobe[0] >= (bar.x - bar.half - FOG.slide) * SPAN - 1e-9 && lobe[0] <= (bar.x + bar.half + FOG.slide) * SPAN + 1e-9));
+      expect(low.length, where).toBe(where === 'box' ? bars.dress.milk!.lobes.length : 0);
+      if (where === 'box') expect(low.length).toBeGreaterThanOrEqual(3 * FOG.bars.length);
     }
     expect(FOG.list.bright).toBeLessThan(FROST.bright);
   });
   it('the list moon\'s streak: the inner row\'s masses swell to the table\'s peak at the table\'s place and stand as before at the horns; the outer row is even; no other place\'s moon has it', () => {
-    const look = RIM_LIGHT.list, lobes = crescentBody(SPAN, 'small', 'box', 1).dress.milk!.lobes, outer = lobes.slice(0, look.outer), inner = lobes.slice(look.outer);
+    const look = RIM_LIGHT.list, lobes = crescentBody(SPAN, 'small', 'box', 1).dress.milk!.lobes, outer = lobes.slice(0, look.outer), inner = lobes.slice(look.outer, look.outer + look.inner), second = lobes.slice(look.outer + look.inner);
     expect(inner.length).toBe(look.inner);
+    // The second row (Dec 9, 2026: the lab's m14) stands after the two rows: the table's count, no mass over the table's share of the rows' size, thinning to both ends.
+    expect(second.length).toBe(look.second.count);
+    const base = outer[0][3] / look.outerTimes, mid = second[Math.floor(look.second.count / 2)][3];
+    expect(Math.max(...second.map((lobe) => lobe[3]))).toBeLessThanOrEqual(base * look.second.mass);
+    expect(second[0][3]).toBeLessThan(mid);
+    expect(second[look.second.count - 1][3]).toBeLessThan(mid);
     expect(new Set(outer.map((lobe) => lobe[3])).size).toBe(1);
-    const sizes = inner.map((lobe) => lobe[3] / outer[0][3] / look.innerTimes), peak = Math.round(look.swell[0] * look.inner - 0.5);
+    const sizes = inner.map((lobe) => lobe[3] / base / look.innerTimes), peak = Math.round(look.swell[0] * look.inner - 0.5);
     expect(Math.max(...sizes)).toBe(sizes[peak]);
     expect(sizes[peak]).toBeGreaterThan(1 + look.swell[2] * 0.99);
     expect(sizes[peak]).toBeLessThanOrEqual(1 + look.swell[2]);
     expect(sizes[0]).toBeCloseTo(1, 3);
     expect(sizes[look.inner - 1]).toBeCloseTo(1, 3);
     for (const [name, other] of Object.entries(RIM_LIGHT)) expect('swell' in other, name).toBe(name === 'list');
-    // The two glints on the inner line stand each side of the streak's place, on the line itself.
-    const [first, second] = GLEAM.listMoonGlow;
-    expect(first.along).toBeLessThan(look.swell[0]);
-    expect(second.along).toBeGreaterThan(look.swell[0]);
-    expect([first.rim, second.rim]).toEqual([-look.inset, -look.inset]);
+    // One glint stands on the inner line at the streak's place; two fainter lights stand between the line and the middle, each side of it, for the second streak.
+    const [first] = GLEAM.listMoonGlow, between = GLEAM.listMoonGlow.filter((light) => light.rim < 0 && light.rim > -look.inset);
+    expect(Math.abs(first.along - look.swell[0])).toBeLessThan(first.half);
+    expect(first.rim).toBe(-look.inset);
+    expect(between.length).toBe(2);
+    expect(between[0].along).toBeLessThan(first.along);
+    expect(between[1].along).toBeGreaterThan(first.along);
+    for (const light of between) expect(light.amount).toBeLessThan(first.amount);
   });
 });
