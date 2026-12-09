@@ -352,6 +352,23 @@ function shearOf(object: WorldObject, into: Matrix4): Matrix4 {
 const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount(object) * depthM;
 
 /**
+ * Where an icon of the row stands in a frame and how wide it is drawn: one place for the icons' drawer and for the suns' lights (the lead's term of Dec 8, 2026, about 5:19 PM MT: the lone sun's share by
+ * layout was carried twice). The icon is sized from its plate, 0.68 of it on every layout (the ruling of Dec 8, 2026, 3:51 PM MT, way (i): iPad's clouds are the picture's width again); with no plate
+ * under it, from its own box. The lone sun alone is smaller by layout (`SUN.aloneTimes`: iPad's ball is the picture's 80 px), about its own middle: the icon stands and hovers by the whole span. It stands
+ * over its plate's top face as the row's picture has it (`ICON.gapShares`, by layout), not over the staged box: the plate rides lower than staged, by its draught. `y0`: the staged height.
+ */
+function standOf(icon: WorldObject, code: string, plates: readonly WorldObject[], frame: WorldFrame, loop: number) {
+  const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
+  const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
+  const floats = plate ? plateAt(plate, frame, plates.length) : null;
+  const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
+  const [x, y0, z] = icon.at.position;
+  const scale = scaleAt(frame, span, x, z);
+  const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
+  return { floats, span, scale, x, y0, y: rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion), z };
+}
+
+/**
  * The suns of the frame as the scene's small lights (the lead's D127 item 6, D165 item 4, D199 item 5: the bodies take the
  * world's `near`, now in light()): each sun's ball where the icons' drawer stands it, its radius, and its colour at its own
  * surface, which is no number of its own: the inner light (`SUN.glow`) through the amber as the glass leads it out of the
@@ -370,16 +387,9 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     if (makeOf(code) !== 'built') continue;
     const at = (PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>).sun;
     if (!at) continue;
-    const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
-    const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
-    const floats = plate ? plateAt(plate, frame, plates.length) : null;
-    const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
-    const [x, y0, z] = icon.at.position;
-    const scale = scaleAt(frame, span, x, z);
+    const { span, scale, x, y, z } = standOf(icon, code, plates, frame, loop);
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
-    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
-    const y = rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion);
     lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
   }
   return lights;
@@ -516,17 +526,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const code = codeOf(icon);
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
-        const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
-        const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
-        const floats = plate ? plateAt(plate, frame, plates.length) : null;
-        // The icon is sized from its plate, 0.68 of it on every layout (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i): iPad's clouds are the picture's width again); with no plate under it, from its own box.
-        // The lone sun alone is smaller by layout (`SUN.aloneTimes`: iPad's ball is the picture's 80 px), about its own middle: the icon stands and hovers by the whole span.
-        const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
-        const [x, y0, z] = icon.at.position;
-        const scale = scaleAt(frame, span, x, z);
-        // The icon stands over its plate's top face as the row's picture has it (`ICON.gapShares`, by layout), not over the staged box: the plate rides lower than staged, by its draught.
-        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
-        const y = rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion);
+        const { floats, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
         if (make !== 'built') {
           // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
