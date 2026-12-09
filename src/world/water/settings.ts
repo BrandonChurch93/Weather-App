@@ -171,7 +171,13 @@ export const CROWN = {
   // so lit the whole line alike. The flash's share is whole within the first count of the glare's reaches of the
   // foot and down to `far` of itself by the second; with a flash and no strike, `far` alone. In the picture the
   // crowns far from the foot are nearly unlit.
-  nearFoot: { reach: [2.0, 8.0] as [number, number], far: 0.4 },
+  // Fault 298 (the lead's ruling of Dec 8, 2026, 10:59 PM MT): from [2.0, 8.0] and 0.4 to the column's own width and
+  // nothing. MEASURED on Desktop Now, thunderstorm, frame 1321 (tree 34cfeff6): the whitened crowns stood as a level
+  // row of white dots from x 992 to 1,682 of 2,816, a quarter of the frame, where MOTION has "a long broken column
+  // under the bolt"; with these they stand at the foot alone. The frame's mean falls by 0.21 of 255 on Desktop and
+  // 0.23 on iPhone: 6 in 100 of the stroke's rise, which this does not bring under the kit's 10 in 100 (law M10).
+  // A flash with no strike on the water whitens no crown.
+  nearFoot: { reach: [0.8, 1.6] as [number, number], far: 0 },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
