@@ -829,6 +829,12 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   view: 2 to 3 half ovals cut by the frame's lower edge (the landings stand in the frame's last rows). Still wrong:
   the rings stand nearly one inside the other round the whole rain (every landing falls in one oval 0.42 by 0.2 m);
   the small drops have no ring and no hollow.
+- r14 = r13 with `fromMm` 3.15, `reachM` 0.3, `fadeS` 1.4, heights 0.045 m at 3 mm, most 0.07 (611,514 B as
+  sent): one whole ring in view at frame 300; failed (too few). r15 = r14 with `fromMm` 2.85, heights 0.05, most
+  0.08 (611,515 B): 3 whole ovals, each round its own middle; at film size 3 dark level dashes. Why: on Desktop Now
+  a ring stands about 7 wide to 1 tall (150 by 22 px at 2816, 51 by 7 at film size); approved Desktop 01's stand
+  about 3.5 to 1. A single ring cannot read as an oval at film size from this eye. r13 reads most; in its clip
+  (frames 240 to 418) the arcs slide outward but no ring can be followed from its own splash.
 
 ## What the sea mirrors, kind by kind (row 343), lab, Dec 9, 2026
 
@@ -840,6 +846,14 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - Cell N1: the glitter's rule (`./water/sunny.ts`) under the night's bodies: a table by kind of the part that is
   the ball and a silver tint on one new uniform (`uGlitterTint`, rgb and how far the warm colour gives way).
   +252 B as sent in its first text (611,751 against 611,499 in one worktree).
+- N1 as drawn: far too bright, round discs, the same under a star as under a moon. N1b: the tint 0.3, 0.36, 0.45
+  (stars 0.12, 0.15, 0.2) and discs 0.35 as tall as wide (a fourth number on `uGlitterPx`): +313 B as sent
+  (611,812). Level flecks read as light broken on water; sunny equal to the tree to the bit. The road's light, close
+  view at film size, brightest channel, 90th and 99th in 100: approved Clear Night 221 and 243, N1b 173 and 235;
+  approved Stars 53 and 174, N1b 139 and 220.
+- The find: approved Clear Night's sea holds the moon's own image, whole arcs broken into level streaks, and a thin
+  bright line on the horizon. Our sea gives a standing thing no copy (a tall soft column: METHOD 3, D88, D200), so
+  a road of flecks stands in for light and not for that image. Asked of the lead, not drawn.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
