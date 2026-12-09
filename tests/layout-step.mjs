@@ -51,6 +51,7 @@ import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { withApp } from '../tools/lib/browser.mjs';
+import { walkFrames } from './layout-step-ticks.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'layout-step');
 mkdirSync(OUT, { recursive: true });
@@ -277,6 +278,11 @@ function watch() {
   MessagePort.prototype.postMessage = function counted(...args) { window.__turns += 1; return post.apply(this, args); };
   // Every tick of the display: whether a walk of the first list is in hand, and the frames drawn so far.
   window.__ticks = [];
+  // Every arrival of a size, noted before the app's own listener runs (this script is the page's first, and it listens
+  // on the way down): the frames drawn at that instant and the ticks counted before it. A step's count of frames is
+  // this one (tests/layout-step-ticks.mjs says why), not a read made some calls of the browser before the size is set.
+  window.__sized = [];
+  window.addEventListener('resize', () => window.__sized.push({ frames: framesNow(), ticks: window.__ticks.length }), true);
   const tick = () => {
     const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
     const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
@@ -301,6 +307,7 @@ const readPage = () => {
     programs: window.__programs.length,
     turns: window.__turns,
     ticks: window.__ticks.length,
+    sized: window.__sized.map((one) => one.frames),
     gone: document.getElementById('pre') === null,
   };
 };
@@ -375,6 +382,8 @@ await withApp(async ({ browser, origin }) => {
     let now = await read();
     // One still with the walk in hand at the read before it and at the read after it, and the ground the frame's element says then.
     let inWalk = null;
+    // The frames drawn when the size reached the page (the latest arrival since the read before the step); null until one is seen.
+    const atStep = (one) => (one.sized.length > before.sized.length ? one.sized[one.sized.length - 1] : null);
     for (;;) {
       const t = Date.now();
       if (!PLAIN) shots.push({ at: (t - from) / 1000, jpeg: await page.screenshot({ type: 'jpeg', quality: 80 }) });
@@ -384,17 +393,21 @@ await withApp(async ({ browser, origin }) => {
         if (!(await read()).cover.ended) {
           // The second still, type hidden: the walk's while no frame has been drawn since the step (the ground stands until the new layout's first frame is shown).
           const ground = await groundStill(page);
-          inWalk = { ...had, ground: (await read()).frames === before.frames ? ground : null, at: (Date.now() - from) / 1000 };
+          const then = await read();
+          inWalk = { ...had, ground: then.frames === atStep(then) ? ground : null, at: (Date.now() - from) / 1000 };
         }
       }
       longestAnswer = Math.max(longestAnswer, (Date.now() - t) / 1000);
-      if (now.cover.ended && now.frames > before.frames) break;
+      if (now.cover.ended && atStep(now) !== null && now.frames > atStep(now)) break;
       if (Date.now() - from > WAIT_MS) throw new Error(`layout-step: ${where}: waited ${WAIT_MS / 1000} s for the walk's end and a frame`);
     }
     const seconds = (Date.now() - from) / 1000;
     if (!PLAIN) shots.push({ at: seconds, jpeg: await page.screenshot({ type: 'jpeg', quality: 80 }) });
     const ticks = await page.evaluate((start) => window.__ticks.slice(start), before.ticks);
-    const walked = ticks.filter((tick) => tick.walking);
+    const sized = await page.evaluate(([start, tick]) => window.__sized.slice(start).map((one) => ({ frames: one.frames, ticks: one.ticks - tick })), [before.sized.length, before.ticks]);
+    // The ticks judged with no browser (tests/layout-step-ticks.mjs): those of the walk, those before its first, and the frames drawn when the size arrived.
+    const inStep = walkFrames(ticks, before.frames, sized);
+    const walked = inStep.walked;
     // The first frame of the new layout: the longest time between two ticks of the display from the walk's end on.
     const after = ticks.slice(Math.max(0, ticks.findLastIndex((tick) => tick.walking)));
     const frameHeld = after.reduce((most, tick, i) => (i === 0 ? most : Math.max(most, (tick.at - after[i - 1].at) / 1000)), 0);
@@ -459,7 +472,8 @@ await withApp(async ({ browser, origin }) => {
     const type = PLAIN ? null : checkType(where, inWalk);
     // Which side a miss is on: the frames counted at each tick with the walk in hand, and at the ticks between this check's own read and the walk's first.
     const counted = (some) => [...new Set(some.map((tick) => tick.frames))].map((frames) => `${frames} on ${some.filter((tick) => tick.frames === frames).length} ticks`).join(', ') || 'no tick';
-    check(walked.every((tick) => tick.frames === before.frames), `${where}: no frame was drawn while the walk was in hand (${walked.length} ticks of the display with it in hand; frames ${before.frames} at the step; the ticks in the walk counted ${counted(walked)}; the ticks before its first counted ${counted(ticks.slice(0, Math.max(0, ticks.indexOf(walked[0]))))})`);
+    check(inStep.held, `${where}: no frame was drawn while the walk was in hand (${walked.length} ticks of the display with it in hand; frames ${inStep.atStep ?? 'not read: no size was seen to arrive'} when the size reached the page; the ticks in the walk counted ${counted(walked)}; the ticks before its first counted ${counted(inStep.lead)})`);
+    console.log(`     LOGGED ${where}: the page at rest drew ${inStep.atRest ?? '?'} frames between this test's read before the step (${before.frames}) and the size's arrival, asserted nowhere; ${sized.length} arrivals of a size in the step`);
     console.log(`     LOGGED ${where}: ${seconds.toFixed(1)} s from the step to the first frame of the new layout; the page took the size after ${answered.toFixed(1)} s and its longest answer was ${longestAnswer.toFixed(1)} s; ${walked.length} ticks of the display passed with the world's place empty; ${now.turns - before.turns} turns of the browser asked for (the interface's own among them); ${now.cover.slices} slices in ${now.cover.seconds.toFixed(1)} s, the longest ${now.cover.longest ? `${now.cover.longest.seconds.toFixed(1)} s (${now.cover.longest.part})` : 'none'}`);
     console.log(`     LOGGED ${where}: of the walk's ${now.cover.seconds.toFixed(1)} s, ${now.cover.wholeSeconds.toFixed(1)} s were 'pipeline' and the ${now.cover.wholeParts - 1} parts the frame at rest draws, whole, and ${now.cover.emptySeconds.toFixed(1)} s the ${now.cover.emptyParts} other parts, empty`);
     const loose = made.filter((one) => one.by === null);
@@ -468,7 +482,7 @@ await withApp(async ({ browser, origin }) => {
     check(loose.length === 0, `${where}: the first frame of the new layout asked the card for no program (${made.length - loose.length} asked for inside the walk's slices; outside any slice: ${loose.map((one) => one.name).join(' | ') || 'none'})`);
     // The frames drawn since the step, each tick's work timed in the page; the card's calls of the step by name.
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    const held = await page.evaluate((frames) => window.__held.filter((one) => one.frames > frames), before.frames);
+    const held = await page.evaluate((frames) => window.__held.filter((one) => one.frames > frames), inStep.atStep ?? before.frames);
     const cardCalls = await page.evaluate(() => Object.entries(window.__gl).map(([name, one]) => ({ name, ...one })).sort((a, b) => b.seconds - a.seconds).slice(0, 6));
     const told = (one) => `${one.seconds.toFixed(2)} s (${one.programs} programs, ${one.textures} textures, ${one.buffers} buffers, ${one.targets} targets made)`;
     console.log(`     LOGGED ${where}: THE FIRST DRAWN FRAME of the new layout held the page ${held[0] ? told(held[0]) : '?'}; the ${Math.max(0, held.length - 1)} frames after it in 3 s: the longest ${held.length > 1 ? told(held.slice(1).reduce((most, one) => (one.seconds > most.seconds ? one : most))) : 'none'}; the longest time between two ticks of the display from the walk's end on: ${frameHeld.toFixed(2)} s, and in it ${gapIn ? `${gapIn.frames} frames were drawn and these slices ended: ${gapIn.slices.join(', ') || 'none'}` : 'nothing was read'}`);
