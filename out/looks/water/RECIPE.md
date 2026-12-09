@@ -870,6 +870,16 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   foot at the frame's sides: Cloudy 100, 117, 143 (picture 107, 118, 133, tree 46, 60, 82); Rain 88, 109, 134
   (101, 120, 137; 46, 63, 85); Heavy Rain 41, 51, 65 (49, 66, 80; 17, 26, 40). Still wrong: blue where the
   pictures are silver, smooth where they have crisp ripple lines (relief 10 to 17 against 23 to 26).
+- G2: the fall over 0.35, the deep colour 1.3, 1.15, 1.0 times, the close swell's gain 8 times and half as
+  long; +128 B over N2. The foot is within 25 a channel of the pictures (Cloudy 99, 116, 141; Rain 85, 105, 130;
+  Heavy Rain 38, 49, 62). The upper sea's relief is 10 to 21 against 23 to 54: failed. Still blue, still long
+  smooth lines where the pictures have short crisp chop.
+- The cut on the mirror (`standDepths`, `mirrorPastM`): with no `glass` body and no plate in the frame the whole
+  sea past 0.5 m of the eye mirrors nothing, so every close view of clear_night, full_moon, stars, sunny, hot and
+  smoke has no image of its body in the sea. Not changed; it waits for the world's raw mirror sheet.
+- Rings, cell r16: r13 with every ring stretched 2.5 times along the view about its own middle; +109 B as sent.
+  The oval is as tall as the picture's, but the crests are two or three wide soft bands and no ring can be
+  followed from its own splash. Failed the follow check.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
