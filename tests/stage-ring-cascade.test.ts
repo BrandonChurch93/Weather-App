@@ -109,7 +109,8 @@ describe('the arc\'s birth', () => {
       for (const beat of INSTANTS) {
         const { mark } = ringAt(arrives, beat);
         if (drawnOf(mark) < RING_ENTRANCE.markFromShare - NEAR) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(0);
-        if (beat >= RING_ENTRANCE.seatsFrom) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
+        // The way out reads the ring's clock backward.
+        if ((arrives ? beat : SIZE_RING.beats - beat) >= RING_ENTRANCE.seatsFrom) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
       }
     }
   });
