@@ -3,7 +3,6 @@
 // is measured but the plates' middles and the icon's two. They go when the built parts bring their own shapes.
 
 import type { Layout } from '../../core/config';
-import { swell } from '../../motion/ease';
 import { SIZE_RING } from '../../motion/settings';
 
 /** The sculpture's depth as a share of its width. */
@@ -20,20 +19,12 @@ export const RING_HOURS = 12;
  * form at any instant and the tube opens under no more than that many; the hours' part lasts eleven starts and one seat, 2 beats as
  * before (the lead's bound: 3), so the move's length and its room stand. A longer seat wants a longer room: the keeper's bound on
  * the camera's step (tests/motion-stage.test.ts, `FASTEST` 4.2 against the swell's 1.5) holds while the whole move is no longer
- * than 2.8 times its room, and the room is 2. `markBeats`: the NOW mark's own `form`.
- * `markFromShare`: the mark stays out until that share of the ring is drawn round (the lead's ruling of Dec 9, 2026, 4:26 PM MT:
- * a bead on a stub reads odd), `RING_MARK_FROM_BEATS` the beat that share is passed at. The arc itself rises from nothing: its
- * round end is the small sculptures' (their tip), so no length of it is born whole.
+ * than 2.8 times its room, and the room is 2. THE MARK COMES FIRST (the lead's ruling of
+ * Dec 9, 2026, 4:53 PM MT): once the room is made the NOW mark forms alone on open sky (`ringFrom`, `markBeats`: its own `form`);
+ * only when it stands whole is the glass drawn out of it (`tubeFrom`), so the light is the seed of the ring and covers both ends
+ * of the tube; then the hours. The way out reads it backward: the mark unforms last.
  */
-export const RING_ENTRANCE = { ringFrom: 2, ringBeats: 1.5, seatsFrom: 3.5, seatApart: 1 / 7, seatBeats: 3 / 7, markBeats: 1, markFromShare: 0.08 } as const;
-/** LAB: the halvings that find a share's beat on the tube's ease: 2 to the 40th is finer than any frame. */
-const HALVINGS = 40;
-/** LAB: the beat of the ring's clock at which `markFromShare` of the ring is drawn round (the tube is drawn by `swell`, which only rises). */
-export const RING_MARK_FROM_BEATS = ((): number => {
-  let low = 0, high = 1;
-  for (let n = 0; n < HALVINGS; n += 1) { const mid = (low + high) / 2; if (swell(mid) < RING_ENTRANCE.markFromShare) low = mid; else high = mid; }
-  return RING_ENTRANCE.ringFrom + RING_ENTRANCE.ringBeats * high;
-})();
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 1, tubeFrom: 3, ringBeats: 1.5, seatsFrom: 4.5, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
 /** LAB: the most seats that form at one instant: a seat's length in starts. */
 export const RING_SEATS_AT_ONCE = 3;
 /** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */

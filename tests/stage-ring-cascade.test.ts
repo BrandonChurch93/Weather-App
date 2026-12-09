@@ -1,6 +1,6 @@
 // LAB (a scratch, the lead's ruling of Dec 9, 2026, 4:03 PM MT): the hours take their seats as a cascade round the ring from NOW,
 // at most three forming at any instant, the hours' part no longer than 3 beats; the way out is the same clock read backward. The arc
-// rises from nothing (its round end is the small sculptures') and the NOW mark stays out until its share of the ring is drawn. Read on the stage's own staging of Now, with the change of size said to it as the runtime says it (`WorldFormat.reflow`).
+// rises from nothing (its round end is the small sculptures') out of the NOW mark, which forms first and alone (the lead's ruling of 4:53 PM MT). Read on the stage's own staging of Now, with the change of size said to it as the runtime says it (`WorldFormat.reflow`).
 
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
@@ -8,7 +8,7 @@ import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
-import { RING_ENTRANCE, RING_HOURS, RING_MARK_FROM_BEATS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
@@ -50,7 +50,8 @@ describe('the hours\' cascade round the ring', () => {
     expect(RING_ENTRANCE.seatBeats).toBeLessThanOrEqual(RING_SEATS_AT_ONCE * RING_ENTRANCE.seatApart + NEAR);
     expect(hoursPart).toBeLessThanOrEqual(HOURS_PART_MOST_BEATS);
     expect(RING_ENTRANCE.ringFrom).toBe(SIZE_RING.room);
-    expect(RING_ENTRANCE.seatsFrom).toBe(RING_ENTRANCE.ringFrom + RING_ENTRANCE.ringBeats);
+    expect(RING_ENTRANCE.tubeFrom).toBe(RING_ENTRANCE.ringFrom + RING_ENTRANCE.markBeats);
+    expect(RING_ENTRANCE.seatsFrom).toBe(RING_ENTRANCE.tubeFrom + RING_ENTRANCE.ringBeats);
     expect(Math.abs(SIZE_RING.beats - (RING_ENTRANCE.seatsFrom + hoursPart))).toBeLessThan(NEAR);
   });
 
@@ -94,7 +95,7 @@ describe('the arc\'s birth', () => {
     let before = 0;
     for (const beat of INSTANTS) {
       const drawn = drawnOf(ringAt(true, beat).mark);
-      if (beat <= RING_ENTRANCE.ringFrom) expect(drawn, `at ${beat}`).toBe(0);
+      if (beat <= RING_ENTRANCE.tubeFrom) expect(drawn, `at ${beat}`).toBe(0);
       expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(before);
       expect(drawn - before, `at ${beat}`).toBeLessThanOrEqual(ARC_STEP_MOST);
       if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBe(1);
@@ -102,15 +103,14 @@ describe('the arc\'s birth', () => {
     }
   });
 
-  it('the mark stays out until its share of the ring is drawn round, and stands whole before the first seat begins', () => {
-    expect(RING_MARK_FROM_BEATS).toBeGreaterThan(RING_ENTRANCE.ringFrom);
-    expect(RING_MARK_FROM_BEATS + RING_ENTRANCE.markBeats).toBeLessThanOrEqual(RING_ENTRANCE.seatsFrom);
+  it('the mark comes first: nothing of it before the room is made, and it stands whole at every instant with any glass, both ways', () => {
     for (const arrives of [true, false]) {
       for (const beat of INSTANTS) {
         const { mark } = ringAt(arrives, beat);
-        if (drawnOf(mark) < RING_ENTRANCE.markFromShare - NEAR) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(0);
         // The way out reads the ring's clock backward.
-        if ((arrives ? beat : SIZE_RING.beats - beat) >= RING_ENTRANCE.seatsFrom) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
+        const clock = arrives ? beat : SIZE_RING.beats - beat;
+        if (clock <= RING_ENTRANCE.ringFrom) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(0);
+        if (drawnOf(mark) > 0) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
       }
     }
   });

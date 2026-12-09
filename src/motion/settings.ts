@@ -60,10 +60,10 @@ export const SIZE_REFLOW_BEATS = 2;
  * the hour ring arrives or leaves. `beats` the whole move; `room` the beats in which the camera and every body take the new layout's
  * spacing (first where the ring arrives, last where it leaves); `ringless` the layout that holds no ring; `route` the one page that
  * holds a ring. Every other page keeps the kit's re-flow of `SIZE_REFLOW_BEATS` (the lead's ruling of Dec 9, 2026, 3:27 PM MT).
- * `beats` is the room, the tube's drawing and the hours' cascade end to end (src/scenes/now/settings.ts, `RING_ENTRANCE`: 2, 1.5 and
- * 2; tests/stage-ring-cascade.test.ts holds the sum).
+ * `beats` is the room, the mark's forming, the tube's drawing and the hours' cascade end to end (src/scenes/now/settings.ts,
+ * `RING_ENTRANCE`: 2, 1, 1.5 and 2; tests/stage-ring-cascade.test.ts holds the sum).
  */
-export const SIZE_RING = { beats: 5.5, room: 2, ringless: 'desktop', route: 'now' } as const;
+export const SIZE_RING = { beats: 6.5, room: 2, ringless: 'desktop', route: 'now' } as const;
 export const HOUR_MOVE_MIN_BEATS = 4;
 /** Interface parts arrive a quarter beat apart. kit/spec/MOTION.md, 9.3 (Opening, first launch). */
 export const ARRIVAL_GAP_BEATS = 0.25;

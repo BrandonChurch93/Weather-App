@@ -19,7 +19,7 @@ import { corners, seenBox } from '../closeup';
 import { AIR_FROM_VALUES, PLATE_PART, RING_ENTRANCE } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_FROM_BEATS, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
+import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -185,9 +185,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
     const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
-    // The arc rises from nothing with the tube's first beat; the mark stays out until its share of the ring is drawn (settings.ts, `RING_MARK_FROM_BEATS`).
-    const drawn = clock === null ? 1 : easeOverBeats('swell', clock - RING_ENTRANCE.ringFrom, RING_ENTRANCE.ringBeats);
-    objects.push(clock === null ? mark : { ...mark, values: { ...mark.values, drawn }, arrival: cameOf(RING_MARK_FROM_BEATS, RING_ENTRANCE.markBeats) });
+    // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
+    const drawn = clock === null ? 1 : easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.ringBeats);
+    objects.push(clock === null ? mark : { ...mark, values: { ...mark.values, drawn }, arrival: cameOf(RING_ENTRANCE.ringFrom, RING_ENTRANCE.markBeats) });
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
