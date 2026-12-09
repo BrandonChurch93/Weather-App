@@ -11,10 +11,11 @@ import { airOf, box, kindOf, worldOf } from '../shared';
 import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
+const FAMILY_HAS = ['I01', 'I03', 'I12', 'I17', 'I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18', 'I06'];
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather'],
+  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather', 'dome-weather-small', 'rain', 'dome-inside', 'jar-fog', 'jar-haze', 'jar-storm', 'jar-night'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -43,6 +44,8 @@ export default defineScene({
           // The kind of the slot's own place, by its id, whichever place is in view; null with no place there or no values.
           const held = saved[slot] ? input.values?.get(`place[${saved[slot]}].${KIND_VALUE}`)?.raw : null;
           const kind = typeof held === 'string' ? held : null;
+          const icon = saved[slot] ? input.values?.get(`place[${saved[slot]}].now.icon`)?.raw : null;
+          const code = typeof icon === 'string' ? icon : null;
           const cell = cells && saved[slot] ? cells.find((one) => one.id === saved[slot]) : undefined;
           const x = cell ? (((cell.x + cell.width / 2 - fit.shiftX) / fit.scale - rest.axisX) * (rest.distanceM - z)) / focalPx : (column - (columns - 1) / 2) * PITCH_M[layout];
           objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, PLATE_THICK_M / 2, z], [domes.plateWidthM, PLATE_THICK_M, domes.plateWidthM], { index, row, slot }));
@@ -51,11 +54,19 @@ export default defineScene({
           // the upper middle of the glass, the showcase's own width, and the fall under it, from the body's base to the plate's top.
           const inside = config.world.sculptureWidthM;
           const tall = height * DOME_WEATHER_HEIGHT_SHARE;
-          const middle = PLATE_THICK_M + height * DOME_WEATHER_MIDDLE_SHARE;
+          const middle = PLATE_THICK_M + height * (layout === 'iphone' ? 0.555 : DOME_WEATHER_MIDDLE_SHARE);
           const phase = index / (columns * ROWS[layout]);
-          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, middle, z], [inside, tall, inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind, phase, piece: 'body' }));
+          objects.push(box(UNIT, `places.dome.${index}.weather`, code !== null && !FAMILY_HAS.includes(code) ? 'dome-weather-small' : 'dome-weather', [x, middle, z], [inside * (code !== null && !FAMILY_HAS.includes(code) ? 1.3 : 1.1), tall, inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind, code, phase, piece: 'body' }));
           const drop = middle - tall / 2 - PLATE_THICK_M;
-          objects.push(box(UNIT, `places.dome.${index}.fall`, 'dome-weather', [x, PLATE_THICK_M + drop / 2, z], [inside * DOME_FALL_WIDTH_SHARE, drop, inside * DOME_WEATHER_DEPTH_SHARE * DOME_FALL_DEPTH_SHARE], { index, row, slot, kind, phase, piece: 'fall', gapM: drop }));
+          // LAB, scratch: the weather down to the floor. The rain's own boxed fall under a wet body (one a frame: the rain's), the
+          // vapour's fog bank pooled on the plate, and the land's lab part for the bolt and the light inside.
+          const LAB = { rainKinds: ['rain', 'showers', 'rainbow', 'heavy_rain'], rainWide: 0.6, rainDeep: 0.3, fogHighShare: 0.3, fogWideShare: 0.86 };
+          if (kind !== null && LAB.rainKinds.includes(kind) && !objects.some((one) => one.part === 'rain')) objects.push(box(UNIT, `places.dome.${index}.rain`, 'rain', [x, PLATE_THICK_M + drop / 2, z], [inside * LAB.rainWide, drop, inside * LAB.rainDeep], { gapM: drop, rateMmH: config.kinds[kind]?.rateMmH ?? null }));
+          const POOL: Record<string, readonly [string, number]> = { fog: ['jar-fog', 0.5], sunny: ['jar-haze', 0.3], thunderstorm: ['jar-storm', 0.5], clear_night: ['jar-night', 0.3] };
+          const pool = kind !== null ? POOL[kind] : undefined;
+          if (pool) objects.push(box(UNIT, `places.dome.${index}.pool`, pool[0], [x, PLATE_THICK_M + (height * pool[1]) / 2, z], [domes.widthM * LAB.fogWideShare, height * pool[1], domes.widthM * LAB.fogWideShare], { windMph: 3 }));
+          if (kind !== null) objects.push(box(UNIT, `places.dome.${index}.inside`, 'dome-inside', [x, PLATE_THICK_M + drop / 2, z], [inside, drop, inside * DOME_WEATHER_DEPTH_SHARE], { index, kind }));
+          if (code === null) objects.push(box(UNIT, `places.dome.${index}.fall`, 'dome-weather', [x, PLATE_THICK_M + drop / 2, z], [inside * DOME_FALL_WIDTH_SHARE, drop, inside * DOME_WEATHER_DEPTH_SHARE * DOME_FALL_DEPTH_SHARE], { index, row, slot, kind, phase, piece: 'fall', gapM: drop }));
         }
       }
     }

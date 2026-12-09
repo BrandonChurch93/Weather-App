@@ -1052,11 +1052,35 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/** LAB, scratch: the weather inside a jar of Places, the icon of the box's code at the box's span (MOTION 7.5: "the matching icon ... at medium size"). */
+export function createDomeWeatherDrawer(context: PartContext): PartDrawer {
+  const shop = workshop(context), base = new Matrix4();
+  let last: Readout[] = [];
+  return {
+    passes: GLASS_PASSES,
+    draw(pass: PartPass) {
+      if (pass.name === GLASS_PASSES[0]) shop.next();
+      const readout: Readout[] = [];
+      for (const body of pass.objects) {
+        const code = body.values.code;
+        if (body.values.piece !== 'body' || typeof code !== 'string') continue;
+        const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0];
+        const far = Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1;
+        readout.push(shop.draw(pass, base.makeTranslation(x, y, z), body.id, code, spanM, (spanM * pass.frame.camera.focalPx) / far, 'ring'));
+      }
+      if (pass.name === 'glass') last = readout;
+    },
+    info: () => ({ bodies: last }),
+    dispose: () => shop.dispose(),
+  };
+}
+
 /** Gives the registry this folder's drawers. */
 export function registerSmallParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   // The icons' boxes are no object of a frame: the third word says whether this frame has one to draw, so the door by name (the world's `partsOf`) meets the part before the frame is drawn. A frame that carries no list of icons has none.
   register(ICON_BOX_PART, createIconBoxDrawer, (frame) => frame.format.diagnostic !== OFF_VIEW && Array.isArray(frame.icons) && boxesOf(frame, true).length > 0);
   register(RING_PART_NAME, createHourRingDrawer);
+  register('dome-weather-small', createDomeWeatherDrawer);
   // The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300): a drawer a part, in place of the stage's box.
   for (const part of NIGHT_PARTS) register(part, createNightDrawer(part));
   // The ice crystals on the northern lights' crescent (./ice.ts), in place of the stage's box: after the crescent, so they are drawn over it.

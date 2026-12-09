@@ -632,6 +632,11 @@ export const VAPOUR = {
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
     // of the body's own: with no strike in the frame the share reads nothing.
     'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // LAB, scratch: what pools in a jar of Places.
+    'jar-fog': { dense: 0.7, darkBase: 0, fill: 1, bright: 0.8 },
+    'jar-haze': { dense: 0.2, darkBase: 0, fill: 0.9, bright: 1.0, near: 0.2 },
+    'jar-storm': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 0.3, near: 0.5 },
+    'jar-night': { dense: 0.15, darkBase: 0, fill: 0.85, bright: 1.2, near: 0.3 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -681,6 +686,11 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
+    // LAB, scratch: a pool on a jar's plate, wall to wall (the wall is its edge), and a thinner one.
+    'jar-fog': { free: 0.5, join: 0.1, steps: 0.5, masses: [[-0.42, -0.62, 0, 0.38], [0.42, -0.62, 0, 0.38], [0, -0.62, 0.42, 0.38], [0, -0.62, -0.42, 0.38], [0, -0.55, 0, 0.45], [-0.3, -0.1, 0.2, 0.36], [0.3, -0.12, -0.2, 0.36], [0, 0.3, 0, 0.36]] },
+    'jar-haze': { free: 0.3, join: 0.1, steps: 0.5, masses: [[-0.5, -0.55, 0, 0.45], [0.5, -0.55, 0, 0.45], [0, -0.55, 0.5, 0.45], [0, -0.55, -0.5, 0.45], [0, -0.5, 0, 0.5]] },
+    'jar-storm': { free: 0.3, join: 0.1, steps: 0.5, masses: [[-0.42, -0.62, 0, 0.38], [0.42, -0.62, 0, 0.38], [0, -0.62, 0.42, 0.38], [0, -0.62, -0.42, 0.38], [0, -0.55, 0, 0.45], [-0.3, -0.1, 0.2, 0.36], [0.3, -0.12, -0.2, 0.36], [0, 0.3, 0, 0.36]] },
+    'jar-night': { free: 0.3, join: 0.1, steps: 0.5, masses: [[-0.5, -0.55, 0, 0.45], [0.5, -0.55, 0, 0.45], [0, -0.55, 0.5, 0.45], [0, -0.55, -0.5, 0.45], [0, -0.5, 0, 0.5]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
     // right where it ends). Each number read by stills on Desktop Now, frame 240, Dec 7. Eight masses in a row

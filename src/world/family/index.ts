@@ -783,6 +783,7 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   register('small-icons', createIconsDrawer);
   // The Moon screen's ball (the stage's row; a seam the lead granted Dec 7, 2026, 11:22 AM MT): the icons' own drawer and door, asked by the row's name.
   register(MOON_BALL.screen.row, (context) => createIconsDrawer(context, MOON_BALL.screen.row));
+  register('dome-weather', (context) => createIconsDrawer(context, 'dome-weather'));
   // The kinds' suns at the sculpture's size (the lead's D300): each kind's rows, the first drawing the one body.
   for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) KIND_SUNS[kind].rows.forEach((row, n) => register(row, createKindSunDrawer(kind, n === 0)));
   // The kinds' thermometers (the lead's D300, item 3).

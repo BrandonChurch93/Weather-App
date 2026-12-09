@@ -502,4 +502,4 @@ export const MAP_CLOUDS = {
  * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
  * no picture and the weather inside was gone, SEEN Dec 7, 2026).
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.02, grade: 'full' } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full' } as const;
