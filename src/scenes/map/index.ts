@@ -9,7 +9,7 @@
 // four layers.
 
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
-import { cameraConfig, frameScale } from '../camera';
+import { cameraConfig, fitScale } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
@@ -39,7 +39,7 @@ export default defineScene({
     const { address, format, config } = input;
     const layout = format.layout;
     const camera = cameraConfig(config);
-    const k = frameScale(config, format);
+    const k = fitScale(config, format);
     const slab = mapSlabStaged(config, mapStagingOf(format, config));
     const staging = mapStagingOf(format, config);
     const seat = cloudSeat(input);

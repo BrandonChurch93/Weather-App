@@ -62,7 +62,9 @@ describe('family-pairs: group 1, a cloud with one body behind it', () => {
       const [sun, cloud] = iconPieces(code, SPAN, 'medium');
       expect(sun.fire).toBe(true);
       expect(sun.tint).toBe('amber');
-      expect(dressOf(sun, 'medium')).toEqual(dressOf(iconPieces('I03', SPAN * (PAIRS[code][0] / SUN.behindShare), 'medium')[0], 'medium'));
+      // The same dress as I03's sun of the same width, to 12 figures: the width comes here by a division and a product (`SUN.behindShare` 0.875 since Dec 8, 2026), which may differ in the last bit.
+      const near = (dress: unknown) => JSON.parse(JSON.stringify(dress, (_key, value) => (typeof value === 'number' ? Number(value.toPrecision(12)) : value)));
+      expect(near(dressOf(sun, 'medium'))).toEqual(near(dressOf(iconPieces('I03', SPAN * (PAIRS[code][0] / SUN.behindShare), 'medium')[0], 'medium')));
       expect(dressOf(cloud, 'medium').milk).toBeDefined();
     }
     for (const code of ['I08', 'I10'] as const) {
