@@ -99,24 +99,22 @@ export const MOON_STARS: readonly MoonStar[] = [
   { across: -0.31, up: -0.01, width: MOON_STAR_WIDTHS[1] },
   { across: -0.17, up: -0.18, width: MOON_STAR_WIDTHS[2] },
 ];
-/** One star of the Moon's ball: its middle and its width (shares of the ball's width), and its turn in degrees about x, y and z where it does not face the camera. */
-export type MoonStar = { across: number; up: number; width: number; turn?: readonly [number, number, number] };
+/** One star of the Moon's ball: its middle and its width, shares of the ball's width. */
+export type MoonStar = { across: number; up: number; width: number };
 export const MOON_STARS_NEARER_SHARE = 0.5;
 /**
  * The stars on iPhone, where approved iPhone 08 draws them in other places than Desktop 08 and iPad 08 (the lead's rulings of Dec 9, 2026,
  * 12:13 AM and 12:51 AM MT). The three's middles MEASURED on iPhone 08 with a grid, about 10 px either way: the ball 654 px wide about
- * (585, 1438), the stars at (525, 1335), (432, 1470) and (595, 1540). Their widths are `MOON_STARS`' own, the one list `MOON_STAR_WIDTHS` (kit/spec/MOTION.md line 1523:
- * one real size on every layout). THE FOURTH stands on iPhone 08 alone, at the right before the crescent: MEASURED on a grid at six times,
- * about 3 px either way, a star not facing the camera, 76 px across and 54 tall about (699, 1408), its long line 9 degrees down to the
- * right, where the three are 129, 119 and 137 px across. Its width is 76 over the three's mean (128.3) of their mean width here; its turn
- * is its top leaned away by the angle whose cosine is 54 over the 86 px a facing star of that width stands tall (`STAR.up`, `STAR.down`),
- * then turned in its own plane so its level line is seen 9 degrees down.
+ * (585, 1438), the stars at (525, 1335), (432, 1470) and (595, 1540). Their widths are `MOON_STARS`' own, the one list `MOON_STAR_WIDTHS`
+ * (kit/spec/MOTION.md line 1523: one real size on every layout). NOT STAGED YET: iPhone 08's fourth star, at the right before the crescent
+ * (MEASURED on a grid at six times, about 3 px either way: a star not facing the camera, 76 px across and 54 tall about (699, 1408), its
+ * long line 9 degrees down to the right, where the three are 129, 119 and 137 px across). The star's body is not made to be seen from its
+ * side: turned so, it drew as a broken shape (the stage's look of 1:43 AM MT, Dec 9), so it waits for the body.
  */
 export const MOON_STARS_PHONE: readonly MoonStar[] = [
   { across: -0.092, up: 0.157, width: MOON_STAR_WIDTHS[0] },
   { across: -0.234, up: -0.049, width: MOON_STAR_WIDTHS[1] },
   { across: 0.015, up: -0.156, width: MOON_STAR_WIDTHS[2] },
-  { across: 0.174, up: 0.046, width: 0.081, turn: [-51, 0, -14] },
 ];
 /** The moon's lit share as its value says it (`moon.lit`, kit/spec/DATA.md 3.12): a percent, so the whole moon is this. The ball is handed it as a share, 0 to 1. */
 export const MOON_LIT_WHOLE = 100;

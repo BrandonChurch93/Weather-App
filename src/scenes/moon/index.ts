@@ -30,13 +30,13 @@ export default defineScene({
     const [eyeX, eyeY, eyeZ] = camera.position;
     const middleY = hover + ball.widthM / 2;
     const share = (eyeZ - (place.z + MOON_STARS_NEARER_SHARE * ball.widthM)) / (eyeZ - place.z);
-    // iPhone has its own table (`MOON_STARS_PHONE`): the three in the places of its picture at their one real size, and a fourth, turned.
+    // iPhone has its own table (`MOON_STARS_PHONE`): the three in the places of its picture, at their one real size.
     (format.layout === 'iphone' ? MOON_STARS_PHONE : MOON_STARS).forEach((star, index, all) => {
       // One real size on every layout (SP35): the width is not drawn in with the place.
       const side = ball.widthM * star.width;
       const x = eyeX + (place.x + star.across * ball.widthM - eyeX) * share;
       const y = eyeY + (middleY + star.up * ball.widthM - eyeY) * share;
-      objects.push(box(UNIT, `moon.star.${index}`, 'moon-stars', [x, y, eyeZ + (place.z - eyeZ) * share], [side, side, side], { index, of: all.length, phase: index / all.length }, star.turn));
+      objects.push(box(UNIT, `moon.star.${index}`, 'moon-stars', [x, y, eyeZ + (place.z - eyeZ) * share], [side, side, side], { index, of: all.length, phase: index / all.length }));
     });
     return { camera, air: airOf(address, config), objects };
   },

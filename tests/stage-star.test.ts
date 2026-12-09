@@ -37,7 +37,7 @@ describe('the Moon\'s stars: the part', () => {
     expect(built.indexOf(STAR.part)).toBeGreaterThan(built.indexOf('moon-ball'));
   });
 
-  it('the stage hands the layout\'s own table of cubes (three, and four on iPhone), each its own turn of the loop, evenly spaced', () => {
+  it('the stage hands the layout\'s own table of cubes (three on every layout), each its own turn of the loop, evenly spaced', () => {
     for (const layout of LAYOUTS) {
       const table = layout === 'iphone' ? MOON_STARS_PHONE : MOON_STARS;
       const stars = staged(layout).filter((object) => object.part === STAR.part);
@@ -45,11 +45,10 @@ describe('the Moon\'s stars: the part', () => {
       stars.forEach((star, index) => {
         expect(star.box[0], layout).toBe(star.box[1]);
         expect(star.values.phase, layout).toBeCloseTo(index / table.length, 12);
-        expect(star.at.rotation, layout).toEqual(table[index]!.turn ?? [0, 0, 0]);
       });
     }
     expect(MOON_STARS.length).toBe(3);
-    expect(MOON_STARS_PHONE.length).toBe(4);
+    expect(MOON_STARS_PHONE.length).toBe(3);
   });
 
   it('iPhone\'s three are the one table\'s stars at their one real size, in their own places (kit/spec/MOTION.md line 1523)', () => {
@@ -58,13 +57,8 @@ describe('the Moon\'s stars: the part', () => {
     for (const layout of LAYOUTS) boxes(layout).slice(0, MOON_STARS.length).forEach((side, index) => expect(side, `${layout} ${index}`).toBeCloseTo(phone[index]!, 12));
     MOON_STARS.forEach((star, index) => {
       expect(MOON_STARS_PHONE[index]!.width, `${index}`).toBe(star.width);
-      expect(MOON_STARS_PHONE[index]!.turn, `${index}`).toBeUndefined();
       expect([MOON_STARS_PHONE[index]!.across, MOON_STARS_PHONE[index]!.up], `${index}`).not.toEqual([star.across, star.up]);
     });
-    // The fourth: smaller than every one of the three, and not facing the camera.
-    const fourth = MOON_STARS_PHONE[3]!;
-    for (const star of MOON_STARS) expect(fourth.width).toBeLessThan(star.width);
-    expect(fourth.turn).toBeDefined();
   });
 });
 
