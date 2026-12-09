@@ -203,25 +203,36 @@ describe('Now inside a move between two layouts', () => {
     }
   });
 
-  it('the place: a date line that differs in its middle keeps the words both forms have; the tail makes room first, then the clock time comes', () => {
+  it('the place: a date line that differs in its middle keeps the words both forms have, and the clock time comes a letter at a time as its room opens', () => {
     const [toPad, , , toPhone] = STEPS;
-    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way).
+    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way; 12:56 PM: room first left a hole one word wide).
     const line = (layout: Layout, W: number, H: number, reflow?: Reflow): string => html(named(partsOf(day, W, H, layout, reflow, 'denver-co', 'live'), 'place')).split('Thursday')[1]!;
-    const mid = (markup: string) => /<span data-(comes|goes)=""(?: style="([^"]*)")?>([^<]*)<\/span>/.exec(markup)!;
+    const mid = (markup: string) => /<span data-(comes|goes)="">([^<]*)(?:<span style="font-size:([\d.]+)em">([^<]*)<\/span>)?<\/span>/.exec(markup)!;
     const plain = (markup: string): string => markup.replace(/<[^>]*>/g, '');
     const short = plain(line('iphone', toPad!.W, toPad!.H));
     const long = plain(line('ipad', toPad!.W, toPad!.H));
-    expect(long.length).toBeGreaterThan(short.length);
-    expect(long.endsWith(short.slice(-8))).toBe(true);
-    const styles = (way: 'up' | 'down') => [0, 0.25, 0.5, 0.75].map((t) => {
-      const markup = way === 'up' ? line('ipad', toPad!.W, toPad!.H, at(t)('iphone')) : line('iphone', toPhone!.W, toPhone!.H, at(t)('ipad'));
-      // The words both forms have are in the markup once, and the whole line is the long one with its middle sized and seen by the style.
-      expect(plain(markup), `${way} at ${t}`).toBe(long);
-      expect(mid(markup)[1], `${way} at ${t}`).toBe(way === 'up' ? 'comes' : 'goes');
-      return mid(markup)[2] ?? '';
-    });
-    expect(styles('up')).toEqual(['visibility:hidden;font-size:0em', 'visibility:hidden;font-size:0.5em', 'visibility:hidden', 'opacity:0.5']);
-    expect(styles('down')).toEqual(['', 'opacity:0.5', 'visibility:hidden', 'visibility:hidden;font-size:0.5em']);
+    let head = 0;
+    while (short[head] === long[head]) head += 1;
+    const stretch = long.slice(head, long.length - (short.length - head));
+    expect(stretch.length).toBeGreaterThan(4);
+    expect(long).toBe(short.slice(0, head) + stretch + short.slice(head));
+    for (const way of ['up', 'down'] as const) {
+      for (const t of [0, 0.1, 0.25, 0.5, 0.75, 0.9]) {
+        const markup = way === 'up' ? line('ipad', toPad!.W, toPad!.H, at(t)('iphone')) : line('iphone', toPhone!.W, toPhone!.H, at(t)('ipad'));
+        const [, word, whole, size, letter] = mid(markup);
+        const share = (way === 'up' ? t : 1 - t) * stretch.length;
+        expect(word, `${way} at ${t}`).toBe(way === 'up' ? 'comes' : 'goes');
+        // The letters that have come stand whole and in order; at most ONE letter is between, and it is the room: no gap, nothing cut.
+        expect(whole, `${way} at ${t}`).toBe(stretch.slice(0, Math.floor(share)));
+        if (share > Math.floor(share)) {
+          expect(letter, `${way} at ${t}`).toBe(stretch[Math.floor(share)]);
+          expect(Number(size), `${way} at ${t}`).toBeCloseTo(share - Math.floor(share), 6);
+        } else expect(letter, `${way} at ${t}`).toBeUndefined();
+        // The words both forms have are in the markup once, round what has come of the stretch.
+        expect(plain(markup), `${way} at ${t}`).toBe(short.slice(0, head) + stretch.slice(0, Math.ceil(share)) + short.slice(head));
+        expect(markup, `${way} at ${t}`).not.toMatch(/visibility|opacity/);
+      }
+    }
   });
 
   it('the place: the pill beside the name is shifted by the width of the words to come, and by nothing at the end', () => {
@@ -453,6 +464,54 @@ describe('Now inside a move between two layouts', () => {
     for (const t of [0, 0.25]) expect(of(fresh[0]!, t)).not.toMatch(/data-dot|data-hairline/);
     const toPad = STEPS[0]!;
     for (const part of partsOf(day, toPad.W, toPad.H, 'ipad', at(0)('iphone'))) if (part.name.startsWith('hour:')) expect(html(part), part.name).not.toMatch(/data-dot|data-hairline/);
+  });
+
+  it('the line through the list\'s dots, inside a move: each row draws its own piece, the pieces are the whole line, and the one line is no part', () => {
+    const step = STEPS[2]!;
+    const up = STEPS[1]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
+    const rest = partsOf(day, step.W, step.H, 'desktop');
+    const listed = rest.filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    // At rest: the one line, and no row has a piece of it.
+    const whole = html(named(rest, 'own:trace'));
+    const path = / d="([^"]+)"/.exec(whole)![1]!;
+    for (const name of listed) expect(html(named(rest, name)), name).not.toContain('data-trace');
+    const piece = (markup: string) => /<svg data-trace="" aria-hidden="true" width="([\d.e-]+)" height="([\d.e-]+)" viewBox="0 (-?[\d.]+) 300 ([\d.]+)" style="position:absolute;left:(-?[\d.e-]+)(?:px)?;top:(-?[\d.e-]+)px;overflow:hidden;pointer-events:none">/.exec(markup);
+    // To the ring: the stack has the row's piece while the row is open; from the ring: the row has it once its words are half way.
+    const ways: [string, (name: string, t: number) => string, number[], number[], (parts: ScreenPart[]) => void][] = [
+      ['to the ring', (name, t) => html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('desktop')), name)), [0, 0.25], [0.5, 0.9], () => undefined],
+      ['from the ring', (name, t) => html(named(partsOf(day, up.W, up.H, 'desktop', at(t)('ipad')), name)), [0.75, 0.9999], [0, 0.5], (parts) => expect(parts.map((part) => part.name)).not.toContain('own:trace')],
+    ];
+    for (const [way, of, has, hasNot, also] of ways) {
+      also(partsOf(day, up.W, up.H, 'desktop', at(0.75)('ipad')));
+      let under = Number.NEGATIVE_INFINITY;
+      listed.forEach((name, i) => {
+        for (const t of hasNot) expect(of(name, t), `${way}, ${name} at ${t}`).not.toContain('data-trace');
+        for (const t of has) {
+          const markup = of(name, t);
+          expect(markup.split('data-trace').length - 1, `${way}, ${name} at ${t}`).toBe(1);
+          // The same line as at rest, with gradients of this row's own names.
+          expect(markup, `${way}, ${name}`).toContain(` d="${path}"`);
+          expect(markup, `${way}, ${name}`).toContain(`id="hours-trace-colour-${i}"`);
+          expect(markup, `${way}, ${name}`).toContain(`stroke="url(#hours-trace-colour-${i})"`);
+          expect(markup, `${way}, ${name}`).toContain(`mask="url(#hours-trace-mask-${i})"`);
+          const [, wide, high, top, tall, left, y] = piece(markup)!.map(Number) as number[];
+          // The band: from this row's dot (18 px down the row) to half a px under the next row's; the first has the line's beginning, the last its end.
+          expect(top, `${way}, ${name}`).toBe(i === 0 ? 18 - 17 : i * 36 + 18);
+          expect(top! + tall!, `${way}, ${name}`).toBe(i === listed.length - 1 ? i * 36 + 18 + 17 : (i + 1) * 36 + 18.5);
+          const scale = wide! / 300;
+          expect(high! / tall!, `${way}, ${name}`).toBeCloseTo(scale, 6);
+          // It stands in the row's own corner: the list's left edge, and the band's top less the rows over this one.
+          expect(left, `${way}, ${name}`).toBeCloseTo(way === 'to the ring' ? -HOUR_ROW.hang * was : 0, 6);
+          expect(y! / scale, `${way}, ${name}`).toBeCloseTo(top! - i * 36, 6);
+          if (way === 'to the ring') expect(scale, name).toBeCloseTo(was, 6);
+        }
+        // Row after row with no gap: each band begins where the one over it ended, less the half px under the dot.
+        const [, , , top, tall] = piece(of(name, has[0]!))!.map(Number) as number[];
+        if (i > 0) expect(top, `${way}, ${name}`).toBe(under - 0.5);
+        under = top! + tall!;
+      });
+    }
   });
 
   it('an hour with a chance of rain: the chance is of the ring and of the row but never of the narrow stack that travels', () => {

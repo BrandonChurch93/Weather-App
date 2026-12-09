@@ -388,7 +388,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: flow ? (
-        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dot: dots[rows.indexOf(k)] ?? null, rule: rows.indexOf(k) < rows.length - 1 } : null} />
+        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k) } : null} />
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label">{label.text}</T>
