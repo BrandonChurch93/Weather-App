@@ -34,7 +34,7 @@ describe('the sea of sunny: the blue, by kind', () => {
   it('widens the fall of the sky\'s share through the one write of the fall, at any nearness, and leaves the sky\'s height alone', () => {
     for (const layout of LAYOUTS) {
       for (const close of [0, 0.3, 1]) {
-        expect(curtainsRead(SUNNY_SEA.kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * SUNNY_SEA.fallOverTimes });
+        expect(curtainsRead(SUNNY_SEA.kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * SUNNY_SEA.fallOverTimes, farLift: 1 });
       }
     }
   });
@@ -69,7 +69,7 @@ describe('the sea of rainbow: the near sea among the plates, by kind and by layo
       for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, layout, close).fallOver).toBe(WATER.steepFall[layout][1] * RAINBOW_SEA.fallOverTimes[layout]);
     }
     expect(seaDeepTimes(RAINBOW_SEA.kind)).toEqual([1, 1, 1]); // the frame's foot keeps the sea's own deep colour
-    for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, 'ipad', close)).toEqual({ skyLow: WATER.skyLow.ipad, fallOver: WATER.steepFall.ipad[1] });
+    for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, 'ipad', close)).toEqual({ skyLow: WATER.skyLow.ipad, fallOver: WATER.steepFall.ipad[1], farLift: 1 });
   });
   it('lifts the blue most, then the green, takes from the red, and never turns the deep colour under nothing', () => {
     for (const layout of LAYOUTS) {
