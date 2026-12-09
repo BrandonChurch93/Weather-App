@@ -7,6 +7,7 @@ import { Press, useLookWorn } from '../controls/Press';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import type { FrameLayout, Place, ScreenPart } from '../screens/contract';
 import { arrivalOf } from './opening';
+import { slidStyle, type Slid } from './slide';
 import styles from './Frame.module.css';
 
 const SHIFT = { left: '0', centre: '-50%', right: '-100%', top: '0', middle: '-50%', bottom: '-100%' } as const;
@@ -29,9 +30,10 @@ export function placeStyle(at: Place, frame: FrameLayout): CSSProperties {
 /**
  * `arrived`: how far the part has come in the opening, 0 to 1 (src/ui/frame/opening.ts); 1 or left out, it stands.
  * `hover`, `press`: how far the hover and the press of the staged thing the control is one with have come (src/ui/frame/touched.ts); 0 or left out, none.
+ * `slid`: the part's pose in a step of layout's slide (src/ui/frame/slide.ts); null or left out, it stands at its place.
  */
-export function PartView({ part, frame, stop = true, arrived = 1, hover = 0, press = 0 }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number; hover?: number; press?: number }) {
-  const placed = placeStyle(part.at, frame);
+export function PartView({ part, frame, stop = true, arrived = 1, hover = 0, press = 0, slid = null }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number; hover?: number; press?: number; slid?: Slid | null }) {
+  const placed = slidStyle(placeStyle(part.at, frame), slid);
   // The look of the control the part wears (`wears`): the same two properties the control writes on itself, so the
   // part's type takes the hover and the pressed looks with it. At rest nothing is written, as on a control.
   const worn = useLookWorn(part.wears);
