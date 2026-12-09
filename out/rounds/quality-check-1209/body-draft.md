@@ -1,4 +1,4 @@
-The 18 units with a First look, by the 204 faults both reviewers name (STATED, the records' matching, each count a floor): both small is seen by both at the small size of the pairs sheets at least in part, full size only is seen by at least one only at full size, clip is seen only in the clip's still frames.
+The 18 units with a First look, by the 201 counted faults both reviewers name (STATED, the records' matching, each count a floor): both small is seen by both at the small size of the pairs sheets at least in part, full size only is seen by at least one only at full size, clip is seen only in the clip's still frames.
 
 | Unit | Both small | Full size only | Clip |
 |---|---|---|---|
@@ -14,13 +14,15 @@ The 18 units with a First look, by the 204 faults both reviewers name (STATED, t
 | `stars` | 6 | 6 | 0 |
 | `full_moon` | 7 | 5 | 0 |
 | `northern_lights` | 6 | 5 | 0 |
-| `week` | 10 | 4 | 1 |
+| `week` | 9 | 4 | 1 |
 | `pressure` | 6 | 4 | 0 |
-| `map` | 6 | 2 | 0 |
-| `storm` | 9 | 2 | 1 |
+| `map` | 5 | 2 | 0 |
+| `storm` | 8 | 2 | 1 |
 | `glyphs` | 6 | 5 | 1 |
 | `rainbow` | 9 | 1 | 0 |
-| Sum | 113 | 85 | 6 |
+| Sum | 110 | 85 | 6 |
+
+Three more lines that both reviewers mark small are not counted, because they are not the app's: on the iPhone pages of `week` and `map` the approved picture holds a status bar and a home bar that the page does not draw (the phone's frame is not the app's to draw), and on `storm` the review pack gave the whole Desktop screen as one close-up picture. Of the 110 both small, `rainbow`'s 9 are rows already open in kit/FAULTS.md.
 
 ## Units at 4 (23)
 
@@ -218,7 +220,6 @@ Severe as read by the lead (both reviewers, small size):
 - Inside each pillar is one flat ribbon, alike in all.
 - The sky is flat bands with hard edges.
 - The pillars' shape and size do not match.
-- Phone: one picture has status and home bars, the other neither.
 
 Major 4, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 35.
 
@@ -244,7 +245,6 @@ Severe as read by the lead (both reviewers, small size):
 - The clouds read as cream or plastic lobes.
 - The rain cannot be seen and lands on nothing.
 - The sea is flat and dark with pink in one corner.
-- Phone: one picture has status and home bars, the other neither.
 
 Major 2, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 48, 49, 50, 51.
 
@@ -260,7 +260,6 @@ Severe as read by the lead (both reviewers, small size):
 - The sky has a hard-edged flat patch and no cloud glow.
 - The slab's front edge is one flat band.
 - The gauge reads as a dark opaque post.
-- One close-up picture is the whole Desktop screen (of the review pack).
 
 Major 2, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 53, 56.
 
@@ -291,7 +290,7 @@ Severe as read by the lead (both reviewers, small size):
 - The sky is near-black navy with smeared streak clouds.
 - Two orange points on the left rims read as lamps.
 
-Major 1, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 64, 65, 67, 68, 69, 70, 72, 73, 75, 117, 176, 181, 203.
+Major 1, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 64, 65, 67, 68, 69, 70, 72, 73, 75, 117, 176, 181, 203. The nine lines above are rows 64, 65, 67, 68, 69, 70, 72, 73 and 75 of those, in that order, so they are not nine more faults.
 
 ## The film and the moves
 
