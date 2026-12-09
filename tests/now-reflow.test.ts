@@ -26,11 +26,11 @@ const STEPS: readonly { name: string; from: Layout; to: Layout; W: number; H: nu
 ];
 const never = () => undefined;
 
-function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co'): ScreenPart[] {
+function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co', mode = 'capture'): ScreenPart[] {
   const address = parseAddress('#/now', CONFIG);
   const props = {
     frame: frameLayout(W, H, undefined, null, layout),
-    address: { ...address, place, mode: 'capture' },
+    address: { ...address, place, mode },
     nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, askLocation: never, href: () => '', savePlace: never },
     values,
     state: { name: null, words: [], slot: null, note: null, bare: false },
@@ -201,6 +201,27 @@ describe('Now inside a move between two layouts', () => {
         expect(html(named(partsOf(day, step.W, step.H, to, at(t)(from)), 'place')).split('Denver').length - 1, `${from} to ${to} at ${t}`).toBe(1);
       }
     }
+  });
+
+  it('the place: a date line that differs in its middle keeps the words both forms have; the tail makes room first, then the clock time comes', () => {
+    const [toPad, , , toPhone] = STEPS;
+    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way).
+    const line = (layout: Layout, W: number, H: number, reflow?: Reflow): string => html(named(partsOf(day, W, H, layout, reflow, 'denver-co', 'live'), 'place')).split('Thursday')[1]!;
+    const mid = (markup: string) => /<span data-(comes|goes)=""(?: style="([^"]*)")?>([^<]*)<\/span>/.exec(markup)!;
+    const plain = (markup: string): string => markup.replace(/<[^>]*>/g, '');
+    const short = plain(line('iphone', toPad!.W, toPad!.H));
+    const long = plain(line('ipad', toPad!.W, toPad!.H));
+    expect(long.length).toBeGreaterThan(short.length);
+    expect(long.endsWith(short.slice(-8))).toBe(true);
+    const styles = (way: 'up' | 'down') => [0, 0.25, 0.5, 0.75].map((t) => {
+      const markup = way === 'up' ? line('ipad', toPad!.W, toPad!.H, at(t)('iphone')) : line('iphone', toPhone!.W, toPhone!.H, at(t)('ipad'));
+      // The words both forms have are in the markup once, and the whole line is the long one with its middle sized and seen by the style.
+      expect(plain(markup), `${way} at ${t}`).toBe(long);
+      expect(mid(markup)[1], `${way} at ${t}`).toBe(way === 'up' ? 'comes' : 'goes');
+      return mid(markup)[2] ?? '';
+    });
+    expect(styles('up')).toEqual(['visibility:hidden;font-size:0em', 'visibility:hidden;font-size:0.5em', 'visibility:hidden', 'opacity:0.5']);
+    expect(styles('down')).toEqual(['', 'opacity:0.5', 'visibility:hidden', 'visibility:hidden;font-size:0.5em']);
   });
 
   it('the place: the pill beside the name is shifted by the width of the words to come, and by nothing at the end', () => {

@@ -160,6 +160,12 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;
   const lineGrows = note === null ? restAfter(line, lineWas) : null;
   const lineShrinks = note === null ? restAfter(lineWas, line) : null;
+  // The two lines differ by one stretch in their middle (the clock time before the day's mode): the words both have
+  // stay; coming, the tail makes room over the first half and the stretch comes over the second; going, the stretch
+  // goes first and the tail closes up after. The room is the stretch's own width, by its size: 0 em to 1 em.
+  const lineMid = note === null && lineGrows === null && lineShrinks === null ? midOf(line, lineWas) ?? midOf(lineWas, line) : null;
+  const midComes = line.length > lineWas.length;
+  const midRoom = midComes ? Math.min(1, 2 * flow.arrange) : 1 - Math.max(0, 2 * flow.arrange - 1);
   const seen = (share: number): CSSProperties => (share > 0 ? { opacity: share < 1 ? share : undefined } : { visibility: 'hidden' });
   const body = (words: string): ReactNode => <T role="body"><Noted line={words} note={note} separator={SEPARATOR} /></T>;
   return (
@@ -189,6 +195,8 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
               <T role="body">{lineWas}<span data-comes="" style={seen(comes(flow))}>{lineGrows}</span></T>
             ) : lineShrinks !== null ? (
               <T role="body">{line}<span data-goes="" style={seen(goes(flow))}>{lineShrinks}</span></T>
+            ) : lineMid !== null ? (
+              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }} style={{ ...seen(midComes ? comes(flow) : goes(flow)), fontSize: midRoom < 1 ? `${midRoom}em` : undefined }}>{lineMid[1]}</span>{lineMid[2]}</T>
             ) : line === lineWas ? (
               body(line)
             ) : (
@@ -207,6 +215,14 @@ export const PLACE_ON_NOW: Record<TypeLayout, { form: 'canonical' | 'short'; lin
   ipad: { form: 'canonical', lineY: 27.5 },
   iphone: { form: 'short', lineY: 27 },
 };
+
+/** `whole` as what `less` begins with, the one stretch `less` lacks, and what `less` ends with; null where `less` is not `whole` with a stretch out of its middle. */
+function midOf(whole: string, less: string): [string, string, string] | null {
+  let head = 0;
+  while (head < less.length && whole[head] === less[head]) head += 1;
+  const tail = less.slice(head);
+  return head > 0 && tail !== '' && whole.length > less.length && whole.endsWith(tail) ? [whole.slice(0, head), whole.slice(head, whole.length - tail.length), tail] : null;
+}
 
 /** `whole` less the words it begins with, or null where it does not begin with them (or is them). */
 function restAfter(whole: string, begins: string): string | null {
