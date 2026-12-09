@@ -629,7 +629,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
    */
   const mapBox = (): DrawnInfo['mapBox'] => {
-    const target = moverTarget(mover);
+    // A live page: the layout the page has taken; the mover is told it only at the next drawn frame (fault 290 b). The address stays the
+    // mover's, so the box is said of the Map the frame draws and of no screen a move has not reached.
+    const target = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
     const values = slab?.values as Record<string, unknown> | undefined;
