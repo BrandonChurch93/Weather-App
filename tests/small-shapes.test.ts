@@ -272,9 +272,11 @@ describe('the small things: shapes', () => {
       const cloud = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, table = where ? pins : GLEAM.listCloudGlow.lights;
       const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px, windMph: 7, ...more } as Moment);
       for (const loop of [0, 0.25, 0.5, 0.75, 0.999]) { expect(at(loop), `${where} ${px} ${loop}`).toEqual(at(0.1)); expect(at(loop, { reduced: true })).toEqual(at(0.1)); }
+      // The list's cloud: its still lights and the one light that slides are no more than the glass takes (a ninth fails here).
+      if (!where) expect(GLEAM.listCloudGlow.lights.length + 1, 'the list cloud\'s lights').toBeLessThanOrEqual(GLASS.innerMost);
       for (const [k, light] of at(0.1).entries()) {
         const fine = (table[k] as { fine?: number }).fine;
-        expect(fine, `${where} ${k}`).toBe(k < 2 ? STILL_PIN_PX : undefined);
+        expect(fine, `${where} ${k}`).toBe(where && k < 2 ? STILL_PIN_PX : undefined);
         expect(light.radiusM, `${where} ${px} ${k}`).toBeGreaterThanOrEqual(((fine ?? FINEST_PX) / 2 / px) * SPAN - 1e-12);
       }
     }

@@ -102,6 +102,38 @@ describe("the stand-in's vapour state", () => {
     }
   });
 
+  it('two parts that are one form (KIND_BODIES.stays; kit/spec/MOTION.md 9.3, "the glass stays") do not cloud over: each small star of partly cloudy night goes whole to the full moon\'s nearest seat through the vapour\'s own beat', () => {
+    const kind = motion.MOVES['kind-to-kind'];
+    const frames = Math.round(kind.lengthBeats * FRAMES_PER_BEAT);
+    const stays = motion.KIND_BODIES.stays;
+    // One pair, that way round only: full moon to partly cloudy night keeps the tree's form until it is seen.
+    expect(stays).toEqual([['partly-cloudy-night-small-stars', 'full-moon-small-stars']]);
+    const a = staged('partly_cloudy_night'), b = staged('full_moon');
+    const starsOf = (objects: readonly WorldObject[]) => objects.filter((one) => one.id.startsWith('now.star.'));
+    const from = starsOf(a.objects), to = starsOf(b.objects);
+    expect(from.map((one) => one.part)).toEqual([stays[0][0], stays[0][0], stays[0][0]]);
+    expect(to.map((one) => one.part)).toEqual([stays[0][1], stays[0][1], stays[0][1]]);
+    // The names pair near seats: no star's way is longer than it would be under any other pairing of the three.
+    const far = (names: readonly string[]): number => from.reduce((sum, one, n) => { const next = to.find((other) => other.id === names[n])!; return sum + Math.hypot(next.at.position[0] - one.at.position[0], next.at.position[1] - one.at.position[1]); }, 0);
+    const ids = from.map((one) => one.id), [p, q, r] = ids;
+    for (const other of [[p, r, q], [q, p, r], [q, r, p], [r, p, q], [r, q, p]]) expect(far(ids)).toBeLessThan(far(other));
+    const wayOf = (one: WorldObject, n: number): number => { const [x0, x1] = [from[n].at.position[0], to.find((other) => other.id === one.id)!.at.position[0]]; return (one.at.position[0] - x0) / (x1 - x0); };
+    let before = [0, 0, 0];
+    for (let f = 0; f <= frames; f += 1) {
+      // By name: the list is in the old kind's order while the move runs and in the new kind's once it has ended.
+      const stars = starsOf(motion.stageMove(a, b, motion.moveState(kind, 0, motion.barsOfBeats(f / FRAMES_PER_BEAT), { film: true })).objects).sort((one, other) => ids.indexOf(one.id) - ids.indexOf(other.id));
+      // Three stars on every frame, each under its own name, none beside it, and each whole glass.
+      expect(stars.map((one) => one.id), `frame ${f}`).toEqual(ids);
+      for (const one of stars) expect(one.arrival === undefined || (one.arrival.glass === 1 && one.arrival.vapour === 0 && one.arrival.opacity === 1), `frame ${f} ${one.id}`).toBe(true);
+      // Never back: each is as far along its way as on the frame before, or farther. At rest before the beat and after it.
+      const ways = stars.map(wayOf);
+      ways.forEach((way, n) => expect(way, `frame ${f} ${stars[n].id}`).toBeGreaterThanOrEqual(before[n] - 1e-9));
+      if (f <= FRAMES_PER_BEAT) ways.forEach((way) => expect(way, `frame ${f}`).toBeCloseTo(0, 9));
+      if (f >= FRAMES_PER_BEAT * 2) ways.forEach((way) => expect(way, `frame ${f}`).toBeCloseTo(1, 9));
+      before = ways;
+    }
+  });
+
   it('an arriving stand-in shows its `form` share: from the first frame of its form the ring of Wind is seen, and never less than the frame before (the keeper\'s find in Now to Wind)', () => {
     const move = motion.MOVES['screen-to-screen'];
     const frames = Math.round(move.lengthBeats * FRAMES_PER_BEAT);

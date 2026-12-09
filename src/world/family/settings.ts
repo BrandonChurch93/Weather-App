@@ -516,6 +516,8 @@ export const ICON = {
 // to bright yellow): glow 8.0 to 11.0, coreReach 0.3 to 0.24, coreLeast 0.2 to 0.1, so the core is bright and the body's edge falls to
 // a tenth of it. NOT made here: the fire off centre toward the sun's side and the swirl arms (both need a line in the glass).
 // Item 4 (the rays' middle toward 1.51 over the sea and 1.39 edge over middle): rayLight 0.06 to 0.14, rim 3.0 to 1.8. MEASURED in the report.
+/** The week row's lone sun's ray (`SUN.rowAlone`, below): a spike, fattest at the ball. */
+const ROW_SPIKE = { rayNeck: 1, rayBelly: 0.05, rayTipShare: 0.42 } as const;
 export const SUN = {
   // The lead's order of Dec 5, 2026, 9:43 PM MT: counted again on approved Desktop 01 Now, FRI's and SUN's suns at 3 times: 12 rays each, one every 30 degrees, one straight up,
   // all near one length (the top one a little the longest), straight. The row's picture is the one followed (icons/platform I01, the single sculpture, was read as 14).
@@ -598,7 +600,13 @@ export const SUN = {
    * place to I01 alone. MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): see the head's message.
    * `rings` 12 on iPhone (the lead's yes of Dec 9, 2026, 2:22 AM MT, item 5): the small ball's profile has 6 rings, so its outline stood a twelve-sided polygon (flat 3.41 in 100, MEASURED by the
    * small icons' seat); with 12, +144 triangles (I01 small 552). Desktop's 0.541 to 0.537 (Dec 9, 2026, 4:09 AM MT; rulers lab/family/rays.py 12 and ball_light.py on the approved Desktop 01 and the head's own still): the ball 0.985 on Desktop alone, and the club's rounder end is lit to its tip, so the tips read 92.8 px at 0.549 against the picture's 90.8, and 90.6 at 0.537. iPad and iPhone keep their shares (iPhone's tips 54.1 against 53.5, inside the ruler's 1 px). The lone sun alone: `SUN.rings.small` 12 put I14 small at 1,340 triangles, I29 at 1,260 (METHOD part 15: 1,200), so it stays 6. */
-  rowAlone: { desktop: { rayToShare: 0.537 }, ipad: { rayToShare: 0.529 }, iphone: { rayToShare: 0.552, rings: 12 } },
+  // THE LONE SUN'S RAY IS A SPIKE (the lead's word of Dec 9, 2026, 6:09 AM MT: the club of Dec 8 is withdrawn for the week row's lone sun; the picture wins on what is seen). Read ACROSS the ray
+  // (lab/family/ray_line.py, the width in px, median of the twelve, at 0.05, 0.15, 0.25, 0.4, 0.6, 0.8 of the seen way out) the picture's ray is fattest AT THE BALL and narrows all the way:
+  // Desktop 15.3, 14.8, 13.8, 12.2, 10.2, 7.8; iPad 11.7, 12.0, 11.3, 10.2, 9.2, 7.0; iPhone 9.5, 9.2, 8.8, 8.2, 5.8, 4.3. The club stood 9.9, 12.0, 12.5, 11.8, 10.8, 9.0 on Desktop and 5.1, 6.8,
+  // 7.8, 6.8, 6.8, 5.5 on iPhone: a leaf off the ball. So, for I01 over a plate alone (`ROW_SPIKE`): it leaves the ball at its widest (`rayNeck` 1), the fall begins there (`rayBelly` 0.05), and
+  // the foot is the picture's by layout (`rayFootShare`). The end by the eye at 3x and NOT by the cut at 0.8 (the lead's ruling of 6:39 AM MT): at 0.3 of the widest the rays read as thorns, at
+  // 0.42 as spikes with a round end, though the cut reads our end wider than the picture's. Every other sun, Sunny's and the row's suns behind a cloud, keeps the club.
+  rowAlone: { desktop: { rayToShare: 0.537, ...ROW_SPIKE, rayFootShare: 0.043 }, ipad: { rayToShare: 0.529, ...ROW_SPIKE, rayFootShare: 0.048 }, iphone: { rayToShare: 0.552, rings: 12, ...ROW_SPIKE, rayFootShare: 0.047 } },
   /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
    * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
    * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
