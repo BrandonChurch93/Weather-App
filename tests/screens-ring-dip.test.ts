@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
-import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
+import { moveNow, moverOfMove, moverSettle, type MoveNow } from '../src/motion';
+import { crossOther } from '../src/ui/frame/cross';
 import type { ScreenPart, ScreenProps } from '../src/ui/screens/contract';
 import { inMove } from '../src/ui/screens/shared/move';
 
@@ -48,9 +49,28 @@ describe('the ring\'s own type in a kind move', () => {
       if (beats >= 2) expect(shown(turn(beats), OLD, name), `${name}, the old end at ${beats} beats`).toBe(0);
     }
   });
-  it('the move stands from its start to its last sixteenth and not at 4 beats, where the new end is drawn alone', () => {
+  it('the move stands from its start to its last sixteenth and not at 4 beats; the ring then draws exactly one number a place, the new end\'s, and none of the old', () => {
     for (const beats of INSTANTS) expect(turn(beats), `${beats} beats`).not.toBeNull();
-    expect(turn(4)).toBeNull();
+    const ended = turn(4);
+    expect(ended).toBeNull();
+    // The page stands on the new end and on no other: the mover, settled at that instant, shows it and runs no move.
+    const settled = moverSettle(moverOfMove(at(OLD), at(NEW), 8), 8 + 4 * BEAT);
+    expect(settled.legs).toHaveLength(0);
+    expect(settled.queued).toBeNull();
+    expect(settled.shown.address).toEqual(on(NEW));
+    expect(settled.shown.address.kind).not.toBe(on(OLD).kind);
+    // No second side is drawn beside the one the page stands on (`crossOther`, the page's own question; src/app/main.tsx, `pageOther`): none of the old.
+    expect(crossOther(ended, on(NEW))).toBeNull();
+    // And the one side drawn hands the ring's type whole: one number a place, the new end's.
+    for (const name of RING) expect(shown(ended, NEW, name), name).toBe(1);
+  });
+  it('through the move the old end is asked for beside the new only inside the cross, and at the move\'s last sixteenth the new end stands alone and whole', () => {
+    for (const beats of INSTANTS) {
+      const other = crossOther(turn(beats), on(NEW));
+      if (beats <= 1 || beats >= 2) expect(other, `${beats} beats`).toBeNull();
+      else expect(other, `${beats} beats`).toEqual(on(OLD));
+    }
+    for (const name of RING) expect(shown(turn(INSTANTS[INSTANTS.length - 1]!), NEW, name), name).toBe(1);
   });
   it('the dip is half a beat a side, whole before it and after it', () => {
     for (const name of RING) {
