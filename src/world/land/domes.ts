@@ -3,7 +3,7 @@
 // straight wall, the half ball over it); the glass is the glass's own dress, a thin clear shell. Nothing of either is
 // copied and no text of its own is drawn here.
 // WHAT IS THE STAGE'S: where a jar stands, how wide and how high its box is. A jar fills its box.
-// NOT HERE: the drops inside the wall and the mist at the foot (not made yet), the weather inside (`dome-weather`), the
+// NOT HERE: the drops inside the wall (not made yet), the mist at the foot and the weather inside (`dome-weather`), the
 // plate under it (`dome-plates`, ./dome-plates.ts: the family's plate maker by import).
 import { Matrix4 } from 'three';
 import { dressGlass, GLASS_OVER_PASS, type GlassDress } from '../glass/dress';
@@ -39,7 +39,7 @@ export const domesPart: PartFactory = (context): PartDrawer => {
   const model = new Matrix4();
   const bodyOf = (jar: WorldObject): GlassDress => {
     let dress = dresses.get(jar.box[1]);
-    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall })));
+    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall, rimTint: DOMES.rimTint, rimFar: DOMES.rimFar })));
     return dress;
   };
   return {

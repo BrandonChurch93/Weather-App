@@ -18,6 +18,26 @@ export const SUNNY_SEA = {
   // The sky's share on the sea falls toward the frame's foot over this many times the layout's own cosine
   // (WATER.steepFall), so the near sea keeps the sky's blue.
   fallOverTimes: 2.4,
+  // With the camera come close (the lead, Dec 9, 2026, 3:59 and 6:09 AM MT, on the close view beside approved
+  // Showcase Sunny: "aim the sea at the road's sides at the picture's 92 and its deeper blue", by the camera's
+  // nearness alone, so that Now does not pay for the close view). MEASURED at 2816x1584, the close view, frame 1,
+  // the sea at the road's sides 10 to 39 rows under the line and at the frame's foot (r, g, b and luma of 255),
+  // then the relief (the luma's 10th to 90th in 100) 10 to 39 and 40 to 139 rows under the line: the picture 50,
+  // 99, 137 (92) and 21, 68, 106 (61), relief 37 and 77; before 132, 159, 179 (155) and 99, 131, 155 (126), relief
+  // 5 and 14: a pale flat sheet, the low haze given back whole. The picture's sea is steep swells seen from just
+  // over them: the faces turned to the eye show the deep blue, the faces turned away give back the sky well over
+  // the haze. So, turned in by the nearness (`closeOf`, ./curtains.ts) and whole on the close view: `fallFrom`,
+  // the share kept of the cosine the sky's share begins to fall from, and `fallOver`, the cosine it falls over (0
+  // and wide: Fresnel's law alone, no fall); `skyLow`, the share of the mirrored ray's height the sky is read at
+  // (the layout's 0.35 reads the haze); `swellGain` and `swellLonger`, the close swell's gain and length, times
+  // (WATER.closeSwell). As set: 58, 101, 140 (95) and 19, 66, 106 (59), relief 22 and 51. Trials: the fall begun at
+  // the line and narrow (0.007 to 0.03) with the deep colour raised met the levels as a flat slab with pale
+  // streaks (relief 4 to 8); the swell's gain alone (12, the length as it was) 98 and 62, relief 13 and 59, a
+  // denser ripple than the picture's; the footprint's softening at 0.4 of its own put fine sparks under the line.
+  // NOT MET: the band under the line is fine level lines where the picture's swells run up to it, and the crests
+  // are thin light lines where the picture's are soft shoulders. On a layout's own screen the nearness is 0 and
+  // every number here is the old one, to the bit.
+  close: { fallFrom: 0, fallOver: 5, skyLow: 2.5, swellGain: 12, swellLonger: 2 },
 } as const;
 
 // The sea of `rainbow` (the lead, Dec 8, 2026, 11:46 AM and 12:19 PM MT, on the look sample beside approved
@@ -67,6 +87,17 @@ export function seaDeepTimes(kind: string | null): Vec3 {
 /** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny`, `dust`, `smoke` and, by layout, `rainbow`. */
 export function seaFallOverTimes(kind: string | null, layout: Layout): number {
   return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : kind === DUST_SEA.kind ? DUST_SEA.fallOverTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.fallOverTimes : 1;
+}
+
+/**
+ * The sea with the camera come close, by kind and the nearness (0 to 1): the share kept of the cosine the sky's
+ * share begins to fall from, then the close swell's gain and length, times. 1, 1, 1 for every kind but `sunny`, and
+ * for `sunny` on a layout's own screen.
+ */
+export function seaCloseTimes(kind: string | null, close: number): Vec3 {
+  if (kind !== SUNNY_SEA.kind) return OWN;
+  const to = SUNNY_SEA.close;
+  return [1 + (to.fallFrom - 1) * close, 1 + (to.swellGain - 1) * close, 1 + (to.swellLonger - 1) * close];
 }
 
 /** The deep colour's lift by the sky's own share, by kind and layout, as a share of the sea's own by channel: 0, 0, 0 for every kind but `rainbow` and `smoke`. */

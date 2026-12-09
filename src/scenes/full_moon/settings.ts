@@ -34,3 +34,10 @@ export const SMALL_STARS: readonly InShare[] = [
   { x: -0.72, y: -0.125, z: 0, w: 0.08, h: 0.08, d: 0.02 },
   { x: 0.65, y: -0.39, z: 0, w: 0.08, h: 0.08, d: 0.02 },
 ];
+/**
+ * The name each star carries, seat by seat (`now.star.N`). A move pairs objects by name, and from partly cloudy night the stars
+ * stay glass and travel (`KIND_BODIES.stays`, src/motion/travellers.ts): by these names each goes to the seat nearest its own
+ * (upper left to left, middle right to upper right, lower right to lower right), so only one passes behind the ball. The seats'
+ * order, and with it each star's size and its start in the hover, is untouched.
+ */
+export const SMALL_STAR_NAMES: readonly number[] = [1, 0, 2];

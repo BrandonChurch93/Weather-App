@@ -69,7 +69,7 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
       ['showers', 'now.sun', HOVER_QUARTER, 1], ['partly_cloudy_night', 'now.sculpture', HOVER_QUARTER, 1], ['cloudy', 'now.back-cloud', HOVER_BACK_CLOUD.phase, HOVER_BACK_CLOUD.riseShare],
       ['hot', 'now.thermometer', HOVER_THERMOMETER, 1], ['cold', 'now.thermometer', HOVER_THERMOMETER, 1],
       ['clear_night', 'now.star.0', starHoverStart(0, 4), 1], ['clear_night', 'now.star.3', starHoverStart(3, 4), 1], ['stars', 'now.star.2', starHoverStart(2, 4), 1],
-      ['partly_cloudy_night', 'now.star.1', starHoverStart(1, 3), 1], ['full_moon', 'now.star.1', starHoverStart(1, 3), 1],
+      ['partly_cloudy_night', 'now.star.1', starHoverStart(1, 3), 1], ['full_moon', 'now.star.1', starHoverStart(0, 3), 1],
     ];
     expect([HOVER_QUARTER, HOVER_BACK_CLOUD.phase, HOVER_BACK_CLOUD.riseShare]).toEqual([0.25, 0.5, 0.7]);
     for (const layout of LAYOUTS) for (const [kind, id, start, share] of CASES) {
