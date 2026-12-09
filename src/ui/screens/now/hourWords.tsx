@@ -36,6 +36,40 @@ export const HOUR_ROW = {
   hang: 118,
 } as const;
 
+/** The list's own lengths, reference px of Desktop: a row's width and height, and where across the row the coolest and the warmest hour's dot stand. */
+export const HOUR_LIST = { width: 300, step: 36, dotCool: 164, dotWarm: 236 } as const;
+
+/**
+ * The dots, MEASURED on the same picture along a line through each centre: a white disc, a pale ring round it and a
+ * warm glow that thins to nothing. Each entry: the disc's radius, the ring's colour and outer radius, the glow's
+ * colour and its strength at a radius, and where it ends; reference px. The glow is drawn here, in the interface.
+ */
+export const HOUR_DOT = {
+  rest: { disc: 4, ring: ['255 237 210', 0.35, 6], glow: '255 215 160', falls: [[7, 0.155], [8.5, 0.107], [10, 0.07], [11.5, 0.05], [13, 0.016]], ends: 15 },
+  lit: { disc: 5, ring: ['255 228 196', 0.5, 7.5], glow: '255 215 170', falls: [[8.5, 0.31], [10, 0.25], [11.5, 0.2], [13, 0.15], [14.5, 0.11], [16, 0.08], [20, 0.03]], ends: 24 },
+} as const;
+
+/** One dot as a round picture: disc, ring and glow from the centre outward. */
+export function dotLight(dot: (typeof HOUR_DOT)['rest' | 'lit'], px: (n: number) => number): string {
+  const [ring, strength, outer] = dot.ring;
+  const stops = [
+    `#fff ${px(dot.disc - 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(dot.disc + 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(outer - 0.25)}px`,
+    ...dot.falls.map(([radius, alpha]) => `rgb(${dot.glow} / ${alpha}) ${px(radius)}px`),
+    `rgb(${dot.glow} / 0) ${px(dot.ends)}px`,
+  ];
+  return `radial-gradient(circle, #fff 0, ${stops.join(', ')})`;
+}
+
+/** Where across its row each hour's dot stands, by the rows' temperatures (null: an hour with no number has no dot). */
+export function dotPlaces(raws: readonly (number | null)[]): (number | null)[] {
+  const known = raws.filter((n): n is number => n !== null);
+  const cool = Math.min(...known);
+  const warm = Math.max(...known);
+  return raws.map((raw) => (raw === null ? null : HOUR_LIST.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOUR_LIST.dotWarm - HOUR_LIST.dotCool)));
+}
+
 export type HourPiece = 'label' | 'value' | 'chance';
 const ROLE = { label: 'label', value: 'value', chance: 'chanceOfRain' } as const;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -97,14 +131,19 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
  * a row: the temperature is shifted from where the row had it by a shift that ends at nothing; the label and the
  * chance of rain stand at the row's seats and go out over the first half; the label comes in at the top of the stack
  * over the second, the chance under the temperature over the move's last tenth. `listed`: the hour was a row of the
- * list, and its first row (`lit`); an hour the list did not have is drawn as the stack alone.
+ * list, and its first row (`lit`); an hour the list did not have is drawn as the stack alone. `marks`: the row's own
+ * dot (where across the row) and whether a rule lay under it: they are the list's, so they stand where the row had
+ * them while the row is open and go out with its label, and the list drops nothing at the flip.
  */
-export function HourStackWords({ flow, label, value, chance, restGap, listed, lit }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean }) {
+export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dot: number | null; rule: boolean } | null }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
   const open = fromRow && flow.arrange < 0.5;
   const tops = stackTops(flow, gap);
+  // A length of the list, reference px of Desktop, in px of the frame as the layout left drew it.
+  const old = (n: number): number => n * flow.was;
+  const dot = HOUR_DOT[lit ? 'lit' : 'rest'];
   // From the row: a word at the row's left stands `x - hang` from the hang point by its left edge, so its middle is half its own width further; one at the right, half its width nearer.
   const shift = (piece: HourPiece, share: number): CSSProperties | undefined => {
     if (!fromRow || share <= 0) return undefined;
@@ -120,7 +159,13 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   };
   return (
     <Sized flow={flow}>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap }}>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined }}>
+        {open && marks ? (
+          <span data-goes="" style={{ position: 'absolute', left: '50%', top: 0, ...seen(goes(flow)) }}>
+            {marks.dot !== null ? <span data-dot="" style={{ position: 'absolute', left: old(marks.dot - HOUR_ROW.hang - dot.ends), top: old(HOUR_LIST.step / 2 - dot.ends), width: old(2 * dot.ends), height: old(2 * dot.ends), borderRadius: '50%', background: dotLight(dot, old) }} /> : null}
+            {marks.rule ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
+          </span>
+        ) : null}
         <T role="label" lit={open && lit} style={crossed('label', comes(flow))}>{label.text}</T>
         <T role="value" style={shift('value', left)}>{value.text}</T>
         {chance ? <T role="chanceOfRain" style={crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING))}>{chance.text}</T> : null}

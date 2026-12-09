@@ -17,7 +17,7 @@ import { frameLayout } from '../../layout/layout';
 import { typeScale } from '../../type/ease';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
-import { HOUR_ROW, HourRowWords } from './hourWords';
+import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces } from './hourWords';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -160,6 +160,12 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;
   const lineGrows = note === null ? restAfter(line, lineWas) : null;
   const lineShrinks = note === null ? restAfter(lineWas, line) : null;
+  // The two lines differ by one stretch in their middle (the clock time before the day's mode): the words both have
+  // stay; coming, the tail makes room over the first half and the stretch comes over the second; going, the stretch
+  // goes first and the tail closes up after. The room is the stretch's own width, by its size: 0 em to 1 em.
+  const lineMid = note === null && lineGrows === null && lineShrinks === null ? midOf(line, lineWas) ?? midOf(lineWas, line) : null;
+  const midComes = line.length > lineWas.length;
+  const midRoom = midComes ? Math.min(1, 2 * flow.arrange) : 1 - Math.max(0, 2 * flow.arrange - 1);
   const seen = (share: number): CSSProperties => (share > 0 ? { opacity: share < 1 ? share : undefined } : { visibility: 'hidden' });
   const body = (words: string): ReactNode => <T role="body"><Noted line={words} note={note} separator={SEPARATOR} /></T>;
   return (
@@ -189,6 +195,8 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
               <T role="body">{lineWas}<span data-comes="" style={seen(comes(flow))}>{lineGrows}</span></T>
             ) : lineShrinks !== null ? (
               <T role="body">{line}<span data-goes="" style={seen(goes(flow))}>{lineShrinks}</span></T>
+            ) : lineMid !== null ? (
+              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }} style={{ ...seen(midComes ? comes(flow) : goes(flow)), fontSize: midRoom < 1 ? `${midRoom}em` : undefined }}>{lineMid[1]}</span>{lineMid[2]}</T>
             ) : line === lineWas ? (
               body(line)
             ) : (
@@ -207,6 +215,14 @@ export const PLACE_ON_NOW: Record<TypeLayout, { form: 'canonical' | 'short'; lin
   ipad: { form: 'canonical', lineY: 27.5 },
   iphone: { form: 'short', lineY: 27 },
 };
+
+/** `whole` as what `less` begins with, the one stretch `less` lacks, and what `less` ends with; null where `less` is not `whole` with a stretch out of its middle. */
+function midOf(whole: string, less: string): [string, string, string] | null {
+  let head = 0;
+  while (head < less.length && whole[head] === less[head]) head += 1;
+  const tail = less.slice(head);
+  return head > 0 && tail !== '' && whole.length > less.length && whole.endsWith(tail) ? [whole.slice(0, head), whole.slice(head, whole.length - tail.length), tail] : null;
+}
 
 /** `whole` less the words it begins with, or null where it does not begin with them (or is them). */
 function restAfter(whole: string, begins: string): string | null {
@@ -508,7 +524,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
  * those are the left edges of the two dots' white discs (10 px wide lit, 8 px wide at rest), so their centres stand
  * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
  */
-export const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+export const HOURS = { x: 1058, y: 150, width: HOUR_LIST.width as number, step: HOUR_LIST.step as number, rows: 6, dotCool: HOUR_LIST.dotCool as number, dotWarm: HOUR_LIST.dotWarm as number };
 /** The hour list and the readings are Desktop's right block: laid from the right margin (SCREENS 53). */
 const RIGHT: Place['from'] = ['right', 'top'];
 /**
@@ -526,29 +542,6 @@ export function listedHours(values: ScreenProps['values']): number[] {
   }
   return out;
 }
-/**
- * The dots, MEASURED on the same picture along a line through each centre: a white disc, a pale ring round it and a
- * warm glow that thins to nothing. Each entry: the disc's radius, the ring's colour and outer radius, the glow's
- * colour and its strength at a radius, and where it ends; reference px. The glow is drawn here, in the interface.
- */
-const DOT = {
-  rest: { disc: 4, ring: ['255 237 210', 0.35, 6], glow: '255 215 160', falls: [[7, 0.155], [8.5, 0.107], [10, 0.07], [11.5, 0.05], [13, 0.016]], ends: 15 },
-  lit: { disc: 5, ring: ['255 228 196', 0.5, 7.5], glow: '255 215 170', falls: [[8.5, 0.31], [10, 0.25], [11.5, 0.2], [13, 0.15], [14.5, 0.11], [16, 0.08], [20, 0.03]], ends: 24 },
-} as const;
-
-/** One dot as a round picture: disc, ring and glow from the centre outward. */
-function dotLight(dot: (typeof DOT)['rest' | 'lit'], px: (n: number) => number): string {
-  const [ring, strength, outer] = dot.ring;
-  const stops = [
-    `#fff ${px(dot.disc - 0.25)}px`,
-    `rgb(${ring} / ${strength}) ${px(dot.disc + 0.25)}px`,
-    `rgb(${ring} / ${strength}) ${px(outer - 0.25)}px`,
-    ...dot.falls.map(([radius, alpha]) => `rgb(${dot.glow} / ${alpha}) ${px(radius)}px`),
-    `rgb(${dot.glow} / 0) ${px(dot.ends)}px`,
-  ];
-  return `radial-gradient(circle, #fff 0, ${stops.join(', ')})`;
-}
-
 /**
  * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
  * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
@@ -595,11 +588,9 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   }
   if (rows.length === 0) return [];
   const raws = rows.map((row) => (typeof row.temp.raw === 'number' ? row.temp.raw : null));
-  const known = raws.filter((n): n is number => n !== null);
-  const cool = Math.min(...known);
-  const warm = Math.max(...known);
-  const dotAt = (raw: number | null): number | null => (raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool));
-  const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(raw)!, i * HOURS.step + 18]]));
+  const places = dotPlaces(raws);
+  const dotAt = (i: number): number | null => places[i] ?? null;
+  const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(i)!, i * HOURS.step + 18]]));
   const height = rows.length * HOURS.step;
   // The line lies under the rows, so every dot stands on it. In an opening it comes up with the rows it runs
   // through (R47): the part names `hours` as its arrival and the frame brings it up with them.
@@ -633,8 +624,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           },
         ];
   const out: ScreenPart[] = rows.map((row, i) => {
-    const raw = raws[i];
-    const dot = dotAt(raw ?? null);
+    const dot = dotAt(i);
     // Inside a move between two layouts (hourWords.tsx): the row's words on their way from the ring's stack.
     const flow = flowOf(props, `hour:${row.k}`);
     const furniture = flow ? comes(flow) : 1;

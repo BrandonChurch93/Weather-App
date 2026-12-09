@@ -26,11 +26,11 @@ const STEPS: readonly { name: string; from: Layout; to: Layout; W: number; H: nu
 ];
 const never = () => undefined;
 
-function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co'): ScreenPart[] {
+function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co', mode = 'capture'): ScreenPart[] {
   const address = parseAddress('#/now', CONFIG);
   const props = {
     frame: frameLayout(W, H, undefined, null, layout),
-    address: { ...address, place, mode: 'capture' },
+    address: { ...address, place, mode },
     nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, askLocation: never, href: () => '', savePlace: never },
     values,
     state: { name: null, words: [], slot: null, note: null, bare: false },
@@ -79,7 +79,7 @@ describe('Now inside a move between two layouts', () => {
       const old = partsOf(day, step.W, step.H, step.from);
       const rest = partsOf(day, step.W, step.H, step.to);
       const begun = partsOf(day, step.W, step.H, step.to, at(0)(step.from));
-      const nearly = partsOf(day, step.W, step.H, step.to, at(0.999)(step.from));
+      const nearly = partsOf(day, step.W, step.H, step.to, at(0.9999)(step.from));
       for (const name of ['reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun']) {
         const was = pieces(html(named(old, name)));
         const now = pieces(html(named(begun, name)));
@@ -115,6 +115,47 @@ describe('Now inside a move between two layouts', () => {
       }
     });
   }
+
+  it('two pieces that stand one over the other in one layout and side by side in the other turn in two halves, room first', () => {
+    const [toPad, , , toPhone] = STEPS;
+    // A reading, iPhone's row to iPad's pair: the value is under the label's line by the half, still at the row's right; then it goes under the label.
+    const value = (parts: ScreenPart[]) => pieces(html(named(parts, 'reading:wind')))[1]!;
+    const row = value(partsOf(day, toPad!.W, toPad!.H, 'iphone'));
+    const pair = value(partsOf(day, toPad!.W, toPad!.H, 'ipad'));
+    const half = value(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.5)('iphone')));
+    expect(half.top).toBeCloseTo(pair.top, 6);
+    expect([half.left, half.hung]).toEqual([row.left, row.hung]);
+    const quarter = value(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.25)('iphone')));
+    expect(quarter.top).toBeCloseTo((row.top + pair.top) / 2, 6);
+    expect(quarter.left).toBe(row.left);
+    // Back, the pair to the row: out from under the label first (the row's right by the half, still on the pair's line), then up.
+    const back = value(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad')));
+    const pairWas = value(partsOf(day, toPhone!.W, toPhone!.H, 'ipad'));
+    const rowNow = value(partsOf(day, toPhone!.W, toPhone!.H, 'iphone'));
+    expect(back.top).toBeCloseTo(pairWas.top, 6);
+    expect([back.left, back.hung]).toEqual([rowNow.left, rowNow.hung]);
+    // A day, the phone's stack to iPad's line: by the half the high and the low are at the line's x (no shift sideways left) and still at the stack's heights.
+    const shifts = (markup: string) => [...markup.matchAll(/translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)/g)].map((found) => [Number(found[1]), Number(found[2])]);
+    const begun = shifts(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0)('iphone')), 'day:3')));
+    const turned = shifts(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0.5)('iphone')), 'day:3')));
+    expect(begun).toHaveLength(2);
+    expect(Math.abs(begun[0]![0]!)).toBeGreaterThan(5);
+    expect(begun[1]![1]! - begun[0]![1]!).toBeGreaterThan(10);
+    for (const i of [0, 1]) {
+      expect(turned[i]![0]).toBeCloseTo(0, 6);
+      expect(turned[i]![1]).toBeCloseTo(begun[i]![1]!, 6);
+    }
+    // Back, the line to the stack: by the half the low is at the stack's height under the high, both still at the line's x.
+    const day3 = (parts: ScreenPart[]) => pieces(html(named(parts, 'day:3'))).filter(worded);
+    const line = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0)('ipad')));
+    const stacked = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone'));
+    const between = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0.5)('ipad')));
+    for (const i of [1, 2]) {
+      expect(between[i]!.top).toBeCloseTo(stacked[i]!.top, 6);
+      expect(between[i]!.left).toBeCloseTo(line[i]!.left, 6);
+    }
+    expect(line[1]!.left).not.toBeCloseTo(line[2]!.left, 0);
+  });
 
   it('iPad to Desktop: the third line is not there in the first half and comes in over the second; back, it goes over the first half', () => {
     const [, wider, narrower] = STEPS;
@@ -160,6 +201,27 @@ describe('Now inside a move between two layouts', () => {
         expect(html(named(partsOf(day, step.W, step.H, to, at(t)(from)), 'place')).split('Denver').length - 1, `${from} to ${to} at ${t}`).toBe(1);
       }
     }
+  });
+
+  it('the place: a date line that differs in its middle keeps the words both forms have; the tail makes room first, then the clock time comes', () => {
+    const [toPad, , , toPhone] = STEPS;
+    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way).
+    const line = (layout: Layout, W: number, H: number, reflow?: Reflow): string => html(named(partsOf(day, W, H, layout, reflow, 'denver-co', 'live'), 'place')).split('Thursday')[1]!;
+    const mid = (markup: string) => /<span data-(comes|goes)=""(?: style="([^"]*)")?>([^<]*)<\/span>/.exec(markup)!;
+    const plain = (markup: string): string => markup.replace(/<[^>]*>/g, '');
+    const short = plain(line('iphone', toPad!.W, toPad!.H));
+    const long = plain(line('ipad', toPad!.W, toPad!.H));
+    expect(long.length).toBeGreaterThan(short.length);
+    expect(long.endsWith(short.slice(-8))).toBe(true);
+    const styles = (way: 'up' | 'down') => [0, 0.25, 0.5, 0.75].map((t) => {
+      const markup = way === 'up' ? line('ipad', toPad!.W, toPad!.H, at(t)('iphone')) : line('iphone', toPhone!.W, toPhone!.H, at(t)('ipad'));
+      // The words both forms have are in the markup once, and the whole line is the long one with its middle sized and seen by the style.
+      expect(plain(markup), `${way} at ${t}`).toBe(long);
+      expect(mid(markup)[1], `${way} at ${t}`).toBe(way === 'up' ? 'comes' : 'goes');
+      return mid(markup)[2] ?? '';
+    });
+    expect(styles('up')).toEqual(['visibility:hidden;font-size:0em', 'visibility:hidden;font-size:0.5em', 'visibility:hidden', 'opacity:0.5']);
+    expect(styles('down')).toEqual(['', 'opacity:0.5', 'visibility:hidden', 'visibility:hidden;font-size:0.5em']);
   });
 
   it('the place: the pill beside the name is shifted by the width of the words to come, and by nothing at the end', () => {
@@ -354,6 +416,43 @@ describe('Now inside a move between two layouts', () => {
     expect(klass(of(listed[0]!, 0.75))).toBe(klass(of(listed[1]!, 0.75)));
     const words = (markup: string) => markup.replace(/<[^>]*>/g, '|').split('|').filter(Boolean);
     for (const t of [0, 0.5, 0.9999]) expect(words(of(listed[2]!, t))).toEqual(words(html(named(partsOf(day, step.W, step.H, 'ipad'), listed[2]!))));
+  });
+
+  it('an hour, list to ring: the list\'s dot and rule stand where the row had them while the row is open and go out with its label', () => {
+    const step = STEPS[2]!;
+    const was = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
+    const rest = partsOf(day, step.W, step.H, 'desktop');
+    const listed = rest.filter((part) => part.name.startsWith('hour:')).map((part) => part.name);
+    const fresh = partsOf(day, step.W, step.H, 'ipad').map((part) => part.name).filter((name) => name.startsWith('hour:') && !listed.includes(name));
+    const of = (name: string, t: number) => html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('desktop')), name));
+    const count = (markup: string, mark: string) => markup.split(`data-${mark}=""`).length - 1;
+    listed.forEach((name, i) => {
+      // The row at rest: its dot's middle across the row, and how wide the dot's light is, px of the frame.
+      const row = /left:([\d.e-]+)px;top:[\d.e-]+px;transform:translateX\(-50%\)"><span data-dot="" style="display:block;width:([\d.e-]+)px/.exec(html(named(rest, name)))!;
+      for (const t of [0, 0.25]) {
+        const markup = of(name, t);
+        expect(count(markup, 'dot'), `${name} at ${t}`).toBe(1);
+        expect(count(markup, 'hairline'), `${name} at ${t}`).toBe(i < listed.length - 1 ? 1 : 0);
+        // Both hang from the stack's hang point (the middle of its top), which stands the hang's px right of the row's corner.
+        expect(markup, `${name} at ${t}`).toContain(`<span data-goes="" style="position:absolute;left:50%;top:0${t === 0 ? '' : ';opacity:0.5'}">`);
+        const dot = /data-dot="" style="position:absolute;left:(-?[\d.e-]+)px;top:(-?[\d.e-]+)px;width:([\d.e-]+)px/.exec(markup)!;
+        expect(Number(dot[3]), name).toBeCloseTo(Number(row[2]), 6);
+        expect(Number(dot[1]) + Number(dot[3]) / 2 + HOUR_ROW.hang * was, name).toBeCloseTo(Number(row[1]), 6);
+        expect(Number(dot[2]) + Number(dot[3]) / 2, name).toBeCloseTo(18 * was, 6);
+        if (i < listed.length - 1) {
+          const rule = /data-hairline="" style="position:absolute;left:(-?[\d.e-]+)px;top:([\d.e-]+)px;width:([\d.e-]+)px;height:1px/.exec(markup)!;
+          expect(Number(rule[1]), name).toBeCloseTo(-HOUR_ROW.hang * was, 6);
+          expect(Number(rule[2]), name).toBeCloseTo(36 * was, 6);
+          expect(Number(rule[3]), name).toBeCloseTo(300 * was, 6);
+        }
+      }
+      // From the half on the row is closed: the stack is the stack, and nothing of the list is in it.
+      for (const t of [0.5, 0.75, 0.9999]) expect(of(name, t), `${name} at ${t}`).not.toMatch(/data-dot|data-hairline|position:relative/);
+    });
+    // An hour the list did not have never has them; nor has any hour between the two rings.
+    for (const t of [0, 0.25]) expect(of(fresh[0]!, t)).not.toMatch(/data-dot|data-hairline/);
+    const toPad = STEPS[0]!;
+    for (const part of partsOf(day, toPad.W, toPad.H, 'ipad', at(0)('iphone'))) if (part.name.startsWith('hour:')) expect(html(part), part.name).not.toMatch(/data-dot|data-hairline/);
   });
 
   it('an hour with a chance of rain: the chance is of the ring and of the row but never of the narrow stack that travels', () => {
