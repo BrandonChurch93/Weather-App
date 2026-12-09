@@ -3,7 +3,7 @@
 // Desktop); in a move between two layouts each piece goes from its old seat to its new one (shared/reflow.tsx).
 import type { FrameLayout } from '../contract';
 import type { TypeLayout } from '../../type/roles';
-import { Seated, Sized, type Flow, type Seat } from '../shared/reflow';
+import { roomFirst, roomLast, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { Box, T, WithUnit } from '../shared/Type';
 import type { ReadingLines, ReadingName } from './desktop';
 
@@ -29,11 +29,14 @@ export function readingSeats(layout: TypeLayout, name: ReadingName): { label: Se
 export function ReadingWords({ frame, layout, reading, flow }: { frame: FrameLayout; layout: TypeLayout; reading: ReadingLines; flow: Flow | null }) {
   const here = readingSeats(layout, reading.name);
   const was = flow ? readingSeats(flow.from, reading.name) : null;
+  // Desktop's glyph stands in the first 40 px, where the other layouts have the words: arriving at Desktop the words
+  // make room over the first half and the glyph comes over the second; leaving it the glyph goes first.
+  const seated = flow === null ? null : layout === 'desktop' ? roomFirst(flow) : flow.from === 'desktop' ? roomLast(flow) : flow;
   return (
     <Sized flow={flow}>
       <Box fill>
-        <Seated frame={frame} flow={flow} was={was?.label ?? null} here={here.label}><T role="label">{reading.label}</T></Seated>
-        <Seated frame={frame} flow={flow} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} /></Seated>
+        <Seated frame={frame} flow={seated} was={was?.label ?? null} here={here.label}><T role="label">{reading.label}</T></Seated>
+        <Seated frame={frame} flow={seated} was={was?.value ?? null} here={here.value}><WithUnit text={reading.value.text} before={reading.before} /></Seated>
         {reading.third ? <Seated frame={frame} flow={flow} was={was?.third ?? null} here={here.third}><T role="secondLine">{reading.third}</T></Seated> : null}
       </Box>
     </Sized>

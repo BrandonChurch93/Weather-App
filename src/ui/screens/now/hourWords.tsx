@@ -3,9 +3,11 @@
 // in Desktop's list a row, the label at the left, the chance of rain 100 px in, the temperature at the right. The
 // three words are in both, so each goes between its two seats; none is ever drawn twice.
 //
-// The two forms are tied at one point: the middle of the stack's top stands on the middle of the row's icon
-// (`HOUR_ROW.hang` px from the row's left, at the row's top). The frame carries the part's corner so that this
-// point follows the hour's sculpture.
+// The two forms are tied at one point: the middle of the stack's top stands `HOUR_ROW.hang` px from the row's left,
+// at the row's top. That is 41 px right of the middle of the row's icon (the icon is 30 px wide from x 62), so the
+// stack stands beside the icon as it stands beside its sun on the ring's right side, and no word lies on the icon:
+// MEASURED on the first picture of the move (Dec 9, 2026, 11:29 AM MT), hung on the icon's own middle the label and
+// the temperature lay over it. The frame carries the part's corner so that the icon follows the hour's sculpture.
 
 import type { CSSProperties } from 'react';
 import { inkStyle } from '../../type';
@@ -23,7 +25,7 @@ export const HOUR_ROW = {
   chance: { x: 100, y: 11 } as Seat,
   value: { x: 300, y: 9.5, align: 'right' } as Seat,
   rows: 6,
-  hang: 77,
+  hang: 118,
 } as const;
 
 export type HourPiece = 'label' | 'value' | 'chance';

@@ -9,7 +9,7 @@ import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout, type LayoutName } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
-import { DAY_ON_NOW } from '../src/ui/screens/now/desktop';
+import { DAY_ON_NOW, HOUR_ICON } from '../src/ui/screens/now/desktop';
 import { HOUR_GAP, HOUR_ROW } from '../src/ui/screens/now/hourWords';
 import { SCREENS } from '../src/ui/screens/registry';
 import type { Reflow } from '../src/ui/screens/shared/reflow';
@@ -252,7 +252,7 @@ describe('Now inside a move between two layouts', () => {
     expect(begun.map((piece) => piece.left)).toEqual(was.map((piece) => expect.closeTo(piece.left, 6)));
   });
 
-  it('an hour, ring to list: the three words begin as the stack about the icon\'s middle and end on the row\'s seats; the dot and the rule come in the second half', () => {
+  it('an hour, ring to list: the three words begin as the stack beside the row\'s icon and end on the row\'s seats; the dot and the rule come in the second half', () => {
     const step = STEPS[1]!;
     const was = frameLayout(step.W, step.H, undefined, null, 'ipad').s;
     const s = frameLayout(step.W, step.H, undefined, null, 'desktop').s;
@@ -309,7 +309,7 @@ describe('Now inside a move between two layouts', () => {
     const of = (name: string, t: number) => html(named(partsOf(day, step.W, step.H, 'ipad', at(t)('desktop')), name));
     const shifts = (markup: string) => [...markup.matchAll(/transform:translate\(calc\((-?[\d.e-]+)px \+ (-?[\d.e-]+)%\), (-?[\d.e-]+)px\)/g)].map((found) => [Number(found[1]), Number(found[2]), Number(found[3])]);
     const begun = shifts(of(listed[1]!, 0));
-    // The label: its left edge 77 px of Desktop left of the hang point, 12 px down the row. The temperature: its right edge at the row's right.
+    // The label: its left edge the hang's px of Desktop left of the hang point, 12 px down the row. The temperature: its right edge at the row's right.
     expect(begun[0]![0]).toBeCloseTo(-HOUR_ROW.hang * was, 6);
     expect(begun[0]![1]).toBe(50);
     expect(begun[0]![2]).toBeCloseTo(12 * was, 6);
@@ -353,6 +353,24 @@ describe('Now inside a move between two layouts', () => {
       for (const part of partsOf(warned, step.W, step.H, step.to, undefined, 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
       for (const part of partsOf(warned, step.W, step.H, step.to, at(1)(step.from), 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
     }
+  });
+
+  it('a reading at Desktop: the words make room for the glyph over the first half and close up over the second half back; the stack of an hour clears the row\'s icon', () => {
+    const [, wider, narrower] = STEPS;
+    const label = (parts: ScreenPart[]) => pieces(html(named(parts, 'reading:wind')))[0]!.left;
+    const s = frameLayout(wider!.W, wider!.H, undefined, null, 'desktop').s;
+    // Wider: the label is at Desktop's seat (40 px in) from the half on; the glyph's 30 px are clear before the third line begins to come.
+    expect(label(partsOf(day, wider!.W, wider!.H, 'desktop', at(0)('ipad')))).toBeCloseTo(0, 6);
+    expect(label(partsOf(day, wider!.W, wider!.H, 'desktop', at(0.25)('ipad')))).toBeCloseTo(20 * s, 6);
+    expect(label(partsOf(day, wider!.W, wider!.H, 'desktop', at(0.5)('ipad')))).toBeCloseTo(40 * s, 6);
+    expect(label(partsOf(day, wider!.W, wider!.H, 'desktop', at(0.75)('ipad')))).toBeCloseTo(40 * s, 6);
+    // Narrower: the label stays at Desktop's seat while the glyph and the third line go, then closes up.
+    const was = frameLayout(narrower!.W, narrower!.H, undefined, null, 'desktop').s;
+    expect(label(partsOf(day, narrower!.W, narrower!.H, 'ipad', at(0.25)('desktop')))).toBeCloseTo(40 * was, 6);
+    expect(label(partsOf(day, narrower!.W, narrower!.H, 'ipad', at(0.5)('desktop')))).toBeCloseTo(40 * was, 6);
+    expect(label(partsOf(day, narrower!.W, narrower!.H, 'ipad', at(0.75)('desktop')))).toBeCloseTo(20 * was, 6);
+    // The row's icon is 30 px wide from x 62 (HOUR_ICON): the stack, at most 44 px wide, hangs clear of it.
+    expect(HOUR_ROW.hang - 22).toBeGreaterThanOrEqual(HOUR_ICON.x + HOUR_ICON.size + 4);
   });
 
   it('inside a move the block wears its eased sizes, and none at the end', () => {

@@ -58,6 +58,14 @@ const SHARE: Record<Align, number> = { left: 0, centre: 0.5, right: 1 };
 export const goes = (flow: Flow): number => clamp(1 - 2 * flow.arrange);
 export const comes = (flow: Flow): number => clamp(2 * flow.arrange - 1);
 
+/**
+ * A piece both layouts have that stands where a thing only ONE of them has stands (the glyph beside a reading's words
+ * on Desktop): it makes room over the first half, before the thing comes (`roomFirst`), or closes up over the second,
+ * after the thing has gone (`roomLast`). The thing itself is seen by `comes` and `goes`, so the two never share a px.
+ */
+export const roomFirst = (flow: Flow): Flow => ({ ...flow, arrange: clamp(2 * flow.arrange) });
+export const roomLast = (flow: Flow): Flow => ({ ...flow, arrange: clamp(2 * flow.arrange - 1) });
+
 /** A length of the layout left, in the reference px of the layout drawn: the same px of the frame. */
 export const fromOld = (n: number, flow: Flow): number => (n * flow.was) / flow.s;
 
