@@ -1055,6 +1055,8 @@ export const PLACES = {
   // at frame 600, by a grid in the still's px over the picture and ours: the cloud's top, foot and ends and the ball's top and right edge. The cloud down 0.085 of the span (-0.07 to -0.155), the sun down
   // 0.085 (0.1 to 0.015) and a little left (0.17 to 0.165) and larger (`SUN.behindShare`), so it stands behind the cloud's right shoulder as the picture's does. (At 0.045 down, the first number said, the
   // cloud's top stood 14 px over the picture's on SAT.)
+  // After, by the tools' ruler (`npm run week-wall`, across frame 240, height frame 600), the body's 27 widest rows begin: SAT 1218 for the picture's 1216 (it was 1200), WED 1191 for 1202 (it was 1177):
+  // WED is still 11 px short, and the two days differ by 14 rows in the picture and 27 in ours, which is the hover's wave and not this place.
   I03: { sun: [0.165, 0.015, -0.12], cloud: [-0.09, -0.155, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
   // MEASURED again on the approved I09 at its full 2816 px (Dec 6, 2026, 10:36 AM MT, +-10 px): the cloud's box 786 by 461; the moon's outer circle through its left side and both horn tips 470 across,
