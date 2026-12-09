@@ -633,8 +633,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The small bodies' boxes drawn again, softened (./light/post.ts, SOFT): two triangles a box in one draw; the material reads the
   // last pass's own uniforms and the picture's size. A pixel is drawn whole or not at all, and a box past the picture's edge is cut
   // by the card, so a box is laid as it comes. `softBoxes`: the boxes of the last frame drawn, px of the picture from its top left
-  // (left, top, right, bottom), for a measure of what moved outside them.
-  const softCorners = () => new THREE.BufferAttribute(new Float32Array(SOFT.most * 12), 2), softAt = softCorners(), softUv = softCorners();
+  // (left, top, right, bottom), for a measure of what moved outside them. A place holds THREE numbers a corner (z stays 0) and the uv two:
+  // three reads x, y and z of every place for the sphere it sorts a mesh by, culling off or not, and a place of two has no z to give.
+  const softCorners = (numbers: number) => new THREE.BufferAttribute(new Float32Array(SOFT.most * 6 * numbers), numbers), softAt = softCorners(3), softUv = softCorners(2);
   const softMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_SOFT_FRAG, depthTest: false, depthWrite: false, uniforms: { ...postMat.uniforms, uRT: { value: rtSize } } });
   const softGeo = new THREE.BufferGeometry().setAttribute('position', softAt).setAttribute('uv', softUv), sSoft = single(new THREE.Mesh(softGeo, softMat)), softPoint = new THREE.Vector3();
   let softBoxes: number[][] = [];
