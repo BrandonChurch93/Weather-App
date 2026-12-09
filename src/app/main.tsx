@@ -725,7 +725,7 @@ function start(): void {
       skyStands = sky !== null;
       canvas.style.visibility = skyStands ? 'hidden' : '';
       const frame = canvas.parentElement ?? canvas;
-      frame.style.background = sky ?? '';
+      frame.style.backgroundImage = sky ?? '';
       // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
       frame.toggleAttribute('data-sky', skyStands);
     };
