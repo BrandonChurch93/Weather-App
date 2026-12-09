@@ -165,10 +165,16 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   // stay, and the stretch comes a letter at a time as the room for it opens, one share driving both (the lead's
   // ruling of Dec 9, 2026, 1:02 PM MT: the line is never seen with an empty gap). The letters that have come stand
   // whole; the one arriving is the room, by its size, 0 em to 1 em, so no letter is cut. Going is the mirror.
+  // What the stretch ends in that is no letter and no figure (the mark between two facts) comes FIRST, as one
+  // piece, and the letters then come in before it, so the line is well formed at every share (SEEN on the draw of
+  // 1:20 PM MT: with the mark last the time stood against the next word, '12:00Showcase').
   const lineMid = note === null && lineGrows === null && lineShrinks === null ? midOf(line, lineWas) ?? midOf(lineWas, line) : null;
   const midComes = line.length > lineWas.length;
-  const midLetters = lineMid === null ? [] : Array.from(lineMid[1]);
-  const midAt = (midComes ? flow.arrange : 1 - flow.arrange) * midLetters.length;
+  const midEnds = lineMid === null ? '' : /[^\p{L}\p{N}]*$/u.exec(lineMid[1])![0];
+  const midLetters = lineMid === null ? [] : Array.from(lineMid[1].slice(0, lineMid[1].length - midEnds.length));
+  const midShare = (midComes ? flow.arrange : 1 - flow.arrange) * (midLetters.length + (midEnds === '' ? 0 : 1));
+  const midMark = midEnds === '' ? 1 : Math.min(1, midShare);
+  const midAt = Math.max(0, midShare - (midEnds === '' ? 0 : 1));
   const midWhole = Math.min(midLetters.length, Math.floor(midAt));
   const seen = (share: number): CSSProperties => (share > 0 ? { opacity: share < 1 ? share : undefined } : { visibility: 'hidden' });
   const body = (words: string): ReactNode => <T role="body"><Noted line={words} note={note} separator={SEPARATOR} /></T>;
@@ -200,7 +206,7 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
             ) : lineShrinks !== null ? (
               <T role="body">{line}<span data-goes="" style={seen(goes(flow))}>{lineShrinks}</span></T>
             ) : lineMid !== null ? (
-              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }}>{midLetters.slice(0, midWhole).join('')}{midAt > midWhole ? <span style={{ fontSize: `${midAt - midWhole}em` }}>{midLetters[midWhole]}</span> : null}</span>{lineMid[2]}</T>
+              <T role="body">{lineMid[0]}<span {...{ [midComes ? 'data-comes' : 'data-goes']: '' }}>{midLetters.slice(0, midWhole).join('')}{midAt > midWhole ? <span style={{ fontSize: `${midAt - midWhole}em` }}>{midLetters[midWhole]}</span> : null}{midMark < 1 ? (midMark > 0 ? <span style={{ fontSize: `${midMark}em` }}>{midEnds}</span> : null) : midEnds}</span>{lineMid[2]}</T>
             ) : line === lineWas ? (
               body(line)
             ) : (

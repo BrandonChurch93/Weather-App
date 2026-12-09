@@ -203,33 +203,44 @@ describe('Now inside a move between two layouts', () => {
     }
   });
 
-  it('the place: a date line that differs in its middle keeps the words both forms have, and the clock time comes a letter at a time as its room opens', () => {
+  it('the place: a date line that differs in its middle keeps the words both forms have, and the clock time comes a letter at a time as its room opens, the mark after it first', () => {
     const [toPad, , , toPhone] = STEPS;
-    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way; 12:56 PM: room first left a hole one word wide).
+    // Outside capture the line ends in the day's mode, so the clock time stands in its middle (MEASURED on full size stills, Dec 9, 2026, 12:31 PM MT: crossed whole, the name stood with no date under it about half way; 12:56 PM: room first left a hole one word wide; 1:20 PM: the mark last left '12:00Showcase').
     const line = (layout: Layout, W: number, H: number, reflow?: Reflow): string => html(named(partsOf(day, W, H, layout, reflow, 'denver-co', 'live'), 'place')).split('Thursday')[1]!;
-    const mid = (markup: string) => /<span data-(comes|goes)="">([^<]*)(?:<span style="font-size:([\d.]+)em">([^<]*)<\/span>)?<\/span>/.exec(markup)!;
+    // What has come of the stretch: its text with each piece that is between (sized) in brackets, and those sizes in order.
+    const mid = (markup: string): { word: string; shown: string; sizes: number[] } => {
+      const [, word, inner] = /<span data-(comes|goes)="">((?:[^<]|<span style="font-size:[^"]*">[^<]*<\/span>)*)<\/span>/.exec(markup)!;
+      const sizes: number[] = [];
+      const shown = inner!.replace(/<span style="font-size:([\d.e-]+)em">([^<]*)<\/span>/g, (_all, size: string, text: string) => { sizes.push(Number(size)); return `[${text}]`; });
+      return { word: word!, shown, sizes };
+    };
     const plain = (markup: string): string => markup.replace(/<[^>]*>/g, '');
     const short = plain(line('iphone', toPad!.W, toPad!.H));
     const long = plain(line('ipad', toPad!.W, toPad!.H));
     let head = 0;
     while (short[head] === long[head]) head += 1;
     const stretch = long.slice(head, long.length - (short.length - head));
-    expect(stretch.length).toBeGreaterThan(4);
+    const mark = /[^\p{L}\p{N}]*$/u.exec(stretch)![0];
+    const letters = stretch.slice(0, stretch.length - mark.length);
+    expect(letters.length).toBeGreaterThan(4);
+    expect(mark.trim()).not.toBe('');
     expect(long).toBe(short.slice(0, head) + stretch + short.slice(head));
     for (const way of ['up', 'down'] as const) {
-      for (const t of [0, 0.1, 0.25, 0.5, 0.75, 0.9]) {
+      for (const t of [0, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9]) {
         const markup = way === 'up' ? line('ipad', toPad!.W, toPad!.H, at(t)('iphone')) : line('iphone', toPhone!.W, toPhone!.H, at(t)('ipad'));
-        const [, word, whole, size, letter] = mid(markup);
-        const share = (way === 'up' ? t : 1 - t) * stretch.length;
+        const { word, shown, sizes } = mid(markup);
+        const share = (way === 'up' ? t : 1 - t) * (letters.length + 1);
+        const come = Math.max(0, share - 1);
+        const part = come - Math.floor(come);
         expect(word, `${way} at ${t}`).toBe(way === 'up' ? 'comes' : 'goes');
-        // The letters that have come stand whole and in order; at most ONE letter is between, and it is the room: no gap, nothing cut.
-        expect(whole, `${way} at ${t}`).toBe(stretch.slice(0, Math.floor(share)));
-        if (share > Math.floor(share)) {
-          expect(letter, `${way} at ${t}`).toBe(stretch[Math.floor(share)]);
-          expect(Number(size), `${way} at ${t}`).toBeCloseTo(share - Math.floor(share), 6);
-        } else expect(letter, `${way} at ${t}`).toBeUndefined();
+        // The mark between two facts comes first, as one piece, by its size; no letter stands before it is whole. Then the
+        // letters, whole and in order before it; at most ONE is between, and it is the room: no gap, nothing cut.
+        const between = part > 1e-9 && 1 - part > 1e-9;
+        expect(shown, `${way} at ${t}`).toBe(share <= 0 ? '' : share < 1 ? `[${mark}]` : letters.slice(0, Math.floor(come + 1e-9)) + (between ? `[${letters[Math.floor(come)]}]` : '') + mark);
+        expect(sizes.length, `${way} at ${t}`).toBe(share <= 0 ? 0 : share < 1 || between ? 1 : 0);
+        if (sizes.length > 0) expect(sizes[0], `${way} at ${t}`).toBeCloseTo(share < 1 ? share : part, 6);
         // The words both forms have are in the markup once, round what has come of the stretch.
-        expect(plain(markup), `${way} at ${t}`).toBe(short.slice(0, head) + stretch.slice(0, Math.ceil(share)) + short.slice(head));
+        expect(plain(markup), `${way} at ${t}`).toBe(short.slice(0, head) + shown.replace(/[[\]]/g, '') + short.slice(head));
         expect(markup, `${way} at ${t}`).not.toMatch(/visibility|opacity/);
       }
     }
