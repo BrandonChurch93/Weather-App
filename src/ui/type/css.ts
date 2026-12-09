@@ -40,7 +40,7 @@ const share = (white: number): string => `  ${TYPE_WHITE_VARIABLE}: ${white};`;
  * toward the look's share by how far the look has gone. With no look set it
  * is the class's own share and nothing else.
  */
-export const WHITE_COLOUR = `rgb(255 255 255 / calc(var(${TYPE_WHITE_VARIABLE}) + (var(${LOOK_WHITE_VARIABLE}, var(${TYPE_WHITE_VARIABLE})) - var(${TYPE_WHITE_VARIABLE})) * var(${LOOK_VARIABLE}, 0)))`;
+export const WHITE_COLOUR = `rgb(var(--type-ink, 255 255 255) / calc(var(${TYPE_WHITE_VARIABLE}) + (var(${LOOK_WHITE_VARIABLE}, var(${TYPE_WHITE_VARIABLE})) - var(${TYPE_WHITE_VARIABLE})) * var(${LOOK_VARIABLE}, 0)))`;
 const sizeVariable = (name: TypeRoleName): string => `--type-${kebab(name)}`;
 
 function layoutBlock(layout: TypeLayout): string {
@@ -133,7 +133,7 @@ export function typeCss(): string {
       '  font-optical-sizing: auto;',
       '  font-variant-numeric: tabular-nums;',
       '  font-kerning: normal;',
-      `  text-shadow: 0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) rgb(${r} ${g} ${b} / ${TYPE_SHADOW.share});`,
+      `  text-shadow: var(--type-shadow, 0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) rgb(${r} ${g} ${b} / ${TYPE_SHADOW.share}));`,
       '  -webkit-font-smoothing: antialiased;',
       '  -moz-osx-font-smoothing: grayscale;',
       '  text-rendering: geometricPrecision;',
