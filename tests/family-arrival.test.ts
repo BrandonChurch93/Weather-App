@@ -13,7 +13,7 @@ const at = (glass: number, vapour: number, opacity: number, way: WorldArrival['w
 const body = (arrival?: WorldArrival): WorldObject => ({ id: 'now.plate.0', part: 'platforms', arrival }) as unknown as WorldObject;
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number], arrival?: WorldArrival) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values, ...(arrival ? { arrival } : {}) });
 const frame = (codes: readonly string[], arrivals: readonly (WorldArrival | undefined)[] = []): WorldFrame => ({
-  motionBars: 0, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
+  motionBars: 0, format: { layout: 'desktop' }, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
   objects: codes.flatMap((code, index) => [object(`now.plate.${index}`, 'platforms', index * 0.2, { index }, [W, T, W], arrivals[index]), object(`now.plate.${index}.icon`, 'small-icons', index * 0.2, { index, code }, [W * ICON.spanShare, W * ICON.spanShare, W * ICON.spanShare], arrivals[index])]),
 }) as unknown as WorldFrame;
 
