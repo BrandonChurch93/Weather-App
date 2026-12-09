@@ -748,10 +748,10 @@
     {
       "name": "dust-streams",
       "unit": "dust",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The wind sculpture in brown air: three streams of glass with tails at the left and curled ends at the right (MOTION 3.15). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/glass/streams.ts",
+      "sha256": "ed4c8a332c6ca231d0748db5252c8a1f4e785424e41898a84db574d7491d3baa",
+      "says": "The wind sculpture in brown air (MOTION 3.15). Built, a first version, Dec 8, 2026 (the lead's rulings of 5:45 and 6:17 PM MT), by `src/world/glass/streams.ts` and the part's lines in `src/world/pipeline.ts`: Windy's own mesh and Windy's own clear glass (the row `windy-streams`), 0.93 as tall for its width and 0.012 of the width to the right, read on picture Dust. No brown is in the glass: the picture's brown is the far wall's, the heap's and the air's (the rows `dust-heap` and `dust-air`, not this one). Still to come: on the flat dust sky the clear body shows little but its bright rims; the picture's seen body and dark thin rims are not made."
     },
     {
       "name": "dust-heap",
@@ -772,10 +772,10 @@
     {
       "name": "windy-streams",
       "unit": "windy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The same wind sculpture, clear (MOTION 3.16). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/glass/streams.ts",
+      "sha256": "ed4c8a332c6ca231d0748db5252c8a1f4e785424e41898a84db574d7491d3baa",
+      "says": "The wind sculpture, clear (MOTION 3.16). Built, a first version, Dec 8, 2026 (the lead's rulings of 5:45 and 6:17 PM MT), by `src/world/glass/streams.ts` and the part's lines in `src/world/pipeline.ts`: three streams of clear glass as ONE closed mesh through the glass's own dress, each a tube swept along a flat path fitted to picture Windy (a tail that is a thin blade, one soft bend, a curl of 0.76 of a turn that swells on its far side and thins to a blunt tip), cut at three levels (5,376, 2,880 and 1,248 triangles) made at the first frame that carries the part. The glass is rigid: it hovers and turns as a whole, one cycle a loop, and forms by its own arrival. Still to come: the picture's thick places that travel in the glass, its bubbles, a softer and wider light on the sun's side, and the vapour along it (the row `windy-vapour`, not this one)."
     },
     {
       "name": "windy-vapour",
