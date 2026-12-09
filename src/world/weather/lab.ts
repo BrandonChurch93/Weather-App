@@ -6,6 +6,7 @@
 // the eye (0 or absent: the tree's whole spin). `lablay=1`: the large flakes in two layers, each at one speed in its
 // own lanes (./snow.ts, buildFlakes); `lablay=2`: all at one speed, one lane each, `labstep` of a fall apart; `labfar=<k>`: the far kind's size. `labsway=<k>`: the large flakes' sway reach. `labdwell=1`: the swing dwells facing the eye.
 // `labrock=<k>`: the rock's period k times longer. `labtop=<m>`: the fall born so many metres higher. `labgrow=<k>`: the share of a
-// fall a flake grows in. `labwide=<k>`: the fall's width. Absent, a word is 1 and the tree is drawn as it stands.
+// fall a flake grows in. `labwide=<k>`: the fall's width. `labspread=<k>` (with lablay=2): each flake so much
+// faster than the lattice's speed, by its own share of k (no two alike); born on the lattice's beat. Absent, a word is 1 and the tree is drawn as it stands.
 const words = new URLSearchParams((globalThis as { location?: { search?: string } }).location?.search ?? '');
 export const labNum = (name: string, absent = 1): number => { const v = Number(words.get(name)); return v > 0 ? v : absent; };
