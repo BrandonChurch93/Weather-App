@@ -73,8 +73,8 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
-    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet } : {}) },
-    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour }, sheen: MAP_CLOUDS.cell.sheen } : {}),
+    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet, tint: M.tint, heart: [M.heart[0], M.heart[1], M.heart[2], M.heart[3] * widthM], unlit: M.unlit, litPerM: M.litAcross / widthM } : {}) },
+    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour }, sheen: MAP_CLOUDS.cell.sheen, rimFacing: MAP_CLOUDS.cell.rimFacing } : {}),
   };
 }
 

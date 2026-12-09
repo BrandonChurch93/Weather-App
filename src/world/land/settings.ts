@@ -450,26 +450,33 @@ export const MAP_CLOUDS = {
     glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
-    height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, groups: { count: 3, lap: 0.25 },
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
     // CLOUD_LOBES): a wide low row, the near studs, a heap and its top, read by eye off approved 09. More than the
     // glass's cloud has, so the cell is drawn by a program of its own, made at its door.
     lobes: [
-      // the low row
-      [-0.255, 0.33, 0, 0.045], [-0.185, 0.335, 0.01, 0.062], [-0.1, 0.335, -0.01, 0.07], [-0.01, 0.335, 0.01, 0.075], [0.085, 0.335, -0.01, 0.07], [0.165, 0.332, 0.01, 0.058], [0.232, 0.328, 0, 0.042],
+      // the right, which only covers: of the low row, the near studs, the heap and the small ones
+      [0.085, 0.335, -0.01, 0.07], [0.165, 0.332, 0.01, 0.058], [0.232, 0.328, 0, 0.042], [0.03, 0.345, 0.072, 0.042], [0.11, 0.33, 0.065, 0.04], [0.185, 0.335, 0.045, 0.032], [0.115, 0.385, 0.005, 0.045], [0.18, 0.37, 0, 0.034], [0.08, 0.425, 0.02, 0.032],
+      // the lit: the low row
+      [-0.255, 0.33, 0, 0.045], [-0.185, 0.335, 0.01, 0.062], [-0.1, 0.335, -0.01, 0.07], [-0.01, 0.335, 0.01, 0.075],
       // the near studs
-      [-0.2, 0.325, 0.05, 0.035], [-0.135, 0.345, 0.06, 0.04], [-0.06, 0.33, 0.07, 0.045], [0.03, 0.345, 0.072, 0.042], [0.11, 0.33, 0.065, 0.04], [0.185, 0.335, 0.045, 0.032],
+      [-0.2, 0.325, 0.05, 0.035], [-0.135, 0.345, 0.06, 0.04], [-0.06, 0.33, 0.07, 0.045],
       // the heap
-      [-0.14, 0.395, 0, 0.05], [-0.06, 0.41, 0.015, 0.066], [0.035, 0.4, 0, 0.058], [0.115, 0.385, 0.005, 0.045], [0.18, 0.37, 0, 0.034],
+      [-0.14, 0.395, 0, 0.05], [-0.06, 0.41, 0.015, 0.066], [0.035, 0.4, 0, 0.058],
       // the top and the small ones on the heap
-      [-0.1, 0.45, -0.01, 0.04], [-0.03, 0.47, -0.005, 0.055], [0.04, 0.45, -0.01, 0.04], [-0.175, 0.375, 0.03, 0.032], [0, 0.42, 0.045, 0.036], [0.08, 0.425, 0.02, 0.032], [-0.075, 0.385, 0.055, 0.034],
+      [-0.1, 0.45, -0.01, 0.04], [-0.03, 0.47, -0.005, 0.055], [0.04, 0.45, -0.01, 0.04], [-0.175, 0.375, 0.03, 0.032], [0, 0.42, 0.045, 0.036], [-0.075, 0.385, 0.055, 0.034],
     ] as readonly (readonly [number, number, number, number])[] | null,
-    rim: 14, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 1.5, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
-    milk: { softShare: 0.85, leastShare: 0.02, drawIn: 1.0, depthAcross: 24, cover: 0.995, tileShare: 0.12, noise: 0.9, bright: 1.1, sun: 0.28, fill: [8, 1.0, 0], thinBright: 0.5, rimSoft: 0.05, billow: 8, shade: 6, facet: 0.25 },
+    // THE TONE (the lead's ruling of Dec 8, 2026, 8:44 PM MT, after three sheets beside approved 09 at 1 to 1: the lavender
+    // loaf and its white outline out; a step, the cell's fault stays open). The lines low and only on the faces turned to
+    // the sun (`rimFacing`), the glint small and hard, no tube. The vapour takes its colour from the light by `tint` and
+    // holds a warm `heart` that falls across the body (`litAcross`: what the body's width takes of it); the first `unlit`
+    // masses, the right, only cover, so the side away from the sun stands dark as the picture's.
+    rim: 8, rimThin: 3, blur: 0.1, glint: { gain: 30, tight: 300 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
+    milk: { softShare: 0.6, leastShare: 0.02, drawIn: 1, depthAcross: 6, cover: 0.995, tileShare: 0.07, noise: 0.55, bright: 1.1, sun: 0.25, fill: [3, 0.3, 0], thinBright: 0.8, rimSoft: 0.05, billow: 1, shade: 0, facet: 0.25, tint: [0.2, 0.42, 0.6], heart: [2.15, 1.2, 1.4, 1.5], unlit: 9, litAcross: 30 },
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
-    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.9 },
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.07, at: [0.04, -0.17, 0.08], amount: 1.6 },
     // THE BOLT (the world's own channel, src/world/light/bolt.ts; approved 09: one white channel from the cell's belly to the
     // land by Atlanta). `topAt`: its top in the body (shares of the width from the middle); `underM`: how far under the
     // body's place the land's top lies; `foot`: where it meets the land (shares of the width, to the side and toward the
