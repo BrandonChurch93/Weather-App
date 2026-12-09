@@ -125,3 +125,9 @@ MEASURED 12:23 MT, without a browser (`tests/small-band.test.ts` in the patch, 1
 - price 1,870,238 B written, 612,371 B sent: +872 sent over tree 35 (+133 over 5.6, the lab knob with it; the knob's own share UNKNOWN until built without it).
 
 Not yet drawn at the time of this line: the three bands side by side (43.8, 40 and 33.4 to 47.8).
+
+### 5.8 The ring drawn round its circle (lab, on tree 35 at 3407463b; not a head; the lead's order of 12:46 PM MT; clock read 12:57 PM MT)
+STATED, nothing of it drawn or built yet at this line (typecheck alone passes):
+- `lab-arc1-unbuilt.patch`: the arc cut in the mesh, my files only. `arcTubeMesh` (a length of the tube with exact end rings and half-ball caps), ticks and glints kept by angle, the core's band and edge lines narrowed to nothing at the whole glass's end, `arcAt`, settings `RING_ARC` (240 steps, 4 soft lengths of 3 degrees at grades 6/8, 4/6, 2/4, 0/2 of 8, cap of 4 rings, lines' taper 6 degrees), `values.drawn` read from any thing of the ring that carries it, lab knob `globalThis.__labDrawn` (not for a tree).
+- `lab-f338-oneplus3.patch`: cell one+ as it stood when parked (band 43.8 to 47.8 px, floor in place of round, the lab knob `__labBand` with it).
+UNKNOWN: bytes, draws, programs, the head's look, whether `drawn` 1 equals the tree to the pixel.

@@ -1,0 +1,419 @@
+diff --git a/src/world/small/geometry.ts b/src/world/small/geometry.ts
+index aaee626b..b9b9c898 100644
+--- a/src/world/small/geometry.ts
++++ b/src/world/small/geometry.ts
+@@ -321,7 +321,8 @@ function roundStar(spanM: number, shape: StarShape): FamilyMesh {
+   return merge(bodies);
+ }
+ /** The round star's tip, a share of its widest (a point of no width has no face to light), and how far its section is pressed toward the camera. */
+-const STAR_TIP = 0.12, STAR_FLAT = 0.8;
++export const STAR_TIP = 0.12;
++const STAR_FLAT = 0.8;
+ 
+ /** One wind ribbon's path, shares of the span: a straight run from its tail to its end, then a curl that winds inward from the run's own way. `r`: a ribbon of another table (settings: BLIZZARD), whose run may lean; left out, the wind's by `index`. */
+ export function ribbonPath(index: number, r: { readonly tail: Point; readonly end: Point; readonly r0: number; readonly r1: number; readonly up: boolean } = WIND.ribbons[index]): Point[] {
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index f5967caf..6a31bc82 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -16,16 +16,16 @@ import { dropAt, raysTurn } from '../family/motion';
+ import { MOTION } from '../shared/motion';
+ import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
+ import { byNight, ownLightLevel, ownShareOf } from './ownlight';
+-import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
++import { between, clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
+ import { against, joinMeshes, lightIn } from './join';
+ import { createNightDrawer, NIGHT_PARTS } from './night';
+ import { createIceDrawer } from './ice';
+ import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
+ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+ import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
+-import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
++import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, STAR_TIP, sunsetFrameMesh, windMesh, type Point, type StarShape } from './geometry';
+ import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+-import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
++import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, LOOK_BAND, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+ 
+ const RAD = Math.PI / 180, MICRO = 1e6;
+ const KEPT_DRESSES = 96;
+@@ -149,15 +149,33 @@ function ringSunDress(dress: GlassDressOptions, look: RingSunLook): GlassDressOp
+   const fire = dress.fire, amber = dress.absorbPerM, beads = dress.bubbles;
+   return { ...dress, ...(amber ? { absorbPerM: [amber[0] * look.amber[0], amber[1] * look.amber[1], amber[2] * look.amber[2]] } : {}), rim: look.rim, rimThin: look.rimThin, rimTint: look.tint,
+     ...(beads ? { bubbles: { ...beads, gain: beads.gain * look.beads } } : {}),
+-    ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * look.glow, fire.rgb[1] * look.glow, fire.rgb[2] * look.glow], ...(look.skinTimes ? { skinTimes: look.skinTimes } : {}), ...(look.rayLine ? { rayLine: look.rayLine } : {}), ballRim: look.ballRim, ballRimThin: look.ballRimThin } } : {}) };
++    ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * look.glow, fire.rgb[1] * look.glow, fire.rgb[2] * look.glow], ...(look.skinTimes ? { skinTimes: fire.skinTimes + (look.skinTimes - fire.skinTimes) * (look.skinLean ?? 1) } : {}), ...(look.rayLine ? { rayLine: look.rayLine } : {}), ballRim: look.ballRim, ballRimThin: look.ballRimThin } } : {}) };
++}
++/** LAB (fault 338's cell, not for a tree): a page may name the band's two ends and what stands at its far end, so one build draws every band beside the others. */
++const LAB_BAND = (globalThis as { __labBand?: { fromPx?: number; toPx?: number; endScale?: Scale; grade?: 'light' | 'full' } }).__labBand;
++/** The ring's one look (fault 338; settings: LOOK_BAND): from its own width, the mean of its hours' as drawn, the share of the way from the small look to the medium look, in whole steps counted down (so the share is 1 from `toPx` on and not a step before it), and the scale it is drawn at: medium where the share is 1, small before. `small`: the layout keeps the small look whatever the width. */
++export function ringLook(widths: readonly number[], small = false, fromPx: number = LAB_BAND?.fromPx ?? LOOK_BAND.fromPx, toPx: number = LAB_BAND?.toPx ?? LOOK_BAND.toPx): { scale: Scale; band: number } {
++  if (small || !widths.length) return { scale: 'small', band: 0 };
++  const px = widths.reduce((sum, one) => sum + one, 0) / widths.length, steps = Math.max(1, Math.round((toPx - fromPx) / LOOK_BAND.stepPx)), band = Math.floor(Math.min(1, Math.max(0, (px - fromPx) / (toPx - fromPx))) * steps + 1e-9) / steps;
++  if (band >= 1 && LAB_BAND?.endScale === 'small') return { scale: 'small', band: 1 - 1e-6 };
++  return { scale: band >= 1 ? 'medium' : 'small', band };
++}
++/** A dress of the ring at a share of the band between its two looks (settings: LOOK_BAND): every number of the small scale's dress that far to the medium scale's (two dresses of one form). The grade is a word, so it is the drawn scale's. */
++const banded = (band: number, scale: Scale, make: (scale: Scale) => GlassDressOptions): GlassDressOptions => { const own = make(scale); return band <= 0 || band >= 1 ? own : { ...between(make('small'), make('medium'), band), grade: LAB_BAND?.grade ?? own.grade }; };
++/** The ring's sun's row at a share of the band between its two looks (settings: LOOK_BAND, RING_SUN): each number that far from the small row's to the medium row's. The small row's skin leaves by that share, the medium row's ray line comes by it, so neither is there or gone in one step. */
++function ringSunLook(band: number): RingSunLook {
++  const a = RING_SUN.small, b = RING_SUN.medium;
++  if (band <= 0) return a;
++  if (band >= 1) return b;
++  return { ...between({ ...a, rayLine: undefined, skinTimes: undefined }, { ...b, rayLine: undefined, skinTimes: undefined }, band), ...(a.skinTimes ? { skinTimes: a.skinTimes, skinLean: 1 - band } : {}), ...(b.rayLine ? { rayLine: { ...b.rayLine, amount: b.rayLine.amount * band } } : {}) };
+ }
+ /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). All the drops of a rain icon are one mesh and one draw (the family's one-mesh form: a piece a lane). */
+-function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where, joined = false, slides = code === 'I03', rays = 1): Piece[] {
++function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where, joined = false, slides = code === 'I03', rays = 1, band = scale === 'small' ? 0 : 1): Piece[] {
+   const places = PLACES[code] as Readonly<Record<string, readonly [number, number, number]>>;
+   // The ring's whole sun (settings: RING_SUN): the family's sun at the picture's size for the ring, in a dress fitted to the ring's picture.
+   // Its rays are the twelve of its pictures (approved iPhone 01 and iPad 01: twelve on each of the ring's suns, counted Dec 8, 2026; the lead's ruling of 10:59 PM MT), the family's own count for a kind's sun (`SUN.kindRays`, read), and it turns by the same count so the loop closes.
+-  const ringSun = where === 'ring' && code === 'I01' ? RING_SUN[scale === 'small' ? 'small' : 'medium'] : null;
+-  const pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one', joined && RING_LOW.cloudOf.includes(code) ? RING_LOW.cloudDetail : undefined, undefined, ringSun ? { rays: SUN.kindRays, ...(rays !== 1 ? { rayToShare: SUN.rayToShare * rays } : {}) } : undefined);
++  const ringSun = where === 'ring' && code === 'I01' ? ringSunLook(band) : null;
++  const detail = joined && RING_LOW.cloudOf.includes(code) ? RING_LOW.cloudDetail : undefined, pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one', detail, undefined, ringSun ? { rays: SUN.kindRays, ...(rays !== 1 ? { rayToShare: SUN.rayToShare * rays } : {}), ...(band > 0 && band < 1 ? { rayFootShare: between<number>(SUN.rayFootShare.small, SUN.rayFootShare.medium, band) } : {}) } : undefined);
+   const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
+   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
+   const tear = scale === 'small', pale = tear && where === 'box';
+@@ -165,12 +183,14 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number,
+     if (piece.place === 'drop') {
+       // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2). At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
+       const own = pale || where === 'ring', kind = pale ? TEAR.list : TEAR.ring, frost = pale ? TEAR.frost : TEAR.ring.frost, light = pale ? TEAR.light : TEAR.ring.light;
+-      const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : where === 'ring' ? TEAR.ring.height[tear ? 'small' : 'medium'] * TEAR.ring.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
++      const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : where === 'ring' ? between<number>(TEAR.ring.height.small, TEAR.ring.height.medium, band) * TEAR.ring.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
+       const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
+-        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.lane ?? moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = floored(state.size * fadeAtFoot(state.fall), tear ? tall(n) * kind.shape.widest * px : Infinity);
++        const slow = moment.reduced === true, fallen = (): { fall: number; size: number } => tearAt(n, moment.lane ?? moment.loop, slow, pale ? TEAR.list : TEAR), hung = (): { fall: number; size: number } => dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles));
++        // In the band between the ring's two looks (settings: LOOK_BAND) a drop is the band's share of the way from the small scale's fall to the larger scale's, in its place, its size and its foot, so it is never in two places in two frames.
++        const mid = where === 'ring' && band > 0 && band < 1, state = mid ? between(fallen(), hung(), band) : tear ? fallen() : hung(), size = floored(state.size * fadeAtFoot(state.fall), tear ? tall(n) * kind.shape.widest * px : Infinity);
+         if (size <= 0 || !cloud) return null;
+         const under = places.cloud[1] + (pale ? lowest(listCloudOf(cloud)) / spanM : -cloud.heightM / spanM / 2); // the list's cloud is this folder's own: the drops hang from its own foot
+-        const h = tall(n), foot = tear ? under - (pale ? TEAR.list.gap : TEAR.gap) : under + DROPS.intoCloudShare;
++        const h = tall(n), low = under - (pale ? TEAR.list.gap : TEAR.gap), high = under + DROPS.intoCloudShare, foot = mid ? between<number>(low, high, band) : tear ? low : high;
+         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: where === 'ring' ? TEAR.ring.lean : 0, size };
+       });
+       // The list's drops and the ring's are this folder's own tears in one clear glass (settings: TEAR.list.shape, TEAR.frost), each at its own size; the family's drop is left for any other place.
+@@ -188,7 +208,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number,
+     }
+     const p = places[piece.place];
+     const listMesh = pale && piece.name === 'cloud' ? listCloudOf(piece.mesh) : piece.mesh;
+-    const one: Piece = { ...(pale && piece.name === 'cloud' ? { seeThrough: CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? clearCloudDress(dressOf(piece, scale), spanM) : ringSun ? ringSunDress(dressOf(piece, scale), ringSun) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop, ringSun ? SUN.kindRays : undefined) : 0, size: 1 }) };
++    const one: Piece = { ...(pale && piece.name === 'cloud' ? { seeThrough: CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? banded(band, scale, (at) => clearCloudDress(dressOf(at === scale ? piece : iconPieces(code, spanM, at, 'one', detail).find((other) => other.name === 'cloud')!, at), spanM)) : ringSun ? ringSunDress(dressOf(piece, scale), ringSun) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop, ringSun ? SUN.kindRays : undefined) : 0, size: 1 }) };
+     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.
+     if (pale && piece.name === 'cloud') return listCloudLit(one, listMesh, spanM, px, slides);
+     // The ring's cloud holds the list's still lights (settings: CLEAR_CLOUD.ring.glints; the lead's ruling of Dec 6, 2026, 4:14 PM MT, 3c: glints as the list's); I03's keeps its sliding light with them.
+@@ -205,7 +225,7 @@ const set = (piece: Piece, times: number, x: number, y: number, z: number, live
+   return { ...piece, pose: (moment) => { const q = piece.pose(rest(moment)); return q && { ...q, x: q.x * times + x, y: q.y * times + y, z: q.z * times + z, turn: q.turn + turnDeg * RAD }; }, ...(lights ? { lights: (moment) => lights(rest(moment)) } : {}) };
+ };
+ /** The family's rain cloud alone at this size (hail's, the cloudy hour's): its own piece in its own dress, `times` the span and `up` shares of the span higher. `whole`: the cloud is the whole icon, so `up` is from the icon's middle, not from the rain hour's place, and the light slides in it (MOTION 4.5, I05) unless `slides` says no (the icon's one motion is another piece's). */
+-const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false, x = 0, slides = whole): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, slides).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times + x, y: (whole ? 0 : q.y * times) + up }; } }));
++const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false, x = 0, slides = whole, band = scale === 'small' ? 0 : 1): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, slides, 1, band).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times + x, y: (whole ? 0 : q.y * times) + up }; } }));
+ /**
+  * The ring's cloud and its weather as ONE draw (kit/FAULTS.md 163; the lead's order of Dec 7, 2026, 2:05 AM MT, 3c; ./join.ts): drops, a bolt or bars wear the
+  * cloud's glass, each by its share of the cloud's pale mass and of its colour (settings: RING_JOIN), and their lights are the body's, in the cloud's lights' colour.
+@@ -251,30 +271,33 @@ export function nightLine(code: string, where: Where, sunDeg?: number): number {
+ }
+ 
+ /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
+-export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box', ownLight = 1, joined = false, rays = 1): Piece[] | null {
+-  const pieces = piecesMade(code, spanM, scale, px, where, ownLight, joined && where === 'ring', rays);
++export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box', ownLight = 1, joined = false, rays = 1, band = scale === 'small' ? 0 : 1): Piece[] | null {
++  const pieces = piecesMade(code, spanM, scale, px, where, ownLight, joined && where === 'ring', rays, band);
+   // A glyph whose body glows amber keeps its lights to the hour (./ownlight.ts; settings: GLYPH.hourHeld): each light times the hour's share, given with the moment.
+   if (!pieces || !(GLYPH.hourHeld as readonly string[]).includes(code)) return pieces;
+   return pieces.map(heldToHour);
+ }
+ /** A piece whose lights are held to the hour (./ownlight.ts): each light times the hour's share, given with the moment. */
+ const heldToHour = (piece: Piece): Piece => { const lights = piece.lights; return lights ? { ...piece, lights: (moment) => lights(moment).map((light) => ({ ...light, amount: light.amount * (moment.ownShare ?? 1) })) } : piece; };
+-function piecesMade(code: string, spanM: number, scale: Scale, px: number, where: Where, ownLight: number, ringJoined: boolean, rays = 1): Piece[] | null {
++function piecesMade(code: string, spanM: number, scale: Scale, px: number, where: Where, ownLight: number, ringJoined: boolean, rays = 1, band = scale === 'small' ? 0 : 1): Piece[] | null {
+   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes), with the glyphs' own blur and line (settings: GLYPH.blur, GLYPH.rim).
+   const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX, blur: GLYPH.blur, rim: GLYPH.rim, rimThin: GLYPH.rimThin };
+   /** Pieces as ONE draw (./join.ts; settings: ONE_DRAW): the one dress they wear (given, or made from the pieces: a piece's own dress with the pale mass of a line added), each piece's look, and the piece the dress was made for, whose middle is the joined body's. */
+   const J = ONE_DRAW, joined = (dress: GlassDressOptions | ((pieces: readonly Piece[]) => GlassDressOptions), pieces: readonly Piece[], looks: readonly (readonly [number, number])[], anchor = -1): Piece[] => { const worn = typeof dress === 'function' ? dress(pieces) : dress; return pieces.map((piece, n): Piece => ({ ...piece, join: { dress: worn, look: looks[n], anchor: n === anchor } })); };
+-  if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where, ringJoined, undefined, rays);
++  if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where, ringJoined, undefined, rays, band);
+   // Cloudy (Free cloud): the rain hour's cloud as the whole icon, at the middle as the cut has it (settings: CLOUDY), and the light slides in it (MOTION 4.5).
+-  if (code === 'I05') return cloudAlone(spanM, scale, px, where, CLOUDY.cloud, CLOUDY.cloudUp, true);
+-  const shape = moonShape(scale, where);
++  if (code === 'I05') return cloudAlone(spanM, scale, px, where, CLOUDY.cloud, CLOUDY.cloudUp, true, 0, true, band);
++  const shape = moonShape(scale, where, band);
+   // One form for every moon (D215 item 2), made in one place (./moon.ts) for this drawer's three uses and for a drawer that asks for it.
+-  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, ...crescentBody(spanM, scale, where, share), pose: still(x, y, z) });
++  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, ...crescentBody(spanM, scale, where, share, shape, band), pose: still(x, y, z) });
+   if (code === 'I06' || code === 'clear-night') {
+     // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
+-    if (where === 'ring' && scale === 'medium') {
++    // In the band between the ring's two looks (settings: LOOK_BAND) the still glint is there by the band's share and the sliding gleam by what is left.
++    let held: GlassInnerLight | undefined;
++    if (where === 'ring' && band > 0) {
+       const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(look.along, shape), out = (arc + look.rim * crescentHalf(look.along, shape)) / arc;
+-      return [lit(moon(shape.size, ...MOON.at), () => [glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, 1, [(b[0] - a[0]) / far, (b[1] - a[1]) / far])])];
++      held = glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, band, [(b[0] - a[0]) / far, (b[1] - a[1]) / far]);
++      if (band >= 1) { const one = held; return [lit(moon(shape.size, ...MOON.at), () => [one])]; }
+     }
+     // The gleam (MOTION 4.4; the lead's D206): a soft band of light inside the crescent that slides along its outer rim line once a loop, no round dot.
+     const middle = crescentMiddle(shape), gleam = where === 'box' ? GLEAM.listMoon : GLEAM.moon; // the list's moon has a line one pixel wide: its gleam rides that line (settings: GLEAM.listMoon)
+@@ -287,18 +310,23 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+       return glint(spanM * shape.size, px, glow, p[0] * out, p[1] * out, share, [(b[0] - a[0]) / run, (b[1] - a[1]) / run]);
+     }) : []);
+     return [lit(moon(shape.size, ...moonAt), (moment) => {
+-      const c = crossingOn(middle, moment.loop, MOON.passes), along = crossing(moment.loop, MOON.passes).along, arc = crescentArc(along, shape), far = (arc + gleam.rim * crescentHalf(along, shape)) / arc, still = glows(own ? moment.ownShare ?? 1 : 1);
+-      return c.size > 0 ? [...still, glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1) * (own ? moment.ownShare ?? 1 : 1), c.way)] : still;
++      const c = crossingOn(middle, moment.loop, MOON.passes), along = crossing(moment.loop, MOON.passes).along, arc = crescentArc(along, shape), far = (arc + gleam.rim * crescentHalf(along, shape)) / arc, still = held ? [held] : glows(own ? moment.ownShare ?? 1 : 1);
++      return c.size > 0 ? [...still, glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (held ? 1 - band : 1) * (moment.reduced ? REDUCED.gleamShare : 1) * (own ? moment.ownShare ?? 1 : 1), c.way)] : still;
+     }, own)];
+   }
+   if (code === 'I07') {
+     // The stars are one still body of glass, all of a size; the light at each one's heart rises and falls in its turn (MOTION 4.4 `stars`: the core rises and falls).
+     const ring = where === 'ring', small = ring && scale === 'small';
+-    const shape = ring ? (small ? RING_STAR_SMALL : STARS.ring) : STARS.list, spots = ring ? STARS.ringAt : STARS.at, look = ring ? (small ? { ...RING.sparkle, ...RING_STAR_SMALL_LOOK.sparkle } : RING.sparkle) : PEARL;
++    // In the band between the ring's two looks (settings: LOOK_BAND) the star's shape, glass and heart go the band's share from the small star's rows to the medium one's; the taper's steps are a count, so they are the drawn scale's. A tint of one is no tint.
++    const mid = ring && band > 0 && band < 1, sparkle = { ...RING.sparkle, ...RING_STAR_SMALL_LOOK.sparkle };
++    const shape = !ring ? STARS.list : mid ? { ...between<StarShape>(RING_STAR_SMALL, { ...STARS.ring, taper: { ...STARS.ring.taper, tip: STAR_TIP } }, band), taper: { ...between<NonNullable<StarShape['taper']>>(RING_STAR_SMALL.taper, { ...STARS.ring.taper, tip: STAR_TIP }, band), steps: (small ? RING_STAR_SMALL : STARS.ring).taper.steps } } : small ? RING_STAR_SMALL : STARS.ring;
++    const spots = ring ? STARS.ringAt : STARS.at, look = !ring ? PEARL : mid ? between<PearlLook>(sparkle, RING.sparkle, band) : small ? sparkle : RING.sparkle;
++    const edgePx = mid ? between<number>(RING_STAR_SMALL_LOOK.edgePx, STARS.edgePx, band) : small ? RING_STAR_SMALL_LOOK.edgePx : STARS.edgePx, tint = mid ? between<readonly number[]>(RING_STAR_SMALL_LOOK.tint, [1, 1, 1], band) as unknown as readonly [number, number, number] : small ? RING_STAR_SMALL_LOOK.tint : undefined;
++    const heart = !ring ? GLEAM.star : mid ? between<{ amount: number; radius: number }>(RING_STAR_SMALL_LOOK.gleam, { amount: GLEAM.ringStar.amount, radius: GLEAM.ringStar.radius }, band) : small ? RING_STAR_SMALL_LOOK.gleam : GLEAM.ringStar;
+     const body = (): FamilyMesh => merge(spots.map((at) => { const one = starMesh(spanM, shape); for (let i = 0; i < one.positions.length; i += 3) { one.positions[i] += at[0] * spanM; one.positions[i + 1] += at[1] * spanM; } return one; }));
+     // The ring star's heart has a colour of its own (the lead's order of Dec 7, 2026, 2:05 AM MT: the heart white, not peach; settings: GLEAM.ringStar.own), held to the hour as the list's moon's gleam is.
+-    return [lit({ key: 'star', mesh: body, dress: { ...pearlDress(scale, spanM * shape.waist * 2, look, spots.map((at): Point => [at[0] * spanM, at[1] * spanM])), edgeCoverPx: small ? RING_STAR_SMALL_LOOK.edgePx : STARS.edgePx, ...(small ? { rimTint: RING_STAR_SMALL_LOOK.tint } : {}) }, pose: still() },
+-      (moment) => spots.map((at, index) => glint(spanM, px, ring ? (small ? RING_STAR_SMALL_LOOK.gleam : GLEAM.ringStar) : GLEAM.star, at[0], at[1], starSwell(index, moment.loop) * (ring ? moment.ownShare ?? 1 : 1))), ring ? GLEAM.ringStar.own : undefined)];
++    return [lit({ key: 'star', mesh: body, dress: { ...pearlDress(scale, spanM * shape.waist * 2, look, spots.map((at): Point => [at[0] * spanM, at[1] * spanM])), edgeCoverPx: edgePx, ...(tint ? { rimTint: tint } : {}) }, pose: still() },
++      (moment) => spots.map((at, index) => glint(spanM, px, heart, at[0], at[1], starSwell(index, moment.loop) * (ring ? moment.ownShare ?? 1 : 1))), ring ? GLEAM.ringStar.own : undefined)];
+   }
+   if (code === 'I09') {
+     // The list's moon behind its cloud is this folder's own crescent cut coarser (settings: MOON_SHAPES.box.behindCut; the lead's ruling of Dec 6, 2026, 12:17 PM MT), so the cloud before it can be cut finer.
+@@ -306,19 +334,19 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+       const own = moon(MOON_SHAPES.box.behind, ...MOON_SHAPES.box.behindAt), cut = MOON_SHAPES.box.behindCut;
+       return { ...own, key: `moonCut${cut.steps}x${cut.sides}`, mesh: () => crescentMesh(spanM * MOON_SHAPES.box.behind, shape, cut) };
+     };
+-    const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
++    const cloudOf = (at: Scale) => iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, at, 'each').find((piece) => piece.name === 'cloud')!, cloudPiece = cloudOf(scale);
+     return [
+       where === 'box' ? behindList() : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
+       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...NIGHT_CLOUD.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px, true)
+-        : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
++        : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? banded(band, scale, (at) => dressOf(at === scale ? cloudPiece : cloudOf(at), at)) : dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
+     ];
+   }
+   if (code === 'I27') {
+     // Fog (Free fog): the cloud over three frosted bars; each bar slides opposite to its neighbour, once a loop (MOTION 4.4 `bars`).
+-    const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
++    const cloudOf = (at: Scale) => iconPieces('I03', spanM * FOG.cloudSpan, at, 'each').find((piece) => piece.name === 'cloud')!, cloudPiece = cloudOf(scale);
+     const fog: Piece[] = [
+       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...FOG.list.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px)
+-        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
++        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? banded(band, scale, (at) => clearCloudDress(dressOf(at === scale ? cloudPiece : cloudOf(at), at), spanM)) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
+       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
+       { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: where === 'box' ? fogBarsList(scale, spanM) : frostWide(scale, spanM, spanM * FOG.tube * 2, FROST), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
+     ];
+@@ -529,7 +557,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+       return worn.milk && cloudAt ? { ...worn, milk: { ...worn.milk, lobes: [...worn.milk.lobes, ...H.balls.map(([x, y]) => [(x - cloudAt.x) * spanM, (y - cloudAt.y) * spanM, 0, H.ballMass * spanM] as const)] } } : worn;
+     };
+     return joined(balled, [
+-      ...cloudAlone(spanM, scale, px, where, H.cloud, H.cloudUp),
++      ...cloudAlone(spanM, scale, px, where, H.cloud, H.cloudUp, false, 0, false, band),
+       { key: 'hail', mesh: () => pieced(H.balls.map(() => hailBallMesh(spanM))), dress: pale, pose: still(), lanes: (moment) => {
+         const turn = turnOf(moment.loop, H.balls.length, moment.reduced === true), fallen = turn.along < H.fallBeats ? (turn.along / H.fallBeats) ** 2 : 0.5 + 0.5 * Math.cos((Math.PI * (turn.along - H.fallBeats)) / (1 - H.fallBeats));
+         return H.balls.map(([x, y], n) => at(x, y - (turn.index === n ? H.fall * fallen : 0), 0));
+@@ -552,7 +580,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+     // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear. A tear's third number is its size, in times the row's (the cut's three drops are of three sizes).
+     const top = Math.max(...U.at.map((p) => p[1])), flake = U.flake ? FLAKE.tube / G.crystal.reach : 1, D = U.drop, isDrop = (p: readonly [number, number, (string | number)?]): boolean => D !== undefined && (!U.flake || p[2] !== undefined), per = D?.beat ? (MOTION.loopBars * MOTION.beatsPerBar) / (D.beat * DROPS.cycles * TEAR.times) : 0;
+     const made: Piece[] = [
+-      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true, U.x),
++      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true, U.x, true, band),
+       { key: 'under', mesh: () => pieced(U.at.map((p) => (D && isDrop(p) ? (D.rod ? tube([[0, spanM * (D.rod - (p[2] as number) / 2)], [0, spanM * ((p[2] as number) / 2 - D.rod)]], spanM * D.rod, D.sides!) : tearMesh(spanM * D.tall!, { ...TEAR.list.shape, ...D })) : U.flake ? snowMesh((spanM * U.size) / G.crystal.reach, { ...G.crystal, tube: FLAKE.tube, twigs: [] }) : ball(U.size * spanM, 8, 6)))), dress: frostWide(scale, spanM, 2 * U.size * flake * spanM), pose: still(), lanes: (moment) => U.at.map((p) => {
+         const [x, y] = p, f = U.flake === true && !isDrop(p), from = per ? TEAR.appear : f ? FLAKE.from : U.from ?? TEAR.from, gone = (top - y) / FALL_SHARE, rest = f ? gone : Math.sqrt(gone), state = tearAt(0, per ? moment.loop * per : moment.lane ?? moment.loop, moment.reduced === true, { apart: 0, from, phase: from + (1 - from) * rest, rest: per ? 0 : rest }), fall = f ? Math.sqrt(state.fall) : state.fall, size = floored(state.size * fadeAtFoot(fall), per ? Infinity : (D && isDrop(p) ? D.tall! * D.widest! : 2 * U.size) * px) * (D && !D.rod && typeof p[2] === 'number' ? p[2] : 1);
+         return size > 0 ? { x: x + (f ? FLAKE.sway * Math.sin(TURN * fall) : D && isDrop(p) ? FALL_SHARE * fall * Math.tan(D.lean) : 0), y: top - FALL_SHARE * fall, z: 0, turn: f ? (TURN / 6) * fall : D && isDrop(p) ? D.lean : 0, size } : null;
+@@ -565,7 +593,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+   if (code === 'I24') {
+     // Freezing rain (settings: ICICLES; MOTION 4.5, I24, small: one bead runs down the icicles in turn): the cloud, and under it five icicles and the bead as one mesh; on the ring ONE draw with the cloud.
+     const I = ICICLES, made: Piece[] = [
+-      ...cloudAlone(spanM, scale, px, where, I.cloud, I.up, true),
++      ...cloudAlone(spanM, scale, px, where, I.cloud, I.up, true, 0, true, band),
+       { key: 'under', mesh: () => pieced([...I.at.map((p) => tearMesh(spanM * p[2], I.shape)), ball(spanM * I.bead, 8, 6)]), dress: frostWide(scale, spanM, I.at[0][2] * I.shape.widest * spanM), pose: still(), lanes: (moment) => {
+         const turn = turnOf(moment.loop, I.at.length, moment.reduced === true), p = I.at[turn.index], size = Math.min(1, turn.along / TEAR.appear) * fadeAtFoot(turn.along);
+         return [...I.at.map(([x, y, tall]) => at(x, y - tall / 2, 0, 180)), p && size > 0 ? { ...at(p[0], p[1] - p[2] * turn.along, I.before), size } : null];
+@@ -588,7 +616,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+     // Wind and cloud (settings: WIND_CLOUD; MOTION 4.5, I26, small: light runs along the ribbons) is the same making with its own row: two ribbons, no flake, its passes by the wind as the windy hour's.
+     const B: { readonly cloud: number; readonly up: number; readonly x: number; readonly low: number; readonly tube: number; readonly sides: number; readonly passes: number; readonly flakeTube: number; readonly mass?: number; readonly ribbons: readonly NonNullable<Parameters<typeof ribbonPath>[1]>[]; readonly flakes: readonly (readonly number[])[] } = code === 'I21' ? BLIZZARD : WIND_CLOUD, paths = B.ribbons.map((r) => ribbonPath(0, r));
+     const made: Piece[] = [
+-      ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
++      ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x, true, band),
+       lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, (moment) => B.passes || ribbonPasses(moment.windMph), B.low)),
+     ];
+     return where === 'ring' ? withCloud(made, spanM, scale, B.mass) : made;
+@@ -597,7 +625,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
+     // Tornado (settings: TORNADO; MOTION 4.5, I33, small: funnel turns): the cloud, and under it the funnel and its rings as one mesh; a light crosses each ring in turn, the funnel's turning; on the ring ONE draw with the cloud, as the blizzard's ribbons are.
+     const T = TORNADO, rings = T.rings.map((r): Point[] => [[r[0] - r[2], r[1]], [r[0] + r[2], r[1]]]), under = (path: readonly (readonly number[])[]): Point[] => path.map((p): Point => [p[0] * spanM, (p[1] - T.low) * spanM]);
+     const made: Piece[] = [
+-      ...cloudAlone(spanM, scale, px, where, T.cloud, T.up, true, T.x),
++      ...cloudAlone(spanM, scale, px, where, T.cloud, T.up, true, T.x, true, band),
+       lit({ key: 'bars', mesh: () => merge([taperTube(under(T.funnel), (u) => spanM * (T.wide[1] + (T.wide[0] - T.wide[1]) * (1 - u) ** 2), T.sides, T.flat), ...rings.map((ring) => tube(under(ring), spanM * T.tube, T.ringSides))]), dress: pale, pose: still(0, T.low, T.behind) }, runs(rings, () => T.turns, T.low)),
+     ];
+     return where === 'ring' ? withCloud(made, spanM, scale) : made;
+@@ -751,15 +779,16 @@ function workshop(context: PartContext) {
+     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
+     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
+     /** Draws one small thing whose middle and facing are `base`. */
+-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1): Readout {
++    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, look?: { scale: Scale; band: number }): Readout {
+       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
+-      const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
++      // `look` (the ring's, settings: LOOK_BAND): the scale and the band's share are the ring's own, one for all its hours; else the thing's own width says its scale.
++      const scale: Scale = look?.scale ?? (px <= SMALL_PX ? 'small' : 'medium'), band = look?.band ?? (scale === 'small' ? 0 : 1);
+       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
+       const own = (OWN_LIGHT.codes as readonly string[]).includes(code) ? ownLightLevel(pass.shared.light?.sunAltitudeDeg) : OWN_LIGHT.levels;
+       // What is kept is made with the stepped width, which stands in its key (settings: KEPT_PX_STEP).
+       const held = heldPx(px);
+-      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${joined ? '|j' : ''}${rays !== 1 ? `|r${rays}` : ''}`, side = mirrored ? -1 : 1;
+-      if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays));
++      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${joined ? '|j' : ''}${rays !== 1 ? `|r${rays}` : ''}${band > 0 && band < 1 ? `|b${band}` : ''}`, side = mirrored ? -1 : 1;
++      if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays, band));
+       const pieces = recipes.get(sized);
+       const shares = sharesOf(grade);
+       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
+@@ -1017,6 +1046,8 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         const eyeStep = { x: Math.round(((frame.camera.position[0] - cx) / radius) * RING.core.eyeSteps), y: Math.round(((frame.camera.position[1] - cy) / radius) * RING.core.eyeSteps) };
+         if (ownHere) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
+       }
++      // ONE LOOK FOR ALL TWELVE (fault 338; settings: LOOK_BAND): the ring's own width, the mean of its hours' as drawn, says the scale and how far the small look's rows have gone to the medium look's.
++      const look = ringLook(shown.map(({ object: hour }) => (hour.box[0] * hour.at.scale[0] * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - hour.at.position[0], frame.camera.position[2] - hour.at.position[2]) || 1)), share.small);
+       for (const { object: hour, grade: at } of hoursHere ? shown : []) {
+         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
+         const dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, far = Math.hypot(dx, dz), all = Math.hypot(dx, dy, dz) || 1, front = (tubeM * RING.frontTubes) / all;
+@@ -1024,7 +1055,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
+         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
+         const px = (spanM * frame.camera.focalPx) / far;
+-        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1));
++        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, look));
+       }
+       for (const { object: mark, grade: at } of ownHere ? marks : []) {
+         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
+diff --git a/src/world/small/moon.ts b/src/world/small/moon.ts
+index 59fd5669..68301bb7 100644
+--- a/src/world/small/moon.ts
++++ b/src/world/small/moon.ts
+@@ -28,16 +28,31 @@ export const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dre
+ 
+ /** Where a moon is drawn: in an icon box, on the hour ring, or as the Moon page's title glyph. */
+ export type MoonWhere = 'box' | 'ring' | 'title';
+-/** The crescent's shape by where it is drawn and at what scale (settings: MOON_SHAPES). */
+-export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' ? MOON_SHAPES.title : where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall);
++/**
++ * A row of numbers between two rows of one form: each number `t` of the way from `a`'s to `b`'s (settings: LOOK_BAND). What is no number, or stands in one row alone, is the nearer row's.
++ */
++export function between<T>(a: T, b: T, t: number): T {
++  if (t <= 0) return a;
++  if (t >= 1) return b;
++  if (typeof a === 'number' && typeof b === 'number') return (a + (b - a) * t) as T;
++  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((one, n) => between(one, b[n], t)) as T;
++  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
++    const from = a as Record<string, unknown>, to = b as Record<string, unknown>, out: Record<string, unknown> = { ...(t < 0.5 ? from : to) };
++    for (const key of Object.keys(from)) if (key in to) out[key] = between(from[key], to[key], t);
++    return out as T;
++  }
++  return t < 0.5 ? a : b;
++}
++/** The crescent's shape by where it is drawn and at what scale (settings: MOON_SHAPES); on the ring, `band` of the way from the small shape to the medium one (settings: LOOK_BAND). */
++export const moonShape = (scale: Scale, where: MoonWhere, band = scale === 'medium' ? 1 : 0) => (where === 'title' ? MOON_SHAPES.title : where === 'box' ? MOON_SHAPES.box : between<typeof MOON_SHAPES.ringSmall | typeof MOON_SHAPES.ringMedium>(MOON_SHAPES.ringSmall, MOON_SHAPES.ringMedium, band));
+ 
+ /**
+  * The crescent's one make: a clear crescent with a pale rim all round, a row of small masses just inside the outer
+  * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
+  * `shape`: where given, a shape of its own in place of the one its place and scale name (the showers' moon).
+  */
+-export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number, shape: MoonShape = moonShape(scale, where)): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
+-  const look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : scale === 'small' ? RIM_LIGHT.silver : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
++export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number, shape: MoonShape = moonShape(scale, where), band = scale === 'medium' ? 1 : 0): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
++  const look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : between<typeof RIM_LIGHT.silver | typeof RIM_LIGHT.pearl>(RIM_LIGHT.silver, RIM_LIGHT.pearl, band), middle = crescentMiddle(shape), at: Point[] = [];
+   for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
+     const u = (k + 0.5) / count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + side * look.inset * crescentHalf(u, shape)) / arc;
+     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..3efd4a1a 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -1304,7 +1304,17 @@ export const ICE = {
+ } as const;
+ 
+ /** One row of the ring's whole sun (below): multipliers of the family's own dress, never its numbers typed again. */
+-export interface RingSunLook { readonly size: number; readonly amber: readonly [number, number, number]; readonly glow: number; readonly ballRim: number; readonly ballRimThin: number; readonly rim: number; readonly rimThin: number; readonly tint: readonly [number, number, number]; readonly beads: number; readonly skinTimes?: number; /** The rays' middle line (the glass's own `fire.rayLine`), where a row names it. */ readonly rayLine?: { readonly amount: number; readonly thin: number } }
++/**
++ * THE RING'S ONE LOOK IN A CHANGE OF SIZE (fault 338). The ring has two looks, the small one (iPhone) and the medium one (iPad), and each hour took its
++ * own by its own width, so in a change of size the hours changed look one by one in one frame each. Now ONE width rules all twelve, the ring's own (the
++ * mean of its hours' as drawn). Under `fromPx` the look is the small one, from `toPx` the medium one, and between them every row of numbers of the two
++ * looks goes the band's share of the way, in steps `stepPx` of width apart so a kept recipe is one of a few. What is a count or a word (a mesh's detail,
++ * the family's grade) changes once, for all twelve, at `toPx`, where the numbers have arrived.
++ * NO REST INSIDE THE BAND (the lead's ruling of Dec 9, 2026, 12:18 PM MT): the ring of every layout rests `sparePx` or more outside the band, so a ring
++ * at rest wears the small look or the medium look whole and never a look between (tests/small-band.test.ts reads every layout's rest).
++ */
++export const LOOK_BAND = { fromPx: 43.8, toPx: 47.8, stepPx: 0.3, sparePx: 1 } as const;
++export interface RingSunLook { readonly size: number; readonly amber: readonly [number, number, number]; readonly glow: number; readonly ballRim: number; readonly ballRimThin: number; readonly rim: number; readonly rimThin: number; readonly tint: readonly [number, number, number]; readonly beads: number; /** How far the row's `skinTimes` is taken, 0 to 1 (1 where not named): a row of the band between the two looks (LOOK_BAND). */ readonly skinLean?: number; readonly skinTimes?: number; /** The rays' middle line (the glass's own `fire.rayLine`), where a row names it. */ readonly rayLine?: { readonly amount: number; readonly thin: number } }
+ /**
+  * The ring's whole sun (I01 on the hour ring), fitted to the ring's pictures by cut and by eye (the lead's order of Dec 7, 2026, 6:44 AM MT: a look at the pairs' size beside the picture). The mesh and the dress are the family's; a row here names what the ring changes of that dress, each a multiplier or one of the glass's own numbers, lit by light() alone:
+  * `size` times the family's span (the picture's ball is wider than ours was on iPhone); `amber` times the family's amber depth, a colour at a time (the amber is what colours the ball: at 0 it is a white pearl, all three at 0.4 lemon yellow; the inner light's tint barely moves the hue); `glow` times the inner light held for the hour; `ballRim`, `ballRimThin` the ball's own line and `rim`, `rimThin` the rays' lines, `tint` their colour (the glass's `rimTint`: gold where light()'s lines are white; `ballRim` over about 20 goes white again); `beads` times the family's seed beads' whole amount (0: none seen; the tree drew three white beads at 32 px where the picture has none); `skinTimes` the body's skin where named.
+diff --git a/tests/small-band.test.ts b/tests/small-band.test.ts
+new file mode 100644
+index 00000000..c8d2bef5
+--- /dev/null
++++ b/tests/small-band.test.ts
+@@ -0,0 +1,58 @@
++// The ring's one look in a change of size (fault 338; settings: LOOK_BAND): no layout's ring rests inside the band, and the share is whole at every rest.
++import { describe, expect, it } from 'vitest';
++import { parseAddress } from '../src/app/address';
++import type { AppConfig } from '../src/core/config';
++import type { WorldFrame } from '../src/core/frame';
++import { stageFrame } from '../src/scenes';
++import { ringLook } from '../src/world/small';
++import { LOOK_BAND, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
++import { readJson } from './helpers';
++
++const config = readJson<AppConfig>('config/showcase.json');
++type Layout = keyof AppConfig['sizes'];
++/** The frame of a layout at rest, at the size the app's own table gives it. */
++function staged(layout: Layout, kind = ''): WorldFrame {
++  const size = config.sizes[layout];
++  const values = { get: () => undefined, count: () => 0, ids: () => [] };
++  return stageFrame({ address: parseAddress(kind ? `/?kind=${kind}` : '/', config), format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: values as never, config });
++}
++/** The widths in px of the ring's hours as the drawer reckons them. */
++const widths = (frame: WorldFrame): number[] => frame.objects.filter((object) => object.part === RING_PART_NAME && typeof object.values.hour === 'number').map((hour) => (hour.box[0] * hour.at.scale[0] * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - hour.at.position[0], frame.camera.position[2] - hour.at.position[2]) || 1));
++
++describe('the ring\'s one look in a change of size (fault 338)', () => {
++  it('names two ends in order, with whole steps between', () => {
++    expect(LOOK_BAND.fromPx).toBeLessThan(LOOK_BAND.toPx);
++    expect(LOOK_BAND.stepPx).toBeGreaterThan(0);
++    expect(LOOK_BAND.toPx).toBeLessThanOrEqual(SMALL_PX);
++  });
++  const layouts = Object.keys(config.sizes) as Layout[];
++  it('reads a rest for every layout the app names', () => { expect(layouts.length).toBeGreaterThanOrEqual(3); });
++  for (const layout of layouts) {
++    for (const kind of ['', 'clear_night', 'snow']) {
++      it(`${layout}${kind ? ` (${kind})` : ''}: the ring at rest stands outside the band with its spare, and its share is exactly 0 or exactly 1`, () => {
++        const px = widths(staged(layout, kind));
++        if (!px.length) return; // a layout that stages no hour has no ring to look at
++        const mean = px.reduce((sum, one) => sum + one, 0) / px.length, look = ringLook(px, false, LOOK_BAND.fromPx, LOOK_BAND.toPx);
++        console.log(`${layout}${kind ? ` ${kind}` : ''}: ${px.length} hours, ${Math.min(...px).toFixed(2)} to ${Math.max(...px).toFixed(2)} px, mean ${mean.toFixed(2)}: share ${look.band}, ${look.scale}`);
++        expect(mean <= LOOK_BAND.fromPx - LOOK_BAND.sparePx || mean >= LOOK_BAND.toPx + LOOK_BAND.sparePx).toBe(true);
++        expect([0, 1]).toContain(look.band);
++        expect(look.scale).toBe(look.band === 1 ? 'medium' : 'small');
++        // Each hour alone, by the width the tree took its look from, says the same scale: the rest's look is the one it had.
++        for (const one of px) expect(one <= SMALL_PX ? 'small' : 'medium').toBe(look.scale);
++      });
++    }
++  }
++  it('goes from 0 to 1 across the band without a step wider than one, and is whole outside it', () => {
++    const { fromPx, toPx, stepPx } = LOOK_BAND, steps = Math.round((toPx - fromPx) / stepPx);
++    expect(ringLook([fromPx - 0.01]).band).toBe(0);
++    expect(ringLook([fromPx]).band).toBe(0);
++    expect(ringLook([toPx - 0.01]).band).toBeLessThan(1);
++    expect(ringLook([toPx - 0.01]).scale).toBe('small');
++    expect(ringLook([toPx])).toEqual({ scale: 'medium', band: 1 });
++    expect(ringLook([toPx + 0.01])).toEqual({ scale: 'medium', band: 1 });
++    let last = 0;
++    for (let px = fromPx; px <= toPx + 1e-9; px += stepPx / 4) { const { band, scale } = ringLook([px], false, fromPx, toPx); expect(band).toBeGreaterThanOrEqual(last); expect(band - last).toBeLessThanOrEqual(1 / steps + 1e-9); expect(scale).toBe(band >= 1 ? 'medium' : 'small'); last = band; }
++    expect(last).toBe(1);
++    expect(ringLook([60], true)).toEqual({ scale: 'small', band: 0 });
++  });
++});
