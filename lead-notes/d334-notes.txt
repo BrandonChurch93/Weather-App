@@ -2526,3 +2526,9 @@ D336 (5:44 to 5:48 PM MT, Dec 8, the lead; clock read 17:45:48 in this step)
 - WORLD 5:44 PM (high): the streams count, STATED from the design: one rigid tube (taperTube read, not edited) on a flat path, three in one mesh; triangles 5,376 / 2,880 / 1,248; 3 draws a frame; no new program; bytes a guess 600 to 900 B, 1,100 the outside; the hook an object of part windy-streams. RULED 5:47 PM: YES, ceiling 900 B as sent on the pair, the first hook, Dusts tint only if numbers; the cell on Windy and Dust on Desktop and one iPhone still at low.
 - CHAIN: take 164 = ae4f91d5 GREEN (qc274: TSC 0, VITEST 0, 318 files passed, 3087 tests, END 17:44:03, NODE_CHUNKS 0). Take 165 (tools 8ce57b50) follows.
 - MAIN: 826cfd0f (faults 282 to 284, thirteen status pictures, the clock), 5a16deb1 (two more pictures). Notes saved 38fe8394 before this entry.
+
+D337 (5:47 to 5:49 PM MT, Dec 8, the lead)
+- OPENED by the lead: the tools lab sheets a and b (heroes at glass 0, vapour 1, Desktop frame 240, half size). a: partly cloudy, cloudy, rain, showers, rainbow, heavy rain draw as lit vapour bodies with combed folds, no glass; suns and the back cloud not forced. b: thunderstorm a near black body on a near black sky; snow a thin lit body with five flat lilac hard-edged patches hanging over it (read by the lead as the cap of snow drawn whole while the body is vapour; whether the cap follows the glass in a real change is UNKNOWN); blizzard, ice, fog lit vapour; tornado a dark body with its lit spiral (not forced).
+- RULED: no new fault row for thunderstorm and tornado dark at glass 0 (thunderstorms dark is the standing fault of its body, tornados near black is the pictures). The snow caps question goes to the world with fault 283 (by reading only).
+- CLOCK at 5:47 PM: 42 h 34 min used of 60, 17 h 26 min left (the tools print).
+- STATUS 217 pictures: 17 (13 of 1745, 2 of 1747, 2 of 1748).
