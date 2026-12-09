@@ -488,3 +488,65 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
 - The whole gate, MEASURED on 838c7ecb with tree e7133835: `npm run test` exit 0 (417 files, 4,474 passed, 1,051 s),
   `npm run determinism` exit 0 (790 s), `npm run compile -- --whole` exit 0 (16 pages, 2,174 programs linked, 0
   failed, 1,746 s). The frame on iPhone at `level=low` under snow: tree 7.915 and 8.121 s, head 7.878 and 7.747 s.
+
+## A near sea darker and greyer than its picture, the foot already right (the sea of `rainbow`, Dec 8, 2026)
+
+- The fault (the lead, 11:46 AM and 12:19 PM MT, on the lab sheet beside approved Desktop 01): among the plates
+  the look sample's sea stood dark and grey, 21, 24, 42 (level 25.3 of 255) where the picture has 22, 37, 63
+  (35.2); under the week row it stood at the picture's own level (13.7 against 13.8). So a lift of the whole deep
+  colour is wrong: it mends the plates' row and spoils the foot (17.5).
+- The way, two numbers of the kind's own by layout, `RAINBOW_SEA` in `src/world/water/sunny.ts`:
+  `fallOverTimes` (the sky's share falls toward the foot over 1.4 times the layout's own cosine, so the near sea
+  gives back the low sky's band) and `deepFarTimes` (a lift of the deep colour, -0.35, 0.7, 1.0 of the sea's own
+  by channel, ADDED by the sky's own share `steep` in the sea's one sum: `(uDeep + uDeepFar * steep)`). The share
+  is whole where the sea gives the sky back and nothing at the foot (`steepLeast` 0), so the lift is gone there.
+  One uniform, `uDeepFar`, set on the same frame line as `uDeep` and crossed between two kinds with it
+  (`acrossKinds`). Every other kind's lift is 0, 0, 0: the sum is `uDeep + 0`, the same bits.
+- Desktop and iPhone. iPad takes none (two of its three measures went away from its picture in the lab).
+- To see it: `node tests/type-ground.mjs --layouts=desktop,ipad,iphone --route=now --kinds=rainbow --frame=240`
+  and the stills it leaves in `out/work/type-ground/`, beside
+  `references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png`. Boxes at 2816x1584: the gaps
+  of the plates' row (rows 1240 to 1290, 60 px about x 586, 915, 1244, 1572, 1901, 2229); under the week row (x
+  300 to 2500, rows 1500 to 1584); right of the plates (x 2580 to 2800, rows 1100 to 1300). The case:
+  `tests/water-sunny.test.ts`.
+- MEASURED on the head 6dec09fe against tree 7fead79c, frame 240, picture / tree / head. Desktop: among the plates
+  35.2 / 25.3 / 35.0 (26, 35, 58); under the week row 13.8 / 13.7 / 14.6; left of the plates 53.5 / 51.2 / 58.9;
+  right of the plates 18.1 / 17.2 / 20.9. iPhone: before the plates (x 60 to 1120, rows 1905 to 1985) 29.7 / 24.1
+  / 29.2; left strip 47.7 / 29.6 / 33.1; right strip 22.5 / 24.9 / 27.8. The type judge exit 0 on three sizes.
+- Every kind at rest by hash: 73 of 75 stills equal (25 kinds, three sizes, Now at frame 240); the two that move
+  are Desktop's and iPhone's rainbow.
+- Bytes, MEASURED on tree 7fead79c (take 138), one worktree, one run: as sent 594,708 to 594,892 (184 B); as
+  written 1,824,750 to 1,825,149. The lab's bare word in one line read 25 B; the same pick named by kind and by
+  layout with no shader line read 111 B: a price is a pair, never a guess from a hack.
+- Still wrong beside the picture: no fine dense ripple to the line; the plates' images soft where the picture's
+  are sharp; no rings round the plates; Desktop's left of the plates 5.4 over; iPhone's picture falls from 47.7 at
+  the left strip to 22.5 at the right and ours from 33.1 to 27.8.
+
+## A flat strip of green and rose under the line (northern lights K, fault 4; Dec 8, 2026)
+
+- What was wrong: under the curtains a flat strip about 25 rows deep lay under the horizon, with a hard top and
+  foot: "one row of the sky stretched across the frame". Rose on Desktop and iPhone, dim on iPad.
+- What it is: the night's dark band under the line (`WATER.farLift`). The band reads the sky higher than the
+  mirrored ray. Under a clear night that is dark sky and the band is dark, as it should be. Under the curtains it is
+  one bright row of them.
+- What mends it: the band's rise falls to nothing under the curtains, by kind (`WATER.curtainsImage.farLift`, 0;
+  `curtainsRead` in `curtains.ts` gives 1 for every other kind). The pipeline's one line of `curtainsRead` takes it
+  after the frame's state has set the rise by the sun's height, and crosses it between two kinds with the air's own
+  share (`acrossKinds`), so no frame steps. No shader text moves and no line of the world's.
+- To see it: `node tests/type-ground.mjs --layouts=desktop,ipad,iphone --route=now --kinds=northern_lights
+  --frame=240`, the stills in `out/work/type-ground/`, the 25 rows under the line (Desktop row 984, iPad 982,
+  iPhone 1497) against the sea 60 to 300 rows under it. The case: `tests/water-curtains.test.ts` and the two pairs
+  `clear_night` and `northern_lights` in `tests/water-kind-cross.test.ts`.
+- MEASURED, frame 240, mean of the band (x 5 to 95 percent) before / after, and the sea under it: Desktop 67, 82,
+  77 / 15, 50, 42 over a sea of 42, 67, 58; iPhone 71, 61, 79 / 56, 109, 70 over 58, 99, 74; iPad 11, 30, 43 / 10,
+  28, 43 over 16, 38, 43 (its strip was dim and hardly moves). Before is the sea of tree 709f7946.
+- Across a change (clear night into northern lights, Desktop, shares 0.25, 0.46, 0.54, 0.75, 0.96, 0.999 of the
+  bar): the band's green reads 59, 94, 96, 79, 51, 50. No step between two stills (at most 1.4 levels for each 0.01
+  of the bar). Still wrong: in the middle of the change the strip stands, at part strength, and is gone by the end;
+  both kinds' numbers are right at rest and the cross between them is a straight line.
+- Do not: take the kind inside `farLiftRise` and hand it in from the frame's state. It works, but it turns two
+  lines of the world's for nothing.
+- Still unlike the picture: Desktop's band is now darker than the sea under it (50 against 67 in green); iPhone's
+  sea is a bright green field edge to edge where the picture's is dim; iPad's cut shows little green.
+- Bytes: see the head's report (a pair of one worktree).
+

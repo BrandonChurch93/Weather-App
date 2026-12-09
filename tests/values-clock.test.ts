@@ -130,10 +130,12 @@ describe('the sun or the moon of an icon follows the clock that names its hour',
   });
 
   // BEFORE: 8 PM to 3 AM I14; 4 AM to 8 AM I15. NOW was I14 and stays: at 8:30 PM on the set's date the sun is up.
-  it('`time=20:30`: NOW and 8 PM carry the sun, 9 PM to 5 AM the moon, 6 AM to 8 AM the sun', async () => {
+  // The hours start at 9 PM, the whole hour nearest the clock (the bar's first; the ring's fault of Dec 8, 2026,
+  // tests/values-ring-clock.test.ts): until then `hour[1]` was 8 PM, an hour behind the bar.
+  it('`time=20:30`: NOW carries the sun, 9 PM to 5 AM the moon, 6 AM to 9 AM the sun', async () => {
     const { get, row } = await read('&time=20:30');
     expect(get('sun.next')?.raw).toBe('sunset');
     expect(get('now.icon')?.raw).toBe(DAY);
-    expect(row).toEqual([`NOW ${DAY}`, `8 PM ${DAY}`, ...hours(['9 PM', '10 PM', '11 PM', '12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM'], NIGHT), ...hours(['6 AM', '7 AM', '8 AM'], DAY)]);
+    expect(row).toEqual([`NOW ${DAY}`, ...hours(['9 PM', '10 PM', '11 PM', '12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM'], NIGHT), ...hours(['6 AM', '7 AM', '8 AM', '9 AM'], DAY)]);
   });
 });
