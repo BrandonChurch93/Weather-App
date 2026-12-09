@@ -113,3 +113,15 @@ MEASURED 11:48 to 12:12 MT, iPhone to iPad, frames 0 and 90 to 116:
 - price 1,869,940 B written, 612,238 B sent: +1,938 written, +739 sent over tree 35. 2,162 B free of 614,400 after it.
 - my tests: 19 files, 183 passed, 1 expected fail.
 - f120 drawn after another row of frames differed from the tree's by the tube alone (fault 347's pattern, 68,019 px, 3 px over 8 of 255).
+
+### 5.7 Cell `one+` with two named ends (lab, on tree 35 at 3407463b; not a head; the lead's rulings of 12:18 PM MT)
+
+Patch: `lab-f338-oneplus2.patch` (58,432 B; it holds 5.5 and 5.6, and a lab knob `globalThis.__labBand` that is flagged LAB and is not for a tree). The band's two ends are two named numbers, `LOOK_BAND.fromPx` 43.8 and `LOOK_BAND.toPx` 47.8, with `stepPx` 0.3 and `sparePx` 1; the mesh and the grade word change once, for all twelve, at `toPx`, where the share is 1. In the band the drops' state goes the share from the small formula to the medium one.
+
+MEASURED 12:23 MT, without a browser (`tests/small-band.test.ts` in the patch, 12 passed):
+- iPhone's ring at rest: 12 hours, 32.10 to 32.40 px, mean 32.25: share 0, small (day, clear night and snow alike).
+- iPad's ring at rest: 12 hours, 49.00 to 49.41 px, mean 49.21: share 1, medium (the three kinds alike). 1.41 px above the band's upper end.
+- desktop stages no hour of the ring; the test says so by its count and passes there.
+- price 1,870,238 B written, 612,371 B sent: +872 sent over tree 35 (+133 over 5.6, the lab knob with it; the knob's own share UNKNOWN until built without it).
+
+Not yet drawn at the time of this line: the three bands side by side (43.8, 40 and 33.4 to 47.8).
