@@ -45,7 +45,14 @@ const BROKEN = ['partly_cloudy', 'showers'];
  * both on the three sizes. `cold` joins with `windy`: it is the same clear air with the same band.
  */
 const CLEAR = ['windy', 'cold'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR];
+/**
+ * The kind with the far wall (the lead's ruling of 2:22 AM MT, Dec 9, 2026): `smoke` has pale banks of lit air behind
+ * its type since the sky's far wall (`DECK_WALL` of src/world/sky). By day with the field off the type's judge read
+ * lines under its ground's limit on that wall: Desktop 20, iPad 20, iPhone 5; with the field on at `depthMost` 2, 6
+ * and 1, counted on a build of the wall on the tree's `64ff69bc`.
+ */
+const WALL = ['smoke'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -245,7 +252,7 @@ describe('the soft shade: the chunk and its model', () => {
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud and the two clear kinds with the band, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud, the two clear kinds with the band and the kind with the far wall, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
     expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
