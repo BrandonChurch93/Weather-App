@@ -162,7 +162,7 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
-        const slid = slide ? slide.of(part.name) : null;
+        const slid = slide ? slide(part.name) : null;
         return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
     </>
@@ -383,7 +383,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
   const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow);
-  const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide.of(name)) : style);
+  const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
   const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
@@ -508,12 +508,6 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} slide={slide} />
-      {slide && slide.leaving > 0 ? (
-        // What the layout left had alone, as that layout drew it, going over the slide's first half: seen, not used.
-        <div key="slide-leaves" data-slide-leaves aria-hidden inert style={{ position: 'absolute', inset: 0, opacity: slide.leaving }}>
-          {slide.leaves.map((part) => <PartView key={part.name} part={part} frame={slide.from.frame} stop={false} />)}
-        </div>
-      ) : null}
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

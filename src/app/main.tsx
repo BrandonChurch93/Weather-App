@@ -454,7 +454,7 @@ function start(): void {
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
     // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
-    return slide ? slidFace(face, slide, () => faceOf(slide.from, under, fontWordWidth(slide.from.frame.layout), SCREEN_ICONS, SCREEN_PANELS)) : face;
+    return slide ? slidFace(face, slide) : face;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
