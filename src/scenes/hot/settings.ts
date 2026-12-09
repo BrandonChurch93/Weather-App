@@ -4,7 +4,7 @@
 // Read on a 100 px grid laid over the picture, within about 12 CSS px: the orb with its 12 rays, without the thermometer,
 // 402 to 986 by 31 to 586; horizon row 646.
 
-import type { AirShare, InShare } from '../now/boxes';
+import type { FarBox, InShare } from '../now/boxes';
 
 /** The sculpture's height as a share of its width, from the box read on the picture. */
 export const SCULPTURE_HEIGHT_SHARE = 0.95;
@@ -23,4 +23,10 @@ export const LEVEL_SHARE = 0.7;
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.08 };
 export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
 export const THERMOMETER: InShare = { x: 0.68, y: -0.14, z: 0, w: 0.07, h: 0.7, d: 0.07 };
-export const HAZE: AirShare = { x: 0, z: -1, w: 4, d: 1, top: 0.1 };
+/**
+ * The haze off the water, a far box as Cold's sea smoke is (the lead's ruling of Dec 8, 2026, 5:23 and 5:26 AM MT, the vapour's
+ * fitted box): 20 m away, from 0.28 degrees under the horizon to 2.2 over it. It was a box of air 4 sculptures wide on the near
+ * water, 1 sculpture behind the orb: as handed the streak lay on the near water left of centre and on iPhone crossed the hour
+ * ring's lower left.
+ */
+export const HAZE: FarBox = { bearingDeg: 0, lowDeg: -0.28, highDeg: 2.2, widthDeg: 100, distanceM: 20, depthShare: 0.06 };

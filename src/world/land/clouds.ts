@@ -73,8 +73,8 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
-    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet } : {}) },
-    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour }, sheen: MAP_CLOUDS.cell.sheen } : {}),
+    milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet, tint: M.tint, heart: [M.heart[0], M.heart[1], M.heart[2], M.heart[3] * widthM], unlit: M.unlit, litPerM: M.litAcross / widthM } : {}) },
+    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour }, sheen: MAP_CLOUDS.cell.sheen, rimFacing: MAP_CLOUDS.cell.rimFacing } : {}),
   };
 }
 
@@ -131,7 +131,8 @@ const clip = new Vector4(), seen = new Matrix4();
  * beyond the same side of it, or behind the eye. The frame is taken `over` times as wide and as high as it is, so a
  * line or a soft edge that stands a little outside a body's box is never cut at the frame's side.
  */
-export function offFrame(camera: Camera, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+  if (!camera?.projectionMatrix) return false;
   seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   let sides = 31;
   for (let i = 0; i < at.length && sides; i += 3) {
@@ -202,10 +203,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
           // A body whose box lies wholly off the frame is not drawn (`offFrame`): the corners of its box, as it stands.
-          if (pass.camera?.projectionMatrix) {
-            for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
-            if (offFrame(pass.camera, corners)) continue;
-          }
+          for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
+          if (offFrame(pass.camera, corners)) continue;
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
           if (bolt && pass.name === passes[1]) {
             const B = MAP_CLOUDS.cell.bolt!, sunUp = pass.shared?.light?.sunDirection[1];

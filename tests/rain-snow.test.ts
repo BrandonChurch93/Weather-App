@@ -140,11 +140,12 @@ describe('the snow', () => {
       }
       expect(drivingCount(layout, 'low')).toBeLessThan(drivingCount(layout, 'medium')); expect(drivingCount(layout, 'medium')).toBeLessThan(drivingCount(layout, 'high'));
     }
-    // The table of draws a frame (config tiers.budgets, maxDrawCalls) is law: the snow's draws (a layer's flecks, SNOW.perDraw a draw) with the
-    // frame's other draws (MEASURED by the page's own counter at frame 240 of Now in the kind blizzard, Dec 6, 2026: 87 on Desktop, 120 on iPad
-    // and iPhone, at every level) are within the table wherever the frame without the snow leaves room; where it leaves none the snow is the least kept.
+    // The table of draws a frame (config tiers.budgets, maxDrawCalls) is law: the snow's draws (a layer's flecks, SNOW.perDraw a draw, and no more
+    // than SNOW.driving.drawsMost: fault 163, tests/rain-snow-draws.test.ts) with the frame's other draws are within the table. The frame without
+    // the snow, MEASURED by the tools' counter (`npm run draws`) on live pages of Now in the kind blizzard, Dec 8, 2026, 7:48 PM MT, at high, medium
+    // and low: 95 on Desktop at every level; 92, 70 and 70 on iPad; 67 on iPhone. (Dec 6: 86, 121 and 121; the counts were sized on those.)
     const table = (JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { tiers: { budgets: Record<string, Record<string, { maxDrawCalls: number }>> } }).tiers.budgets;
-    const without = { desktop: 86, ipad: 121, iphone: 121 }; // MEASURED again on the tree at 895695a5, Dec 6, 10 PM MT (87, 120, 120 before it)
+    const without = { desktop: { high: 95, medium: 95, low: 95 }, ipad: { high: 92, medium: 70, low: 70 }, iphone: { high: 67, medium: 67, low: 67 } };
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       for (const level of ['high', 'medium', 'low'] as const) {
         // As the drawer draws them (fault 156): a layer's flecks nearer the eye than the box apart from its others, each lot SNOW.perDraw a draw; the most over the loop.
@@ -153,9 +154,11 @@ describe('the snow', () => {
           const lots = new Map<string, number>();
           for (const flake of list) { const lot = `${drivingLayer(flake)} ${fleckNear(flakeAt(flake, loop, LOOP_S, staged.box, staged.air, S).z, staged.box)}`; lots.set(lot, (lots.get(lot) ?? 0) + 1); }
           return [...lots.values()].reduce((sum, n) => sum + Math.ceil(n / SNOW.perDraw), 0);
-        })), room = table[layout]![level]!.maxDrawCalls - without[layout];
-        if (room > 12) expect(draws).toBeLessThanOrEqual(room);
-        else { expect(draws).toBeLessThanOrEqual(12); expect(drivingCount(layout, level)).toBeGreaterThanOrEqual(36); } // no room: the least that reads as a snowfall
+        })), room = table[layout]![level]!.maxDrawCalls - without[layout][level];
+        expect(Math.min(draws, SNOW.driving.drawsMost[level]), `${layout} ${level}`).toBeLessThanOrEqual(room);
+        // The line cuts only Desktop's count: on iPad and iPhone the count's own draws are within the room.
+        if (layout !== 'desktop') expect(draws, `${layout} ${level}`).toBeLessThanOrEqual(room);
+        expect(drivingCount(layout, level)).toBeGreaterThanOrEqual(36); // the least that reads as a snowfall
       }
     }
     expect(SNOW.driving.passes).toEqual(['glass']); // a fleck is drawn in the glass's one pass: not in the mirror, not as a back face
