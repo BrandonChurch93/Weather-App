@@ -3,7 +3,7 @@
 // a picture's storage at its first use. A body of the land's own (./valleys.ts, ./towns.ts) is drawn here once into a
 // target of the land's own, a single texel nothing reads, so the frame that first shows it makes nothing; a picture of
 // the land's own is handed to the renderer to be stored. The target that was bound is put back.
-import { Camera, WebGLRenderTarget, type DataTexture, type Scene, type Texture, type WebGLRenderer } from 'three';
+import { Camera, WebGLRenderTarget, type DataTexture, type Scene, type Texture, type Vector2, type WebGLRenderer } from 'three';
 import type { GlassMesh } from '../glass/dress';
 import { WARM } from './settings';
 
@@ -33,6 +33,12 @@ export function emptyPicture<T extends DataTexture>(picture: T): T {
 /** A body's numbers for a kept picture of the same size: laid into the storage it has (the next hand-over to the renderer, or the next frame that reads it). */
 export function fillPicture(picture: DataTexture, bytes: Uint8Array): void {
   picture.image.data = bytes; picture.source.dataReady = true; picture.needsUpdate = true;
+}
+
+/** The size in pixels of what the renderer draws into now (its target, or its own buffer), laid in `into`. */
+export function drawnSize(renderer: WebGLRenderer, into: Vector2): Vector2 {
+  const target = renderer.getRenderTarget();
+  return target ? into.set(target.width, target.height) : renderer.getDrawingBufferSize(into);
 }
 
 /** Draws `scene` once where nothing is seen, so its buffers and its program are made now. */
