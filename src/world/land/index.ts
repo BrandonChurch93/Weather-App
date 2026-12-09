@@ -15,7 +15,7 @@ import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, typ
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, offFrame } from './clouds';
+import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { landStands, type LandStanding } from './top';
@@ -439,7 +439,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout), held)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), held)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -463,7 +463,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
             const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
             if (!field) continue;
-            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), there = come.opacity * (cell ? come.glow : 1);
+            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), there = come.opacity * (cell ? come.glow * cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1);
             if (there <= 0) continue;
             const lit = { share: there * burstHour(sunDeg) * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
             if (cell) {
