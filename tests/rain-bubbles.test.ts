@@ -175,12 +175,17 @@ describe("the pillars' bubbles", () => {
     specks.draw(passOf(week));
     expect(asked).toEqual([]);
     publishGlass(renderer, {});
-    // THE FIRST FRAME OF ALL makes the program (the page draws it behind the preloader): one ask with NO speck in it, which
-    // three sends no draw for. MEASURED on a live page of the head without it (Dec 8, 2026, iPhone, This week): the
-    // program was linked on the frame where the pillars arrived, 8 programs after the first shown frame for the tree's 7.
+    // A FRAME THAT HOLDS NO PILLAR ASKS FOR NOTHING, the first frame of all too (the lead's ruling of Dec 8, 2026,
+    // 11:08 PM MT: no part's rule says it draws where it does not; a capture page at #/now lists no pillar, meets no
+    // door of this part, and its first frame must ask the card for no program: tests/warm-door.mjs).
     specks.draw(passOf(now));
-    expect(asked).toEqual([0]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
-    // After it a frame that holds no pillar asks for nothing at all.
+    expect(asked).toEqual([]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
+    // THE DOOR makes the program (the page meets it behind the preloader): one ask with NO speck in it, which three sends
+    // no draw for; met again, or to be filled, it asks for nothing.
+    expect(specks.warmBuffers!(renderer, undefined as never, now, 'empty')).toBe(false);
+    expect(asked).toEqual([0]);
+    expect(specks.warmBuffers!(renderer, undefined as never, now, 'empty')).toBe(false);
+    expect(specks.warmBuffers!(renderer, undefined as never, now, 'fill')).toBe(false);
     specks.draw(passOf(now));
     expect(asked).toEqual([0]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
     // Pillars that have not arrived (their glass share 0) are no pillars to the specks.
@@ -193,7 +198,8 @@ describe("the pillars' bubbles", () => {
     specks.draw(passOf(week));
     expect(asked.length).toBe(2);
     specks.dispose();
-    // A drawer whose first frame holds the pillars makes its program by that one draw: no ask with no speck before it.
+    // A drawer that met no door (a capture page going on to This Week) makes its program by the first draw that holds a
+    // pillar: no ask with no speck before it, and none after it on a frame with no pillar.
     const direct: number[] = [], other = { render: (scene: Scene) => { direct.push(((scene.children[0] as Mesh).geometry as InstancedBufferGeometry).instanceCount); } } as unknown as WebGLRenderer;
     const straight = createBubblesDrawer({ renderer: other, config, seed: config.seed });
     publishGlass(other, {});

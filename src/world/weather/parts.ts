@@ -1,7 +1,8 @@
 // The weather's built parts, registered with the world (src/world/index.ts, the seam the lead granted Dec 6, 2026,
 // 3:29 PM MT). The snow: the part of this name of the kinds that carry it (the falling snow, and the blizzard's driving snow by
 // the object's own wind), drawn as small glass bodies through the glass's own dress (src/world/glass/dress.ts), so
-// it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp, no tint.
+// it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp; no colour
+// of its own but the falling flake's body (SNOW.glass.frost.tint, the lead's ruling of Dec 8, 2026, 9:42 PM MT).
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
 // Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
 import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
@@ -96,7 +97,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     if (!one) {
       const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
       const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw, true);
-      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: fleck ? layers.fill : glass.frost.fill, facet: fleck ? layers.facet : glass.frost.facet, ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
       // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
       if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
       dresses.set(make, one);
@@ -334,10 +335,12 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
         }
       });
       geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
-      // A frame with no speck (no pillar in it, or none arrived) draws nothing. The first frame of all asks the renderer once
-      // even so, with no speck in the geometry (no draw reaches the card): the program is made by that call, behind the
-      // preloader, and none on the frame where the pillars arrive.
-      if (n || !made) { context.renderer.render(scene, pass.camera); made = true; }
+      // A frame with no speck (no pillar in it, or none arrived) asks the renderer for nothing, so a draw never makes what
+      // it does not show (the lead's ruling of Dec 8, 2026, 11:08 PM MT: no part's rule says it draws where it does not).
+      // The program is the DOOR's (warmBuffers below): a visitor's page meets every part behind the preloader, this one
+      // too, and links it there; a capture page that lists no pillar at its address meets no door of this part and makes
+      // nothing in its first frame (tests/warm-door.mjs), and links it in the first frame that shows a pillar.
+      if (n) { context.renderer.render(scene, pass.camera); made = true; }
     },
     info: () => ({ part: 'pillar-bubbles', shown, draws: shown ? 1 : 0 }),
     warmBuffers(renderer, _layout, _frame, step) {

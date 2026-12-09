@@ -257,15 +257,15 @@ describe('the snow', () => {
 
   it('in a box under a cloud (the Map) falls from the box\'s top to its floor at 35 degrees in the world, born over the upwind share alone: no fleck past either end', () => {
     const set = SNOW.driving.boxed, RAD = Math.PI / 180;
-    expect(set.dropDeg).toBe(35); expect(set.size).toBe(0.277); expect(set.times).toEqual({ high: 2, medium: 2, low: 1 });
+    expect(set.dropDeg).toBe(35); expect(set.size).toBe(0.277); expect(set.times).toEqual({ high: 2, medium: 2, low: 2 }); // low was 1: the lead's ruling of Dec 8, 2026, 9:16 PM MT, on the tools' read of the Map's frame (41 of 140 draws at low)
     // The open stream's drop is its own and stays (the lead's ruling of Dec 7, 2026, 11:17 PM MT).
     expect(SNOW.driving.dropDeg).toEqual([10, 22]);
-    // The count by the snow's word, so many times at a level: 168 at high and medium, 84 at low, half under reduced motion.
+    // The count by the snow's word, so many times at a level: 168 at every level (low was 84 until the same ruling), half under reduced motion.
     const word = snow({ windMph: 38, snowWord: 'moderate' }), most = snowCount('moderate') * (1 + SNOW.smallPer);
     expect(most).toBe(84);
     expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list.length).toBe(168);
     expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.medium).list.length).toBe(168);
-    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.low).list.length).toBe(84);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.low).list.length).toBe(168);
     expect(flakesShown(flakes, word, false, true, LOOP_S, undefined, set.times.high).list.length).toBe(84);
     const list = flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list;
     // The Map's box as the stage stands it under Denver's cloud, by layout (src/scenes/map/settings.ts: 0.444 m wide, 0.075 m deep, its height 0.1147, 0.0999, 0.0814 m).
@@ -425,8 +425,12 @@ describe('the snow', () => {
   it('wears no glow and no bright line, is thin and sturdy, and leaves the ice and the embers as they stood', () => {
     // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT. No glow: a body brighter than white is what the stage's bloom draws a halo about.
     expect(SNOW.glass.frost.bright).toBeLessThan(1); expect(SNOW.glass.rim).toBe(0); expect(SNOW.glass.glint.gain).toBe(0);
-    // Edge on it is a thin line and no lump; its arms are sturdy with few fat leaves, as the approved Snow's.
-    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBeLessThanOrEqual(3);
+    // Edge on it is a thin line and no lump; its arms are slender with few leaves, as the approved Snow's (the lead's ruling of 9:16 PM MT the same day: at an eighth of the flake across it read as a fat star).
+    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.08); expect(SNOW.shape.wide).toBeLessThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBeLessThanOrEqual(3);
+    // The driven fleck's frost is as it stood (fault 157: no change to the flecks' colour): the falling flake's two moved, the fleck's did not.
+    expect(SNOW.driving.layers.fill).toEqual([0, 70, 0]); expect(SNOW.driving.layers.facet).toBe(0.4);
+    // The falling flake's body colour is a cream of its own (the lead's ruling of 9:42 PM MT the same day): it keeps more of the light's red and green than of its blue. The fleck names none.
+    expect(SNOW.glass.frost.tint[0]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect(SNOW.glass.frost.tint[1]).toBeGreaterThan(SNOW.glass.frost.tint[2] * 3); expect('tint' in SNOW.driving.layers).toBe(false);
     // The grain's soft outline is wider than the flake's (a round dot with a hard edge read as confetti).
     expect(SNOW.glass.grainCoverPx).toBeGreaterThan(SNOW.glass.edgeCoverPx);
     // The ice's frost is its own, the numbers the flake stood on when the ice was fitted; and a grain's glass bends by its own share, not by the arm's width.

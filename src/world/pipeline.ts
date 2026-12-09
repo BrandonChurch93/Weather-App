@@ -54,6 +54,7 @@ import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
 import { nearBook, ringLightsAsked } from './light/near';
+import { jarLightsAsked } from './land/dome-inside';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
 import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
@@ -989,7 +990,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       // (its hover, its turn, and its size about its own low point).
       if (snowCap === undefined) {
         const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
-        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: {}, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', arrival: CAP.arrival, rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
       }
       if (snowCap) {
         capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
@@ -1165,7 +1166,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       }
     };
     drawnBy.clear();
-    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length, jars: jarLightsAsked(frame.objects) }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
     // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
     // (what its drawers write again as they draw): the glass in the mirror pass and the rain read light()'s nearby
@@ -1308,6 +1309,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function warm(kind?: string): boolean {
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
+    // A material that reads the rings' stamp (the sea's) is drawn into another target of the same make: a draw into the texture it samples is refused by the card (fault 295) and links nothing.
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
     // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
@@ -1318,7 +1320,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     renderer.autoClear = false; warmAt += 1;
     try {
       if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
-      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }

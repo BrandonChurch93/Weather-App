@@ -108,12 +108,20 @@ export interface GlassDressOptions {
    * `cover`: the most the gathered vapour hides of what is behind; `sun`: the sun's share in its colour; `fill`: the
    * sky's, as the milk's (`milk.fill`: the zenith's, the horizon's, the sea's shares of light()); `spread`: how soft
    * the gathering's and the clearing's fronts are. Left out: GLASS.smallArrival's (a share of the milk's own fill).
+   * `grain`: the cover broken into lumps (the lead's ruling of Dec 8, 2026, 9:21 PM MT; fault 284, a forming body
+   * read as a grey husk of its own outline): lumps a metre, how far a lump eats the cover in from the outline, how
+   * far it leads the cover's light down, and the width of the cover's soft edge, in the measure of core and outline
+   * times the face's turn. `edgeFloor`: the least the outline's fade leaves of the cover (1: the cover is not thinned
+   * at the outline, so no dark line stands where one forming body crosses another; its price is a stepped outline,
+   * so it is named only beside `grain`). `disc`: see `disc()`; the least share of this body left inside the ball
+   * and the share of the ball's radius from which it comes back. Left out: GLASS.smallArrival's, with which the
+   * text draws what it drew.
    * `plain`: a body whose faces have one turn to the eye all over (a plate's top; the lead's order of Dec 6, 2026,
    * 10:05 AM MT): no front. A front by the facing crosses such a face all at once, inside 1 / (1 + spread) of the
    * stage's ramp. With `plain` the glass's and the vapour's shares are the stage's own numbers, the same on every
    * pixel, so the body clears evenly over the whole of the ramp; `spread` and `radiusM` are not read.
    */
-  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean };
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number] };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -228,6 +236,13 @@ export interface GlassDress {
   /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it. Nothing on a body with no milk. */
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void;
   /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
+  /**
+   * A ball drawn before this body shows through it (the lead's ruling of Dec 8, 2026, 9:21 PM MT: a sun behind its
+   * cloud): its centre in the world and its radius, metres (0: none). Inside the ball, across the sight, the body is
+   * thinned to `arrival.disc`'s share in the eye's pass; the sea's image keeps the whole body. A dress that names no
+   * `arrival` takes no disc.
+   */
+  disc(x: number, y: number, z: number, radiusM: number): void;
   fireLight(share: number): void;
   /**
    * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
@@ -422,7 +437,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const shellArrives = opts.body === 'shell' && opts.arrival !== undefined;
   if (opts.body === 'shell' && opts.reachM !== undefined) own.uReach = { value: opts.reachM }; // a shell's own reach: its own uniform stands in place of the shared one in its own materials alone
   if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };
-  const forming = { glass: 1, opacity: 1 };
+  const forming = { glass: 1, opacity: 1, disc: 0 };
   const mirrorCover = { value: -mirrorCoverPx };
   // A whole body's blend: none by name where it is drawn plain, three's own where it is drawn with alpha (a cut mirror, a soft outline).
   const unblended = (transparent: boolean): THREE.Blending => (transparent ? THREE.NormalBlending : THREE.NoBlending);
@@ -430,6 +445,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (arrives) {
     own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.plain ? 0 : opts.arrival?.spread ?? GLASS.smallArrival.spread) };
     own.uSmallArrivalLook = { value: new THREE.Vector4(opts.arrival?.cover ?? GLASS.smallArrival.cover, opts.arrival?.sun ?? GLASS.smallArrival.sun, GLASS.smallArrival.sunFloor, opts.arrival?.plain ? 0 : opts.arrival?.radiusM ?? 0) };
+    own.uSmallGrain = { value: new THREE.Vector4(...(opts.arrival?.grain ?? GLASS.smallArrival.grain)) };
+    own.uSmallDisc = { value: new THREE.Vector4() };
+    own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
@@ -503,7 +521,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
     object.material = materials(u)[as];
     if (arrives) {
-      const whole = forming.glass >= 1 && forming.opacity >= 1;
+      // A body with a ball behind it is thinned inside the ball, so it blends as a forming body does, whole or not.
+      (own.uSmallDisc!.value as THREE.Vector4).w = as === 'glass' ? forming.disc : 0;
+      const whole = forming.glass >= 1 && forming.opacity >= 1 && !(as === 'glass' && forming.disc > 0);
       // Whole, the body is drawn with no blend by NAME (NoBlending), not as a plain material: three writes a word into a
       // plain material's program that an arriving one's has not, and the arrival then linked every text a second time.
       if (as === 'glass') { object.material.blending = whole ? THREE.NoBlending : THREE.CustomBlending; object.material.transparent = !whole; }
@@ -582,6 +602,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     const share = opts.arrival?.plain ? plainShare : (x: number) => x;
     set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;
   }
+  function disc(x: number, y: number, z: number, radiusM: number): void {
+    if (!arrives) return;
+    (own.uSmallDisc!.value as THREE.Vector4).set(x, y, z, 0); forming.disc = radiusM;
+  }
   function milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void {
     if (!own.uMilk) return;
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
@@ -591,5 +615,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, arrival, milkLight, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, arrival, disc, milkLight, fireLight, warmBuffers };
 }
