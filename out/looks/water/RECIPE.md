@@ -880,6 +880,10 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - Rings, cell r16: r13 with every ring stretched 2.5 times along the view about its own middle; +109 B as sent.
   The oval is as tall as the picture's, but the crests are two or three wide soft bands and no ring can be
   followed from its own splash. Failed the follow check.
+- Rings, cell r17: r16 with the crest gap 0.076 m, three crests and the same slope (0.024 m at 3 mm); +107 B as
+  sent. At 2816 single ovals with thin crests stand on the water. From the stamps: 19 drops a loop ring, each for
+  288 shown frames, 12 to 15 alive at once, all landing in a strip 6 px tall at film size. A ring is not seen in
+  its first 24 frames under the froth; the one landing at frame 313.3 can be followed from +24 to +97 frames.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
