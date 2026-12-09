@@ -59,8 +59,8 @@ export function heldLight(frameSunDeg: number, set: typeof NIGHT = NIGHT): [numb
   return Number.isFinite(low[0]!) ? [low[1]!, low[2]!, low[3]!] : [1, 1, 1];
 }
 
-/** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly). */
-export interface NightGlow { u: number; v: number; radius: number; to: readonly [number, number, number]; share: number }
+/** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly; over 1 it is whole as far out as its fall leaves 1, a level top with a nearer edge). */
+export interface NightGlow { u: number; v: number; radius: number; /** Its radius along the picture's width over `radius` (none: 1). */ wide?: number; to: readonly [number, number, number]; share: number }
 
 export interface NightPicture {
   width: number; height: number;
@@ -80,7 +80,7 @@ export interface NightPicture {
 
 /** The picture of the land's light over the rectangle the land's pictures cover on the fields' grid. */
 export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typeof NIGHT = NIGHT): NightPicture {
-  const [width, height] = set.picture, most = Math.max(...[set.day, set.pink, set.line, set.night].flatMap((at) => at.slice(0, 3)));
+  const [width, height] = set.picture, most = Math.max(set.thrownMost, ...[set.day, set.pink, set.line, set.night].flatMap((at) => at.slice(0, 3)));
   const latitudes = new Float32Array(width * height), longitudes = new Float32Array(width * height);
   for (let v = 0; v < height; v++) for (let u = 0; u < width; u++) {
     const at = gridOfTexel(rectangle, width, height, u + 0.5, v + 0.5), place = landPlace(grid, at.x, at.y);
@@ -91,7 +91,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
   const picture: NightPicture = {
     width, height, bytes, most,
     lay(underSun, glows = [], held = WHOLE) {
-      const thrown = `${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
+      const thrown = `${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -107,9 +107,9 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
       for (let i = 0; i < width * height; i++) {
         let red = own[i * 4]!, green = own[i * 4 + 1]!, blue = own[i * 4 + 2]!;
         for (const glow of glows) {
-          const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, far = (du * du + dv * dv) / (glow.radius * glow.radius);
+          const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, wide = glow.wide ?? 1, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
-          const share = Math.min(1, Math.max(0, glow.share)) * Math.exp(-far);
+          const share = Math.min(1, Math.max(0, glow.share) * Math.exp(-far));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
         bytes[i * 4] = Math.round((Math.min(most, red * hold[0]!) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green * hold[1]!) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue * hold[2]!) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, own[i * 4 + 3]!)) * 255);
