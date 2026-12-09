@@ -25,7 +25,7 @@ describe('the curtains\' image on the sea', () => {
   it('gives every other kind the old numbers at any nearness, and this kind the old fall on a screen', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       for (const close of [0, 0.3, 1]) {
-        for (const kind of ['rainbow', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] });
+        for (const kind of ['cloudy', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] });
       }
       expect(curtainsRead(WATER.curtainsImage.kind, layout, 0).fallOver).toBe(WATER.steepFall[layout][1]);
       expect(curtainsRead(WATER.curtainsImage.kind, layout, 1).fallOver).toBeCloseTo(WATER.curtainsImage.fallOver, 12);
