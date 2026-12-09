@@ -139,14 +139,14 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
   path += ` L ${(last.x + lead).toFixed(2)} ${last.y.toFixed(2)}`;
   return (
     <ol className={styles.chart} style={{ width, height }} aria-label={copy.readAloud.hours} data-chart="">
-      <svg className={styles.curve} width={width} height={height} aria-hidden="true">
+      {/* The curve's box ends where the curve does, so the fade at its two ends is a mask across the box (reading.module.css). */}
+      <svg className={styles.curve} width={last.x + lead} height={height} aria-hidden="true">
         <defs>
-          <linearGradient id="reading-curve" gradientUnits="userSpaceOnUse" x1={first.x - lead} y1={0} x2={last.x + lead} y2={0}>
-            <stop offset="0" stopColor="#ffc890" stopOpacity="0" />
-            <stop offset="0.06" stopColor="#ffc890" stopOpacity="1" />
-            <stop offset="0.45" stopColor="#dfe6f5" stopOpacity="1" />
-            <stop offset="0.94" stopColor="#8ec5ff" stopOpacity="1" />
-            <stop offset="1" stopColor="#8ec5ff" stopOpacity="0" />
+          {/* Its colour is its height's, as the approved pictures have it (Desktop 04, 05, 06): warm at the band's top, blue at its foot. */}
+          <linearGradient id="reading-curve" gradientUnits="userSpaceOnUse" x1={0} y1={bandTop} x2={0} y2={bandTop + band}>
+            <stop offset="0" stopColor="#f3c790" />
+            <stop offset="0.5" stopColor="#e4ddce" />
+            <stop offset="1" stopColor="#8ec4f7" />
           </linearGradient>
         </defs>
         <path d={path} fill="none" stroke="url(#reading-curve)" strokeWidth={px(2)} strokeLinecap="round" />

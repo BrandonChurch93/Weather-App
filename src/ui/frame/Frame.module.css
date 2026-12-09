@@ -21,6 +21,20 @@
 .part[data-title] {
   outline: none;
 }
+/* A step of layout on a live page (`skyOver`, src/app/main.tsx): while the last frame's sky stands in the world's
+   place the canvas draws nothing, so the labels of a thing it draws are not shown: the storm's ladder, each label with its tick,
+   the hours of the ring and of the plates with the ring's word NOW, the seven days, and what stands on the Map's land
+   (`standsOnLand`, land.ts; fault 290 (a)): the city pills, a pill that leaves and the storm pointers, which have no
+   land to stand on. */
+[data-sky] .part:is([data-part^='own:rod-'], [data-part^='hour:'], [data-part='own:now-mark'], [data-part^='day:'], [data-group='chips'], [data-part^='own:chip-leaving:']) {
+  visibility: hidden;
+}
+/* The same while: the page's own fills under the controls stand at the level the canvas's glass has at rest, by two
+   numbers (MEASURED at rest on iPhone, Dec 8, 2026: the pill 0.017 to 0.035, its lit word 0.098 to 0.116). */
+[data-sky] {
+  --page-glass: rgba(0, 0, 0, 0.4);
+  --page-glass-lit: rgba(255, 255, 255, 0.22);
+}
 .blockNote {
   padding-top: 6px;
 }

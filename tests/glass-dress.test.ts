@@ -284,9 +284,10 @@ describe('glass dressed on any closed mesh', () => {
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
     expect(small).not.toContain('uSmallArrival'); expect(small).not.toContain('arrGlass');
     expect(glassFrag(0, true)).not.toContain('uSmallArrival'); // the large cloud keeps its own arrival
-    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n').length).toBe(2);
+    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n').length).toBe(2);
     // Whole (glass 1 and opacity 1) the block is not entered: the glass is all of the pixel and the cover is nothing.
-    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    expect(forms.split('  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){\n').length).toBe(2);
     expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
     const block = forms.slice(from, to);
     expect(block).not.toContain('texture2D'); // it reads nothing of the frame
@@ -295,7 +296,7 @@ describe('glass dressed on any closed mesh', () => {
     expect(block).toContain('arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
     expect(block).toContain('float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;');
     // cover out, the colour times its cover; in the sea's image by the straight alpha that image is laid with
-    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);\n');
+    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * arrBody, (arrGlass + arrMist.a * (1.0 - arrGlass)) * arrBody);\n');
     expect(forms).not.toContain('  gl_FragColor = vec4(col, 1.0);\n');
     expect(forms).toContain('/ max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;');
     const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
@@ -305,6 +306,29 @@ describe('glass dressed on any closed mesh', () => {
   });
 
   // A shell's forming (the lead's order of Dec 6, 2026, 6:06 PM MT): the large cloud's own text, not a second one.
+  // The road from vapour to glass (fault 284; the lead's ruling of Dec 8, 2026, 9:21 PM MT): the cover's lumps, the outline's floor and the ball behind the body, each OFF until a dress names it.
+  it('gives the forming cover lumps, an outline\'s floor and a ball behind the body only by a dress\'s numbers: with the glass\'s own every term is the text it was', () => {
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    // The lumps stand inside one test of the soft width: at 0 nothing of them is run, and the cover and its light are as they were.
+    expect(forms).toContain('    if(uSmallGrain.w > 0.0){\n      float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));\n      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;\n    }\n');
+    expect(GLASS.smallArrival.grain).toEqual([0, 0, 0, 0]);
+    // The lumps stand still in the body: they read the pixel's place about the body's own origin, before the offset is flattened across the sight.
+    expect(forms).toContain('    arrOff = modelMatrix[3].xyz - vWp; vec3 arrAt = arrOff * uSmallGrain.x; arrOff -= V * dot(arrOff, V);\n');
+    // The floor is the least the outline's fade leaves: at 0 the larger of 0 and the fade is the fade.
+    expect(forms).toContain('gather *= max(uSmallCover.z, clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0)); }');
+    expect(GLASS.smallArrival.edgeFloor).toBe(0);
+    // The ball: with no radius the step is 1 at every pixel (a length over a millionth), so the body's share is the share it had.
+    expect(forms).toContain('  float arrBody = uSmallArrival.z * mix(uSmallCover.x, 1.0, smoothstep(uSmallCover.y, 1.0, length(arrOff) / max(uSmallDisc.w, 1e-6)));\n');
+    expect(GLASS.smallArrival.disc[1]).toBeLessThan(1);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('own.uSmallGrain = { value: new THREE.Vector4(...(opts.arrival?.grain ?? GLASS.smallArrival.grain)) };');
+    expect(dress).toContain('own.uSmallDisc = { value: new THREE.Vector4() };'); // no ball until `disc()` names one
+    expect(dress).toContain('own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };');
+    // The ball thins the body in the eye's pass alone (the sea's image and the back pass keep the whole body), and a body that is whole but for the ball is still blended.
+    expect(dress).toContain("(own.uSmallDisc!.value as THREE.Vector4).w = as === 'glass' ? forming.disc : 0;");
+    expect(dress).toContain("const whole = forming.glass >= 1 && forming.opacity >= 1 && !(as === 'glass' && forming.disc > 0);");
+  });
+
   it('hands a shell that names `arrival` the large cloud\'s own forming, and leaves every other shell\'s text as it was', () => {
     const plain = glassFrag(0, false, 'shell', false, {}), forms = glassFrag(0, false, 'shell', false, { arrival: true });
     expect(plain).not.toContain('uArrival');
