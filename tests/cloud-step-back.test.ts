@@ -3,15 +3,16 @@
 // the long stretches happened to fall and ruled lines across the cloud. The step back goes to before that thin place
 // and walks both stretches again in the march's own steps.
 // WHAT THIS FILE HOLDS, said plainly: the shader's lines by their TEXT, the fence they stand in (the glass's full-size
-// march alone; with the fence shut the march holds none of them and the loop's count of before), and the same lines
-// walked in plain numbers along one ray. It does not look at a picture, and the
+// march alone, on a frame of the capture's count; with the fence shut the march holds none of them and the loop's count
+// of before), which frames are handed the fence's word, and the same lines walked in plain numbers along one ray. It does not look at a picture, and the
 // model (src/world/vapour/model.ts) takes no long step: the comb itself is read on stills.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
+import { setVapourProgram, vapourSteps } from '../src/world/vapour/index';
 
-const FENCE = '#if !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)';
+const FENCE = '#if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)';
 const LIMIT = 176, BEFORE = 128;
 
 /** The text with the fence read as open or shut: the lines of the arm that stands, none of the fence's own. No other word may stand inside it. */
@@ -76,6 +77,40 @@ describe('cloud-step-back', () => {
     const glass = readFileSync(new URL('../src/world/glass/shaders.ts', import.meta.url), 'utf8');
     expect(glass).not.toContain('VAPOUR_BODY');
     expect(glass).toContain('#define VAPOUR_HALF');
+  });
+
+  it('the word VAPOUR_BACK is handed to every material of a frame of the capture\'s count and to none of a live frame, and nothing else of a material is touched', () => {
+    const mat = (steps: number, defines?: Record<string, number>) => ({ uniforms: { uVSteps: { value: steps } }, ...(defines ? { defines } : {}), needsUpdate: false }) as { uniforms: { uVSteps: { value: number } }; defines?: Record<string, number>; needsUpdate: boolean };
+    const set = (mats: ReturnType<typeof mat>[], kind: string) => setVapourProgram(mats as never, { kind });
+    // The capture: the frame's whole count stands in the first material; the mirror's own count is half of it.
+    const whole = vapourSteps('desktop', 'low', true);
+    expect(whole).toBe(VAPOUR.steps.capture);
+    const film = [mat(whole, { OTHER: 2 }), mat(whole / 2)];
+    set(film, 'rainbow');
+    expect(film.map((m) => m.defines)).toEqual([{ OTHER: 2, VAPOUR_BACK: 1 }, { VAPOUR_BACK: 1 }]);
+    expect(film.every((m) => m.needsUpdate)).toBe(true);
+    for (const m of film) m.needsUpdate = false;
+    set(film, 'rainbow'); // a held frame: nothing flips
+    expect(film.some((m) => m.needsUpdate)).toBe(false);
+    set(film, 'thunderstorm'); // the stroke's word beside it, each by its own rule
+    expect(film.map((m) => m.defines)).toEqual([{ OTHER: 2, VAPOUR_BACK: 1, VAPOUR_NEAR: 1 }, { VAPOUR_BACK: 1, VAPOUR_NEAR: 1 }]);
+    set(film, 'rainbow');
+    expect(film.map((m) => m.defines)).toEqual([{ OTHER: 2, VAPOUR_BACK: 1 }, { VAPOUR_BACK: 1 }]);
+    // Every live frame, each layout at each level: no material is handed the word or marked for a new program.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const level of ['high', 'medium', 'low'] as const) {
+      const steps = vapourSteps(layout, level, false);
+      expect(steps).toBeLessThan(VAPOUR.steps.capture);
+      const live = [mat(steps, { OTHER: 2 }), mat(steps), mat(Math.max(8, Math.round(steps / 2)))];
+      set(live, 'rainbow');
+      expect(live.map((m) => m.defines)).toEqual([{ OTHER: 2 }, undefined, undefined]);
+      expect(live.some((m) => m.needsUpdate)).toBe(false);
+      set(live, 'thunderstorm');
+      expect(live.map((m) => m.defines)).toEqual([{ OTHER: 2, VAPOUR_NEAR: 1 }, { VAPOUR_NEAR: 1 }, { VAPOUR_NEAR: 1 }]);
+    }
+    // The pipeline hands the frame's whole count first: the glass, then the mirror's glass with its own lower count.
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain('setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame)');
+    expect(pipeline.split('VAPOUR_BACK').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
 
   it('in plain numbers: wherever the edge stands, the first read in the body is within one short step of it, no stretch is counted twice or left out, and the loop is long enough', () => {
