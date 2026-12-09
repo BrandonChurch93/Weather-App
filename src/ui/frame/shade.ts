@@ -95,7 +95,9 @@ export function unboxed(parts: readonly BlockPart[], frame: FrameLayout): string
   return parts.filter((part) => part.block !== false && partBlockRect(part, frame) === null).map((part) => part.name);
 }
 
-interface Entry { rect: BlockRect; limit: number; share: number; side: number; kin?: boolean }
+/** The hours list's own box (and the same of the layout left, `was:`): slide.ts, `LIST`. */
+const LIST_OWN = /^(was:)?own:(hours|trace)/;
+interface Entry { rect: BlockRect; limit: number; share: number; side: number; kin?: boolean; row?: boolean }
 
 const area = (rect: BlockRect): number => rect.width * rect.height;
 const around = (a: BlockRect, b: BlockRect): BlockRect => {
@@ -128,8 +130,10 @@ function tiled(list: readonly Entry[]): Entry[] {
         const a = out[i]!, b = out[j]!;
         const sides = a.side !== b.side;
         if (!sides && Math.abs(a.share - b.share) > SAME_SHARE) continue;
+        // LAB (row 4): a row of the list and the readings' block are never one box, else the box of the two covers the rows that have gone.
+        if (!sides && ((a.row && b.kin) || (a.kin && b.row))) continue;
         if (!(a.kin && b.kin) && !tiles(a.rect, b.rect)) continue;
-        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side, kin: a.kin && b.kin };
+        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side, kin: a.kin && b.kin, row: a.row || b.row };
         out.splice(j, 1);
         again = true;
         break find;
@@ -175,9 +179,9 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
   const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => panel.rect);
   const entries: Entry[] = [];
-  const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false): void => {
+  const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
     if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
-    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin });
+    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row });
   };
   [own, other].forEach((side, index) => {
     if (side === null) return;
@@ -188,6 +192,8 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
       // LAB (row 358): in a step of layout's slide the block stands in the pose its type has and is seen as much as its type is
       // (slide.ts); an hour still drawn in the form of the layout left is that layout's block, below.
       const slid = index === 0 && slide ? slide(part.name) : null;
+      // LAB (row 358 a): in the slide the list's own box is no block; its rows are, each as much as it is seen, so the dim is never taller than the rows still seen.
+      if (slid !== null && LIST_OWN.test(part.name)) continue;
       const seen = slid === null ? 1 : part.name.startsWith('hour:') && (slide!.was(part.name)?.shown ?? 0) > 0 ? 0 : slid.shown;
       // A part that travels: its corner as its type's, its box from the one the layout left gave it to this one's by the way left (the two layouts state two boxes).
       const old = slid?.from ? slide!.before.parts.find((one) => one.name === part.name) : undefined, was = old ? partBlockRect(old, slide!.before.frame) : null;
@@ -197,16 +203,16 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
         width: mix(was.width, box.width), height: mix(was.height, box.height),
       };
       // The four readings stay one block while their pairs travel apart (else the block parts in two and closes again, each in one frame).
-      add(rect, part, arrivedShare(part, side.props.opening ?? null) * shown * seen, index, slid !== null && part.name.startsWith('reading:'));
+      add(rect, part, arrivedShare(part, side.props.opening ?? null) * shown * seen, index, slid !== null && part.name.startsWith('reading:'), slid !== null && part.name.startsWith('hour:'));
     }
   });
   // The layout left: an hour in its form, shifted as its icon is (slide.ts, `was`), and the parts it had alone, in their poses.
   if (slide) {
     for (const part of slide.before.parts) {
       const shift = part.name.startsWith('hour:') ? slide.was(part.name) : null, box = shift && partBlockRect(part, slide.before.frame);
-      if (shift && box) add({ ...box, x: box.x + shift.x, y: box.y + shift.y }, part, shift.shown, 0);
+      if (shift && box) add({ ...box, x: box.x + shift.x, y: box.y + shift.y }, part, shift.shown, 0, false, true);
     }
-    for (const old of slide.olds) { const box = partBlockRect(old.part, old.frame); if (box) add(rectIn(box, old.slid), old.part, old.slid.shown, 0); }
+    for (const old of slide.olds) { const box = LIST_OWN.test(old.part.name) ? null : partBlockRect(old.part, old.frame); if (box) add(rectIn(box, old.slid), old.part, old.slid.shown, 0); }
   }
   // THE SWITCH'S THREE WORDS (fault 165; the lead's order of Dec 6, 2026, 10:58 PM MT). The tab pill stands on glass
   // and was no block by the rule above; over the sky's lit masses its glass does not hold the words (Now read 2.68
