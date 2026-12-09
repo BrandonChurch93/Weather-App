@@ -805,6 +805,24 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   base, 18.11 s cell at 2816 by 1584).
 - MEASURED: the step of the sea's band at the flip is 8.34 of 255 on the tree and 8.09 with L1; a usual step is
   2.26. The swells are not what the eye sees flip.
+- The probe (a measure, never a head): on L1, iPad and iPhone read Desktop's numbers in every file of the water's
+  folder (one loop over `import.meta.glob('./water/*.ts', { eager: true })` at the top of the pipeline). The same
+  move: the band steps 10.37 of 255, more than the tree's 8.34 (the usual step, the mean of the other 74, is 2.35).
+  The water's by-layout numbers are not what flips; the sea steps because the sky and the light it mirrors step.
+  The measure: `/tmp/stepmeas.py` in the lab's notes, the mean absolute step of rows 250 to 300, columns 80 to 300
+  and 420 to 620 of the 704 by 418 ground, between drawn frames. P1 (the pads) is held by the lead, not drawn.
+
+## Rings, cell r11 and why none reads at film size, lab, Dec 9, 2026
+
+- r11 = r10 with `crestGapM` 0.10 and `crests` [2, 2.5, 3]: as sent 611,517 B against the tree's 611,499. Failed
+  by eye: no oval at film size (959 by 539) on the close view or on Desktop Now; 2 to 3 thin arcs at 1 to 1.
+- STATED from the text: `RING_FRAG` fades a crest that turns more than `seenRad[0]` = 0.8 rad across one pixel of
+  the frame and drops it at 2.0 rad. On the close view one film row at the landings is about 3.2 cm of water, so a
+  gap of 4.5 cm turns 4.5 rad a row and a gap of 10 cm 2.0 rad: dropped by design. A gap of 0.19 m is the least
+  that is whole at film size. The rain lands 2,548 drops a shown second in an oval 0.42 by 0.2 m and every drop of
+  `fromMm` 0.5 mm and over rings, so no single ring can be told.
+- r12 (said, not drawn at this writing): `fromMm` 3.0, `crests` [2, 2, 2], `reachM` 0.4, `crestGapM` 0.19,
+  heights 0.04 m at 3 mm, power 1, most 0.06, `fadeS` 2.0, the ridge 2.5; speed and life unchanged.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
