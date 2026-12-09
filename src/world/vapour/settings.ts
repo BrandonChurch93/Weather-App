@@ -588,7 +588,13 @@ export const VAPOUR = {
   // is what tells down from up: a wider halo carries the light out and a heavier shade holds it from the dense body
   // above. After: down 128 113 111 128 133 128 96, up 131 114 90 72 55; core 241 (the picture's 236). The kind's
   // share fell to 0.2 so the vapour's rise stays 5 % on Desktop (4.97 % at frame 1321; kit M10).
-  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [45, 0.45] as readonly [number, number],
+  // THE HALO LOWERED, 45 to 28 (fault 298, the lead's order of 10:27 PM MT, Dec 8, 2026: the cloud's rows at frame 1321
+  // no brighter than before the two wide rolls). MEASURED on Desktop Now, thunderstorm, luma 709 over the whole frame:
+  // the vapour's part of the stroke ((1321 less 1321 with the share 0) over frame 242, in 100) was 5.63 before the
+  // rolls and 6.56 with them; it is linear in the halo's height (5.69 at 31), which carries 42 in 100 of it. The heart's
+  // bell is not touched: the white core stands and the wide pale sheet round it is what falls. On take 182 (89e6bd13):
+  // 6.64 at 45, 5.48 at 28, against 5.63 with the vapour's numbers of before the rolls.
+  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [28, 0.45] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

@@ -315,13 +315,18 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   // A step's place is its own stretch's start plus the offset's share of its length, so long steps are offset over
   // their whole length and leave no bands.
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
+#if !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+  // The step back's own count (see it in the loop): what is left to walk again, the last read's long share and stretch,
+  // and the light and the colour as they stood before that stretch.
+  float back = 0.0, pvL = 1.0, hereB = 0.0, TB = 1.0; vec3 colB = vec3(0.0);
+#endif
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
   float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd); vSunWay = ln;
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
-${V.glowFarM > 0 ? '  float farL = 0.0; // the way toward the sun through the bodies at the last place the long shade was counted\n' : ''}  for(int i = 0; i < 128; i++){
+${V.glowFarM > 0 ? '  float farL = 0.0; // the way toward the sun through the bodies at the last place the long shade was counted\n' : ''}  for(int i = 0; i < 176; i++){
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
     vec3 pl = ol + dl * t;
@@ -335,6 +340,16 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
 ` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
+#if !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+    // THE STEP BACK (the comb's mend, fault 289; the lead's rulings of 9:58 and 10:27 PM MT, Dec 8, 2026). A long stretch
+    // is set by a thin place before it; where its one read lands in the body the body's edge stood wherever the long
+    // stretches happened to fall, and ruled lines across the cloud. So the count goes back to before that thin place and
+    // both stretches are walked again in the march's own steps. In the glass's full-size march alone: the half-size
+    // march and a body of its own (VAPOUR_FRAG) keep their lines, and the loop's higher count is not reached there.
+    if(pvL >= 1.0 && here > ds * 1.01 && vLong < 1.0){ col = colB; T = TB; s0 -= hereB + here; held -= here; back = hereB + here; len = ds; pvL = 0.0; continue; }
+    colB = col; TB = T; hereB = here; pvL = vLong;
+    if(back > 0.0){ back -= here; if(back > 0.5 * ds) len = ds; }
+#endif
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
         held = 0.0;
@@ -453,6 +468,7 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 `;
 
 export const VAPOUR_FRAG = /* glsl */ `
+#define VAPOUR_BODY
 ${GUARD}${ENV_PANO}${VAPOUR}
 #ifdef VAPOUR_FREE
 ${SHADE_GLSL}
