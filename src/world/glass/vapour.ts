@@ -326,7 +326,11 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
-${V.glowFarM > 0 ? '  float farL = 0.0; // the way toward the sun through the bodies at the last place the long shade was counted\n' : ''}  for(int i = 0; i < 176; i++){
+${V.glowFarM > 0 ? '  float farL = 0.0; // the way toward the sun through the bodies at the last place the long shade was counted\n' : ''}#if !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+  for(int i = 0; i < 176; i++){ // the step back walks some stretches twice: this march's own count
+#else
+  for(int i = 0; i < 128; i++){
+#endif
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
     vec3 pl = ol + dl * t;
@@ -345,7 +349,8 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
     // is set by a thin place before it; where its one read lands in the body the body's edge stood wherever the long
     // stretches happened to fall, and ruled lines across the cloud. So the count goes back to before that thin place and
     // both stretches are walked again in the march's own steps. In the glass's full-size march alone: the half-size
-    // march and a body of its own (VAPOUR_FRAG) keep their lines, and the loop's higher count is not reached there.
+    // march and a body of its own (VAPOUR_FRAG) keep their lines to the letter once the fence is read, the loop's count
+    // with them (the lead's ruling of 1:04 AM MT, Dec 9, 2026: the law held by the text, not by a timing).
     if(pvL >= 1.0 && here > ds * 1.01 && vLong < 1.0){ col = colB; T = TB; s0 -= hereB + here; held -= here; back = hereB + here; len = ds; pvL = 0.0; continue; }
     colB = col; TB = T; hereB = here; pvL = vLong;
     if(back > 0.0){ back -= here; if(back > 0.5 * ds) len = ds; }

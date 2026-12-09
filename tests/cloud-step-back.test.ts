@@ -3,7 +3,8 @@
 // the long stretches happened to fall and ruled lines across the cloud. The step back goes to before that thin place
 // and walks both stretches again in the march's own steps.
 // WHAT THIS FILE HOLDS, said plainly: the shader's lines by their TEXT, the fence they stand in (the glass's full-size
-// march alone), and the same lines walked in plain numbers along one ray. It does not look at a picture, and the
+// march alone; with the fence shut the march holds none of them and the loop's count of before), and the same lines
+// walked in plain numbers along one ray. It does not look at a picture, and the
 // model (src/world/vapour/model.ts) takes no long step: the comb itself is read on stills.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,22 @@ import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
 
 const FENCE = '#if !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)';
-const LIMIT = 176;
+const LIMIT = 176, BEFORE = 128;
+
+/** The text with the fence read as open or shut: the lines of the arm that stands, none of the fence's own. No other word may stand inside it. */
+function read(text: string, open: boolean): { text: string; fences: number } {
+  const out: string[] = []; let at: 'out' | 'if' | 'else' = 'out', fences = 0;
+  for (const line of text.split('\n')) {
+    const word = line.trim();
+    if (word === FENCE) { expect(at).toBe('out'); at = 'if'; fences++; continue; }
+    if (at !== 'out' && word === '#else') { expect(at).toBe('if'); at = 'else'; continue; }
+    if (at !== 'out' && word === '#endif') { at = 'out'; continue; }
+    if (at !== 'out') expect(word.startsWith('#')).toBe(false);
+    if (at === 'out' || (at === 'if') === open) out.push(line);
+  }
+  expect(at).toBe('out');
+  return { text: out.join('\n'), fences };
+}
 
 /** The march's stepping along one ray, the shader's lines in plain numbers. `long`: is the place at t thin (the long share)? */
 function walk(long: (t: number) => number, ds: number, longStep: number, tOut: number, stepBack: boolean) {
@@ -39,15 +55,18 @@ describe('cloud-step-back', () => {
     expect(GLSL).toContain('colB = col; TB = T; hereB = here; pvL = vLong;');
     expect(GLSL).toContain('if(back > 0.0){ back -= here; if(back > 0.5 * ds) len = ds; }');
     expect(GLSL).toContain(`for(int i = 0; i < ${LIMIT}; i++){`);
-    let inside = false, fences = 0;
-    for (const line of GLSL.split('\n')) {
-      if (line.trim() === FENCE) { expect(inside).toBe(false); inside = true; fences++; continue; }
-      if (inside && line.trim() === '#endif') { inside = false; continue; }
-      if (inside) expect(line.trim().startsWith('#')).toBe(false); // no other word opens or closes inside it
-      else expect(line.split('//')[0]).not.toMatch(/\b(pvL|colB|hereB|TB|back)\b/); // the code alone, not what a comment says
-    }
-    expect(inside).toBe(false);
-    expect(fences).toBe(2);
+    // Read as the compiler's own first pass reads it, with the fence OPEN (the full-size march) and SHUT (the half-size
+    // march and a body of its own). Shut, the march holds none of the mend's words and the loop's count of before it.
+    const open = read(GLSL, true), shut = read(GLSL, false);
+    expect(open.fences).toBe(3);
+    expect(open.text).toContain('pvL = vLong;');
+    expect(open.text).toContain(`for(int i = 0; i < ${LIMIT}; i++){`);
+    expect(open.text).not.toContain(`for(int i = 0; i < ${BEFORE}; i++){`);
+    for (const line of shut.text.split('\n')) expect(line.split('//')[0]).not.toMatch(/\b(pvL|colB|hereB|TB|back)\b/); // the code alone, not what a comment says
+    expect(shut.text).not.toContain(String(LIMIT));
+    expect(shut.text.split(`  for(int i = 0; i < ${BEFORE}; i++){\n`).length).toBe(2); // the one loop, its line as it stood
+    // A loop opened in both arms is closed once: the braces of either reading are even.
+    for (const one of [open.text, shut.text]) { const from = one.indexOf('vec4 marchVapour('); expect(one.slice(from).split('{').length).toBe(one.slice(from).split('}').length); }
   });
 
   it('the fence: a body of its own says VAPOUR_BODY before the march, the glass does not, and the half-size march says VAPOUR_HALF', () => {
