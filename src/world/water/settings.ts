@@ -722,7 +722,11 @@ export const WATER = {
   // the foot. MEASURED, the unit's close-up, Desktop, frame 240, mean green of the sea (rows 1290 to 1584) under
   // the left curtains and the right: 9.5, 12.0 before; 49.7, 62.1 with the read alone; 65.0, 92.5 with both; the
   // picture's lit sea 86.9. On a screen the nearness is 0, both numbers are the old ones and no byte moves.
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6 },
+  // `farLift`: this kind's share of the night's dark band under the line (`farLift`, below). The band reads the
+  // sky higher than the mirrored ray; under a clear night that is dark sky, under the curtains it was one bright
+  // row of them, a flat strip of green and rose about 25 rows deep with a hard top and foot (northern lights K,
+  // fault 4; the lead, Dec 8, 2026, 3:59 PM MT). At 0 the strip is gone on the three sizes (MEASURED, a lab cell).
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: 0 },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'
