@@ -23,8 +23,9 @@
 }
 /* A step of layout on a live page (`skyOver`, src/app/main.tsx): while the last frame's sky stands in the world's
    place the canvas draws nothing, so the labels of a thing it draws are not shown: the storm's ladder, each label with its tick,
-   the hours of the ring and of the plates, and the seven days. */
-[data-sky] .part:is([data-part^='own:rod-'], [data-part^='hour:'], [data-part^='day:']) {
+   the hours of the ring and of the plates, the seven days, and what stands on the Map's land (`standsOnLand`, land.ts;
+   fault 290 (a)): the city pills, a pill that leaves and the storm pointers, which have no land to stand on. */
+[data-sky] .part:is([data-part^='own:rod-'], [data-part^='hour:'], [data-part^='day:'], [data-group='chips'], [data-part^='own:chip-leaving:']) {
   visibility: hidden;
 }
 /* The same while: the page's own fills under the controls stand at the level the canvas's glass has at rest, by two

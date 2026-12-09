@@ -26,6 +26,8 @@
 //   255 on 8 stops of 8, six steps of six. That reading is still PRINTED at every step, asserted nowhere, so a drift
 //   between the two shows. The arithmetic itself is tested with no browser, on a made picture of known numbers
 //   (tests/frame-ground-stops.test.ts), since this check writes it a second time.
+// AND THE THINGS THAT STAND ON THE LAND (fault 290 (a); the lead's ruling of Dec 8, 2026, 8:18 PM MT): with the walk in
+// hand no city pill of the Map is shown, for there is no land under it; with the new layout's first frame each is again.
 // AND THE TYPE ON THAT GROUND (the lead's ruling of Dec 8, 2026, 1:11 PM MT; kit/spec/SCREENS.md 8), by the type
 // judge's own way (tests/type-ground.mjs): with the walk in hand the page hands its runs of type, type is hidden and a
 // second still is the ground; the ground of every run, the 95th percentile of the relative luminance inside its tight
@@ -72,6 +74,8 @@ const FRAME_MOST = 6;
 const FRAME_NEAR = 12;
 const FRAME_PLACES = 9;
 const FRAME_ROWS = 8;
+/** The parts of the Map that stand on the land (src/ui/frame/land.ts, `standsOnLand`): the city pills and the storm pointers, one group, and a pill that leaves, which carries no group. */
+const ON_LAND = '[data-group="chips"], [data-part^="own:chip-leaving:"]';
 /** The bright kind's page, and where its step goes. */
 const BRIGHT = { query: 'level=high', route: 'now?kind=sunny&time=12:00', to: 'iphone', name: 'the bright kind (Now, sunny at noon), desktop to iphone', file: 'bright', arg: '--bright', labels: '[data-part^="hour:"]', said: 'label of the ring\'s hours' };
 /**
@@ -373,7 +377,7 @@ await withApp(async ({ browser, origin }) => {
       if (!PLAIN) shots.push({ at: (t - from) / 1000, jpeg: await page.screenshot({ type: 'jpeg', quality: 80 }) });
       now = await read();
       if (!PLAIN && inWalk === null && !now.cover.ended) {
-        const had = await walkStill(page);
+        const had = await walkStill(page, ON_LAND);
         if (!(await read()).cover.ended) {
           // The second still, type hidden: the walk's while no frame has been drawn since the step (the ground stands until the new layout's first frame is shown).
           const ground = await groundStill(page);
@@ -437,6 +441,10 @@ await withApp(async ({ browser, origin }) => {
       const at = (stop) => `${Math.round(100 * stop.share)}%`;
       check(stops.length >= FRAME_MOST && near >= FRAME_MOST, `${where}: the walk's ground is the frame drawn last (${stops.length === 0 ? 'the frame\'s element holds no ground of stops' : `${near} of ${stops.length} stops within ${FRAME_NEAR} of their row of the canvas read the page's way just before the step; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.read === null ? 'no row' : stop.read.join(' ')}${stop.down === null ? '' : `, under type ${stop.down.join(' ')}`}`).join(' | ')}`})`);
       console.log(`     LOGGED ${where}: the reading before, asserted nowhere (the middle of ${FRAME_PLACES} single pixels of each stop's row in a still of the page before the step): ${stops.filter((stop) => stop.nearPixels).length} of ${stops.length} within ${FRAME_NEAR}; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.pixels.join(' ')}`).join(' | ')}`);
+      // The things that stand on the land: none shown with the walk in hand, each again with the new layout's first frame.
+      const pills = inWalk === null ? [] : inWalk.labels;
+      const again = await page.evaluate(labelsShown, ON_LAND);
+      check(pills.length > 0 && pills.every((shown) => !shown) && again.length > 0 && again.every((shown) => shown), `${where}: no city pill of the Map is shown while the walk is in hand, and each is again with the new layout's first frame (${inWalk === null ? 'no still was had with the walk in hand' : `${pills.filter((shown) => shown).length} of ${pills.length} shown in the walk`}; ${again.filter((shown) => shown).length} of ${again.length} after it)`);
       if (inWalk !== null) writeFileSync(join(OUT, `${layout}-to-${step.to}-in-walk.png`), inWalk.png);
       if (inWalk !== null && inWalk.ground !== null) writeFileSync(join(OUT, `${layout}-to-${step.to}-in-walk-ground.png`), inWalk.ground);
     }
