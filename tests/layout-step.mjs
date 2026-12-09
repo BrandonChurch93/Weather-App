@@ -458,11 +458,15 @@ await withApp(async ({ browser, origin }) => {
     await bright.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: WAIT_MS });
     // The step is made on the page at rest: in its opening the frame is the opening's own blue and most of its type has
     // not arrived. The opening counts by the page's frames, and this page draws few of them a minute here, so the
-    // visitor's own way ends it: a key (MOTION 9.3; tests/opening-tap.mjs holds what the key does).
-    let rested = null, keyed = false, read = null;
+    // visitor's own way ends it: a key (MOTION 9.3; tests/opening-tap.mjs holds what the key does). The key is Shift:
+    // any key ends the opening (src/app/pointer.ts, `key`) and the page does nothing else with this one. Escape is
+    // the Back pill's key too (src/app/store.ts, `escape`): on Storm it left for the Map, and the first frame read
+    // was the Map's (MEASURED Dec 8, 2026, 5:37 PM MT). The address is read before the key and held to below.
+    const addressNow = () => bright.evaluate(() => window.drawn.info().address);
+    let rested = null, keyed = false, read = null, home = null;
     const before = await wait(async (now) => {
       if (!(now.gone && now.cover.ended && now.frames >= 1)) return false;
-      if (!keyed) { await bright.keyboard.press('Escape'); keyed = true; }
+      if (!keyed) { home = await addressNow(); await bright.keyboard.press('Shift'); keyed = true; }
       read = await bright.evaluate(() => { const info = window.drawn.info(); return { opening: (info.opening ?? null) !== null, move: info.move ?? null }; });
       if (rested === null && !read.opening && read.move === null) rested = now.frames;
       return rested !== null && now.frames >= rested + 2;
@@ -482,6 +486,10 @@ await withApp(async ({ browser, origin }) => {
     const after = await wait((now) => now.frames > still.frames, 'the new layout\'s first frame');
     console.log(`     LOGGED ${alone.name}: the walk took ${walked.cover.seconds.toFixed(1)} s in ${walked.cover.slices} slices and was read ended with ${walked.frames} frames drawn (${before.frames} at the page's first read); after the stills ${still.frames}; the new layout's first frame was read ${((Date.now() - stepped) / 1000).toFixed(1)} s after the step`);
     check(after.layout === alone.to, `${alone.name}: the page took the layout (${after.layout})`);
+    {
+      const stands = await addressNow();
+      check(home !== null && stands === home, `${alone.name}: the page stands on the address it had before the step (${stands}, before ${home})`);
+    }
     record[alone.file] = checkType(alone.name, inWalk);
     {
       // The labels of a thing the canvas draws: none shown in the walk, every one again with the new layout's first frame.
