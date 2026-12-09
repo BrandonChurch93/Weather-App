@@ -205,4 +205,8 @@ export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horiz
  */
 export const CLOSEUP_SEEN_BY_KIND: Readonly<Record<string, { readonly box: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }; readonly horizonY: number }>> = {
   sunny: { box: { x0: 436, x1: 961.5, y0: 124.5, y1: 640.5 }, horizonY: 654.5 },
+  hot: { box: { x0: 400, x1: 994, y0: 29.5, y1: 597.5 }, horizonY: 656 },
+  haze: { box: { x0: 499, x1: 930, y0: 139, y1: 564.5 }, horizonY: 650 },
+  smoke: { box: { x0: 496.5, x1: 930.5, y0: 117, y1: 538 }, horizonY: 645.5 },
+  cold: { box: { x0: 479, x1: 907, y0: 90.5, y1: 580.5 }, horizonY: 607 },
 };
