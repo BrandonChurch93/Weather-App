@@ -556,6 +556,8 @@ export const SUN = {
   /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
    * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
   aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
+  /** The core's glow breathes this share either way, one cycle a loop (kit/spec/MOTION.md 3.1, Ambient: 4%): Sunny's sun alone, by the level told to its fire. */
+  breath: 0.04,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside

@@ -47,6 +47,9 @@ export function hoverLift(index: number, loop: number, heightM: number, small: b
   return ICON.hoverShare * heightM * Math.sin(TURN * (ICON.hoverCycles * loop - index * ICON.hoverLagShare));
 }
 
+/** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). */
+export const coreBreath = (loop: number): number => 1 + SUN.breath * Math.sin(TURN * loop);
+
 /** The rays' turn in radians: one ray spacing a loop, so the last frame meets the first. `rays`: how many the sun has (unsaid: the icon's). */
 export const raysTurn = (loop: number, rays: number = SUN.rays): number => (TURN / rays) * SUN.turnsPerLoop * loop;
 
