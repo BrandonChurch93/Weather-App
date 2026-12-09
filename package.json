@@ -26,6 +26,7 @@
     "seq": "node tools/seq.mjs",
     "measure": "node tools/measure.mjs",
     "keep": "python3 tools/keep.py",
+    "glare": "python3 tools/glare.py",
     "strict": "node tools/strict.mjs",
     "probe": "node tools/probe.mjs",
     "hostcheck": "node tools/hostcheck.mjs",
