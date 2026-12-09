@@ -120,8 +120,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
   });
 
-  it('the icon\'s sun has the 14 rays the kit counts on I01 (4.4; the lead\'s ruling of Dec 8, 2026, 3:59 PM MT, fault 260: ours had 12), of unequal reach, the longest to the sun\'s whole width', () => {
-    expect(SUN.rays).toBe(14);
+  it('the icon\'s sun has the 12 rays of FRI\'s sun on the three approved Now pages (counted by lab/family/rays.py, T 12; the lead\'s ruling of Dec 8, 2026, 10:58 PM MT, item 4: RAYS TWELVE; 14 before, fault 260), of unequal reach, the longest to the sun\'s whole width', () => {
+    expect(SUN.rays).toBe(12);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
     const mesh = sunRaysMesh(1, 'medium');
@@ -241,7 +241,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
     // The fire off its axis and its arms (the seventh order, item 7; agreed with the world's builder): two uniforms beside uFireCore, declared only where a fire is compiled, read only inside the core's own line.
     const fired = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0, fire: true }), plain = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0 });
-    expect(fired).toContain('uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge;');
+    expect(fired).toContain('uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge;');
     expect(plain).not.toContain('uFireCoreAt'); expect(small).not.toContain('uFireArms'); expect(large).not.toContain('uFireCoreAt');
     const core = fired.split('\n').filter((row) => !row.trim().startsWith('//') && (row.includes('uFireCoreAt') || row.includes('uFireArms')));
     expect(core.length).toBe(2);

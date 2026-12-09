@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { curtainsRead } from '../src/world/water/curtains';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { DUST_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
+import { DUST_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -31,12 +31,35 @@ describe('the sea of sunny: the blue, by kind', () => {
     expect(b).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(r);
   });
-  it('widens the fall of the sky\'s share through the one write of the fall, at any nearness, and leaves the sky\'s height alone', () => {
+  it('widens the fall of the sky\'s share through the one write of the fall and leaves the sky\'s height alone on a layout\'s own screen, to the bit', () => {
     for (const layout of LAYOUTS) {
-      for (const close of [0, 0.3, 1]) {
-        expect(curtainsRead(SUNNY_SEA.kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * SUNNY_SEA.fallOverTimes, farLift: 1 });
-      }
+      expect(curtainsRead(SUNNY_SEA.kind, layout, 0)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * SUNNY_SEA.fallOverTimes, farLift: 1, skyLift: WATER.skyLift[layout] });
     }
+    expect(seaCloseTimes(SUNNY_SEA.kind, 0)).toEqual([1, 1, 1]);
+  });
+  it('with the camera close reads the sky higher with no fall and raises the close swell, by the nearness alone, and in no other kind', () => {
+    const to = SUNNY_SEA.close;
+    for (const layout of LAYOUTS) {
+      const whole = curtainsRead(SUNNY_SEA.kind, layout, 1), part = curtainsRead(SUNNY_SEA.kind, layout, 0.3);
+      expect(whole.skyLow).toBeCloseTo(to.skyLow, 12);
+      expect(whole.fallOver).toBeCloseTo(to.fallOver, 12);
+      expect(part.skyLow).toBeCloseTo(WATER.skyLow[layout] + 0.3 * (to.skyLow - WATER.skyLow[layout]), 12);
+      expect(part.fallOver).toBeGreaterThan(curtainsRead(SUNNY_SEA.kind, layout, 0).fallOver);
+      expect(part.fallOver).toBeLessThan(whole.fallOver);
+      for (const read of [whole, part]) { expect(read.farLift).toBe(1); expect(read.skyLift).toBe(WATER.skyLift[layout]); }
+    }
+    expect(to.skyLow).toBeGreaterThan(Math.max(...LAYOUTS.map((layout) => WATER.skyLow[layout])));
+    expect(to.fallFrom).toBe(0);
+    expect(to.swellGain).toBeGreaterThan(1);
+    expect(to.swellLonger).toBeGreaterThan(1);
+    expect(seaCloseTimes(SUNNY_SEA.kind, 1)).toEqual([to.fallFrom, to.swellGain, to.swellLonger]);
+    const part = seaCloseTimes(SUNNY_SEA.kind, 0.3);
+    expect(part[0]).toBeCloseTo(0.7, 12);
+    expect(part[1]).toBeCloseTo(1 + 0.3 * (to.swellGain - 1), 12);
+    expect(part[2]).toBeCloseTo(1 + 0.3 * (to.swellLonger - 1), 12);
+    for (const kind of KINDS) if (kind !== SUNNY_SEA.kind) for (const close of [0, 0.3, 1]) expect(seaCloseTimes(kind, close)).toEqual([1, 1, 1]);
+    const line = "{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = WATER.steepFall[layout][0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; }";
+    expect(pipeline.split(line).length - 1).toBe(1);
   });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
     const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
@@ -114,7 +137,7 @@ describe('the sea of rainbow: the near sea among the plates, by kind and by layo
       for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, layout, close).fallOver).toBe(WATER.steepFall[layout][1] * RAINBOW_SEA.fallOverTimes[layout]);
     }
     expect(seaDeepTimes(RAINBOW_SEA.kind)).toEqual([1, 1, 1]); // the frame's foot keeps the sea's own deep colour
-    for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, 'ipad', close)).toEqual({ skyLow: WATER.skyLow.ipad, fallOver: WATER.steepFall.ipad[1], farLift: 1 });
+    for (const close of [0, 0.3, 1]) expect(curtainsRead(RAINBOW_SEA.kind, 'ipad', close)).toEqual({ skyLow: WATER.skyLow.ipad, fallOver: WATER.steepFall.ipad[1], farLift: 1, skyLift: WATER.skyLift.ipad });
   });
   it('lifts the blue most, then the green, takes from the red, and never turns the deep colour under nothing', () => {
     for (const layout of LAYOUTS) {

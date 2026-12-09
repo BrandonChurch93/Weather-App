@@ -2,7 +2,7 @@
 // sky's own, so the image is two of the sea's numbers turned with the camera's nearness, in the one kind whose sky
 // holds the curtains. Nothing of the curtains is copied and the sea's program is not touched.
 import { WATER } from './settings';
-import { seaFallOverTimes } from './sunny';
+import { SUNNY_SEA, seaFallOverTimes } from './sunny';
 
 type Layout = keyof typeof WATER.skyLow;
 
@@ -15,12 +15,16 @@ export function closeOf(camX: number, camZ: number, standM: number): number {
 
 /**
  * The height the sky is read at with the camera close, the width of the fall toward the frame's foot, and the kind's
- * share of the night's dark band under the line (`WATER.farLift`): nothing under the curtains, whole under every other kind.
+ * share of the night's dark band under the line (`WATER.farLift`): nothing under the curtains (under 0 there, so a
+ * change of kind is out of it early; the pipeline holds it at 0), whole under every other kind; and how much higher
+ * the sky given back is read (`skyLift`): the layout's own, the curtains' kind its own.
  */
-export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number; farLift: number } {
+export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number; farLift: number; skyLift: number } {
   const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind, layout); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
-  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall, farLift: 1 };
-  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift };
+  // `sunny`, with the camera close: the sky read higher and no fall (./sunny.ts, SUNNY_SEA.close); the layout's own at nearness 0, to the bit.
+  if (kind === SUNNY_SEA.kind) return { skyLow: WATER.skyLow[layout] + (SUNNY_SEA.close.skyLow - WATER.skyLow[layout]) * close, fallOver: fall + (SUNNY_SEA.close.fallOver - fall) * close, farLift: 1, skyLift: WATER.skyLift[layout] };
+  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall, farLift: 1, skyLift: WATER.skyLift[layout] };
+  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift, skyLift: WATER.curtainsImage.skyLift[layout] };
 }
 
 /** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */

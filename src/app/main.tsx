@@ -14,8 +14,9 @@ import { createSource } from '../data/source';
 import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
+import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
+import { slidFace, slideOf, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
@@ -31,7 +32,7 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
-import { groundOfWorld, KEPT_GROUND } from './ground';
+import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, type MoveNow } from '../motion';
@@ -403,6 +404,12 @@ function start(): void {
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
   // stand-in drawer draws the picture and where no picture can be drawn at all.
   let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  /**
+   * A step of layout on a live page (the lead's ruling of Dec 8, 2026, 11:50 AM MT): from the step to the first frame
+   * of the new layout no frame is drawn and the canvas's buffer, sized anew, is empty. The last frame's own sky stands in the
+   * world's place meanwhile and the page lays the panels' fill itself (the named fallback), as where no canvas draws.
+   */
+  let skyStands = false;
 
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
@@ -427,15 +434,36 @@ function start(): void {
   /** The props of the other side of a cross on the same frame: no hand, no touch, no scroll. */
   const otherPropsOf = (frame: FrameLayout, other: OtherSide, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
     screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes: minutes, reducedMotion, moving, opening: openingView(openingRead), hours: null, timeBar: null, touch: null, scroll: null });
-  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels =>
-    faceOf(
-      facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead),
-      under,
-      fontWordWidth(frame.layout),
-      SCREEN_ICONS,
-      SCREEN_PANELS,
-      other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null,
-    );
+  /**
+   * A step of layout's slide (fault 305; src/ui/frame/slide.ts), live alone: the layout a size left, kept from the
+   * step until the size-to-size move it begins is over. Through the walk before that move the pose is the move's
+   * first, so nothing jumps when the move begins. Capture never sets it.
+   */
+  let slideFrom: LayoutName | null = null;
+  let slideBegun = false;
+  /**
+   * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
+   * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
+   * come until then. `slideOld` is the move that stood at the step: the slide's own is the next one.
+   */
+  let slideWay = 0;
+  let slideLeft = 1;
+  let slideOld: unknown = null;
+  const slideNow = (moving: MoveNow | null): SlideNow | null => {
+    if (slideFrom === null) return null;
+    const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
+    if (!runs && slideBegun) return null;
+    slideBegun = runs;
+    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+  };
+  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
+    const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
+    const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
+    // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
+    return slide ? slidFace(face, slide) : face;
+  };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
    * screen drawn and of the other side of a cross, against the panels handed with them.
@@ -476,6 +504,12 @@ function start(): void {
     const now = shownAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
+  };
+  /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
+  const shadeNow = (): ShadeBlock[] => {
+    const now = shownAddress();
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
   };
   /**
    * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
@@ -524,11 +558,12 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
-            canvasGlass={canvasGlass}
+            canvasGlass={canvasGlass && !skyStands}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
+            slide={slideNow(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
             touch={runtime ? runtime.drawn.touch : null}
@@ -707,12 +742,32 @@ function start(): void {
     // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
     /** What a step of layout does on a live page; written where the tick's own counts are (below). */
-    let layoutStep: () => void = () => undefined;
+    let layoutStep: (sky: string | null) => void = () => undefined;
+    /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
+    const skyOver = (sky: string | null): void => {
+      skyStands = sky !== null;
+      canvas.style.visibility = skyStands ? 'hidden' : '';
+      const frame = canvas.parentElement ?? canvas;
+      frame.style.backgroundImage = sky ?? '';
+      // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
+      frame.toggleAttribute('data-sky', skyStands);
+    };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
       const was = live.drawn.info().format.layout;
+      // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
+      // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
+      const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
+      // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
+      if (!reducedMotion && pickLayout(width, height, was) !== was) {
+        slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
+        slideOld = live.moveNow()?.move;
+        slideFrom = was;
+        slideBegun = false;
+      }
       live.resize(width, height, window.devicePixelRatio);
-      if (live.drawn.info().format.layout !== was) layoutStep();
+      // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
+      if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
     };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
@@ -1068,13 +1123,19 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
+      // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
+      const skyWent = skyStands;
+      if (skyWent) skyOver(null);
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
+      // The slide of a step of layout is over with its move: the frame drawn stands in no move.
+      const slideOver = slideFrom !== null && live.moveNow() === null;
+      if (slideOver) slideFrom = null;
       mapRested();
       const timeMoved = takeTime(live);
-      if (takeLand(live) || timeMoved) flushSync(render);
+      if (takeLand(live) || timeMoved || skyWent || slideOver) flushSync(render);
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.
@@ -1095,7 +1156,10 @@ function start(): void {
     // A step of layout (the lead's rulings of Dec 7, 2026, 2:15 and 2:24 PM MT): the two lists are written again for
     // the new layout, 'pipeline' first as `partsOf` orders it, the old second list dropped, and the first is walked
     // with no frame drawn. A walk in hand goes on, on the new list. After it the level's rule is told a start of drawing.
-    layoutStep = () => {
+    // The sky given stands in the world's place until the tick's next frame is shown (`skyStands`, above): the canvas
+    // is not seen, the frame's element takes the sky as its ground, and the interface is drawn again with the page's fill.
+    layoutStep = (sky) => {
+      if (sky !== null && !skyStands) { skyOver(sky); render(); }
       writeWarm();
       afterOver = false;
       if (walking) return;

@@ -53,9 +53,48 @@ labelled MEASURED, STATED or UNKNOWN.
   veil low over the line, the break in the cloud.
 - `SHADE_FORM`, `SHADE_NEED`, `SHADE_KIND_SHARE`, `SHADE_FIELD_ON`: the soft shade behind the type (an oval on
   Desktop and iPad, a pool on iPhone) and its share by kind.
+- `DECK_WALL`: the far wall of dust and of smoke (Dec 9, 2026). One soft share of the frame's noise, read at two
+  scales and stretched along the wind, picks three gains by channel (dark, mid, light) on the seen sky. A row of
+  numbers per kind; a kind with no row has a light gain of 0, 0, 0 and is as it was. Fitted by four spots of 40 px
+  beside the approved Showcase Dust and Showcase Smoke (Desktop, no type). Dust's light gain is 0.35 of its fit, the
+  most the type's judge takes with no more lines under their ground's limit than before; Smoke keeps its whole fit
+  and its type has the soft shade (`look.shade.kinds`). Smoke's pale band over the line is its row in `DECK_RELIEF`.
+  Still wrong beside the pictures: level streaks where they have billowing masses; no near black smoke and no column
+  behind Smoke's sun; no specks and no slant in Dust, whose air low over the line is one even tan where the
+  picture has dark masses at left and a lit edge of blown sand; on iPhone Smoke's pale band ends in a level edge
+  against the sea. Dust's lean falls with the height (`lean: [0.45, -0.45, 0.72]`, the lead's ruling of 5:19 AM MT,
+  Dec 9, 2026) so its share is never held at 0 low over the line; iPad and iPhone have their own mid and light
+  (`byLayout`, 0.6 and 0.8 of the row's) for the type's ground.
+- `DECK_WALL.byKind.hot`: the low sun's air of a hot evening on the same road (Dec 9, 2026; the lead's ruling of
+  4:51 AM MT). The wall's block stands after the clear branch so a clear kind's air can take it. One row: amber gains
+  with next to no grain, fitted by the tools' three boxes (whole, sky, sea) beside the approved Showcase Hot on
+  Desktop at the kind's test hour (the sun 11.7 degrees up). `sun: [-6, 0, 12, 20]` bounds it by the sun's height in
+  script: whole from 0 to 12 degrees, its gains go to 1, 1, 1 by 20 degrees and by 6 under the horizon, and outside
+  them the program does not work it, so a hot noon, the Map at 13:00 and the night are as they were. iPad has its own three gains (`byLayout`), the largest at which
+  the type's judge reads every line over its ground's limit. Still wrong beside the picture: the middle is a dark
+  amber for the picture's blown gold (the glare round the ball is the world's); a cool lilac streak lies level across
+  the amber; the near sea on Desktop stays navy low in the frame; the lean to the left is half there; iPad's own row
+  is a duller brown; a morning with the sun before the camera reads red.
 
 ## What was tried and failed
 
+- The far wall with its whole fitted light on Dust: the type's judge read 87 lines under their ground's limit on the
+  three layouts where the tree read 31 (MEASURED on `64ff69bc`). Naming Dust and Smoke deeper in the shade (0.7,
+  0.9) held Desktop and iPhone and failed iPad. Dust at 0.35 of its light with Smoke named in the shade reads 20.
+- Dust's lean rising with the height (`0.75, 0.7, 0.36`): the share was held at 0 from 125 px over the line down to
+  it on Desktop and the sky there was one flat dark value (43, 16, 1) with a hard level edge (MEASURED on
+  `16c5da20`). A pale band's row for it made a lilac belt. A lean of `0.75, -0.6, 0.62` cured the bar and left the
+  upper left 32 of 255 under the picture's level; `0.75, 0, 0.5` brought the bar back at a third of the width.
+- Dust's new lean with the row's own mid and light on iPad and iPhone: the type's judge read 11 lines under their
+  ground's limit on iPad and 6 on iPhone (lab cell d4); with their own rows 2 and 1 (lab cell d5).
+- Hot's row at every hour (no bound): at 12:00 and at 16:00 the sky was an olive brown fog and the Map at 13:00 took
+  the cast (MEASURED on `16c5da20`, lab cell h7); the night at 23:00 was equal with or without it.
+- Hot's upper height at 30 degrees: 18:30 was a grey brown mud (lab cell h9). At 20 degrees 17:30 and 18:30 are the
+  clear afternoon by the pixel and the passage (18:52, 19:00) is a dusty mauve for about 40 minutes (lab cell h10).
+  The dark gain leaving by the square of the share moved the top of the sky 4 to 6 levels and cost 7 B: dropped
+  (lab cell h11).
+- Hot's row with its full gains on iPad: the type's judge read 9 lines under their ground's limit there, 5 at 0.7 of
+  the light; iPad's own gains read none.
 - The deck's under side lit by the sky's light alone: right for the rainbow's low sun, a navy night at midday for
   every deck kind (MEASURED: seen light 0.020 against approved Cloudy's 0.254).
 - A broken layer as an even wash with the true numbers (share 0.02, least sine 0.022 from a base at 1.5 km over a

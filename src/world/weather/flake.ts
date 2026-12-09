@@ -1,5 +1,5 @@
 // The snow flake's body: a closed mesh for the glass's dress (src/world/glass/dress.ts). Six arms in one plane, each a
-// long ridged crystal (two four-sided points joined at a waist) with pairs of barbs, and a six-sided plate at the
+// long ridged body (a four-sided point at each end and four-sided rings between) with pairs of lobes, and a six-sided plate at the
 // middle. The pieces run into each other at the plate and where a barb leaves its arm; each is closed, its faces flat
 // and turned outward. The small snow between the flakes is round grains; the driven flake is the shutter's fleck, a
 // flat round body turned to the eye whose normals are a ball's, so its own cover at the outline (the dress's
@@ -13,38 +13,41 @@ const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: P, b: P): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** One crystal from `from` to `to` in the flake's plane: `halfWide` across at its waist, `halfThick` through. Its triangles, each three corners, counter-clockwise seen from outside. */
-export function crystal(from: readonly [number, number], to: readonly [number, number], halfWide: number, halfThick: number, waist: number): P[][] {
+/**
+ * One body from `from` to `to` in the flake's plane: a point at its root, a point at its tip, and between them its rings, each
+ * [the share of its length, times its half width]. A ring is four corners: the two edges in the flake's plane and the two ridges
+ * off it, `halfThick` through. Its triangles, each turned so its outer side looks away from the body's own line.
+ */
+export function ringed(from: readonly [number, number], to: readonly [number, number], halfWide: number, halfThick: number, list: readonly (readonly [number, number])[]): P[][] {
   const along: [number, number] = [to[0] - from[0], to[1] - from[1]], length = Math.hypot(along[0], along[1]);
   const side: [number, number] = [-along[1] / length, along[0] / length];
-  const mid: P = [from[0] + along[0] * waist, from[1] + along[1] * waist, 0];
-  const ring: P[] = [
-    [mid[0] + side[0] * halfWide, mid[1] + side[1] * halfWide, 0], [mid[0], mid[1], halfThick],
-    [mid[0] - side[0] * halfWide, mid[1] - side[1] * halfWide, 0], [mid[0], mid[1], -halfThick],
-  ];
-  const out: P[][] = [];
-  for (const end of [[from[0], from[1], 0], [to[0], to[1], 0]] as P[]) {
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
-      const middle: P = [(end[0] + a[0] + b[0]) / 3, (end[1] + a[1] + b[1]) / 3, (end[2] + a[2] + b[2]) / 3];
-      // Turned so its normal looks away from the crystal's own middle.
-      out.push(dot(cross(sub(a, end), sub(b, end)), sub(middle, mid)) >= 0 ? [end, a, b] : [end, b, a]);
-    }
+  const rings = list.map(([share, wide]): P[] => {
+    const middle: [number, number] = [from[0] + along[0] * share, from[1] + along[1] * share];
+    return [[middle[0] + side[0] * halfWide * wide, middle[1] + side[1] * halfWide * wide, 0], [middle[0], middle[1], halfThick * Math.min(wide, 1)], [middle[0] - side[0] * halfWide * wide, middle[1] - side[1] * halfWide * wide, 0], [middle[0], middle[1], -halfThick * Math.min(wide, 1)]];
+  });
+  const root: P = [from[0], from[1], 0], tip: P = [to[0], to[1], 0], out: P[][] = [], axis: P = [along[0] / length, along[1] / length, 0], last = rings.length - 1;
+  const push = (A: P, B: P, C: P): void => {
+    const middle: P = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3], rel = sub(middle, root), t = dot(rel, axis);
+    out.push(dot(cross(sub(B, A), sub(C, A)), [rel[0] - axis[0] * t, rel[1] - axis[1] * t, rel[2]]) >= 0 ? [A, B, C] : [A, C, B]);
+  };
+  for (let i = 0; i < 4; i++) { push(root, rings[0]![i]!, rings[0]![(i + 1) % 4]!); push(tip, rings[last]![i]!, rings[last]![(i + 1) % 4]!); }
+  for (let r = 0; r < last; r++) for (let i = 0; i < 4; i++) {
+    const A = rings[r]![i]!, B = rings[r]![(i + 1) % 4]!, C = rings[r + 1]![i]!, D = rings[r + 1]![(i + 1) % 4]!;
+    push(A, B, C); push(B, D, C);
   }
   return out;
 }
-
 /** The triangles of one flake `sizeM` tip to tip, with its barbs or without. */
 export function flakeTriangles(sizeM: number, barbs: boolean): P[][] {
   const shape = SNOW.shape, reach = sizeM / 2, out: P[][] = [];
   for (let arm = 0; arm < shape.arms; arm++) {
     const angle = (arm / shape.arms) * 2 * Math.PI, dir: [number, number] = [Math.cos(angle), Math.sin(angle)];
-    out.push(...crystal([0, 0], [dir[0] * reach, dir[1] * reach], (shape.wide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.waist));
+    out.push(...ringed([0, 0], [dir[0] * reach, dir[1] * reach], (shape.wide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.rings));
     if (!barbs) continue;
     for (const [at, long] of shape.barbs) {
       for (const way of [-1, 1]) {
         const turned = angle + way * shape.barbDeg * (Math.PI / 180), root: [number, number] = [dir[0] * reach * at, dir[1] * reach * at];
-        out.push(...crystal(root, [root[0] + Math.cos(turned) * long * sizeM, root[1] + Math.sin(turned) * long * sizeM], (shape.barbWide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.waist));
+        out.push(...ringed(root, [root[0] + Math.cos(turned) * long * sizeM, root[1] + Math.sin(turned) * long * sizeM], (shape.barbWide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.barbRings));
       }
     }
   }
@@ -106,8 +109,12 @@ export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pie
       // A large flake's corners carry a ridge's normals: each of its triangles has one corner off the flake's plane (the ridge, which looks along z), and its other two look outward in the plane from under it.
       // A grain that asks (`ball`) carries the ball's. So the dress's own cover (`edgeCoverPx`) fades every outline, however the flake is turned.
       const top = make === 'large' ? triangle.find((corner) => corner[2] !== 0)! : null, flat = cross(sub(triangle[1]!, triangle[0]!), sub(triangle[2]!, triangle[0]!));
+      const tops = make === 'large' ? triangle.filter((one) => one[2] !== 0) : [];
       triangle.forEach((corner, c) => {
-        const i = p * each + t * 3 + c, n: P = top ? (corner === top ? [0, 0, top[2]] : [corner[0] - top[0], corner[1] - top[1], 0]) : ball ? corner : flat, length = Math.hypot(n[0], n[1], n[2]);
+        // A triangle between two rings may hold two ridges: an edge's corner then looks outward across the line of the two.
+        let across: P | null = null;
+        if (tops.length === 2 && corner[2] === 0) { const line = sub(tops[1]!, tops[0]!), rel = sub(corner, tops[0]!), k = (rel[0] * line[0] + rel[1] * line[1]) / (line[0] * line[0] + line[1] * line[1]); across = [rel[0] - line[0] * k, rel[1] - line[1] * k, 0]; }
+        const i = p * each + t * 3 + c, n: P = top ? (corner[2] !== 0 ? [0, 0, corner[2]] : across ?? [corner[0] - top[0], corner[1] - top[1], 0]) : ball ? corner : flat, length = Math.hypot(n[0], n[1], n[2]);
         positions.set(corner, i * 3);
         normals.set(fleck ? fleck[t]![c]!.normal : [n[0] / length, n[1] / length, n[2] / length], i * 3);
         piece[i] = p; indices[i] = i;

@@ -10,6 +10,7 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
+import { hoverRest } from '../src/scenes/hover';
 import { closeupRest } from '../src/scenes/now/closeup';
 import { CLOSEUP_SEEN, CLOSEUP_SEEN_BY_KIND, CLOSEUP_VIEW } from '../src/scenes/now/settings';
 import { SCULPTURE_ID } from '../src/scenes/plates';
@@ -21,9 +22,9 @@ const framing = config.framing as { horizonPx: number; boxPx: number; closeup: {
 const format: WorldFormat = { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: CLOSEUP_VIEW };
 const close = (kind: string): WorldFrame =>
   stageFrame({ address: parseAddress(`/?kind=${kind}`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
-/** The glass's box as a level camera sees it, on the upright plane through its centre, CSS px of the frame. */
+/** The glass's box as a level camera sees it, on the upright plane through its centre, CSS px of the frame: at its rest seat, the loop's rise taken off (src/scenes/hover.ts). */
 function glassSeen(frame: WorldFrame) {
-  const glass = frame.objects.find((object) => object.id === SCULPTURE_ID)!;
+  const glass = hoverRest(frame.objects, frame.motionBars).find((object) => object.id === SCULPTURE_ID)!;
   const { position, focalPx, axisX, horizonY } = frame.camera;
   const [x, y, z] = glass.at.position, [w, h] = glass.box, depth = position[2] - z;
   const across = (at: number) => axisX + (focalPx * (at - position[0])) / depth, down = (at: number) => horizonY! - (focalPx * (at - position[1])) / depth;

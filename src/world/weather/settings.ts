@@ -54,7 +54,13 @@ export const RAIN = {
   // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
   // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
   // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  // `drops`: one more of the stage's values a boxed rain may carry, a miniature's own row (a jar's, approved 16: a
+  // few fat teardrops with short tails; the lead's rulings of Dec 9, 2026, 2:22 and 3:33 AM MT): the size every drop
+  // of it is drawn at, mm (none said: the slots' own sizes, and the rain as it was). Every drop of it is a bead, none
+  // draws the longer run, its marks are not the far box's finer ones and it is born across the whole share under
+  // what it hangs from. Boxed whole it falls plumb (a jar holds no wind) and is ONE draw of strokes at every level:
+  // the list's first run alone, its births taken `flight.parts` times so they fill the loop, and none in the mirror.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
   // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
@@ -529,11 +535,14 @@ export const SNOW = {
    */
   type: { reach: 2, px: [6, 12] as const, fleck: 0.5 },
   /**
-   * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
-   * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
+   * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture is followed. MEASURED Dec 8,
+   * 2026, 9:13 PM MT at the unit's close-up (the cloud as wide as the picture's, 1,300 px), the flakes' boxes in the
+   * same crop of both: the picture's 30 to 93 px, the middle one 55; at 24 to 38 mm ours stood 36 to 78, the middle
+   * 59.5 (the middle the picture's, the range not); at these 35 to 91, the middle 53. The small ones are the picture's
+   * bits, 6 to 14 px there.
    */
-  large: { sizeM: [0.024, 0.038] as const, depth: [-0.25, 0.5] as const },
-  small: { sizeM: [0.005, 0.009] as const, depth: [-0.5, 0.1] as const },
+  large: { sizeM: [0.017, 0.045] as const, depth: [-0.25, 0.5] as const },
+  small: { sizeM: [0.003, 0.008] as const, depth: [-0.5, 0.1] as const },
   /** The fall's steady speed (MOTION 3.9: 0.2 to 0.4 m/s shown). A flake takes the whole number of falls a loop nearest its own. */
   fallMS: [0.2, 0.4] as const,
   /** The sway side to side: its reach as a share of the flake's size (MOTION: 6 mm on a flake of 8 to 15) and its period (0.6 to 1.2 s real, at S 0.5). */
@@ -574,7 +583,8 @@ export const SNOW = {
    * `sharp`: how soon from its edge inward the fleck is whole (1: only at its middle, the lens far from its focus;
    * 3: over its inner two thirds), by the glass's own forming with no vapour, so it blends with whatever is behind
    * it, the cloud too; `opacity`: the whole fleck's; `blurM`: what the lens adds to its size both ways; `bright`:
-   * the frost's light, as a share of the falling flake's. By eye beside the picture, none exact.
+   * the frost's light, as a share of the falling flake's; `fill`, `facet`: the fleck's own of the frost's two, the
+   * numbers it stood on (fault 157). By eye beside the picture, none exact.
    * `count`: the flecks a layout keeps in the air, and `levelCount` the share of them a layout keeps at a level: by
    * the table of draws a frame (config `tiers.budgets`, `maxDrawCalls`), since a fleck is a piece of the glass's dress
    * and a draw holds `perDraw` of them; so a fleck is drawn in the glass's one pass and not in the water's mirror.
@@ -585,10 +595,14 @@ export const SNOW = {
    * 212, 179 and 146 of the table's 220, 180 and 140: over at `low`, fault 163), 37 to 49, 19 to 26 and 6 to 9 on
    * iPad and 14 to 17, 8 to 11 and 7 to 10 on iPhone, within their tables. `drawsMost` (fault 163, the lead's ruling of Dec 8, 2026, 7:00 PM MT): the
    * most draws the snow opens in a frame of the page at a level, a hard line whatever the count asks: Desktop's table
-   * less the frame without the snow as it stands today, 95, and 3 to spare. In the open fall iPad's and iPhone's counts open fewer draws than these at every level (at most 62,
+   * less the frame without the snow as it stands today, 95, and 3 to spare. Desktop's count at `low` is sized under
+   * it (the lead's ruling of Dec 8, 2026, 9:16 PM MT: the count falls, the tail does not blink): 0.31 of the count
+   * opens 41 to 42 draws with no fleck culled (0.33 opened 44), so at `low` the line holds nothing back. In the open fall iPad's and iPhone's counts open fewer draws than these at every level (at most 62,
    * 37 and 17, and 26, 19 and 17: a draw for each `perDraw` and one more for each of a layer's two lots), so there the
-   * line is never met; in a box (`boxed.times`) a count is asked twice over at `high` and `medium`, and the line holds
-   * that too. The falling snow opens 18 at most. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
+   * line is never met; in a box (`boxed.times`) a count is asked twice over at every level, and the line holds
+   * that too (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
+   * with the count asked once: 41 draws a frame at rest and 46 at the most, 13 of them the snow's, of the table's 140;
+   * so twice over fits at `low` as at the others, and the Map's fall is one fall at every level). The falling snow opens 18 at most. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
    * in, after the glass, as in the glass's own pass (fault 156: drawn before the glass it cut a hole of its own shape
    * in it); it may add one draw to a frame, where a layer stands on both sides of the box's front. `view`: the
    * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
@@ -605,21 +619,29 @@ export const SNOW = {
    * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
    * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 82, low: 42 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
-    boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 1 }, streamM: 3.6 },
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.31 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 82, low: 42 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+    boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
-      sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5 } },
+      sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
   /**
-   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
-   * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
-   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thin and sturdy, as the
-   * approved Snow's are (the lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT): arms about an eighth of the flake
-   * across with three fat leaves a side, and a body thin enough that a flake seen edge on is a line and no lump. The
+   * The lay of the large flakes of the open fall, a table and no search: each takes a lane across (`across` of the width on from the
+   * one before) and starts its fall `phase` on from the one before; a fall's own place moves it only by `jitter`, a share of the width
+   * (the lead's ruling of Dec 9, 2026, 6:09 AM MT: at random places two alike flakes stood on one another and read as one doubled).
+   */
+  lay: { across: 0.7548776662, phase: 0.569840291, jitter: 0.03 },
+  /**
+   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged body `wide` across and `thick`
+   * through with a point at each end and `rings` between them (each: where along its length, times its half width), with
+   * pairs of lobes at `barbs` (where along the arm, how long) turned `barbDeg` from it, each `barbWide` across with its own
+   * `barbRings`, and a six-sided plate `hub` of its size in radius at the middle. The approved Snow's flake at our size
+   * shows about three pairs that can be told apart, the middle pair long, dark gaps between them and a stem as stout as
+   * a lobe (the lead's rulings of Dec 9, 2026, 6:09 and 6:16 AM MT; with four or five pairs the arm read as a notched
+   * blade), and a body thin enough that a flake seen edge on is a line and no lump. The
    * small snow is round grains, each of twenty faces split `grainSplit` times into four (twenty alone reads as a
    * six-sided chip at the close-up); `grain`: the share of a grain's size its glass bends by (the ice's bodies and the
    * embers' are fitted on it, so it does not follow the arm's width).
    */
-  shape: { arms: 6, wide: 0.12, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.2], [0.58, 0.22], [0.8, 0.12]] as const, barbDeg: 60, barbWide: 0.09, hub: 0.14, grainSplit: 1, grain: 0.06 },
+  shape: { arms: 6, wide: 0.07, thick: 0.06, rings: [[0.12, 1], [0.6, 0.85], [0.9, 0.45]] as const, barbs: [[0.3, 0.1], [0.52, 0.17], [0.74, 0.09]] as const, barbDeg: 55, barbWide: 0.07, barbRings: [[0.6, 1]] as const, hub: 0.05, grainSplit: 1, grain: 0.06 },
   /**
    * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
    * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
@@ -632,10 +654,19 @@ export const SNOW = {
    * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
    * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone. No bright line and no glint, and
    * a light under white (the same rulings): brighter than white the stage's bloom drew a glow about every flake, and
-   * the picture's flakes have none. The horizon's light alone: the whitest Snow's light gives.
+   * the picture's flakes have none. The horizon's light alone: the whitest Snow's light gives. Its ridge: a corner's
+   * normal runs from the ridge to the arm's edge (./flake.ts), so with `facet` the flank that looks to the sun of
+   * light() keeps the fill and the other loses it, a lit and a shaded side to every arm; the fill is larger by what
+   * the shaded side loses, and under the bloom (the lead's ruling of Dec 8, 2026, 9:16 PM MT: no white bought with
+   * bloom). The driven fleck keeps its own two (`driving.layers.fill` and `facet`), as it stood (fault 157).
+   * `tint`: the flake's own body colour, what its frost keeps of the light's red, green and blue (the glass's own
+   * word for a body's colour; the lead's ruling of Dec 8, 2026, 9:42 PM MT): Snow's light is the horizon's lavender
+   * alone, and the approved flake is a cream crystal. Measured on the close-up beside the picture (the mean of the
+   * body, the picture's 161, 160, 169): 169, 179, 220 without it, 166, 168, 175 with it and the facet at 0.8. The
+   * falling flake and the grain alone: the fleck's dress takes none.
    */
   glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 70, 0] as const, sun: 0, facet: 0.4 } },
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 130, 0] as const, sun: 0, facet: 0.8, tint: [1.64, 1.56, 0.34] as const } },
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };

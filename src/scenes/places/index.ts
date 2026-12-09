@@ -8,13 +8,14 @@ import type { WorldFormat, WorldPlaces } from '../../core/frame';
 import { cameraConfig, fitFraming, restCamera, screenRest } from '../camera';
 import { KIND_VALUE } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
+import { JAR_PARTS, stageJarInside } from '../../world/land/dome-inside';
 import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather'],
+  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather', ...JAR_PARTS],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -56,6 +57,9 @@ export default defineScene({
           objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, middle, z], [inside, tall, inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind, phase, piece: 'body' }));
           const drop = middle - tall / 2 - PLATE_THICK_M;
           objects.push(box(UNIT, `places.dome.${index}.fall`, 'dome-weather', [x, PLATE_THICK_M + drop / 2, z], [inside * DOME_FALL_WIDTH_SHARE, drop, inside * DOME_WEATHER_DEPTH_SHARE * DOME_FALL_DEPTH_SHARE], { index, row, slot, kind, phase, piece: 'fall', gapM: drop }));
+          // What the jar holds (the land's, src/world/land/dome-inside.ts): the icon of the place's code, a cloud of vapour, the rain under a wet body.
+          const icon = saved[slot] ? input.values?.get(`place[${saved[slot]}].now.icon`)?.raw : null;
+          stageJarInside(objects, icon, domes.widthM, config.kinds);
         }
       }
     }

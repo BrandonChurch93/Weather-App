@@ -315,6 +315,22 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   // A step's place is its own stretch's start plus the offset's share of its length, so long steps are offset over
   // their whole length and leave no bands.
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
+#if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+  // THE STEPS STAND BY THE BODY'S HULL ON A FILM FRAME (the ladder under the dome, fault 289; the lead's leave of 6:41 AM
+  // MT, Dec 9, 2026, cell L1c, and the count ruled at 6:49 AM). The line above counts the steps from where the ray
+  // begins on the glass, and the glass is not the body: under a lobe's dome each step's shell cut the body's wall at
+  // its own height and ruled a ladder of rungs along the rim. Here the way in to the body's own smooth hull is found
+  // from the ball's way in by filmHullSteps steps of vHollow (each no longer than the hull's own distance, so none
+  // goes past the wall; no read of the density, no uniform), and the steps are counted from there, back to the first
+  // that stands at or past the ball's way in: nothing before it is left out and the offset keeps its share.
+  // MEASURED on Desktop Now, Rain With a Rainbow, frame 0, teeth under the dome (x 1300 to 1432, y 385 to 457): 1,688
+  // before, 1,168 with 6 steps, 1,180 with 16; the edge box 55 and 55. THE LADDER IS MADE FAINTER, NOT ENDED
+  // (RECKONED: at a slant the steps do not reach the hull), and the rungs that remain are bent where two lobes' hulls join. Only where
+  // the material carries VAPOUR_BACK, in the glass's full-size march alone: every live page, the half-size march and a
+  // body of its own keep the line above to the letter.
+  { float th = max(tIn, 0.0), dq = sqrt(dd); for(int i = 0; i < ${V.filmHullSteps}; i++) th += max(vHollow(ol + dl * th), 0.0) / dq;
+    s0 = th + ds * ceil((max(tIn, 0.0) - th) / ds - jitter); }
+#endif
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
   float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd); vSunWay = ln;
@@ -335,6 +351,20 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
 ` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
+#if defined(VAPOUR_BACK) && !defined(VAPOUR_HALF) && !defined(VAPOUR_BODY)
+    // NO LONG STEP ON A FILM FRAME (the stair's cure, fault 289; the lead's ruling of 3:31 AM MT, Dec 9, 2026, in place of
+    // the step back of Dec 8). A long stretch is one read for three of the capture's steps: where the body is thin, at
+    // its edge, that cut the edge into level teeth, and where a long stretch's read landed in the body it ruled lines
+    // across the cloud. MEASURED on Desktop Now, Rain With a Rainbow, frame 0, teeth on the edge (x 1205 to 1269,
+    // y 307 to 359; a pixel over 3 from the mean of the one above and the one below): 320 with the long step, 55
+    // without; the first step's offset (297) and the count doubled (277) do not end them. Only where the material
+    // carries the define VAPOUR_BACK (setVapourProgram sets it on a frame whose count is the capture's, where the film
+    // is drawn), and there in the glass's full-size march alone: on every live page, in the half-size march and in a
+    // body of its own (VAPOUR_FRAG) the march is its lines of before to the letter once the fence is read (the lead's
+    // ruling of 1:04 AM MT, Dec 9, 2026: the law held by the text, not by a timing). The loop's count stands: with no
+    // long step a ray takes at most the frame's own count of turns.
+    len = ds;
+#endif
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
         held = 0.0;
@@ -453,6 +483,7 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 `;
 
 export const VAPOUR_FRAG = /* glsl */ `
+#define VAPOUR_BODY
 ${GUARD}${ENV_PANO}${VAPOUR}
 #ifdef VAPOUR_FREE
 ${SHADE_GLSL}

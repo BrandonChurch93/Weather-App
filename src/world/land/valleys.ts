@@ -3,7 +3,7 @@
 // is fine near the eye and finer far from it, as a mark on a real slab is. The top's own picture cannot carry them at
 // this size: one of its texels is many pixels of the frame near the eye, and a line in it breaks into points there
 // (MEASURED by a look, Dec 6, 2026, 4:30 PM MT). Nothing here reads a file or a clock.
-import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, OneMinusSrcColorFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type BlendingDstFactor, type BlendingSrcFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
 import { warmScene } from './door';
 
 /**
@@ -12,6 +12,8 @@ import { warmScene } from './door';
  */
 export interface ValleySet {
   widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean;
+  /** A light that covers: laid over the frame, which keeps under it what the light leaves of one (a light of 1 hides what is behind it; a light of 0 changes nothing). None: added to the frame. */
+  over?: boolean;
   /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
   uneven?: readonly [number, number]; unevenM?: number;
   /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
@@ -91,8 +93,8 @@ void main() {
 
 export interface ValleysDrawn {
   pieces: number; triangles: number;
-  /** Draws the lines into the pass's frame, after the body. `share`: 0 to 1, how far they have come. `run`: the run of the index drawn, its start and its count (`valleyRibbons`, `all`); with none, what was drawn last (all of it at first). */
-  draw(camera: Camera, model: Matrix4, share: number, run?: readonly [number, number]): void;
+  /** Draws the lines into the pass's frame, after the body. `share`: 0 to 1, how far they have come. `run`: the run of the index drawn, its start and its count (`valleyRibbons`, `all`); with none, what was drawn last (all of it at first). `light`: three numbers the body's colour is taken times (a body that stands in the frame's light), never over 1 a channel; with none, the colour as set. */
+  draw(camera: Camera, model: Matrix4, share: number, run?: readonly [number, number], light?: ArrayLike<number>): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   dispose(): void;
@@ -110,7 +112,8 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   const dark = set.dark === true;
   const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
-  const blend = dark ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } as const : { blending: AdditiveBlending } as const;
+  const custom = (blendSrc: BlendingSrcFactor, blendDst: BlendingDstFactor) => ({ blending: CustomBlending, blendEquation: AddEquation, blendSrc, blendDst, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }) as const;
+  const blend = dark ? custom(ZeroFactor, SrcColorFactor) : set.over ? custom(OneFactor, OneMinusSrcColorFactor) : ({ blending: AdditiveBlending } as const);
   const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
@@ -120,9 +123,11 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   let warmed = false;
   return {
     pieces: of.pieces, triangles: of.index.length / 3,
-    draw(camera, model, share, run) {
+    draw(camera, model, share, run, light) {
       if (!renderer || of.pieces === 0 || share <= 0) return;
       if (run) geometry.setDrawRange(run[0], run[1]);
+      // A body lit by a light of the frame's: its colour times that light, laid in at the draw.
+      if (light) colour.set(Math.min(1, set.colour[0] * set.gain * light[0]!), Math.min(1, set.colour[1] * set.gain * light[1]!), Math.min(1, set.colour[2] * set.gain * light[2]!), 0);
       colour.w = dark ? share * set.gain : share;
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);

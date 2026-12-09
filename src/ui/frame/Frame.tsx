@@ -23,6 +23,7 @@ import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
+import { slideOf, slidStyle, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
@@ -66,6 +67,8 @@ export interface FrameProps {
    * field, the review menu) reads the store's whatever this is.
    */
   shown?: Readonly<Address> | null;
+  /** The slide of a step of layout the frame drawn is in (src/ui/frame/slide.ts); null or left out when none runs. */
+  slide?: SlideNow | null;
   /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
   opening?: OpeningView | null;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
@@ -145,8 +148,9 @@ export function statusClock(worldMinutes: number): string {
 /**
  * `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole.
  * `land`: how much of what stands on the Map's land is drawn (land.ts); at 0 those parts are not on the page at all.
+ * `slide`: the slide of a step of layout, where one runs: each part is drawn in its pose (slide.ts).
  */
-function ScreenHost({ definition, props, share = 1, land = 1 }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number }) {
+function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number; slide?: Slide | null }) {
   const drawn = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
   const parts = drawn.map((one) => one.part);
   const byLand = new Map(drawn.map((one) => [one.part.name, one.byLand]));
@@ -158,7 +162,8 @@ function ScreenHost({ definition, props, share = 1, land = 1 }: { definition: Sc
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
-        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} />;
+        const slid = slide ? slide(part.name) : null;
+        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
     </>
   );
@@ -177,7 +182,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -376,6 +381,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
+  // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
+  const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow);
+  const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
   const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
@@ -427,7 +435,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       ) : null}
       {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={canvasGlass} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
-        <div key="back-pill" className={styles.part} style={fading(boxStyle(places.backPill), through.backPill)} data-part="back-pill">
+        <div key="back-pill" className={styles.part} style={fading(posed('back-pill', boxStyle(places.backPill)), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
           <BackPill
             s={frame.s}
@@ -438,12 +446,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.tabPill ? (
-        <div key="tab-pill" className={styles.part} style={arriving(boxStyle(places.tabPill))} data-part="tab-pill">
+        <div key="tab-pill" className={styles.part} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
       {places.searchField ? (
-        <div key="search-field" className={styles.part} style={arriving(boxStyle(places.searchField))} data-part="search-field">
+        <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchField)))} data-part="search-field">
           <SearchField
             s={frame.s}
             phone={frame.layout !== 'desktop' && frame.layout !== 'ipad'}
@@ -470,12 +478,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {places.cancel ? (
-        <div key="cancel" className={styles.part} style={boxStyle(places.cancel)} data-part="own:cancel">
+        <div key="cancel" className={styles.part} style={posed('own:cancel', boxStyle(places.cancel))} data-part="own:cancel">
           <CancelWord word={copy.action.cancel} onCancel={store.nav.closeSearch} />
         </div>
       ) : null}
       {places.searchButton ? (
-        <div key="search-field" className={styles.part} style={arriving(boxStyle(places.searchButton))} data-part="search-field">
+        <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchButton)))} data-part="search-field">
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
         </div>
       ) : null}
@@ -499,9 +507,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} slide={slide} />
       {places.bottomRow ? (
-        <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
+        <div key="bottom-row" className={styles.part} style={fading(posed('bottom-row', boxStyle(places.bottomRow)), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
         </div>
       ) : null}

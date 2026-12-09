@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -99,6 +99,8 @@ uniform float uDeckLit;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
+// The far wall's three gains by channel, its lean and its grain (DECK_WALL); a light gain of 0, 0, 0 is no wall.
+uniform vec3 uWallDark, uWallMid, uWallLight, uWallLean, uWallGrain;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -150,7 +152,11 @@ float skyHazeMass(float y){ float a = ${f(HAZE_SHELL)} * max(y, 0.0); return sqr
 float skySlabK(float q){ return abs(q) > 1e-3 ? (1.0 - exp(-max(q, ${f(AIR.slabLow)}))) / q : 1.0 - 0.5 * q; } // held at slabLow: no infinity
 // The haze on the sun's own way over the haze above the scene: the far low air it crossed first (AIR.sunFarHazeKm, authored).
 const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
-float skyBreak(vec3 d){ return uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
+// The break is seen by everything the sky lights (the panorama, every mirror and every blurred copy, so the bow has its
+// sun on the rain) and not by the sharp sky's own draw, which shows the deck shut there (skyBreakSeen 0): with the sun
+// in frame the open hole stood as a white disc in a pale lamp where the approved pictures show cloud (fault 280).
+float skyBreakSeen = 1.0;
+float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
@@ -675,6 +681,14 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     float part = uNightCloud.z > 0.0 ? 1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${f(DECK_SHEET.slantLeast)})) : 0.0;
     sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, part); cloud.a *= part;
   }
+  // The far wall of dust and of smoke and the low sun's air of a hot evening (DECK_WALL): the stretched field's soft
+  // share between three gains by channel. After the clear branch, so that a clear kind's air can take it too.
+  if(uWallLight.x > 0.0){
+    vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
+    float wide = texture(uNoise, vec3(q, 0.31)).r;
+    float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
+    sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
+  }
   // The clear day's far banks (DAY_HEAPS): heaps met at their sides, low over the line. Where a bank stands along the
   // line its tops reach their share of the height; a head is the field over a level that rises from the feet to the
   // tops. The unlit cloud takes the air's light round it, the heads the sun's white, the more the higher.
@@ -772,6 +786,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   d = skyTurn(d);
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 pass;
+  skyBreakSeen = 1.0 - stars;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, skySun()), 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);

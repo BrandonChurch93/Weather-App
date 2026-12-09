@@ -582,3 +582,102 @@ Still wrong after it: Dust is a smooth brown floor with faint long ripples where
 pale crests and glints; on iPhone the near sea of both kinds is an even floor (relief 1.0 and 0.7); Smoke has no
 ember sparks and its right half is not pale to the foot as the picture's is. The type judge does not gate these
 two kinds: 28 lines stand over their ink on the tree by the wall's light.
+
+## A row of white dots along the line in a flash, and a bright sea under the curtains on a phone (fault 298 and the sky's lift by kind; Dec 9, 2026)
+
+Two small mends by numbers, gated as one head on take 186 (5a95d67d).
+
+The crowns in a flash (fault 298):
+
+- The sign: at a stroke of `thunderstorm` (Desktop Now, frame 1321) a level row of white dots stands along the sea
+  from x 992 to 1,682 of 2,816, a quarter of the frame, where MOTION has "a long broken column under the bolt".
+- What it is: the crowns of the rain, whitened by the flash. `CROWN.nearFoot` gave the flash's share whole within
+  2 of the glare's reaches of the bolt's foot, fell to 0.4 of it by 8 reaches, and kept 0.4 with no strike.
+- What mends it: `CROWN.nearFoot` is `{ reach: [0.8, 1.6], far: 0 }`: the column's own width and nothing past it.
+  A flash with no strike on the water whitens no crown. Numbers in the crowns' text alone, no new line.
+- To see it: `node tests/type-ground.mjs --layouts=desktop,iphone --route=now --kinds=thunderstorm --frame=1321`
+  and the same at 1290 (the frame before the stroke); the stroke's rise is the mean of the still at 1321 over the
+  mean at 1290.
+- MEASURED: the rise 13.30 to 12.48 in 100 on Desktop, 13.63 to 12.72 on iPhone. This is 6 in 100 of the rise:
+  it does not bring the stroke under the kit's 10 in 100 (law M10).
+- Still wrong after it: a pale level slab stands behind the foot (rows 1,095 to 1,125, x 1,030 to 1,680; luma 76.0
+  to 67.9 by this head, 31.2 before the stroke); our column is a broad soft block where the picture's is thin
+  broken bars.
+
+The sky's lift under the curtains (`northern_lights` on iPhone):
+
+- The sign: iPhone's far sea under the curtains reads 62, 109, 76 where the picture's reads 36, 85, 65, a bright
+  green field. The cause is iPhone's `WATER.skyLift` (0.08: the mirrored ray reads the sky higher), fitted by day.
+- What mends it: the lift goes by kind, as the fall's reach and the far band already do. `WATER.curtainsImage`
+  carries `skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }`; `curtainsRead` gives it as a fourth number (every other
+  kind: `WATER.skyLift` of the layout); the pipeline's one line of `acrossKinds` crosses it between two kinds and
+  sets `uSkyLift`. No shader text moves.
+- The same line takes the night's strip out of the change of kind: the far band's rise is held at zero or more
+  (`Math.max(farLift, 0)`) and `curtainsImage.farLift` is -3, so across a change into the curtains the band is gone
+  by a quarter of the bar and not at its end (MEASURED in the lab at 0.25 of clear night into northern lights: the
+  bar 18, 57, 41 to 13, 50, 36 on a sea of 3, 19, 30; gone at 0.46, 0.54 and 0.75).
+- MEASURED, Now, frame 240: iPhone's far sea 62, 109, 76 to 47, 91, 65; Desktop's and iPad's stills equal to the
+  tree's by hash. The type judge on iPhone: 8 lines over before and after; "5 AM" 0.307 to 0.249 of 0.141, "14°"
+  0.289 to 0.205 of 0.183.
+- Do not: take iPad's lift to 0.06 for its dark under the line. It puts four lines of type over their ink.
+- Still unlike the picture: iPhone's far sea is still over the picture's (91 for 85 in green, 47 for 36 in red);
+  Desktop's far sea is dark (50 for 85); iPad is dark under the line; the curtains' image has hard upright edges.
+- Bytes: see the head's report (a pair of one worktree).
+
+## A pale slab along the line beside the bolt's foot in a flash (fault 298, the slab; Dec 9, 2026)
+
+- What it was: on the lit frames of a strike a flat pale band, about 650 px wide and 30 px tall, lay along the line
+  on both sides of the bolt's foot and ended at the plates' row. The picture has no band there: its sea beside
+  the foot stays dark and only the foot itself is bright.
+- The cause: the block that puts the column of light out round the bolt's own image (`uBoltFoot`'s box) held only
+  between the eye and the foot (`bfAlong < bfFar` stood in the box's test). The water just behind the foot was
+  outside the box, so it read the mirrored channel through the column's tall soft taps, and the blurred level
+  spread the bolt across the line. It ended at the plates' row because the column is stripped there.
+- The mend: the box's test is the side reach alone (`bfOff < bfReach * boxReach`), so the block holds before AND
+  behind the foot; the tight image itself still stands before the foot alone (`* step(bfAlong, bfFar)` on the
+  image's own line). No new uniform, no new read. Settings: `WATER.boltFoot` (`boxReach` 12, `share` 1).
+- MEASURED in the lab on 923c16ba, Desktop Now, frame 1321 (the stroke's brightest): the slab's box (luma, rows
+  1095 to 1125, x 1030 to 1680) 67.9 to 48.9 (31.2 on frame 1290, before the stroke). The frame's rise in the
+  flash (plain mean of the three channels, 1321 over 1290): Desktop 12.48 to 11.13 in 100, iPhone 12.72 to 8.75.
+  The gate on tree ee0b603d (which had not the row of dots' mend), tree to head cc5151c3: the slab's box 75.8 to
+  48.5 (30.7 before the stroke); the rise on Desktop 13.32 to 11.13, iPad 5.94 to 4.94, iPhone 13.76 to 8.80, the
+  Desktop close view 26.46 to 21.10. Frame 1290 is equal to the tree's by hash on all three sizes.
+- Do not: put `bfAlong < bfFar` back in the box's test (the slab returns); cut the column everywhere in a flash
+  (lab cell k2: Desktop 10.58, iPhone 7.24, but the sea loses the cloud's glow it should keep).
+- Still unlike the picture: no burst of spray at the foot (the picture's is a tall white burst with thrown drops);
+  the image is a few thin bars where the picture has a long bright ladder of broad broken ripples; the sea round
+  the foot is flat and dark where the picture's has lit swells; Desktop's rise is 11.13 for the kit's 10.
+- No dark hole: round the foot the sea in a flash reads as the unlit sea does at the same rows (blocks of 40 px,
+  frame 1321 less 1290; what moves there is the waves' own drift, equal far from the foot). It takes NO light from
+  the flash either, which is the wrong named above.
+- Bytes: see the head's report (a pair of one worktree).
+
+## Sunny's sea with the camera close: a pale grey slab for deep blue swells (Dec 9, 2026)
+
+- What it was: on the close view (`kind=sunny&diag=closeup&ui=0`) the sea under the line was a pale flat slab, the
+  sky's haze mirrored from the line to the foot. The picture's is deep blue from the line down, with broad dark
+  swells and light shoulders.
+- The cause: three things, each right for Now's far camera and wrong for the close one. The fall of the sky's
+  share on the wave's own cosine (`uSteep`) was already spent on the close view, so the whole sea read the sky;
+  the sky was read low, in the haze (the layout's `uSkyLow` 0.35); the close swell stood at a gain made for the
+  storm's sea.
+- The mend, by the camera's nearness alone, JS only, no shader text: `SUNNY_SEA.close` in `sunny.ts`
+  (`fallFrom` 0 with `fallOver` 5: no fall, Fresnel alone; `skyLow` 2.5: the sky read 2.5 times higher, in the
+  blue over the haze; `swellGain` 12 and `swellLonger` 2: the close swell's slope and length, times
+  `WATER.closeSwell`). `seaCloseTimes(kind, close)` and the sunny branch of `curtainsRead` cross them by `close`;
+  `pipeline.ts` sets `uSteep.x`, `uSwell.x`, `uSwell.y` in one block before the `uStreak` line. At nearness 0
+  every one of them is the layout's, so Now does not move.
+- MEASURED, Desktop close view, frame 1 (box 10 to 39 rows under the line at x 60 to 500 and 2316 to 2756; foot
+  rows 1540 to 1575; relief = luma 90th less 10th in 100, rows 10 to 39 and 40 to 139): the picture 50, 99, 137
+  (92), foot 21, 68, 106 (61), relief 37 and 77. The tree 132, 159, 179 (155), foot 126, relief 5 and 14. The head
+  58, 101, 140 (95), foot 19, 66, 106 (59), relief 22 and 51. Blue over red at the line 47 to 82 (the picture 87).
+  Now's sunny stills at frame 240 are equal to the tree's by hash on all three sizes.
+- The row that led here: no fall alone 155 and 133 (not moved: the fall was spent); with the sky read 2.5 times
+  higher 99 and 65, relief 5 and 28 (a flat blue slab); with the swell at 12, 98 and 62, relief 13 and 59.
+- Do not: begin the fall at the line and double the deep colour (92 and 63, but flat with pale streaks, relief 7
+  and 22); raise the deep colour for the level (x 1.3 moves the foot by 3 and nothing else).
+- Still unlike the picture: a band of fine level lines under the line where the picture's swells run up to it;
+  the crests are thin light lines, in places broken into dashes, where the picture has soft broad shoulders; no
+  blur of depth near the eye; the road is a quarter of the picture's width and its sparks are faint; the swell is
+  a slope read on a flat sea, so no crest rises.
+- Bytes: see the head's report (a pair of one worktree).

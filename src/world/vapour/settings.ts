@@ -65,6 +65,12 @@ export const VAPOUR = {
   // march stops when less than this share of the light comes through, and the cover is counted from it: a body the
   // march stopped in lets nothing through (order of 5:14 AM, Dec 6: no rain and no bow inside the hollow).
   boundPad: 1, lightHoldM: 0.0, stopLight: 0.07,
+  // filmHullSteps (fault 289, the ladder under the dome; cell L1c, the lead's leave of 6:41 and ruling of 6:49 AM MT,
+  // Dec 9, 2026): on a film frame (VAPOUR_BACK, the glass's full-size march alone) the march's steps are counted from
+  // the ray's way in to the body's own smooth hull, found from the ball's way in by this many steps of the hull's own
+  // distance. MEASURED, Desktop Now frame 0, teeth under the dome: 1,688 at 0 (the steps counted from the glass), 1,168
+  // at 6, 1,180 at 16: more steps are not better. The ladder is fainter, not ended. No live page reads it.
+  filmHullSteps: 6,
   // lightBodyFrom, lightBodyTo, lightOneAtM, lightOneLenM (ruling of 7:24 AM, Dec 6: the line for the cost). The
   // light by the sample's own density: from lightBodyTo up the six steps toward the light; under lightBodyFrom one
   // long step, a single read lightOneAtM toward the light that counts for lightOneLenM of the way; between the two a
@@ -87,6 +93,8 @@ export const VAPOUR = {
   // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step. From thinRamp up to thickRamp the step
   // shortens evenly to the march's own (ruling D136 item 4: the veils and the thin right are smooth, by veilEven and
   // veilSoft, so they need no short steps; the thick body, where the threads are, keeps every step).
+  // NOT ON A FILM FRAME: where the frame's count is the capture's, the glass's full-size march takes no long step at
+  // all (the stair's cure, ../glass/vapour.ts; the lead's ruling of 3:31 AM MT, Dec 9, 2026). Live pages keep it.
   longStepM: 0.0105, thinRamp: 0.3, thickRamp: 0.7,
   // thinRampHalf, thickRampHalf: the same two where the march is drawn at half size (the drawer of the small target
   // defines VAPOUR_HALF in the text): the long step ends as soon as there is any body, so the veil is marched in
@@ -588,7 +596,21 @@ export const VAPOUR = {
   // is what tells down from up: a wider halo carries the light out and a heavier shade holds it from the dense body
   // above. After: down 128 113 111 128 133 128 96, up 131 114 90 72 55; core 241 (the picture's 236). The kind's
   // share fell to 0.2 so the vapour's rise stays 5 % on Desktop (4.97 % at frame 1321; kit M10).
-  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [45, 0.45] as readonly [number, number],
+  // THE HALO LOWERED, 45 to 28 (fault 298, the lead's order of 10:27 PM MT, Dec 8, 2026: the cloud's rows at frame 1321
+  // no brighter than before the two wide rolls). MEASURED on Desktop Now, thunderstorm, luma 709 over the whole frame:
+  // the vapour's part of the stroke ((1321 less 1321 with the share 0) over frame 242, in 100) was 5.63 before the
+  // rolls and 6.56 with them; it is linear in the halo's height (5.69 at 31), which carries 42 in 100 of it. The heart's
+  // bell is not touched: the white core stands and the wide pale sheet round it is what falls. On take 182 (89e6bd13):
+  // 6.64 at 45, 5.48 at 28, against 5.63 with the vapour's numbers of before the rolls.
+  // THE HALO NARROWED, 0.45 to 0.1125 of the half width (fault 298, the lead's ruling of 3:08 AM MT, Dec 9, 2026). With
+  // the height at 28 the tools read the whole frame's rise at the stroke +8.02 in 100 on Desktop and +9.24 on iPhone
+  // at halo 45, over the law's 10 with the stroke's own; the width is what carries the light out through the body.
+  // MEASURED on Desktop Now and the close view, thunderstorm, frame 1321, at height 28: the core over level 240 is
+  // 37 by 45 px (39 by 48 at 0.45), so the white core stands; the mean of the burst's box falls 64.6 to 41.7. The
+  // frame's rise by my own count 8.63 in 100 against 11.91 (RECKONED across two trees; the tools read the law). It
+  // gives back the widening of the one refit above (0.25 to 0.45): the light it carried down to the cloud's floor
+  // goes with it, and the close view stays over the law (not this number's to mend).
+  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [28, 0.1125] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
@@ -616,6 +638,14 @@ export const VAPOUR = {
     // (24, 41, 62). 0.25 taken. The blue where the picture is green-grey is the frame's own light: no tint here.
     // Hurricane takes no row until its glass stands (a row moves no pixel there).
     tornado: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25 },
+    // Fog's cloud in the glass (the lead's ruling of 3:08 AM MT, Dec 9, 2026: its OWN row; with none it took rainbow's
+    // pale body, and approved Fog's is a grey, shaded vapour, darker than its air). Heavy rain's body with `bright` set
+    // by one sheet. MEASURED on Desktop Now, frame 240, the vapour's lower body as a share of the air beside it (luma
+    // 709; the picture's is 0.45, spread 0.36 to 0.55, and its clear glass 0.80): no row 1.38; bright 0.15 0.95; 0.10
+    // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
+    // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
+    // where the picture is blue-grey is the frame's own light: no tint here.
+    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
@@ -639,6 +669,10 @@ export const VAPOUR = {
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
     // of the body's own: with no strike in the frame the share reads nothing.
     'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // The clouds inside the jars of Places (the land's, ../land/dome-inside.ts; approved 16): the fog's pale puff and the
+    // storm's dark one, lit from under by the jar's own light (`near`). Read on Desktop stills at frame 600, Dec 8, 2026.
+    'jar-puff': { dense: 3, darkBase: 0.25, fill: 1, bright: 1.6 },
+    'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -688,6 +722,9 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
+    // The jars' clouds of Places: inside glass, so the wall is their edge (free 0).
+    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
     // right where it ends). Each number read by stills on Desktop Now, frame 240, Dec 7. Eight masses in a row

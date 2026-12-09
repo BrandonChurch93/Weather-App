@@ -117,14 +117,14 @@ describe('the sea across a change of kind', () => {
   /** The sea state's numbers of one frame, as the pipeline's two lines read them (pinned below), at a nearness of the camera. */
   const seaState = (staged: Staged, close: number): number[] => [
     ...acrossKinds(staged.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop')]),
-    ...acrossKinds(staged.air, (kind) => { const read = curtainsRead(kind, 'desktop', close); return [read.skyLow, read.fallOver, read.farLift]; }),
+    ...acrossKinds(staged.air, (kind) => { const read = curtainsRead(kind, 'iphone', close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; }),
   ];
   for (const [from, to] of STATE_PAIRS) {
     it(`${from} to ${to}: the sea state is the old kind's at the first frame, the new kind's at the last, and steps on no frame`, () => {
       const frames = framesOf(from, to);
       for (const close of [0, 1]) {
         const read = frames.map((staged) => seaState(staged, close));
-        const ends = [from, to].map((kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop'), curtainsRead(kind, 'desktop', close).skyLow, curtainsRead(kind, 'desktop', close).fallOver, curtainsRead(kind, 'desktop', close).farLift]);
+        const ends = [from, to].map((kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop'), curtainsRead(kind, 'iphone', close).skyLow, curtainsRead(kind, 'iphone', close).fallOver, curtainsRead(kind, 'iphone', close).farLift, curtainsRead(kind, 'iphone', close).skyLift]); // iPhone's read: the one layout whose lift is the kind's own under the curtains
         expect(read[0]).toEqual(ends[0]);
         expect(read[read.length - 1]).toEqual(ends[1]);
         let moved = 0;
@@ -144,7 +144,7 @@ describe('the sea across a change of kind', () => {
     expect(acrossKinds({ kind: 'sunny' }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'sunny', kindShare: 0.37 }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'cloudy', kindFrom: 'sunny', kindTo: 'cloudy', kindShare: 0.5 }, (kind) => (kind === 'sunny' ? [3] : [1]))).toEqual([2]);
-    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(2); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts
+    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(3); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts, and the close view's (seaCloseTimes)
   });
 
   it('a thing at rest is whole, and a fall with neither word lies whole (no still at rest moves)', () => {

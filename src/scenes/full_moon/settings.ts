@@ -18,8 +18,26 @@ export const SCULPTURE_HEIGHT_SHARE = 0.98;
 export const SCULPTURE_WIDTH_M = 0.37;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 1 };
-/** The small stars beside the sculpture, one box a star. */
+/**
+ * The small stars beside the sculpture, one box a star. THREE, as the picture shows them (the lead's ruling of Dec 8,
+ * 2026, 10:04 PM MT: the picture wins over kit/spec/MOTION.md lines 671 and 675, which say two; put to Brandon as an
+ * open item). The third: MEASURED on `Showcase Full Moon` at 1 to 1, its body's box px 1,910 to 1,967 by 991 to 1,068
+ * of 2,816 by 1,584 (the pixels over the ground's median + 60; a mote of light up and right of it is not the star)
+ * against the ball's box 987 to 1,815 by 296 to 1,116, so its middle stands at (0.65, -0.39) of the ball's box. It is
+ * the smallest of the three. It takes the two motions the kit gives the others (`hover`, `twinkle`) and nothing new.
+ * The left one: by a ruler at 4 to 1 on the picture and on the Desktop close view at frame 240 (Dec 8, 2026, the lead's
+ * word of 10:27 PM MT) its body's middle stood at px (800.5, 813.5) against the picture's (809.5, 809.5) with the row at
+ * (-0.73, -0.13); the ball is 825 px wide there, so the row is (-0.72, -0.125).
+ */
 export const SMALL_STARS: readonly InShare[] = [
   { x: 0.7, y: 0.3, z: 0, w: 0.08, h: 0.08, d: 0.02 },
-  { x: -0.73, y: -0.13, z: 0, w: 0.08, h: 0.08, d: 0.02 },
+  { x: -0.72, y: -0.125, z: 0, w: 0.08, h: 0.08, d: 0.02 },
+  { x: 0.65, y: -0.39, z: 0, w: 0.08, h: 0.08, d: 0.02 },
 ];
+/**
+ * The name each star carries, seat by seat (`now.star.N`). A move pairs objects by name, and from partly cloudy night the stars
+ * stay glass and travel (`KIND_BODIES.stays`, src/motion/travellers.ts): by these names each goes to the seat nearest its own
+ * (upper left to left, middle right to upper right, lower right to lower right), so only one passes behind the ball. The seats'
+ * order, and with it each star's size and its start in the hover, is untouched.
+ */
+export const SMALL_STAR_NAMES: readonly number[] = [1, 0, 2];

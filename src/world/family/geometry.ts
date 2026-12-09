@@ -134,10 +134,10 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 /** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
-export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; /** The rays' far end (unsaid: `SUN.rayToShare`). */ rayToShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
+export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; /** The rays' far end (unsaid: `SUN.rayToShare`). */ rayToShare?: number; rayFootShare?: number; rayTipShare?: number; /** Where along a ray it is widest (unsaid: the icon's club, `SUN.rayBelly`; 0: widest at its foot, a kind's sun). */ rayBelly?: number; /** A ray's width where it leaves the ball over its widest (unsaid: the icon's, `SUN.rayNeck`). */ rayNeck?: number; /** A ray's own reach by its number, 0 the first (unsaid for a ray: `SUN.reach`'s). */ reach?: Readonly<Record<number, number>>; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; /** The ball's rings from pole to pole (unsaid: the size's, `SUN.rings`). */ rings?: number; };
 
 export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
-  const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
+  const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = (shape.rings ?? SUN.rings[scale]) * fine;
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
   return lathe(half, SUN.steps[scale] * fine);
@@ -165,16 +165,19 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [], rays = shape.rays ?? SUN.rays;
   for (let r = 0; r < rays; r++) {
-    const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+    const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * (shape.reach?.[r] ?? SUN.reach[r]) - from, bend = SUN.bend[r] * len;
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
-    // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
-    const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);
+    // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot): a kind's sun still (belly 0).
+    // AN ICON'S RAY IS A CLUB (the lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (v); settings, `rayBelly`): it leaves the ball at `SUN.rayNeck` of its widest (the foot's ring), is at its
+    // widest at `rayBelly` of the way out, widening straight from the neck to there, and from there narrows by the power `SUN.rayRound` to the round tip.
+    const at = shape.rayBelly ?? SUN.rayBelly, power = at ? SUN.rayRound : SUN.rayTaper, neck = shape.rayNeck ?? SUN.rayNeck;
+    const wide = (u: number) => u < at ? foot * (neck + (1 - neck) * (u / at)) : tip + (foot - tip) * ((1 - u) / (1 - at)) ** power;
     // A shouldered ray (a kind's sun at the sculpture's size: the picture's rays are stout pins of glass with a round foot): the foot is a dome `rayShoulder` foot radii high, and the taper begins at its top.
     const high = Math.min(foot * (shape.rayShoulder ?? 0), len * 0.5), profile: [number, number, number][] = [[0, 0, foot]];
-    if (high > 0) for (let k = 1; k <= SHOULDER_STEPS; k++) { const t = (Math.PI / 2) * (k / SHOULDER_STEPS); profile.push([foot * Math.sin(t), high * (1 - Math.cos(t)), foot]); } else profile.push([foot, 0, foot]);
-    // The rings along a ray's side. The icon's 14 rays cost what its 12 did (METHOD part 15's caps: a small thing 1,200 triangles, an hour sculpture 6,000, and I14 stood near both): at medium size three
-    // rings where a kind's sun keeps its four, and at small size none (`SUN.rayTaper` 1: the side is one straight run from the foot to the tip, and a ring between the two would lie on it).
-    for (const u of scale !== 'medium' ? (SUN.rayTaper === 1 ? [] : [0.45]) : shape.rays ? [0.2, 0.4, 0.6, 0.8] : [0.25, 0.5, 0.75]) profile.push([wide(u), high + (len - high) * u, u < 0.5 ? foot : tip]);
+    if (high > 0) for (let k = 1; k <= SHOULDER_STEPS; k++) { const t = (Math.PI / 2) * (k / SHOULDER_STEPS); profile.push([foot * Math.sin(t), high * (1 - Math.cos(t)), foot]); } else profile.push([at ? foot * neck : foot, 0, foot]);
+    // The rings along a ray's side (METHOD part 15's caps: a small thing 1,200 triangles, an hour sculpture 6,000, and I14 stood near both): at medium size four, the icon's twelve rays as a
+    // kind's (1,680 triangles); at small size one, at the belly (384 triangles for twelve rays: what the small sun's rays cost before fault 260). An icon's four begin at the belly and share the way from it to the tip, so the widest place is a ring; a kind's (belly 0) stand at fifths.
+    for (const u of scale !== 'medium' ? [at] : at ? [0, 1, 2, 3].map((k) => at + ((1 - at) * k) / 4) : [0.2, 0.4, 0.6, 0.8]) profile.push([wide(u), high + (len - high) * u, u < 0.5 ? foot : tip]);
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
     const ray = lathe(profile, SUN.raySteps[scale] * fine);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
