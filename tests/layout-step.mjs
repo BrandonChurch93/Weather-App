@@ -565,6 +565,8 @@ await withApp(async ({ browser, origin }) => {
       writeFileSync(join(OUT, `${alone.file}-in-walk.png`), inWalk.png);
       writeFileSync(join(OUT, `${alone.file}-in-walk-ground.png`), inWalk.ground);
     }
+    // One still more, for the eye and no check: the page after the new layout's first frame, to stand beside the still in the walk.
+    writeFileSync(join(OUT, `${alone.file}-after.png`), await bright.screenshot({ type: 'png' }));
     await bright.context().close();
   }
   check(problems.length === 0, `the page said nothing in its console and made no error (${problems.slice(0, 3).join(' | ') || 'none'})`);
