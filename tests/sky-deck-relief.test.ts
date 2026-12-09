@@ -3,7 +3,7 @@
 // middle. Authored shares of the sheet's seen light; the fills do not take them.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DECK_RELIEF, DECK_SHUT } from '../src/world/sky/constants';
+import { DECK_RELIEF, DECK_SHUT, DECK_WALL } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
 
@@ -26,8 +26,9 @@ describe('a day sheet\'s relief', () => {
 
   it('a hollow keeps a share under 1, a lit mass keeps its level or gains, the band only adds and has a height', () => {
     for (const [kind, row] of Object.entries(DECK_RELIEF.byKind)) {
-      // Both 0: no relief of this kind, the sheet is shut and has the storm's own (DECK_SHUT), and only the band stands.
-      if (row.dark === 0 && row.light === 0) expect(DECK_SHUT.kinds, kind).toContain(kind);
+      // Both 0: no relief of this kind, the sheet is shut and has the storm's own (DECK_SHUT) or the far wall stands in
+      // its place (DECK_WALL), and only the band stands.
+      if (row.dark === 0 && row.light === 0) expect([...DECK_SHUT.kinds, ...Object.keys(DECK_WALL.byKind)], kind).toContain(kind);
       else {
         expect(DECK_SHUT.kinds, kind).not.toContain(kind);
         expect(row.dark, kind).toBeGreaterThan(0);
