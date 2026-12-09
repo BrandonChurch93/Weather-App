@@ -571,6 +571,21 @@ export const SUN = {
   /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
    * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
   aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
+  /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
+   * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
+   * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
+   * `glow`: the fire's light, times the icon's (20 to 16). `green`: what the amber takes of green across the body, times the icon's (0.6 to 0.30: the body's edge a dark orange, not olive).
+   * `rimTint`: the ball's and the rays' lit lines in gold, not white (the glass's own name). `fire`: the glass's own names: `gold` [share, floor, span] takes that share of the red over the floor off the
+   * blue (a deeper orange where the body is bright), `coreDeep` colours the light more away from the core, the core wide, low and right (`coreReach`, `coreAt`), the light's bell short (`reach`), nothing
+   * under it, no hard point, no swirl of threads. The seed bubbles go with it: the picture's ball has fine grain and no rings (the grain is form, not built).
+   * MEASURED in the lab (t1 with the tint, Desktop, FRI, frame 600; lab tree fdaace4b with these numbers by hooks, the sun unturned): the picture's three places (245,176,70) | (206,96,16) | (249,224,158),
+   * ours (235,161,72) | (208,119,17) | (249,221,162): 6.3 off a channel in the mean (the tree's dress 18.7). The whole ball inside 0.9 of its radius, blurred 2 px: 24.8 off in the mean, 34.5 in the worst
+   * of eight directions (the tree 43.9 and 63.2).
+   * KNOWN DIFFERENCES CARRIED (the lead's word of 10:58 PM MT): the upper band's blue stands 0.7 of the picture's; the south-west is a cream blob of the wide core where the picture's is a dark orange;
+   * the olive line at the body's edge is 37 px long (the tree 35; without the tint 112). The picture's heart is a small streaked flame at a quarter of the radius and its wall has two edges: form, not
+   * numbers, not built. The core stands off the ball's middle, so it stands UNTURNED while the rays turn (`coreUnturned`, the glass's own name, agent/world-suns 523b2830; the lead's ruling of Dec 9, 2026, 12:04 AM MT:
+   * no head goes with the swing; the lab's cell stood unturned by a hook). */
+  row: { glow: 0.8, green: 0.5, rimTint: [1, 0.55, 0.3], fire: { gold: [0.084, 0.4, 2], coreDeep: 20, coreReach: 0.4, coreLeast: 0.05, coreAt: [0.2, -0.24, 0], coreUnturned: 1, reach: 0.45, under: 0, glint: 0, swirl: undefined } },
   /** The core's glow breathes this share either way, one cycle a loop (kit/spec/MOTION.md 3.1, Ambient: 4%): Sunny's sun alone, by the level told to its fire. */
   breath: 0.04,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
