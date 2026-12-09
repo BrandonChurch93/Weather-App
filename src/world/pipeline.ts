@@ -49,7 +49,7 @@ import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FR
 import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
-import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
+import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } from './light/bodies';
 import { lightOf, type FrameLight } from './light/frame';
@@ -631,6 +631,40 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
     uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
+  // The small bodies' boxes drawn again, softened (./light/post.ts, SOFT): two triangles a box in one draw; the material reads the
+  // last pass's own uniforms and the picture's size. A pixel is drawn whole or not at all, and a box past the picture's edge is cut
+  // by the card, so a box is laid as it comes. `softBoxes`: the boxes of the last frame drawn, px of the picture from its top left
+  // (left, top, right, bottom), for a measure of what moved outside them.
+  const softCorners = () => new THREE.BufferAttribute(new Float32Array(SOFT.most * 12), 2), softAt = softCorners(), softUv = softCorners();
+  const softMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_SOFT_FRAG, depthTest: false, depthWrite: false, uniforms: { ...postMat.uniforms, uRT: { value: rtSize } } });
+  const softGeo = new THREE.BufferGeometry().setAttribute('position', softAt).setAttribute('uv', softUv), sSoft = single(new THREE.Mesh(softGeo, softMat)), softPoint = new THREE.Vector3();
+  let softBoxes: number[][] = [];
+  /** Lays the frame's boxes: the interface's icons that are here at all, and the hour ring's bodies as the camera sees them. Says how many. */
+  const softLay = (frame: WorldFrame): number => {
+    softBoxes = [];
+    const add = (l: number, t: number, r: number, b: number) => {
+      if (softBoxes.length >= SOFT.most) return;
+      const box = [l - SOFT.padPx, t - SOFT.padPx, r + SOFT.padPx, b + SOFT.padPx];
+      // The box's two triangles, corner by corner: the place in the picture (0 to 1, up from its foot) and the same in clip units.
+      [0, 1, 3, 0, 3, 2].forEach((corner, n) => {
+        const at = softBoxes.length * 6 + n, u = box[corner & 1 ? 2 : 0]! / rtW, v = 1 - box[corner & 2 ? 1 : 3]! / rtH;
+        softUv.setXY(at, u, v); softAt.setXY(at, 2 * u - 1, 2 * v - 1);
+      });
+      softBoxes.push(box);
+    };
+    const kx = rtW / width, ky = rtH / height;
+    for (const { phase, rect } of frame.icons) if (phase > 0) add(rect.x * kx, rect.y * ky, (rect.x + rect.width) * kx, (rect.y + rect.height) * ky);
+    for (const body of frame.objects) {
+      if (body.part !== 'hour-ring' || typeof body.values.code !== 'string') continue;
+      // A body of the ring: its box's longest side about its middle, at the middle's own depth (the camera is level).
+      const [x, y, z] = body.at.position, half = 0.5 * Math.max(...body.box.map((side, n) => side * body.at.scale[n]!));
+      const seenAt = (by: number): [number, number] => { softPoint.set(x + by, y + by, z).applyMatrix4(viewProj); return [(0.5 + 0.5 * softPoint.x) * rtW, (0.5 - 0.5 * softPoint.y) * rtH]; };
+      const [l, b] = seenAt(-half), [r, t] = seenAt(half);
+      add(l, t, r, b);
+    }
+    softAt.needsUpdate = softUv.needsUpdate = true; softGeo.setDrawRange(0, softBoxes.length * 6);
+    return softBoxes.length;
+  };
   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
   const sRaw = single(new THREE.Mesh(quad, rawMat));
@@ -1232,6 +1266,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
+    // The small bodies' boxes again, softened (./light/post.ts): one draw over the last pass's picture, and none where the frame has no box or the level draws none.
+    if (!plain && SOFT.levels[level] && softLay(frame)) r.render(sSoft, cam);
     last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
@@ -1259,6 +1295,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       bow: bowSeen(),
+      soft: softBoxes, // the small bodies' boxes the last frame softened
       near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
       lightning: { lights: boltsLit, flashes: flashes.map((flash) => ({ name: flash.name, share: flash.share, sinceS: flash.sinceS, sources: flash.sources, strokes: flash.strokes.map((stroke) => [stroke.atS, stroke.share]) })) }, // the last frame's flashes and how many lights they entered
       bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
