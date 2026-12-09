@@ -32,7 +32,8 @@ describe('inside the Moon\'s clear ball', () => {
         const [x, y, z] = object.at.position, share = (eyeZ - ballZ) / (eyeZ - z);
         return z > ballZ - ball.box[2] && Math.hypot(eyeX + (x - eyeX) * share - ballX, eyeY + (y - eyeY) * share - ballY) < ball.box[0] / 2;
       });
-      expect(inside.map((object) => object.part), layout).toEqual(['moon-stars', 'moon-stars', 'moon-stars']);
+      // Three stars, and a fourth on iPhone (`MOON_STARS_PHONE`).
+      expect(inside.map((object) => object.part), layout).toEqual(Array.from({ length: layout === 'iphone' ? 4 : 3 }, () => 'moon-stars'));
       for (const object of inside) {
         expect(builtParts(), `${layout} ${object.id}`).toContain(object.part);
         expect(rows.find((row) => row.name === object.part)?.state, `${layout} ${object.id}`).toBe('built');
