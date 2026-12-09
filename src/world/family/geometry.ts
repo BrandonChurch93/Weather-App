@@ -169,15 +169,15 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot): a kind's sun still (belly 0).
     // AN ICON'S RAY IS A CLUB (the lead's ruling of Dec 8, 2026, 10:58 PM MT, item 4 (v); settings, `rayBelly`): it leaves the ball at `SUN.rayNeck` of its widest (the foot's ring), is at its
-    // widest by the first ring and until `rayBelly` of the way out, and from there narrows by the power `SUN.rayRound` to the round tip.
+    // widest at `rayBelly` of the way out, widening straight from the neck to there, and from there narrows by the power `SUN.rayRound` to the round tip.
     const at = shape.rayBelly ?? SUN.rayBelly, power = at ? SUN.rayRound : SUN.rayTaper;
-    const wide = (u: number) => tip + (foot - tip) * Math.min(1, ((1 - u) / (1 - at)) ** power);
+    const wide = (u: number) => u < at ? foot * (SUN.rayNeck + (1 - SUN.rayNeck) * (u / at)) : tip + (foot - tip) * ((1 - u) / (1 - at)) ** power;
     // A shouldered ray (a kind's sun at the sculpture's size: the picture's rays are stout pins of glass with a round foot): the foot is a dome `rayShoulder` foot radii high, and the taper begins at its top.
     const high = Math.min(foot * (shape.rayShoulder ?? 0), len * 0.5), profile: [number, number, number][] = [[0, 0, foot]];
     if (high > 0) for (let k = 1; k <= SHOULDER_STEPS; k++) { const t = (Math.PI / 2) * (k / SHOULDER_STEPS); profile.push([foot * Math.sin(t), high * (1 - Math.cos(t)), foot]); } else profile.push([at ? foot * SUN.rayNeck : foot, 0, foot]);
     // The rings along a ray's side (METHOD part 15's caps: a small thing 1,200 triangles, an hour sculpture 6,000, and I14 stood near both): at medium size four, the icon's twelve rays as a
-    // kind's (1,680 triangles); at small size one, at the belly (384 triangles for twelve rays: what the small sun's rays cost before fault 260).
-    for (const u of scale !== 'medium' ? [at] : [0.2, 0.4, 0.6, 0.8]) profile.push([wide(u), high + (len - high) * u, u < 0.5 ? foot : tip]);
+    // kind's (1,680 triangles); at small size one, at the belly (384 triangles for twelve rays: what the small sun's rays cost before fault 260). An icon's four begin at the belly and share the way from it to the tip, so the widest place is a ring; a kind's (belly 0) stand at fifths.
+    for (const u of scale !== 'medium' ? [at] : at ? [0, 1, 2, 3].map((k) => at + ((1 - at) * k) / 4) : [0.2, 0.4, 0.6, 0.8]) profile.push([wide(u), high + (len - high) * u, u < 0.5 ? foot : tip]);
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
     const ray = lathe(profile, SUN.raySteps[scale] * fine);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
