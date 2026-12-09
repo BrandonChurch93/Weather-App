@@ -97,8 +97,9 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
  * 0: never inside a held kind. The frame holds one kind today; when it holds two (a weather change), either one over
  * 0 keeps the block in on both sides of the change. A program once made is kept by the renderer with its material, so
  * going back to a kind without the share and forward again compiles nothing.
- * VAPOUR_BACK, the same way (the comb's mend, ../glass/vapour.ts, THE STEP BACK): on every material of a frame whose
- * own count is the capture's, and on none of a live frame, whose marches keep their text of before.
+ * VAPOUR_BACK, the same way (the stair's cure, ../glass/vapour.ts, NO LONG STEP ON A FILM FRAME; the name is the step
+ * back's, which it replaced): on every material of a frame whose own count is the capture's, and on none of a live
+ * frame, whose marches keep their text of before.
  */
 export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
   const steps = materials[0]?.uniforms.uVSteps?.value; if (typeof steps === 'number') FACE.value = vapourFace(steps); // the frame's own count (the first material holds it whole)
