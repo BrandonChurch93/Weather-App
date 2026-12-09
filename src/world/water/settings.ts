@@ -408,7 +408,15 @@ export const WATER = {
   // 70, 58, 47 and 49, 83, 46, 38. With no dimming and key [0.5, 2] the rows were wider (52, 80, 80, 60) only by
   // the block's own light behind the bars; blockDim 0.8 with the push widened too left thin slivers (50, 61, 38,
   // 32). The bars are still narrower than the picture's toward the frame's foot.
-  boltFoot: { boxReach: 2.5, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 0.6 },
+  // Fault 298, the slab (the lead's ruling of Dec 9, 2026, 2:32 AM MT, on lab cell m3). MEASURED on Desktop Now,
+  // thunderstorm, frame 1321: a pale level slab stood behind the foot, rows 1,095 to 1,125, x 1,030 to 1,680 (luma
+  // 67.9 for 31.2 before the stroke). It was the column: the block held only between the eye and the foot, so the
+  // water just behind the foot read the mirrored channel through the column's tall soft taps, and the blurred level
+  // spread it 650 px wide (41.4 with the column cut everywhere; the world's foot glare is the lesser part). The
+  // block now holds on both sides of the foot (the image itself stays before the foot), `blockDim` is whole (from
+  // 0.6) and `boxReach` 12 (from 2.5): 48.9. With the block the column's soft block under the foot goes too. The
+  // stroke's rise on Now falls from 12.48 to 11.13 in 100 on Desktop and from 12.72 to 8.75 on iPhone.
+  boltFoot: { boxReach: 12, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 1.0 },
   bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
   skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
