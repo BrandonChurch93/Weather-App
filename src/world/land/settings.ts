@@ -510,21 +510,19 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  * - `icons`, `iconsSmall`: the parts the family's and the small things' icons drawers are asked by.
  * - `clouds`: a kind whose jar holds a cloud of vapour and no icon: the vapour's row, and its box's width and height in
  *   jar widths (the body's own reach; the cloud seen is narrower than its box).
- * - `windMph`: the wind the cloud travels by inside the glass.
  * - `rain`: the fall under the body of a kind that rains (the config's `rateMmH`) and holds no cloud of vapour: its
  *   width and depth as shares of the body's box.
  * - `lights`: a kind's light, its colour at its ball's face and where it hangs in the fall's box (0 the plate, 1 the
  *   body's base, over 1 in the body); `lightRadiusM`: the ball's radius.
- * - `bolt`: from `topShare` of the fall's box (over 1: in the body's belly) to the plate, `sideM` aside at each end;
+ * - `bolt`: in the jar of its `kind`, from `topShare` of the fall's box (over 1: in the body's belly) to the plate, `sideM` aside at each end;
  *   `share` of the flash's light, `wide` of the channel's width, `shape` the bar its lines are seeded by.
  */
 export const JARS = {
   icons: 'jar-icons',
   iconsSmall: 'jar-icons-small',
   clouds: { fog: { part: 'jar-puff', wide: 0.85, high: 0.44 }, thunderstorm: { part: 'jar-thunder', wide: 1, high: 0.5 } },
-  windMph: 3,
   rain: { wide: 0.6, deep: 0.3 },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
   lightRadiusM: 0.06,
-  bolt: { kinds: ['thunderstorm'], topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
+  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
 } as const;

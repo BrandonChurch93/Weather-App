@@ -18,7 +18,7 @@ import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
 import { createBolt } from '../light/bolt';
 import { burstHour } from './burst';
-import { warmScene } from './door';
+import { drawnSize, warmScene } from './door';
 
 const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom;
 
@@ -155,8 +155,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
     let draws = 0, triangles = 0, bodies = 0, boltMade = false;
     /** The cell's strike: from `top` in the body to the land under the cell's place (`MAP_CLOUDS.cell.bolt`), by the size of what is drawn into. */
     const strike = (cell: WorldObject, widthM: number, top: [number, number, number], share: number): void => {
-      const B = MAP_CLOUDS.cell.bolt!, target = context.renderer.getRenderTarget();
-      if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
+      const B = MAP_CLOUDS.cell.bolt!;
+      drawnSize(context.renderer, size);
       bolt!.set({ seed: context.seed, startBars: B.shape, top, foot: [cell.at.position[0] + B.foot[0] * widthM, cell.at.position[1] - B.underM, cell.at.position[2] + B.foot[1] * widthM], share, grown: B.grown, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     };
     const bodyOf = (widthM: number, heightM: number) => {

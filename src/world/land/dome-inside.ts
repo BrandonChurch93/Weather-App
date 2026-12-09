@@ -15,26 +15,28 @@ import { createDomeWeatherDrawer } from '../small/index';
 import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
-import { warmScene } from './door';
+import { drawnSize, warmScene } from './door';
 import { JARS } from './settings';
 
 /** The stage's part of the two boxes; this file's drawer of it draws the bolt and enters the lights. */
 export const DOME_WEATHER = 'dome-weather';
+/** The family's word for a code it has no body of: such a code's icon is the small things'. */
+const UNBUILT = 'unbuilt-code-bead';
 /** The parts a jar's inside may stage beside the two boxes: the scene names them with its own. */
 export const JAR_PARTS = [JARS.icons, JARS.iconsSmall, ...Object.values(JARS.clouds).map((cloud) => cloud.part), 'rain'] as const;
 
 /**
  * Stages what a jar holds, after the stage's two boxes (the last two of `objects`: the body's, then the fall's). With
- * no kind the jar stands empty. `code`: the place's icon; `jarWidthM`: the jar's width; `kinds`: the config's kinds,
+ * no kind the jar stands empty. `code`: the place's icon as the values hold it (no string: no icon); `jarWidthM`: the jar's width; `kinds`: the config's kinds,
  * for the kind's rain: a kind that rains and holds no cloud of vapour has the fall.
  */
-export function stageJarInside(objects: WorldObject[], code: string | null, jarWidthM: number, kinds: AppConfig['kinds']): void {
+export function stageJarInside(objects: WorldObject[], code: unknown, jarWidthM: number, kinds: AppConfig['kinds']): void {
   const body = objects[objects.length - 2], fall = objects[objects.length - 1], kind = body.values.kind;
   if (typeof kind !== 'string') return;
   const put = (name: string, part: string, from: WorldObject, box: WorldObject['box'], values: WorldObject['values']) => objects.push({ ...from, id: body.id.replace(/weather$/, name), part, box, values });
   const cloud = (JARS.clouds as Record<string, { part: string; wide: number; high: number }>)[kind];
-  if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], { windMph: JARS.windMph });
-  else if (code !== null) put('icon', ['built', 'moon', 'stars'].includes(String(makeOf(code))) ? JARS.icons : JARS.iconsSmall, body, body.box, { index: body.values.index, code });
+  if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], {});
+  else if (typeof code === 'string') put('icon', (makeOf(code) ?? UNBUILT) === UNBUILT ? JARS.iconsSmall : JARS.icons, body, body.box, { index: body.values.index, code });
   const rateMmH = kinds[kind]?.rateMmH;
   if (!cloud && rateMmH && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH });
 }
@@ -43,15 +45,14 @@ export function stageJarInside(objects: WorldObject[], code: string | null, jarW
 export const jarIconsPart: PartFactory = (context) => createIconsDrawer(context, JARS.icons);
 export const jarIconsSmallPart: PartFactory = (context) => createDomeWeatherDrawer(context, JARS.iconsSmall);
 
-/** The fall's boxes of the jars whose kind has a light or a bolt. */
-const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.values.piece === 'fall' && typeof one.values.kind === 'string');
-const lightOfKind = (one: WorldObject) => (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(one.values.kind)];
+/** The jars' fall boxes among a frame's objects: the lights and the bolt are placed by them. */
+const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter((one) => one.part === DOME_WEATHER && one.values.piece === 'fall');
 
 /** The jars' lights of a frame: one for each jar whose kind has one, `at` of the fall's box up from the plate. */
 function jarLights(objects: readonly WorldObject[]): NearLight[] {
-  return falls(objects).filter(lightOfKind).map((one) => {
-    const L = lightOfKind(one), [x, y, z] = one.at.position;
-    return { centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [...L.colour] };
+  return falls(objects).flatMap((one) => {
+    const L = (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(one.values.kind)], [x, y, z] = one.at.position;
+    return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [...L.colour] }] : [];
   });
 }
 /** How many places the jars' lights ask for this frame (the pipeline opens the book with it). */
@@ -64,12 +65,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const boltOf = (one: WorldObject) => {
     let bolt = bolts.get(one.id);
     if (!bolt) bolts.set(one.id, (bolt = createBolt()));
-    const [x, y, z] = one.at.position, h = one.box[1], B = JARS.bolt, target = context.renderer.getRenderTarget();
-    if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
+    const [x, y, z] = one.at.position, h = one.box[1], B = JARS.bolt;
+    drawnSize(context.renderer, size);
     bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share, grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     return bolt;
   };
-  const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => (JARS.bolt.kinds as readonly string[]).includes(String(one.values.kind)));
+  const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
   return {
     // `stamp` is the frame's first pass: the lights are entered there, before any body reads them.
     passes: ['stamp', 'glass'],
@@ -86,12 +87,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
     // THE DOOR (kit/03-METHOD.md part 16): a storm jar's channel is laid and drawn once where nothing is seen (./door.ts),
     // one jar a call, so its buffers and its two programs are made behind the cover and a frame only fills them.
     warmBuffers(_renderer, _layout, frame) {
-      const next = struck((frame?.objects ?? []).filter((one) => one.part === DOME_WEATHER)).find((one) => !bolts.has(one.id));
+      const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
       warmScene(context.renderer, boltOf(next).scene);
       return true;
     },
     info: () => ({ draws, lights }),
-    dispose() { for (const bolt of bolts.values()) bolt.dispose(); bolts.clear(); },
+    dispose: () => bolts.forEach((bolt) => bolt.dispose()),
   };
 };

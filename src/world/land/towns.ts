@@ -10,7 +10,7 @@ import type { WorldEvent } from '../../core/frame';
 import type { FieldGrid } from '../../data/fields';
 import type { LandSamplers } from './baked';
 import type { LandLay } from './mesh';
-import { warmScene } from './door';
+import { drawnSize, warmScene } from './door';
 import { landGrid, texelOf, type GridPoint, type GridRectangle } from './projection';
 import { TOWNS } from './settings';
 
@@ -195,8 +195,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
     fill(next) { lay(next); geometry.getAttribute('position').needsUpdate = true; geometry.getAttribute('speck').needsUpdate = true; },
     draw(camera, model, at) {
       if (!renderer || count === 0 || at.share <= 0) return;
-      const target = renderer.getRenderTarget();
-      if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
+      drawnSize(renderer, size);
       least.set((2 * set.leastPx) / size.x, (2 * set.leastPx) / size.y);
       // Under reduced motion no town takes a turn: every speck swells once a loop.
       const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
