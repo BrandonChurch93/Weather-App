@@ -200,6 +200,15 @@ export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horiz
  * wide at the picture's two edges, each row the mean of nine (the same method reads the Rainbow picture 1.5 px under
  * `CLOSEUP_SEEN`'s 616). Haze's horizon is lost in its haze: 650 is where the water's first ripples and the sun's
  * reflection begin, about 10 px either way.
+ * THE OTHER NINETEEN (the tools' table through the lead, 7:38 PM MT the same day; R the ruler seen at 1 to 1 within 4 px,
+ * H by hand within 3 unless said): second objects stay out of the box as the tools left them (small stars, the Tornado's
+ * funnel, vapour and dust past the glass); Partly Cloudy and Showers carry the sun's rays inside it; Dust's and Windy's
+ * tails run to the frame's right edge in the pictures, the box is the glass. A cloud's bottom is its underside, never
+ * its fall. `rainbow` has no row: `CLOSEUP_SEEN` is its picture within 4 px. The horizons by the same one method,
+ * except where the picture hides it, read by eye on the whole width: Blizzard 630 (the water's far edge behind the snow,
+ * 15 px either way), Fog 687 (not seen; where the first ripples show, 15 px either way), Dust 674 and Snow 592.5 (the
+ * far water's edge under a dark shore), Northern Lights 639.5 (the water under the dark land). Hurricane's arms dip under
+ * its horizon's row: the camera stands higher than its lowest tip.
  * The approved pictures govern over the 0.55 floor of kit/02-SUBJECT.md line 158 (the lead's ruling of the same hour:
  * Haze 0.538 and Smoke 0.532 of the frame's height are the pictures' own).
  */
@@ -209,4 +218,23 @@ export const CLOSEUP_SEEN_BY_KIND: Readonly<Record<string, { readonly box: { rea
   haze: { box: { x0: 499, x1: 930, y0: 139, y1: 564.5 }, horizonY: 650 },
   smoke: { box: { x0: 496.5, x1: 930.5, y0: 117, y1: 538 }, horizonY: 645.5 },
   cold: { box: { x0: 479, x1: 907, y0: 90.5, y1: 580.5 }, horizonY: 607 },
+  blizzard: { box: { x0: 399, x1: 1043, y0: 116, y1: 499 }, horizonY: 630 },
+  clear_night: { box: { x0: 533, x1: 943, y0: 133, y1: 580 }, horizonY: 608 },
+  stars: { box: { x0: 471, x1: 873.5, y0: 144.5, y1: 604.5 }, horizonY: 608 },
+  cloudy: { box: { x0: 364.5, x1: 1064, y0: 107.5, y1: 530 }, horizonY: 600 },
+  dust: { box: { x0: 297.5, x1: 1107, y0: 132, y1: 547 }, horizonY: 674 },
+  fog: { box: { x0: 376, x1: 1074, y0: 118, y1: 539 }, horizonY: 687 },
+  ice: { box: { x0: 405, x1: 1031.5, y0: 95, y1: 462.5 }, horizonY: 644 },
+  full_moon: { box: { x0: 493.5, x1: 907.5, y0: 148, y1: 558 }, horizonY: 641 },
+  heavy_rain: { box: { x0: 338, x1: 1108, y0: 89, y1: 520 }, horizonY: 598 },
+  hurricane: { box: { x0: 236, x1: 1134.5, y0: 57.5, y1: 655 }, horizonY: 645 },
+  northern_lights: { box: { x0: 455.5, x1: 982, y0: 102.5, y1: 610.5 }, horizonY: 639.5 },
+  partly_cloudy: { box: { x0: 331.5, x1: 998.5, y0: 85, y1: 547 }, horizonY: 647.5 },
+  partly_cloudy_night: { box: { x0: 462.5, x1: 951, y0: 92.5, y1: 606.5 }, horizonY: 637 },
+  rain: { box: { x0: 382.5, x1: 1078, y0: 119.5, y1: 528 }, horizonY: 612 },
+  showers: { box: { x0: 322, x1: 979.5, y0: 86, y1: 545 }, horizonY: 653.5 },
+  snow: { box: { x0: 392, x1: 1044, y0: 101, y1: 486 }, horizonY: 592.5 },
+  thunderstorm: { box: { x0: 409.5, x1: 1035, y0: 112.5, y1: 492.5 }, horizonY: 652.5 },
+  tornado: { box: { x0: 284, x1: 1142.5, y0: 93, y1: 487.5 }, horizonY: 654 },
+  windy: { box: { x0: 255.5, x1: 1101.5, y0: 123.5, y1: 572.5 }, horizonY: 653.5 },
 };

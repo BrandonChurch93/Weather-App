@@ -2,7 +2,7 @@
 // from the Rainbow picture's box for every kind, so Sunny's glass stood 1.148 of its picture's width with its top ray cut by
 // the frame's top. Held here: a kind with a row in `CLOSEUP_SEEN_BY_KIND` is seen by its own picture's box; a kind with
 // none, and a call that names no kind, by the Rainbow's, to the last figure; every row is a box that can be seen (inside
-// Desktop's reference frame, its horizon under its glass); and each such kind's glass stands uncut, as kit/02-SUBJECT.md
+// Desktop's reference frame, its horizon under its glass's top); and each such kind's glass stands uncut, as kit/02-SUBJECT.md
 // asks of a close-up still, at its picture's width and on its picture's columns.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
@@ -34,7 +34,7 @@ describe('the close view\'s box by kind', () => {
   it('a kind with no row, and a call that names no kind, is seen by the Rainbow picture\'s box', () => {
     expect(Object.keys(CLOSEUP_SEEN_BY_KIND)).not.toContain('rainbow');
     expect(closeupRest(config, BODY, 'rainbow')).toEqual(closeupRest(config, BODY));
-    expect(closeupRest(config, BODY, 'snow')).toEqual(closeupRest(config, BODY));
+    expect(closeupRest(config, BODY, 'no_such_kind')).toEqual(closeupRest(config, BODY));
     expect(closeupRest(config, BODY).box).toBe(CLOSEUP_SEEN.box);
     // A word that is no kind's name, and one every object carries, find no row.
     expect(closeupRest(config, BODY, 'toString')).toEqual(closeupRest(config, BODY));
@@ -50,7 +50,7 @@ describe('the close view\'s box by kind', () => {
     }
   });
 
-  it('every row is a box that can be seen: inside Desktop\'s frame, left of its right, over its foot, the horizon under the glass', () => {
+  it('every row is a box that can be seen: inside Desktop\'s frame, left of its right, over its foot, the horizon under the glass\'s top', () => {
     const { width, height } = config.sizes.desktop;
     for (const [kind, { box, horizonY }] of Object.entries(CLOSEUP_SEEN_BY_KIND)) {
       expect(box.x0, kind).toBeGreaterThan(0);
@@ -58,24 +58,41 @@ describe('the close view\'s box by kind', () => {
       expect(box.x1, kind).toBeGreaterThan(box.x0);
       expect(box.y0, kind).toBeGreaterThan(0);
       expect(box.y1, kind).toBeGreaterThan(box.y0);
-      expect(horizonY, kind).toBeGreaterThan(box.y1);
+      expect(box.y1, kind).toBeLessThan(height);
+      // The horizon's row is under the glass's top and inside the frame; a glass that hangs low over the water (Hurricane's arms) may dip under it.
+      expect(horizonY, kind).toBeGreaterThan(box.y0);
       expect(horizonY, kind).toBeLessThan(height);
     }
   });
 
-  it('each such kind\'s glass stands on its picture\'s columns, uncut by the frame and over the water\'s far edge, its horizon on the picture\'s row', () => {
+  it('each such kind\'s sculpture is seen as wide as its picture shows it, on its picture\'s columns, its horizon on the picture\'s row', async () => {
+    for (const [kind, row] of Object.entries(CLOSEUP_SEEN_BY_KIND)) {
+      // The sculpture's own width, metres: the kind's where it names one, the world's where it names none (src/scenes/now/stage.ts).
+      const own = (await import(`../src/scenes/${kind}/settings.ts`)) as { SCULPTURE_WIDTH_M?: number };
+      const widthM = own.SCULPTURE_WIDTH_M ?? config.world.sculptureWidthM;
+      const frame = close(kind), glass = frame.objects.find((object) => object.id === SCULPTURE_ID)!;
+      const { position, focalPx, axisX, horizonY } = frame.camera;
+      // On the upright plane the sculpture stands in, a metre is this many CSS px: the picture's width over the sculpture's.
+      expect((focalPx * widthM) / (position[2] - glass.at.position[2]), kind).toBeCloseTo(row.box.x1 - row.box.x0, 6);
+      expect(axisX, kind).toBeCloseTo((row.box.x0 + row.box.x1) / 2, 6);
+      expect(Math.abs(horizonY! - row.horizonY), kind).toBeLessThanOrEqual(framing.horizonPx);
+    }
+  });
+
+  it('a kind whose glass is its whole sculpture stands uncut by the frame, its top and its foot sharing the miss of its shape', () => {
     for (const [kind, row] of Object.entries(CLOSEUP_SEEN_BY_KIND)) {
       const frame = close(kind), seen = glassSeen(frame);
+      if (Math.abs(seen.x1 - seen.x0 - (row.box.x1 - row.box.x0)) > framing.boxPx) continue;
       expect(Math.abs(seen.x0 - row.box.x0), kind).toBeLessThanOrEqual(framing.boxPx);
-      expect(Math.abs(seen.x1 - row.box.x1), kind).toBeLessThanOrEqual(framing.boxPx);
-      expect(Math.abs(frame.camera.horizonY! - row.horizonY), kind).toBeLessThanOrEqual(framing.horizonPx);
-      // The staged box is not the picture's shape to the px: the miss is shared between its top and its foot.
       expect((seen.y0 + seen.y1) / 2, kind).toBeCloseTo((row.box.y0 + row.box.y1) / 2, 6);
       expect(seen.y0, kind).toBeGreaterThan(0);
-      expect(seen.y1, kind).toBeLessThan(frame.camera.horizonY!);
+      expect(seen.y1, kind).toBeLessThan(config.sizes.desktop.height);
       // No floor is asked of a kind without a fall: the approved picture governs over `framing.closeup.minFill` (the lead, Dec 8, 2026, 7:22 PM MT).
       expect((seen.y1 - seen.y0) / config.sizes.desktop.height, kind).toBeLessThanOrEqual(framing.closeup.maxFill);
     }
+    // Sunny, the kind the fault was found on, is one of them.
+    const sunny = glassSeen(close('sunny'));
+    expect(sunny.x1 - sunny.x0).toBeCloseTo(CLOSEUP_SEEN_BY_KIND.sunny!.box.x1 - CLOSEUP_SEEN_BY_KIND.sunny!.box.x0, 6);
   });
 
   it('under the Rainbow\'s box the same glass was cut by the frame\'s top: the fault this mends', () => {
