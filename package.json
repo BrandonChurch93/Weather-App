@@ -39,6 +39,7 @@
     "weigh": "node tools/weigh.mjs",
     "caps": "node tools/caps.mjs",
     "budget": "node tools/budget.mjs",
+    "draws": "node tools/draws.mjs",
     "test": "node tools/test.mjs",
     "gate": "node tools/gate.mjs",
     "audiomap": "python3 tools/audiomap.py",
