@@ -624,17 +624,24 @@ export const SNOW = {
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
   /**
-   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
-   * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
-   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thin and sturdy, as the
-   * approved Snow's are (the lead's rulings of Dec 8, 2026, 4:35, 4:41 and 9:16 PM MT): slender arms about an eleventh
-   * of the flake across with three leaves a side (at an eighth it read as a fat star beside the picture's ferned
-   * crystal), a small plate, and a body thin enough that a flake seen edge on is a line and no lump. The
+   * The lay of the large flakes of the open fall, a table and no search: each takes a lane across (`across` of the width on from the
+   * one before) and starts its fall `phase` on from the one before; a fall's own place moves it only by `jitter`, a share of the width
+   * (the lead's ruling of Dec 9, 2026, 6:09 AM MT: at random places two alike flakes stood on one another and read as one doubled).
+   */
+  lay: { across: 0.7548776662, phase: 0.569840291, jitter: 0.03 },
+  /**
+   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged body `wide` across and `thick`
+   * through with a point at each end and `rings` between them (each: where along its length, times its half width), with
+   * pairs of lobes at `barbs` (where along the arm, how long) turned `barbDeg` from it, each `barbWide` across with its own
+   * `barbRings`, and a six-sided plate `hub` of its size in radius at the middle. The approved Snow's flake at our size
+   * shows about three pairs that can be told apart, the middle pair long, dark gaps between them and a stem as stout as
+   * a lobe (the lead's rulings of Dec 9, 2026, 6:09 and 6:16 AM MT; with four or five pairs the arm read as a notched
+   * blade), and a body thin enough that a flake seen edge on is a line and no lump. The
    * small snow is round grains, each of twenty faces split `grainSplit` times into four (twenty alone reads as a
    * six-sided chip at the close-up); `grain`: the share of a grain's size its glass bends by (the ice's bodies and the
    * embers' are fitted on it, so it does not follow the arm's width).
    */
-  shape: { arms: 6, wide: 0.09, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.18], [0.58, 0.2], [0.8, 0.12]] as const, barbDeg: 60, barbWide: 0.07, hub: 0.09, grainSplit: 1, grain: 0.06 },
+  shape: { arms: 6, wide: 0.07, thick: 0.06, rings: [[0.12, 1], [0.6, 0.85], [0.9, 0.45]] as const, barbs: [[0.3, 0.1], [0.52, 0.17], [0.74, 0.09]] as const, barbDeg: 55, barbWide: 0.07, barbRings: [[0.6, 1]] as const, hub: 0.05, grainSplit: 1, grain: 0.06 },
   /**
    * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
    * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
