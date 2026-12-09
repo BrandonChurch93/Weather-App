@@ -142,3 +142,13 @@ MEASURED, iPad at 2x, capture frame 600, one page per run under the lock:
 - price: 1,870,418 B written, 612,409 B sent with both knobs: +910 over tree 35. First build (4 lengths, one knob) 612,349, +850.
 - `tests/small-`: 20 files, 191 passed, 1 expected fail at the first build; `tests/small-arc.test.ts` 8 passed after the change to 8 lengths.
 WRONG AT THIS LINE: at 3x of the 2x still the soft length still shows faint bands, about 10 px each; the edge lines look dashed inside it. Not yet looked at: the low level, the dresses' time, the clip.
+
+### 5.10 The arc: grades by the lead's ruling, the clip, the first still at low (lab, tree 35; clock read 1:27 PM MT)
+`lab-arc5.patch` replaces `lab-arc3.patch` (the stage holds arc3; the difference: the 8 lengths' grades are glass 7.5, 7, 6.5, 6, 5, 4, 2, 0 and here 8, 7.75, 7.5, 7, 6, 5, 3, 1 of 8, and a third lab knob `__labGrades`).
+MEASURED:
+- the clip `clips/small-arc-alone-ipad-2s.mp4`: 60 frames at 30 a second, iPad at 1x cropped to 372,147 450x450 css, `drawn` 0 to 1 by smoothstep (my stand-in for the stage's ease), no hour drawn; 4.7 to 5.5 s a frame.
+- price 1,870,477 B written, 612,422 B sent with three lab knobs (+923 over tree 35).
+WRONG:
+- the close pops: clip frame 57 has the soft tip 1.5 degrees short of the NOW seat, frame 58 is the whole ring.
+- AT THE LOW LEVEL (a live page, iPad at 2x, `drawn` 0.4) the head is a hard dark knob with a stepped outline: the lead's PASS at low is NOT met. Cause UNKNOWN at this line.
+- the ticks pop in one by one; the tip is pale blue on the dusk.

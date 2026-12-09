@@ -87,7 +87,7 @@ index aaee626b..3adc8ae1 100644
      const from: Point = [c * radiusM * ticks.from, q * radiusM * ticks.from], end: Point = [c * radiusM * to, q * radiusM * to];
      parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..05a7b221 100644
+index f5967caf..504ccca8 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -102,12 +102,14 @@ index f5967caf..05a7b221 100644
  
  const RAD = Math.PI / 180, MICRO = 1e6;
  const KEPT_DRESSES = 96;
-@@ -969,6 +969,22 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
+@@ -969,6 +969,24 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
    ]);
  }
  
 +/** LAB (the arc's own stills, not for a tree): a page may name the share of the ring that is drawn, so a still of the arc needs no move. */
 +const LAB_DRAWN = (): number | undefined => (globalThis as { __labDrawn?: number }).__labDrawn;
++/** LAB (the same stills, not for a tree): the soft lengths' grades from the page, as many as RING_ARC.grades. */
++const LAB_GRADES = (): readonly (readonly [number, number])[] | undefined => (globalThis as { __labGrades?: readonly (readonly [number, number])[] }).__labGrades;
 +/** LAB (the same stills, not for a tree): no hour is drawn, as in the move, where the hours arrive only after the ring is whole. */
 +const LAB_NO_HOURS = (): boolean => (globalThis as { __labNoHours?: boolean }).__labNoHours === true;
 +/**
@@ -125,7 +127,7 @@ index f5967caf..05a7b221 100644
  export function createHourRingDrawer(context: PartContext): PartDrawer {
    const shop = workshop(context), base = new Matrix4(), nearer = new Vector3(), held = new Map<number, string>();
    let last: Readout[] = [];
-@@ -985,9 +1001,12 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -985,9 +1003,12 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
        // Every hour the frame stages gives the ring its place; each is drawn at the grade its arrival hands (./arrival.ts), and not at all while nothing of it stands.
        const staged = pass.objects.filter((object) => typeof object.values.hour === 'number'), graded = staged.map((object) => ({ object, grade: gradeOfIt(object) }));
        if (!rest && staged.length > 0 && pass.name === 'glass') handed = { ...pass };
@@ -140,7 +142,7 @@ index f5967caf..05a7b221 100644
        const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => ({ object, grade: gradeOfIt(object) })).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
        let tubeM = 0, middle: readonly [number, number] | null = null;
        if (hours.length > 1 && ringGrade) {
-@@ -1008,14 +1027,21 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -1008,14 +1029,21 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
          const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
          // The tube takes the sun by where it faces (settings: RING.tubeBody, RING.core.body): its body is one soft mass toward the sun, so the arc that looks to the sun is cream and the arcs that run along the light are clear; the ticks are of the wall's own glass.
          const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay);
@@ -150,7 +152,7 @@ index f5967caf..05a7b221 100644
 +        if (arc && ownHere) {
 +          const arcKey = `|${grade}|${Math.round(radius * MICRO)}|${sunny.step}|${Math.round(arc.from * MICRO)}|${arcStep}`, soft = arc.soft / RING_ARC.grades.length;
 +          if (arc.body > 0) shop.plain(pass, `arc${arcKey}`, () => merge([arcTubeMesh(radius, tubeM, RING.steps, RING.sides, arc.from, -arc.body, [true, false], RING_ARC.capRings), ringTicksMesh(radius, RING.ticks, arc.keep), ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye }, arc.keep)]), tubeDress(radius, grade, sunny, WHOLE, tubePx), base.makeTranslation(cx, cy, cz));
-+          RING_ARC.grades.forEach(([glass, here], k) => shop.plain(pass, `arc${arcKey}|${k}`, () => arcTubeMesh(radius, tubeM, RING.steps, RING.sides, arc.from - arc.body - soft * k, -soft, [k === 0 && arc.body === 0, k === RING_ARC.grades.length - 1], RING_ARC.capRings), tubeDress(radius, grade, sunny, { glass, here }, tubePx), base.makeTranslation(cx, cy, cz)));
++          (LAB_GRADES() ?? RING_ARC.grades).forEach(([glass, here], k) => shop.plain(pass, `arc${arcKey}|${k}|${glass}.${here}`, () => arcTubeMesh(radius, tubeM, RING.steps, RING.sides, arc.from - arc.body - soft * k, -soft, [k === 0 && arc.body === 0, k === RING_ARC.grades.length - 1], RING_ARC.capRings), tubeDress(radius, grade, sunny, { glass, here }, tubePx), base.makeTranslation(cx, cy, cz)));
 +        }
 +        if (ownHere && !arc) shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks), ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })]), tubeDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx, cy, cz));
          // The tube's lit core, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there, and it is there as far as the tube runs across the light: two soft masses, toward the sun and away from it, none where the tube runs along the light.
@@ -165,10 +167,10 @@ index f5967caf..05a7b221 100644
        for (const { object: hour, grade: at } of hoursHere ? shown : []) {
          const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
 diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
-index ef639116..04fc6c6e 100644
+index ef639116..661a05aa 100644
 --- a/src/world/small/settings.ts
 +++ b/src/world/small/settings.ts
-@@ -905,6 +905,17 @@ export const RING_JOIN: {
+@@ -905,6 +905,19 @@ export const RING_JOIN: {
   *   hours as at `high`; so it is 20.
   */
  const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
@@ -180,9 +182,11 @@ index ef639116..04fc6c6e 100644
 + * (./arrival.ts, of ARRIVAL.levels), so the head is vapour and the tube behind it whole glass. `capRings`: the rings of the half ball that closes the
 + * head and the NOW end. `lineTaperDeg`, `lineInto`: the lit core and the edge lines narrow to nothing from this length before the whole glass's end to this share of the
 + * soft length past it, so they thin as the glass clouds. FIRST CUT (1:04 PM MT): 4 lengths of 3 degrees at 6/8, 4/6, 2/4, 0/2 with the lines ending at the
-+ * whole glass's end read at 2x as four flat bands and a hard pale capsule; 8 lengths by the lead's ruling of 12:58 PM MT.
++ * whole glass's end read at 2x as four flat bands and a hard pale capsule; 8 lengths by the lead's ruling of 12:58 PM MT. SECOND CUT: 8 lengths a whole level apart (7/8 down to 0/1) still showed faint bands at 3x; by the lead's ruling
++ * of 1:13 PM MT the grades go in halves of a level where the body is most there (next the whole glass) and in wider steps toward the head, where
++ * little of it stands: the same 8 lengths, no draw more.
 + */
-+export const RING_ARC = { steps: 240, lengthDeg: 1.5, grades: [[7, 8], [6, 7], [5, 6], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 6, lineInto: 0.5 } as const;
++export const RING_ARC = { steps: 240, lengthDeg: 1.5, grades: [[7.5, 8], [7, 7.75], [6.5, 7.5], [6, 7], [5, 6], [4, 5], [2, 3], [0, 1]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 6, lineInto: 0.5 } as const;
  export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
    ipad: {
      final: { own: IN_SCENE, hours: IN_SCENE, small: false },
