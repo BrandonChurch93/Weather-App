@@ -770,3 +770,19 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - The clip: `tools/seq.mjs --name <cell>-close --from 240 --to 388 --step 2 --size desktop --scale 0.6818 --query
   "kind=rain&diag=closeup&ui=0" --minutes 2.4` under the lock until it owes nothing, then the tools seat's
   `clip.mjs` with the tree's folder as the first pane.
+- A correction (MEASURED, rough): the PICTURE's crest gap is about 2 to 4.5 cm, not 6 to 8. Showcase Rain rows
+  1400 to 1440: 30 to 43 px between crests, 68 at most; Desktop 01 rows 1120 to 1150: 30 to 33 px, 56 at most.
+  So r1 to r5 are too broad; the tree's 4 cm is near the picture and lacks height and reach, not width.
+- The second round of cells (stills at 959 by 539 and at 2816 under approved Rain, frame 300):
+  - r5: r3 with `heightAtM` 0.0025 and `heightMostM` 0.008. A marbled web at 1 to 1.
+  - r5b: r3 with a narrow ridge. The ridge is one new setting, `RINGS.ridge` (2.5), and one factor on the slope
+    line of `RING_FRAG`: `sin(ph) * exp(ridge * (cos(ph) - 1.0))`, a thin crest on a broad low foot. Thin ridges
+    at 1 to 1, faint at 960, nearly lost on Desktop Now. +23 B as sent, +48 as written (one worktree on tree 35,
+    one script run a cell).
+  - r7: `crestGapM` 0.045, `crests` [3, 4, 5.5], `lifeS` [1, 2, 3.2], `reachM` [0.15, 0.45, 0.9], `heightAtM`
+    0.003, `heightPow` 2, `heightMostM` 0.010, `fadeS` 1.8. Reads well at 960; a dense corduroy at 1 to 1.
+  - r8: r7 with the ridge 2.5, `heightAtM` 0.006, `heightMostM` 0.020. Thin fine lines at 1 to 1, too many and
+    too even; the one clipped beside the tree.
+  - r9: r8 with `heightAtM` 0.010 and `heightMostM` 0.032. A still alone.
+- The stage's finding on approved Desktop 01 (STATED by eye, 2816 px): the rings span columns about 900 to 1650
+  and rows 1085 to 1200 and end over the plates' far edges without reaching the plates.
