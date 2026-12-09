@@ -89,3 +89,15 @@ Both looks of an hour are drawn while it is between 44.0 and 48.9 px wide and mi
 - Not every first frame: f20 first = f20 after f0 and f10 (77ffa48dc4); f112 first = f112 after f100, f104, f108 (ba63b86148).
 - Where: the ring's tube alone, its two lit arcs left and right and the bloom round them; no hour, no label.
 - Cause: UNKNOWN.
+
+### 5.5 Cell `one`: one recipe by the ring's share (lab, on tree 35 at 3407463b; not a head)
+
+Patch: `lab-f338-one.patch` (25,649 B). The ring's own width (the mean of its shown hours' px) says the scale for all twelve and a band share from 44 to 48.9 px in 16 steps; the sun's row and the moon's shape and rim go that far from the small row to the medium row.
+
+MEASURED 11:31 to 11:40 MT, iPhone to iPad, frames 98 to 116 and 0 and 120:
+- programs 113 at every frame of the band (the tree 113; cell `over` 121); hours' draws 14 (the tree 14; `over` 28); calls 141 to 143.
+- all twelve small through f108, none small from f109 (the tree: twelve at f107, ten at f108, six at f109, none at f110).
+- f116 equal to the tree's by every pixel; f120 hash f2d9fbeeb1 as the tree's.
+- price 1,869,253 B written, 611,942 B sent: +1,251 written, +443 sent over tree 35 (611,499). 2,458 B free of 614,400 after it.
+
+What my eye finds wrong: the sun and the moons cross without a step; the clouds, the stars and the drops still change in ONE frame (f108 to f109), all together now, not one by one. The band starts at 44 px, so f98 already differs from the tree (band 0.22); frames before f98 are not drawn.
