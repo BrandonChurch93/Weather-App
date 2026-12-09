@@ -25,6 +25,8 @@ import type { FrameLayout, Value } from '../contract';
 import { comes, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { T } from '../shared/Type';
 
+/** LAB (row 183, lab cell (a), not a head): the ring's words on the scene wear two near shadows over the type's one soft shadow. */
+export const RING_NEAR: CSSProperties = { textShadow: 'var(--ring-near, 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6), 0 0 calc(3px * var(--type-s)) rgb(4 6 22 / 0.8), 0 0 calc(3px * var(--type-s)) rgb(4 6 22 / 0.8))' };
 /** The gap between two lines of an hour's stack on the ring, reference px of its layout. MEASURED on iPad 01 and iPhone 01 (ipad.tsx, phone.tsx). */
 export const HOUR_GAP = { ipad: 5.5, iphone: 3.5 } as const;
 /** The row of Desktop's list, reference px from its corner: the three words' seats, how many rows the list has, and the point the ring's stack hangs from. */
@@ -250,9 +252,9 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
             {marks.row < marks.dots.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
           </span>
         ) : null}
-        <T role="label" lit={open && lit} style={crossed('label', comes(flow))}>{label.text}</T>
-        <T role="value" style={shift('value', left)}>{value.text}</T>
-        {chance ? <T role="chanceOfRain" style={crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING))}>{chance.text}</T> : null}
+        <T role="label" lit={open ? lit : true} style={{ ...RING_NEAR, ...crossed('label', comes(flow)) }}>{label.text}</T>
+        <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
+        {chance ? <T role="chanceOfRain" style={{ ...RING_NEAR, ...crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING)) }}>{chance.text}</T> : null}
       </span>
     </Sized>
   );

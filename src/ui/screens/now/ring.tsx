@@ -8,7 +8,7 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
-import { HOUR_ROW, HourStackWords, dotPlaces } from './hourWords';
+import { HOUR_ROW, HourStackWords, RING_NEAR, dotPlaces } from './hourWords';
 import { hoursShown } from './hoursFrom';
 import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
@@ -391,9 +391,9 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
         <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k) } : null} />
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
-          <T role="label">{label.text}</T>
-          <T role="value">{temp.text}</T>
-          {pop ? <T role="chanceOfRain">{pop.text}</T> : null}
+          <T role="label" lit style={RING_NEAR}>{label.text}</T>
+          <T role="value" style={RING_NEAR}>{temp.text}</T>
+          {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
         </span>
       ),
     });
@@ -418,10 +418,10 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
           {turned && hours ? (
             // While the hours are turned the word is a control of its own: 44 x 44 px centred on it.
             <Press onPress={() => hours.toNow()} spoken={copy.readAloud.returnToNow} part="own:now-mark" style={{ display: 'block' }}>
-              <T role="label">{copy.nowLabel}</T>
+              <T role="label" style={RING_NEAR}>{copy.nowLabel}</T>
             </Press>
           ) : (
-            <T role="label" lit>{copy.nowLabel}</T>
+            <T role="label" lit style={RING_NEAR}>{copy.nowLabel}</T>
           )}
         </span>
       ),
