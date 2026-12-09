@@ -31,7 +31,8 @@
 // It judges nothing. A cell where no body stands out (a dark cloud on a dark sea) says so and gives no number.
 // WHERE IT MISREADS, seen on the stills of tree db66466d (Dec 8, 2026), and the ticks over each cell show it:
 // - THE STORM (MON): a dark cloud on a dark sea with a rainbow behind it. Ours is read short or not at all.
-// - A SUN: its "wall" is the clear shell about the amber core, or the edge of a ray that the rows read cross.
+// - A SUN: its "wall" is the clear shell about the amber core, or the edge of a ray that the rows read cross. NOT A
+//   READING on any size (the guard, below): the widest rows are not the ball's middle, so the shell is crossed aslant.
 // - A SUN BEHIND A CLOUD: the side toward the sun is read where cloud and sun meet, or on the sun.
 // - A shade as dark as the sea and wider than GAP_SHARE of the cell still ends the body before its rim.
 // What it reads as a hand does: the clouds (TODAY, TUE, and the cloud's free side on SAT and WED), within 1 px of the
@@ -165,14 +166,14 @@ export function wallOf(picture, cell, times) {
 /**
  * THE GUARD (the lead's ruling of Dec 8, 2026, 2:18 PM MT): a side the ruler does not read as a hand does prints NOT READ,
  * never a number. Decided by THE CELL'S NAME AND THE SIZE alone, never by a rule of brightness: the table is what was
- * found on the approved pictures of Now and on our stills of tree db66466d, each line with the hand's reading that
- * showed it. It holds for the week the showcase shows (TODAY rain, FRI sun, SAT a sun behind a cloud, SUN sun, MON
+ * found on the approved pictures of Now and on our stills of trees db66466d and 71aeffb0, each line with the hand's
+ * reading that showed it. It holds for the week the showcase shows (TODAY rain, FRI sun, SAT a sun behind a cloud, SUN sun, MON
  * storm, TUE rain, WED a sun behind a cloud); a week of other weather, or icons drawn anew, wants the table read again.
  * A side not named here is read. `all` is every size.
  */
 const STORM = 'the storm: a dark cloud on a dark sea with a rainbow behind it; ours is read short or not at all, the picture\'s was never read by a hand';
 const SUN_SIDE = 'the sun\'s side: read where cloud and sun meet, or on the sun';
-const SMALL_SUN = 'a small sun: the rows read cross its rays, and its shell of two thin lines is read to the first';
+const SUN = 'a sun: the rows read are its widest, not its ball\'s centre, so its ring is crossed aslant and reads wide, and on the small sizes they cross its rays; read by hand from the centre';
 const IN_CLOUD = 'ours on iPad: the body\'s end was read inside the cloud';
 const BOTH = (why) => ({ left: why, right: why });
 export const NOT_READ = {
@@ -180,21 +181,21 @@ export const NOT_READ = {
     MON: { picture: BOTH(STORM), ours: BOTH(STORM) },
     SAT: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
     WED: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
+    // The suns, every size, both pictures. Desktop FRI on tree 71aeffb0, frame 600: the picture was read on rows 1201 to
+    // 1227 for a ball's centre at row 1181, ours on rows 1178 to 1204 for a centre at 1188.6, and the ruler said 19 | 20
+    // for 3 | 4 where a hand reads, straight out from the centre, a rim line of about 4.5 px for about 3. iPad: the
+    // picture's SUN read 4 | 6 on a body of 78 px where its FRI, the same sun, read 20 | 18 on 105. iPhone FRI: the
+    // picture 3 | 9, ours 5 | 10 on rows across the rays (74 px wide for a ball of about 56).
+    FRI: { picture: BOTH(SUN), ours: BOTH(SUN) },
+    SUN: { picture: BOTH(SUN), ours: BOTH(SUN) },
   },
   desktop: {},
   ipad: {
-    // The picture's SUN read 4 | 6 on a body of 78 px where its FRI, the same sun, read 20 | 18 on 105.
-    SUN: { picture: BOTH(SMALL_SUN) },
     // Ours read 110 and 115 px wide where Desktop's, to scale, give 126 and 125: the left end stood in the cloud.
     SAT: { ours: { left: IN_CLOUD } },
     WED: { ours: { left: IN_CLOUD } },
   },
-  iphone: {
-    // FRI: the picture 3 | 9 for a shell of 10 and 10 to 12 by hand; ours 5 | 10 on rows across the rays (74 px wide for
-    // a ball of about 55). SUN: the picture 9 | 5, ours 74 px wide again.
-    FRI: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
-    SUN: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
-  },
+  iphone: {},
 };
 
 /** The guard of one cell: `{ left, right }`, each the reason that side is not read, or null. `whose`: 'picture' or 'ours'. */
@@ -227,11 +228,13 @@ export function guarded(read, guard) {
   };
 }
 
-/** The seven cells of a layout, the picture's and ours read the same way and each under its guard. */
-export function cellsOf(layout, picture, ours, times) {
+/** The seven cells of a layout, the picture's and ours read the same way and each under its guard. `ours` is the still
+ *  read ACROSS; `oursHeight`, where given, the still whose rows are said (`twoOf`). */
+export function cellsOf(layout, picture, ours, times, oursHeight = null) {
   return DAYS.map((day, index) => {
     const cell = cellOf(layout, index, times);
-    return { day, cell, picture: guarded(wallOf(picture, cell, times), guardOf(layout, day, 'picture')), ours: guarded(wallOf(ours, cell, times), guardOf(layout, day, 'ours')) };
+    const read = oursHeight ? twoOf(wallOf(ours, cell, times), wallOf(oursHeight, cell, times)) : wallOf(ours, cell, times);
+    return { day, cell, picture: guarded(wallOf(picture, cell, times), guardOf(layout, day, 'picture')), ours: guarded(read, guardOf(layout, day, 'ours')) };
   });
 }
 
@@ -249,7 +252,7 @@ export function totalOf(layout, cells) {
 const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const wallWords = (px, wall, why) => (px === null ? `NOT READ (${why})` : `${px} px${wall?.colour ? ` (${wall.colour.join(' ')})` : ''}`);
 const words = (read) => (read.found
-  ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows[0]} to ${read.rows[1]}`
+  ? `wall left ${wallWords(read.left, read.walls?.left, read.notRead?.left)}, right ${wallWords(read.right, read.walls?.right, read.notRead?.right)}, middle ${read.middle.join(' ')} (${hex(read.middle)}); body ${read.body.x0 === null || read.body.x1 === null ? 'NOT READ across' : `${read.body.x1 - read.body.x0} px wide`}, rows ${read.rows ? `${read.rows[0]} to ${read.rows[1]}` : `NOT READ (${read.rowsWhy})`}`
   : `NOT READ: ${read.why}`);
 
 /** The frame a still was drawn at, read in the record beside it: a whole number, or null where the record names none.
@@ -257,7 +260,43 @@ const words = (read) => (read.found
  *  2026, 2:31 PM MT), so a sheet and a line say the frame of ours; the approved picture has none. */
 export const frameOf = (record) => (record && Number.isInteger(record.frame) && record.frame >= 0 ? record.frame : null);
 export const frameWords = (frame) => (frame === null ? 'frame UNKNOWN' : `frame ${frame}`);
+/** The two frames of a reading, `{ across, height }` (each `frameOf`), as every line says them. */
+export const framesWords = (frames) => `across ${frameWords(frames.across)}, height ${frameWords(frames.height)}`;
+
+/**
+ * TWO FRAMES (the lead's order of Dec 8, 2026, 2:55 PM MT). The camera breathes (kit/spec/MOTION.md 12.10; in the code
+ * src/motion/view.ts `breathing`): `camera.breathe.sideMm` (2) either way aside by the sine of the loop's turn and
+ * `camera.breathe.heightMm` (1) in height by its cosine, once a loop of LOOP_BARS (MOTION 2.1). A still's record holds
+ * its place in bars (`motionTime`; 240 frames a bar, so a loop is 480 frames). So at frame 600, a quarter of the loop, the
+ * whole row stands the breath's full side (by the stage's sum about 6 px of the picture on Desktop, 7 on iPad, 5 on
+ * iPhone) and no height; at frames 0 and 240 no side and the full height. What is read ACROSS (a wall, the body's ends,
+ * the middle) is read on a still where the side is 0; what is read in HEIGHT (the rows) on one where the height's part is 0.
+ */
+export const LOOP_BARS = 2;
+const REST = 0.02;   // of the breath's whole way: under a tenth of a px of the picture
+/** The breath at a still, as shares of its whole way: `{ side, height }`, each -1 to 1; null where the record holds no bars. */
+export function breathOf(record) {
+  const bars = record?.motionTime;
+  if (typeof bars !== 'number' || !Number.isFinite(bars) || bars < 0) return null;
+  const turn = 2 * Math.PI * ((bars % LOOP_BARS) / LOOP_BARS);
+  return { side: Math.sin(turn), height: Math.cos(turn) };
+}
+/** Why a still does not serve a reading `way` ('across' or 'height'), or null where it does. */
+export function notFor(way, record) {
+  if (way !== 'across' && way !== 'height') throw new Error(`a still is read across or height, not ${way}`);
+  const part = way === 'across' ? 'side' : 'height';
+  const breath = breathOf(record);
+  if (!breath) return `${frameWords(frameOf(record))}: its record holds no bars, so whether the camera's breath is at rest ${way.toUpperCase()} is UNKNOWN`;
+  if (Math.abs(breath[part]) <= REST) return null;
+  return `${frameWords(frameOf(record))} is no frame for ${way.toUpperCase()}: the camera's breath stands ${breath[part].toFixed(2)} of its ${part} there (kit MOTION 12.10); ${way === 'across' ? 'the side is 0 at frames 0 and 240 of the loop\'s 480' : 'the height\'s part is 0 at frames 120 and 360 of the loop\'s 480 (600 is 120)'}`;
+}
+/** One read of two stills of the same cell: the ACROSS still's walls, body's ends and middle; the HEIGHT still's rows
+ *  (`rows`; null and `rowsWhy` where its cell was not read). `rowsAcross` keeps the rows the walls were read on. */
+export function twoOf(across, height) {
+  if (!across.found) return across;
+  return { ...across, rows: height.found ? height.rows : null, rowsAcross: across.rows, ...(height.found ? {} : { rowsWhy: height.why }) };
+}
 
 /** The one line of a day: the picture's three numbers and ours. A side or a cell not read says NOT READ and why.
- *  `frame`: the frame of ours (`frameOf`; null says UNKNOWN); not given, the line names none. */
-export const lineOf = (day, picture, ours, frame) => `${day}: PICTURE ${words(picture)} | OURS${frame === undefined ? '' : `, ${frameWords(frame)},`} ${words(ours)}`;
+ *  `frames`: the two frames of ours, `{ across, height }` (each `frameOf`; null says UNKNOWN); not given, the line names none. */
+export const lineOf = (day, picture, ours, frames) => `${day}: PICTURE ${words(picture)} | OURS${frames === undefined ? '' : `, ${framesWords(frames)},`} ${words(ours)}`;

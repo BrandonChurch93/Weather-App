@@ -14,7 +14,7 @@ import type { Staged } from '../src/scenes/contract';
 import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { acrossKinds, curtainsRead } from '../src/world/water/curtains';
 import * as stand from '../src/world/water/stand';
-import { SUNNY_GLITTER, SUNNY_SEA, seaDeepTimes } from '../src/world/water/sunny';
+import { SUNNY_GLITTER, SUNNY_SEA, seaDeepFarTimes, seaDeepTimes } from '../src/world/water/sunny';
 import { config } from './camera-shared';
 
 const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
@@ -113,10 +113,10 @@ describe('the sea across a change of kind', () => {
   // cosine the sky's share falls over, the low sky's read) moved whole on the one frame the word changed hands (frame
   // 120 of 240; the near sea on Desktop 29.5 to 37.1 levels in a frame, MEASURED). Across a move no frame moves one of
   // them by more than a twentieth of its whole change.
-  const STATE_PAIRS: [string, string][] = [['sunny', 'cloudy'], ['cloudy', 'sunny'], ['sunny', 'rain'], ['rain', 'sunny'], ['cloudy', 'northern_lights'], ['northern_lights', 'cloudy']];
+  const STATE_PAIRS: [string, string][] = [['sunny', 'cloudy'], ['cloudy', 'sunny'], ['sunny', 'rain'], ['rain', 'sunny'], ['cloudy', 'northern_lights'], ['northern_lights', 'cloudy'], ['rainbow', 'cloudy'], ['cloudy', 'rainbow']];
   /** The sea state's numbers of one frame, as the pipeline's two lines read them (pinned below), at a nearness of the camera. */
   const seaState = (staged: Staged, close: number): number[] => [
-    ...acrossKinds(staged.air, seaDeepTimes),
+    ...acrossKinds(staged.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop')]),
     ...acrossKinds(staged.air, (kind) => { const read = curtainsRead(kind, 'desktop', close); return [read.skyLow, read.fallOver]; }),
   ];
   for (const [from, to] of STATE_PAIRS) {
@@ -124,7 +124,7 @@ describe('the sea across a change of kind', () => {
       const frames = framesOf(from, to);
       for (const close of [0, 1]) {
         const read = frames.map((staged) => seaState(staged, close));
-        const ends = [from, to].map((kind) => [...seaDeepTimes(kind), curtainsRead(kind, 'desktop', close).skyLow, curtainsRead(kind, 'desktop', close).fallOver]);
+        const ends = [from, to].map((kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop'), curtainsRead(kind, 'desktop', close).skyLow, curtainsRead(kind, 'desktop', close).fallOver]);
         expect(read[0]).toEqual(ends[0]);
         expect(read[read.length - 1]).toEqual(ends[1]);
         let moved = 0;
