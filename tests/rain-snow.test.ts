@@ -11,7 +11,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { crystal, fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles } from '../src/world/weather/flake';
 import { drivingCount, fleckNear, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
-import { SNOW } from '../src/world/weather/settings';
+import { ICE, SNOW } from '../src/world/weather/settings';
 import { buildFlakes, drivingLayer, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowFallMS, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
 
 const LOOP_S = 8, S = 0.5;
@@ -350,7 +350,7 @@ describe('the snow', () => {
     expect(moved.x).toBe(0.1); expect(moved.z).toBe(-1); expect(moved.w).toBe(6); expect(moved.d).toBe(1); expect(moved.top).toBeCloseTo(1.3, 12);
   });
 
-  it('is a closed body of six arms with a plate at the middle, its faces flat and turned outward; the small snow is round grains', () => {
+  it('is a closed body of six arms with a plate at the middle, its corners carrying a ridge\'s normals; the small snow is round grains, flat faced or a ball\'s where the snow asks', () => {
     const closed = (triangles: number[][][]) => {
       const edges = new Map<string, number>(), key = (p: number[]) => p.map((v) => v.toFixed(9)).join(',');
       for (const triangle of triangles) for (let i = 0; i < 3; i++) {
@@ -395,16 +395,40 @@ describe('the snow', () => {
     const mesh = flakesMesh(0.03, 'large', SNOW.perDraw), each = flakeTriangles(0.03, true).length * 3;
     expect(mesh.positions.length).toBe(each * 3 * SNOW.perDraw); expect(mesh.indices.length).toBe(each * SNOW.perDraw);
     expect(mesh.piece![0]).toBe(0); expect(mesh.piece![each]).toBe(1); expect(mesh.piece![mesh.piece!.length - 1]).toBe(SNOW.perDraw - 1);
-    for (const [make, size] of [['large', 0.03], ['small', 0.007]] as const) {
-      const body = flakesMesh(size, make, 1);
-      for (let i = 0; i < body.indices.length; i += 3) { // unit normals, the same at a face's three corners, looking away from the flake's plane (or the grain's middle)
-        const n = [body.normals[i * 3]!, body.normals[i * 3 + 1]!, body.normals[i * 3 + 2]!];
-        expect(Math.hypot(n[0]!, n[1]!, n[2]!)).toBeCloseTo(1, 6);
-        for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(body.normals[(i + c) * 3 + k]).toBe(n[k]);
-        const mid = [0, 1, 2].map((k) => (body.positions[i * 3 + k]! + body.positions[(i + 1) * 3 + k]! + body.positions[(i + 2) * 3 + k]!) / 3);
-        if (make === 'large') expect(Math.sign(n[2]!)).toBe(Math.sign(mid[2]!));
-        else expect(n[0]! * mid[0]! + n[1]! * mid[1]! + n[2]! * mid[2]!).toBeGreaterThan(0);
+    // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT (the dress's mend: flat faces drew stepped edges, for the glass's soft outline reads a corner's turn to the eye).
+    for (const [make, size, ball] of [['large', 0.03, false], ['small', 0.007, false], ['small', 0.007, true]] as const) {
+      const body = flakesMesh(size, make, 1, ball);
+      for (let i = 0; i < body.indices.length; i += 3) {
+        const at = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.positions[(i + c) * 3 + k]!)), n = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.normals[(i + c) * 3 + k]!));
+        for (const one of n) expect(Math.hypot(one[0]!, one[1]!, one[2]!)).toBeCloseTo(1, 6); // unit normals
+        if (make === 'large') { // a ridge's: ONE corner of each face off the flake's plane, looking straight out of it its own way; the two in the plane look outward in it from under that one
+          const tops = [0, 1, 2].filter((c) => at[c]![2] !== 0), top = at[tops[0]!]!;
+          expect(tops.length).toBe(1);
+          for (let c = 0; c < 3; c++) {
+            if (c === tops[0]) { expect(n[c]![2]).toBe(Math.sign(top[2]!)); expect(Math.hypot(n[c]![0]!, n[c]![1]!)).toBe(0); }
+            else { expect(n[c]![2]).toBe(0); expect(n[c]![0]! * (at[c]![0]! - top[0]!) + n[c]![1]! * (at[c]![1]! - top[1]!)).toBeGreaterThan(0); }
+          }
+        } else if (ball) { // a ball's: each corner looks out from the grain's middle
+          for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) expect(n[c]![k]).toBeCloseTo(at[c]![k]! / (size / 2), 5);
+        } else { // flat: the same at a face's three corners, looking away from the grain's middle (the ice's bodies and the embers' stand on this)
+          for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(n[c]![k]).toBe(n[0]![k]);
+          const mid = [0, 1, 2].map((k) => (at[0]![k]! + at[1]![k]! + at[2]![k]!) / 3);
+          expect(n[0]![0]! * mid[0]! + n[0]![1]! * mid[1]! + n[0]![2]! * mid[2]!).toBeGreaterThan(0);
+        }
       }
     }
+  });
+
+  it('wears no glow and no bright line, is thin and sturdy, and leaves the ice and the embers as they stood', () => {
+    // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT. No glow: a body brighter than white is what the stage's bloom draws a halo about.
+    expect(SNOW.glass.frost.bright).toBeLessThan(1); expect(SNOW.glass.rim).toBe(0); expect(SNOW.glass.glint.gain).toBe(0);
+    // Edge on it is a thin line and no lump; its arms are sturdy with few fat leaves, as the approved Snow's.
+    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBeLessThanOrEqual(3);
+    // The grain's soft outline is wider than the flake's (a round dot with a hard edge read as confetti).
+    expect(SNOW.glass.grainCoverPx).toBeGreaterThan(SNOW.glass.edgeCoverPx);
+    // The ice's frost is its own, the numbers the flake stood on when the ice was fitted; and a grain's glass bends by its own share, not by the arm's width.
+    expect(ICE.frosted).toEqual({ floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06, frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0], sun: 0.5, facet: 0.7 } });
+    expect(flakesMesh(0.007, 'small', 1).radius).toBe((0.06 * 0.007) / 2); expect(flakesMesh(0.007, 'small', 1, true).radius).toBe((0.06 * 0.007) / 2);
+    expect(flakesMesh(0.03, 'large', 1).radius).toBe((SNOW.shape.wide * 0.03) / 2);
   });
 });
