@@ -237,3 +237,29 @@ full width to its end, a round cap, the two edge lines round it and meeting, the
   steps (226 to 229): at the screen's pace that is under two frames, so the cap's opening into the tail's lines
   is seen in a still, not in motion; (5) the mesh of the lines and core is 12 times its rest size while forming:
   the frame's time on the live page is NOT yet measured.
+
+### 5.18 Tip 6's follow-ups and Way B's first build (lab, no head) — written 4:20 PM MT as read
+
+The lead passed tip 6's (a) and (b) by eye at 4:14 PM MT (lab's form for the arc's end; motion ruled from the clip).
+
+- CLIP PANE of tip 6: `clips/small-arc-tip6-roundcap-wave36-ipad2x-15fps.mp4` (2.00 s, 15 a second, ONE pane, ticks
+  over 36 degrees, 859,903 B as written) and its strip. It was drawn on build arc20, BEFORE the tick mend below.
+- THE FIRST THREE STEPS of the drawing (`drawn` 1/240, 2/240, 3/240, no hours, build arc22):
+  `lab-arc11-tip6-first-three-steps-ipad2x.png` (NOW seat's box 819,902 150x150 at 4x). MEASURED by eye on the
+  stills: step 1 the NOW ball with a thin rim of glass at its upper left; step 2 a cap half out from under the ball
+  with its line round it; step 3 a short capsule. No capsule comes whole in one frame.
+  WRONG by my eye: at step 3 a blue pointed wedge stands inside the capsule (the core's end), a blade in small.
+- TICK MEND (arc22): ticks begin two caps behind the cap's foot, so no tick or glint stands in the cap.
+- WAY B, first build (arc21, then arc22 with a lab knob for the puff's numbers): the hours stay in the glass pass and
+  wear their rest dresses; a forming hour is fronted by ONE soft ball of vapour (the world's small arrival, no depth
+  written) that fades as the hour's glass comes. `lab-arc11-wayB-first-hour188-ipad2x.png`: hour at 188 degrees at
+  form 0.2, 0.5, 0.8, way B over road (ii). `lab-arc11-wayB-puff-knobs-ipad2x.png`: the puff alone at full vapour
+  with three sets of numbers beside the tree at rest.
+  WRONG by my eye: with the numbers as first set (cover 0.8, soft 0.7) the puff is thin and dark and the tube's
+  bright lines run through it: it FAILS the term "no bright stripes through the puff". With soft 0.2 to 0.5 and
+  cover 1 the lines are covered at the puff's middle and show only at its soft rim. The numbers are NOT fitted.
+  MEASURED (capture, iPad 2x): 146 calls with two hours forming against 142 at rest (+2 a forming hour); 112
+  programs at every still (road (ii)'s capture 101 in a build without the door's forming wears); 613,669 B as sent
+  for arc21 (tip 6 with its trim and way B), 613,720 B for arc22 (the lab knob and the tick mend added); the line is
+  614,400. NOT yet measured: the first forming frame's time on the live page.
+- Patch: `lab-arc11-tip6-wayB.patch` (the whole lab on tree 35 at 3407463b; replaces `lab-arc10-tip6.patch`).
