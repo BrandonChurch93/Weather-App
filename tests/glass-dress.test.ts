@@ -603,5 +603,9 @@ describe('glass dressed on any closed mesh', () => {
     const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
     expect(dress).toContain('own.uFireCore = { value: new THREE.Vector3(f.coreReach ?? 0, f.coreLeast ?? 1, f.coreDeep ?? 0) };');
     expect(dress).toContain('own.uFireGold = { value: new THREE.Vector3(...(f.gold ?? [0, 0, 0])) };');
+    // The core's place unturned (the lead's rulings of Dec 8, 9:28 PM, and Dec 9, 12:02 AM MT): between the body's axes and the world's by a named share, in the slot of uFireEdge no text read. At 0 the place is the body's own, as before.
+    expect(core).toContain('+ mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y));');
+    expect(fired.split('uFireEdge.y').filter((_, n) => n > 0).length).toBe(2); // the line, and the note over it
+    expect(dress).toContain('own.uFireEdge = { value: new THREE.Vector4(f.raySide ?? 0, f.coreUnturned ?? 0, f.mirror ?? 1, f.under ?? 0) };');
   });
 });
