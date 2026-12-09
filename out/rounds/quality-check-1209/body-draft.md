@@ -1,0 +1,324 @@
+The 18 units with a First look, by the 204 faults both reviewers name (STATED, the records' matching, each count a floor): both small is seen by both at the small size of the pairs sheets at least in part, full size only is seen by at least one only at full size, clip is seen only in the clip's still frames.
+
+| Unit | Both small | Full size only | Clip |
+|---|---|---|---|
+| `sunny` | 7 | 5 | 1 |
+| `partly_cloudy` | 4 | 8 | 1 |
+| `cloudy` | 4 | 5 | 0 |
+| `rain` | 2 | 6 | 0 |
+| `showers` | 8 | 6 | 0 |
+| `heavy_rain` | 5 | 4 | 0 |
+| `thunderstorm` | 5 | 7 | 0 |
+| `snow` | 7 | 6 | 0 |
+| `fog` | 6 | 4 | 1 |
+| `stars` | 6 | 6 | 0 |
+| `full_moon` | 7 | 5 | 0 |
+| `northern_lights` | 6 | 5 | 0 |
+| `week` | 10 | 4 | 1 |
+| `pressure` | 6 | 4 | 0 |
+| `map` | 6 | 2 | 0 |
+| `storm` | 9 | 2 | 1 |
+| `glyphs` | 6 | 5 | 1 |
+| `rainbow` | 9 | 1 | 0 |
+| Sum | 113 | 85 | 6 |
+
+## Units at 4 (23)
+
+All 23 score 4: sixteen hold a stand-in (fifteen by the parts list, and `desk` by its still), and seven have no stand-in but no First look report yet, so their first number is still owed.
+
+- `blizzard`, 4, sheet 2 row 1 left. 1 stand-in: the plume of spray off the cloud, one box. Still: no spray; the box draws a bracket line through "3 PM" (fault 241, both reviewers); grey veined smoke for dark blue glass. Open severe: none entered. Tried: three plume trials, each stopped; a lit and shaded side inside the cloud.
+- `ice`, 4, sheet 2 row 1 right. 1 stand-in: the icicles under the cloud, one hanging box. Still: a grey slab with square corners where the picture has icicles (fault 199). Open severe: none entered. Tried: the ice plate floats and thins as it forms; nothing for the icicles.
+- `haze`, 4, sheet 2 row 2 right. 1 stand-in: the dark band of haze across the sky, one far box. Still: a flat pale orange disc; the sun lights nothing in the scene (fault 212). Open severe: none entered. Tried: the close view fitted to Haze's own picture; nothing for the band.
+- `smoke`, 4, sheet 2 row 3 left. 1 stand-in: the brown and black billows, one far box. Still: a flat red disc; the far smoke is a brown wall with a level edge. Open severe: none entered. Tried: the embers built, the sea's colour by the kind, a brown far wall for flat grey.
+- `dust`, 4, sheet 2 row 3 right. 2 stand-ins: the dust heap in the top curl, a small box; the dust in the air, a wide box. Still: a hard brown box above the upper curl (fault 315); thin pale lines with one curl. Open severe: none entered. Tried: wind streams built as glass; trials of the heap stopped.
+- `windy`, 4, sheet 2 row 4 left. 1 stand-in: the white vapour along the glass, one box. Still: a flat grey rectangle at the curl; the streams are thin pale outlines where the picture has thick clear glass tubes (fault 294). Open severe: none entered. Tried: the wind streams built as glass, the high cloud built.
+- `hot`, 4, First look owed, sheet 2 row 4 right. No stand-in. Still: a blue sky for orange, a blue dusk at every hour where the picture has a gold blaze. Open severe: none entered. Tried: the haze off the sea first made, not yet a likeness; the sun's side rays widened.
+- `cold`, 4, sheet 3 row 1 left. 1 stand-in: the halo with its two bright spots, one thin bar. Still: a thick flat grey ring for a thin halo; on iPad NOW reads 2.58 to 1 on it (fault 222, MEASURED Dec 7). Open severe: none entered. Tried: the smoke off the sea first made, not yet a likeness.
+- `tornado`, 4, sheet 3 row 1 right. 1 stand-in: the ring of spray at the funnel's foot, one flat box. Still: two grey rectangles at the funnel's foot, a thin dark funnel, no debris, no green sky. Open severe: none entered. Tried: the funnel and the spiral built; the fall hung beside the funnel, leaning to it.
+- `hurricane`, 4, sheet 3 row 2 left. 2 stand-ins: the glass spiral with two arms, one box; the clear eye, one box. Still: no spiral; a dark square in a flat purple block. Open severe: none entered. Tried: nothing of its own since Dec 7.
+- `clear_night`, 4, sheet 3 row 2 right. 1 stand-in: the Milky Way, one upright far box. Still: pale bracket marks where the Milky Way should be (fault 241, both reviewers); the small stars stand as an even lattice (fault 242). Open severe: none entered. Tried: several trials of the star field and the Milky Way, none built in.
+- `partly_cloudy_night`, 4, First look owed, sheet 3 row 3 right. No stand-in. Still: UNKNOWN; no source describes it against its picture now. Open severe: none entered. Tried: the broken cloud in the night sky built, lit toward the moon; the change to Full Moon as one move.
+- `tonight`, 4, sheet 4 row 1 left. 3 stand-ins: the ribbon, a run of boxes; the hour objects, one box an hour; the sunrise glow, one ball. Still: boxes where the picture has glass hour objects on a glass ribbon. Open severe: 34, ribbon nearly flat, mended in part. Tried: nothing of its own.
+- `wind`, 4, First look owed, sheet 4 row 2 left. No stand-in. Still: no ribbons of wind where the picture has three glass ribbons through the ring (fault 278); the arrow a dark plain bar, not clear glass (fault 277). Open severe: none entered. Tried: the arrow built, the ring as glass, its marks as one body.
+- `humidity`, 4, sheet 4 row 2 right. 1 stand-in: the glass drop, one box. Still: a box where the picture is a glass drop half full of water. Open severe: 39, small icon touches the word HUMIDITY, ordered. Tried: nothing names it since Dec 7.
+- `sun`, 4, sheet 4 row 3 right. 2 stand-ins: the arch, three boxes; the sun on the arch, one ball. Still: boxes where the picture is a glass arch with the sun setting in it. Open severe: 42, sun off place, arch square, mended in part. Tried: nothing names it since Dec 7.
+- `moon`, 4, First look owed, sheet 4 row 4 left. No stand-in. Still: flat cut stars with a cream arm where the picture has plump clear glass; the ball against its picture is UNKNOWN. Open severe: 44, star stand-ins outside the disc, mended since. Tried: the ball built as clear glass with a pearl crescent; the stars built.
+- `places`, 4, First look owed, sheet 5 row 1 right. No stand-in. Still: clean dry glass with no fog pools; a white bolt for violet in the storm's jar; no measure of the jars against the picture (fault 219). Open severe: 57, icons missing from Search's rows; 61, time sits on slab's base. Tried: jars, plates and their weather built.
+- `icons`, 4, sheet 5 row 2 left. 2 stand-ins: the icon boxes of the hours list and readings; the bead for a code not yet shown. Still: the week row's bodies are matte card clouds and opaque orange balls, not glass (fault 237). Open severe: none entered. Tried: every remaining icon first made; the week row's suns reworked.
+- `interface`, 4, sheet 5 row 3 left. 5 stand-ins: empty page icon, plain search glyph and Back chevron, small icons off the canvas, no ring of light on press, no level steps; 2 fallbacks. Still: no Search row shows its weather icon (fault 303). Open severe: 117, reduced motion, mended since. Tried: a change of size slides the interface.
+- `street`, 4, First look owed, sheet 5 row 3 right. No stand-in rows; no approved picture, judged on its own. Still: no walker, hand or thumb; the dark phone with drops is the kit's named fallback. Open severe: 3, under the film. Tried: nothing names it since Dec 7.
+- `stage`, 4, First look owed, sheet 5 row 4 left. No stand-in rows; no approved picture, judged on its own. Still: no fault; the typed words are Brandon's own prompt text. Open severe: none entered. Tried: nothing names it since Dec 7.
+- `desk`, 4, sheet 5 row 4 right. 2 stand-ins on its still: the iPad box, the iPhone box; no rows in the parts list. Still: the two boxes and the missing light; Clear Night on the monitor is the film's own dark cue. Open severe: 12, under the film, mended in part. Tried: nothing names it since Dec 7.
+
+## Units at 6 (18)
+
+All 18 have a First look by two fresh reviewers and score 6, and none is called clear: under each unit stand the faults both reviewers saw at small size, read as severe for this check by the lead's ruling of this morning (D390; the size is a small still picture, not a phone at normal speed), none of them yet a row of kit/FAULTS.md, and `rainbow`, `map`, `storm` and `week` have severe rows open there as well.
+
+- `sunny`, 6, sheet 1 row 1 left. Still: both reviewers put worst a shell with no thickness or bend, a flat disc for the body inside it and a smeared sea. Open severe: none entered. Tried: side rays widened on the close view, the core's slow breath; three trials of the sun's wall failed.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The glass shell has no thickness and no bend.
+- The body inside the glass reads as a flat disc.
+- The sea is smeared sideways with no wave form.
+- The light on the sea does not agree with the main object.
+- The rays are opaque cream spikes that do not join the shell.
+- A pale wedge in the sky behind the sun shows its edge.
+- The clouds are flat thin grey-white strips.
+
+Major 5, clip lines 1.
+
+- `partly_cloudy`, 6, sheet 1 row 1 right. Still: both reviewers put worst a sea smeared into streaks, a flat amber disc for the sun and a cloud body like a smoke texture. Open severe: none entered. Tried: nothing of its own; shared work gave every cloud's inside a lit and a shaded side.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The sea is smeared into long horizontal streaks.
+- The sun is a flat amber ball, not glass.
+- The cloud's glass is a thin shell with drawn lines.
+- The objects are lit but the sea carries no light.
+
+Major 8, clip lines 1.
+
+- `cloudy`, 6, sheet 1 row 2 left. Still: both reviewers put worst a rear cloud that is a solid dark body, not glass; contour lines inside the front cloud; a smeared sea. Open severe: none entered. Tried: nothing of its own; the shared cloud work and two slow rolls for its motion.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The sky is flat with straight-edged dark slabs.
+- The rear cloud is a solid dark body, not glass.
+- The sea is smeared.
+- The front cloud's inside carries contour lines and drawn hairlines.
+
+Major 5, clip lines 0.
+
+- `rain`, 6, sheet 1 row 2 right. Still: both reviewers put worst a pale marbled body inside the glass where the picture's is dark, flat glass, and coloured pixel noise at the bottom of the glass. Open severe: none entered. Tried: the fall's lean follows the wind's speed; the fall kept through the move to the Map.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The body inside the glass is white to light grey and marbled.
+- One light on the main object and another on the sea.
+
+Major 6, clip lines 0.
+
+- `showers`, 6, sheet 1 row 3 left. Still: both reviewers put the rain as drawn marks among the worst; one puts first a sun that lights nothing. Open severe: none entered. Tried: nothing of its own; the shared cloud work only.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The rain is a flat block of like dashes, drawn marks.
+- The sea is smeared.
+- The cloud's glass is milky and thin.
+- The inside is marbled grey smoke with contour lines.
+- The sun is a matte ball with loose spikes.
+- The light differs and the sea carries none of it.
+- The sky's tone does not match.
+- Small objects are not the main object's material.
+
+Major 6, clip lines 0.
+
+- `heavy_rain`, 6, sheet 1 row 3 right. Still: both reviewers put worst a pale marbled body where the picture's is near black, rain that lands with no crowns or rings, and coloured noise at the bottom of the glass. Open severe: none entered. Tried: nothing of its own; the shared cloud work only.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The body inside the glass is pale where the picture's is dark.
+- The rain is uniform dashes.
+- Where the rain lands there are no crowns or rings.
+- The glass has a thin dull rim and reads flat.
+- Sky, sea and light do not match.
+
+Major 4, clip lines 0.
+
+- `thunderstorm`, 6, sheet 1 row 4 left. Still: both reviewers put worst flat glass, a near-empty dark inside and a bolt that lands on the small objects; the stroke's rise reads 8.67, 11.23, 9.58 in 100 at frames 1320 to 1322 for the kit's 10 (fault 318, MEASURED). Open severe: none entered. Tried: a narrower halo round the stroke.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The glass reads flat with a thin wall.
+- The inside of the glass is near-empty dark, not a storm cloud.
+- The bolt lands on the row's small sun.
+- The bolt's reflection runs through type.
+- The sea is long level smeared streaks.
+
+Major 7, clip lines 0.
+
+- `snow`, 6, sheet 1 row 4 right. Still: both reviewers put worst an inside of thin blue-grey smoke that reads flat, and snow caps that are flat pale patches with stepped edges. Open severe: none entered. Tried: the flakes remade twice; the cap forms with its cloud; flakes give way to the type.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The inside of the glass is thin blue-grey smoke and reads flat.
+- The snow caps are flat pale patches with stepped edges.
+- The warm glow at the left horizon is a hard-ended flat bar.
+- The sea is smeared into horizontal streaks.
+- The falling flakes are all alike, each with the same glow.
+- On the tablet the word NOW lies over busy things.
+- The glass's outline, tint and rim do not match.
+
+Major 6, clip lines 0.
+
+- `fog`, 6, sheet 2 row 2 left. Still: both reviewers put worst glass that reads as a white dome, a body like cotton, and fog outside the glass that is a flat dark smear. Open severe: none entered. Tried: the fog bank built, made longer, its break mended; Fog's body given a lower brightness.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The glass reads as a white dome.
+- The body inside the glass reads as cotton.
+- The fog outside the glass is a flat dark smear.
+- The sea is stretched and smeared.
+- The sky is one flat empty tone.
+- The row's orange suns fight the main cloud for the eye.
+
+Major 4, clip lines 1.
+
+- `stars`, 6, sheet 3 row 3 left. Still: both reviewers put worst a main star with no glass body, a blurred ball at its centre and no light on the sea. Open severe: none entered. Tried: nothing for the star's own body; trials of the star field, none built in.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The main star has no glass body, bend or thickness.
+- Stray thin bracket lines make an empty box in the sky.
+- The star puts no light on the sea.
+- The star's centre is a blurred flat disc.
+- The sky does not match and is flat.
+- A faint regular grid lies over the dark sky.
+
+Major 6, clip lines 0.
+
+- `full_moon`, 6, sheet 3 row 4 left. Still: both reviewers put worst a flat cloudy disc that is not glass with a moon inside, no light on the sea and light without direction. Open severe: none entered. Tried: a third star and the stars' places; a trial of the moon with its seas failed.
+
+Severe as read by the lead (both reviewers, small size):
+
+- Main object is a flat cloudy disc, not glass with a moon.
+- The sea carries no light from the main object.
+- The light has no direction.
+- The sky's colour does not match.
+- The sparkle stars differ in number and material.
+- The small moons do not look like the main object.
+- The Fri cloud is a black hole in a thin outline.
+
+Major 5, clip lines 0.
+
+- `northern_lights`, 6, sheet 3 row 4 right. Still: both reviewers put worst a milky white crescent with no wall, lights that are ruler-straight bars with a hard cut lower edge, a hard flat strip at the horizon. Open severe: none entered. Tried: the bar under the horizon taken out of the sea; the sky lifted on iPhone.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The glass crescent is a milky white shape with no wall.
+- The lights are ruler-straight bars with a hard cut lower edge.
+- The crescent and the sea do not share one light.
+- A hard flat strip at the horizon.
+- The body inside the glass reads as cotton.
+- The row's small objects: copper suns and an empty ball.
+
+Major 5, clip lines 0.
+
+- `week`, 6, sheet 4 row 1 right. Still: both reviewers put worst glass with no thickness, pillars that do not meet the water and a stray fragment at a pillar's top. Open severe: 35, day objects a third size, mended since. Tried: pillars built with dome tops, bubbles and vapour inside, rings at their feet.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The pillars' glass has no thickness.
+- The pillars do not meet the water and show nothing in it.
+- One small flask-like drop under each rain cloud; the picture has three.
+- The icons read as flat cut-outs.
+- On the phone a dark upright patch stands in TODAY's pillar.
+- The sea is smeared into level pink streaks.
+- Inside each pillar is one flat ribbon, alike in all.
+- The sky is flat bands with hard edges.
+- The pillars' shape and size do not match.
+- Phone: one picture has status and home bars, the other neither.
+
+Major 4, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 35.
+
+- `pressure`, 6, sheet 4 row 3 left. Still: both reviewers put worst a main object that is another object than the picture's: a ring with no thickness, a needle that ends in mid-air (fault 249), tick marks that break up. Open severe: none entered. Tried: the needle and tick marks built; the ring as glass.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The main object is a different object than the picture's.
+- The ring has no bend or thickness and is the sky's colour.
+- The needle ends in mid-air; the ring's centre is empty.
+- The sea is flat and dark with even lines and smears.
+- The sky's clouds are flat cut-out shapes.
+- The sun stands behind the numbers and the light does not match.
+
+Major 4, clip lines 0.
+
+- `map`, 6, sheet 4 row 4 right. Still: both reviewers put worst missing weather layers (no wind, cloud or temperature colour) and land that is a thin matte slab. Open severe: 48, storm not over Atlanta, part mended; 49, country's slab too large; 50, iPhone subhead wraps; 51, city chips missing. Tried: land relief, lit towns, glass clouds, first rain.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The weather layers are missing: no wind, no cloud, no temperature colour.
+- The land is a thin matte slab, not glass.
+- The clouds read as cream or plastic lobes.
+- The rain cannot be seen and lands on nothing.
+- The sea is flat and dark with pink in one corner.
+- Phone: one picture has status and home bars, the other neither.
+
+Major 2, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 48, 49, 50, 51.
+
+- `storm`, 6, sheet 5 row 1 left. Still: both reviewers put worst glass like solid grey-blue balls with nothing inside, a strike as a flat glow, a slab like pale sand. Open severe: 53, Storm not found on a phone; 56, a row under the home bar, mended since. Tried: the tower kept whole through a change of size.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The glass reads as solid grey-blue balls.
+- Nothing is inside the glass; the strike is a flat glow.
+- The slab and water read as pale sand.
+- No rain, no landing and no reflection under the object.
+- The base is a flat black half disc.
+- The sky has a hard-edged flat patch and no cloud glow.
+- The slab's front edge is one flat band.
+- The gauge reads as a dark opaque post.
+- One close-up picture is the whole Desktop screen (of the review pack).
+
+Major 2, clip lines 1. Rows already open at Severe in kit/FAULTS.md: 53, 56.
+
+- `glyphs`, 6, sheet 5 row 2 right. Still: both reviewers put worst glass with no thickness, the compass a flat broken line drawing; thirteen of 22 glyphs read dim by night (fault 193, STATED). Open severe: none entered. Tried: a brighter line by night on the thirteen thin glyphs, Dec 7.
+
+Severe as read by the lead (both reviewers, small size):
+
+- Compass close-up: a flat coloured ring for the picture's clear glass.
+- The row's small objects on platforms read opaque, flat and plastic.
+- Phone page: compass a flat broken-up line drawing; the sea smeared.
+- Desktop page: the main cloud's glass has no thickness or bend.
+- On the Desktop page rain, rainbow, sky and sea do not match.
+- The sea is a near-black empty field.
+
+Major 5, clip lines 1.
+
+- `rainbow`, 6, sheet 6, four pairs. Still: a thin faint bow; one thin rim for thick glass. Open severe: 64 glass, 65 cloud fill, 67 week row, 68 hour ring, 69 bow, 70 rain, 72 sea, 73 sky, 75 orange points, 117 reduced motion, 176 Map under sea, 181 slow start, 203 slow check. Tried: clouds' lit side, bow's retreat.
+
+Severe as read by the lead (both reviewers, small size):
+
+- The main glass: dark panes and discs that cut through each other.
+- The inside reads as marbled paint and half the object is empty.
+- The row's small objects are matte and read as other things.
+- The ring is a dark navy band; its stars flat lavender.
+- The rainbow is pale and ends in a hard cut.
+- Rain: white streaks and teardrops; it lands as white dots or confetti.
+- The sea is near black, flat and smeared.
+- The sky is near-black navy with smeared streak clouds.
+- Two orange points on the left rims read as lamps.
+
+Major 1, clip lines 0. Rows already open at Severe in kit/FAULTS.md: 64, 65, 67, 68, 69, 70, 72, 73, 75, 117, 176, 181, 203.
+
+## The film and the moves
+
+These 25 severe faults were entered on Preview 02, which was recorded on stand-ins; no fresh reviewer has judged a preview since Dec 7, so each stays open, and "mended since" means a builder's mend is in the build and has not been judged again.
+
+- Fault 1: the map shot showed Places. Mended since.
+- Fault 2: real-data line lay across the places' times. Mended since; contrast 5.38 for 7 (STATED).
+- Fault 3: no walker, hand or thumb; a phone-shaped box alone in the street. Open.
+- Fault 4: columns, week row objects and ring ticks went on and off. Mended since.
+- Fault 5: the phone's screen is a fifth of the frame's width. Open; held.
+- Fault 7: nothing is carried round the ring; a dead span at 0:29.0 to 0:32.5. Open.
+- Fault 8: the phone touches the frame's top and bottom edges. Open.
+- Fault 9: the size change is rushed, one still each. Open; worked on since.
+- Fault 11: iPad Tonight had black bars and a blue slab. Bars mended since; slab not.
+- Fault 12: one unmoving wide frame with devices too small. Mended in part.
+- Fault 13: a green band across the place's name, tabs and search row. Open.
+- Fault 15: whole-screen flashes before the thunderstorm. Holds added; UNKNOWN until judged again.
+- Fault 17: close-up subjects cut by the top edge. Mended since.
+- Fault 18: six shots alike of a pale box. Open; ten kinds still hold stand-ins (MEASURED).
+- Fault 19: no bow at 1:36.0 to 1:38.0; the size change one still each. Open.
+- Fault 20: the phone leaves with no hand; the street sharpens in one step. Open.
+- Fault 21: an unreadable line burned into the street frames. Mended since.
+- Fault 23: nothing changes for five seconds, then press, fill and app in three stills. Open.
+- Fault 24: a static street for nine seconds. Open.
+- Fault 25: Now to Wind, half the move is an empty screen. Open.
+- Fault 27: rainbow to thunderstorm is not one continuous change. Open; worked on since.
+- Fault 28: thunderstorm's week row reads "88° 62°" on all seven days. Open.
+- Fault 29: Denver to Nampa, the main object never changed. Mended since.
+- Fault 30: Denver to Nampa, no type at the half. Mended in part.
+- Fault 31: in the size change the week's platforms part from their days' words. Open.
