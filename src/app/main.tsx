@@ -441,13 +441,21 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /**
+   * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
+   * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
+   * come until then. `slideOld` is the move that stood at the step: the slide's own is the next one.
+   */
+  let slideWay = 0;
+  let slideLeft = 1;
+  let slideOld: unknown = null;
   const slideNow = (moving: MoveNow | null): SlideNow | null => {
     if (slideFrom === null) return null;
-    if (moving !== null && moving.move.name === 'size-to-size') {
-      slideBegun = true;
-      return { from: slideFrom, way: moving.state.place, share: moving.state.share };
-    }
-    return slideBegun ? null : { from: slideFrom, way: 0, share: 0 };
+    const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
+    if (!runs && slideBegun) return null;
+    slideBegun = runs;
+    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
@@ -751,7 +759,12 @@ function start(): void {
       // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
       // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
-      if (!reducedMotion && pickLayout(width, height, was) !== was) { slideFrom = was; slideBegun = false; }
+      if (!reducedMotion && pickLayout(width, height, was) !== was) {
+        slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
+        slideOld = live.moveNow()?.move;
+        slideFrom = was;
+        slideBegun = false;
+      }
       live.resize(width, height, window.devicePixelRatio);
       // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
       if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
