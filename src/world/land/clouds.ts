@@ -239,9 +239,11 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
  * The light each cloud of a frame throws on the land under it (kit/spec/MOTION.md 8.2: the rain's blue white patch under
  * a rain cloud, the violet light under a cell), for the land's picture of its light (./night.ts): at the place right
  * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
- * to u and v, 0 to 1).
+ * to u and v, 0 to 1). `day`: the least share of its light the land keeps at the frame's hour (`heldLight`). FAULT 291: thrown whole on a
+ * land in full day the light stood as a bright patch; it falls by that share (to the power `MAP_CLOUDS.glowByDay`), so it
+ * is whole wherever the land's own is.
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow[] {
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', day = 1): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
@@ -251,7 +253,7 @@ export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
     const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
-    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share * there });
+    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, wide: G.wideTimes ?? 1, to: G.to, share: G.share * there * day ** MAP_CLOUDS.glowByDay });
   }
   return glows;
 }
