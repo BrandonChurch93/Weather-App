@@ -279,7 +279,7 @@ The lead passed tip 6's (a) and (b) by eye at 4:14 PM MT (lab's form for the arc
   2,148 / 2,080 ms: no cost seen against rest.
   INSIDE the entrance itself (250 ms steps from the page's first frame; every step one frame): the TREE's road:
   first frame with the hours 5,552 ms, first frame at rest 3,816 ms, median 2,129; way B: 5,927 ms and 5,068 ms,
-  median 2,192. So the tree itself fails the term in its own entrance on this machine (2.6 and 1.8 times), and
+  median 2,190. So the tree itself fails the term in its own entrance on this machine (2.6 and 1.8 times), and
   way B is worse (2.7 and 2.3 times). STATED cause: a program's first DRAW is dear here whether or not it was linked
   at the door (the after-entrance run of the tree is smooth only because the entrance drew its programs first).
   NOT measured: iPhone; a real device.
@@ -287,3 +287,33 @@ The lead passed tip 6's (a) and (b) by eye at 4:14 PM MT (lab's form for the arc
   NOW seat. By my eye the core's stair pattern is not seen at 1 to 1; at 4x it is a dotted patch about 8 px long.
 - `lab-arc11-tip6-tickmend-drawn07-ipad2x.png`: the cap at `drawn` 0.7 before and after the tick mend: the speck
   at the core's end is gone.
+
+### 5.20 The lead's ruling of 4:34 PM MT: the ticks' rule, the core's ends, way B cell 2 (lab, no head) — written 4:52 PM MT as read
+
+The lead re-set the time term (a road's first frame with the hours and its first frame at rest no more than 1.15 times
+the tree's on the same run and step; way B holds the first at 1.07 and fails the second at 1.33), carried way B as the
+forming hour's road by eye (not passed), ordered way B cell 2 and the tip's mends, and ruled no row for the tree's core
+at rest (not seen at 1 to 1).
+
+- TICKS (the lead's rule: none before 0.08 of the turn, each in behind the tip): `RING_ARC.ticks = { from: 0.08, catch:
+  0.16 }`: no tick grows before the arc is 0.08 of the turn long; over the next 0.16 the ticks' front runs from the seat
+  to the tube's end and then rides behind it, each tick growing over `waveDeg` (18) as the front passes.
+  `lab-arc12-tip6-ticks-from-008-nobead-ipad2x.png`: `drawn` 0.0125 to 0.2 with no bead and no hours (build arc23).
+  "Over 2 frames" is NOT a number of mine: a tick's growth is a length of the arc, and its frames are the stage's pace.
+- THE CORE'S ENDS: the lit core ends over an eighth of a cap each side of the tube's end (was a quarter: it read as a
+  blue point), and begins the same way at the seat, which stands bare until the stage's bead comes (after 0.08).
+  `lab-arc12-tip6-first-8-steps-nobead-ipad2x.png`: `drawn` 1/240 to 8/240, no bead, box 835,918 100 x 100 at 4x
+  (build arc24). WRONG by my eye: the core's end at the seat still reads as a straight cut with a corner (one step of
+  the mesh); step 1 is a whole bead of glass the tube's width across in one step (its birth is the stage's form).
+- WAY B CELL 2 (build arc26): the puff is ONE soft ball over the box of the hour's own standing bodies (their meshes
+  where they stand; falling things left out; the hour's box where all are joined), not a ball of the hour's box at
+  its seat; it covers from its first frame and comes by growing from a point (whole at half the vapour's share); it
+  stays whole until the hour's glass is half way and goes over the rest. `lab-arc12-wayB-cell2-hour188-ipad2x.png`:
+  form 0.05, 0.2, 0.35, 0.5, 0.65, 0.8 beside rest and road (ii), box 737,656 180 x 180 at 3x. The puff's numbers are
+  a lab knob (cover 1, soft 0.5, eat 0.15, lead 0.5, fill x2, sun 2.5), NOT in settings.
+  WRONG by my eye: the puff is pinker than the sky's vapour; its outline has straight runs (the ball's 24 steps); at
+  0.8 a whole pink ball still stands behind an all but whole hour and must go in the last fifth; the tube's line
+  shows faint where it enters the puff's soft rim at the top; frames between 0.05 and 0.2 (the growing) not drawn.
+  MEASURED: calls 146 with two hours forming (142 at rest), programs 112; bytes as sent arc23 613,765, arc24 613,784,
+  arc25 614,037, arc26 614,060 (the line 614,400; lab knobs are in all of them).
+- Patch: `lab-arc12-tip6-ticks-wayB2.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc11).
