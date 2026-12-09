@@ -43,7 +43,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
   'arch-sun': 0xf7c948,
-  'moon-stars': 0xfff4c8,
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'blizzard-plume': 0xf4f8fc,
