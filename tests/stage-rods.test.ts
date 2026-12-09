@@ -166,11 +166,28 @@ describe('the ring\'s marks, on Wind and on Pressure', () => {
           expect(mark.at.rotation).toEqual([0, 0, -deg]);
           // Its middle: on the ring's own outline as it is seen (its box's width across, its height up), drawn smaller by the marks' share less half the mark.
           const inset = TICK_RADIUS_SHARE - mark.box[1] / ring.box[0] / 2, spoke = (deg * Math.PI) / 180;
-          expect(mark.at.position[0] - ring.at.position[0]).toBeCloseTo(Math.sin(spoke) * ring.box[0] * inset, 9);
+          // About the middle of the ring's BODY as it is drawn: aside of its box by the ring's own `asideM` (the lead's ruling of Dec 8, 2026, 4:53 PM MT, form A).
+          expect(mark.at.position[0] - ring.at.position[0] - (ring.values.asideM as number)).toBeCloseTo(Math.sin(spoke) * ring.box[0] * inset, 9);
           expect(mark.at.position[1] - ring.at.position[1]).toBeCloseTo(Math.cos(spoke) * ring.box[1] * inset, 9);
           expect(mark.at.position[2]).toBe(ring.at.position[2]);
           expect(mark.values[ROD.tipValue]).toBeUndefined();
         }
+      }
+    }
+  });
+
+  it('stand about the body\'s own middle with Pressure\'s needle: the needle\'s foot and the marks\' middle are aside of the box by the ring\'s `asideM`; Wind\'s arrow keeps its hub', () => {
+    for (const layout of LAYOUTS) {
+      const [ring] = staged('/pressure', layout, 'instrument-ring'), [needle] = staged('/pressure', layout, 'pressure-needle');
+      const aside = ring.values.asideM as number, turn = ((needle.values.deg as number) * Math.PI) / 180;
+      expect(aside).toBeLessThanOrEqual(0);
+      // The needle's foot (its middle less half its length along its own turn) is the body's middle.
+      expect(needle.at.position[0] - Math.sin(turn) * needle.box[1] / 2).toBeCloseTo(ring.at.position[0] + aside, 9);
+      expect(needle.at.position[1] - Math.cos(turn) * needle.box[1] / 2).toBeCloseTo(ring.at.position[1], 9);
+      for (const route of ['/pressure', '/wind']) {
+        const marks = staged(route, layout, 'pressure-ticks'), [hoop] = staged(route, layout, 'instrument-ring');
+        const middleX = marks.reduce((sum, mark) => sum + mark.at.position[0], 0) / marks.length;
+        expect(middleX, `${route} ${layout}`).toBeCloseTo(hoop.at.position[0] + (hoop.values.asideM as number), 9);
       }
     }
   });
@@ -189,7 +206,7 @@ describe('the ring\'s marks, on Wind and on Pressure', () => {
     // Every point of the mesh stands inside the marks' outline at its tallest and no nearer the middle than a long mark reaches at the side, about the ring's middle.
     const [ring] = staged('/pressure', 'desktop', 'instrument-ring'), middle = marks[marks.length >> 1].at.position;
     let least = Infinity, most = 0;
-    for (let v = 0; v < P.length; v += 3) { const r = Math.hypot(P[v] + middle[0] - ring.at.position[0], P[v + 1] + middle[1] - ring.at.position[1]); least = Math.min(least, r); most = Math.max(most, r); }
+    for (let v = 0; v < P.length; v += 3) { const r = Math.hypot(P[v] + middle[0] - ring.at.position[0] - (ring.values.asideM as number), P[v + 1] + middle[1] - ring.at.position[1]); least = Math.min(least, r); most = Math.max(most, r); }
     const hair = ring.box[0] * TICK_THICK_SHARE;
     expect(most).toBeLessThanOrEqual(Math.hypot(ring.box[1] * TICK_RADIUS_SHARE, hair / 2) + 1e-6);
     expect(most).toBeGreaterThan(ring.box[0] * TICK_RADIUS_SHARE);
