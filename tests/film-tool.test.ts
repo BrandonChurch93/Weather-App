@@ -126,8 +126,20 @@ describe('film-tool', () => {
     expect(tool).toMatch(/if \(!pin\.same\) throw new Error\(`ORDER PIN: shot \$\{pin\.shot\} \(\$\{pin\.starts_on\}\), frame \$\{pin\.frame\}: the recorded frame is \$\{pin\.recorded\} and the same frame drawn on a fresh page is \$\{pin\.fresh\}/);
     // The record is written before the stop, and names what stopped it; a whole run keeps its pins in its own record.
     expect(tool.indexOf('writeJson(PIN_RECORD')).toBeLessThan(tool.indexOf('if (!pin.same) throw'));
-    expect(tool).toContain('stoppedOn: pin.same ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }');
-    expect(tool).toContain('orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, record: relative(ROOT, PIN_RECORD) }');
+    expect(tool).toContain("stoppedOn: pin.same || flag('pins-noted') ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }");
+    expect(tool).toContain('orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, pinsNoted:');
+    expect(tool).toContain('record: relative(ROOT, PIN_RECORD) }');
+    // `--pins-noted` (D394), a preview's choice, never the final's: a pin that differs is written whole and the run
+    // goes on, only under the word; the stop stands after it for every run without the word. The record names each
+    // pin that differs, and the last line of such a run reads red with exit 3, never green.
+    expect(tool).toContain("if (!pin.same && flag('pins-noted')) {");
+    expect(tool.indexOf("if (!pin.same && flag('pins-noted')) {")).toBeLessThan(tool.indexOf('if (!pin.same) throw'));
+    expect(tool.indexOf('writeJson(PIN_RECORD')).toBeLessThan(tool.indexOf("if (!pin.same && flag('pins-noted')) {"));
+    expect(tool).toContain('ORDER PIN DIFFERS, NOTED (--pins-noted), the run goes on: shot ${pin.shot} (${pin.starts_on}), frame ${pin.frame}: the recorded frame is ${pin.recorded} and the same frame drawn on a fresh page is ${pin.fresh}');
+    expect(tool).toContain("pinsNoted: flag('pins-noted'), differing,");
+    expect(tool).toContain('process.exitCode = 3;');
+    expect(tool).toContain('RED, WITH PINS NOTED (--pins-noted): ${pinsDiffering.length} of ${orderPins.length} order pins differ from the fresh page');
+    expect(run('--help').stdout).toContain("--pins-noted       a preview's choice, never the final's");
     // The help says so.
     expect(run('--help').stdout).toContain('ORDER PIN');
   });
