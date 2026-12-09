@@ -522,11 +522,13 @@ export const SUN = {
   // in a less bright body (`coreReach` 0.5 to 0.22, `coreLeast` 0.15 to 0.08, `glow` 9 to 6.5), the ball's own line stronger (`ballRim` 2 to 5). The rays' taper MEASURED in px on approved Desktop 01, FRI, the top ray, width at half of its
   // light every 4 rows from the tip: 4 6 8 10 12 14 14 16 over 32 px, straight sides. Ours stood 3 to 15 with a hollow side; now straight (`rayTaper` 1), tip a quarter of the foot (`rayTipShare` 0.25), foot `rayFootShare` 0.05:
   // 5 7 8 9 12 13 14 15 over 32 px. The foot is NOT narrower than before: the measure says the picture's foot is as wide as ours was. Their edge line lower (`rim` 7 to 2.0, `rayEdge` 0.55 to 0.15, `rayLight` 0.33 to 0.24) for the picture's edge over middle 1.39.
-  rays: 12,
+  // The lead's ruling of Dec 8, 2026, 3:59 PM MT (fault 260): the kit counts 14 rays on I01 (4.4; MOTION's table of moves: 25.7 degrees a loop) and the approved I01 shows 14 where ours had 12.
+  // The icon's sun has 14; a kind's sun at the sculpture's size keeps the 12 of its own picture (MOTION 3.1; `kindRays`), which takes the first 12 of the two rows below as before.
+  rays: 14, kindRays: 12,
   /** Each ray's reach as a share of the longest, clockwise from the top (I01). */
-  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94],
+  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94, 0.93, 0.95],
   /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
-  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02],
+  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02, 0.01, -0.02],
   /**
    * Shares of the sun's whole width (twice the longest ray's reach): the ball's radius, the ring's centre line and its
    * tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius

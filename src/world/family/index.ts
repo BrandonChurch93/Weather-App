@@ -618,7 +618,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
 /** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
 export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
   const K: KindSun = KIND_SUNS[kind], tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
-  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
+  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, { rays: SUN.kindRays, ...K.shape }), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
   const dress = dressOf(piece, 'medium', fire, mirror), own: NonNullable<KindSun['fire']> & { raySide?: number; ballRimThin?: number } = { coreAt: SUN.coreAt, arms: SUN.arms, swirl: undefined, ...(K.fire ?? {}) };
   // The icon's names a kind sets its own: which edge of a ray takes the bright line, how thin the ball's own line is, and the seed bubbles' size, fill and rim.
   if (K.look.raySide !== undefined) own.raySide = K.look.raySide;
@@ -655,7 +655,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
-          model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop)));
+          model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop, SUN.kindRays)));
           const drawn = way.put(one.dress, pass, model) ? 1 : 0;
           if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
         }
