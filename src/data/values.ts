@@ -279,13 +279,14 @@ export function placeValues(input: ValueInputs): PlaceValues {
     windMph: number | null;
     humidity: number | null;
   }
-  // In `hours`, the first hour of the list on Now: the first whole hour after the instant.
-  const firstListed = h0 > instantMs ? 0 : 1;
   // THE CLOCK SHOWN (`clockMs`): the hours keep their weather and are named by the clock. The bar starts at the whole
-  // hour nearest the clock; an hour of the list is named so far on that the first listed is the first whole hour after
-  // the clock. Where the clock is the instant the bar starts at h0 and the hours are named by their own starts.
+  // hour nearest the clock, and that hour names the first of `hours` (`hour[1]`, as the ring counts it: src/scenes/ring.ts,
+  // `ringHourAt`), each hour after it one hour on. Where the clock is the instant the bar starts at h0 and the hours are
+  // named by their own starts.
   const barFrom = Math.floor((clockMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
-  const listOn = barFrom + (barFrom > clockMs ? 0 : HOUR_MS) - (h0 + firstListed * HOUR_MS);
+  const listOn = barFrom - h0;
+  // In `hours`, the first hour of the list on Now: the first whole hour after the clock.
+  const firstListed = barFrom > clockMs ? 0 : 1;
   const hours: Hour[] = [];
   for (let k = 0; k < HOURS_HELD; k += 1) {
     const start = h0 + k * HOUR_MS;
