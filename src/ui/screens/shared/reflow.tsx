@@ -117,7 +117,7 @@ export function Crossed({ flow, was, children }: { flow: Flow | null; was: React
 export function Sized({ flow, children }: { flow: Flow | null; children?: ReactNode }) {
   if (!flow || flow.size >= 1) return <>{children}</>;
   const worn = easedType({ layout: flow.from, s: flow.was }, { layout: flow.here, s: flow.s }, flow.size);
-  return <span data-sized={flow.size.toFixed(3)} style={{ display: 'contents', ...worn } as CSSProperties}>{children}</span>;
+  return <span data-sized={Math.floor(flow.size * 1000 + 0.5) / 1000} style={{ display: 'contents', ...worn } as CSSProperties}>{children}</span>;
 }
 
 /** A number between the layout left's (a length of its own reference frame) and the layout drawn's, on `arrange`, in the reference px of the layout drawn. */

@@ -251,7 +251,7 @@ describe('Now inside a move between two layouts', () => {
   it('inside a move the block wears its eased sizes, and none at the end', () => {
     const step = STEPS[0]!;
     const half = html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), 'reading:wind'));
-    expect(half).toMatch(/data-sized="0\.500" style="display:contents;--type-hero-numeral:/);
+    expect(half).toMatch(/data-sized="0\.5" style="display:contents;--type-hero-numeral:/);
     expect(html(named(partsOf(day, step.W, step.H, 'ipad', at(1)('iphone')), 'reading:wind'))).not.toContain('data-sized');
   });
 });
