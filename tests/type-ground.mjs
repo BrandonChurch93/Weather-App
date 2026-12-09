@@ -27,6 +27,10 @@
 //                      bar frame 600 stands on: each kind to the next in config.kinds' order and the last to the first (25 moves);
 //   --moves=a>b,c>d    moves of one's own.
 // A list replaces `--route` and `--kinds`; `--layouts`, `--part`, `--text`, `--query` and the rest hold as before.
+//   --sizes=a>b,c>d    Now inside a move between two SIZES (fault 340), drawn on capture's road by `window.drawn.setMove`
+//                      on the page of the size left, at `--share` of the move (0.5 unless named) as the page's own readout
+//                      `room` says it; in place of `--layouts`, with `--kinds` as before. A run not whole (coming or going)
+//                      is judged like any other and its share seen is in the record, so the two can be told apart.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -60,6 +64,12 @@ const cases = moveList
     ? routeList.flatMap((one) => hours.map((hour) => ({ route: one.split('?')[0], kind: null, query: [one.split('?')[1], hour ? `time=${hour}` : null].filter(Boolean).join('&') || null, to: null })))
     : kinds.map((kind) => ({ route, kind, query: null, to: null }));
 const layouts = arg('layouts')?.split(',') ?? ['desktop', 'ipad', 'iphone'];
+/** The moves between two sizes asked for, each [left, arrived at]; with them a stage is a move, without them a layout at rest. */
+const sizeList = arg('sizes')?.split(',').map((pair) => pair.split('>')) ?? null;
+const SIZE_SHARE = Number(arg('share') ?? 0.5);
+/** The first guess of a size move's length, beats; the page's readout corrects it. */
+const SIZE_BEATS = 7;
+const stages = sizeList ? sizeList.map(([from, arrive]) => ({ layout: from, arrive })) : layouts.map((layout) => ({ layout, arrive: null }));
 const extra = arg('query');
 const onlyPart = arg('part');
 const onlyText = arg('text');
@@ -129,13 +139,14 @@ const faults = [];
 let judged = 0;
 await withApp(async ({ browser, origin }) => {
   const bench = await browser.newPage();
-  for (const layout of layouts) {
+  for (const { layout, arrive } of stages) {
     const format = formatFor(config, layout);
     for (const { route, kind, query: own, to } of cases) {
       const words = [own, extra].filter(Boolean).join('&');
       const query = [kind ? `kind=${kind}` : null, words].filter(Boolean).join('&');
-      const name = `${layout} ${route}${kind ? ` ${kind}` : ''}${to ? ` to ${to}` : ''}${words ? ` ${words}` : ''}`;
-      const file = `${layout}-${route}${kind ? `-${kind}` : ''}${to ? `-to-${to}` : ''}${words ? `-${words.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}`;
+      const name = `${layout}${arrive ? `>${arrive}` : ''} ${route}${kind ? ` ${kind}` : ''}${to ? ` to ${to}` : ''}${words ? ` ${words}` : ''}`;
+      const file = `${layout}${arrive ? `-to-${arrive}` : ''}-${route}${kind ? `-${kind}` : ''}${to ? `-to-${to}` : ''}${words ? `-${words.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}`;
+      let sizeShare = null;
       const app = await openCapture(browser, origin, format, query, route);
       try {
         if (css) await app.page.addStyleTag({ content: css });
@@ -147,6 +158,17 @@ await withApp(async ({ browser, origin }) => {
             const bars = window.drawn.info().motionTime;
             await window.drawn.setMove({ from, to: there, startedAtBars: bars - share * length, lengthBeats: null, beatsToNextCue: 4, what: 'address' }, null, bars);
           }, [address(kind), address(to), KIND_MOVE_BARS, MOVE_SHARE]);
+        }
+        if (arrive) {
+          // Inside the move between the two sizes: set by a first guess of its length, then again by the share the page reads.
+          const address = (size) => `/${route}?${[query, `size=${size}`].filter(Boolean).join('&')}`;
+          sizeShare = await app.page.evaluate(async ([from, there, wanted, beats]) => {
+            const bars = window.drawn.info().motionTime;
+            const set = async (length) => { await window.drawn.setMove({ from, to: there, startedAtBars: bars - wanted * (length / 4) }, null, bars); return window.drawn.readout('room', bars)?.share ?? null; };
+            const first = await set(beats);
+            return first === null || first <= 0 || Math.abs(first - wanted) < 0.005 ? first : set((beats * wanted) / first);
+          }, [address(layout), address(arrive), SIZE_SHARE, SIZE_BEATS]);
+          if (sizeShare === null || Math.abs(sizeShare - SIZE_SHARE) > 0.02) faults.push(`${name}: the move stands at ${sizeShare}, not at ${SIZE_SHARE}`);
         }
         const all = await app.page.evaluate(() => window.drawn.typeRuns());
         const type = await app.page.screenshot({ path: join(OUT, `${file}-type.png`) });
@@ -164,7 +186,7 @@ await withApp(async ({ browser, origin }) => {
           const edges = ink === null ? null : [run.rect.x - ink.x, run.rect.y - ink.y, ink.x + ink.width - (run.rect.x + run.rect.width), ink.y + ink.height - (run.rect.y + run.rect.height)];
           const outside = edges === null ? null : Math.max(...edges);
           const inside = edges === null ? null : Math.max(...edges.map((edge) => -edge));
-          rows.push({ layout, route, kind, to, query: words || null, part: run.part, text: run.text, ink: run.ink, share: run.share, limit: run.limit, on: run.ground, panel: run.panel, rect: run.rect, line: run.line, ground: light, mean, within, inkBox: ink, outside, inside });
+          rows.push({ layout, arrive, sizeShare, route, kind, to, query: words || null, part: run.part, text: run.text, ink: run.ink, share: run.share, limit: run.limit, on: run.ground, panel: run.panel, rect: run.rect, line: run.line, ground: light, mean, within, inkBox: ink, outside, inside });
           const said = `${name.padEnd(26)} ${(run.part ?? '-').slice(0, 18).padEnd(18)} ${run.text.slice(0, 22).padEnd(22)} ink ${String(typeof run.ink === 'number' ? run.ink.toFixed(2) : run.ink).padEnd(7)} on ${run.ground.padEnd(5)} ground ${light.toFixed(3)} of ${run.limit.toFixed(3)}${within ? '' : '  OVER'}  ${typeof run.ink === 'number' ? `${ratioOf(run.ink * run.share, light).toFixed(2)} to 1` : ''}${prove && edges ? `  box out ${outside.toFixed(1)} in ${inside.toFixed(1)}` : ''}`;
           if (!quiet || !within) console.log(said);
           if (!within) faults.push(`${name}: "${run.text}" (${run.part ?? 'no part'}, on ${run.ground}${run.panel ? ` ${run.panel}` : ''}) stands on ${light.toFixed(3)}, over its ink's ${run.limit}`);
