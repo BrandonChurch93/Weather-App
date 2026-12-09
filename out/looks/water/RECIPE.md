@@ -895,6 +895,22 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - Owed with any head from r13 to r18: with `fromMm` raised the stamps of the smaller drops are gone, and with them
   their hollows (D227). A head keeps a stamp for every drop and gives the small ones no ring's height.
 
+## The body's image in the close sea, lab cell N3, Dec 9, 2026
+
+- Base: the world's `scratch/world-mirror-tall` 2e3634dc (address word `mtall=0.9`), over tree 35. Lab only.
+- Measured first: on a close view the eye stands 0.12 to 0.21 m over the water and the body 0.77 to 0.96 m away;
+  the nearest water in the frame is about 3 m away, past the body. The body's true image falls 0.48 to 0.75 of a
+  frame's height under the frame, so the far depth taken from the body (`STAND.bodyId`) alone draws no image.
+- Cell g: every mirror read mapped by `uMirrorTall` (to the bit with the word off); on a close view of a lit body
+  (crescent, sphere, star, rays) the read is lifted by `uImage`, the screen distance from the horizon to the
+  body's mirrored foot, so the image stands from the horizon down; pushed by the fine waves (`WATER.image.push`
+  0.6), kept narrow (`tallRad` 0.03, `tight` 0.6) and keyed to light over the sky's (`key` 0.1). A cloud, the
+  winds and the crystal get no image.
+- Against the pictures: the image's first row is on the horizon's row on Clear Night, Full Moon and Sunny. It is
+  a pale broken copy of the body, not the picture's bright core and sparkling glints; Sunny shows ghost spikes
+  where the picture has glitter alone; the rim breaks in stair dashes of the mirror's size.
+- Rainbow close and Desktop Now hold against tree 35 by eye.
+
 ## The pads on the swell, lab, Dec 9, 2026
 
 - The sea's true height under a pad, from the wave list: 0.18 mm rms on Desktop, 0.14 on iPad, 0.97 on iPhone;
