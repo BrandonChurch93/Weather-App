@@ -377,6 +377,8 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
  * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
  */
 export const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+/** The hour list and the readings are Desktop's right block: laid from the right margin (SCREENS 53). */
+const RIGHT: Place['from'] = ['right', 'top'];
 /**
  * The hour's small icon, the world's, in px of its row: 30 px at x 1120 (SCREENS 4, Now's rules), its middle on the
  * row's. MEASURED on approved Desktop 01: the six icons' ink is centred on x 1135 and on rows 168, 204, 240, 276, 312, 348.
@@ -476,7 +478,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           {
             name: 'own:trace',
             arrives: 'hours',
-            at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height },
+            at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height, from: RIGHT },
             content: (
               <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
                 <defs>
@@ -506,7 +508,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
       group: 'hours' as const,
       // The row's type takes the looks of the one control that covers the list.
       wears: 'own:hours' as const,
-      at: { x: HOURS.x, y: HOURS.y + i * HOURS.step, width: HOURS.width, height: HOURS.step },
+      at: { x: HOURS.x, y: HOURS.y + i * HOURS.step, width: HOURS.width, height: HOURS.step, from: RIGHT },
       block: { limit: limitUnder(i === 0 ? 'label.lit' : 'label', row.pop ? 'chanceOfRain' : null, 'value') },
       content: (
         <Box fill>
@@ -526,7 +528,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   });
   out.push({
     name: 'own:hours',
-    at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height: rows.length * HOURS.step },
+    at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height: rows.length * HOURS.step, from: RIGHT },
     press: () => nav.go('tonight'),
     spoken: `${copy.readAloud.hours}. ${copy.readAloud.opens(copy.screen.tonight)}`,
     content: <Box fill />,
@@ -546,7 +548,7 @@ export function readingsGrid(props: ScreenProps): ScreenPart[] {
   const { frame, nav } = props;
   return readings(props).map((r) => ({
     name: `reading:${r.name}` as const,
-    at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: 140, height: 56 },
+    at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: 140, height: 56, from: RIGHT },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text), r.third ? 'secondLine' : null) },
     press: () => nav.go(r.name),
     spoken: r.spoken,
@@ -574,6 +576,8 @@ export interface WeekRow {
   days?: number;
   /** How far each day's column stands from the even step, in the row's own px: read off the picture. */
   nudge?: readonly number[];
+  /** Where the row is laid from: Desktop's from the frame's middle, with the hero the camera fits there (SCREENS 53). Left out, the corner. */
+  from?: Place['from'];
 }
 
 /** The week's labels: one control a day, each opening This week. */
@@ -589,7 +593,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
+      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference', from: row.from },
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
@@ -606,6 +610,6 @@ export function desktopParts(props: ScreenProps): ScreenPart[] {
     ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),
     ...readingsGrid(props),
-    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0] }),
+    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0], from: ['centre', 'middle'] }),
   ];
 }

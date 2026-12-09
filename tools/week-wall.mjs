@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { labelOf } from './lib/build-mark.mjs';
+import { recordNotDrawn } from './lib/drawn-whole.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { readPng } from './lib/png.mjs';
 import { WORK, writeJson } from './lib/record.mjs';
@@ -43,6 +44,8 @@ function stillOf(file, way) {
   const recordFile = png.replace(/\.png$/i, '.json');
   if (!existsSync(recordFile)) stop(`${png} has no record beside it: its frame is UNKNOWN, so it cannot be read ${way}`);
   const record = JSON.parse(readFileSync(recordFile, 'utf8'));
+  const unseen = recordNotDrawn(record);
+  if (unseen) stop(`${png}: NOT DRAWN: ${unseen}; nothing is read from it`);
   const why = notFor(way, record);
   if (why) stop(`${png}: ${why}`);
   const mark = record.build ? labelOf(record.build) : record.codeHash ? `code ${String(record.codeHash).slice(0, 12)}, its record holds no build's mark` : 'its record holds no mark: UNKNOWN';

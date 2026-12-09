@@ -6,6 +6,7 @@
 // picture; nothing here reads a clock.
 import type { Matrix3, Texture, WebGLRenderer } from 'three';
 import type { WorldObject } from '../../core/frame';
+import { exposureOf } from '../sky/air';
 import { MAP_CLOUDS, TOWNS } from './settings';
 import { drawTowns, shareOf, type TownSpecks, type TownsDrawn } from './towns';
 
@@ -44,6 +45,16 @@ export function burstSpecks(widthM: number, set: typeof MAP_CLOUDS.cell.burst = 
 export function burstPlace(cell: WorldObject, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): { x: number; z: number; widthM: number } {
   const widthM = cell.box[0] * cell.at.scale[0];
   return { x: cell.at.position[0] + set.sideShare * widthM, z: cell.at.position[2] + set.nearShare * widthM, widthM };
+}
+
+/**
+ * How far a burst's light shows under a sun `sunDeg` high. Its light is fitted where the sun stands `fitSunDeg` high
+ * (the Map's own hour), and the exposure rises as the sun goes down (the sky's `exposureOf`), so the share falls by as
+ * much: after the exposure the grain reads as it was fitted, by night as by day, `most` times at the most. No sun
+ * handed: 1.
+ */
+export function burstHour(sunDeg: number | undefined, set: typeof MAP_CLOUDS.hour = MAP_CLOUDS.hour): number {
+  return sunDeg === undefined ? 1 : Math.min(set.most, exposureOf(set.fitSunDeg) / exposureOf(sunDeg));
 }
 
 /** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73). */

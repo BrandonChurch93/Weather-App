@@ -35,7 +35,7 @@ function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
     if (typeof code !== 'string') return;
     out.push({
       id: `hour:${k}:icon`,
-      rect: { x: frame.x(HOURS.x + HOUR_ICON.x), y: frame.y(HOURS.y + i * HOURS.step + HOUR_ICON.y), width: side, height: side },
+      rect: { x: frame.x(HOURS.x + HOUR_ICON.x, 'right'), y: frame.y(HOURS.y + i * HOURS.step + HOUR_ICON.y), width: side, height: side },
       code,
       state: REST,
       phase: shown * (opening ? opening.parts.hours : 1),
@@ -46,7 +46,7 @@ function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
     const [x, y] = READING_AT[reading.name];
     out.push({
       id: `reading:${reading.name}:glyph`,
-      rect: { x: frame.x(x + READING_GLYPH.x), y: frame.y(y + READING_GLYPH.y), width: glyph, height: glyph },
+      rect: { x: frame.x(x + READING_GLYPH.x, 'right'), y: frame.y(y + READING_GLYPH.y), width: glyph, height: glyph },
       code: reading.name === 'sun' ? sunGlyph(props) : GLYPH_OF[reading.name],
       state: REST,
       phase: shown * (opening ? opening.parts.readings : 1),

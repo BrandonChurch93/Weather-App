@@ -70,6 +70,14 @@ export interface SceneInput {
    * own choice, and Now stands the ring's mark at the time now. Agreed with the runtime's keeper, Dec 5, 2026.
    */
   hourTouched?: number | null;
+  /**
+   * The hour ring's own instant on Now, where it is not the frame's (the lead's ruling of Dec 8, 2026, 1:16 PM and 1:19 PM MT): in a
+   * move from one kind to another the frame's instant glides between two days, and the ring reads ONE end's instant at a time, the
+   * leaving end's up to the hero's swap and the arriving end's after it. Written by whoever holds the move (the runtime,
+   * `ringInstantOf` of src/capture/drawn.ts): the instant, the place's offset at it and the state's values at it. Absent or null, the
+   * ring stands by `worldMs`, `place.utcOffsetMinutes` and `values`, as at rest. Nothing but the ring reads it.
+   */
+  ring?: { worldMs: WorldInstantMs; utcOffsetMinutes: number; values: SceneValues | null } | null;
   /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is; one staging reads it: Now's row on the way of the close view comes as one fade (`smallBodyAt`). */
   reducedMotion?: boolean;
   /**
