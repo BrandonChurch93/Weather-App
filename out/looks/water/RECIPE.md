@@ -550,3 +550,26 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   sea is a bright green field edge to edge where the picture's is dim; iPad's cut shows little green.
 - Bytes: see the head's report (a pair of one worktree).
 
+
+## A navy sea under a brown sky (fault 285: the sea of `dust` and of `smoke`; Dec 8, 2026)
+
+The sign: the sky of a kind is tan or brown and the near sea stands the deep navy of every kind, so the frame's
+foot reads as another scene. MEASURED at 2816x1584, Now, frame 240, near sea at the frame's left edge (75 to 95 %
+of the sea's depth, x 0.5 to 8 %): Showcase Dust 84, 54, 24 and ours 8, 14, 28; Showcase Smoke 63, 41, 28 and ours
+8, 14, 28.
+
+1. Do not tint the sky's image and do not add a uniform. The sea has two numbers by kind already, both in
+   `src/world/water/sunny.ts`: the deep colour (`seaDeepTimes`, times the sea's own by channel, on the sea's own
+   `uDeep`) and the reach of the sky's share toward the frame's foot (`seaFallOverTimes`, through `curtainsRead`).
+   A kind takes a row of its own (`DUST_SEA`, `SMOKE_SEA`) and one more link in each chain. No shader text.
+2. Fit the deep colour to the picture's near LEFT (the dark side), red most, then green, blue last and not under 1.
+   Dust [12, 5, 1.2] reads 87, 59, 31 at reach 1; Smoke [8, 3.5, 1.2] reads 70, 46, 31 at reach 1.
+3. Fit the reach by the eye, not by the box: at reach 1 the near sea is an even floor of the deep colour with no
+   ripple (Dust's relief 0.7 of 255); a longer reach lets the wall's image carry the ripples to the foot and gives
+   the picture's left against right once the wall has one. Dust 2.4, Smoke 8.
+4. Look on the tree's own wall AND on the sky's lab wall, on the three sizes. The far and the middle sea follow the
+   wall and are not the water's to mend; the red glitter under Smoke's sun is fault 212.
+5. A change into and out of the kind must take no step: add the pairs to `tests/water-kind-cross.test.ts`.
+
+Still wrong after it: Dust has colour and ripples and no chop (the chop by kind and the near calm wait for the
+sky's wall); Smoke's sea is paler than its picture on the tree's own wall, since that wall is pale to the line.

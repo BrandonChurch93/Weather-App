@@ -37,18 +37,32 @@ export const RAINBOW_SEA = {
   deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0, 0, 0] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
 } as const;
 
+// The sea of `dust` and of `smoke` (fault 285; the lead, Dec 8, 2026, 6:04 and 7:10 PM MT, on the sky's sheet beside
+// the approved showcases). MOTION 3.15 has muddy chop under dust and 3.14 dark water under smoke; ours stood the deep
+// navy of every kind. MEASURED at 2816x1584, Now, frame 240, the near sea at the frame's left edge (r, g, b of 255):
+// Showcase Dust 84, 54, 24 and ours 8, 14, 28; Showcase Smoke 63, 41, 28 and ours 8, 14, 28. `deepTimes`: the kind's
+// deep colour, times the sea's own by channel. `fallOverTimes`: the sky's share falls toward the frame's foot over
+// this many times the layout's own cosine, so the near sea gives the kind's wall back (Showcase Smoke's right half
+// is pale to the frame's foot). FITTED on the tree's own sky and looked at on the sky's lab wall of that evening.
+// Dust's 2.4: at 1 the near sea was an even brown floor with no ripple (relief 0.7 of 255 where 2.4 has 3.3); at
+// 2.4 the wall's image carries the ripples to the frame's foot, and on the lab wall the near sea is darker at the
+// left than at the right as the picture is (84, 56, 29 and 107, 84, 60; the picture 84, 54, 24 and 115, 93, 74).
+// Smoke's 8: near left 63, 41, 26 and right 120, 91, 69 on the lab wall (the picture 63, 41, 28 and 188, 150, 120).
+export const DUST_SEA = { kind: 'dust', deepTimes: [12, 5, 1.2] as Vec3, fallOverTimes: 2.4 } as const;
+export const SMOKE_SEA = { kind: 'smoke', deepTimes: [8, 3.5, 1.2] as Vec3, fallOverTimes: 8 } as const;
+
 type Layout = keyof typeof RAINBOW_SEA.fallOverTimes;
 
 const OWN: Vec3 = [1, 1, 1];
 
-/** The sea's deep colour by kind, times the sea's own by channel: 1, 1, 1 for every kind but `sunny`. */
+/** The sea's deep colour by kind, times the sea's own by channel: 1, 1, 1 for every kind but `sunny`, `dust` and `smoke`. */
 export function seaDeepTimes(kind: string | null): Vec3 {
-  return kind === SUNNY_SEA.kind ? SUNNY_SEA.deepTimes : OWN;
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.deepTimes : kind === DUST_SEA.kind ? DUST_SEA.deepTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepTimes : OWN;
 }
 
-/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny` and, by layout, `rainbow`. */
+/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny`, `dust`, `smoke` and, by layout, `rainbow`. */
 export function seaFallOverTimes(kind: string | null, layout: Layout): number {
-  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : 1;
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : kind === DUST_SEA.kind ? DUST_SEA.fallOverTimes : kind === SMOKE_SEA.kind ? SMOKE_SEA.fallOverTimes : 1;
 }
 
 /** The deep colour's lift by the sky's own share, by kind and layout, as a share of the sea's own by channel: 0, 0, 0 for every kind but `rainbow`. */
