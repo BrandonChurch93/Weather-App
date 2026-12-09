@@ -11,8 +11,21 @@
 // AND THE WORLD'S PLACE IN THE WALK (the lead's ruling of Dec 8, 2026, 11:50 AM MT): one still taken with the walk in
 // hand before it and after it holds the ground the frame's element says is its own, at SKY_MOST of the SKY_POINTS at
 // the least (a word or a panel may stand on the others): not the canvas's empty buffer. And that ground is the frame
-// drawn last: FRAME_MOST of its stops at the least stand within FRAME_NEAR of the middle value of the same row of a
-// still taken before the step. And the page read that frame once from the step on, not each frame.
+// drawn last: FRAME_MOST of its stops at the least stand within FRAME_NEAR of the same row of the canvas, read here
+// just before the step the page's own way (src/app/ground.ts, `stopsOfFrame`: the canvas into 9 by 8, the middle value
+// along each row, then of the three rows about it); a stop under a block of type is set against that value brought
+// down to the block's limit, as `groundOfStops` brings it. And the page read that frame once from the step on, not
+// each frame.
+//   THE MEASURE BEFORE (to Dec 8, 2026, 8:18 PM MT; the lead's ruling of that hour) set each stop against the middle
+//   of nine single pixels of its row in a still of the page. It did not read the frame as the page does, three ways
+//   (MEASURED on the Map, iPad to iPhone, three runs, the same four stops of eight each time): the page takes the
+//   middle of three rows, so a row the country crosses whole is not in the ground, and that reading asked each row's
+//   own value; the page's copy is the browser's reduction of a whole place, and nine single pixels fall on state
+//   lines and pills; and a still of the page holds the page's panels, the Map's time bar on iPad's lowest row, where
+//   the canvas under it is another colour. Set against the canvas read the page's way the ground stood within 5 of
+//   255 on 8 stops of 8, six steps of six. That reading is still PRINTED at every step, asserted nowhere, so a drift
+//   between the two shows. The arithmetic itself is tested with no browser, on a made picture of known numbers
+//   (tests/frame-ground-stops.test.ts), since this check writes it a second time.
 // AND THE TYPE ON THAT GROUND (the lead's ruling of Dec 8, 2026, 1:11 PM MT; kit/spec/SCREENS.md 8), by the type
 // judge's own way (tests/type-ground.mjs): with the walk in hand the page hands its runs of type, type is hidden and a
 // second still is the ground; the ground of every run, the 95th percentile of the relative luminance inside its tight
@@ -54,10 +67,11 @@ const SKY_POINTS = [0.3, 0.5, 0.7].flatMap((v) => [0.1, 0.3, 0.5, 0.7, 0.9].map(
 /** How many of them hold the sky at the least, and how far a channel may stand from the sky's own, of 255. */
 const SKY_MOST = 10;
 const SKY_NEAR = 4;
-/** How many of the ground's stops stand by the frame drawn last at the least, how far a channel may stand from that row's middle value, of 255 (the weather moves between the two and the frame has its grain), and at how many places a row is read. */
+/** How many of the ground's stops stand by the frame drawn last at the least, how far a channel may stand from that row's value, of 255 (the weather moves between the two and the frame has its grain), and at how many places a row is read, on how many rows (src/app/ground.ts, STEP_PLACES and STEP_ROWS). */
 const FRAME_MOST = 6;
 const FRAME_NEAR = 12;
 const FRAME_PLACES = 9;
+const FRAME_ROWS = 8;
 /** The bright kind's page, and where its step goes. */
 const BRIGHT = { query: 'level=high', route: 'now?kind=sunny&time=12:00', to: 'iphone', name: 'the bright kind (Now, sunny at noon), desktop to iphone', file: 'bright', arg: '--bright', labels: '[data-part^="hour:"]', said: 'label of the ring\'s hours' };
 /**
@@ -137,7 +151,7 @@ async function walkStill(page, labels = null) {
   const said = await page.evaluate(() => {
     const frame = document.querySelector('[data-frame]');
     const box = frame ? frame.getBoundingClientRect() : null;
-    return { sky: frame ? getComputedStyle(frame).backgroundImage : null, origin: box ? [box.left, box.top] : [0, 0], runs: window.drawn.typeRuns() };
+    return { sky: frame ? getComputedStyle(frame).backgroundImage : null, origin: box ? [box.left, box.top] : [0, 0], high: box ? box.height : 0, runs: window.drawn.typeRuns() };
   });
   return { png, ...said, labels: labels === null ? [] : await page.evaluate(labelsShown, labels) };
 }
@@ -329,6 +343,20 @@ await withApp(async ({ browser, origin }) => {
       return performance.now() - from;
     }));
     console.log(`     LOGGED ${where}: the read of the frame the page makes at a step (the canvas into 9 by 8 and back), made here twice before it: ${readMs.map((ms) => ms.toFixed(1)).join(' and ')} ms`);
+    // The frame as the page reads it at a step (src/app/ground.ts, `stopsOfFrame`), read here just before the step: the
+    // canvas down to the horizon's row into 9 by 8, the middle value along each row, then of the three rows about it.
+    const copy = await page.evaluate(([places, rows]) => {
+      const canvas = document.querySelector('canvas'), small = document.createElement('canvas');
+      const row = window.drawn.info().world?.pipeline?.horizonRowShare?.middle;
+      const foot = typeof row === 'number' && row > 0 && row < 1 ? row : 1;
+      small.width = places; small.height = rows;
+      const pen = small.getContext('2d');
+      pen.drawImage(canvas, 0, 0, canvas.width, canvas.height * foot, 0, 0, places, rows);
+      const data = pen.getImageData(0, 0, places, rows).data;
+      const middle = (values) => values.sort((a, b) => a - b)[values.length >> 1];
+      const own = Array.from({ length: rows }, (_, r) => [0, 1, 2].map((c) => middle(Array.from({ length: places }, (_, place) => data[4 * (r * places + place) + c]))));
+      return own.map((one, r) => one.map((value, c) => middle([own[Math.max(0, r - 1)][c], value, own[Math.min(rows - 1, r + 1)][c]])));
+    }, [FRAME_PLACES, FRAME_ROWS]);
     const before = await read();
     const names = await page.evaluate(() => { window.__gl = {}; window.__reads = []; return window.__programs.length; });
     const from = Date.now();
@@ -386,18 +414,36 @@ await withApp(async ({ browser, origin }) => {
       const reads = await page.evaluate(() => window.__reads);
       const drew = reads.filter((one) => one.name === 'drawImage'), back = reads.filter((one) => one.name === 'getImageData');
       check(drew.length === 1 && back.length === 1, `${where}: the page read its frame once from the step to the first frame of the new layout (${drew.length} drawn into the small canvas, ${back.length} read back; ms: ${reads.map((one) => `${one.name} ${one.ms.toFixed(1)}`).join(', ') || 'none'})`);
-      const stops = stopsOf(inWalk?.sky ?? '').map((stop) => {
+      // Each stop of the ground beside its row of the canvas as the page reads it (`copy`, above). A stop that a block of
+      // type on the open ground stands by (within one stop's reach, as `groundOfStops` has it; the last stop answers for
+      // every block under it) may be that value brought down to the block's limit, in its own colour.
+      const linear = (byte) => (byte <= 10 ? byte / 3294.6 : ((byte / 255 + 0.055) / 1.055) ** 2.4);
+      const lightOf = (rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+      const laid = stopsOf(inWalk?.sky ?? '');
+      const reach = laid.length > 1 ? laid[1].share - laid[0].share : 0;
+      const open = (inWalk?.runs ?? []).filter((run) => run.ground === 'scene');
+      const stops = laid.map((stop, row) => {
+        const read = copy[row] ?? null;
+        const limit = Math.min(1, ...open.filter((run) => run.rect.y + run.rect.height >= (stop.share - reach) * inWalk.high && (row === laid.length - 1 || run.rect.y <= (stop.share + reach) * inWalk.high)).map((run) => run.limit));
+        const fall = read === null ? 1 : limit / lightOf(read);
+        const down = read === null || fall >= 1 ? null : read.map((byte) => Math.max(0, Math.floor(255 * (1.055 * (linear(byte) * fall) ** (1 / 2.4) - 0.055))));
+        const by = (other) => other !== null && stop.rgb.every((value, c) => Math.abs(value - other[c]) <= FRAME_NEAR);
+        // The reading before: the middle of nine single pixels of the stop's row in the still of the page. Printed, asserted nowhere.
         const y = Math.min(stood.height - 1, Math.floor(stop.share * stood.height));
-        const middle = [0, 1, 2].map((c) => Array.from({ length: FRAME_PLACES }, (_, place) => stood.at(Math.floor(((place + 0.5) / FRAME_PLACES) * stood.width), y)[c]).sort((a, b) => a - b)[FRAME_PLACES >> 1]);
-        return { ...stop, middle, near: stop.rgb.every((value, c) => Math.abs(value - middle[c]) <= FRAME_NEAR) };
+        const pixels = [0, 1, 2].map((c) => Array.from({ length: FRAME_PLACES }, (_, place) => stood.at(Math.floor(((place + 0.5) / FRAME_PLACES) * stood.width), y)[c]).sort((a, b) => a - b)[FRAME_PLACES >> 1]);
+        return { ...stop, read, down, pixels, near: by(read) || by(down), nearPixels: by(pixels) };
       });
       const near = stops.filter((stop) => stop.near).length;
-      check(stops.length >= FRAME_MOST && near >= FRAME_MOST, `${where}: the walk's ground is the frame drawn last (${stops.length === 0 ? 'the frame\'s element holds no ground of stops' : `${near} of ${stops.length} stops within ${FRAME_NEAR} of their row's middle value in the still before the step; ${stops.map((stop) => `${Math.round(100 * stop.share)}%: ${stop.rgb.join(' ')} by ${stop.middle.join(' ')}`).join(' | ')}`})`);
+      const at = (stop) => `${Math.round(100 * stop.share)}%`;
+      check(stops.length >= FRAME_MOST && near >= FRAME_MOST, `${where}: the walk's ground is the frame drawn last (${stops.length === 0 ? 'the frame\'s element holds no ground of stops' : `${near} of ${stops.length} stops within ${FRAME_NEAR} of their row of the canvas read the page's way just before the step; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.read === null ? 'no row' : stop.read.join(' ')}${stop.down === null ? '' : `, under type ${stop.down.join(' ')}`}`).join(' | ')}`})`);
+      console.log(`     LOGGED ${where}: the reading before, asserted nowhere (the middle of ${FRAME_PLACES} single pixels of each stop's row in a still of the page before the step): ${stops.filter((stop) => stop.nearPixels).length} of ${stops.length} within ${FRAME_NEAR}; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.pixels.join(' ')}`).join(' | ')}`);
       if (inWalk !== null) writeFileSync(join(OUT, `${layout}-to-${step.to}-in-walk.png`), inWalk.png);
       if (inWalk !== null && inWalk.ground !== null) writeFileSync(join(OUT, `${layout}-to-${step.to}-in-walk-ground.png`), inWalk.ground);
     }
     const type = PLAIN ? null : checkType(where, inWalk);
-    check(walked.every((tick) => tick.frames === before.frames), `${where}: no frame was drawn while the walk was in hand (${walked.length} ticks of the display with it in hand; frames ${before.frames} at the step)`);
+    // Which side a miss is on: the frames counted at each tick with the walk in hand, and at the ticks between this check's own read and the walk's first.
+    const counted = (some) => [...new Set(some.map((tick) => tick.frames))].map((frames) => `${frames} on ${some.filter((tick) => tick.frames === frames).length} ticks`).join(', ') || 'no tick';
+    check(walked.every((tick) => tick.frames === before.frames), `${where}: no frame was drawn while the walk was in hand (${walked.length} ticks of the display with it in hand; frames ${before.frames} at the step; the ticks in the walk counted ${counted(walked)}; the ticks before its first counted ${counted(ticks.slice(0, Math.max(0, ticks.indexOf(walked[0]))))})`);
     console.log(`     LOGGED ${where}: ${seconds.toFixed(1)} s from the step to the first frame of the new layout; the page took the size after ${answered.toFixed(1)} s and its longest answer was ${longestAnswer.toFixed(1)} s; ${walked.length} ticks of the display passed with the world's place empty; ${now.turns - before.turns} turns of the browser asked for (the interface's own among them); ${now.cover.slices} slices in ${now.cover.seconds.toFixed(1)} s, the longest ${now.cover.longest ? `${now.cover.longest.seconds.toFixed(1)} s (${now.cover.longest.part})` : 'none'}`);
     console.log(`     LOGGED ${where}: of the walk's ${now.cover.seconds.toFixed(1)} s, ${now.cover.wholeSeconds.toFixed(1)} s were 'pipeline' and the ${now.cover.wholeParts - 1} parts the frame at rest draws, whole, and ${now.cover.emptySeconds.toFixed(1)} s the ${now.cover.emptyParts} other parts, empty`);
     const loose = made.filter((one) => one.by === null);
