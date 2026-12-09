@@ -61,7 +61,9 @@ export const RAIN = {
   // (0: the small drops show nothing, the threads alone are seen). `foot`: the foot of a thread as a multiple of its
   // line, from and to (1: no wedge at its end). `light`: the share of the mark's light and cover that is left
   // (0.1 and 0.05 stood beside the picture; at 0.05 the feet were lost. Fitted again when the sky under Tornado moves).
-  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1 },
+  // `ringed`: where the hour ring stands in the frame (iPad and iPhone) the fall's foot is under the ring's band: no
+  // landing at the sea is drawn there (no ring on the water, no crown), and the threads' light is this.
+  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1, ringed: { part: 'hour-ring', light: 0.35 } },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -522,9 +524,10 @@ export const SNOW = {
    * sizes on the frame is the fall its share is read by. `px`: a reach under the first, CSS px, keeps the flake whole on type,
    * from the second it gives way whole. One pair for every layout (the lead's ruling of Dec 8, 2026, 11:17 AM MT: 6 and 12): on
    * Blizzard at frames 0, 240, 480 and 600 the type's judge reads no run over its limit with it on the three sizes, and the
-   * small far flecks still cross the type, so no box is cut in the stream.
+   * small far flecks still cross the type, so no box is cut in the stream. `fleck`: a driven fleck that keeps this share or less is
+   * not drawn (the lead's ruling of Dec 8, 2026, 1:28 PM MT: scaled down under it, a fleck drew as a bright point beside the type).
    */
-  type: { reach: 2, px: [6, 12] as const },
+  type: { reach: 2, px: [6, 12] as const, fleck: 0.5 },
   /**
    * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
    * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
