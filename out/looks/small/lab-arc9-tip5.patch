@@ -1,8 +1,8 @@
 diff --git a/src/world/small/geometry.ts b/src/world/small/geometry.ts
-index aaee626b..8fe35c21 100644
+index aaee626b..29b9f9fe 100644
 --- a/src/world/small/geometry.ts
 +++ b/src/world/small/geometry.ts
-@@ -154,11 +154,11 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
+@@ -154,12 +154,12 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
   * away from the sun rose to 193 only, where the picture's rises to 244. Where the tube runs along the light the lean
   * turns over and the strips' change falls with it, so the band is a plain thread there.
   */
@@ -12,10 +12,12 @@ index aaee626b..8fe35c21 100644
    for (let i = 0; i < steps; i++) {
      const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
 -    const wide = halfM * (thin + (1 - thin) * across), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
-+    const wide = halfM * (thin + (1 - thin) * across) * (shown ? shown(t) : 1), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
-     for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
+-    for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
++    /* THE LINES' END (LAB): where the arc's lines end they fade by their cover as they narrow (the width by the root of the share shown, the cover by the share), so the end is a soft fall and not a fork of dashes */ const part = shown ? shown(t) : 1, wide = halfM * (thin + (1 - thin) * across) * Math.sqrt(part), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
++    for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k] * part, 1e-4))), low);
      for (let j = 0; j <= n; j++) {
        // The strips are counted from the side toward the tube's middle: that is the ring's inner side where the band leans outward, and its outer side where it leans inward.
+       const f = facing[lean < 0 ? n - j : j], lie = Math.sqrt(1 - f * f), r = mid + wide * ((2 * j) / n - 1), sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
 @@ -211,7 +211,7 @@ export interface EdgeLine {
   * MEASURED on iPad's top arc, column 1090: single pixels 13 to 23 over a haze of 3 to 7). Within a strip the cover falls
   * outward by the same law as the band's (the strip's width over twice `fadeM`), so the last strip is a haze that thins.
@@ -30,7 +32,7 @@ index aaee626b..8fe35c21 100644
      const out = (toSun >= 0 ? 1 : -1) * (far ? -1 : 1), on = ramp(line.clear, line.whole, across), grade = Math.pow(ramp(line.gone, line.whole, across), line.fall);
      none.push(across <= line.gone);
 -    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1);
-+    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), part = shown ? shown(t) : 1, wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1) * part;
++    const facing: number[] = new Array<number>(n + 1).fill(high), part = shown ? shown(t) : 1, cover = (k: number) => Math.max(Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]) * part, 1e-4), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1) * Math.sqrt(part);
      for (let k = 0; k < n; k++) facing[k + 1] = Math.max(facing[k] / (1 + wide(k) / (2 * fadeM * cover(k))), low);
      // Its inner side: `inside` within the tube's edge where it is whole, `beyond` outside it (the wall's line clear of it) from `clear` on.
      const rs: number[] = [radiusM + out * tubeM * (1 - line.inside * on + line.beyond * (1 - on))];
@@ -99,7 +101,7 @@ index aaee626b..8fe35c21 100644
      parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
    }
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..00bfd5db 100644
+index f5967caf..23c916ca 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -194,7 +196,7 @@ index f5967caf..00bfd5db 100644
 + * behind the whole glass's end and narrowing to nothing a share of the soft length past it.
 + */
 +export function arcAt(from: number, step: number): { from: number; body: number; wide: (t: number) => number; grown: (t: number) => number; shown: (t: number) => number } {
-+  const lab = LAB_TIP(), TURN = 2 * Math.PI, rad = Math.PI / 180, tip = (lab?.deg ?? RING_ARC.tipDeg) * rad, wave = (lab?.wave ?? RING_ARC.waveDeg) * rad, head = ((TURN + tip + wave) * step) / RING_ARC.steps, back = head - tip, taper = RING_ARC.lineTaperDeg * rad, into = tip * RING_ARC.lineInto;
++  const lab = LAB_TIP(), TURN = 2 * Math.PI, rad = Math.PI / 180, most = (lab?.deg ?? RING_ARC.tipDeg) * rad, wave = (lab?.wave ?? RING_ARC.waveDeg) * rad, head = ((TURN + most + wave) * step) / RING_ARC.steps, /* the taper is never more than half of what is drawn (the lead's ruling of Dec 9, 2026, 3:30 PM MT): the first frames are a short bud at NOW, not a spike */ tip = Math.max(Math.min(most, head / 2), 1e-9), back = head - tip, taper = RING_ARC.lineTaperDeg * rad, into = tip * RING_ARC.lineInto;
 +  const NEAR = 1e-6, along = (t: number): number => ((((from - t + NEAR) % TURN) + TURN) % TURN) - NEAR, share = (x: number): number => Math.min(1, Math.max(0, x)), swell = (x: number): number => x * x * (3 - 2 * x);
 +  return {
 +    from, body: share(head / TURN) * TURN,
@@ -302,7 +304,7 @@ index f5967caf..00bfd5db 100644
        if (pass.name === GLASS_PASSES[0]) shop.next();
        walk(pass, false);
 diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
-index ef639116..df00ad60 100644
+index ef639116..43e56fd6 100644
 --- a/src/world/small/settings.ts
 +++ b/src/world/small/settings.ts
 @@ -905,6 +905,20 @@ export const RING_JOIN: {
@@ -322,16 +324,16 @@ index ef639116..df00ad60 100644
 + * little of it stands: the same 8 lengths, no draw more. THIRD CUT (the lead's ruling of 1:30 PM MT): the milk at HALF (the glass clouds no further than
 + * 4 of 8 at the head), so the tip is the kit's form (MOTION 9.1) and not a pale cap; `here` as before.
 + */
-+export const RING_ARC = { steps: 240, softDeg: 12, /** THE TIP (LAB; the lead's ruling of Dec 9, 2026, 2:35 PM MT): the tube itself thins to nothing over `tipDeg` at its head, no cap and no second body; a tick grows over `waveDeg` behind the whole glass's end, eased, so `waveDeg` / 6 ticks are growing at once. */ tipDeg: 15, waveDeg: 18, grades: [[7.75, 8], [7.5, 7.75], [7.25, 7.5], [7, 7], [6.5, 6], [6, 5], [5, 3], [4, 1]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 6, lineInto: 0, /** LAB, the tube whole under a forming hour: the length drawn again over its seat, `spans` of the hour's width to each side of its place, `before` of its width nearer the eye than the hour stands. */ seat: { spans: 0.6, before: 1 } } as const;
++export const RING_ARC = { steps: 240, softDeg: 12, /** THE TIP (LAB; the lead's ruling of Dec 9, 2026, 2:35 PM MT): the tube itself thins to nothing over `tipDeg` at its head, no cap and no second body; a tick grows over `waveDeg` behind the whole glass's end, eased, so `waveDeg` / 6 ticks are growing at once. */ tipDeg: 12, waveDeg: 18, grades: [[7.75, 8], [7.5, 7.75], [7.25, 7.5], [7, 7], [6.5, 6], [6, 5], [5, 3], [4, 1]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 12, lineInto: 0, /** LAB, the tube whole under a forming hour: the length drawn again over its seat, `spans` of the hour's width to each side of its place, `before` of its width nearer the eye than the hour stands. */ seat: { spans: 0.6, before: 1 } } as const;
  export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
    ipad: {
      final: { own: IN_SCENE, hours: IN_SCENE, small: false },
 diff --git a/tests/small-arc.test.ts b/tests/small-arc.test.ts
 new file mode 100644
-index 00000000..47977a33
+index 00000000..27ab461c
 --- /dev/null
 +++ b/tests/small-arc.test.ts
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,108 @@
 +import { describe, expect, it } from 'vitest';
 +import { ringMesh, triangleCount } from '../src/world/family/geometry';
 +import { arcTubeMesh, bandRingMesh, ringTicksMesh } from '../src/world/small/geometry';
@@ -348,11 +350,11 @@ index 00000000..47977a33
 +const headAt = (step: number): number => ((TURN + TIP + WAVE) * step) / RING_ARC.steps;
 +
 +describe('the ring drawn round its circle (lab: RING_ARC)', () => {
-+  it('nothing is drawn at 0; at the first step a thin point alone', () => {
++  it('nothing is drawn at 0; at the first step a short bud alone, whole at the NOW seat (the lead\'s ruling of 3:30 PM MT: the taper is half of what is drawn at most)', () => {
 +    expect(arcAt(TOP, 0).body).toBe(0);
 +    const one = arcAt(TOP, 1);
 +    expect(one.body).toBeCloseTo(headAt(1), 9);
-+    expect(one.wide(TOP)).toBeLessThan(1);
++    expect(one.wide(TOP)).toBe(1);
 +    expect(one.wide(TOP - headAt(1))).toBeCloseTo(0, 6);
 +  });
 +  it('the head stands where `drawn` says, at every step, round the way the clock runs from the NOW seat; the tube is whole one tip behind it and thins to nothing at it, never wider nearer the head', () => {
@@ -395,6 +397,15 @@ index 00000000..47977a33
 +    const whole = arcTubeMesh(R, TUBE, RING.steps, RING.sides, 0, TURN, [false, false]), tree = ringMesh(R, TUBE, RING.steps, RING.sides);
 +    expect(whole.positions.length).toBe(tree.positions.length + RING.sides * 3);
 +    for (let v = 0; v < tree.positions.length; v++) expect(whole.positions[v]).toBeCloseTo(tree.positions[v], 6);
++  });
++  it('the taper is never more than half of what is drawn (the lead\'s ruling of 3:30 PM MT): a short bud at NOW first, the full tip from twice its length on', () => {
++    for (let step = 1; step < RING_ARC.steps; step++) {
++      const arc = arcAt(TOP, step), head = headAt(step), tip = Math.min(TIP, head / 2);
++      if (head - tip >= TURN) continue;
++      expect(arc.wide(TOP - (head - tip) + 1e-6)).toBeCloseTo(1, 6);
++      if (head - tip / 2 < TURN) expect(arc.wide(TOP - (head - tip / 2))).toBeCloseTo(0.5, 6);
++    }
++    expect(RING_ARC.tipDeg).toBeLessThanOrEqual(12);
 +  });
 +  it('the ticks come as a wave (the lead\'s ruling of 2:35 PM MT): each grows behind the whole glass\'s end over the wave\'s length, eased, so a wave\'s length of them over a tick\'s gap are growing at once, and none stands before the whole glass', () => {
 +    const gap = TURN / RING.ticks.count, most = Math.ceil(WAVE / gap);
