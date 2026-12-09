@@ -3,6 +3,7 @@
 import type { WorldObject } from '../../core/frame';
 import { num, rainBirths, veilShare, type RainBirths } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
+import { labNum } from './lab';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
 import { MOTION } from '../shared/motion';
@@ -63,12 +64,12 @@ export function rainUniforms(o: RainSetup) {
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
     uBead: { value: new THREE.Vector4(RAIN.bead.fromMm, RAIN.bead.draw, RAIN.bead.dark, RAIN.bead.cover) },
-    uHead: { value: new THREE.Vector2(RAIN.head, RAIN.streak.shutterShare) },
+    uHead: { value: new THREE.Vector2(RAIN.head, RAIN.streak.shutterShare * labNum('labstreak')) },
     uRim: { value: new THREE.Vector2(RAIN.sunRim[0] * sunK, RAIN.sunRim[1] * sunK) }, uLeadEdge: { value: new THREE.Vector4(RAIN.lead.edge.sky, RAIN.lead.edge.from, RAIN.lead.edge.to, RAIN.hair.belly) }, uBeadMark: { value: new THREE.Vector4(RAIN.bead.mark.at[0], RAIN.bead.mark.at[1], RAIN.bead.mark.size[0], RAIN.bead.mark.size[1]) }, uGain: { value: new THREE.Vector3(RAIN.gain * lightK, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
     uTail: { value: new THREE.Vector3(RAIN.hair.tail, RAIN.hair.hang, RAIN.hair.share) },
     uFine: { value: new THREE.Vector3(RAIN.streak.light, zenith, RAIN.streak.wide) },
-    uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
+    uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1) * labNum('labstreak')) }, // LAB: the streak and the shutter's draw by the drop's own speed
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
     uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
@@ -250,5 +251,7 @@ export function rainHeld(objects: readonly WorldObject[]): RainHeld | null {
   const top = rain.at.position[1] + rain.box[1] / 2;
   const over = objects.find((o) => o !== rain && o.part !== 'rain' && Math.abs(o.at.position[1] - o.box[1] / 2 - top) <= RAIN.box.meetM
     && Math.abs(o.at.position[0] - rain.at.position[0]) <= rain.box[0] / 2 && Math.abs(o.at.position[2] - rain.at.position[2]) <= rain.box[2] / 2) ?? null;
-  return { rain, over, share: shareOf(rain) };
+  // LAB (never merged): `labgap=<k>` the boxed rain's height times k, its top kept (the floor taken down).
+  const gap = labNum('labgap'), tall: WorldObject = gap === 1 ? rain : { ...rain, box: [rain.box[0], rain.box[1] * gap, rain.box[2]], at: { ...rain.at, position: [rain.at.position[0], rain.at.position[1] - (rain.box[1] * (gap - 1)) / 2, rain.at.position[2]] } };
+  return { rain: tall, over, share: shareOf(rain) };
 }
