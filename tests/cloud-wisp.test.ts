@@ -65,7 +65,7 @@ describe("the pillars' wisp", () => {
     for (const frame of [week, frameOf('now')]) expect(frame.objects.filter((object) => object.part === 'pillar-wisp')).toEqual([]);
     // Every other part of the vapour's is registered as before, with no such word.
     expect(said.filter((one) => one.name !== 'pillar-wisp').every((one) => one.without === undefined)).toBe(true);
-    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'fog-bank', 'hot-haze', 'cold-sea-smoke']);
+    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume']);
   });
 
   it('is drawn in the sea\'s mirror and after the glass, WITH the depth test and writing no depth, one ask a pillar', () => {
@@ -182,7 +182,7 @@ describe("the pillars' wisp", () => {
     expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
     expect(SHEET_FRAG).toContain(`a * uBright * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
     expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
-    expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform: the frame's noise, the sheet's three words, its card, the frame's two lights
+    expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform for the fade: the frame's noise, the sheet's three words, its card, the frame's two lights (and, since the plume, the streaks' four beside the card's: ./cloud-plume.test.ts)
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
     const cardOf = (ask: { matrix: number[] }) => new Matrix4().fromArray(ask.matrix);
     // The reach is the wisp's own measure: a share of the card's width, so the same share of the pillar on every layout
@@ -232,9 +232,12 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uSeed', 'uSunCol', 'uVapourNoise']);
+    expect(Object.keys(u).sort()).toEqual(['uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uSeed', 'uStreak', 'uSunCol', 'uVapourNoise']);
+    // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
+    expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
+    expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);
     // The colour is the frame's sun and the sky's fill at the horizon and one level: no colour written in the text.
-    expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ');
+    expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).not.toMatch(/vec3\(\s*[0-9]/);
     // With no frame being drawn (no light published) nothing is asked.
     const dark = stand(false);
@@ -243,7 +246,7 @@ describe("the pillars' wisp", () => {
   });
 
   it('closes the loop by construction: everything that travels is one function of the height less the loop\'s share, by whole tiles and whole turns a loop', () => {
-    expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop`);
+    expect(SHEET_FRAG).toContain(`q = v / ${1 - S.fade} - uLoop * uStreak.z,`); // the lengths a loop: the wisp's is one (the streaks' third, pinned above), a whole number in every row (./cloud-plume.test.ts)
     // uLoop is read once, in that line; the tile is read at q whole (its period is one), at q times a whole count, and the waves at whole turns of q.
     expect(SHEET_FRAG.match(/uLoop/g)?.length).toBe(2);
     expect(SHEET_FRAG).toContain('texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5))');
