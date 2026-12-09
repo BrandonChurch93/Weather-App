@@ -113,15 +113,16 @@ The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The 
 Last tick of `npm run clock`.
 
 ```text
-Tick at Dec 7, 2026, 8:56 AM MT: 0 h 21 min since the last tick, 0 h 21 min added to the quality clock.
+Tick at Dec 8, 2026, 5:54 PM MT: 0 h 06 min since the last tick, 0 h 06 min added to the quality clock.
 
-Quality clock: 36 h 00 min used of 36 hours, 0 h 00 min left.
-The clock is not running; first started Dec 5, 2026, 8:21 PM MT.
-Quality check: waiting. Build team finished: no.
-Last tick: Dec 7, 2026, 8:56 AM MT. Last status: Dec 7, 2026, 8:35 AM MT.
+Quality clock: 42 h 40 min used of 60 hours, 17 h 20 min left.
+The clock is running; first started Dec 5, 2026, 8:21 PM MT.
+Hours added by Brandon: 24 on 2026-12-08 ("Hi, you've been doing a wonderful job, but the quality is not good enough yet for the graphics and the 3-D work, or the animations let's do another 24 hours of constant iteration and let's take a look at where we are at then?").
+Quality check: answered. Build team finished: no.
+Last tick: Dec 8, 2026, 5:54 PM MT. Last status: Dec 8, 2026, 5:47 PM MT.
 Aim 9, minimum 7. A 6 is a stand-in number, not a pass.
 Project: 4 of 10 (the lowest unit). Lowest unit: sunny.
-Build time so far, a measurement only: Phase 0 3 h 18 min, Phase 1 7 h 58 min, Phase 2 12 h 19 min, Phase 3 27 h 41 min.
+Build time so far, a measurement only: Phase 0 3 h 18 min, Phase 1 7 h 58 min, Phase 2 12 h 19 min, Phase 3 60 h 39 min.
 ```
 
 Written at the quality check, 8:56 AM MT, Dec 7, 2026: the 36 hours are used up and the clock is off for as long as the check waits for Brandon (`kit/05-ARCHITECTURE.md`, The quality clock). This block was last written on Dec 5; between the two, each status's tick is in `kit/CLOCK.json` and in the D records. Each unit's number and count of stand-ins are in the Units table below and are left out of the block.
