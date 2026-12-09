@@ -202,24 +202,42 @@ export const RING = {
 /**
  * THE MOON'S GLASS STARS (kit/spec/MOTION.md 6.5; approved Desktop 8, iPad 8, iPhone 8; made Dec 8, 2026, in place of three
  * stand-in boxes): the part `part`, each staged box ONE body as wide as the box, drawn by the rods' drawer after the family's
- * clear ball, in the glass's own passes (./index.ts). The body is `points` cones of this folder (./geometry.ts, `starBody`,
- * of `taperMesh`), every second one long. In shares of HALF the star's width, MEASURED on approved Desktop 08 at twice its
+ * clear ball, in the glass's own passes (./index.ts). The body is a CUT star of `points` points (./geometry.ts, `starBody`), every
+ * second one long: its outline in one plane, its heart lifted before and behind, each point's middle line a ridge. In shares of HALF the star's width, MEASURED on approved Desktop 08 at twice its
  * size (the top star and the left one, about 4 px either way): the point `up` and the point `down`, a point on a `diagonal`
  * (the two to the sides are 1); `wide`, `wideDiagonal`: a long and a short point's radius at its root (by eye on the same
- * crop). `deep`: a point's depth over its width (by eye: flatter than wide). `sides`: the faces round a point, a ridge
- * toward the eye as the picture's cut points have; the same at every level (a star is 128 triangles).
+ * crop). `deep`: the heart's depth over a long point's root (by eye: flatter than wide); the same body at every level (a star is
+ * 112 triangles).
+ * `up` and `down` RAISED (the lead's ruling of Dec 9, 2026, 1:52 AM MT) from the first read (1.18 and 1.08) by 1.11, both alike: a
+ * ruler on Desktop 08 (the largest joined body over its ground's median + 30, good to about 10 px) read the picture's three stars
+ * 217, 209 and 187 px tall at widths of 178, 179 and 143, where ours stood 189, 190 and 158 at 176, 170 and 139; tall over wide
+ * is 1.135, 1.045 and 1.15 times ours, 1.11 in the mean.
  * `dress`: the pillars' dress (`ROD.domed`) is taken first; these words stand over it: the lit line white on both sides,
  * where the pillars' is warm (the picture's stars are outlined white). KEPT FROM THE LAB GRAB of Dec 8, 2026, 7:05 PM MT (four
  * draws beside approved Desktop 08 at 1 to 1, the lead's order of 6:36 PM MT): the white line, and the roots 1.3 times the
  * first read (0.17 and 0.11). Not kept: the rim's power at 1.5 (pale soft bands, a dark ridge: paper, not glass) and a heart
  * of radius 0.06 at 14 times (a blur as wide as a point's root, where the picture's bead is a sharp dot).
+ * THE CUT (the lead's rulings of Dec 9, 2026, 3:31 and 3:59 AM MT: the body closes at the lab's draw Y3, no more numbers; all by
+ * eye beside approved Desktop 08 at 1 to 1): `line`: the two thin lit lines of a facet, `edge` the outline's wedge and `ridge` the
+ * ridge's, shares of the facet's width at the valley and at the heart; `graze`: how far the ridge's wedge's normal stands out of the
+ * star's plane; `light`: the side of a point whose ridge is lit (across, up); `turn`: how far the outline's wedge's normal stands
+ * out of the plane at its inner line and at the outline. `face`: how far a face's normal stands out of the plane [at the ridge's
+ * line, at the outline's line], on the ridge's `lit` side and on its `shade` side, so the rim's light lies on it as a veil that
+ * turns. `heart`: a small face at the heart with the facet's own plane, `share` of the way to the valley and to the tip, lifted
+ * `lift` of the star's depth. In `dress` with the cut: `edgeCoverPx` (the outline covered a pixel wide), `reachM` and `absorbPerM`
+ * (a thin clear body: what stands behind is landed close and takes no colour), `rimThin` (the rim's light kept to a thin line),
+ * and the lit line cooler (`rimTint`) so the sun's cream reads silver. In `core` with the cut: a sharper, brighter bead (radius
+ * halved, 30 times).
  * `core`: the light at the star's heart (MOTION 6.5: "their cores take turns to brighten", 15 percent, each once a loop,
  * evenly spaced; under reduced motion the cores are kept): the glass's own light within, `rgb` linear before exposure,
  * `radius` its soft radius as a share of the star's width, `amount` how many times `rgb` at the middle, `swell` the share it
  * brightens by at its turn, `sharp` how short the turn is (the power of the loop's cosine).
  */
 export const STAR = {
-  part: 'moon-stars', points: 8, up: 1.18, down: 1.08, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7, sides: 4,
-  dress: { rimTint: [1.3, 1.3, 1.35], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
-  core: { rgb: [0.3, 0.32, 0.36], radius: 0.03, amount: 6, swell: 0.15, sharp: 8 },
+  part: 'moon-stars', points: 8, up: 1.31, down: 1.2, diagonal: 0.75, wide: 0.22, wideDiagonal: 0.143, deep: 0.7,
+  dress: { edgeCoverPx: 1, reachM: 0.02, absorbPerM: [0, 0, 0], rimThin: 6, rimTint: [1.05, 1.2, 1.5], rimFar: { rgb: [1.3, 1.3, 1.35], share: 1 } },
+  core: { rgb: [0.3, 0.32, 0.36], radius: 0.015, amount: 30, swell: 0.15, sharp: 8 },
+  line: { edge: 0.2, ridge: 0.16, graze: 0.08, light: [-0.6, 0.8], turn: [0.3, 0] },
+  face: { lit: [0.37, 0.45], shade: [0.45, 0.41] },
+  heart: { share: 0.16, lift: 0.03 },
 } as const;

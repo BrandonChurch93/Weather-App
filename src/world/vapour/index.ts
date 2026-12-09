@@ -97,16 +97,22 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
  * 0: never inside a held kind. The frame holds one kind today; when it holds two (a weather change), either one over
  * 0 keeps the block in on both sides of the change. A program once made is kept by the renderer with its material, so
  * going back to a kind without the share and forward again compiles nothing.
+ * VAPOUR_BACK, the same way (the stair's cure, ../glass/vapour.ts, NO LONG STEP ON A FILM FRAME; the name is the step
+ * back's, which it replaced): on every material of a frame whose own count is the capture's, and on none of a live
+ * frame, whose marches keep their text of before.
  */
 export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
   const steps = materials[0]?.uniforms.uVSteps?.value; if (typeof steps === 'number') FACE.value = vapourFace(steps); // the frame's own count (the first material holds it whole)
   const want = kindSet(frame.kind).near > 0 || (frame.kinds ?? []).some((k) => kindSet(k).near > 0);
+  const back = typeof steps === 'number' && steps >= VAPOUR.steps.capture;
   for (const m of materials) {
     if (!m) continue;
-    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined;
-    if (has === want) continue;
-    if (want) m.defines = { ...(m.defines ?? {}), VAPOUR_NEAR: 1 }; else { const d = { ...m.defines }; delete d.VAPOUR_NEAR; m.defines = d; }
-    m.needsUpdate = true;
+    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined, hasBack = m.defines !== undefined && m.defines.VAPOUR_BACK !== undefined;
+    if (has === want && hasBack === back) continue;
+    const d = { ...(m.defines ?? {}) };
+    if (want) d.VAPOUR_NEAR = 1; else delete d.VAPOUR_NEAR;
+    if (back) d.VAPOUR_BACK = 1; else delete d.VAPOUR_BACK;
+    m.defines = d; m.needsUpdate = true;
   }
 }
 

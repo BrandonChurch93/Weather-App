@@ -73,6 +73,35 @@ describe("the stand-in's vapour state", () => {
     }
   });
 
+  it('ONLY in a pair of parts ruled to cross (KIND_BODIES.pairs) both bodies stand thin through the vapour\'s beat, so there the hero\'s least is the vapour times the share at which the two cross; no other pair carries a second body', () => {
+    const kind = motion.MOVES['kind-to-kind'];
+    const frames = Math.round(kind.lengthBeats * FRAMES_PER_BEAT);
+    const bodies = motion.KIND_BODIES, second = (id: string): boolean => id.endsWith(bodies.was) || id.endsWith(bodies.will);
+    const part = (side: Staged): string => side.objects.find((one) => one.id === SCULPTURE_ID)!.part;
+    const at = (a: Staged, b: Staged, f: number) => motion.stageMove(a, b, motion.moveState(kind, 0, motion.barsOfBeats(f / FRAMES_PER_BEAT), { film: true })).objects;
+    // The one pair the lead has seen (Dec 9, 2026, 4:13 AM MT): the crescent of partly cloudy night to the full moon's ball, that way round.
+    expect(bodies.pairs).toEqual([['partly-cloudy-night-crescent', 'full-moon-sphere']]);
+    const a = staged('partly_cloudy_night'), b = staged('full_moon');
+    expect([part(a), part(b)]).toEqual(bodies.pairs[0]);
+    let least = 1, two = 0;
+    for (let f = 0; f <= frames; f += 1) {
+      const heroes = at(a, b, f).filter((one) => one.id === SCULPTURE_ID || one.id.startsWith(`${SCULPTURE_ID}.`));
+      const seen = Math.max(0, ...heroes.map(standInHere));
+      expect(seen, `frame ${f}`).toBeGreaterThan(0);
+      least = Math.min(least, seen);
+      if (heroes.some((one) => second(one.id))) two += 1;
+    }
+    expect(two).toBeGreaterThan(0);
+    const cross = bodies.wasGone / (bodies.wasGone + bodies.willRest);
+    expect(least).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE * cross - 1e-9);
+    expect(least).toBeLessThan(VAPOUR_SEEN_SHARE);
+    // Every other change of part keeps the tree's form: one body with the name, and none beside it, on every frame. The pair the other way round too.
+    for (const [from, to] of [['rainbow', 'sunny'], ['sunny', 'cloudy'], ['sunny', 'thunderstorm'], ['fog', 'snow'], ['clear_night', 'full_moon'], ['full_moon', 'partly_cloudy_night']] as const) {
+      const c = staged(from), d = staged(to);
+      for (let f = 0; f <= frames; f += 1) expect(at(c, d, f).filter((one) => second(one.id)).map((one) => one.id), `${from} to ${to}, frame ${f}`).toEqual([]);
+    }
+  });
+
   it('an arriving stand-in shows its `form` share: from the first frame of its form the ring of Wind is seen, and never less than the frame before (the keeper\'s find in Now to Wind)', () => {
     const move = motion.MOVES['screen-to-screen'];
     const frames = Math.round(move.lengthBeats * FRAMES_PER_BEAT);
