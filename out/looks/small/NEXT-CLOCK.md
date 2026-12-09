@@ -152,3 +152,15 @@ WRONG:
 - the close pops: clip frame 57 has the soft tip 1.5 degrees short of the NOW seat, frame 58 is the whole ring.
 - AT THE LOW LEVEL (a live page, iPad at 2x, `drawn` 0.4) the head is a hard dark knob with a stepped outline: the lead's PASS at low is NOT met. Cause UNKNOWN at this line.
 - the ticks pop in one by one; the tip is pale blue on the dusk.
+
+### 5.11 The arc, patch 4, and the gaps at the seats (lab, tree 35 at 3407463b; not a head; clock read 1:53 PM MT)
+`lab-arc4.patch` (42,925 B) replaces `lab-arc5.patch`; it is what the stage holds since 1:35 PM. By the lead's rulings of 1:30 PM MT: the head runs one soft length (12 degrees) past home, so the last step before 1 is all but whole; each tick and its point of light grow from the tube as the head passes; the soft tip at half milk (grades [glass, here] of 8: 7.75/8, 7.5/7.75, 7.25/7.5, 7/7, 6.5/6, 6/5, 5/3, 4/1).
+MEASURED (one build; iPad 2x, capture frame 600):
+- price 1,870,686 B written, 612,523 B sent (+1,024 over tree 35, three lab knobs in it).
+- no `drawn` = `drawn` 1 = hash 385676d6f2 at 142 calls; `drawn` 0 = 138 calls, no tube and no core; programs 99 at each.
+- `tests/small-`: 20 files, 192 passed, 1 expected fail.
+WRONG:
+- at true size (2x) the soft tip still shows its bands: at half milk a pale stub narrower than the tube inside a soft halo; with a clear tip (glass whole, only `here` falling) a hard outlined empty capsule.
+- THE GAPS AT THE SEATS (the stage's live clip on arc3, 1:40 PM): with the tube whole and an hour forming on it, the hour's whole outline shows the picture behind, which holds no tube. The cause is in the forming itself (`./arrival.ts`, `thinPx`: at `here` 3 of 8 a body 49 px wide is mixed toward the picture behind 41 px in from its outline) and in what that picture holds (the world's answer of 1:46 PM, from its text: filled once before the glass is drawn). Not a missing length of the tube.
+- the same cause at low over the rainbow (that picture holds a quarter of the bow).
+In the lab, not yet judged at this line: the tube's own length and its lit lines drawn once more over a forming hour's seat, before the hour to the eye (`RING_ARC.seat`), with a lab knob for an hour's arrival; 1,872,333 B written, 612,889 B sent with five lab knobs.
