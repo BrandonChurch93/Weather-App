@@ -36,4 +36,18 @@ The cell lsN, named for I01 and I03 alone: `{ size: 0.85, rays: 1.2, foot: 0.07,
 
 ## 4. The ring's medallions in a live change of size (the frame's word, frames 392 to 410, iPad to Desktop)
 
-STATED from the code, NOT drawn: `index.ts` picks a thing's recipe by its width as drawn, `px <= SMALL_PX ? 'small' : 'medium'` (`SMALL_PX` is 48), and the ring's sun has two looks (`RING_SUN.small`, `RING_SUN.medium`). In a live change of size each hour crosses 48 px at its own frame and changes its whole look in that frame, one by one. The eighths of fault 324 act only where the stage hands an arrival. UNKNOWN until one hour is drawn at 48 and at 49 px.
+STATED from the code, NOT drawn: `index.ts` picks a thing's recipe by its width as drawn, `px <= SMALL_PX ? 'small' : 'medium'` (`SMALL_PX` is 48), and the ring's sun has two looks (`RING_SUN.small`, `RING_SUN.medium`). In a live change of size each hour crosses 48 px at its own frame and changes its whole look in that frame, one by one. The eighths of fault 324 act only where the stage hands an arrival. It is entered as fault 338.
+
+MEASURED at 10:24 AM MT (clock read), in the lab on the scratch build (the head cf78f384's ring and its `SMALL_PX`; lab settings off), each size its own page at pixel ratio 2, the ring's own readout of every hour (`hour-ring`, `px` and `scale`), the page as it opens (Light rain, 7:42 PM, twelve hours: six of I07, two of I01, one each of I12 and I09, two of I06):
+
+- 1194 x 834 (iPad): 49.00 to 49.41 px, all twelve `medium`.
+- 1248 x 824: 48.41 to 48.82 px, all twelve `medium`.
+- 1275 x 818: 48.06 to 48.46 px, all twelve `medium`.
+- 1290 x 815: hours 2, 3, 4 (I07, 47.98, 47.88, 47.98 px) and 9 (I09, 47.91 px) are `small`; the other eight are `medium` (48.00 to 48.28 px).
+- 1301 x 813, opened as its own page: the layout is Desktop's and the ring holds no hours.
+
+So the hours do not cross 48 px together: across the ring they are 0.41 px apart, and the width falls about 0.6 px for each quarter of the way from iPad to Desktop. By my eye on the two frames side by side at 1 to 1 (1275 x 818 and 1290 x 815): the moon of hour 9 goes from a pale filled crescent to a dark hollow one in that step; the three star hours change little. `ARRIVAL.levels` has no part in it, so this is not the eighths of fault 324.
+
+UNKNOWN: the live change itself (I drew pages opened at a size, not the frame's change of size, where the layout is kept and the ring lives past 1301 px); which way the ring's width runs there (the frame's words have the moons go from grey to white, which on my frames is small to medium, a ring that grows through 48 px); the ring's sun at 48 px (both suns were `medium` in all four frames); iPhone (its hours are 32.3 to 32.4 px, far under).
+
+A mend is not in this file. STATED as ways only: one look held for the whole of a live change of size (the look of the size the change began at), or a crossing of the two looks over a band of widths. Either adds dresses to the door and needs the picture's size named for each look first.
