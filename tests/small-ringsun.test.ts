@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { dressOf, iconPieces } from '../src/world/family';
 import { piecesOf } from '../src/world/small';
-import { RING_SUN } from '../src/world/small/settings';
+import { SUN } from '../src/world/family/settings';
+import { RING_SUN, RING_SUN_RAYS } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const sizes = [['small', 32, RING_SUN.small], ['medium', 49, RING_SUN.medium]] as const;
@@ -13,9 +14,9 @@ const sunOf = (pieces: ReturnType<typeof piecesOf>) => pieces!.find((piece) => p
 describe("the small things: the ring's whole sun", () => {
   it("is the family's sun at the table's size, in the family's dress times the table", () => {
     for (const [scale, px, look] of sizes) {
-      const family = iconPieces('I01', SPAN * look.size, scale, 'one').find((piece) => piece.name === 'sun')!, theirs = dressOf(family, scale);
+      const family = iconPieces('I01', SPAN * look.size, scale, 'one', undefined, undefined, { rays: SUN.kindRays }).find((piece) => piece.name === 'sun')!, theirs = dressOf(family, scale);
       const ours = sunOf(piecesOf('I01', SPAN, scale, px, 'ring'));
-      // The mesh is the family's own, at the ring's size.
+      // The mesh is the family's own, at the ring's size, with the twelve rays of the ring's pictures (the family's count for a kind's sun, read).
       expect(ours.mesh().positions, scale).toEqual(family.mesh.positions);
       const dress = ours.dress, fire = dress.fire!, their = theirs.fire!;
       expect(dress.absorbPerM, scale).toEqual(theirs.absorbPerM!.map((depth, colour) => depth * look.amber[colour]!));
@@ -40,6 +41,32 @@ describe("the small things: the ring's whole sun", () => {
       expect(sunOf(piecesOf('I01', SPAN, scale, px, 'box')).dress, scale).toEqual(dressOf(family, scale));
       const behind = iconPieces('I03', SPAN, scale, 'one').find((piece) => piece.name === 'sun')!;
       expect(sunOf(piecesOf('I03', SPAN, scale, px, 'ring')).dress, scale).toEqual(dressOf(behind, scale));
+    }
+  });
+  it("reaches less far with its rays on iPhone alone, by the family's own shape word: the ball, the dress and every other sun stay", () => {
+    const look = RING_SUN.small, reach = RING_SUN_RAYS.iphone;
+    // The family's own sun with its rays' far end times the layout's number (the family's number read, never typed).
+    const family = iconPieces('I01', SPAN * look.size, 'small', 'one', undefined, undefined, { rays: SUN.kindRays, rayToShare: SUN.rayToShare * reach }).find((piece) => piece.name === 'sun')!;
+    const whole = sunOf(piecesOf('I01', SPAN, 'small', 32, 'ring')), short = sunOf(piecesOf('I01', SPAN, 'small', 32, 'ring', 1, false, reach));
+    expect(short.mesh().positions).toEqual(family.mesh.positions);
+    expect(reach).toBeLessThan(1);
+    const far = (mesh: { positions: ArrayLike<number> }) => { let most = 0; for (let i = 0; i < mesh.positions.length; i += 3) most = Math.max(most, Math.hypot(mesh.positions[i]!, mesh.positions[i + 1]!)); return most; };
+    expect(far(short.mesh())).toBeLessThan(far(whole.mesh()));
+    // The dress is the whole sun's, to the number, and the mesh has as many points: nothing is made or dropped.
+    expect(short.dress).toEqual(whole.dress);
+    expect(short.mesh().positions.length).toBe(whole.mesh().positions.length);
+    // The list's sun and a sun behind a cloud do not take the number.
+    expect(sunOf(piecesOf('I01', SPAN, 'small', 32, 'box', 1, false, reach)).mesh().positions).toEqual(sunOf(piecesOf('I01', SPAN, 'small', 32, 'box')).mesh().positions);
+    expect(sunOf(piecesOf('I03', SPAN, 'small', 32, 'ring', 1, false, reach)).mesh().positions).toEqual(sunOf(piecesOf('I03', SPAN, 'small', 32, 'ring')).mesh().positions);
+  });
+  it("reaches farther with its rays on iPad, at both of its sizes, by the same word: the dress stays", () => {
+    const reach = RING_SUN_RAYS.ipad;
+    expect(reach).toBeGreaterThan(1);
+    for (const [scale, px, look] of sizes) {
+      const family = iconPieces('I01', SPAN * look.size, scale, 'one', undefined, undefined, { rays: SUN.kindRays, rayToShare: SUN.rayToShare * reach }).find((piece) => piece.name === 'sun')!;
+      const whole = sunOf(piecesOf('I01', SPAN, scale, px, 'ring')), long = sunOf(piecesOf('I01', SPAN, scale, px, 'ring', 1, false, reach));
+      expect(long.mesh().positions).toEqual(family.mesh.positions);
+      expect(long.dress).toEqual(whole.dress);
     }
   });
   it('is lit by light() alone: no lamp of its own, and its inner light is never over the family\'s', () => {
