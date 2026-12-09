@@ -51,19 +51,31 @@ describe('the snow\'s draws a frame', () => {
     expect(GLASS_PASSES).toContain('glass');
   });
 
-  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; the count alone asks more', () => {
+  it('on a live Desktop page no frame of the blizzard opens more than the level\'s most, over the opening and the whole loop; at high and medium the count alone asks more', () => {
     for (const level of ['high', 'medium', 'low'] as const) {
       const drawer = createSnowDrawer({ renderer: null, config, seed: 7 } as never);
       let most = 0, least = Infinity;
       for (const bars of BARS) { const draws = drawsOf(drawer, blizzard('desktop', level, bars)); most = Math.max(most, draws); least = Math.min(least, draws); }
       console.log(`the blizzard's snow on Desktop at ${level}: ${least} to ${most} draws a frame over ${BARS.length} frames, the line ${SNOW.driving.drawsMost[level]}, the count ${drivingCount('desktop', level)}`);
       expect(most, level).toBeLessThanOrEqual(SNOW.driving.drawsMost[level]);
-      // The line is met, not idle: the count's own draws, a draw for each SNOW.perDraw, are more than it.
-      expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeGreaterThan(SNOW.driving.drawsMost[level]);
+      // The line is met, not idle: the count's own draws, a draw for each SNOW.perDraw, are more than it. Not at low: see the next case.
+      if (level !== 'low') expect(Math.ceil(drivingCount('desktop', level) / SNOW.perDraw), level).toBeGreaterThan(SNOW.driving.drawsMost[level]);
       // And the snow is still a snowfall there: the frame keeps nine in ten of the line's draws at the least.
       expect(least, level).toBeGreaterThanOrEqual(SNOW.driving.drawsMost[level] * 0.9);
       drawer.dispose();
     }
+  }, 120_000);
+
+  it('at Desktop low the count is sized under the line: with the line lifted every frame opens the same draws, so no fleck is held back and none blinks', () => {
+    // The lead's ruling of Dec 8, 2026, 9:16 PM MT: the count falls, the tail does not blink. No fleck is culled here, so this is the most a live page can ask.
+    const read = (): number[] => { const drawer = createSnowDrawer({ renderer: null, config, seed: 7 } as never), draws = BARS.map((bars) => drawsOf(drawer, blizzard('desktop', 'low', bars))); drawer.dispose(); return draws; };
+    const held = read(), line = SNOW.driving.drawsMost as { low: number }, was = line.low;
+    line.low = Infinity;
+    try {
+      const free = read();
+      expect(free).toEqual(held);
+      expect(Math.max(...free)).toBeLessThanOrEqual(was);
+    } finally { line.low = was; }
   }, 120_000);
 
   it('a frame of the film is not held: it draws what the count asks', () => {

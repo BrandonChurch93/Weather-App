@@ -375,8 +375,9 @@ const fireLight = /* glsl */ `
     // The core may stand off the ball's upright axis (uFireCoreAt, shares of the ball's radius in the body's own frame; 0, 0, 0: on it, as before) and be a soft star, not a round spot (uFireArms: the count of arms, the share
     // by which the bell's width squared rises and falls round the core across x and y, and the turn of the first arm, radians; share 0: round, as before). At the core's own middle the bell is whole whatever the arms say
     // (exp(0)), and the arms' term is left out there, so atan is never asked for the angle of nothing. (The builder of the family, agreed with the builder of the world Dec 6, 2026, 12:16 AM MT.)
+    // Off the axis the core turns with the body, as before, or by a named share stands where it is as the body turns under it (uFireEdge.y: 1, in the world's axes, at the body's own size; 0: with the body).
     // Away from the core the light may also be coloured by more of the body's own glass (uFireCore.z, times the ball's radius of it where the bell is nothing, none at the core's middle; 0: none, as before).
-    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));
+    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y)); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));
 ${FIRE_SWIRL_TEXT}    }
     // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
     // Two named shares of the family's (uFireRay; 0 and 0: as before): by .x the led light is left uncoloured (a pale ray, not the body's own colour);
@@ -678,18 +679,34 @@ const SEAM_MASS_WALL = /* glsl */ `
 // draw); whole (glass 1, opacity 1) the text hands out what it did before and no pixel moves. In the sea's image the
 // same, by the straight alpha that image is laid with. Compiled only where a dress names `arrival`: every other text
 // is as before.
-const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n';
+// THE COVER'S LUMPS (uSmallGrain: lumps a metre, eat, light, soft; .w 0: none and the text draws what it drew; fault
+// 284, the lead's ruling of Dec 8, 2026, 9:21 PM MT): an even cover inside the outline read as a grey husk of the
+// body. Two bent sines of the pixel's place about the body's origin give lumps that stand still in the body; the
+// cover is eaten from the outline inward by the measure of core and outline times the face's turn less the lump, so
+// its edge is soft and uneven and a far point of the body (a ray) thins to wisps; the lump leads the cover's light
+// down. A cover times the lumps alone was a marbled ball with a hard outline, and is not this.
+// THE OUTLINE'S FLOOR (uSmallCover.z): the least the outline's fade leaves of the cover; 0: the fade as it was.
+// A BALL BEHIND THE BODY (uSmallDisc: its centre in the world and its radius, metres; .w 0: none; uSmallCover.xy):
+// inside the ball, across the sight, the body is thinned to a share, coming back from a share of the ball's radius
+// to its edge. The pixel's distance from the centre is taken across the sight in the world, so it needs no target.
+const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook, uSmallGrain, uSmallDisc; uniform vec3 uSmallArrivalFill; uniform vec3 uSmallCover;\n';
 const SMALL_ARRIVAL = /* glsl */ `
   float arrGlass = 1.0; vec4 arrMist = vec4(0.0);
+  vec3 arrOff = uSmallDisc.xyz - vWp; arrOff -= V * dot(arrOff, V);
+  float arrBody = uSmallArrival.z * mix(uSmallCover.x, 1.0, smoothstep(uSmallCover.y, 1.0, length(arrOff) / max(uSmallDisc.w, 1e-6)));
   if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){
-    vec3 arrOff = modelMatrix[3].xyz - vWp; arrOff -= V * dot(arrOff, V);
+    arrOff = modelMatrix[3].xyz - vWp; vec3 arrAt = arrOff * uSmallGrain.x; arrOff -= V * dot(arrOff, V);
     float core = uSmallArrivalLook.w > 0.0 ? 1.0 - clamp(length(arrOff) / (uSmallArrivalLook.w * length(modelMatrix[0].xyz)), 0.0, 1.0) : abs(dot(N, V));
     arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);
     float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;
     float arrUp = 0.5 + 0.5 * N.y;
     vec3 arrLit = L.zenith * uSmallArrivalFill.x * mix(0.6, 1.0, arrUp) + L.horizon * uSmallArrivalFill.y + L.seaUp * uSmallArrivalFill.z * (1.0 - arrUp) + L.sun * (uSmallArrivalLook.y * mix(uSmallArrivalLook.z, 1.0, max(dot(N, L.sunDir), 0.0)));
+    if(uSmallGrain.w > 0.0){
+      float grain = 0.5 + 0.5 * sin(arrAt.x + 1.5 * sin(arrAt.y + arrAt.z)) * sin(arrAt.y + 1.5 * sin(arrAt.z - arrAt.x));
+      gather *= smoothstep(0.0, uSmallGrain.w, core * abs(dot(N, V)) - uSmallGrain.y * grain); arrLit *= 1.0 - uSmallGrain.z * grain;
+    }
     // The cover's own outline is soft by the body's edge cover where the dress asks one (EDGE_COVER's figure).
-    if(uEdgeCover > 0.0){ float aq = dot(N, V); aq *= aq; gather *= clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0); }
+    if(uEdgeCover > 0.0){ float aq = dot(N, V); aq *= aq; gather *= max(uSmallCover.z, clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0)); }
     arrMist = vec4(arrLit * gather, gather);
   }
 `;
@@ -700,7 +717,7 @@ const SMALL_ARRIVAL_MIRROR = /* glsl */ `
   }
 `;
 const SMALL_ARRIVAL_OUT = /* glsl */ `
-  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);
+  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * arrBody, (arrGlass + arrMist.a * (1.0 - arrGlass)) * arrBody);
 `;
 const ARRIVAL_OUT = /* glsl */ `
   float cover = 1.0;
@@ -1375,7 +1392,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.fire ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn; // a fire\'s body: a share (.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0\n' : ''}#if OWN_SHAPE == 1
+${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2

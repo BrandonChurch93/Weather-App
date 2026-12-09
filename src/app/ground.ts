@@ -115,3 +115,65 @@ export function groundOfWorld(world: unknown, heightM: number): string | null {
   const row = pipeline?.horizonRowShare?.middle;
   return skyGround(altitude, heightM, typeof row === 'number' ? row : null);
 }
+
+/** How many rows and how many places along each row a frame is read at for a step's ground. */
+export const STEP_ROWS = 8;
+export const STEP_PLACES = 9;
+
+/**
+ * The horizon's row of the frame drawn last, a share of its height from its top, from the runtime's readout as
+ * `groundOfWorld` reads it; 1, the frame's foot, where the frame holds no horizon (the Map from above, a sky alone).
+ */
+export function footOfSky(world: unknown): number {
+  const row = (world as { pipeline?: { horizonRowShare?: { middle?: unknown } } | null } | null)?.pipeline?.horizonRowShare?.middle;
+  return typeof row === 'number' && row > 0 && row < 1 ? row : 1;
+}
+
+/** One stop of a step's ground: a row's colour in bytes and the row's share of the frame's height from its top. */
+export interface GroundStop { rgb: number[]; at: number }
+/** A block of type that stands on the open scene, as the frame hands it to the world's shade (src/ui/frame/shade.ts): its rows in CSS px of the frame and the limit of its ink. */
+export interface GroundBlock { rect: { y: number; height: number }; limit: number }
+
+/**
+ * The frame a canvas holds, as the stops of a ground (a step of layout on a live page; the lead's ruling of Dec 8,
+ * 2026, 11:50 AM MT): `STEP_ROWS` stops from the frame's top to `foot` (a share of its height: the horizon's row, so
+ * the sky alone is read, which the two layouts share, and not the land, whose rows they do not), each at its row's own
+ * share of the height, each the middle value of `STEP_PLACES` places along that row and then of the three rows about
+ * it, so a sculpture or a panel that crosses less than half a row, or one row whole, is not in it. The frame's own
+ * colours and not the clear sky's formula above: under a deck at night the formula is black within one step of 255
+ * where the frame drawn is not. Null where the canvas cannot be read.
+ */
+export function stopsOfFrame(canvas: HTMLCanvasElement, foot: number): GroundStop[] | null {
+  try {
+    const small = document.createElement('canvas');
+    small.width = STEP_PLACES; small.height = STEP_ROWS;
+    const pen = small.getContext('2d');
+    if (pen === null) return null;
+    pen.drawImage(canvas, 0, 0, canvas.width, canvas.height * foot, 0, 0, STEP_PLACES, STEP_ROWS);
+    const data = pen.getImageData(0, 0, STEP_PLACES, STEP_ROWS).data;
+    const middle = (values: number[]): number => values.sort((a, b) => a - b)[values.length >> 1]!;
+    const rows = Array.from({ length: STEP_ROWS }, (_, row) => [0, 1, 2].map((channel) => middle(Array.from({ length: STEP_PLACES }, (_, place) => data[4 * (row * STEP_PLACES + place) + channel]!))));
+    // And down the rows, each with the row above and the row below: a shape wider than half of one row is not in it either.
+    return rows.map((own, row) => ({ rgb: own.map((value, channel) => middle([rows[Math.max(0, row - 1)]![channel]!, value, rows[Math.min(STEP_ROWS - 1, row + 1)]![channel]!])), at: (foot * (row + 0.5)) / STEP_ROWS }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Those stops as a ground, CSS, under the type of the layout arrived at (the lead's rulings of Dec 8, 2026, 1:11 and
+ * 1:22 PM MT; kit/spec/SCREENS.md 8): a stop within one stop's reach of a block of type is brought down to the limit of
+ * that block's ink, in its own colour, as the scene's soft shade does on a frame drawn; a stop no type stands by is the
+ * frame's own. The last stop's colour stands from its row down to the frame's foot, so it answers for every block
+ * under it. `height`: the frame's, CSS px.
+ */
+export function groundOfStops(stops: readonly GroundStop[], blocks: readonly GroundBlock[], height: number): string {
+  const reach = stops[1]!.at - stops[0]!.at;
+  const linear = (byte: number): number => (byte <= 10 ? byte / 3294.6 : Math.pow((byte / 255 + 0.055) / 1.055, 2.4));
+  return `linear-gradient(${stops.map(({ rgb, at }, row) => {
+    const limit = Math.min(1, ...blocks.filter(({ rect }) => rect.y + rect.height >= (at - reach) * height && (row === stops.length - 1 || rect.y <= (at + reach) * height)).map((block) => block.limit));
+    const fall = limit / (0.2126 * linear(rgb[0]!) + 0.7152 * linear(rgb[1]!) + 0.0722 * linear(rgb[2]!));
+    // Down, never up: a byte brought down is cut to the whole byte under it, so the stop stands at its limit or under.
+    return `rgb(${rgb.map((byte) => (fall < 1 ? Math.max(0, Math.floor(255 * (1.055 * Math.pow(linear(byte) * fall, 1 / 2.4) - 0.055))) : byte)).join(', ')}) ${(100 * at).toFixed(2)}%`;
+  }).join(', ')})`;
+}
