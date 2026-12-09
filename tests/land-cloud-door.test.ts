@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-const made = vi.hoisted(() => ({ dresses: 0, programs: 0, towns: 0, townsWarmed: 0, townsDrawn: 0, townsLaid: 0 }));
+const made = vi.hoisted(() => ({ dresses: 0, programs: 0, towns: 0, townsWarmed: 0, townsDrawn: 0, townsLaid: 0, scenes: 0 }));
 vi.mock('../src/world/glass/dress', () => ({
   GLASS_PASSES: ['glass-back', 'glass', 'glass-over'],
   GLASS_OVER_PASS: 'glass-over',
@@ -47,21 +47,26 @@ describe('the door of the Map\'s clouds', () => {
   it('each body of the named frame is made whole, one program a call; the frame that first shows it makes nothing; a frame not named makes nothing', () => {
     for (const kind of ['cloud', 'cell'] as const) {
       const part = kind === 'cell' ? 'storm-cells' : 'map-clouds', other = kind === 'cell' ? 'map-clouds' : 'storm-cells';
-      const drawer = mapCloudPart(kind)({ renderer: {}, config: {}, seed: 1 } as never);
+      // A renderer that counts the scenes drawn through it (the cell's bolt is the world's own channel, drawn as a scene).
+      const renderer = { getRenderTarget: () => null, setRenderTarget: () => undefined, getDrawingBufferSize: <T>(into: T): T => into, render: () => { made.scenes += 1; } };
+      const drawer = mapCloudPart(kind)({ renderer, config: {}, seed: 1 } as never);
       const kept = (): number => (drawer.info!() as { kept: number }).kept;
-      const dresses = made.dresses, programs = made.programs;
+      const dresses = made.dresses, programs = made.programs, scenes = made.scenes;
       // No frame named, and a frame with none of the kind's bodies: nothing is made and the door says no more.
       expect(through(drawer)).toBe(1);
       expect(through(drawer, { objects: [body(other, 0, 0.6, 0.36), body('map-slab', 0, 3, 0.04)] })).toBe(1);
       expect(made.dresses - dresses).toBe(0);
       // Two bodies of one size and one of another: two bodies made, three programs each, a call a program.
       const objects = [body(part, -1, 0.6, 0.36), body(part, 1, 0.6, 0.36), body(part, 0, 0.9, 0.4), body(other, 0, 0.5, 0.3)];
-      expect(through(drawer, { objects })).toBe(5);
+      // A cell's bolt after them, in one call more: its scene drawn once where nothing is seen.
+      expect(through(drawer, { objects })).toBe(kind === 'cell' ? 6 : 5);
       expect(made.dresses - dresses).toBe(2);
       expect(made.programs - programs).toBe(6);
+      expect(made.scenes - scenes).toBe(kind === 'cell' ? 1 : 0);
       expect(kept()).toBe(2);
       // Called again it does nothing; and the frame that draws them makes nothing.
       expect(through(drawer, { objects })).toBe(1);
+      expect(made.scenes - scenes).toBe(kind === 'cell' ? 1 : 0);
       for (const name of drawer.passes!) drawer.draw({ name, objects: objects.slice(0, 3) } as never);
       expect(made.dresses - dresses).toBe(2);
       expect(made.programs - programs).toBe(6);
@@ -90,20 +95,22 @@ describe('the door of a cell\'s burst', () => {
     // The body's towns and the towns' holder of one speck (src/world/land/door.ts, HOLDER), each met once.
     expect(made.towns - before).toBe(2);
     expect(made.townsWarmed - warmedBefore).toBe(2);
-    // The same door with the frame named: the one cell's burst, made and warmed in one call more.
+    // The same door with the frame named: the one cell's burst and the rain's band through it (the rain's field,
+    // tests/rain-field.test.ts), each made and warmed in one call more.
     const frame = { objects: [slab, cell] };
-    expect(through(drawer, frame)).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    expect(through(drawer, frame)).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
     expect(through(drawer, frame)).toBe(1);
-    // The first frame that shows the cell draws the towns and the burst, and makes nothing.
+    // The first frame that shows the cell draws the towns, the burst and the band, and makes nothing.
     const drawnBefore = made.townsDrawn;
     for (const name of ['glass-back', 'glass', 'glass-over']) drawer.draw({ name, objects: [slab], camera: {}, frame: { format: { capture: false, pixelRatio: 1, layout: 'none', tier: 'high' }, motionBars: 10, reducedMotion: false, objects: frame.objects } } as never);
-    expect(made.townsDrawn - drawnBefore).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    expect(made.townsDrawn - drawnBefore).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
     // The cell moved (a move between layouts moves it every frame): its one burst is laid again, none is made; where it
-    // stands still nothing is laid; back at the place it left it is laid again, and still none is made.
+    // stands still the burst is not laid (the band is, once: it waits for the first frame at rest); back at the place it
+    // left the burst is laid again (the band lies there already), and still none is made.
     const laid = made.townsLaid;
     const show = (x: number): void => {
       const objects = [slab, { ...cell, at: { ...cell.at, position: [x, 0.6, 0.1] } } as WorldObject];
@@ -114,10 +121,10 @@ describe('the door of a cell\'s burst', () => {
     show(0.3);
     expect(made.townsLaid - laid).toBe(1);
     show(0.3);
-    expect(made.townsLaid - laid).toBe(1);
-    show(0.2);
     expect(made.townsLaid - laid).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    show(0.2);
+    expect(made.townsLaid - laid).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
   }, 120_000);
 });

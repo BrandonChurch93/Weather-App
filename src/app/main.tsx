@@ -14,7 +14,7 @@ import { createSource } from '../data/source';
 import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
+import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
@@ -31,7 +31,7 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
-import { groundOfWorld, KEPT_GROUND } from './ground';
+import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, type MoveNow } from '../motion';
@@ -232,7 +232,7 @@ function start(): void {
   })();
   /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
   const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout);
     return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
   };
   const worldMinutes = (): number => {
@@ -403,6 +403,12 @@ function start(): void {
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
   // stand-in drawer draws the picture and where no picture can be drawn at all.
   let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  /**
+   * A step of layout on a live page (the lead's ruling of Dec 8, 2026, 11:50 AM MT): from the step to the first frame
+   * of the new layout no frame is drawn and the canvas's buffer, sized anew, is empty. The last frame's own sky stands in the
+   * world's place meanwhile and the page lays the panels' fill itself (the named fallback), as where no canvas draws.
+   */
+  let skyStands = false;
 
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
@@ -477,6 +483,12 @@ function start(): void {
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
+  /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
+  const shadeNow = (): ShadeBlock[] => {
+    const now = shownAddress();
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
+  };
   /**
    * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
    * so a frame's panels and icons are its address and its time and nothing of the frame before. The screen under
@@ -484,7 +496,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -504,7 +516,7 @@ function start(): void {
    */
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
@@ -524,7 +536,7 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
-            canvasGlass={canvasGlass}
+            canvasGlass={canvasGlass && !skyStands}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
@@ -604,7 +616,7 @@ function start(): void {
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
-        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout)),
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), null, size.layout)),
         // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
         ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
         // The cells of Places on the frame staged (D256 i 2; the seam's `WorldFormat.places`): the keeper's option to write, as `week`.
@@ -707,12 +719,25 @@ function start(): void {
     // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
     /** What a step of layout does on a live page; written where the tick's own counts are (below). */
-    let layoutStep: () => void = () => undefined;
+    let layoutStep: (sky: string | null) => void = () => undefined;
+    /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
+    const skyOver = (sky: string | null): void => {
+      skyStands = sky !== null;
+      canvas.style.visibility = skyStands ? 'hidden' : '';
+      const frame = canvas.parentElement ?? canvas;
+      frame.style.backgroundImage = sky ?? '';
+      // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
+      frame.toggleAttribute('data-sky', skyStands);
+    };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
       const was = live.drawn.info().format.layout;
+      // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
+      // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
+      const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
       live.resize(width, height, window.devicePixelRatio);
-      if (live.drawn.info().format.layout !== was) layoutStep();
+      // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
+      if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
     };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
@@ -1068,13 +1093,16 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
+      // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
+      const skyWent = skyStands;
+      if (skyWent) skyOver(null);
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
       mapRested();
       const timeMoved = takeTime(live);
-      if (takeLand(live) || timeMoved) flushSync(render);
+      if (takeLand(live) || timeMoved || skyWent) flushSync(render);
       gate.drew();
       // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
       // the frame is handed over first. Never two a frame.
@@ -1095,7 +1123,10 @@ function start(): void {
     // A step of layout (the lead's rulings of Dec 7, 2026, 2:15 and 2:24 PM MT): the two lists are written again for
     // the new layout, 'pipeline' first as `partsOf` orders it, the old second list dropped, and the first is walked
     // with no frame drawn. A walk in hand goes on, on the new list. After it the level's rule is told a start of drawing.
-    layoutStep = () => {
+    // The sky given stands in the world's place until the tick's next frame is shown (`skyStands`, above): the canvas
+    // is not seen, the frame's element takes the sky as its ground, and the interface is drawn again with the page's fill.
+    layoutStep = (sky) => {
+      if (sky !== null && !skyStands) { skyOver(sky); render(); }
       writeWarm();
       afterOver = false;
       if (walking) return;

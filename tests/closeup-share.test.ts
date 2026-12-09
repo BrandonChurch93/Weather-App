@@ -261,14 +261,20 @@ describe('the travelling close view', () => {
     // The row came inside at 5869 while a plate was 0.15 of its width thick; at 0.13 (kit/sheets/stage.md, 39) its foot clears the lower
     // edge one frame sooner, and the first three of the five it held back are first seen one frame sooner (5869, 5870, 5871); each is
     // whole at the frame it was, so they form over one frame more.
-    expect(inside).toEqual([5878, 5868, 5868, 5868, 5868, 5868, 5881]);
-    expect(firstSeen).toEqual([5878, 5869, 5870, 5871, 5873, 5874, 5881]);
-    expect(whole).toEqual([5897, 5883, 5885, 5887, 5889, 5891, 5897]);
+    // Since the close view's box by kind (fault 286; the lead's order of Dec 8, 2026, 7:14 PM MT) `thunderstorm` is seen by its own
+    // picture's box, 625.5 CSS px wide where the Rainbow's stood it 656: the close camera stands farther off, so the row comes inside
+    // sooner (the lower edge cuts it until 5861, where it was 5868; the left edge the first body until 5877 and the right edge the last
+    // until 5880, each one frame sooner), each body is first seen and whole sooner, and each forms over more frames, the shortest 17.
+    // They were: inside 5878, 5868 five times, 5881; first seen 5878, 5869, 5870, 5871, 5873, 5874, 5881; whole 5897, 5883, 5885, 5887,
+    // 5889, 5891, 5897.
+    expect(inside).toEqual([5877, 5861, 5861, 5861, 5861, 5864, 5880]);
+    expect(firstSeen).toEqual([5877, 5863, 5864, 5866, 5867, 5869, 5880]);
+    expect(whole).toEqual([5897, 5880, 5882, 5884, 5887, 5890, 5897]);
     for (let index = 0; index < ROW; index += 1) expect(firstSeen[index]!, `body ${index}`).toBeGreaterThanOrEqual(inside[index]!);
-    // The row is whole at the cue and not before; each body forms over twelve frames or more, the shortest 14.
+    // The row is whole at the cue and not before; each body forms over twelve frames or more, the shortest 17 (it was 14).
     expect(Math.max(...whole)).toBe(FILM_TO);
     const forming = whole.map((frame, index) => frame - firstSeen[index]!);
-    expect(forming).toEqual([19, 14, 15, 16, 16, 17, 16]);
+    expect(forming).toEqual([20, 17, 18, 18, 20, 21, 17]);
     for (let index = 0; index < ROW; index += 1) expect(forming[index]!, `body ${index}`).toBeGreaterThanOrEqual(FORMING_FRAMES_LEAST);
     // Of the five bodies the lower edge held back, no two begin on one frame.
     expect(new Set(firstSeen.slice(1, ROW - 1)).size).toBe(ROW - 2);

@@ -13,11 +13,16 @@ export function closeOf(camX: number, camZ: number, standM: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** The height the sky is read at with the camera close, and the width of the fall toward the frame's foot. */
-export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number } {
+/**
+ * The height the sky is read at with the camera close, the width of the fall toward the frame's foot, and the kind's
+ * share of the night's dark band under the line (`WATER.farLift`): nothing under the curtains (under 0 there, so a
+ * change of kind is out of it early; the pipeline holds it at 0), whole under every other kind; and how much higher
+ * the sky given back is read (`skyLift`): the layout's own, the curtains' kind its own.
+ */
+export function curtainsRead(kind: string, layout: Layout, close: number): { skyLow: number; fallOver: number; farLift: number; skyLift: number } {
   const fall = WATER.steepFall[layout][1] * seaFallOverTimes(kind, layout); // the layout's own, wider for the kind whose near sea keeps the sky's blue (./sunny.ts)
-  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall };
-  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close };
+  if (kind !== WATER.curtainsImage.kind) return { skyLow: WATER.skyLow[layout], fallOver: fall, farLift: 1, skyLift: WATER.skyLift[layout] };
+  return { skyLow: WATER.curtainsImage.skyLow, fallOver: fall + (WATER.curtainsImage.fallOver - fall) * close, farLift: WATER.curtainsImage.farLift, skyLift: WATER.curtainsImage.skyLift[layout] };
 }
 
 /** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */

@@ -3,7 +3,7 @@
 import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
 import { ringMesh } from '../family/geometry';
-import { RING, ROD } from './settings';
+import { RING, ROD, STAR } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -116,6 +116,30 @@ export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[]): Gl
     for (const index of bar.indices) indices.push(base + index);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: marks[0].box[0] / 2 };
+}
+
+/**
+ * A star of `STAR.points` points in one plane as ONE mesh about its middle (the Moon's glass stars): each point a cone
+ * (`taperMesh`) from the middle out, flattened toward the eye by `STAR.deep`; the long ones up, down and to the two sides,
+ * a short one between each two. `halfWideM`: half the star's width, the reach of a side point. The points stand through
+ * one another at the middle. The mesh's radius is a long point's at its root.
+ */
+export function starBody(halfWideM: number): GlassMesh {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (let k = 0; k < STAR.points; k += 1) {
+    const long = k % 2 === 0, reach = halfWideM * (!long ? STAR.diagonal : k === 0 ? STAR.up : k * 2 === STAR.points ? STAR.down : 1);
+    const point = taperMesh(halfWideM * (long ? STAR.wide : STAR.wideDiagonal), reach, 0, STAR.sides), turn = (k * TURN) / STAR.points;
+    const c = Math.cos(turn), s = Math.sin(turn), base = positions.length / 3;
+    for (let v = 0; v < point.positions.length; v += 3) {
+      // The cone stands on its foot at the star's middle; a flattened body's normal is the round one's with its depth divided back.
+      const ax = point.positions[v], ay = point.positions[v + 1] + reach / 2, az = point.positions[v + 2] * STAR.deep;
+      const nx = point.normals[v], ny = point.normals[v + 1], nz = point.normals[v + 2] / STAR.deep, length = Math.hypot(nx, ny, nz) || 1;
+      positions.push(ax * c - ay * s, ax * s + ay * c, az);
+      normals.push((nx * c - ny * s) / length, (nx * s + ny * c) / length, nz / length);
+    }
+    for (const index of point.indices) indices.push(base + index);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: halfWideM * STAR.wide * STAR.deep };
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;

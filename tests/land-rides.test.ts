@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/world/glass/dress', () => ({
   GLASS_PASSES: ['a', 'b', 'c'],
+  GLASS_OVER_PASS: 'over-glass',
   dressGlass: () => ({ draw: (pass: { seen: number[] }, model: { elements: number[] }) => { pass.seen.push(model.elements[13]!); return true; }, warmBuffers: () => false, dispose: () => undefined }),
 }));
 

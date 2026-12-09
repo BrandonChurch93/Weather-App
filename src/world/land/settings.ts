@@ -116,6 +116,8 @@ export const NIGHT = {
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
   picture: [160, 94],
+  // The most a light thrown on the land (./night.ts, a cloud's rain light) may turn a place's own light to: the picture's bytes hold this much (at 14 the edge of night stands within 0.43% of the slab's width, MEASURED by tests/map-night.test.ts; the bytes' step moves it, so a new number is measured there first).
+  thrownMost: 14,
   lineLeast: 0.3,
 } as const;
 
@@ -374,7 +376,10 @@ export const STORM_GLASS = {
  * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
  * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
  * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
- * level may make nothing new (kit/03-METHOD.md part 16).
+ * level may make nothing new (kit/03-METHOD.md part 16). `offFrameOver`: a body is not drawn when its box lies wholly off
+ * the frame taken this many times as wide and as high (./clouds.ts, `offFrame`).
+ * `hour`: the sun's height the cell's own lights (its bolt, its burst) are fitted at, the Map's own hour (7.54 degrees at
+ * frame 600, MEASURED), and the most they are raised by where the exposure is under that hour's (./burst.ts, `burstHour`).
  * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
  * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
  * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body: 0.372 here, the
@@ -408,9 +413,13 @@ export const STORM_GLASS = {
  * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
  * the cell's middle as the eye sees it).
  */
+/** The light a cloud throws on the land: what it turns a place's light toward and how far, its radius, its width over its depth (none: 1) and its place as shares of the body's width; `by`: what a layout sets its own. */
+type GlowPlace = { radiusShare: number; wideTimes?: number; sideShare: number; nearShare: number };
+export type CloudGlow = { to: readonly [number, number, number]; share: number; by?: { readonly [layout: string]: Partial<GlowPlace> & { to?: readonly [number, number, number]; share?: number } } } & GlowPlace;
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
-  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
+  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
+  hour: { fitSunDeg: 7.5, most: 3 },
   arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
@@ -423,8 +432,8 @@ export const MAP_CLOUDS = {
     // Desktop and iPhone): the shell a fine clear wall with a second line inside it where it was one soft pale outline
     // (the bright lines higher and thinner, the clear band wider with a thin strong inner line), the vapour's soft start
     // at the wall short so the wall stays clear.
-    rim: 40, rimThin: 4, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 3, wideShare: 0.015, bandShare: 0.1, widthShare: 0.08, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    rim: 60, rimThin: 3, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 4, wideShare: 0.02, bandShare: 0.1, widthShare: 0.1, footShare: 0.7, sideLean: 0.3, joinShare: 0.09 },
     // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
     // is as bright as the picture's, lit from the sun's side; its tone the picture's pink to lavender (the sun's share low,
     // the zenith's and the sea's fill high: the lead's order of 1:49 AM MT).
@@ -432,32 +441,54 @@ export const MAP_CLOUDS = {
     // the billow up, the light taken to 1/e sooner across), the masses larger and drawn further in so the lower half lets
     // less of the land through. The noise's amount stays 1: over it the thin places turn to dark smudges (1.3) and to
     // black (1.4 and over), MEASURED by drawing.
-    milk: { softShare: 0.9, leastShare: 0.2, drawIn: 0.6, depthAcross: 2.5, cover: 0.97, tileShare: 0.45, noise: 1, bright: 3.45, sun: 1, fill: [3, 0.6, 3], thinBright: 0.1, rimSoft: 0.02, billow: 4, shade: 10 },
+    milk: { softShare: 0.66, leastShare: 0.12, drawIn: 0.55, depthAcross: 16, cover: 0.99, tileShare: 0.22, noise: 0.75, bright: 3.6, sun: 0.5, fill: [5, 0.6, 3], thinBright: 0.1, rimSoft: 0.3, billow: 4, shade: 6 },
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
-    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
+    // THE RAIN'S FIELD under a rain cloud (approved 09, the milk; the rain's grain lies in it): a cyan white light longer
+    // west to east than it is deep (`wideTimes`), by the town, at the picture's size on each layout (`by`).
+    glow: { to: [5, 13, 14], share: 2.4, radiusShare: 0.17, wideTimes: 2.1, sideShare: 0.09, nearShare: 0.015, by: { ipad: { to: [4, 12, 13.5], share: 2, radiusShare: 0.2, wideTimes: 1.9, sideShare: 0.28, nearShare: 0.2 }, iphone: { to: [3, 12, 14], radiusShare: 0.22, wideTimes: 1.7, sideShare: 0.33, nearShare: 0.12 } } } as CloudGlow,
   },
   cell: {
-    height: 0.372 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, rimFacing: { share: 1, floor: 0 }, groups: { count: 3, lap: 0.25 },
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
-    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
-    // the two kinds are drawn by one program.
+    // CLOUD_LOBES): a wide low row, the near studs, a heap and its top, read by eye off approved 09. More than the
+    // glass's cloud has, so the cell is drawn by a program of its own, made at its door.
     lobes: [
-      [-0.25, 0.33, 0, 0.045], [-0.15, 0.335, 0.015, 0.065], [-0.04, 0.34, 0.03, 0.075], [0.08, 0.34, 0.03, 0.075], [0.19, 0.335, 0.01, 0.065],
-      [-0.09, 0.41, -0.01, 0.07], [0.02, 0.435, -0.01, 0.075], [0.12, 0.4, -0.01, 0.06],
+      // the right, which only covers: of the low row, the near studs, the heap and the small ones
+      [0.085, 0.335, -0.01, 0.07], [0.165, 0.332, 0.01, 0.058], [0.232, 0.328, 0, 0.042], [0.03, 0.345, 0.072, 0.042], [0.11, 0.33, 0.065, 0.04], [0.185, 0.335, 0.045, 0.032], [0.115, 0.385, 0.005, 0.045], [0.18, 0.37, 0, 0.034], [0.08, 0.425, 0.02, 0.032],
+      // the lit: the low row
+      [-0.255, 0.33, 0, 0.045], [-0.185, 0.335, 0.01, 0.062], [-0.1, 0.335, -0.01, 0.07], [-0.01, 0.335, 0.01, 0.075],
+      // the near studs
+      [-0.2, 0.325, 0.05, 0.035], [-0.135, 0.345, 0.06, 0.04], [-0.06, 0.33, 0.07, 0.045],
+      // the heap
+      [-0.14, 0.395, 0, 0.05], [-0.06, 0.41, 0.015, 0.066], [0.035, 0.4, 0, 0.058],
+      // the top and the small ones on the heap
+      [-0.1, 0.45, -0.01, 0.04], [-0.03, 0.47, -0.005, 0.055], [0.04, 0.45, -0.01, 0.04], [-0.175, 0.375, 0.03, 0.032], [0, 0.42, 0.045, 0.036], [-0.075, 0.385, 0.055, 0.034],
     ] as readonly (readonly [number, number, number, number])[] | null,
-    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
-    milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
+    // THE TONE (the lead's ruling of Dec 8, 2026, 8:44 PM MT, after three sheets beside approved 09 at 1 to 1: the lavender
+    // loaf and its white outline out; a step, the cell's fault stays open). The lines low and only on the faces turned to
+    // the sun (`rimFacing`), the glint small and hard, no tube. The vapour takes its colour from the light by `tint` and
+    // holds a warm `heart` that falls across the body (`litAcross`: what the body's width takes of it); the first `unlit`
+    // masses, the right, only cover, so the side away from the sun stands dark as the picture's.
+    rim: 8, rimThin: 3, blur: 0.1, glint: { gain: 30, tight: 300 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
+    milk: { softShare: 0.6, leastShare: 0.02, drawIn: 1, depthAcross: 6, cover: 0.995, tileShare: 0.07, noise: 0.55, bright: 1.1, sun: 0.25, fill: [3, 0.3, 0], thinBright: 0.8, rimSoft: 0.05, billow: 1, shade: 0, facet: 0.25, tint: [0.2, 0.42, 0.6], heart: [2.15, 1.2, 1.4, 1.5], unlit: 9, litAcross: 30 },
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
-    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
-    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.07, at: [0.04, -0.17, 0.08], amount: 1.6 },
+    // THE BOLT (the world's own channel, src/world/light/bolt.ts; approved 09: one white channel from the cell's belly to the
+    // land by Atlanta). `topAt`: its top in the body (shares of the width from the middle); `underM`: how far under the
+    // body's place the land's top lies; `foot`: where it meets the land (shares of the width, to the side and toward the
+    // eye, as the glow's); `wide`: its width, times the world's; `share`: its light; `shape`: the start that names its form;
+    // `grown`: how far it has run, held just under the world's `BOLT.foot.from` so the glare the world lays at a foot in
+    // the sea is not lit over the land (the burst is the light at this foot).
+    bolt: { topAt: [0.03, -0.06, 0.06], underM: 0.215, foot: [0.075, 0.045], wide: 0.5, share: 2, shape: 3, grown: 0.99 } as { topAt: readonly [number, number, number]; underM: number; foot: readonly [number, number]; wide: number; share: number; shape: number; grown: number } | null,
+    glow: { to: [3.4, 0.8, 3.6], share: 1.3, radiusShare: 0.16, sideShare: 0.125, nearShare: 0.15 } as CloudGlow,
     burst: {
-      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      specks: 2400, reachShare: 0.22, deepShare: 0.75, gather: 2.6, sizeM: [0.0012, 0.003], least: 0.5, fall: 0.5,
       cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
-      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+      light: [0.85, 0.2, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.125, nearShare: 0.15,
     },
   },
 } as const;
@@ -471,4 +502,29 @@ export const MAP_CLOUDS = {
  * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
  * no picture and the weather inside was gone, SEEN Dec 7, 2026).
  */
-export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.02, grade: 'full' } as const;
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade: 'full' } as const;
+
+/**
+ * WHAT STANDS INSIDE A JAR (./dome-inside.ts; MOTION 7.5 and 12.6, approved 16). Each number read on Desktop stills of
+ * Places at frames 600 and 660 beside the picture, Dec 8, 2026.
+ * - `icons`, `iconsSmall`: the parts the family's and the small things' icons drawers are asked by.
+ * - `clouds`: a kind whose jar holds a cloud of vapour and no icon: the vapour's row, and its box's width and height in
+ *   jar widths (the body's own reach; the cloud seen is narrower than its box).
+ * - `rain`: the fall under the body of a kind that rains (the config's `rateMmH`) and holds no cloud of vapour: its
+ *   width and depth as shares of the body's box.
+ * - `lights`: a kind's light, its colour at its ball's face and where it hangs in the fall's box (0 the plate, 1 the
+ *   body's base, over 1 in the body); `lightRadiusM`: the ball's radius.
+ * - `bolt`: in the jar of its `kind`, from `topShare` of the fall's box (over 1: in the body's belly) to the plate, `sideM` aside at each end;
+ *   `share` of the flash's light, `wide` of the channel's width, `shape` the bar its lines are seeded by.
+ */
+export const JARS = {
+  icons: 'jar-icons',
+  iconsSmall: 'jar-icons-small',
+  clouds: { fog: { part: 'jar-puff', wide: 0.85, high: 0.44 }, thunderstorm: { part: 'jar-thunder', wide: 1, high: 0.5 } },
+  rain: { wide: 0.6, deep: 0.3 },
+  // A kind whose jar holds another code's body than its place's own: the rainbow's jar holds the rain's cloud and drops, with no bow (approved 16's first jar; the lead's ruling of Dec 9, 2026).
+  inside: { rainbow: 'I12' },
+  lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
+  lightRadiusM: 0.06,
+  bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
+} as const;

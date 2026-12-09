@@ -6,6 +6,7 @@
 // picture; nothing here reads a clock.
 import type { Matrix3, Texture, WebGLRenderer } from 'three';
 import type { WorldObject } from '../../core/frame';
+import { exposureOf } from '../sky/air';
 import { MAP_CLOUDS, TOWNS } from './settings';
 import { drawTowns, shareOf, type TownSpecks, type TownsDrawn } from './towns';
 
@@ -15,13 +16,19 @@ const TAU = 2 * Math.PI;
 export interface BurstGround { x: number; z: number; top(x: number, z: number): number | null }
 
 /**
+ * A burst's numbers, as wide as any burst's may be: the cell's own (`MAP_CLOUDS.cell.burst`), and the rain's field that
+ * lies through the same maker (`GRAIN` of src/world/weather/settings.ts, its grain and its band).
+ */
+export interface BurstSet { readonly specks: number; readonly reachShare: number; readonly deepShare: number; readonly gather: number; readonly sizeM: readonly [number, number]; readonly least: number; readonly fall: number; readonly cores: readonly (readonly [number, number])[]; readonly light: readonly [number, number, number]; readonly gain: number; readonly soft: number; readonly core: readonly [number, number]; readonly leastPx: number; readonly liftM: number; readonly sideShare: number; readonly nearShare: number }
+
+/**
  * The specks of a burst under a body `widthM` wide: thick at the middle and thinning to the reach, each a little square,
  * the brightest at the middle; then the few wide soft ones at the middle that make it white. Five numbers a speck, as
  * the towns' (x, y, z, half side, share of the brightest). With no ground: about its own middle on the flat (y 0). On a
  * ground: about the ground's middle, each speck on the top at its own point and `liftM` over it, and none where there
  * is no land (a storm's light lies on the land, not on the sea beside it).
  */
-export function burstSpecks(widthM: number, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst, ground: BurstGround | null = null): TownSpecks {
+export function burstSpecks(widthM: number, set: BurstSet = MAP_CLOUDS.cell.burst, ground: BurstGround | null = null): TownSpecks {
   const specks: number[] = [], reachM = set.reachShare * widthM;
   const lay = (dx: number, dz: number, half: number, share: number): void => {
     if (!ground) { specks.push(dx, 0, dz, half, share); return; }
@@ -41,13 +48,23 @@ export function burstSpecks(widthM: number, set: typeof MAP_CLOUDS.cell.burst = 
  * Where a cell's burst lies on the stage's ground and how wide the cell is: its place moved by the setting's shares of
  * its width, to the side and toward the eye (the picture's burst lies by the cell's town, not under its middle).
  */
-export function burstPlace(cell: WorldObject, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): { x: number; z: number; widthM: number } {
+export function burstPlace(cell: WorldObject, set: BurstSet = MAP_CLOUDS.cell.burst): { x: number; z: number; widthM: number } {
   const widthM = cell.box[0] * cell.at.scale[0];
   return { x: cell.at.position[0] + set.sideShare * widthM, z: cell.at.position[2] + set.nearShare * widthM, widthM };
 }
 
+/**
+ * How far a burst's light shows under a sun `sunDeg` high. Its light is fitted where the sun stands `fitSunDeg` high
+ * (the Map's own hour), and the exposure rises as the sun goes down (the sky's `exposureOf`), so the share falls by as
+ * much: after the exposure the grain reads as it was fitted, by night as by day, `most` times at the most. No sun
+ * handed: 1.
+ */
+export function burstHour(sunDeg: number | undefined, set: typeof MAP_CLOUDS.hour = MAP_CLOUDS.hour): number {
+  return sunDeg === undefined ? 1 : Math.min(set.most, exposureOf(set.fitSunDeg) / exposureOf(sunDeg));
+}
+
 /** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73). */
-export function burstLook(set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): typeof TOWNS {
+export function burstLook(set: BurstSet = MAP_CLOUDS.cell.burst): typeof TOWNS {
   return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx } as unknown as typeof TOWNS;
 }
 
@@ -56,6 +73,6 @@ export function burstLook(set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.bu
  * the light and the same matrix. Its buffers hold every speck a burst can have, so a cell that moves or changes its
  * width has its own burst laid again (`fill` with `burstSpecks`) and none made.
  */
-export function drawBurst(renderer: WebGLRenderer | null, widthM: number, light: Texture, uv: Matrix3, ground: BurstGround | null = null, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): TownsDrawn {
+export function drawBurst(renderer: WebGLRenderer | null, widthM: number, light: Texture, uv: Matrix3, ground: BurstGround | null = null, set: BurstSet = MAP_CLOUDS.cell.burst): TownsDrawn {
   return drawTowns(renderer, burstSpecks(widthM, set, ground), light, uv, burstLook(set), set.specks + set.cores.length);
 }

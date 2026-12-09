@@ -42,7 +42,7 @@ export function weekColumns(frame: FrameLayout): { xs: number[]; top: number } |
   const days = Array.from({ length: WEEK_DAYS }, (_, d) => d);
   if (frame.layout === 'desktop') {
     const row = WEEK_COLUMNS.desktop;
-    return { xs: days.map((d) => frame.x(row.first + d * row.step)), top: frame.y(row.top) };
+    return { xs: days.map((d) => frame.x(row.first + d * row.step, 'centre')), top: frame.y(row.top, 'middle') };
   }
   if (frame.layout === 'ipad') {
     const row = WEEK_COLUMNS.ipad;

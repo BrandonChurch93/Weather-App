@@ -1,9 +1,12 @@
 // O26: the week row's platforms take their columns from the frame's layout (`format.week.xs`) at every width, and with no such
-// word the row is the config's, to the bit.
+// word the row is the config's, to the bit. Fault 273: the platforms stand a little wider apart than the words, by the layout's
+// share (`PLATE_SPREAD`), about the columns' middle.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
+import type { Layout } from '../src/core/config';
+import { PLATE_SPREAD } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { config, LAYOUTS } from './camera-shared';
 
@@ -30,6 +33,11 @@ const seenX = (frame: WorldFrame, id: string): number => {
   return camera.axisX + (camera.focalPx * (object.at.position[0] - camera.position[0])) / (camera.position[2] - object.at.position[2]);
 };
 const even = (first: number, last: number) => Array.from({ length: PLATES }, (_, i) => first + ((last - first) * i) / (PLATES - 1));
+/** Where the platforms stand for these columns: spread about the columns' middle by the layout's share. */
+const spreadOf = (xs: readonly number[], layout: Layout): number[] => {
+  const middle = xs.reduce((sum, x) => sum + x, 0) / xs.length;
+  return xs.map((x) => middle + (x - middle) * PLATE_SPREAD[layout]);
+};
 
 describe("the week row's columns (O26)", () => {
   it('with no word of the frame, or a null one, or one of another count, the row is the config\'s to the bit', () => {
@@ -41,12 +49,12 @@ describe("the week row's columns (O26)", () => {
     }
   });
 
-  it('each platform and its icon are seen on their day\'s column on the three reference frames', () => {
+  it('each platform and its icon are seen at their day\'s column, spread by the layout\'s share, on the three reference frames', () => {
     for (const layout of LAYOUTS) {
       const width = config.sizes[layout].width;
       const xs = even(width * 0.11, width * 0.93);
       const frame = frameOf({ layout, week: { xs, y: 0, widthPx: 1 } });
-      xs.forEach((x, index) => {
+      spreadOf(xs, layout).forEach((x, index) => {
         expect(seenX(frame, `now.plate.${index}`), `${layout} plate ${index}`).toBeCloseTo(x, 6);
         expect(seenX(frame, `now.plate.${index}.icon`), `${layout} icon ${index}`).toBeCloseTo(x, 6);
       });
@@ -58,7 +66,9 @@ describe("the week row's columns (O26)", () => {
     const height = config.sizes.iphone.height;
     for (const ring of [null, { x: NARROW.width / 2, y: 380, radiusPx: 150 }]) {
       const frame = frameOf({ layout: 'iphone', width: NARROW.width, height, ring, week: { xs, y: 0, widthPx: 1 } });
-      xs.forEach((x, index) => expect(seenX(frame, `now.plate.${index}`), `plate ${index}, ring ${ring ? 'named' : 'none'}`).toBeCloseTo(x, 6));
+      spreadOf(xs, 'iphone').forEach((x, index) => expect(seenX(frame, `now.plate.${index}`), `plate ${index}, ring ${ring ? 'named' : 'none'}`).toBeCloseTo(x, 6));
+      // The spread is small: no platform leaves its word by a px and a half at this width.
+      xs.forEach((x, index) => expect(Math.abs(seenX(frame, `now.plate.${index}`) - x), `plate ${index}`).toBeLessThan(1.5));
       // Without the word the row keeps the config's pitch and misses the words (the fault O26 names).
       const before = frameOf({ layout: 'iphone', width: NARROW.width, height, ring });
       expect(Math.abs(seenX(before, 'now.plate.0') - xs[0])).toBeGreaterThan(8);

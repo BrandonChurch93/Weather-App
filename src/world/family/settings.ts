@@ -64,8 +64,11 @@ export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I0
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
  * by measure on the five approved platform pictures at their full 2,816 px (span 860 px: 0.68 of the plate's 1,267; +-10 px): I02 the sun's tips 650 across, the cloud 375 wide; I04 the cloud 955 (over the span: 1
  * here), the sun's tips 490; I05 the front cloud 960, the back one about 560 (0.62 of the span: 0.5 was a small dark cloud beside the front one, not behind it); I08 the crescent's outer circle 730 across, the cloud 455; I10 the cloud 870, the crescent's circle 450.
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; my own fault in head b2ada391, found by the trios' bound at the small word): a sun's share here is its whole width, and `SUN.ballShare` went from 0.27 to
+ * 0.30 of it with `aloneShare` and `behindShare` lowered to keep I01's and I03's balls; these rows were not lowered, so their balls stood a ninth larger than their pictures' (I18: the ball 126 px where the
+ * tips are 246). Lowered as those two were (0.27 over 0.30): I02 0.76 to 0.684, I04 0.52 to 0.468. The ball is the measured one again; the rays' far end is the row's (medium) or the measured one (small).
  */
-export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
+export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.684, 0.44], I04: [0.468, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 /**
  * GROUP 2 OF THE 28, THE RAIN FAMILY (the lead's ruling of Dec 7, 2026, 12:47 PM MT, (d): "rows of shares and places"): I12's cloud with other drops under it. A row: its lanes (I12's meaning, `DROPS.lanes`:
@@ -98,8 +101,9 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  *   over the cloud's; the bolt's middle under the cloud's.
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
  * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; see `PAIRS`): I14 0.52 to 0.468, I18 0.53 to 0.477, so their balls are the measured ones again under `SUN.ballShare` 0.30. I15's is a crescent: as it was.
  */
-export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.468, 0.96, 10], I15: [0.495, 0.94], I18: [0.477, 0.86] };
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -196,6 +200,9 @@ export const NIGHT_CLOUD = {
   // (`glass.lightShare` 0.6 to 0.35). SEEN at the row's size and at 3x, four trials: a small step toward one broad band. STILL NOT THE PICTURE'S: a flat pale band round an empty dark inside, no darker inner
   // edge, no specks, and the moon is still seen first. A white body in the cloud read as fog (frosted) in two trials and is not taken.
   clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 2, widthTimes: 3, smallWidthTimes: 1.5, bandShare: 0.5, joinTimes: 1.5 }, sheen: 1.5 },
+  /** I09's clear cloud keeps the wall it was fitted with: the day cloud's rim, glint and tube as they stood before the ruling of Dec 8, 2026, 2:58 PM MT, held whole here (`clear.tube` is times these).
+   * NOT DRAWN with the day cloud's new wall: a lab cell beside its picture first. */
+  wall: { rim: 90, rimThin: 10, glint: { gain: 120, tight: 60 }, tube: { inShare: 0.3, amount: 0.6, smallAmount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.032, smallWidthShare: 0.04, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 } },
   /** The moon as glass by the dress the family has (the same ruling, 2: "the dome mirrored on it, a thin bright rim, the body pale and clear, not white"): `lightShare` of I06's own light within
    * (at 1 a flat white cut-out at dusk and a halo outside the body at night; at 0.25 a grey stone); `blur`: how little of the picture behind it the body keeps (I06's is 0.4); `rim`: the outline's
    * bright line (I06's is 10); `sheen`: the dome's mirror image on its face, times Fresnel's own; `tubeAmount`: the clear rim's inner line (I06's is 4). By eye in four rounds of LAB stills at dusk and
@@ -480,11 +487,16 @@ export const PLATE_THIN: PlateTurn = { steps: PLATE.steps, arcSteps: PLATE.arcSt
 // tip across (0.69 of its plate), the cloud 92 px (0.70), the sun behind its cloud 90 px; the icon's middle stands
 // 53 px over the middle of its plate's top face (0.40 of the plate's width), so its foot stands 0.06 over that face.
 export const ICON = {
-  /** The icon's width as a share of its plate's width (agreed with the stager of Now: sized from the plate, not from the icon's box). */
+  /** The icon's width as a share of its plate's width, on every layout (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i); the stage's box on iPad is 0.64 and is not the drawn size). */
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 5 (the bodies nearly touch their plates, as the picture): 0.085 to 0.035, on every layout (approved Desktop 01 and iPhone 01: the sun's lowest ray and the drops reach the plate's top). By eye on the three layouts.
-  gapShare: 0.035,
+  // The lead's rulings of Dec 8, 2026, 2:56 and 3:27 PM MT (the lab cell of sheets 75a to 75c: at 0.035 our suns stood 7.5 and 9.8 px low of the picture's on Desktop, 4.6 on iPad, 2.1 on iPhone, by the
+  // tools' hand measure at frame 600, and the rain clouds 10 to 13): the gap by layout, as the stage's side is, since the pictures do not stand their icons at one share. MEASURED in the lab: Desktop
+  // 0.065 (FRI 1.0 high, SUN 1.8 low), iPad 0.075 at its smaller box (SUN 0.6 low), iPhone 0.05 (0.1 low, 0.3 high).
+  // Way (i) (Dec 8, 2026, 3:51 PM MT): iPad's span is 0.68 of the plate again, 0.04 more than the box the 0.075 was fitted at, and the icon's middle stands half the span over its foot: 0.075 to 0.055
+  // keeps every iPad icon's middle where the lab cell put it.
+  gapShares: { desktop: 0.065, ipad: 0.055, iphone: 0.05 },
   /** MOTION 2.4: `hover` at rest is plus or minus 1% of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. 7.2's 3% is the pointer's state alone, owed with the keeper's touch (the lead's D127 item 5). */
   hoverShare: 0.01, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
@@ -514,18 +526,30 @@ export const SUN = {
   // in a less bright body (`coreReach` 0.5 to 0.22, `coreLeast` 0.15 to 0.08, `glow` 9 to 6.5), the ball's own line stronger (`ballRim` 2 to 5). The rays' taper MEASURED in px on approved Desktop 01, FRI, the top ray, width at half of its
   // light every 4 rows from the tip: 4 6 8 10 12 14 14 16 over 32 px, straight sides. Ours stood 3 to 15 with a hollow side; now straight (`rayTaper` 1), tip a quarter of the foot (`rayTipShare` 0.25), foot `rayFootShare` 0.05:
   // 5 7 8 9 12 13 14 15 over 32 px. The foot is NOT narrower than before: the measure says the picture's foot is as wide as ours was. Their edge line lower (`rim` 7 to 2.0, `rayEdge` 0.55 to 0.15, `rayLight` 0.33 to 0.24) for the picture's edge over middle 1.39.
-  rays: 12,
+  // The lead's ruling of Dec 8, 2026, 3:59 PM MT (fault 260): the kit counts 14 rays on I01 (4.4; MOTION's table of moves: 25.7 degrees a loop) and the approved I01 shows 14 where ours had 12.
+  // The icon's sun has 14; a kind's sun at the sculpture's size keeps the 12 of its own picture (MOTION 3.1; `kindRays`), which takes the first 12 of the two rows below as before.
+  rays: 14, kindRays: 12,
   /** Each ray's reach as a share of the longest, clockwise from the top (I01). */
-  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94],
+  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94, 0.93, 0.95],
   /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
-  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02],
+  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02, 0.01, -0.02],
   /**
    * Shares of the sun's whole width (twice the longest ray's reach): the ball's radius, the ring's centre line and its
    * tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius
    * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
    * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
    */
-  ballShare: 0.27, rayFromShare: 0.268, rayToShare: 0.5, rayFootShare: { medium: 0.05, small: 0.055 }, rayTipShare: 0.25, rayTaper: 1.0,
+  // The lead's yes of Dec 8, 2026, 6:31 PM MT (the lab cell of 6:27 PM, draw a2, beside approved Desktop 01 Now's FRI and SAT at 3x: "a2 is the nearest by shape only: larger ball, shorter plumper
+  // rays"): the ball 0.27 to 0.30 of the whole width, the rays from 0.268 to 0.305 (a hair off the ball, as the picture's stand at its wall; rooted inside it, 0.285, a ray's foot stood before the
+  // ball's limb as a dark notch), the foot at medium size 0.05 to 0.052, the tip 0.25 to 0.4 of the foot (a club, not a blade). The picture's rays reach about 1.5 ball radii from the middle, ours
+  // stood at 1.85 and stand at 1.67 by these shares; the ball's size on the screen is kept by `aloneShare` and `behindShare` below. Shape alone: no text, the swirl and the fire as they stood.
+  // CORRECTED Dec 8, 2026, 7:26 PM MT (the ruler kept at lab/family/rays.scratch.py; the "about 1.5" above was a misreading): FRI's rays on the approved Now pages reach 1.64 ball radii on Desktop
+  // (tips 91 px, ball 55.5; the top ray alone 97), 1.70 on iPad (68, 40) and 1.83 on iPhone (55, 30). Ours by these shares read 1.62, 1.63 and 1.64. The lead's ruling of 7:31 PM MT, point 4: the
+  // small sun (iPhone's row is the one of the three drawn at the word `small`) keeps the longer reach it had, 1.85 by the shares. The reach is given to the rays' far end and not to the ball: 0.556
+  // over 0.30 is 0.5 over 0.27, the ball's size on the screen stays. It is the ROW's own shape, `rowSmall`, handed by the plates' icons' drawer to an icon over a plate alone (the lead's rule of 8:18 PM MT: the word is
+  // taken where it brings a sun nearer its picture). The small icons' seat asks `iconPieces` without it: its hour ring's sun (picture's tips 50.0 px on iPhone 01, ours 56.7) and the pillars' suns of /week on
+  // iPhone 03 (this drawer's, no plate under them) went away from their pictures with the longer rays (62.5; FRI 72.6 beside SUN's 67.7 on one page), so they keep `rayToShare`.
+  ballShare: 0.3, rayFromShare: 0.305, rayToShare: 0.5, rowSmall: { rayToShare: 0.556 }, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
@@ -539,7 +563,31 @@ export const SUN = {
    */
   amberAcross: [0.1, 0.6, 30.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
-  aloneShare: 1.08, behindShare: 0.76,
+  // The lead's ruling of Dec 8, 2026, 2:56 PM MT, item 3: Desktop's lone sun's ball to the picture's 110 px (ours 103.8 by the tools' hand measure at frame 600): `aloneShare` 1.08 to 1.145, the whole sun
+  // (the picture's is larger tip to tip too), which leaves the cloud's width. On iPad the picture's sun is 0.70 of Desktop's and ours about 0.78 with its smaller box: still wide there.
+  // `behindShare` 0.76 to 0.875 with I03's places (Dec 8, 2026): the picture's ball behind the cloud is about 40 px in radius on Desktop's SAT where ours stood 33.5 (read on the grid: its top and right edge).
+  // With the ball at 0.30 of the width (Dec 8, 2026, 6:31 PM MT, above) both fall by 0.27 / 0.30, so the ball keeps the size the rulings above gave it: 1.145 to 1.03, 0.875 to 0.79.
+  aloneShare: 1.03, behindShare: 0.79,
+  /** The lone sun's size on the week row by layout, times `aloneShare` (the lead's ruling of Dec 8, 2026, 3:51 PM MT, way (i)): the row's span is 0.68 of the plate on every layout again, so iPad's clouds
+   * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110). */
+  aloneTimes: { desktop: 1, ipad: 0.87, iphone: 1 },
+  /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
+   * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
+   * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
+   * `glow`: the fire's light, times the icon's (20 to 16). `green`: what the amber takes of green across the body, times the icon's (0.6 to 0.30: the body's edge a dark orange, not olive).
+   * `rimTint`: the ball's and the rays' lit lines in gold, not white (the glass's own name). `fire`: the glass's own names: `gold` [share, floor, span] takes that share of the red over the floor off the
+   * blue (a deeper orange where the body is bright), `coreDeep` colours the light more away from the core, the core wide, low and right (`coreReach`, `coreAt`), the light's bell short (`reach`), nothing
+   * under it, no hard point, no swirl of threads. The seed bubbles go with it: the picture's ball has fine grain and no rings (the grain is form, not built).
+   * MEASURED in the lab (t1 with the tint, Desktop, FRI, frame 600; lab tree fdaace4b with these numbers by hooks, the sun unturned): the picture's three places (245,176,70) | (206,96,16) | (249,224,158),
+   * ours (235,161,72) | (208,119,17) | (249,221,162): 6.3 off a channel in the mean (the tree's dress 18.7). The whole ball inside 0.9 of its radius, blurred 2 px: 24.8 off in the mean, 34.5 in the worst
+   * of eight directions (the tree 43.9 and 63.2).
+   * KNOWN DIFFERENCES CARRIED (the lead's word of 10:58 PM MT): the upper band's blue stands 0.7 of the picture's; the south-west is a cream blob of the wide core where the picture's is a dark orange;
+   * the olive line at the body's edge is 37 px long (the tree 35; without the tint 112). The picture's heart is a small streaked flame at a quarter of the radius and its wall has two edges: form, not
+   * numbers, not built. The core stands off the ball's middle, so it stands UNTURNED while the rays turn (`coreUnturned`, the glass's own name, agent/world-suns 523b2830; the lead's ruling of Dec 9, 2026, 12:04 AM MT:
+   * no head goes with the swing; the lab's cell stood unturned by a hook). */
+  row: { glow: 0.8, green: 0.5, rimTint: [1, 0.55, 0.3], fire: { gold: [0.084, 0.4, 2], coreDeep: 20, coreReach: 0.4, coreLeast: 0.05, coreAt: [0.2, -0.24, 0], coreUnturned: 1, reach: 0.45, under: 0, glint: 0, swirl: undefined } },
+  /** The core's glow breathes this share either way, one cycle a loop (kit/spec/MOTION.md 3.1, Ambient: 4%): Sunny's sun alone, by the level told to its fire. */
+  breath: 0.04,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside
@@ -599,7 +647,7 @@ export const SUN = {
   // The lead's D233 (a glass ball, not a flat gold disc with a soft middle: a dark red rim ring, a hot band across its middle, a deeper orange below, a white arc at the upper left; the rays clear, the sea seen through them):
   // the light's level at the ball's middle (`glowLow`), falling above it (`glowReach`) and under it too (`glowUnder`: a band across the ball, a deeper orange below), a wide soft core (`coreReach`, `coreLeast`),
   // the skin deeper (`skinTimes`), the ball's own line up (`ballRim`, `ballRimThin`), the sky's mirror on it less (`ballMirror`), no inner light in the rays (`root` 0), their lines brighter and wider (`rim`, `rayRimThin`);
-  // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
+  // the icon stands higher off its plate (`ICON.gapShares`), so the downward ray is seen against the sea, not as a peg on the plate.
   raySide: 0.8, ballMirror: 0.08, glowUnder: 0.5,
   /**
    * The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics: "orange balls with thin outlined
@@ -654,7 +702,7 @@ export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReac
 /** What a kind's sun sets (see above). `tint`: one number, or one for each of red, green and blue. `fire`: the glass's own names of the inner light a kind sets its own (what is unsaid is the icon's). */
 export type KindSun = {
   rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number | readonly [number, number, number]; glow: number; bodyShare: number; reachTimes: number;
-  shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; rayShoulder?: number };
+  shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; rayShoulder?: number; reach?: Readonly<Record<number, number>> };
   /** `rayRimThin`, `raySide`, `ballRimThin`: the icon's names (SUN, above), set here for one kind only; unsaid, the icon's. `bubbles`: the seed bubbles' size as a share of the icon's, and their fill and rim (the glass's own names); unsaid, the icon's. */
   look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number]; glint?: { readonly gain: number; readonly tight: number }; rayRimThin?: number; raySide?: number; ballRimThin?: number; bubbles?: { readonly size: number; readonly fill: number; readonly rim: number } };
   /** `coreAt`, `arms`, `swirl`: the glass's own names (src/world/glass/dress.ts, `fire`): where the core stands in shares of the ball's radius, its star (count 0: round), and the swirl of threads about it (the world's seam, GLASS's FIRE_SWIRL). */
@@ -704,6 +752,13 @@ export const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share:
 /** The shoulder sun's whole entry, written once: `partly_cloudy`'s own, and `showers`'s but for the row it claims (the lead's word of Dec 7, 2026, 9:49 AM MT: the entry stood twice). It stands here, right
  * above the table: one name more shifts every short name after it in the built text, and at the shape's side the same line MEASURED 32 B more. */
 const SHOULDER_SUN = { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK } as const;
+// The close views' width (the lead's ruling of Dec 8, 2026, 10:49 PM MT). MEASURED by the tools' builder on take 181's close views at frame 0 (a ray straight up): Sunny's sun 981 px
+// wide and 1037 high where its picture's is 1052 by 1033, Hot's 1108 by 1164 for 1189 by 1137: narrow by 7 in 100, the height right. The cause is `SUN.reach`: of a kind's twelve
+// rays the one straight up reaches 1 and the one straight down 0.97, the two side rays (the 4th and the 10th) 0.94 and 0.92, so the width stood at (0.94 + 0.92) / (1 + 0.97) of the
+// height. A kind's own reach for those rays, by their numbers (0.11 of a reach is 56 px on both views); the row's, the ring's and the lists' suns keep the icon's list.
+// No ray reaches past 1: ray tip to ray tip stays the width asked (tests/family-kind-sun.test.ts), so Hot's height comes down by its up and down rays, not its width up past the box.
+// MEASURED with it by the tools' ruler (lab/tools/close/ruler.py, `solid`; Desktop, frame 0), the tree 89e6bd13 beside it: Sunny 981 by 1037 to 1049 by 1037, Hot 1108 by 1164 to 1187 by 1130.
+const SUNNY_REACH = { 3: 1, 9: 0.99 } as const, HOT_REACH = { 0: 0.97, 3: 1, 6: 0.94, 9: 0.995 } as const;
 export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
@@ -727,11 +782,11 @@ export const KIND_SUNS = {
   // Desktop's close view (the band was 29 to 32 px).
   // The rays' middle line (the lead's order (a), his yes to the look r16 at 8:09 AM MT, Dec 7, 2026; the glass's `fire.rayLine`, its text agreed with the world at 8:11): a ray was an empty cone in a white outline where the picture's is clear glass with
   // fire down its middle. `rayLine` `amount` 24, `thin` 10 (tried by eye on the close view, frame 600: 3 to 24 and 6 to 30); with it the ray's outline thinner (`rayRimThin` 0.6 to 2), so the body clears to dark glass and the line is seen in it.
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 16, ballRim: 45, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 2, raySide: 0.3, ballRimThin: 10, bubbles: SWIRL_BUBBLES }, fire: { rayLine: { amount: 24, thin: 10 }, coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } } },
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: { ...SUN_SHAPE, reach: SUNNY_REACH }, look: { ...SUN_LOOK, rim: 16, ballRim: 45, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 2, raySide: 0.3, ballRimThin: 10, bubbles: SWIRL_BUBBLES }, fire: { rayLine: { amount: 24, thin: 10 }, coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): Sunny's threads in yellow on a body that takes far more blue (`tint` [1.1, 1.2, 30]). MEASURED on the sheet: the body's darks keep 82 of blue
   // where the picture has 43, and the sun of light() is a white cap on its top.
-  hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.1, 1.2, 30], glow: 0.12, bodyShare: 0.425, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, glint: { gain: 600, tight: 300 }, bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 30, threads: [24, 58], white: 0.3, ridge: 4, tint: [1, 0.85, 0.4] } } },
+  hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.1, 1.2, 30], glow: 0.12, bodyShare: 0.425, reachTimes: 3, shape: { ...SUN_SHAPE, reach: HOT_REACH }, look: { ...SUN_LOOK, glint: { gain: 600, tight: 300 }, bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 30, threads: [24, 58], white: 0.3, ridge: 4, tint: [1, 0.85, 0.4] } } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): a few dull red threads in a dark coal (`amount` 4, `glow` 0.013). MEASURED on the sheet: the body 121 28 0 to 167 53 14 where the picture has
   // 63 30 26 to 159 70 51 (no blue in mine, the darks too bright).
@@ -848,9 +903,12 @@ export const CLOUD = {
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 1 (the cloud as clear glass: the sea and sky through its thin parts, the outline one thin bright line, no halo outside it): the mass covers less and is thinner and smaller in its lobes (`milk.cover` 0.9 to 0.55,
   // `milk.depthAcross` 2.2 to 1.3, `milk.softShare` 0.95 to 0.82, `milk.smokeCover` 0.98 to 0.9) and brighter for what is left (`milk.bright` 4.1 to 7.0); the band under the line down and the line thinner (`tube.bandShare` 1 to 0.45,
   // `tube.widthShare` 0.03 to 0.022); `rimThin` 9 back to 10 (at 9 a faint halo stood outside the outline upper left). The glints are NOT made: the small solid glass has no setting for one and a glass line is agreed before a push.
-  rim: 90, rimThin: 10,
+  // The lead's ruling of Dec 8, 2026, 2:58 PM MT (sheet 73, cell U4, by the tools' ruler on Desktop at frame 600; the picture's wall is 10 | 10 px on TODAY and TUE, the tree's was 6 | 9 and 6 | 7,
+  // U4's 10 | 12 and 10 | 10): the outline's own line lower and broader (`rim` 90 to 50, `rimThin` 10 to 4) and the glint all but out (`glint` 120, 60 to 10, 8), so the wall is the tube's band and not a white wire.
+  // STILL NOT THE PICTURE'S: a drawn double line, not glass; matte, no gloss; the right wall our dimmest (150 137 126 for the picture's 220 200 191; `tube.sunShare` at 2.5 and 5 burnt the left and did not move it).
+  rim: 50, rimThin: 4,
   /** The cloud's own glint at the medium scale (the lead's seventh order, item 5: a white haze stood past the left outline of TODAY's and MON's clouds on Desktop and iPad; iPhone's was mended by `SMALL_GLASS.glintSmall`): the sun of light() mirrored on the cloud's outer face fed the bloom past the outline, so the cloud takes the small scale's gain. MEASURED in the report. */
-  glint: { gain: 120, tight: 60 },
+  glint: { gain: 10, tight: 8 },
   /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye.
    * The lead's D178 (the rim as pale glass at the picture's widths, no empty ring lobe): `widthShare` is the rim's one
    * width as a share of the cloud's width (I12: 0.054 left, 0.068 right, 0.059 top, 0.024 foot), so the hollow is every
@@ -863,7 +921,13 @@ export const CLOUD = {
   // The lead's order of Dec 5, 2026, 10:52 PM MT, item 5 (iPhone's clouds take the same fine line as on Desktop): at 48 CSS px and under the line is two px wide and the light grade reads no picture behind it, so the line was lost;
   // the small scale has its own amount and width (`smallAmount`, `smallWidthShare`). By eye on iPhone's row at full size.
   // The lead's order eight, item 3 ("an outline with a faint grey mist and no body; the picture's a glass body with lit white heads inside"): the rim wider and brighter (`widthShare` 0.022 to 0.032, `amount` 0.4 to 0.6; at 0.045 and 0.8 it was a flat lavender band), the mass covers more and is brighter (`milk.cover` 0.36 to 0.55, `milk.bright` 8 to 11; at 0.7 and 14 iPhone's clouds were white putty). By eye on Desktop and iPhone at full size.
-  tube: { inShare: 0.3, amount: 0.6, smallAmount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.032, smallWidthShare: 0.04, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  // U4 (the ruling above): the wall as wide on the left as on the right (`widthShare` 0.032 to 0.045, `sideLean` 0.3 to 0), thin under the foot (`footShare` 0.6 to 0.1), its line stronger and broader
+  // with little left between the two lines (`amount` 0.6 to 1.5, `wideShare` 0.02 to 0.04, `bandShare` 0.45 to 0.1). The small scale's two are not moved.
+  // `smokeWidthShare` (the ruling's term 1): the storm's dark cloud keeps the width its wall had (the picture's MON is 5 | 6 px, U4 drew it 12 | 10); the cream and the rest are the white cloud's.
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.032, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
+   * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
+  wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -1024,19 +1088,26 @@ export const PLACES = {
   I01: { sun: [0, 0, 0] },
   // The 9:43 PM order, (d): the sun behind the cloud as the approved has it (upper right, about a third of the cloud's width right and up of its middle, the cloud across its lower left): the sun lower
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
-  I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
+  // The lead's ruling of Dec 8, 2026, 4:18 PM MT, item 2: on the row I03 stood high (SAT's widest rows at 1200 for the picture's 1216, WED's at 1177 for 1202). Fitted at 1 to 1 on Desktop's SAT and WED
+  // at frame 600, by a grid in the still's px over the picture and ours: the cloud's top, foot and ends and the ball's top and right edge. The cloud down 0.085 of the span (-0.07 to -0.155), the sun down
+  // 0.085 (0.1 to 0.015) and a little left (0.17 to 0.165) and larger (`SUN.behindShare`), so it stands behind the cloud's right shoulder as the picture's does. (At 0.045 down, the first number said, the
+  // cloud's top stood 14 px over the picture's on SAT.)
+  // After, by the tools' ruler (`npm run week-wall`, across frame 240, height frame 600), the body's 27 widest rows begin: SAT 1218 for the picture's 1216 (it was 1200), WED 1191 for 1202 (it was 1177):
+  // WED is still 11 px short, and the two days differ by 14 rows in the picture and 27 in ours, which is the hover's wave and not this place.
+  I03: { sun: [0.165, 0.015, -0.12], cloud: [-0.09, -0.155, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
   // MEASURED again on the approved I09 at its full 2816 px (Dec 6, 2026, 10:36 AM MT, +-10 px): the cloud's box 786 by 461; the moon's outer circle through its left side and both horn tips 470 across,
   // its middle 0.28 cloud widths right of and 0.29 up from the cloud's middle. Ours stood 0.30 and 0.33: the moon comes down 0.035 of the span (0.16 to 0.125).
   I09: { moon: [0.24, 0.125, -0.12], cloud: [-0.03, -0.14, 0.1] },
-  I12: { cloud: [0, 0.16, 0] },
+  // The same lab cell: the rain cloud stood 2 to 5 px lower than the picture's over its drops on Desktop at the new gap; its place 0.16 to 0.18 of the span (I12, I11, I13 and I17; the drops and the bolt are not moved).
+  I12: { cloud: [0, 0.18, 0] },
   // Group 2 (`RAINS`): the cloud where I12's stands.
-  I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
+  I11: { cloud: [0, 0.18, 0] }, I13: { cloud: [0, 0.18, 0] },
   // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
   I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
   I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
   I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
-  I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
+  I17: { cloud: [0, 0.18, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
   // Group 1 (`PAIRS`): where the five pictures have them, in the frame I03 stands in (the picture's px from (1410, 772) over 860), moved so each icon stays inside its span. The body behind at I03's depth.

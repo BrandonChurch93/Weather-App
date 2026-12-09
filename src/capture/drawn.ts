@@ -24,6 +24,7 @@ import {
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
+import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
@@ -385,6 +386,23 @@ export function liveMotionBarsOf(clock: InjectedClock, motionClock: InjectedCloc
   return motionAtSeconds((motionClock ?? clock).seconds(), liveBeatSeconds);
 }
 
+/**
+ * The hour ring's instant at a frame of a move (the seam `SceneInput.ring`, src/scenes/contract.ts; the lead's ruling of Dec 8, 2026,
+ * 1:16 PM and 1:19 PM MT): the frame's instant less the start the moves carry (`startNow`), on the start of ONE state for both ends,
+ * the state whose words stand (the leaving end's up to the frame the words change hands, the arriving end's after it: the rule
+ * `moverPlace` names a place by, src/motion/mover.ts). Each end's own instant would have the mover ease the mark between the two for
+ * the whole move. Null with no move running: the ring stands by the frame's instant and a page at rest is asked nothing more.
+ */
+export function ringInstantOf(mover: Mover, nowBars: number, worldMs: number, startNow: number, startOf: (shown: Shown) => number): number | null {
+  if (mover.legs.length === 0) return null;
+  let hand = mover.shown;
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) hand = leg.to;
+  }
+  return worldMs - startNow + startOf(hand);
+}
+
 export function createRuntime(options: RuntimeOptions): Runtime {
   const { config, canvas, clock } = options;
   let address = options.address;
@@ -611,7 +629,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
    */
   const mapBox = (): DrawnInfo['mapBox'] => {
-    const target = moverTarget(mover);
+    // A live page: the layout the page has taken; the mover is told it only at the next drawn frame (fault 290 b). The address stays the
+    // mover's, so the box is said of the Map the frame draws and of no screen a move has not reached.
+    const target = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
     const values = slab?.values as Record<string, unknown> | undefined;
@@ -674,8 +694,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
   };
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
+  /** The hour ring's word in a move (`ringInstantOf`): the instant, the place's offset at it and the state's values at it; nothing at rest. */
+  const ringOf = (shown: Shown): Pick<Parameters<typeof stageFrame>[0], 'ring'> => {
+    const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
+    return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
+  };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
+      ...ringOf(shown),
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
@@ -956,10 +982,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
   let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
   const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
-    const key = [built, formatAddress(faceAddress()), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
+    // A live page: the WHOLE address the page follows (kind and screen with the layout), which the mover is told at the next drawn frame.
+    // A move's start and a step of layout walk the arriving state's doors before that frame (faults 288 i, 290 b).
+    const shown = address.mode === 'capture' ? moverTarget(mover) : shownOf(address);
+    const key = [built, formatAddress(faceAddress()), formatAddress(shown.address), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
     if (warmHeld?.key === key) return warmHeld.frames;
-    // A live page: the layout the mover is told at the next drawn frame. A step of layout walks the doors before that frame.
-    const shown = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
     const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
     const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];

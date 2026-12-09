@@ -171,7 +171,13 @@ export const CROWN = {
   // so lit the whole line alike. The flash's share is whole within the first count of the glare's reaches of the
   // foot and down to `far` of itself by the second; with a flash and no strike, `far` alone. In the picture the
   // crowns far from the foot are nearly unlit.
-  nearFoot: { reach: [2.0, 8.0] as [number, number], far: 0.4 },
+  // Fault 298 (the lead's ruling of Dec 8, 2026, 10:59 PM MT): from [2.0, 8.0] and 0.4 to the column's own width and
+  // nothing. MEASURED on Desktop Now, thunderstorm, frame 1321 (tree 34cfeff6): the whitened crowns stood as a level
+  // row of white dots from x 992 to 1,682 of 2,816, a quarter of the frame, where MOTION has "a long broken column
+  // under the bolt"; with these they stand at the foot alone. The frame's mean falls by 0.21 of 255 on Desktop and
+  // 0.23 on iPhone: 6 in 100 of the stroke's rise, which this does not bring under the kit's 10 in 100 (law M10).
+  // A flash with no strike on the water whitens no crown.
+  nearFoot: { reach: [0.8, 1.6] as [number, number], far: 0 },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
@@ -722,7 +728,17 @@ export const WATER = {
   // the foot. MEASURED, the unit's close-up, Desktop, frame 240, mean green of the sea (rows 1290 to 1584) under
   // the left curtains and the right: 9.5, 12.0 before; 49.7, 62.1 with the read alone; 65.0, 92.5 with both; the
   // picture's lit sea 86.9. On a screen the nearness is 0, both numbers are the old ones and no byte moves.
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6 },
+  // `farLift`: this kind's share of the night's dark band under the line (`farLift`, below). The band reads the
+  // sky higher than the mirrored ray; under a clear night that is dark sky, under the curtains it was one bright
+  // row of them, a flat strip of green and rose about 25 rows deep with a hard top and foot (northern lights K,
+  // fault 4; the lead, Dec 8, 2026, 3:59 PM MT). At 0 the strip is gone on the three sizes (MEASURED, a lab cell).
+  // `skyLift`: this kind's own, in place of the layout's (`skyLift`, above), by layout (the lead, Dec 8, 2026, 7:46 and
+  // 10:59 PM MT). iPhone 0.03 for the layout's 0.08: the sea gave the curtains back from higher in the sky than the
+  // picture's and stood too green. MEASURED at 1179x2556, frame 240, the far sea's mean green: 109 at 0.08, 88 to 91
+  // at 0.03, the picture 85. iPad stays 0 (at 0.06 four lines of type went over their limit; it waits for the sky's
+  // shade), Desktop stays 0. `farLift` under 0: the strip is out by the quarter of a change of kind toward the
+  // curtains, not by its end (the share is crossed from 1 and held at nothing from there; see ./curtains.ts).
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'

@@ -53,6 +53,17 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
 /**
+ * How far apart the plates stand, as a share of how far apart their days' words stand (fault 273, the lead's ruling of Dec 8, 2026,
+ * 4:57 PM MT). The pictures' plates are a little wider apart than the words over them: the row is spread about the middle of the
+ * frame's seven columns by this. One method on the three layouts: the least squares slope of the seven middles above
+ * (`PLATES_SEEN_X`) on the frame's seven columns of the reference frame (src/ui/frame/week.ts); tests/stage-week-pitch.test.ts holds
+ * each to that slope. MEASURED, CSS px, a plate's middle less the picture's, TODAY first. Desktop, at 1: 3.0, -0.9, -3.2, 0.5, 2.1,
+ * 0.3, -1.8; at this: 2.3, -1.4, -3.4, 0.5, 2.3, 0.8, -1.1 (the picture's own row is uneven by up to 3.4, so no even row does
+ * better). iPad, at 1: 3.4, 2.1, 1.0, 0.0, -0.8, -2.0, -2.0; at this: 0.6, 0.2, 0.1, 0.0, 0.1, -0.1, 0.8. iPhone, at 1: 1.2, 0.6,
+ * 0.9, 0.5, 0.1, 0.7, 0.1; at this: 0.8, 0.3, 0.8, 0.5, 0.2, 1.0, 0.5 (what is left there is the whole row 0.6 to the right).
+ */
+export const PLATE_SPREAD: Readonly<Record<Layout, number>> = { desktop: 1.0015, ipad: 1.0068, iphone: 1.0026 };
+/**
  * A plate's thickness as a share of its width, DESKTOP'S (the three layouts' own: `PLATE_THICK_SHARES` below). It was one number on
  * the three layouts, a plate being one object (the lead's ruling of Dec 6, 2026, after 3:33 AM MT). It was 0.12, and the wall seen over the water was short at its foot against the three approved
  * Now pictures: SAT's plate's foot stood 3.5, 4.5 and 3.0 CSS px over the picture's on Desktop, iPad and iPhone, with the rim
@@ -184,3 +195,57 @@ export const CLOSEUP_LAYOUT = 'desktop';
  * camera match).
  */
 export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horizonY: 616 } as const;
+/**
+ * THE CLOSE VIEW'S BOX BY KIND (fault 286; the lead's order of Dec 8, 2026, 7:14 PM MT): `CLOSEUP_SEEN` is the Rainbow
+ * picture's box, and under it every kind's sculpture was seen 656 CSS px wide, so a kind whose picture shows its glass
+ * at another size landed wrong (MEASURED by the tools on take 168: Sunny 1.148 of its picture's width, its top ray cut by
+ * the frame's top). A kind with a row here is seen by its OWN approved showcase picture; a kind with none by the
+ * Rainbow's, as before. A row is what `CLOSEUP_SEEN` is: the glass's box and the horizon's row on the picture at half
+ * size, CSS px of Desktop's reference frame. One row a kind, numbers only: a kind's box drops in as a row, no text of its own.
+ * THE ROWS' SOURCE: the box is the tools' read of each approved showcase picture, each side seen at 1 to 1, px of the
+ * 2,816 by 1,584 frame, halved here (STATED by the tools through the lead, Dec 8, 2026, 7:22 PM MT): Sunny 872 to 1,923 by
+ * 249 to 1,281 (the rays' tips); Hot 800 to 1,988 by 59 to 1,195 (the sun is turned; the heat's rings are outside the
+ * box); Haze 998 to 1,860 by 278 to 1,129; Smoke 993 to 1,861 by 234 to 1,076; Cold 958 to 1,814 by 181 to 1,161 (the
+ * snowflake). The thermometers beside Hot and Cold are second objects and stay out of the box. The horizon's row is the
+ * stage's read by one method on every picture: the row where the level falls fastest from sky to water, on strips 200 px
+ * wide at the picture's two edges, each row the mean of nine (the same method reads the Rainbow picture 1.5 px under
+ * `CLOSEUP_SEEN`'s 616). Haze's horizon is lost in its haze: 650 is where the water's first ripples and the sun's
+ * reflection begin, about 10 px either way.
+ * THE OTHER NINETEEN (the tools' table through the lead, 7:38 PM MT the same day; R the ruler seen at 1 to 1 within 4 px,
+ * H by hand within 3 unless said): second objects stay out of the box as the tools left them (small stars, the Tornado's
+ * funnel, vapour and dust past the glass); Partly Cloudy and Showers carry the sun's rays inside it; Dust's and Windy's
+ * tails run to the frame's right edge in the pictures, the box is the glass. A cloud's bottom is its underside, never
+ * its fall. `rainbow` has no row: `CLOSEUP_SEEN` is its picture within 4 px. The horizons by the same one method,
+ * except where the picture hides it, read by eye on the whole width: Blizzard 630 (the water's far edge behind the snow,
+ * 15 px either way), Fog 687 (not seen; where the first ripples show, 15 px either way), Dust 674 and Snow 592.5 (the
+ * far water's edge under a dark shore), Northern Lights 639.5 (the water under the dark land). Hurricane's arms dip under
+ * its horizon's row: the camera stands higher than its lowest tip.
+ * The approved pictures govern over the 0.55 floor of kit/02-SUBJECT.md line 158 (the lead's ruling of the same hour:
+ * Haze 0.538 and Smoke 0.532 of the frame's height are the pictures' own).
+ */
+export const CLOSEUP_SEEN_BY_KIND: Readonly<Record<string, { readonly box: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }; readonly horizonY: number }>> = {
+  sunny: { box: { x0: 436, x1: 961.5, y0: 124.5, y1: 640.5 }, horizonY: 654.5 },
+  hot: { box: { x0: 400, x1: 994, y0: 29.5, y1: 597.5 }, horizonY: 656 },
+  haze: { box: { x0: 499, x1: 930, y0: 139, y1: 564.5 }, horizonY: 650 },
+  smoke: { box: { x0: 496.5, x1: 930.5, y0: 117, y1: 538 }, horizonY: 645.5 },
+  cold: { box: { x0: 479, x1: 907, y0: 90.5, y1: 580.5 }, horizonY: 607 },
+  blizzard: { box: { x0: 399, x1: 1043, y0: 116, y1: 499 }, horizonY: 630 },
+  clear_night: { box: { x0: 533, x1: 943, y0: 133, y1: 580 }, horizonY: 608 },
+  stars: { box: { x0: 471, x1: 873.5, y0: 144.5, y1: 604.5 }, horizonY: 608 },
+  cloudy: { box: { x0: 364.5, x1: 1064, y0: 107.5, y1: 530 }, horizonY: 600 },
+  dust: { box: { x0: 297.5, x1: 1107, y0: 132, y1: 547 }, horizonY: 674 },
+  fog: { box: { x0: 376, x1: 1074, y0: 118, y1: 539 }, horizonY: 687 },
+  ice: { box: { x0: 405, x1: 1031.5, y0: 95, y1: 462.5 }, horizonY: 644 },
+  full_moon: { box: { x0: 493.5, x1: 907.5, y0: 148, y1: 558 }, horizonY: 641 },
+  heavy_rain: { box: { x0: 338, x1: 1108, y0: 89, y1: 520 }, horizonY: 598 },
+  hurricane: { box: { x0: 236, x1: 1134.5, y0: 57.5, y1: 655 }, horizonY: 645 },
+  northern_lights: { box: { x0: 455.5, x1: 982, y0: 102.5, y1: 610.5 }, horizonY: 639.5 },
+  partly_cloudy: { box: { x0: 331.5, x1: 998.5, y0: 85, y1: 547 }, horizonY: 647.5 },
+  partly_cloudy_night: { box: { x0: 462.5, x1: 951, y0: 92.5, y1: 606.5 }, horizonY: 637 },
+  rain: { box: { x0: 382.5, x1: 1078, y0: 119.5, y1: 528 }, horizonY: 612 },
+  showers: { box: { x0: 322, x1: 979.5, y0: 86, y1: 545 }, horizonY: 653.5 },
+  snow: { box: { x0: 392, x1: 1044, y0: 101, y1: 486 }, horizonY: 592.5 },
+  thunderstorm: { box: { x0: 409.5, x1: 1035, y0: 112.5, y1: 492.5 }, horizonY: 652.5 },
+  tornado: { box: { x0: 284, x1: 1142.5, y0: 93, y1: 487.5 }, horizonY: 654 },
+  windy: { box: { x0: 255.5, x1: 1101.5, y0: 123.5, y1: 572.5 }, horizonY: 653.5 },
+};
