@@ -86,7 +86,11 @@ describe('the Map\'s glass clouds', () => {
     const cloud = mapCloudDress('cloud', BOXES.cell[0], mesh.lobes), cell = mapCloudDress('cell', BOXES.cell[0], mesh.lobes);
     expect(cell.milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     expect(cell.milk!.bright).toBeLessThan(cloud.milk!.bright);
-    expect(cell.milk!.sigmaPerM).toBeGreaterThan(cloud.milk!.sigmaPerM);
+    // Its dark side by the masses that only cover and a lit heart on the rest (the lead's ruling of Dec 8, 2026, 8:44 PM MT), no more by a deeper vapour.
+    expect(cell.milk!.unlit).toBeGreaterThan(0);
+    expect(cell.milk!.unlit).toBeLessThan(cell.milk!.lobes.length);
+    expect(cell.milk!.heart).toBeDefined();
+    expect(cloud.milk!.tint).toBeUndefined();
     expect(cloud.inner).toBeUndefined();
     const [r, g, b] = cell.inner!.own!;
     expect(b).toBeGreaterThan(r);

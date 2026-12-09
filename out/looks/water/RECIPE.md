@@ -550,3 +550,35 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   sea is a bright green field edge to edge where the picture's is dim; iPad's cut shows little green.
 - Bytes: see the head's report (a pair of one worktree).
 
+
+## A navy sea under a brown sky (fault 285: the sea of `dust` and of `smoke`; Dec 8, 2026)
+
+The sign: the sky of a kind is tan or brown and the near sea stands the deep navy of every kind, so the frame's
+foot reads as another scene. MEASURED at 2816x1584, Now, frame 240, near sea at the frame's left edge (75 to 95 %
+of the sea's depth, x 0.5 to 8 %): Showcase Dust 84, 54, 24 and ours 8, 14, 28; Showcase Smoke 63, 41, 28 and ours
+8, 14, 28.
+
+1. Do not tint the sky's image and do not add a uniform. The sea has two numbers by kind already, both in
+   `src/world/water/sunny.ts`: the deep colour (`seaDeepTimes`, times the sea's own by channel, on the sea's own
+   `uDeep`) and the reach of the sky's share toward the frame's foot (`seaFallOverTimes`, through `curtainsRead`).
+   A kind takes a row of its own (`DUST_SEA`, `SMOKE_SEA`) and one more link in each chain. No shader text.
+2. Fit three things TOGETHER, never the colour box alone: the near left against the picture, no line of type on a
+   lighter ground than the tree's past its ink (`node tests/type-ground.mjs --layouts=desktop,ipad,iphone
+   --route=now --kinds=dust,smoke --frame=240`, the lines "stands on" of tree and head set side by side), and
+   ripples still seen (the relief of the box).
+3. The deep colour: red most, then green; the blue falls a little under 1 (the navy's blue stands over the
+   pictures'). The reach: at 1 the near sea is an even floor with no ripple (Dust's relief 0.7 of 255); a long
+   reach gives the pale wall back, so the sea goes grey-blue and the day labels go over their ink (Dust at 2.4 read
+   92, 70, 50; Smoke at 8 read 87, 69, 53 and put "SAT" and "WED" at 0.145 and 0.149 of 0.141). As set: Dust
+   [12, 5, 0.8] at reach 1.5 reads 89, 62, 28; Smoke [7, 3.2, 0.9] at reach 1.5 reads 63, 44, 27.
+4. A brown FAR sea lifts the ground under the readings' labels (Smoke on Desktop: "Steady" 0.112 to 0.117 of
+   0.109). Hold the far sea at the sea's own colour with the lift by the sky's share (`seaDeepFarTimes`, the two
+   rows sum to 1, 1, 1): the brown then comes in only as the sea steepens toward the eye. Smoke has it; Dust's
+   picture is brown to the line, so Dust has none. The far and the middle sea otherwise follow the wall and are
+   not the water's to mend; the red glitter under Smoke's sun is fault 212.
+5. A change into and out of the kind must take no step: add the pairs to `tests/water-kind-cross.test.ts`.
+
+Still wrong after it: Dust is a smooth brown floor with faint long ripples where the picture is heavy chop with
+pale crests and glints; on iPhone the near sea of both kinds is an even floor (relief 1.0 and 0.7); Smoke has no
+ember sparks and its right half is not pale to the foot as the picture's is. The type judge does not gate these
+two kinds: 28 lines stand over their ink on the tree by the wall's light.

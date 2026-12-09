@@ -24,7 +24,7 @@ export default defineScene({
     // `moon.phase`, whose raw is the growing): what the ball's drawer cuts its lit side by. Null with no value.
     const lit = input.values?.get('moon.lit')?.raw, waxing = input.values?.get('moon.phase')?.raw;
     objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, hover + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0, lit: typeof lit === 'number' ? lit / MOON_LIT_WHOLE : null, waxing: typeof waxing === 'boolean' ? waxing : null }));
-    // The glass stars inside the ball (SCREENS section 4), named stand-ins: where `MOON_STARS` puts each, nearer the camera than the ball's middle.
+    // The glass stars inside the ball (SCREENS section 4; built by the stage's rods' drawer, src/world/stage/, `STAR`): where `MOON_STARS` puts each, nearer the camera than the ball's middle.
     // Each is first put in the ball's own plane, then drawn along the camera's line to it, so it is seen where the plane's point is.
     const camera = instrumentCamera(config, format, kindOf(address, config).kind.headingDeg);
     const [eyeX, eyeY, eyeZ] = camera.position;
