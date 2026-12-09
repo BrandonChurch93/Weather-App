@@ -113,7 +113,7 @@ describe('the sea across a change of kind', () => {
   // cosine the sky's share falls over, the low sky's read) moved whole on the one frame the word changed hands (frame
   // 120 of 240; the near sea on Desktop 29.5 to 37.1 levels in a frame, MEASURED). Across a move no frame moves one of
   // them by more than a twentieth of its whole change.
-  const STATE_PAIRS: [string, string][] = [['sunny', 'cloudy'], ['cloudy', 'sunny'], ['sunny', 'rain'], ['rain', 'sunny'], ['cloudy', 'northern_lights'], ['northern_lights', 'cloudy'], ['rainbow', 'cloudy'], ['cloudy', 'rainbow'], ['clear_night', 'northern_lights'], ['northern_lights', 'clear_night']];
+  const STATE_PAIRS: [string, string][] = [['sunny', 'cloudy'], ['cloudy', 'sunny'], ['sunny', 'rain'], ['rain', 'sunny'], ['cloudy', 'northern_lights'], ['northern_lights', 'cloudy'], ['rainbow', 'cloudy'], ['cloudy', 'rainbow'], ['clear_night', 'northern_lights'], ['northern_lights', 'clear_night'], ['cloudy', 'dust'], ['dust', 'cloudy'], ['cloudy', 'smoke'], ['smoke', 'dust']];
   /** The sea state's numbers of one frame, as the pipeline's two lines read them (pinned below), at a nearness of the camera. */
   const seaState = (staged: Staged, close: number): number[] => [
     ...acrossKinds(staged.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, 'desktop')]),
