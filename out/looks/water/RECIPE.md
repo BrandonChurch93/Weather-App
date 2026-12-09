@@ -884,6 +884,12 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   sent. At 2816 single ovals with thin crests stand on the water. From the stamps: 19 drops a loop ring, each for
   288 shown frames, 12 to 15 alive at once, all landing in a strip 6 px tall at film size. A ring is not seen in
   its first 24 frames under the froth; the one landing at frame 313.3 can be followed from +24 to +97 frames.
+- Rings, cell r18: r17 with the drops of 3.07 mm and over alone ringing (6 a loop, 2 to 6 alive at once) at 1.5
+  times the height; +107 B as sent. The nearest yet to Desktop 01 at 2816: two ring systems of thin crests. One
+  ring can be followed for 60 frames at 30 a second, but only from about 48 frames after its landing: a young
+  ring is 55 by 8 px at film size at +24 and its front has not left its own train, and no splash marks the drop.
+- Owed with any head from r13 to r18: with `fromMm` raised the stamps of the smaller drops are gone, and with them
+  their hollows (D227). A head keeps a stamp for every drop and gives the small ones no ring's height.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
