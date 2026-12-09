@@ -633,7 +633,9 @@ export const VAPOUR = {
     // of the body's own: with no strike in the frame the share reads nothing.
     'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
     // LAB, scratch: what pools in a jar of Places.
-    'jar-fog': { dense: 1, darkBase: 0.25, fill: 1, bright: 1 },
+    'jar-fog': { dense: 5, darkBase: 0.1, fill: 1, bright: 1 },
+    'jar-puff': { dense: 3, darkBase: 0.25, fill: 1, bright: 1.6 },
+    'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -684,7 +686,9 @@ export const VAPOUR = {
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
     // LAB, scratch: a pool on a jar's plate, wall to wall (the wall is its edge), and a thinner one.
-    'jar-fog': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.42, -0.62, 0, 0.38], [0.42, -0.62, 0, 0.38], [0, -0.62, 0.42, 0.38], [0, -0.62, -0.42, 0.38], [0, -0.55, 0, 0.45], [-0.3, -0.1, 0.2, 0.36], [0.3, -0.12, -0.2, 0.36], [0, 0.3, 0, 0.36]] },
+    'jar-fog': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.5, -0.62, 0, 0.26], [0.5, -0.62, 0, 0.26], [0, -0.62, 0.5, 0.26], [0, -0.62, -0.5, 0.26], [0, -0.6, 0, 0.3], [-0.28, -0.25, 0.15, 0.26], [0.3, -0.3, -0.15, 0.26], [0.02, 0.05, 0, 0.2]] },
+    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
     // right where it ends). Each number read by stills on Desktop Now, frame 240, Dec 7. Eight masses in a row

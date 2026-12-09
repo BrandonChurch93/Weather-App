@@ -465,8 +465,6 @@ registerPart('map-slab', (context) => {
 // THE MAP'S GLASS CLOUDS (src/world/land/clouds.ts), hung in place of the stage's boxes after the land they stand over: Denver's rain cloud and the warned storms' cells, the world's own cloud by import.
 registerPart('map-clouds', mapCloudPart('cloud'));
 registerPart('storm-cells', mapCloudPart('cell'));
-registerPart('jar-cloud', mapCloudPart('cloud', 'jar-cloud'));
-registerPart('jar-cell', mapCloudPart('cell', 'jar-cell'));
 // THE BELL JARS OF PLACES (src/world/land/domes.ts), hung in place of the stage's boxes: the family's lathe and the glass's dress by import.
 registerPart('domes', domesPart);
 registerPart(DOME_PLATES, domePlatesPart);

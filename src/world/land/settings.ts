@@ -421,11 +421,6 @@ export const MAP_CLOUDS = {
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
   hour: { fitSunDeg: 7.5, most: 3 },
   arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
-  // LAB: a body in a jar of Places, what it wears over its kind's own dress.
-  jars: {
-    cloud: { glass: 1, edgeCoverPx: 1.5, reachM: 0.0005, depthTimes: 0.25, rim: 0, drawIn: 0.85, softShare: 0.8, milk: { cover: 1, bright: 3.6, sun: 0.5 } },
-    cell: { glass: 1, edgeCoverPx: 1.5, reachM: 0.0005, depthTimes: 0.6, rim: 0, drawIn: 1, softShare: 0.9, milk: { cover: 1, bright: 0.3, sun: 0.05, fill: [0.8, 0.1, 0] as readonly [number, number, number] } },
-  },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).

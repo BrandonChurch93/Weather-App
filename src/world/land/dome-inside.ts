@@ -16,10 +16,10 @@ import type { WorldObject } from '../../core/frame';
 export const DOME_INSIDE = {
   radiusM: 0.06, times: 0.5,
   lights: {
-    thunderstorm: { colour: [130, 70, 300], at: 0.25 },
+    thunderstorm: { colour: [130, 70, 300], at: 0.6 },
     sunny: { colour: [60, 30, 9], at: 1.35 },
   } as Record<string, { colour: readonly [number, number, number]; at: number }>,
-  bolt: { kinds: ['thunderstorm'], topShare: 1.12, share: 3, shape: 3, sideM: 0.02, wide: 1 },
+  bolt: { kinds: ['thunderstorm'], topShare: 1.12, share: 5, shape: 3, sideM: 0.02, wide: 1.6 },
 } as const;
 
 /** The jars' lights of a frame: one for each jar whose kind has one. */

@@ -15,7 +15,7 @@ const FAMILY_HAS = ['I01', 'I03', 'I12', 'I17', 'I09', 'I19', 'I37', 'I38', 'I39
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather', 'dome-weather-small', 'rain', 'jar-cloud', 'jar-cell', 'dome-inside', 'jar-fog'],
+  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather', 'dome-weather-small', 'rain', 'jar-puff', 'jar-thunder', 'dome-inside', 'jar-fog'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -56,15 +56,15 @@ export default defineScene({
           const tall = height * DOME_WEATHER_HEIGHT_SHARE;
           const middle = PLATE_THICK_M + height * (layout === 'iphone' ? 0.555 : DOME_WEATHER_MIDDLE_SHARE);
           const phase = index / (columns * ROWS[layout]);
-          // LAB (the 2:56 PM ruling, a): the fog's and the storm's jars hold a vapour cloud by the Map clouds' body, no icon.
-          const VAPOUR: Record<string, readonly [string, number, number]> = { fog: ['jar-cloud', 0.68, 0.3], thunderstorm: ['jar-cell', 0.8, 0.36] };
+          // LAB (the 2:56 PM ruling, a): the fog's and the storm's jars hold a vapour cloud, no icon: the vapour's free body (the Map clouds' body stood as glass in j10).
+          const VAPOUR: Record<string, readonly [string, number, number]> = { fog: ['jar-puff', 0.85, 0.44], thunderstorm: ['jar-thunder', 1.0, 0.5] };
           const vapour = kind !== null ? VAPOUR[kind] : undefined;
-          if (vapour) objects.push(box(UNIT, `places.dome.${index}.weather`, vapour[0], [x, middle, z], [domes.widthM * vapour[1], domes.widthM * vapour[2], inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind }));
+          if (vapour) objects.push(box(UNIT, `places.dome.${index}.weather`, vapour[0], [x, middle, z], [domes.widthM * vapour[1], domes.widthM * vapour[2], inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind, windMph: 3 }));
           else objects.push(box(UNIT, `places.dome.${index}.weather`, code !== null && !FAMILY_HAS.includes(code) ? 'dome-weather-small' : 'dome-weather', [x, middle, z], [inside * (code !== null && !FAMILY_HAS.includes(code) ? 1.3 : 1.1), tall, inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind, code, phase, piece: 'body' }));
           const drop = middle - tall / 2 - PLATE_THICK_M;
           // LAB, scratch: the weather down to the floor. The rain's own boxed fall under a wet body (one a frame: the rain's), the
           // vapour's fog bank pooled on the plate, and the land's lab part for the bolt and the light inside.
-          const LAB = { rainKinds: ['rain', 'showers', 'rainbow', 'heavy_rain'], rainWide: 0.6, rainDeep: 0.3, fogHighShare: 0.3, fogWideShare: 0.86 };
+          const LAB = { rainKinds: ['rain', 'showers', 'rainbow', 'heavy_rain'], rainWide: 0.6, rainDeep: 0.3, fogHighShare: 0.3, fogWideShare: 0.95 };
           if (kind !== null && LAB.rainKinds.includes(kind) && !objects.some((one) => one.part === 'rain')) objects.push(box(UNIT, `places.dome.${index}.rain`, 'rain', [x, PLATE_THICK_M + drop / 2, z], [inside * LAB.rainWide, drop, inside * LAB.rainDeep], { gapM: drop, rateMmH: config.kinds[kind]?.rateMmH ?? null }));
           const POOL: Record<string, readonly [string, number]> = { fog: ['jar-fog', 0.5] }; // the 2:56 PM ruling, b: the fog's pool alone
           const pool = kind !== null ? POOL[kind] : undefined;
