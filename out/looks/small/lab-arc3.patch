@@ -87,7 +87,7 @@ index aaee626b..3adc8ae1 100644
      const from: Point = [c * radiusM * ticks.from, q * radiusM * ticks.from], end: Point = [c * radiusM * to, q * radiusM * to];
      parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..aeaaffbc 100644
+index f5967caf..05a7b221 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -102,30 +102,35 @@ index f5967caf..aeaaffbc 100644
  
  const RAD = Math.PI / 180, MICRO = 1e6;
  const KEPT_DRESSES = 96;
-@@ -969,6 +969,20 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
+@@ -969,6 +969,22 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
    ]);
  }
  
 +/** LAB (the arc's own stills, not for a tree): a page may name the share of the ring that is drawn, so a still of the arc needs no move. */
 +const LAB_DRAWN = (): number | undefined => (globalThis as { __labDrawn?: number }).__labDrawn;
++/** LAB (the same stills, not for a tree): no hour is drawn, as in the move, where the hours arrive only after the ring is whole. */
++const LAB_NO_HOURS = (): boolean => (globalThis as { __labNoHours?: boolean }).__labNoHours === true;
 +/**
 + * The ring's arc at a step of its drawing (settings: RING_ARC): `from` the angle it starts at (the NOW mark's), and from there round the way the clock
 + * runs (toward smaller angles: the ring faces the eye, x to the right and y up) `body` of whole glass and then `soft` of forming glass, to the head. An arc
 + * shorter than the soft length is all soft. `keep`: whether the whole glass has reached the angle `t`; `shown`: the share of a bright line's width
-+ * there, whole behind the whole glass's end and narrowing to nothing at it.
++ * there, whole well behind the whole glass's end and narrowing to nothing a share of the soft length past it.
 + */
 +export function arcAt(from: number, step: number): { from: number; body: number; soft: number; keep: (t: number) => boolean; shown: (t: number) => number } {
 +  const TURN = 2 * Math.PI, all = (TURN * step) / RING_ARC.steps, soft = Math.min(all, (RING_ARC.grades.length * RING_ARC.lengthDeg * Math.PI) / 180), body = all - soft, taper = (RING_ARC.lineTaperDeg * Math.PI) / 180;
 +  const NEAR = 1e-6, along = (t: number): number => ((((from - t + NEAR) % TURN) + TURN) % TURN) - NEAR;
-+  return { from, body, soft, keep: (t) => along(t) <= body + NEAR, shown: (t) => Math.min(1, Math.max(0, (body - along(t)) / taper)) };
++  return { from, body, soft, keep: (t) => along(t) <= body + NEAR, shown: (t) => Math.min(1, Math.max(0, (body + soft * RING_ARC.lineInto - along(t)) / (taper + soft * RING_ARC.lineInto))) };
 +}
 +
  export function createHourRingDrawer(context: PartContext): PartDrawer {
    const shop = workshop(context), base = new Matrix4(), nearer = new Vector3(), held = new Map<number, string>();
    let last: Readout[] = [];
-@@ -987,7 +1001,10 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -985,9 +1001,12 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+       // Every hour the frame stages gives the ring its place; each is drawn at the grade its arrival hands (./arrival.ts), and not at all while nothing of it stands.
+       const staged = pass.objects.filter((object) => typeof object.values.hour === 'number'), graded = staged.map((object) => ({ object, grade: gradeOfIt(object) }));
        if (!rest && staged.length > 0 && pass.name === 'glass') handed = { ...pass };
-       const hours = staged, shown = graded.filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
+-      const hours = staged, shown = graded.filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
++      const hours = staged, shown = (LAB_NO_HOURS() ? [] : graded).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
        // The ring's own tube is here as far as its fullest hour is: it clouds over and thins with them.
 -      const ringGrade: Grade | null = shown.length ? { glass: Math.max(...shown.map((one) => one.grade.glass)), here: Math.max(...shown.map((one) => one.grade.here)) } : null;
 +      const byHours: Grade | null = shown.length ? { glass: Math.max(...shown.map((one) => one.grade.glass)), here: Math.max(...shown.map((one) => one.grade.here)) } : null;
@@ -135,7 +140,7 @@ index f5967caf..aeaaffbc 100644
        const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => ({ object, grade: gradeOfIt(object) })).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
        let tubeM = 0, middle: readonly [number, number] | null = null;
        if (hours.length > 1 && ringGrade) {
-@@ -1008,14 +1025,21 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -1008,14 +1027,21 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
          const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
          // The tube takes the sun by where it faces (settings: RING.tubeBody, RING.core.body): its body is one soft mass toward the sun, so the arc that looks to the sun is cream and the arcs that run along the light are clear; the ticks are of the wall's own glass.
          const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay);
@@ -155,15 +160,15 @@ index f5967caf..aeaaffbc 100644
          // Where the eye stands before the ring, across its plane, in steps of the ring's radius (settings: RING.core.eyeSteps): the band's faces lean square to the sight, and the mesh is one per step.
          const eyeStep = { x: Math.round(((frame.camera.position[0] - cx) / radius) * RING.core.eyeSteps), y: Math.round(((frame.camera.position[1] - cy) / radius) * RING.core.eyeSteps) };
 -        if (ownHere) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
-+        if (ownHere && !(arc && arc.body === 0)) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}${arc ? `|${Math.round(arc.from * MICRO)}|${arcStep}` : ''}`, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye, arc?.shown), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye, arc?.shown), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye, arc?.shown)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
++        if (ownHere && !(arc && arc.body + arc.soft * RING_ARC.lineInto <= 0)) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}${arc ? `|${Math.round(arc.from * MICRO)}|${arcStep}` : ''}`, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye, arc?.shown), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye, arc?.shown), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye, arc?.shown)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
        }
        for (const { object: hour, grade: at } of hoursHere ? shown : []) {
          const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
 diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
-index ef639116..b20f697c 100644
+index ef639116..04fc6c6e 100644
 --- a/src/world/small/settings.ts
 +++ b/src/world/small/settings.ts
-@@ -905,6 +905,15 @@ export const RING_JOIN: {
+@@ -905,6 +905,17 @@ export const RING_JOIN: {
   *   hours as at `high`; so it is 20.
   */
  const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
@@ -173,9 +178,133 @@ index ef639116..b20f697c 100644
 + * round the way the clock runs. `steps`: the shares it is cut at, of the whole circle (1.5 degrees each; a mesh is made once per step). `grades`: the
 + * soft length before the head, short lengths of `lengthDeg` each, hindmost first, each standing at a grade [glass, here] of the forming
 + * (./arrival.ts, of ARRIVAL.levels), so the head is vapour and the tube behind it whole glass. `capRings`: the rings of the half ball that closes the
-+ * head and the NOW end. `lineTaperDeg`: the lit core and the edge lines narrow to nothing over this length before the whole glass's end.
++ * head and the NOW end. `lineTaperDeg`, `lineInto`: the lit core and the edge lines narrow to nothing from this length before the whole glass's end to this share of the
++ * soft length past it, so they thin as the glass clouds. FIRST CUT (1:04 PM MT): 4 lengths of 3 degrees at 6/8, 4/6, 2/4, 0/2 with the lines ending at the
++ * whole glass's end read at 2x as four flat bands and a hard pale capsule; 8 lengths by the lead's ruling of 12:58 PM MT.
 + */
-+export const RING_ARC = { steps: 240, lengthDeg: 3, grades: [[6, 8], [4, 6], [2, 4], [0, 2]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 6 } as const;
++export const RING_ARC = { steps: 240, lengthDeg: 1.5, grades: [[7, 8], [6, 7], [5, 6], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]] as readonly (readonly [number, number])[], capRings: 4, lineTaperDeg: 6, lineInto: 0.5 } as const;
  export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
    ipad: {
      final: { own: IN_SCENE, hours: IN_SCENE, small: false },
+diff --git a/tests/small-arc.test.ts b/tests/small-arc.test.ts
+new file mode 100644
+index 00000000..e531504c
+--- /dev/null
++++ b/tests/small-arc.test.ts
+@@ -0,0 +1,116 @@
++import { describe, expect, it } from 'vitest';
++import { ringMesh, triangleCount } from '../src/world/family/geometry';
++import { arcTubeMesh, bandRingMesh, ringTicksMesh } from '../src/world/small/geometry';
++import { arcAt } from '../src/world/small/index';
++import { ARRIVAL, RING, RING_ARC } from '../src/world/small/settings';
++
++// LAB (the lead's order of Dec 9, 2026, 12:46 PM MT): the ring's tube drawn round its circle as one arc from the NOW seat, by the share `drawn`.
++const TURN = 2 * Math.PI, R = 1, TUBE = R * RING.tubeShare, TOP = Math.PI / 2;
++/** How far round the way the clock runs an angle is from the top, 0 to a turn. */
++const behind = (t: number): number => ((((TOP - t + 1e-6) % TURN) + TURN) % TURN) - 1e-6;
++
++describe('the ring drawn round its circle (lab: RING_ARC)', () => {
++  it('nothing is drawn at 0, and the whole arc is the soft length until it is longer than that', () => {
++    expect(arcAt(TOP, 0)).toMatchObject({ body: 0, soft: 0 });
++    const softRad = (RING_ARC.grades.length * RING_ARC.lengthDeg * Math.PI) / 180, one = arcAt(TOP, 1);
++    expect(one.body).toBe(0);
++    expect(one.soft).toBeCloseTo(TURN / RING_ARC.steps, 9);
++    expect(one.soft).toBeLessThan(softRad);
++    const far = arcAt(TOP, RING_ARC.steps / 2);
++    expect(far.soft).toBeCloseTo(softRad, 9);
++    expect(far.body + far.soft).toBeCloseTo(Math.PI, 9);
++  });
++  it('the head stands where `drawn` says, at every step, round the way the clock runs from the NOW seat', () => {
++    let last = -1;
++    for (let step = 1; step < RING_ARC.steps; step++) {
++      const arc = arcAt(TOP, step), end = arc.body + arc.soft;
++      expect(end).toBeCloseTo((TURN * step) / RING_ARC.steps, 9);
++      expect(end).toBeGreaterThan(last);
++      last = end;
++      // The right of the top (3 on a clock's face, a quarter turn on) is reached at a quarter; the left at three quarters.
++      expect(arc.keep(0)).toBe(arc.body >= TURN / 4 - 1e-6);
++      expect(arc.keep(Math.PI)).toBe(arc.body >= (3 * TURN) / 4 - 1e-6);
++    }
++  });
++  it('a length of the tube lies on the ring\'s own circle between its two ends, with rings at the tree\'s own steps and one at each exact end', () => {
++    const arc = arcAt(TOP, 100), mesh = arcTubeMesh(R, TUBE, RING.steps, RING.sides, arc.from, -arc.body, [false, false]);
++    const rings = mesh.positions.length / 3 / RING.sides, step = TURN / RING.steps;
++    for (let v = 0; v < mesh.positions.length; v += 3) {
++      const [x, y, z] = [mesh.positions[v], mesh.positions[v + 1], mesh.positions[v + 2]], off = Math.hypot(Math.hypot(x, y) - R, z);
++      expect(off).toBeCloseTo(TUBE, 6);
++      expect(behind(Math.atan2(y, x))).toBeLessThanOrEqual(arc.body + 1e-5);
++    }
++    // Its rings: the two ends and every whole step of the tree's 64 between them.
++    let between = 0;
++    for (let i = 0; i < RING.steps; i++) { const d = behind(i * step); if (d > 1e-6 && d < arc.body - 1e-6) between++; }
++    expect(rings).toBe(between + 2);
++    expect(triangleCount(mesh)).toBe((rings - 1) * RING.sides * 2);
++    // Every face looks outward: the same way round as the family's ring.
++    for (let t = 0; t < mesh.indices.length; t += 3) {
++      const [a, b, c] = [mesh.indices[t] * 3, mesh.indices[t + 1] * 3, mesh.indices[t + 2] * 3], P = mesh.positions, N = mesh.normals;
++      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
++      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
++      expect(nx * (N[a] + N[b] + N[c]) + ny * (N[a + 1] + N[b + 1] + N[c + 1]) + nz * (N[a + 2] + N[b + 2] + N[c + 2])).toBeGreaterThan(0);
++    }
++  });
++  it('a whole turn of it is the family\'s ring: the same points, ring for ring', () => {
++    const whole = arcTubeMesh(R, TUBE, RING.steps, RING.sides, 0, TURN, [false, false]), tree = ringMesh(R, TUBE, RING.steps, RING.sides);
++    expect(whole.positions.length).toBe(tree.positions.length + RING.sides * 3);
++    for (let v = 0; v < tree.positions.length; v++) expect(whole.positions[v]).toBeCloseTo(tree.positions[v], 6);
++  });
++  it('the head is closed by a half ball of the tube\'s own radius: no point of it is further from the end\'s middle than the tube is thick, and its tip is on the circle', () => {
++    const arc = arcAt(TOP, 100), from = arc.from - arc.body, mesh = arcTubeMesh(R, TUBE, RING.steps, RING.sides, from, -arc.soft, [false, true], RING_ARC.capRings);
++    const end = from - arc.soft, ex = R * Math.cos(end), ey = R * Math.sin(end), n = mesh.positions.length / 3;
++    let furthest = 0, past = 0;
++    for (let v = 0; v < n; v++) {
++      const x = mesh.positions[v * 3], y = mesh.positions[v * 3 + 1], z = mesh.positions[v * 3 + 2];
++      // Along the circle past the end (the clock's way is toward smaller angles).
++      const along = (x - ex) * Math.sin(end) - (y - ey) * Math.cos(end);
++      if (along > 1e-7) { past++; furthest = Math.max(furthest, Math.hypot(x - ex, y - ey, z)); expect(Math.hypot(x - ex, y - ey, z)).toBeCloseTo(TUBE, 6); }
++    }
++    expect(past).toBe(RING_ARC.capRings * RING.sides);
++    expect(furthest).toBeCloseTo(TUBE, 6);
++    // The tip: the head's first ring is one point, the tube's radius past the end on the circle's tangent (a length that runs the clock's way is laid from its head back).
++    const tip = [mesh.positions[0], mesh.positions[1], mesh.positions[2]];
++    expect(tip[0]).toBeCloseTo(ex + TUBE * Math.sin(end), 6);
++    expect(tip[1]).toBeCloseTo(ey - TUBE * Math.cos(end), 6);
++    expect(tip[2]).toBeCloseTo(0, 6);
++  });
++  it('the soft length rises to whole glass behind the head: each short length a grade of the forming, the foremost the least, none whole and none nothing', () => {
++    const grades = RING_ARC.grades;
++    for (let k = 0; k < grades.length; k++) {
++      const [glass, here] = grades[k];
++      expect(here).toBeGreaterThan(0);
++      expect(glass).toBeLessThan(ARRIVAL.levels);
++      expect(glass).toBeLessThanOrEqual(here);
++      if (k > 0) { expect(glass).toBeLessThan(grades[k - 1][0]); expect(here).toBeLessThan(grades[k - 1][1]); }
++    }
++    expect(grades[0][1]).toBe(ARRIVAL.levels);
++    expect(grades[grades.length - 1][0]).toBe(0);
++  });
++  it('the ticks arrive with the arc: only those the whole glass has reached, the NOW seat\'s own first', () => {
++    const every = triangleCount(ringTicksMesh(R, RING.ticks)) / RING.ticks.count;
++    for (const step of [20, 60, 120, 180, 239]) {
++      const arc = arcAt(TOP, step), reached = Math.floor((arc.body + 1e-6) / (TURN / RING.ticks.count)) + 1;
++      expect(triangleCount(ringTicksMesh(R, RING.ticks, arc.keep))).toBeCloseTo(every * reached, 6);
++    }
++    expect(arcAt(TOP, 20).keep(TOP)).toBe(true);
++  });
++  it('the bright lines thin as the glass clouds: full width well behind the whole glass\'s end, nothing from a share of the soft length on', () => {
++    const arc = arcAt(TOP, 120), taper = (RING_ARC.lineTaperDeg * Math.PI) / 180, into = arc.soft * RING_ARC.lineInto;
++    expect(arc.shown(TOP - 0.1)).toBe(1);
++    expect(arc.shown(TOP - (arc.body - taper))).toBeCloseTo(1, 6);
++    expect(arc.shown(TOP - (arc.body + (into - taper) / 2))).toBeCloseTo(0.5, 6);
++    expect(arc.shown(TOP - arc.body - into)).toBeCloseTo(0, 6);
++    expect(arc.shown(TOP - arc.body - arc.soft)).toBe(0);
++    expect(arc.shown(TOP + 0.2)).toBe(0);
++    // The band's mesh: no width where nothing is shown.
++    const side = { x: 0, y: 1 }, band = bandRingMesh(R, TUBE * RING.core.radius, TUBE * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, side, RING.core.covers, 2 * TUBE * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: 0, y: 0 }, arc.shown);
++    const n = RING.core.covers.length + 1;
++    for (let i = 0; i < RING.core.steps; i++) {
++      const first = i * n, last = i * n + n - 1, wide = Math.hypot(band.positions[first * 3] - band.positions[last * 3], band.positions[first * 3 + 1] - band.positions[last * 3 + 1], band.positions[first * 3 + 2] - band.positions[last * 3 + 2]);
++      const t = (TURN * i) / RING.core.steps;
++      if (arc.shown(t) === 0) expect(wide).toBeLessThan(1e-6); else expect(wide).toBeGreaterThan(0);
++    }
++  });
++});

@@ -131,3 +131,14 @@ STATED, nothing of it drawn or built yet at this line (typecheck alone passes):
 - `lab-arc1-unbuilt.patch`: the arc cut in the mesh, my files only. `arcTubeMesh` (a length of the tube with exact end rings and half-ball caps), ticks and glints kept by angle, the core's band and edge lines narrowed to nothing at the whole glass's end, `arcAt`, settings `RING_ARC` (240 steps, 4 soft lengths of 3 degrees at grades 6/8, 4/6, 2/4, 0/2 of 8, cap of 4 rings, lines' taper 6 degrees), `values.drawn` read from any thing of the ring that carries it, lab knob `globalThis.__labDrawn` (not for a tree).
 - `lab-f338-oneplus3.patch`: cell one+ as it stood when parked (band 43.8 to 47.8 px, floor in place of round, the lab knob `__labBand` with it).
 UNKNOWN: bytes, draws, programs, the head's look, whether `drawn` 1 equals the tree to the pixel.
+
+### 5.9 The arc, built and first drawn (lab, on tree 35 at 3407463b; not a head; clock read 1:11 PM MT)
+`lab-arc3.patch` replaces the unbuilt one of 5.8 (8 soft lengths of 1.5 degrees in place of 4 of 3; the bright lines thin into the soft length; two lab knobs, `__labDrawn` and `__labNoHours`, not for a tree).
+MEASURED, iPad at 2x, capture frame 600, one page per run under the lock:
+- `drawn` 1 and no `drawn` at all: 385676d6f2, the same hash as tree 35's own build on the same frame (385676d6f2). 142 calls.
+- `drawn` 0: no tube and no core, 138 calls (4 fewer: the tube and the core in two passes); the mark's bead stands by its own share.
+- `drawn` 0.1, 0.4, 0.7 with no hour drawn: 130 calls against 110 at 0 (20 more: the tube, 8 soft lengths and the core, in two passes).
+- programs by the linker's count: 99 on that page at every value, none new.
+- price: 1,870,418 B written, 612,409 B sent with both knobs: +910 over tree 35. First build (4 lengths, one knob) 612,349, +850.
+- `tests/small-`: 20 files, 191 passed, 1 expected fail at the first build; `tests/small-arc.test.ts` 8 passed after the change to 8 lengths.
+WRONG AT THIS LINE: at 3x of the 2x still the soft length still shows faint bands, about 10 px each; the edge lines look dashed inside it. Not yet looked at: the low level, the dresses' time, the clip.
