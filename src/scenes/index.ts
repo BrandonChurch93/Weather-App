@@ -15,6 +15,7 @@ import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeDepth, shadeOf } from './shade';
+import { withHover } from './hover';
 import { seeStormPlace } from './storm/place';
 export { shadeInMove, shadeWithBlocks } from './shade';
 
@@ -168,7 +169,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     stagedBy: scene.unit,
     camera: staged.camera,
     air: staged.air,
-    objects,
+    // The heroes' rise (./hover.ts) is written last: the shade under the type and the falls read the rest seat.
+    objects: withHover(objects, input.motionBars),
     panels: input.panels ?? [],
     icons: input.icons ?? [],
     reducedMotion: input.reducedMotion ?? false,

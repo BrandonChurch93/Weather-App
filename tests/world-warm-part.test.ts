@@ -156,7 +156,8 @@ describe('the door by name', () => {
     expect(body).toContain('if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);');
     // The last pass\'s program is linked into what was bound at the call (the frame links it for that target\'s colour space): every other into a target of ours.
     // A material that samples the rings' stamp is drawn into another target of the same make: the card refuses a draw into the texture it reads and links nothing (fault 295).
-    expect(body).toContain('if (warmMesh.material !== postMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam);');
+    // The outline's material (the pass after the last, src/world/light/post.ts POST_SOFT_FRAG) is drawn to the same target as the last pass's, so it is linked as the last pass's is.
+    expect(body).toContain('if (warmMesh.material !== postMat && warmMesh.material !== softMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam);');
     expect(body).toContain('renderer.autoClear = false; warmAt += 1;');
     expect(body).toContain('finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }');
     expect(body).toContain('return warmAt < list.length + PANORAMA_DOOR_SCENES;');

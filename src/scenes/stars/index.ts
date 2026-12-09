@@ -7,6 +7,7 @@
 import { defineScene } from '../contract';
 import { farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { starHoverStart } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, MILKY_WAY, SMALL_STARS } from './settings';
 
 const UNIT = 'stars';
@@ -23,7 +24,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'stars-star', SCULPTURE, { phase: 0 }),
           farAway(ctx, 'world.milky-way', 'milky-way', MILKY_WAY, {}),
-          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'stars-small-stars', star, { index, phase: 0 })),
+          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'stars-small-stars', star, { index, phase: starHoverStart(index, SMALL_STARS.length) })),
         ];
       },
     });

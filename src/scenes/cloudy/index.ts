@@ -7,6 +7,7 @@
 import { defineScene } from '../contract';
 import { behindSculpture, farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { HOVER_BACK_CLOUD } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, BACK_CLOUD, OVERCAST } from './settings';
 
 const UNIT = 'cloudy';
@@ -21,7 +22,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
-          behindSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { phase: 0 }),
+          behindSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { ...HOVER_BACK_CLOUD }),
           farAway(ctx, 'world.overcast', 'overcast', OVERCAST, {}),
         ];
       },

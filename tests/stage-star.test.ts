@@ -65,23 +65,44 @@ describe('the Moon\'s stars: the part', () => {
 describe('the Moon\'s stars: the body', () => {
   const half = 0.05, mesh = starBody(half), P = mesh.positions, N = mesh.normals, I = mesh.indices;
 
-  it('is eight closed cones in one mesh: every edge shared by two triangles, once each way, every face outward', () => {
+  it('is a cut star in one mesh: 112 flat pieces with corners of their own, as many before as behind, each wound to the side its normals face', () => {
     expect(STAR.points).toBe(8);
-    expect(triangles(mesh)).toBe(128);
-    const edges = new Map<string, number>();
+    // A point has four facets (two sides of its ridge, before and behind); a facet is the outline's wedge, the face and the heart's
+    // small face, and on the ridge's lit side the ridge's wedge: one side of each ridge is lit.
+    expect(triangles(mesh)).toBe(STAR.points * 4 * 3 + STAR.points * 2);
+    expect(triangles(mesh)).toBe(112);
+    expect(P.length / 3).toBe(3 * triangles(mesh));
+    let before = 0, behind = 0;
     for (let t = 0; t < I.length; t += 3) {
+      expect([I[t], I[t + 1], I[t + 2]]).toEqual([t, t + 1, t + 2]);
       const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((v) => [P[3 * v], P[3 * v + 1], P[3 * v + 2]]);
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const face = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-      for (const v of [I[t], I[t + 1], I[t + 2]]) expect(face[0] * N[3 * v] + face[1] * N[3 * v + 1] + face[2] * N[3 * v + 2]).toBeGreaterThan(0);
-      for (const [from, to] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) edges.set(`${from}>${to}`, (edges.get(`${from}>${to}`) ?? 0) + 1);
+      const side = Math.sign(u[0] * w[1] - u[1] * w[0]);
+      expect(side).not.toBe(0);
+      if (side > 0) before += 1; else behind += 1;
+      // No normal of a piece looks through the star's plane to the other side (the outline's is in the plane at the outline itself).
+      for (const v of [I[t], I[t + 1], I[t + 2]]) expect(side * N[3 * v + 2]).toBeGreaterThanOrEqual(0);
+      // A piece stands on its own side of the plane.
+      for (const corner of [a, b, c]) expect(side * corner[2]).toBeGreaterThanOrEqual(0);
     }
-    for (const [edge, count] of edges) {
-      const [a, b] = edge.split('>');
-      expect(count, edge).toBe(1);
-      expect(edges.get(`${b}>${a}`), edge).toBe(1);
-    }
+    expect(before).toBe(behind);
     for (let v = 0; v < N.length; v += 3) expect(Math.hypot(N[v], N[v + 1], N[v + 2])).toBeCloseTo(1, 5);
+  });
+
+  it('the cut\'s words: thin lines, faces that turn, a small lifted heart, the lit side up and to the left', () => {
+    const { line, face, heart } = STAR;
+    expect(line.edge).toBeLessThan(0.5);
+    expect(line.ridge).toBeLessThan(0.5);
+    expect(line.edge + line.ridge).toBeLessThan(1);
+    expect(line.light[0]).toBeLessThan(0);
+    expect(line.light[1]).toBeGreaterThan(0);
+    expect(line.turn[0]).toBeGreaterThan(line.turn[1]);
+    for (const lean of [...face.lit, ...face.shade]) { expect(lean).toBeGreaterThan(line.graze); expect(lean).toBeLessThan(1); }
+    expect(face.lit[0]).not.toBe(face.lit[1]);
+    expect(face.shade[0]).not.toBe(face.shade[1]);
+    expect(heart.share).toBeLessThan(0.5);
+    expect(heart.lift).toBeGreaterThan(0);
+    expect(heart.lift).toBeLessThan(0.1);
   });
 
   it('is as wide as its box, taller than wide by the measured reaches, and flatter than its points are wide', () => {
@@ -96,7 +117,8 @@ describe('the Moon\'s stars: the body', () => {
     expect(up).toBeCloseTo(half * STAR.up, 6);
     expect(down).toBeCloseTo(-half * STAR.down, 6);
     expect(diagonal).toBeCloseTo(half * STAR.diagonal, 6);
-    expect(deep).toBeCloseTo(half * STAR.wide * STAR.deep, 6);
+    // The heart's small face stands a hair over the heart.
+    expect(deep).toBeCloseTo(half * STAR.wide * STAR.deep * (1 + STAR.heart.lift), 6);
     expect(STAR.up).toBeGreaterThan(1);
     expect(STAR.down).toBeGreaterThan(1);
     expect(STAR.diagonal).toBeLessThan(1);
