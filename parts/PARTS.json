@@ -206,8 +206,8 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "23c46b47f78a47091b7881c7a1db1773979f54d8cb81e5225a7b4b1fa6cebf8a",
-      "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
+      "sha256": "3b18eeca5a50ca8e539cde80cfa20a7a607edc6c4828f0af9b15abe5bb778dee",
+      "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. Dust's lean falls with the height (Dec 9, 2026) so no level dark bar stands on its horizon, with its own mid and light on iPad and iPhone for the type's ground; its air low over the line is one even tan. Hot's evening air rides the same road as one row (Dec 9, 2026): the low sun's amber on the clear air, whole with the sun from 0 to 12 degrees up, gone by 20 degrees and by 6 under the horizon, so a hot noon and a hot night are the clear sky as it was; it lacks the picture's blown gold round the ball (the world's glare) reads a dusty mauve in the passage between its heights and reads red in the morning. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "light",
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "de98cf7feadf1c1d49f6576a758c52d1586506eb8cbc726dc98f8690871c475d",
+      "sha256": "0a1218dfff0403575fe2e34731bfd880a26d01e5f57a2472a37f3910f1c6929c",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -462,7 +462,7 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/domes.ts",
-      "sha256": "6ee93e7ef003b0e51cd76245835f2acce8c7df3ca990cf8908d09c970f9ae80c",
+      "sha256": "c0d0df970507fd6e00233f5cc4abddb36c0bcd4af7d8ac054d29407bc8e16e1c",
       "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. Not made yet: the drops inside the wall, the mist at the foot."
     },
     {
@@ -1126,7 +1126,7 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/dome-inside.ts",
-      "sha256": "135994c2c2c66cca8e31b081db6806aa785cd22e49fabcb0ffaa2bba8ef618bf",
+      "sha256": "cca337ec86f3bb3093ef5ce54167fbaae056fdff3e0d0a59e59a3587fb7cbc76",
       "says": "The weather inside each dome of Places (SCREENS section 4; MOTION 7.5 and 12.6; approved 16). First making, Dec 8, 2026, by the land in src/world/land/dome-inside.ts, with no body of its own: the stage's two boxes say where, and each thing is another seat's drawer by import. The fog's and the storm's jars hold a cloud of vapour (the vapour's rows jar-puff and jar-thunder); any other kind holds the icon of its place's code (the family's icons drawer, or the small things' where the family has no body of the code); a wet kind has the rain's fall under its body, one a frame; the storm has the world's bolt to the plate; the storm's and the sun's jars have a small light inside (light()'s near lights, the group jars). Not made yet: the fog pooled on the plate, the haze in the sun's and the night's jars, the drops on the glass."
     }
   ]

@@ -47,19 +47,29 @@ function walk(long: (t: number) => number, ds: number, longStep: number, tOut: n
 }
 
 describe('cloud-film-step', () => {
-  it('the shader: the cure is one line after the long step\'s own, inside the one fence, and with the fence shut the march is its text of before', () => {
+  it('the shader: the cure is one line after the long step\'s own and the hull\'s two lines after the steps\' first line, each inside its own fence of the same words, and with the fences shut the march is its text of before', () => {
     const own = '    held += here; s0 += here; len = max(ds, mix(ds, ' + VAPOUR.longStepM.toFixed(4).replace(/0+$/, '') + ', vLong));';
     expect(GLSL.split(own + '\n' + FENCE + '\n').length).toBe(2); // the fence opens right under the long step's line
     // Read as the compiler's own first pass reads it, with the fence OPEN (the full-size march) and SHUT (the half-size
     // march, a body of its own and every live frame).
     const open = read(GLSL, true), shut = read(GLSL, false);
-    expect(open.fences).toBe(1);
+    expect(open.fences).toBe(2); // the hull's lines (fault 289, the ladder; Dec 9) and the long step's cure, the same words on both
+    const first = '  float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);';
+    expect(GLSL.split(first + '\n' + FENCE + '\n').length).toBe(2); // the hull's fence opens right under the steps' first line
+    const hull = ['{ float th = max(tIn, 0.0), dq = sqrt(dd); for(int i = 0; i < ' + VAPOUR.filmHullSteps + '; i++) th += max(vHollow(ol + dl * th), 0.0) / dq;', 's0 = th + ds * ceil((max(tIn, 0.0) - th) / ds - jitter); }'];
     const more = open.text.split('\n').filter((l) => l.split('//')[0].trim() !== ''), less = shut.text.split('\n').filter((l) => l.split('//')[0].trim() !== '');
-    expect(more.length).toBe(less.length + 1);
-    const at = more.findIndex((l, i) => l !== less[i]);
-    expect(more[at].trim()).toBe('len = ds;');
-    expect(more[at - 1]).toBe(own);
-    expect([...more.slice(0, at), ...more.slice(at + 1)]).toEqual(less); // shut, nothing else differs: the code is the same to the letter
+    expect(more.length).toBe(less.length + 3);
+    const hullAt = more.findIndex((l, i) => l !== less[i]);
+    expect(more.slice(hullAt, hullAt + 2).map((l) => l.trim())).toEqual(hull);
+    expect(more[hullAt - 1]).toBe(first);
+    const rest = [...more.slice(0, hullAt), ...more.slice(hullAt + 2)]; // the hull's two lines taken out: the long step's cure is the one line left
+    expect(rest.length).toBe(less.length + 1);
+    const at = rest.findIndex((l, i) => l !== less[i]);
+    expect(rest[at].trim()).toBe('len = ds;');
+    expect(rest[at - 1]).toBe(own);
+    expect([...rest.slice(0, at), ...rest.slice(at + 1)]).toEqual(less); // shut, nothing else differs: the code is the same to the letter
+    // The hull's lines read no density and no uniform of their own: the hull's distance, the ray, the step and the offset alone.
+    expect(hull.join(' ')).not.toMatch(/vapourDensity|vapourCoarse|texture|uV[A-Z]\w*|uLobe/);
     // The step back is gone whole: none of its words in the code, the loop its one line of before, no larger count.
     for (const line of GLSL.split('\n')) expect(line.split('//')[0]).not.toMatch(/\b(pvL|colB|hereB|TB|back)\b/);
     expect(GLSL.split(`  for(int i = 0; i < ${LOOP}; i++){\n`).length).toBe(2);
@@ -137,5 +147,54 @@ describe('cloud-film-step', () => {
       expect(turns).toBeLessThan(LOOP);
     }
     expect(VAPOUR.steps.capture).toBeLessThan(LOOP);
+  });
+
+  it('in plain numbers: on a film frame the steps stand by the way in to the body\'s hull, not by the glass: the first read is at or past the ball\'s way in and within one step of it, and where the hull is reached the reads keep their places in the body however far off the glass is', () => {
+    const ds = VAPOUR.marchLenM / VAPOUR.steps.capture, N = VAPOUR.filmHullSteps, jitter = 0.5;
+    expect(N).toBeGreaterThan(0);
+    expect(Number.isInteger(N)).toBe(true);
+    /** The shader's two lines: `hull(t)` is the hull's distance at t along the ray (a ray of unit length, so dq is 1). */
+    const stand = (tIn: number, hull: (t: number) => number, n = N) => {
+      let th = Math.max(tIn, 0);
+      for (let i = 0; i < n; i++) th += Math.max(hull(th), 0);
+      return { th, s0: th + ds * Math.ceil((Math.max(tIn, 0) - th) / ds - jitter) };
+    };
+    const glass = (tIn: number) => ds * Math.max(Math.ceil(tIn / ds - jitter), 0); // the line of every live page
+    // (1) A wall square to the ray (the hull's distance is the way to it): one step reaches it. Move the glass (where the ray
+    // begins) by any share of a step: the first read's place past the WALL does not move; by the live page's line it does.
+    const places: number[] = [], live: number[] = [];
+    for (let k = 0; k < 40; k++) {
+      const off = (k / 40) * ds, wall = 0.31 + off, tIn = 0.2 + off; // the ball's way in and the wall, both this far from the glass
+      const { th, s0 } = stand(tIn, (t) => wall - t);
+      expect(th).toBeCloseTo(wall, 12);
+      const t0 = s0 + jitter * ds;
+      expect(t0).toBeGreaterThanOrEqual(tIn - 1e-12); // nothing read before the ball's way in, and nothing of the stretch left out:
+      expect(t0).toBeLessThan(tIn + ds + 1e-12); // the first read is within one step of it
+      expect(Math.abs((t0 - th) / ds - jitter - Math.round((t0 - th) / ds - jitter))).toBeLessThan(1e-9); // a whole count of steps from the hull, plus the offset
+      places.push((((t0 - wall) % ds) + ds) % ds); live.push((((glass(tIn) + jitter * ds - wall) % ds) + ds) % ds);
+    }
+    const spread = (a: number[]) => { let lo = 1e9, hi = -1e9; for (const v of a) { const w = Math.abs(v - ds) < 1e-9 ? 0 : v; lo = Math.min(lo, w); hi = Math.max(hi, w); } return hi - lo; };
+    expect(spread(places)).toBeLessThan(ds * 1e-6); // by the hull: the reads stand still in the body
+    expect(spread(live)).toBeGreaterThan(ds * 0.9); // by the glass: they slide through a whole step (the ladder's cause)
+    // (2) A ball met at a slant: the hull's distance is less than the way along the ray, so the steps never go past the wall,
+    // each brings the start nearer, and the count as it stands does NOT reach the wall on a grazing ray (said plainly:
+    // the ladder is made fainter, not ended; fault 289 stays open).
+    const R = 0.12, ball = (miss: number) => (t: number) => Math.hypot(t - 0.4, miss) - R;
+    for (const miss of [0, 0.03, 0.06, 0.09, 0.11, 0.119]) {
+      const enter = 0.4 - Math.sqrt(R * R - miss * miss), tIn = 0.4 - Math.sqrt((R + 0.02) ** 2 - miss * miss); // the padded ball's way in
+      let last = tIn;
+      for (let n = 1; n <= 16; n++) { const th = stand(tIn, ball(miss), n).th; expect(th).toBeGreaterThanOrEqual(last); expect(th).toBeLessThanOrEqual(enter + 1e-12); last = th; }
+      const { th, s0 } = stand(tIn, ball(miss));
+      if (miss === 0) expect(th).toBeCloseTo(enter, 12);
+      expect(s0 + jitter * ds).toBeGreaterThanOrEqual(tIn - 1e-12);
+      expect(s0 + jitter * ds).toBeLessThan(tIn + ds + 1e-12);
+      expect(s0).toBeGreaterThan(-jitter * ds - 1e-12); // never a read behind the glass
+    }
+    expect(stand(0.4 - Math.sqrt(0.14 ** 2 - 0.119 ** 2), ball(0.119)).th).toBeLessThan(0.4 - Math.sqrt(R * R - 0.119 * 0.119) - 1e-4);
+    // (3) The glass inside the ball's stretch (tIn under 0) or inside the hull (its distance under 0): the steps are the live page's own, from the glass.
+    for (const tIn of [-0.3, -0.01, 0]) { const { th, s0 } = stand(tIn, () => -0.05); expect(th).toBe(0); expect(s0).toBeCloseTo(glass(tIn), 12); }
+    // (4) No ball met (tIn is the march's whole length, tOut 0): the start stands at or past the ray's end and the loop takes no turn.
+    const none = stand(VAPOUR.marchLenM, () => 1);
+    expect(none.s0 + jitter * ds).toBeGreaterThan(0);
   });
 });

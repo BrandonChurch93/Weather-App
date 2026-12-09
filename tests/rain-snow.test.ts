@@ -9,7 +9,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { crystal, fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles } from '../src/world/weather/flake';
+import { fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles, ringed } from '../src/world/weather/flake';
 import { drivingCount, fleckNear, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
 import { ICE, SNOW } from '../src/world/weather/settings';
 import { buildFlakes, drivingLayer, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowFallMS, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
@@ -80,7 +80,7 @@ describe('the snow', () => {
       const a = flakeAt(flake, 0, LOOP_S, box, still, S), b = flakeAt(flake, 1, LOOP_S, box, still, S);
       expect(b.x).toBeCloseTo(a.x, 9); expect(b.y).toBeCloseTo(a.y, 9); expect(Math.cos(b.turn)).toBeCloseTo(Math.cos(a.turn), 9); expect(Math.sin(b.rock)).toBeCloseTo(Math.sin(a.rock), 9);
       // Inside one fall the height falls steadily and the flake sways off the straight line by its size.
-      const u0 = (1 - flake.phase) / fall.falls, step = 1 / fall.falls / 16, xs: number[] = [], ys: number[] = [];
+      const u0 = (1 - (flake.large ? flake.start : flake.phase)) / fall.falls, step = 1 / fall.falls / 16, xs: number[] = [], ys: number[] = [];
       for (let i = 1; i < 16; i++) { const now = flakeAt(flake, (u0 + i * step) % 1, LOOP_S, box, still, S); xs.push(now.x); ys.push(now.y); }
       for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeCloseTo(-box.top / 16, 9);
       expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0);
@@ -91,7 +91,7 @@ describe('the snow', () => {
   });
 
   it('grows in at the top and melts at the water, and does not spin under reduced motion', () => {
-    const flake = flakes[0]!, fall = flakeFalls(flake, LOOP_S, box.top), u0 = (1 - flake.phase) / fall.falls, at = (u: number, reduced = false) => flakeAt(flake, (u0 + u / fall.falls) % 1, LOOP_S, box, still, S, reduced);
+    const flake = flakes[0]!, fall = flakeFalls(flake, LOOP_S, box.top), u0 = (1 - (flake.large ? flake.start : flake.phase)) / fall.falls, at = (u: number, reduced = false) => flakeAt(flake, (u0 + u / fall.falls) % 1, LOOP_S, box, still, S, reduced);
     expect(at(1e-6).grown).toBeLessThan(0.01); expect(at(0.5).grown).toBe(1); expect(at(1 - 1e-6).grown).toBeLessThan(0.01);
     expect(at(1e-6).y).toBeCloseTo(box.top, 4); expect(at(1 - 1e-6).y).toBeCloseTo(0, 4);
     expect(at(0.5).turn).not.toBe(flake.turn0);
@@ -117,7 +117,7 @@ describe('the snow', () => {
     expect(snowAir({ windFromDeg: 270, windMph: 10 }, 0, null).across).toBeCloseTo(1, 12);
     expect(snowAir({ windFromDeg: 90, windMph: 10 }, 0, null).across).toBeCloseTo(-1, 12);
     expect(snowAir({ windFromDeg: null, windMph: null }, 0, null)).toEqual({ across: 0, windMph: 0, driving: false });
-    const flake = flakes[0]!, fall = flakeFalls(flake, LOOP_S, box.top), u0 = (1 - flake.phase) / fall.falls, loop = (u0 + 0.5 / fall.falls) % 1;
+    const flake = flakes[0]!, fall = flakeFalls(flake, LOOP_S, box.top), u0 = (1 - (flake.large ? flake.start : flake.phase)) / fall.falls, loop = (u0 + 0.5 / fall.falls) % 1;
     const windy = flakeAt(flake, loop, LOOP_S, box, { across: 1, windMph: 6, driving: false }, S), none = flakeAt(flake, loop, LOOP_S, box, still, S);
     expect(windy.x - none.x).toBeCloseTo(snowLeanTan(6, fall.speedMS, S) * 0.5 * box.top, 9);
   });
@@ -353,6 +353,29 @@ describe('the snow', () => {
     expect(moved.x).toBe(0.1); expect(moved.z).toBe(-1); expect(moved.w).toBe(6); expect(moved.d).toBe(1); expect(moved.top).toBeCloseTo(1.3, 12);
   });
 
+  it('lays the large flakes of the open fall by a table and no search: a lane and a start a flake, a fall moving it by the jitter alone; the driven fleck keeps its own start', () => {
+    // The lead's ruling of Dec 9, 2026, 6:09 AM MT: at random places two alike flakes stood on one another and read as one doubled.
+    for (const count of [15, 28, 50]) {
+      const large = flakes.filter((flake) => flake.large).slice(0, count);
+      large.forEach((flake, i) => {
+        expect(flake.lane).toBeCloseTo((0.5 + (i + 1) * SNOW.lay.across) % 1, 12); expect(flake.start).toBeCloseTo((0.5 + (i + 1) * SNOW.lay.phase) % 1, 12);
+        // Every fall of the loop it comes down its own lane, off it by half the jitter and its sway at most.
+        const fall = flakeFalls(flake, LOOP_S, box.top), u0 = (1 - flake.start) / fall.falls;
+        for (let n = 0; n < fall.falls; n++) {
+          const now = flakeAt(flake, (u0 + (n + 0.5) / fall.falls) % 1, LOOP_S, box, still, S);
+          expect(Math.abs(now.x / box.w - (flake.lane - 0.5))).toBeLessThanOrEqual(SNOW.lay.jitter / 2 + (SNOW.sway.perSize * flake.sizeM) / box.w + 1e-9);
+        }
+      });
+      // The lanes of any count the kit names (MOTION line 452: 15, 28, 50 by the rate) stand apart: the nearest two by more than a quarter of an even share.
+      const lanes = large.map((flake) => flake.lane).sort((a, b) => a - b);
+      for (let i = 1; i < lanes.length; i++) expect(lanes[i]! - lanes[i - 1]!).toBeGreaterThan(1 / (4 * count));
+    }
+    // The driven fleck's start is the seeded one it had: no fleck's place reads the table (Blizzard is as it stood).
+    const driven = { across: 1, windMph: 40, driving: true }, one = flakes.find((flake) => flake.large)!;
+    expect(one.phase).not.toBe(one.start);
+    expect(flakeAt({ ...one, lane: 0.9, start: 0.9 }, 0.3, LOOP_S, box, driven, S)).toEqual(flakeAt(one, 0.3, LOOP_S, box, driven, S));
+  });
+
   it('is a closed body of six arms with a plate at the middle, its corners carrying a ridge\'s normals; the small snow is round grains, flat faced or a ball\'s where the snow asks', () => {
     const closed = (triangles: number[][][]) => {
       const edges = new Map<string, number>(), key = (p: number[]) => p.map((v) => v.toFixed(9)).join(',');
@@ -363,19 +386,25 @@ describe('the snow', () => {
       for (const [edge, count] of edges) { const [a, b] = edge.split('|'); expect(count).toBe(1); expect(edges.get(`${b}|${a}`)).toBe(1); }
     };
     for (const barbs of [false, true]) {
-      const size = 0.03, triangles = flakeTriangles(size, barbs), crystals = SNOW.shape.arms * 8 * (barbs ? 1 + SNOW.shape.barbs.length * 2 : 1);
-      expect(triangles.length).toBe(crystals + (barbs ? SNOW.shape.arms * 2 : 0));
-      // Each crystal is closed, and the plate: every edge is walked once each way.
-      for (let from = 0; from < crystals; from += 8) closed(triangles.slice(from, from + 8));
-      if (barbs) closed(triangles.slice(crystals));
+      // A body is a point at each end and its rings between: eight triangles a ring (form f4, the lead's rulings of Dec 9, 2026, 6:09 and 6:16 AM MT).
+      const size = 0.03, triangles = flakeTriangles(size, barbs), arm = SNOW.shape.rings.length * 8, lobe = SNOW.shape.barbRings.length * 8, each = arm + (barbs ? SNOW.shape.barbs.length * 2 * lobe : 0), bodies = SNOW.shape.arms * each;
+      expect(triangles.length).toBe(bodies + (barbs ? SNOW.shape.arms * 2 : 0));
+      // Each body is closed, and the plate: every edge is walked once each way.
+      for (let from = 0; from < bodies; from += each) {
+        closed(triangles.slice(from, from + arm));
+        for (let at = from + arm; at < from + each; at += lobe) closed(triangles.slice(at, at + lobe));
+      }
+      if (barbs) closed(triangles.slice(bodies));
       // Tip to tip it is its size, in one plane but for its thickness.
       const xs = triangles.flat().map((p) => p[0]!), zs = triangles.flat().map((p) => p[2]!);
       expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(size, 9);
       expect(Math.max(...zs)).toBeCloseTo((SNOW.shape.thick * size) / 2, 12);
     }
     expect(hubTriangles(0.03).length).toBe(12);
-    const one = crystal([0, 0], [1, 0], 0.1, 0.05, 0.3);
-    expect(one.length).toBe(8);
+    const one = ringed([0, 0], [1, 0], 0.1, 0.05, [[0.3, 1]]);
+    expect(one.length).toBe(8); closed(one);
+    const three = ringed([0, 0], [1, 0], 0.1, 0.05, [[0.2, 1], [0.5, 0.8], [0.8, 0.4]]);
+    expect(three.length).toBe(24); closed(three);
     // The driven flake's fleck: a flat blunt body of the named sides (no point at either end: its outline is the curve whose two shares, each raised to SNOW.driving.blunt, sum to 1), a face each way, each corner with the normal a ball has at its angle.
     const fleck = fleckTriangles(0.02), sides = SNOW.driving.sides;
     expect(fleck.length).toBe(2 * sides);
@@ -404,11 +433,11 @@ describe('the snow', () => {
       for (let i = 0; i < body.indices.length; i += 3) {
         const at = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.positions[(i + c) * 3 + k]!)), n = [0, 1, 2].map((c) => [0, 1, 2].map((k) => body.normals[(i + c) * 3 + k]!));
         for (const one of n) expect(Math.hypot(one[0]!, one[1]!, one[2]!)).toBeCloseTo(1, 6); // unit normals
-        if (make === 'large') { // a ridge's: ONE corner of each face off the flake's plane, looking straight out of it its own way; the two in the plane look outward in it from under that one
+        if (make === 'large') { // a ridge's: ONE corner of each face off the flake's plane (TWO on a face between two rings, both the same way), looking straight out of it its own way; those in the plane look outward in it from under the ridge
           const tops = [0, 1, 2].filter((c) => at[c]![2] !== 0), top = at[tops[0]!]!;
-          expect(tops.length).toBe(1);
+          expect(tops.length === 1 || tops.length === 2).toBe(true);
           for (let c = 0; c < 3; c++) {
-            if (c === tops[0]) { expect(n[c]![2]).toBe(Math.sign(top[2]!)); expect(Math.hypot(n[c]![0]!, n[c]![1]!)).toBe(0); }
+            if (tops.includes(c)) { expect(n[c]![2]).toBe(Math.sign(top[2]!)); expect(Math.sign(at[c]![2]!)).toBe(Math.sign(top[2]!)); expect(Math.hypot(n[c]![0]!, n[c]![1]!)).toBe(0); }
             else { expect(n[c]![2]).toBe(0); expect(n[c]![0]! * (at[c]![0]! - top[0]!) + n[c]![1]! * (at[c]![1]! - top[1]!)).toBeGreaterThan(0); }
           }
         } else if (ball) { // a ball's: each corner looks out from the grain's middle
@@ -426,7 +455,9 @@ describe('the snow', () => {
     // The lead's rulings of Dec 8, 2026, 4:35 and 4:41 PM MT. No glow: a body brighter than white is what the stage's bloom draws a halo about.
     expect(SNOW.glass.frost.bright).toBeLessThan(1); expect(SNOW.glass.rim).toBe(0); expect(SNOW.glass.glint.gain).toBe(0);
     // Edge on it is a thin line and no lump; its arms are slender with few leaves, as the approved Snow's (the lead's ruling of 9:16 PM MT the same day: at an eighth of the flake across it read as a fat star).
-    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.08); expect(SNOW.shape.wide).toBeLessThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBeLessThanOrEqual(3);
+    // Form f4 (the lead's rulings of Dec 9, 2026, 6:09, 6:16 and 6:26 AM MT): stem and lobe 0.07 wide, so the least width stands at 0.07 (0.08 before); three pairs, the middle one the longest, a stem as stout as a lobe.
+    expect(SNOW.shape.thick).toBeLessThanOrEqual(0.08); expect(SNOW.shape.wide).toBeGreaterThanOrEqual(0.07); expect(SNOW.shape.wide).toBeLessThanOrEqual(0.1); expect(SNOW.shape.barbs.length).toBe(3);
+    expect(SNOW.shape.barbs[1][1]).toBeGreaterThan(Math.max(SNOW.shape.barbs[0][1], SNOW.shape.barbs[2][1])); expect(SNOW.shape.barbWide).toBe(SNOW.shape.wide);
     // The driven fleck's frost is as it stood (fault 157: no change to the flecks' colour): the falling flake's two moved, the fleck's did not.
     expect(SNOW.driving.layers.fill).toEqual([0, 70, 0]); expect(SNOW.driving.layers.facet).toBe(0.4);
     // The falling flake's body colour is a cream of its own (the lead's ruling of 9:42 PM MT the same day): it keeps more of the light's red and green than of its blue. The fleck names none.
