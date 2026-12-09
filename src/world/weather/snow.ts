@@ -62,10 +62,10 @@ export function buildFlakes(seed: number, loopS: number, large: number = Math.ma
       // lablay=2: all of them at ONE speed, each in its own lane, the next lane `labstep` of a fall behind (a lattice: no two can meet); every other one is the larger, nearer kind.
       const lay = isLarge && labNum('lablay', 0) > 0, one = labNum('lablay', 0) > 1, step = labNum('labstep', 0.381966), shownN = Math.round(SNOW.count[SNOW.word]! * labNum('labflakes')), isNear = i % 2 === 0, j = i >> 1, inLayer = Math.max(1, isNear ? Math.ceil(shownN / 2) : Math.floor(shownN / 2));
       out.push({
-        ...(lay ? { near: isNear } : {}), ...(one ? { quick: labNum('labspread', 0) * ((i * 0.618034) % 1) } : {}),
+        ...(lay ? { near: isNear } : {}), ...(one ? { quick: labNum('labspread', 0) * ((i * labNum('labmul', 0.618034)) % 1) } : {}),
         large: isLarge, size01, sizeM: mix(sizes, size01),
         // The speeds are dealt evenly through the list, each with its own jitter: no run of flakes falls alike.
-        speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? (i + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
+        speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? (((i * labNum('labstride')) % Math.max(shownN, 1)) + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
         swayTurns: whole(loopS, mix(SNOW.sway.periodS, rnd())), swayPhase: rnd(),
         rockTurns: whole(loopS, mix(SNOW.rock.periodS, rnd())), rockPhase: rnd(),
         spinTurns: rnd() < 0.5 ? -spin : spin,

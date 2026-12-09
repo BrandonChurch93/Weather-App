@@ -5,6 +5,7 @@
 // flat round body turned to the eye whose normals are a ball's, so its own cover at the outline (the dress's
 // `edgeCoverPx`) fades it from its middle to nothing at its edge.
 import { SNOW } from './settings';
+import { labNum } from './lab';
 
 export interface FlakeMesh { positions: Float32Array; normals: Float32Array; indices: Uint16Array; radius: number; piece?: Float32Array }
 
@@ -42,12 +43,12 @@ export function flakeTriangles(sizeM: number, barbs: boolean): P[][] {
   const shape = SNOW.shape, reach = sizeM / 2, out: P[][] = [];
   for (let arm = 0; arm < shape.arms; arm++) {
     const angle = (arm / shape.arms) * 2 * Math.PI, dir: [number, number] = [Math.cos(angle), Math.sin(angle)];
-    out.push(...ringed([0, 0], [dir[0] * reach, dir[1] * reach], (shape.wide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.rings));
+    out.push(...ringed([0, 0], [dir[0] * reach, dir[1] * reach], (shape.wide * labNum('labarm') * sizeM) / 2, (shape.thick * labNum('labthick') * sizeM) / 2, shape.rings)); // LAB, labarm=<k>: the arm and its lobes so many times as wide
     if (!barbs) continue;
     for (const [at, long] of shape.barbs) {
       for (const way of [-1, 1]) {
         const turned = angle + way * shape.barbDeg * (Math.PI / 180), root: [number, number] = [dir[0] * reach * at, dir[1] * reach * at];
-        out.push(...ringed(root, [root[0] + Math.cos(turned) * long * sizeM, root[1] + Math.sin(turned) * long * sizeM], (shape.barbWide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.barbRings));
+        out.push(...ringed(root, [root[0] + Math.cos(turned) * long * sizeM, root[1] + Math.sin(turned) * long * sizeM], (shape.barbWide * labNum('labarm') * sizeM) / 2, (shape.thick * labNum('labthick') * sizeM) / 2, shape.barbRings));
       }
     }
   }
@@ -57,7 +58,7 @@ export function flakeTriangles(sizeM: number, barbs: boolean): P[][] {
 
 /** The plate at a large flake's middle: six sides in the flake's plane, a low point to each face, closed. */
 export function hubTriangles(sizeM: number): P[][] {
-  const shape = SNOW.shape, r = shape.hub * sizeM, t = (shape.thick * sizeM) / 2, out: P[][] = [];
+  const shape = SNOW.shape, r = shape.hub * labNum('labhub') * sizeM, t = (shape.thick * labNum('labthick') * sizeM) / 2, out: P[][] = [];
   for (let i = 0; i < shape.arms; i++) {
     const a0 = ((i + 0.5) / shape.arms) * 2 * Math.PI, a1 = ((i + 1.5) / shape.arms) * 2 * Math.PI;
     const a: P = [Math.cos(a0) * r, Math.sin(a0) * r, 0], b: P = [Math.cos(a1) * r, Math.sin(a1) * r, 0];
@@ -116,7 +117,9 @@ export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pie
         if (tops.length === 2 && corner[2] === 0) { const line = sub(tops[1]!, tops[0]!), rel = sub(corner, tops[0]!), k = (rel[0] * line[0] + rel[1] * line[1]) / (line[0] * line[0] + line[1] * line[1]); across = [rel[0] - line[0] * k, rel[1] - line[1] * k, 0]; }
         const i = p * each + t * 3 + c, n: P = top ? (corner[2] !== 0 ? [0, 0, corner[2]] : across ?? [corner[0] - top[0], corner[1] - top[1], 0]) : ball ? corner : flat, length = Math.hypot(n[0], n[1], n[2]);
         positions.set(corner, i * 3);
-        normals.set(fleck ? fleck[t]![c]!.normal : [n[0] / length, n[1] / length, n[2] / length], i * 3);
+        // LAB, labout=<k>: a large flake's corner looks also outward along its arm (from the flake's middle, in its plane) by k, so the arms that point to the sun of light() take it.
+        const out = make === 'large' ? labNum('labout', 0) : 0, far = Math.hypot(corner[0], corner[1]) || 1, lean: P = [n[0] / length + (out * corner[0]) / far, n[1] / length + (out * corner[1]) / far, n[2] / length], leanLength = Math.hypot(lean[0], lean[1], lean[2]);
+        normals.set(fleck ? fleck[t]![c]!.normal : [lean[0] / leanLength, lean[1] / leanLength, lean[2] / leanLength], i * 3);
         piece[i] = p; indices[i] = i;
       });
     });
