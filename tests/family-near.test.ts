@@ -22,7 +22,8 @@ describe('the family: the suns as the small lights of light()', () => {
     const lights = sunLights(frame(['I12', 'I01', 'I03', 'I17']));
     expect(lights.length).toBe(2);
     const span = W * ICON.spanShare, ball = iconPieces('I01', span, 'medium').find((piece) => piece.place === 'sun')!;
-    expect(lights[0].radiusM).toBeCloseTo(ball.acrossM! / 2, 9);
+    // The lone sun's light is its ball's on the row: the icon's ball times Desktop's `SUN.aloneTimes` (1.046 in the twelve head, 1 before it and again since the mend of Dec 9, 2026, by lab/family/ball_light.py: the line's text stands, its number moved).
+    expect(lights[0].radiusM).toBeCloseTo((ball.acrossM! / 2) * SUN.aloneTimes.desktop, 9);
     expect(lights[0].centreM[0]).toBeCloseTo(0.2 + PLACES.I01.sun[0] * span, 9);
     expect(lights[1].centreM[0]).toBeCloseTo(0.4 + PLACES.I03.sun[0] * span, 9);
     expect(lights[1].radiusM).toBeLessThan(lights[0].radiusM);
