@@ -58,7 +58,7 @@ export interface IconPiece {
  * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
- * `sunShape`: the sun's own shape where a caller has one (the drawer hands `SUN.rowSmall`, the longer rays, to a small icon that stands over a plate, Now's row, and to no other; the lead's rule of Dec 8, 2026, 8:18 PM MT); left out, the icon's, as before. */
+ * `sunShape`: the sun's own shape where a caller has one (the drawer hands `SUN.rowSmall`, the longer rays, to a small icon that stands over a plate, Now's row, and to no other, and `SUN.rowAlone`, its layout's, to the lone sun there; the lead's rule of Dec 8, 2026, 8:18 PM MT); left out, the icon's, as before. */
 export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
@@ -551,7 +551,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE KEEP (the lead's ruling of Dec 7, 2026, 6:07 PM MT): `iconPieces` builds an icon's meshes anew on every call, and the walk asked it for every icon in every pass of every frame (the Moon
         // screen's crescent 16.5 ms a call, three calls a frame; a row's icon 0.1 to 0.4 ms), though a dress, once made, never reads its mesh again. An icon's seat keeps its pieces by the dress's own
         // key (code, scale, size), each cut of the layout's levels once: a new key lets the seat's old pieces go and its old dresses loose (`wardrobe`: disposed once no seat asks for them), so the list is one entry a seat.
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = floats && scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);

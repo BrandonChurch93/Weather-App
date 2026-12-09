@@ -134,10 +134,10 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 /** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
-export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; /** The rays' far end (unsaid: `SUN.rayToShare`). */ rayToShare?: number; rayFootShare?: number; rayTipShare?: number; /** Where along a ray it is widest (unsaid: the icon's club, `SUN.rayBelly`; 0: widest at its foot, a kind's sun). */ rayBelly?: number; /** A ray's own reach by its number, 0 the first (unsaid for a ray: `SUN.reach`'s). */ reach?: Readonly<Record<number, number>>; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
+export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; /** The rays' far end (unsaid: `SUN.rayToShare`). */ rayToShare?: number; rayFootShare?: number; rayTipShare?: number; /** Where along a ray it is widest (unsaid: the icon's club, `SUN.rayBelly`; 0: widest at its foot, a kind's sun). */ rayBelly?: number; /** A ray's own reach by its number, 0 the first (unsaid for a ray: `SUN.reach`'s). */ reach?: Readonly<Record<number, number>>; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; /** The ball's rings from pole to pole (unsaid: the size's, `SUN.rings`). */ rings?: number; };
 
 export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
-  const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
+  const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = (shape.rings ?? SUN.rings[scale]) * fine;
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
   return lathe(half, SUN.steps[scale] * fine);

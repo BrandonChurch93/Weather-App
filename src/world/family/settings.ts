@@ -580,8 +580,18 @@ export const SUN = {
    * are the picture's width, and iPad's lone sun alone is smaller: its ball the picture's 80 px (0.70 of Desktop's 110).
    * READ AGAIN Dec 8 and 9, 2026 by first exit (lab/family/ball_exit.py: the first radius on 720 directions where the amber ends, so a ray's foot does not count as ball; the lead's term of
    * 10:58 PM MT, item 4 (i): the ball within 2 px of the picture's on each size and never smaller): FRI's ball radius on the approved Now pages 56.25 px on Desktop, 41.75 on iPad, 31.00 on
-   * iPhone; ours stood 54.50, 39.25 and 30.25 (at 1, 0.87, 1) and stands 57.00, 41.50 and 31.25. The lone sun over a plate alone: no other sun reads this. */
-  aloneTimes: { desktop: 1.046, ipad: 0.92, iphone: 1.035 },
+   * iPhone; ours stood 54.50, 39.25 and 30.25 (at 1, 0.87, 1) and stood 57.00, 41.50 and 31.25 at 1.046, 0.92 and 1.035.
+   * MENDED Dec 9, 2026 (the lead's ruling of 2:22 AM MT, items 1 to 4: a ball passes only when both rulers and the eye at 3x agree): that ruler reads where the amber ends, and our ball's bright
+   * line stands outside its amber, so by the eye at 3x the ball stood 3 to 4 px too big on Desktop and up to 3 on iPad. The second ruler (lab/family/ball_light.py: the outline by light, the
+   * middle by a circle fitted to our sharp edge) on the same pages, picture | at 1.046, 0.92, 1.035 | these: Desktop 55.00 | 59.49 | 57.13, iPad 42.50 | 43.32 | 41.76, iPhone 32.00 | 31.44 |
+   * 32.10; the first ruler 56.25 | 57.00 | 54.50, 41.75 | 41.50 | 39.75 (on iPad it is drawn aside by the row's gold halo: not a size), 31.00 | 31.25 | 31.75. By the eye at 4x the outline
+   * lies on the picture's circle on Desktop and iPad. The lone sun over a plate alone: no other sun reads this. */
+  aloneTimes: { desktop: 1, ipad: 0.89, iphone: 1.035 },
+  /** The lone sun's rays' far end on the week row by layout (the same ruling, item 2: the ball smaller, the tips where the picture's are), handed by the plates' icons' drawer in `rowSmall`'s
+   * place to I01 alone. MEASURED on FRI, frame 600, picture | this (lab/family/rays.py, T 12, the tips' reach in px): see the head's message.
+   * `rings` 12 on iPhone (the lead's yes of Dec 9, 2026, 2:22 AM MT, item 5): the small ball's profile has 6 rings, so its outline stood a twelve-sided polygon (flat 3.41 in 100, MEASURED by the
+   * small icons' seat); with 12, +144 triangles (I01 small 552). The lone sun alone: `SUN.rings.small` 12 put I14 small at 1,340 triangles, I29 at 1,260 (METHOD part 15: 1,200), so it stays 6. */
+  rowAlone: { desktop: { rayToShare: 0.541 }, ipad: { rayToShare: 0.529 }, iphone: { rayToShare: 0.552, rings: 12 } },
   /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
    * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
    * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
