@@ -7,6 +7,7 @@
 import { defineScene } from '../contract';
 import { inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { starHoverStart } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SMALL_STARS } from './settings';
 
 const UNIT = 'full_moon';
@@ -22,7 +23,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'full-moon-sphere', SCULPTURE, { phase: 0 }),
-          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'full-moon-small-stars', star, { index, phase: 0 })),
+          ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'full-moon-small-stars', star, { index, phase: starHoverStart(index, SMALL_STARS.length) })),
         ];
       },
     });
