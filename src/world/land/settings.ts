@@ -455,14 +455,14 @@ export const MAP_CLOUDS = {
     // CLOUD_LOBES): a wide low row, the near studs, a heap and its top, read by eye off approved 09. More than the
     // glass's cloud has, so the cell is drawn by a program of its own, made at its door.
     lobes: [
-      // the right, which only covers: its hump, its wing, its billows, the dark ones in front and the foot
-      [0.115, 0.352, 0, 0.085], [0.225, 0.33, 0, 0.05], [0.265, 0.315, 0.01, 0.035], [0.245, 0.29, 0.03, 0.035], [0.2, 0.3, 0.045, 0.04], [0.16, 0.385, 0.045, 0.04], [0.09, 0.365, 0.075, 0.045], [0.15, 0.33, 0.07, 0.045], [0.03, 0.33, 0.09, 0.05], [0.12, 0.275, 0.05, 0.04], [0.03, 0.268, 0.055, 0.042], [-0.06, 0.27, 0.05, 0.04], [-0.15, 0.278, 0.04, 0.038],
-      // the lit: one on the hump's near shoulder, the dome left of the middle, the left wing and the billows inside the dome
-      [0.06, 0.39, 0.07, 0.04], [-0.07, 0.375, 0, 0.115], [-0.215, 0.33, 0, 0.055], [-0.265, 0.315, 0.01, 0.036], [-0.24, 0.29, 0.03, 0.035], [-0.19, 0.3, 0.05, 0.04], [-0.13, 0.4, 0.03, 0.042], [-0.06, 0.43, 0.03, 0.045], [0, 0.41, 0.03, 0.04], [-0.1, 0.345, 0.07, 0.048], [-0.03, 0.36, 0.08, 0.04], [-0.17, 0.36, 0.04, 0.038],
+      // the body, which only covers: the dome left of the middle, the left wing, the right hump, the right wing, the dark ones in front and the foot
+      [-0.07, 0.375, 0, 0.115], [-0.215, 0.33, 0, 0.055], [0.115, 0.352, 0, 0.085], [0.225, 0.33, 0, 0.05], [0.265, 0.31, 0.01, 0.036], [0.2, 0.3, 0.045, 0.04], [0.15, 0.33, 0.07, 0.045], [0.05, 0.325, 0.09, 0.045], [0.12, 0.275, 0.05, 0.04], [0.03, 0.268, 0.055, 0.042], [-0.06, 0.27, 0.05, 0.04], [-0.15, 0.278, 0.04, 0.038],
+      // the lit billows, of unequal size, row by row from the top, and two on the hump
+      [-0.135, 0.43, 0.02, 0.036], [-0.075, 0.458, 0.02, 0.046], [0, 0.445, 0.02, 0.038], [-0.17, 0.385, 0.04, 0.034], [-0.112, 0.395, 0.05, 0.046], [-0.04, 0.41, 0.055, 0.038], [0.03, 0.39, 0.045, 0.04], [-0.255, 0.33, 0.01, 0.04], [-0.195, 0.35, 0.035, 0.036], [-0.145, 0.335, 0.065, 0.038], [-0.075, 0.35, 0.08, 0.048], [0, 0.335, 0.085, 0.036], [-0.225, 0.295, 0.03, 0.032], [-0.17, 0.29, 0.05, 0.038], [-0.105, 0.295, 0.07, 0.032], [0.08, 0.41, 0.03, 0.038], [0.135, 0.395, 0.03, 0.032],
     ] as readonly (readonly [number, number, number, number])[] | null,
     rim: 8, rimThin: 3, blur: 0.1, glint: { gain: 30, tight: 300 },
     tube: { inShare: 0.3, amount: 0, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
-    milk: { softShare: 0.6, leastShare: 0.02, drawIn: 1, depthAcross: 6, cover: 0.995, tileShare: 0.07, noise: 0.55, bright: 1.1, sun: 0.25, fill: [3, 0.3, 0], thinBright: 0.8, rimSoft: 0.05, billow: 1, shade: 0, facet: 0.25, tint: [0.2, 0.42, 0.6], heart: [2.15, 1.2, 1.4, 1.5], unlit: 13, litAcross: 30 },
+    milk: { softShare: 0.52, leastShare: 0.02, drawIn: 1, depthAcross: 12, cover: 0.995, tileShare: 0.07, noise: 0.55, bright: 0.9, sun: 0.25, fill: [3, 0.3, 0], thinBright: 0.8, rimSoft: 0.05, billow: 0.7, shade: 0, facet: 0.25, tint: [0.12, 0.42, 0.62], heart: [1.76, 1.28, 1.56, 1.5], unlit: 12, litAcross: 200},
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.07, at: [0.04, -0.17, 0.08], amount: 1.6 },
