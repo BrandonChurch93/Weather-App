@@ -1,5 +1,5 @@
 // tools/clip.mjs, the one clip command (the lead's order of 10:43 AM MT, Dec 9, 2026): stills in, an mp4 (h264,
-// yuv420p, even sizes, 15 or 30 a second) and a strip out; panes side by side; the frame number and the mark under
+// yuv420p, even sizes, a rate that divides 60) and a strip out; panes side by side; the frame number and the mark under
 // the picture; a budget and a second run that lays out nothing again; a pane that lacks a frame is red and said.
 // The stills here are made by ffmpeg itself (flat colours of odd sizes): no browser and nothing of the product.
 import assert from 'node:assert/strict';
@@ -124,7 +124,26 @@ test('frames unevenly spaced: the speed says NOT READ, never a number', { skip }
   assert.equal(JSON.parse(readFileSync(join(root, 'out', 'uneven.json'), 'utf8')).speed, null);
 });
 
-test('what is refused: no pane, a rate that is not 15 or 30, an option it does not know, one frame alone', { skip }, () => {
+test('a seat keeps the frames it drew: every 5th frame of 60 at 12 a second, every 3rd at 20, are real speed and said so', { skip }, () => {
+  // The lead's order of 11:10 AM MT, Dec 9, 2026: the vapour and the sky draw every 5th frame (12 a second).
+  const fifth = stills('fifth', [0, 5, 10, 15, 20, 25], () => [160, 90], 'teal');
+  const twelve = clip('twelve', ['--pane', fifth, '--mark', 'code 000000000000', '--fps', '12']);
+  assert.equal(twelve.status, 0, twelve.out + twelve.err);
+  assert.match(twelve.last, /h264 yuv420p, 12 a second, 6 frames = 0\.50 s, every 5th frame of 60 a second: real speed;/);
+  assert.equal(film('twelve').r_frame_rate, '12/1');
+  assert.equal(Number(film('twelve').nb_read_frames), 6);
+  const third = stills('third', [30, 33, 36, 39], () => [160, 90], 'olive');
+  const twenty = clip('twenty', ['--pane', third, '--mark', 'code 000000000000', '--fps', '20']);
+  assert.equal(twenty.status, 0, twenty.out + twenty.err);
+  assert.match(twenty.last, /20 a second, 4 frames = 0\.20 s, every 3rd frame of 60 a second: real speed;/);
+  assert.equal(film('twenty').r_frame_rate, '20/1');
+  // The same frames at a rate that is not theirs: the true factor, never "real speed".
+  const fifteen = clip('fifteen', ['--pane', fifth, '--mark', 'code 000000000000', '--fps', '15']);
+  assert.equal(fifteen.status, 0, fifteen.out + fifteen.err);
+  assert.match(fifteen.last, /15 a second, 6 frames = 0\.40 s, every 5th frame of 60 a second: 1\.25 of real speed;/);
+});
+
+test('what is refused: no pane, a rate that does not divide 60, an option it does not know, one frame alone', { skip }, () => {
   const folder = stills('one', [1], () => [100, 60], 'olive');
   const two = stills('two', [1, 2], () => [100, 60], 'olive');
   assert.equal(clip('none', []).status, 2);

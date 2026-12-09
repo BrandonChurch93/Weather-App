@@ -1,12 +1,12 @@
 // npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...]
-//                  [--from n] [--to n] [--step n] [--scale 0.5 | --width 640] [--fps 15|30] [--slow n] [--source-fps 60]
+//                  [--from n] [--to n] [--step n] [--scale 0.5 | --width 640] [--fps 12|15|20|30] [--slow n] [--source-fps 60]
 //                  [--strip-every n] [--strip-cols 4] [--strip-width 1200] [--anchor topleft|center] [--gaps]
 //                  [--budget 150] [--work <folder>] [--font <file>] [--fresh]
 //
 // The one clip command (the lead's order of 10:43 AM MT, Dec 9, 2026): a short film of a motion from stills that are
 // already drawn, and a strip of every nth frame of it. In: one folder of stills a pane (`npm run seq` writes
 // f<frame>.png, the frame's sweep script writes k<frame>.png; any PNG or JPEG whose name ends in its frame number).
-// Out: <out>.mp4 (h264, yuv420p, even sizes, 15 or 30 a second), <out>-strip.jpg and <out>.json (the record).
+// Out: <out>.mp4 (h264, yuv420p, even sizes), <out>-strip.jpg and <out>.json (the record).
 //
 //   --pane     a folder of stills. Named more than once, the panes stand side by side, the same frame number in each.
 //   --label    the words under the pane named last ("as it stands", a cell's name). Before any pane: under every pane.
@@ -14,6 +14,9 @@
 //              records `npm run seq` writes); where neither is there the pane says "mark NOT READ", never a guess.
 //   --crop     a box in the still's own pixels, cut before the scale (to the thing that moves).
 //   --scale    of the stills (1 by default); or --width, the width of one pane in px.
+//   --fps      frames a second of the film: a whole number from 5 to 60 that divides 60 (5, 6, 10, 12, 15, 20, 30, 60;
+//              15 by default), so a seat keeps the frames it drew: every 5th frame of 60 a second at --fps 12, every
+//              4th at 15, every 3rd at 20, every 2nd at 30 are real speed.
 //   --slow n   every frame is held n frames (n times slower). The speed is said under the picture from the frames'
 //              own step: `fps x step / (source-fps x slow)`. Frames unevenly spaced: the speed says NOT READ.
 //   --anchor   where a still smaller than its pane stands (a window that changes size): topleft (default) or center.
@@ -44,7 +47,7 @@ const say = (line) => console.log(line);
 function stop(code, line) { console.error(line); say(`CLIP: NOT MADE: ${line}`); process.exit(code); }
 
 // The words of the command line, in order: an option before any pane is for every pane.
-const USAGE = 'Usage: npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...] [--from n] [--to n] [--step n] [--scale s | --width px] [--fps 15|30] [--slow n] [--strip-every n] [--budget 150] [--gaps] [--fresh]';
+const USAGE = 'Usage: npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...] [--from n] [--to n] [--step n] [--scale s | --width px] [--fps 12|15|20|30] [--slow n] [--strip-every n] [--budget 150] [--gaps] [--fresh]';
 const words = process.argv.slice(2);
 const one = {}, panes = [], every = {};
 const FLAGS = new Set(['gaps', 'fresh']);
@@ -71,7 +74,7 @@ const whole = (name, fallback, least) => {
   return n;
 };
 const fps = whole('fps', 15, 1);
-if (fps !== 15 && fps !== 30) stop(2, '--fps is 15 or 30.');
+if (fps < 5 || fps > 60 || 60 % fps !== 0) stop(2, '--fps is a whole number from 5 to 60 that divides 60 (5, 6, 10, 12, 15, 20, 30, 60).');
 const slow = whole('slow', 1, 1), sourceFps = whole('source-fps', 60, 1), stepAsked = whole('step', 1, 1);
 const from = whole('from', null, 0), to = whole('to', null, 0);
 const stripCols = whole('strip-cols', 4, 1), stripWidth = whole('strip-width', 1200, 120), budget = whole('budget', 150, 0);
