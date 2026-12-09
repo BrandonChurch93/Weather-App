@@ -4,6 +4,11 @@
 // follow one another, no box of the sky steps by more than STEP_MOST levels. The frames read are the ones a cut can
 // stand on: the move's first frame, its half (where the words change hands) and its last, each with the frame
 // before it and the frame after.
+// The frame before the move's first (-1) is the leaving address at rest, drawn as itself: what a visitor has on the
+// frame before (the lead's ruling of 4:10 PM MT, Dec 9, 2026; fault 361). Until then it was asked of `setMove` at a
+// bar before the move's start, which shows the arriving address's face over the leaving address's world, a state no
+// page stands in: the sky's side fields follow the face's blocks, and cloudy to snow stepped +2.2 levels there while
+// the true frame before steps -0.02 (MEASURED on 95b02aa7). No number of the test changed.
 // WEATHER_DIST names another build's folder (tools/lib/browser.mjs).
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -41,8 +46,10 @@ await withApp(async ({ browser, origin }) => {
     const move = { from: `/now?kind=${from}`, to: `/now?kind=${to}`, startedAtBars: STARTED_AT_BARS };
     const means = new Map();
     for (const frame of [...new Set(NEIGHBOURS.flat())].sort((a, b) => a - b)) {
-      means.set(frame, await app.page.evaluate(async ([m, bars, boxes]) => {
-        await window.drawn.setMove(m, null, bars);
+      means.set(frame, await app.page.evaluate(async ([m, bars, boxes, perBar]) => {
+        // A frame before the move's start is the leaving address at rest, on the film frame of that bar.
+        if (bars < m.startedAtBars) await window.drawn.frame(Math.round(bars * perBar));
+        else await window.drawn.setMove(m, null, bars);
         const canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2');
         return boxes.map(([, x0, x1, y0, y1]) => {
           const x = Math.round(x0 * canvas.width), w = Math.round(x1 * canvas.width) - x, top = Math.round(y0 * canvas.height), h = Math.round(y1 * canvas.height) - top;
@@ -52,7 +59,7 @@ await withApp(async ({ browser, origin }) => {
           for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
           return sum / (w * h * 3);
         });
-      }, [move, STARTED_AT_BARS + frame / (FRAMES_PER_BEAT * BEATS_PER_BAR), BOXES]));
+      }, [move, STARTED_AT_BARS + frame / (FRAMES_PER_BEAT * BEATS_PER_BAR), BOXES, FRAMES_PER_BEAT * BEATS_PER_BAR]));
     }
     check([...means.values()].every((row) => row.every((mean) => mean > 0)), `${from} to ${to}: every box was read (no mean of 0)`);
     BOXES.forEach(([name], b) => {
