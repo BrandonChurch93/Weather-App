@@ -335,10 +335,12 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
         }
       });
       geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
-      // A frame with no speck (no pillar in it, or none arrived) draws nothing. The first frame of all asks the renderer once
-      // even so, with no speck in the geometry (no draw reaches the card): the program is made by that call, behind the
-      // preloader, and none on the frame where the pillars arrive.
-      if (n || !made) { context.renderer.render(scene, pass.camera); made = true; }
+      // A frame with no speck (no pillar in it, or none arrived) asks the renderer for nothing, so a draw never makes what
+      // it does not show (the lead's ruling of Dec 8, 2026, 11:08 PM MT: no part's rule says it draws where it does not).
+      // The program is the DOOR's (warmBuffers below): a visitor's page meets every part behind the preloader, this one
+      // too, and links it there; a capture page that lists no pillar at its address meets no door of this part and makes
+      // nothing in its first frame (tests/warm-door.mjs), and links it in the first frame that shows a pillar.
+      if (n) { context.renderer.render(scene, pass.camera); made = true; }
     },
     info: () => ({ part: 'pillar-bubbles', shown, draws: shown ? 1 : 0 }),
     warmBuffers(renderer, _layout, _frame, step) {
