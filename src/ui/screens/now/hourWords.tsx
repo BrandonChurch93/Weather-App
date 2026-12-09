@@ -26,7 +26,7 @@ import { comes, goes, Seated, Sized, type Flow, type Seat } from '../shared/refl
 import { T } from '../shared/Type';
 
 /** LAB (row 183, lab cell (a), not a head): the ring's words on the scene wear two near shadows over the type's one soft shadow. */
-export const RING_NEAR: CSSProperties = { textShadow: 'var(--ring-near, 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6), 0 0 calc(3px * var(--type-s)) rgb(4 6 22 / 0.8), 0 0 calc(3px * var(--type-s)) rgb(4 6 22 / 0.8))' };
+export const RING_NEAR: CSSProperties = { textShadow: 'var(--ring-near, 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6), 0 0 calc(8px * var(--type-s)) rgb(4 6 22 / 0.8), 0 0 calc(8px * var(--type-s)) rgb(4 6 22 / 0.8))' };
 /** The gap between two lines of an hour's stack on the ring, reference px of its layout. MEASURED on iPad 01 and iPhone 01 (ipad.tsx, phone.tsx). */
 export const HOUR_GAP = { ipad: 5.5, iphone: 3.5 } as const;
 /** The row of Desktop's list, reference px from its corner: the three words' seats, how many rows the list has, and the point the ring's stack hangs from. */
