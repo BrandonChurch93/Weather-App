@@ -205,3 +205,16 @@ MEASURED (iPad 2x, capture frame 600, no hours, one run): 1,872,975 B written, 6
 Stills: `lab-arc9-tip4-beside-whole-ipad2x.png` (0.02, 0.05, 0.1, 0.4, 0.7), `lab-arc9-tip5-beside-tip4-ipad2x.png`.
 WRONG: at 0.02 the bud is a short bullet with a slanted flat end (a taper of 3.9 degrees, about 26 px, on a tube 22 px wide); at 0.05 and 0.1 the taper is still a pale blade of two tones on the dusk sky; tip 5's lines still end as two prongs, finer than tip 4's, stepped at 2x; at 0.25 a short dotted end of the inner line at 2x. UNKNOWN: moving; low; iPhone; with hours; the close.
 On the disk: the failed tips' frames removed at 3:30 PM (92,007,393 B by du).
+
+## 5.17 Tip 6, the end of a glass rod (lab on tree 35; Dec 9, 2026, 3:57 PM MT as read)
+
+The lead's ruling of 3:40 PM MT closed the taper (tips 3, 4, 5 not carried) and ordered tip 6: the tube at its
+full width to its end, a round cap, the two edge lines round it and meeting, the core ending inside as a glint.
+
+- FIRST BUILD (arc18), cap 1.15 widths long (5.0 degrees): `lab-arc10-tip6-first-cap115-ipad2x.png`.
+  WRONG by my eye: the cap is a long nose, so at `drawn` 0.4 and 0.7 the two lines meet in a point, not a round;
+  the lit core ends as a long spike inside the cap; at 0.02 the piece is a teardrop, not a round bead.
+  MEASURED: 613,486 B as sent (+253 B over tip 5's 613,233: over the +150 B term); 114 calls at every `drawn`;
+  `drawn` 1 = hash 9a83120d56.
+- SECOND BUILD (arc19), the cap a half ball of the tube's own radius, the core ending round over one cap's length:
+  MEASURED 613,380 B as sent (+147 B over tip 5). Stills being drawn as this is written.
