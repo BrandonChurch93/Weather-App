@@ -113,7 +113,7 @@ describe('what stands inside the jars of Places', () => {
       expect(rain, kind).toHaveLength(1);
       expect(rain[0]!.at.position).toEqual(objects[1]!.at.position);
       expect(rain[0]!.box).toEqual([0.6 * JARS.rain.wide, 0.7, 0.6 * JARS.rain.deep]);
-      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: config.kinds[kind]!.rateMmH });
+      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: config.kinds[kind]!.rateMmH, drop: 10, born: 0.3 });
       // A second wet jar of the frame gets none.
       objects.push(...twoBoxes(kind));
       stageJarInside(objects, null, 0.84, config.kinds);

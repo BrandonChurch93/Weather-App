@@ -511,7 +511,11 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  * - `clouds`: a kind whose jar holds a cloud of vapour and no icon: the vapour's row, and its box's width and height in
  *   jar widths (the body's own reach; the cloud seen is narrower than its box).
  * - `rain`: the fall under the body of a kind that rains (the config's `rateMmH`) and holds no cloud of vapour: its
- *   width and depth as shares of the body's box.
+ *   width and depth as shares of the body's box; `drop`: the one size its drops are drawn at, mm, and `born`: the
+ *   share of the rain's drops that fall (the rain's row for a miniature, ../weather/settings.ts RAIN.box.drops:
+ *   approved 16's few fat teardrops). One size on every layout: MEASURED on iPhone, Dec 9, 2026, at 6 and at 3.5 mm
+ *   the drops go to a few specks (the rain draws no body under its own least size in px), so 10 stands there too,
+ *   where the picture's are finer.
  * - `lights`: a kind's light, its colour at its ball's face and where it hangs in the fall's box (0 the plate, 1 the
  *   body's base, over 1 in the body); `lightRadiusM`: the ball's radius.
  * - `bolt`: in the jar of its `kind`, from `topShare` of the fall's box (over 1: in the body's belly) to the plate, `sideM` aside at each end;
@@ -540,7 +544,7 @@ export const JARS = {
   icons: 'jar-icons',
   iconsSmall: 'jar-icons-small',
   clouds: { fog: { part: 'jar-puff', wide: 0.85, high: 0.44 }, thunderstorm: { part: 'jar-thunder', wide: 1, high: 0.5 } },
-  rain: { wide: 0.6, deep: 0.3 },
+  rain: { wide: 0.6, deep: 0.3, drop: 10, born: 0.3 },
   // A kind whose jar holds another code's body than its place's own: the rainbow's jar holds the rain's cloud and drops, with no bow (approved 16's first jar; the lead's ruling of Dec 9, 2026).
   inside: { rainbow: 'I12' },
   lights: { thunderstorm: { colour: [65, 35, 150], at: 0.6 }, sunny: { colour: [30, 15, 4.5], at: 1.35 } },
