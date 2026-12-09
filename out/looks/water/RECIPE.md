@@ -786,3 +786,29 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   - r9: r8 with `heightAtM` 0.010 and `heightMostM` 0.032. A still alone.
 - The stage's finding on approved Desktop 01 (STATED by eye, 2816 px): the rings span columns about 900 to 1650
   and rows 1085 to 1200 and end over the plates' far edges without reaching the plates.
+  - r10: r8's ridge with `heightPow` 3, `reachM` [0.05, 0.15, 0.3], `crests` [2, 3, 3], `fadeS` 1.0. +15 B as sent.
+    FAILS: no ring is seen at 959 by 539 on either view; at 1 to 1 on Desktop Now 3 to 4 faint thin arcs in a strip
+    25 rows tall. It did keep the rings inside the stage's box, off the plates and out of SUN's ball.
+- Why a 4.5 cm gap cannot read on Desktop Now (STATED): the camera stands 0.098 m over the water 1.41 m from the
+  rain, so 4.5 cm of depth is about 4 rows at 2816 and 1.4 at 959. The picture's ovals are about 6.5 to 1; on our
+  flat sea from our camera an oval there is 14 to 1. The picture's 2 to 4.5 cm was measured along a row; between
+  rows its troughs stand 8 to 12 rows apart, which on our sea is 9 to 13 cm.
+
+## The size move and the sea (fault 340), lab, Dec 9, 2026
+
+- The move: capture's `window.drawn.setMove({ from: '/now?size=desktop', to: '/now?size=ipad', startedAtBars: 3,
+  lengthBeats: 2 }, null, bars)`, every 2nd film frame from 16 before the move to 14 after it, scale 0.5, the
+  canvas read back and centred on a 704 by 418 ground. The layout flips between frames 68 and 70 of the move.
+- Cell L1 (on the frame seat's seam, lab340 2a3ccb2f): the long set of all three layouts in one list of 96 waves,
+  each wave's slope times its layout's share (`format.reflow`); the fine set is the same on every layout. At rest
+  equal to the base to the bit on the three layouts. +243 B as sent in its leanest text, no frame time (18.76 s
+  base, 18.11 s cell at 2816 by 1584).
+- MEASURED: the step of the sea's band at the flip is 8.34 of 255 on the tree and 8.09 with L1; a usual step is
+  2.26. The swells are not what the eye sees flip.
+
+## The pads on the swell, lab, Dec 9, 2026
+
+- The sea's true height under a pad, from the wave list: 0.18 mm rms on Desktop, 0.14 on iPad, 0.97 on iPhone;
+  slope 0.008 rms. The pad's own cycle is 0.6 mm. A true ride cannot be seen.
+- Cell P1: each pad's rise, lean and drift from the sea's long waves at its middle, by the sea's shape and not its
+  size, summed once a frame for the 24 pads on one new uniform. +350 B as sent. Not drawn in full.
