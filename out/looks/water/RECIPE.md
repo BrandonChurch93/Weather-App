@@ -705,8 +705,24 @@ clock begins where this one stopped. View: `kind=sunny&diag=closeup&ui=0`, Deskt
   the first (each one adds its own hairlines, the light thins to 2.0 to 3.9 px, about +100 B as sent); the far
   side below 0.25 with the longer swell (foot 87 to 100, over the picture's 61); the sky read higher to darken the
   foot (`skyLow` 4: the relief falls to 17).
-- What would mend it, not drawn: a read that is soft across the fold over a width set by the slope's change in a
-  pixel, so the crest's light has a height. Every soft form tried without that width gave back the relief.
+- as24 over the 12 s (frames 1, 180, 360, 540), MEASURED: foot 67, 70, 87, 76; light 6.7, 3.2, 5.5, 2.5 px;
+  relief 30, 30, 29, 28. Frame 1 was its best frame: the hairline is back at frames 180 and 540 and the foot goes
+  pale at 360. Its hashes on Desktop Now (rainbow, sunny, thunderstorm, hot, northern_lights, frame 240) equal
+  the head's; a frame costs no more (Desktop close view 4.46 and 4.38 s for the head's 4.86 and 4.51; Desktop Now
+  5.55 and 5.26 for 5.57 and 5.44; iPhone Now 4.25 and 4.17 for 4.24 and 4.25); +17 B as sent in one run. It is
+  not a head.
+- The close swell runs at the eye too fast, in the head too: the swell is the sea's tile read stretched, and the
+  stretch multiplies its speed. Frames 180 against 186 (0.1 s), rows a band moves down the screen: rows 40 to 139
+  about 4 (head) and 5 (as24); rows 140 to 239, 8 to 11 (head) and 20 to 25 (as24). A longer swell is a faster
+  one until the tile's time is slowed by the stretch on the close view.
+- The first step that removes the hairline, cell fw1 (drawn at frame 1 alone): the fold soft over a width of the
+  ray's own change in a pixel, by `close`,
+  `float fw = fwidth(r.y) * 3.0 * close; r.y = (abs(r.y) < fw ? (r.y * r.y + fw * fw) / (2.0 * fw) : abs(r.y)) + 1e-3;`
+  (the mean of the turned height over 6 px). MEASURED: line 91, foot 58, relief 22 and 33, light 3.9 and 11.0 px,
+  steepest row to row step 17 (the picture 25, the head 45, as24 37), about +37 B as sent. No hairline anywhere.
+  Still wrong: the mid sea is flatter (33 for the head's 51 and the picture's 77), it is softer than the picture,
+  which keeps a few crisp crests, and the bands are long and level. Over 12 px (fw2), at gain 20 (fw3), or over
+  4 px at gain 16 and 2.5 times longer (fw4) the mid relief is 26 to 33: more gain does not buy it back.
 
 ## Rainbow's long level lines for short broad ripples (lab only, Dec 9, 2026)
 
