@@ -2,7 +2,8 @@
 // list and a formula of the share of the loop. No state and no clock: a flake is found again on any frame asked alone.
 // Each flake falls at its own steady speed, sways, rocks and spins; each takes the whole number of falls, sways and
 // turns a loop nearest its own (MOTION 2, Physical speed against the bar), so the loop closes.
-import { labNum } from './lab';
+import { labList, labNum } from './lab';
+const LAB_LANES = labList('lablanes'), LAB_BEATS = labList('labbeats'); // LAB: a deal by list
 import type { Landing } from './hits';
 import { stream } from '../shared/seed';
 import { RAIN, SNOW } from './settings';
@@ -65,7 +66,7 @@ export function buildFlakes(seed: number, loopS: number, large: number = Math.ma
         ...(lay ? { near: isNear } : {}), ...(one ? { quick: labNum('labspread', 0) * ((i * labNum('labmul', 0.618034)) % 1) } : {}),
         large: isLarge, size01, sizeM: mix(sizes, size01),
         // The speeds are dealt evenly through the list, each with its own jitter: no run of flakes falls alike.
-        speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? (((i * labNum('labstride')) % Math.max(shownN, 1)) + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
+        speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? LAB_LANES[i] ?? (((i * labNum('labstride')) % Math.max(shownN, 1)) + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? LAB_BEATS[i] ?? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
         swayTurns: whole(loopS, mix(SNOW.sway.periodS, rnd())), swayPhase: rnd(),
         rockTurns: whole(loopS, mix(SNOW.rock.periodS, rnd())), rockPhase: rnd(),
         spinTurns: rnd() < 0.5 ? -spin : spin,

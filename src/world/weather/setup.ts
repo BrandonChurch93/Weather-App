@@ -184,7 +184,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     const drop = num(held.rain.values[RAIN.box.drops]) ?? 0;
     // A miniature's fall, boxed whole, is ONE draw of strokes (the lead's order of Dec 9, 2026, 2:22 AM MT): the list's first run alone (./flight.ts), its births
     // taken as many times as a list may be cut into runs, so the one run's births fill the loop.
-    u.uBoxOwn.value.set(drop > 0 ? 0 : Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
+    u.uBoxOwn.value.set(drop > 0 ? 0 : labNum('labstroke', 0) || Math.max(h - RAIN.box.run[0], 0) * RAIN.box.run[1], drop, drop > 0 && held.share >= 1 ? RAIN.flight.parts : 1);
     if (drop > 0) u.uBeadOwn.value = 1; // every drop of a miniature is a bead
     if (u.uBoxOwn.value.z > 1) u.uLeanK.value.x = 0; // and it falls plumb: a jar holds no wind (the lead's ruling of Dec 9, 2026, 3:33 AM MT)
     // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
