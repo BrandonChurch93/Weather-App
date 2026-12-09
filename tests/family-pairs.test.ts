@@ -51,7 +51,7 @@ describe('family-pairs: group 1, a cloud with one body behind it', () => {
     for (const code of CODES) {
       const [behind, cloud] = PAIRS[code], places = PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>;
       // Half of what each body is wide, in spans: the sun's ray tips, the crescent's outer circle, a cloud's width.
-      const half = BEHIND[code] === 'sun' ? behind * SUN.rayToShare.small : BEHIND[code] === 'moon' ? behind * MOON.radiusShare : behind / 2;
+      const half = BEHIND[code] === 'sun' ? behind * SUN.rayToShare : BEHIND[code] === 'moon' ? behind * MOON.radiusShare : behind / 2;
       expect(Math.abs(places[BEHIND[code]][0]) + half).toBeLessThanOrEqual(0.51);
       expect(Math.abs(places.cloud[0]) + cloud / 2).toBeLessThanOrEqual(0.52);
     }

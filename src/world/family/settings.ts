@@ -545,9 +545,11 @@ export const SUN = {
   // stood at 1.85 and stand at 1.67 by these shares; the ball's size on the screen is kept by `aloneShare` and `behindShare` below. Shape alone: no text, the swirl and the fire as they stood.
   // CORRECTED Dec 8, 2026, 7:26 PM MT (the ruler kept at lab/family/rays.scratch.py; the "about 1.5" above was a misreading): FRI's rays on the approved Now pages reach 1.64 ball radii on Desktop
   // (tips 91 px, ball 55.5; the top ray alone 97), 1.70 on iPad (68, 40) and 1.83 on iPhone (55, 30). Ours by these shares read 1.62, 1.63 and 1.64. The lead's ruling of 7:31 PM MT, point 4: the
-  // small sun (iPhone's row is the one of the three drawn at the word `small`) keeps the longer reach it had, 1.85 by the shares. The word is given to the rays' far end, `rayToShare`, and not to the
-  // ball: 0.556 over 0.30 is 0.5 over 0.27, the ball's size on the screen stays, and one read changes (`sunRaysMesh`).
-  ballShare: 0.3, rayFromShare: 0.305, rayToShare: { medium: 0.5, small: 0.556 }, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
+  // small sun (iPhone's row is the one of the three drawn at the word `small`) keeps the longer reach it had, 1.85 by the shares. The reach is given to the rays' far end and not to the ball: 0.556
+  // over 0.30 is 0.5 over 0.27, the ball's size on the screen stays. It is the ROW's own shape, `rowSmall`, handed by the plates' icons' drawer to an icon over a plate alone (the lead's rule of 8:18 PM MT: the word is
+  // taken where it brings a sun nearer its picture). The small icons' seat asks `iconPieces` without it: its hour ring's sun (picture's tips 50.0 px on iPhone 01, ours 56.7) and the pillars' suns of /week on
+  // iPhone 03 (this drawer's, no plate under them) went away from their pictures with the longer rays (62.5; FRI 72.6 beside SUN's 67.7 on one page), so they keep `rayToShare`.
+  ballShare: 0.3, rayFromShare: 0.305, rayToShare: 0.5, rowSmall: { rayToShare: 0.556 }, rayFootShare: { medium: 0.052, small: 0.055 }, rayTipShare: 0.4, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */

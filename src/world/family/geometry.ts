@@ -134,7 +134,7 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 /** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
-export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
+export type SunShape = { /** How many rays (unsaid: the icon's, `SUN.rays`). */ rays?: number; ballShare?: number; rayFromShare?: number; /** The rays' far end (unsaid: `SUN.rayToShare`). */ rayToShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
 
 export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
@@ -165,7 +165,7 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [], rays = shape.rays ?? SUN.rays;
   for (let r = 0; r < rays; r++) {
-    const len = widthM * SUN.rayToShare[scale] * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+    const len = widthM * (shape.rayToShare ?? SUN.rayToShare) * SUN.reach[r] - from, bend = SUN.bend[r] * len;
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
     const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);

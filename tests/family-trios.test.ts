@@ -46,7 +46,7 @@ describe('family-trios: group 2, a body behind a cloud with drops or a bolt unde
   it('every body stays inside the icon\'s span across (a body past it would stand over the next plate\'s icon on a narrow row)', () => {
     for (const code of CODES) {
       const [behind, cloud] = TRIOS[code], places = PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>;
-      const half = BEHIND[code] === 'sun' ? behind * SUN.rayToShare.small : behind * MOON.radiusShare;
+      const half = BEHIND[code] === 'sun' ? behind * SUN.rayToShare : behind * MOON.radiusShare;
       expect(Math.abs(places[BEHIND[code]][0]) + half).toBeLessThanOrEqual(0.51);
       expect(Math.abs(places.cloud[0]) + cloud / 2).toBeLessThanOrEqual(0.51);
     }
