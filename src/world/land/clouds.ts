@@ -131,7 +131,8 @@ const clip = new Vector4(), seen = new Matrix4();
  * beyond the same side of it, or behind the eye. The frame is taken `over` times as wide and as high as it is, so a
  * line or a soft edge that stands a little outside a body's box is never cut at the frame's side.
  */
-export function offFrame(camera: Camera, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+export function offFrame(camera: Camera | undefined, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+  if (!camera?.projectionMatrix) return false;
   seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   let sides = 31;
   for (let i = 0; i < at.length && sides; i += 3) {
@@ -202,10 +203,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
           // A body whose box lies wholly off the frame is not drawn (`offFrame`): the corners of its box, as it stands.
-          if (pass.camera?.projectionMatrix) {
-            for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
-            if (offFrame(pass.camera, corners)) continue;
-          }
+          for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
+          if (offFrame(pass.camera, corners)) continue;
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
           if (bolt && pass.name === passes[1]) {
             const B = MAP_CLOUDS.cell.bolt!, sunUp = pass.shared?.light?.sunDirection[1];
