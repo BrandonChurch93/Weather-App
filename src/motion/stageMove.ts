@@ -526,7 +526,7 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
-    objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
+    objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: next.arrival?.opacity ?? 1, weatherBorn: glass.weatherBorn }));
   }
   return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
 }

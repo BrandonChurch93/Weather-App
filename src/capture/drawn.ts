@@ -32,6 +32,7 @@ import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART } from '../scenes/ring';
+import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -1424,6 +1425,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           });
           return { handed: staged.format.ring ?? null, layout: staged.format.layout, staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
         }
+        case 'week': {
+          // LAB seam (fault 340; the lead's order of Dec 9, 2026, 12:29 PM MT): where the week row's seven plates stand on the frame, CSS px, by the
+          // world's own projection, on the road of `ring` above: each plate's middle and its width as seen at its depth, with the frame as staged
+          // at this instant (`staged`, through the mover in a move) and with the frame drawn last (`drawn`). It reads; it draws nothing.
+          const staged = frameNow();
+          const plates = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === PLATE_PART).map((one) => {
+            const at = pointOnFrame(one.at.position, camera, css.height);
+            return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null, widthPx: at ? (camera.focalPx * one.box[0] * one.at.scale[0]) / at.depthM : null };
+          });
+          return { layout: staged.format.layout, staged: plates(staged.objects, staged.camera), drawn: seenDrawn ? plates(objectsDrawn, seenDrawn.camera) : null };
+        }
         case 'frame':
           // The frame drawn last as handed to the world, beside its objects: the place the sun stands by, the world time, the camera and the air.
           // In a move they are the instant's own (the place and the world time glide with the sky); null before a frame is drawn.
@@ -1454,7 +1466,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);

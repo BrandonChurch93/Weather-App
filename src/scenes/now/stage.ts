@@ -16,7 +16,8 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES } from './settings';
+import { AIR_FROM_VALUES, PLATE_PART, RING_GONE_BY_SHARE } from './settings';
+import { swell } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
@@ -150,13 +151,22 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const ringMs = input.ring?.worldMs ?? input.worldMs;
     const ringOffset = input.ring?.utcOffsetMinutes ?? input.place.utcOffsetMinutes;
     const ringValues = input.ring ? input.ring.values : input.values;
+    // LAB cell A2 (fault 340; the lead's order of Dec 9, 2026, 12:08 PM MT): in a change of size whose other layout holds no ring, the ring
+    // is rigid and thins whole: all of it here at its own layout's rest, none of it once the move stands `RING_GONE_BY_SHARE` of its time
+    // from that rest (the seam's `share` is the move's place by `swell`, so that share of the time is `swell` of it). The mover keeps a
+    // leaving object's own opacity and runs the way back as the way there, so the ring arrives over the last of the move as it left.
+    const reflow = format.reflow ?? null;
+    const other = reflow === null ? null : layout === reflow.from ? reflow.to : reflow.from;
+    const away = reflow === null ? 0 : layout === reflow.from ? reflow.share : 1 - reflow.share;
+    const here = other !== null && !camera.ring[other].seen ? 1 - Math.min(1, Math.max(0, away) / swell(RING_GONE_BY_SHARE)) : 1;
+    const thinned = (object: WorldObject): WorldObject => (here < 1 ? { ...object, arrival: { way: 'unform', share: 1 - here, vapour: 1, glass: 1, opacity: here, weatherBorn: false } } : object);
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
       const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
       // The box is the small sculpture's: upright, facing the camera, not turned with the ring (settings.ts, `RING_HOUR_BOX`).
       // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
       const { hoursAhead, k } = ringHourAt(ringMs, ringOffset, hour);
-      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) }));
+      objects.push(thinned(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) })));
     }
     // The mark, the ring's hand: at the clock position of the hour the pointer or the film touches (`hourTouched`, an hour of the
     // place's local day), or of the time now when none is touched. It is staged after the twelve hours, under the ring's own part.
@@ -164,7 +174,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const hourOfDay = touched === null ? hourOfLocalDay(ringMs, ringOffset) : touched;
     const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
-    objects.push(place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]));
+    objects.push(thinned(place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg])));
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
@@ -200,7 +210,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
-    const plate = place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear });
+    const plate = place(`now.plate.${index}`, PLATE_PART, [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear });
     const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * iconGapShare(layout) + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
     bodies.push({ plate, icon });
   }

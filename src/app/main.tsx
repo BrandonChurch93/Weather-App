@@ -459,7 +459,9 @@ function start(): void {
     const marks = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[] }).staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
     const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
     const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
-    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0, ring };
+    // LAB W: the week row's plates as the world stages them in this frame: their middles across, CSS px (the stage's readout `week`).
+    const week = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null }[] }).staged.map((plate) => plate.xPx) : [];
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0, ring, week };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
