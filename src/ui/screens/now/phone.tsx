@@ -3,16 +3,18 @@
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
-import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
-import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
+import { flowOf } from '../shared/reflow';
+import { Box, inksWithUnit } from '../shared/Type';
+import { DAY_ON_NOW, desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { hoursShown } from './hoursFrom';
+import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_BOX, ringType } from './ring';
 import { ringSeen } from './ringSeen';
 
 const ROW = 23.5;
 /** The ring's tube as the world draws it on iPhone, px (SCREENS screen 1). */
 const RING_TUBE = 10;
-const WIDTH = 140;
+const WIDTH = READING_WIDE.iphone;
 /** R12: the top of the warning's label line under the top of the feels line, px of the reference frame. */
 export const WARNING_UNDER_FEELS = 20;
 
@@ -51,12 +53,7 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
     name: `reading:${r.name}` as const,
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
-    content: (
-      <Box fill>
-        <Put frame={frame} x={0} y={6.5}><T role="label">{r.label}</T></Put>
-        <Put frame={frame} x={WIDTH} y={3} align="right"><WithUnit text={r.value.text} before={r.before} /></Put>
-      </Box>
-    ),
+    content: <ReadingWords frame={frame} layout="iphone" reading={r} flow={flowOf(props, `reading:${r.name}`)} />,
   }));
   out.push({
     name: 'own:readings',
@@ -90,6 +87,6 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
     ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], markRadius: PHONE_MARK_RADIUS * s, gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2), fit: { left: frame.margin, right: frame.W - frame.margin, box: (PHONE_HOUR_BOX / 2) * ring.radiusPx, two: PHONE_HOUR_TWO * s, three: PHONE_HOUR_THREE * s } }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
-    ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
+    ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, ...DAY_ON_NOW.iphone, inFrame: true }),
   ];
 }

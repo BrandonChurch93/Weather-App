@@ -4,14 +4,17 @@ import { Press } from '../../controls/Press';
 import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
-import { DayColumn, dayColumnInks } from '../shared/DayColumn';
+import { DayColumn, dayColumnInks, type DayArrangement } from '../shared/DayColumn';
 import { hoursShown } from './hoursFrom';
 import { hourShown, type HourShown } from './ring';
-import { Box, inksWithUnit, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
+import { Box, inksWithUnit, Noted, Put, StateWords, T, Unseen } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 import { FEELS_LINE_INK, inkStyle } from '../../type';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
+import type { TypeLayout } from '../../type/roles';
+import { flowOf } from '../shared/reflow';
+import { READING_WIDE, ReadingWords } from './readingWords';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -548,16 +551,12 @@ export function readingsGrid(props: ScreenProps): ScreenPart[] {
   const { frame, nav } = props;
   return readings(props).map((r) => ({
     name: `reading:${r.name}` as const,
-    at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: 140, height: 56, from: RIGHT },
+    at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: READING_WIDE.desktop, height: 56, from: RIGHT },
     block: { limit: limitUnder('label', ...inksWithUnit(r.value.text), r.third ? 'secondLine' : null) },
     press: () => nav.go(r.name),
     spoken: r.spoken,
     content: (
-      <Box fill>
-        <Put frame={frame} x={40} y={2}><T role="label">{r.label}</T></Put>
-        <Put frame={frame} x={40} y={18.5}><WithUnit text={r.value.text} before={r.before} /></Put>
-        {r.third ? <Put frame={frame} x={40} y={41.5}><T role="secondLine">{r.third}</T></Put> : null}
-      </Box>
+      <ReadingWords frame={frame} layout="desktop" reading={r} flow={flowOf(props, `reading:${r.name}`)} />
     ),
   }));
 }
@@ -580,6 +579,13 @@ export interface WeekRow {
   from?: Place['from'];
 }
 
+/** How each layout arranges a day of Now's week row: the form and the rows `desktopParts`, `ipadParts` and `phoneParts` hand `weekRow`; a test holds them equal. */
+export const DAY_ON_NOW: Record<TypeLayout, DayArrangement> = {
+  desktop: { form: 'line', rows: [6, 24.5, 0] },
+  ipad: { form: 'line', rows: [5, 24.5, 0] },
+  iphone: { form: 'stack', rows: [1.5, 18.5, 38] },
+};
+
 /** The week's labels: one control a day, each opening This week. */
 export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -590,6 +596,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     const high = values.get(`day[${d}].high`);
     const low = values.get(`day[${d}].low`);
     const icon = values.get(`day[${d}].icon`);
+    const flow = flowOf(props, `day:${d}`);
     out.push({
       name: `day:${d}`,
       group: 'days',
@@ -597,7 +604,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
-      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} />,
+      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} flow={flow} was={flow ? DAY_ON_NOW[flow.from] : undefined} />,
     });
   }
   return out;
@@ -610,6 +617,6 @@ export function desktopParts(props: ScreenProps): ScreenPart[] {
     ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),
     ...readingsGrid(props),
-    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0], from: ['centre', 'middle'] }),
+    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, ...DAY_ON_NOW.desktop, from: ['centre', 'middle'] }),
   ];
 }

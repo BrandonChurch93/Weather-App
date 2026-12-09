@@ -1,0 +1,126 @@
+// What happens INSIDE a block of type while the frame goes from one layout to another (fault 340; kit/spec/MOTION.md
+// 9.3, Size to size; the lead's rulings of Dec 9, 2026, 10:51 and 10:54 AM MT). The frame says where a block is and
+// when (src/ui/frame/slide.ts); a block draws itself for two numbers the frame hands it:
+//
+//   `arrange`, 0 to 1, on the block's own clock: 0 is the arrangement of the layout left, 1 the one arrived at;
+//   `size`, 0 to 1, on the whole move's clock: the share the type's sizes have eased by (src/ui/type/ease.ts).
+//
+// One state in a frame, never two of one word:
+//   - a piece both layouts have is seated between its two seats, measured from the part's corner as the ARRIVING
+//     layout defines it (the frame carries that corner);
+//   - a piece only the layout left had goes over the first half of `arrange`; one only the layout arrived at has
+//     comes over the second half; a piece whose letters change goes out whole, then comes in, on the same halves.
+// With no move (`reflow` absent, or both numbers 1) every block is drawn as it always was, to the byte.
+
+import type { CSSProperties, ReactNode } from 'react';
+import { frameLayout, type LayoutName } from '../../layout/layout';
+import { easedType } from '../../type/ease';
+import type { TypeLayout } from '../../type/roles';
+import type { FrameLayout, ScreenProps } from '../contract';
+import { Put, type Align } from './Type';
+
+/** The move between two layouts the screen is drawn in, as the frame hands it (`ScreenProps.reflow`). */
+export interface Reflow {
+  /** The layout left. */
+  from: LayoutName;
+  /** How far the type's sizes have eased, 0 to 1, on the whole move's clock. */
+  size: number;
+  /** How far a part has gone from the old arrangement to the new, 0 to 1, on the part's own clock; asked by the part's name. */
+  arrange: (part: string) => number;
+}
+
+/** One part in a move: the two layouts, the scale each has on the frame of the instant, and the part's two numbers. */
+export interface Flow {
+  from: TypeLayout;
+  here: TypeLayout;
+  /** The scale the layout left has on this frame, and the scale of the layout drawn. */
+  was: number;
+  s: number;
+  arrange: number;
+  size: number;
+}
+
+const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+const typed = (layout: LayoutName): layout is TypeLayout => layout === 'desktop' || layout === 'ipad' || layout === 'iphone';
+
+/** The move a part is in, or null where it is drawn at rest: no move, a layout with no arrangement of its own (Short, Glance), or both numbers at their end. */
+export function flowOf(props: Pick<ScreenProps, 'frame' | 'reflow'>, part: string): Flow | null {
+  const { frame, reflow } = props;
+  if (!reflow || reflow.from === frame.layout || !typed(reflow.from) || !typed(frame.layout)) return null;
+  const arrange = clamp(reflow.arrange(part));
+  const size = clamp(reflow.size);
+  if (arrange >= 1 && size >= 1) return null;
+  return { from: reflow.from, here: frame.layout, was: frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s, s: frame.s, arrange, size };
+}
+
+/** Where a piece stands in a part: px of its layout's reference frame from the part's corner, and which point of the piece stands there. */
+export interface Seat { x: number; y: number; align?: Align }
+
+const SHARE: Record<Align, number> = { left: 0, centre: 0.5, right: 1 };
+
+/** How much of a piece only the layout left had is still seen, and of one only the layout arrived at has. */
+export const goes = (flow: Flow): number => clamp(1 - 2 * flow.arrange);
+export const comes = (flow: Flow): number => clamp(2 * flow.arrange - 1);
+
+/** A length of the layout left, in the reference px of the layout drawn: the same px of the frame. */
+export const fromOld = (n: number, flow: Flow): number => (n * flow.was) / flow.s;
+
+/**
+ * A piece's seat between its two layouts, in the reference px of the layout drawn; `hung` is the share of its own
+ * width it is shifted left by (0 left, 0.5 centred, 1 right).
+ */
+export function seatBetween(was: Seat, here: Seat, flow: Flow): { x: number; y: number; hung: number } {
+  const t = flow.arrange;
+  return { x: mix(fromOld(was.x, flow), here.x, t), y: mix(fromOld(was.y, flow), here.y, t), hung: mix(SHARE[was.align ?? 'left'], SHARE[here.align ?? 'left'], t) };
+}
+
+const put = (frame: FrameLayout, x: number, y: number, hung: number, shown: number): CSSProperties => ({
+  position: 'absolute',
+  left: frame.px(x),
+  top: frame.px(y),
+  transform: hung === 0 ? undefined : `translateX(${-hung * 100}%)`,
+  opacity: shown < 1 ? shown : undefined,
+});
+
+/**
+ * One piece of a part at its seat. `was`: its seat in the layout left, null where that layout has no such piece.
+ * `here`: its seat in the layout drawn, null where this layout has none (it is then drawn only while it goes).
+ * At rest it is `Put` at `here`, and nothing where `here` is null.
+ */
+export function Seated({ frame, flow, was, here, children }: { frame: FrameLayout; flow: Flow | null; was: Seat | null; here: Seat | null; children?: ReactNode }) {
+  if (!flow) return here ? <Put frame={frame} x={here.x} y={here.y} align={here.align}>{children}</Put> : null;
+  if (was && here) {
+    const at = seatBetween(was, here, flow);
+    return <span style={put(frame, at.x, at.y, at.hung, 1)}>{children}</span>;
+  }
+  if (here) {
+    const shown = comes(flow);
+    return shown > 0 ? <span data-comes="" style={put(frame, here.x, here.y, SHARE[here.align ?? 'left'], shown)}>{children}</span> : null;
+  }
+  if (was) {
+    const shown = goes(flow);
+    return shown > 0 ? <span data-goes="" style={put(frame, fromOld(was.x, flow), fromOld(was.y, flow), SHARE[was.align ?? 'left'], shown)}>{children}</span> : null;
+  }
+  return null;
+}
+
+/** A piece whose letters differ between the two layouts, in place: `was` goes out whole over the first half, then `children` comes in. */
+export function Crossed({ flow, was, children }: { flow: Flow | null; was: ReactNode; children?: ReactNode }) {
+  if (!flow) return <>{children}</>;
+  if (flow.arrange < 0.5) return <span data-goes="" style={{ display: 'block', opacity: goes(flow) }}>{was}</span>;
+  const shown = comes(flow);
+  return <span data-comes="" style={{ display: 'block', opacity: shown < 1 ? shown : undefined }}>{children}</span>;
+}
+
+/** The block's type at its eased sizes: the properties of src/ui/type/ease.ts on a box that is no box of its own. At rest, the children alone. */
+export function Sized({ flow, children }: { flow: Flow | null; children?: ReactNode }) {
+  if (!flow || flow.size >= 1) return <>{children}</>;
+  const worn = easedType({ layout: flow.from, s: flow.was }, { layout: flow.here, s: flow.s }, flow.size);
+  return <span data-sized={flow.size.toFixed(3)} style={{ display: 'contents', ...worn } as CSSProperties}>{children}</span>;
+}
+
+/** A number between the layout left's (a length of its own reference frame) and the layout drawn's, on `arrange`, in the reference px of the layout drawn. */
+export function between(was: number, here: number, flow: Flow | null): number {
+  return flow ? mix(fromOld(was, flow), here, flow.arrange) : here;
+}
