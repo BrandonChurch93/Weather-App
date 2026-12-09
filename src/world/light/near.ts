@@ -21,6 +21,8 @@ export const NEAR_ORDER = [
   // The weather's own short-lived lights (./lightning.ts): entered by the pipeline at the frame's start (the part `light`), before any draw.
   { name: 'lightning', parts: ['light'], named: true },
   { name: 'ring', parts: ['hour-ring'], named: true },
+  // The lights inside the jars of Places (../land/dome-inside.ts): entered by their part in the frame's first pass.
+  { name: 'jars', parts: ['dome-weather'], named: true },
   { name: 'suns', parts: ['platforms', 'small-icons'], named: false },
 ] as const;
 export type NearGroup = (typeof NEAR_ORDER)[number]['name'];

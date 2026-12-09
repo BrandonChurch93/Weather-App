@@ -962,7 +962,8 @@ export const STAND_IN_NOTES = [
 // horizon, and up), the angle from the centre inside which the cloud is fully open, and the further angle over which
 // its edge closes. The break stands on the sun itself and is small: at the Showcase the sun is out of the Desktop
 // frame to the left, and a wide break showed only as a pale lamp at the frame's edge; the warm core on the horizon is
-// made by the field's open edge (DECK.fieldEdgeKm), not by the break. Starting numbers. A kind that
+// made by the field's open edge (DECK.fieldEdgeKm), not by the break. The sharp sky's own draw shows no break at
+// all (fault 280; the shader's skyBreakSeen): it lights the scene and is not looked at. Starting numbers. A kind that
 // is not listed has no break. Until the frame hands the kind to the sky, the Showcase's kind is used.
 export const BREAK: Record<string, { rightDeg: number; upDeg: number; openDeg: number; softDeg: number }> = {
   rainbow: { rightDeg: 0, upDeg: 0, openDeg: 1, softDeg: 1.5 },
