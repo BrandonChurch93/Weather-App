@@ -740,3 +740,33 @@ Nothing in this section is in the tree. View: `kind=rainbow`, iPad Now, frame 24
   read's length must grow with distance: one or two more reads of `uSea` at octaves chosen by the ray's `t`,
   blended. Reckoned from rr9's one read: about 150 B as sent and about 1 s a frame on iPad for two. It is a new
   mechanism and needs the lead's word (D88).
+
+## Rain's rings at the film's size (lab, Dec 9, row 342)
+
+Brandon's note (row 342): the rain's drops hit the water and the water does not react. Lab only, on tree 35
+(3407463b); nothing below is a head.
+
+- Views: the close view `kind=rain&diag=closeup&ui=0` and Desktop Now `kind=rain` (route `now`), both on Desktop
+  at scale 0.6818 (959 by 539, the film's size), frames 240 to 388 by 2 of the 8 s loop.
+- As it stands (MEASURED, frame 300, rings on against `heightAtM` 0): the close view moves 10,783 px by more than
+  4 of 255 and 5,225 by more than 12, all in the lowest rows, fine arcs and speckle; Desktop Now 221 px and 16.
+  No ring reads on either. The cause (STATED): crests 0.04 m apart are about 3 px at 960 wide, and `seenRad`
+  rightly fades a crest finer than the frame keeps.
+- The cells are numbers of `RINGS` alone (`src/world/water/settings.ts`), about 0 B as sent (611,497 to 611,499
+  against 611,499, one worktree, one run each):
+  - r1: `crestGapM` 0.10, `crests` [2, 2.5, 3], `reachM` [0.12, 0.3, 0.6], `heightAtM` 0.003, `heightPow` 2,
+    `heightMostM` 0.010, `fadeS` 1.2. Close view 27,033 px by more than 4 and 16,465 by more than 12; Now 7,199
+    and 3,641.
+  - r2: r1 with `heightAtM` 0.008 and `heightMostM` 0.025. Close view 34,243 and 25,036; Now 11,621 and 6,868.
+    Blotchy under the landings.
+  - r3: `crestGapM` 0.09, `crests` [2, 3, 4], `reachM` [0.15, 0.45, 0.9], `lifeS` [1.2, 2.4, 3.8], `heightAtM`
+    0.005, `heightPow` 2, `heightMostM` 0.016, `fadeS` 1.8. More and finer rings, the nearest to the pictures.
+  - r4: r3 with `crestGapM` 0.12 and `crests` [2, 2.5, 3.5]. Fewer, broader rings.
+- The pictures (counted by eye): Desktop 01 shows 5 to 6 broad rings about the whole landing ground, the widest
+  about 1,100 px at 2816; Showcase Rain 5 to 6 and four small single rings of stray drops; Rain With a Rainbow 3
+  to 4 arcs on each side.
+- Where the landings stand in the close view (MEASURED at 960 by 540): the pictures 0.89 to 0.915 of the frame's
+  height, ours 0.946 to 0.989, cut by the lower edge. The box is the stage's; the two numbers were mailed to it.
+- The clip: `tools/seq.mjs --name <cell>-close --from 240 --to 388 --step 2 --size desktop --scale 0.6818 --query
+  "kind=rain&diag=closeup&ui=0" --minutes 2.4` under the lock until it owes nothing, then the tools seat's
+  `clip.mjs` with the tree's folder as the first pane.
