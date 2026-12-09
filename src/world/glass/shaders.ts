@@ -1375,7 +1375,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.fire ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn; // a fire\'s body: a share (.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0\n' : ''}#if OWN_SHAPE == 1
+${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2

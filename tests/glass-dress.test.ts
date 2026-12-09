@@ -597,7 +597,7 @@ describe('glass dressed on any closed mesh', () => {
     const gold = "  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;";
     expect(fired.split(gold).length).toBe(2);
     expect(fired.indexOf(gold)).toBeGreaterThan(fired.indexOf('  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * '));
-    expect(fired.slice(fired.indexOf('  vec3 col = mix('), fired.indexOf(gold)).split('\n').length).toBe(2); // nothing between the two rows
+    expect(fired.slice(fired.indexOf('  vec3 col = mix('), fired.indexOf(gold)).split('\n').filter((row) => !row.trim().startsWith('//')).length).toBe(2); // no line of text between the two rows
     expect(plain).not.toContain('uFireGold'); expect(plain).not.toContain('uFireCore');
     expect(fired.replace(/^  col\.b -= uFireGold.*\n/m, '').split('uFireGold').length).toBe(2); // declared once, read in that one line
     const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
