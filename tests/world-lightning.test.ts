@@ -498,8 +498,8 @@ describe('the Storm tower\'s strike enters light() in the lightning\'s places (M
 });
 
 // seam (vapour), the lead's ruling of Dec 7, 2026, 3:52 AM MT: the line the frame's brightest flash lies along and the
-// light whole on it, as two uniforms every material of the world carries (`uFlashLine`, `uFlashWhole`), written in the
-// part `light`. Nothing reads them yet: a text that wants them declares them itself.
+// light whole on it (`flashLine`, src/world/light/bolt.ts). The two uniforms that carried it to every material, `uFlashLine` and
+// `uFlashWhole`, were written each frame and read by no shader text: struck by the lead's order of Dec 9, 2026, 2:24 AM MT. The line itself stands.
 describe('the flash\'s line for a body that shows it as one light', () => {
   const at = (name: string, frame: number, start = 2) => flashesOf({ events: [event(name, start)], motionBars: start + frame / 60 / (BEATS_PER_BAR * BEAT_S) }, SEED, BEATS_PER_BAR, BEAT_S);
 
@@ -543,13 +543,7 @@ describe('the flash\'s line for a body that shows it as one light', () => {
     expect(flashLine([strike, { ...glow, share: strike.share * 2 }], BODY, 1)!.ends).toEqual(flashLine([{ ...glow, share: 1 }], BODY, 1)!.ends);
   });
 
-  it('is written in the part `light`, the Now cloud\'s where it stands and else the tower\'s, and is all 0 with no line', () => {
-    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    expect(pipeline).toContain('uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };');
-    const written = pipeline.indexOf('const line = sculptureHere ? flashLine(flashes, flashBody, share) : tower ? flashLine(flashes.filter((flash) => flash.name === LIGHTNING.strike), tower, share, true) : null;');
-    expect(written).toBeGreaterThan(pipeline.indexOf('flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);'));
-    expect(pipeline.slice(written, written + 700)).toContain('envU.uFlashLine.value[0].fromArray(line ? line.ends[0] : [0, 0, 0]); envU.uFlashLine.value[1].fromArray(line ? line.ends[1] : [0, 0, 0]); envU.uFlashWhole.value.fromArray(line ? line.whole : [0, 0, 0]);');
-    // Nothing reads them yet: no shader text of the world names them.
-    for (const file of ['src/world/glass/shaders.ts', 'src/world/glass/vapour.ts', 'src/world/light/env.ts']) expect(readFileSync(file, 'utf8')).not.toMatch(/uFlash(Line|Whole)/);
+  it('is carried by no uniform while no shader text reads it', () => {
+    for (const file of ['src/world/pipeline.ts', 'src/world/glass/shaders.ts', 'src/world/glass/vapour.ts', 'src/world/light/env.ts']) expect(readFileSync(file, 'utf8')).not.toMatch(/uFlash(Line|Whole)/);
   });
 });

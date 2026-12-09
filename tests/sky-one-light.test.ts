@@ -26,7 +26,8 @@ describe('one-light', () => {
       // (and a day sheet's relief and band, authored shares of the same sheet: tests/sky-deck-relief.test.ts).
       // (and the clear day's far banks, how much of them and the layout's share and turn: tests/sky-day-heaps.test.ts).
       // (and the wide part of a kind's own glow, the same light as its streak: tests/sky-own-glow.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckRelief', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      // (and the far wall of dust and of smoke, authored gains by channel on the seen sky, its lean and its grain: tests/sky-wall.test.ts).
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckRelief', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uWallDark', 'uWallGrain', 'uWallLean', 'uWallLight', 'uWallMid', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
       // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
       // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's
@@ -49,7 +50,8 @@ describe('one-light', () => {
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
     // The sky's turn is the cosine and the sine of one angle, no colour (tests/sky-turn.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay')));
+    // The far wall's gains, lean and grain are authored numbers by the kind, no colour of the light (tests/sky-wall.test.ts).
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
