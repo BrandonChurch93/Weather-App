@@ -101,3 +101,15 @@ MEASURED 11:31 to 11:40 MT, iPhone to iPad, frames 98 to 116 and 0 and 120:
 - price 1,869,253 B written, 611,942 B sent: +1,251 written, +443 sent over tree 35 (611,499). 2,458 B free of 614,400 after it.
 
 What my eye finds wrong: the sun and the moons cross without a step; the clouds, the stars and the drops still change in ONE frame (f108 to f109), all together now, not one by one. The band starts at 44 px, so f98 already differs from the tree (band 0.22); frames before f98 are not drawn.
+
+### 5.6 Cell `one+`: the same for the clouds, the stars, the moon's lights and the drops' size (lab, on tree 35 at 3407463b; not a head)
+
+Patch: `lab-f338-oneplus.patch` (51,172 B; it holds cell `one`). No second mesh and no added draw: the ring's cloud dress, the star's shape, glass and heart, the moon's still glint against its sliding gleam and the ring's tear height each go the band's share from the small row to the medium row. The grade word, the mesh's detail and the drops' motion formula stay the drawn scale's and step at 48 px.
+
+MEASURED 11:48 to 12:12 MT, iPhone to iPad, frames 0 and 90 to 116:
+- programs 113 at every frame; hours' draws 14; calls 141 to 143 (the tree's).
+- f0 and f90 to f95 equal to the tree's by hash (f0 0ca6c33089); the first frame that differs is f96 (band 1 of 16); f114, f115, f116 equal to cell `one`'s by hash, and `one`'s f116 equals the tree's by every pixel.
+- largest step of a box's mean colour between two frames, of 255, tree against cell: rain cloud body 22.3 (f109 to f110) against 12.6 (at f91 to f92, where the two builds are equal: the box's own drift); stars 12.7 against 6.6; moon 37.8 against 16.1; sun 47.9 (f108 to f109) against 14.3 (f91 to f92).
+- price 1,869,940 B written, 612,238 B sent: +1,938 written, +739 sent over tree 35. 2,162 B free of 614,400 after it.
+- my tests: 19 files, 183 passed, 1 expected fail.
+- f120 drawn after another row of frames differed from the tree's by the tube alone (fault 347's pattern, 68,019 px, 3 px over 8 of 255).
