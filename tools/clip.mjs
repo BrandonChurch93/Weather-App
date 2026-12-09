@@ -1,6 +1,6 @@
 // npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...]
 //                  [--from n] [--to n] [--step n] [--scale 0.5 | --width 640] [--fps 12|15|20|30] [--slow n] [--source-fps 60]
-//                  [--strip-every n] [--strip-cols 4] [--strip-width 1200] [--anchor topleft|center] [--gaps]
+//                  [--strip-every n] [--strip-cols 4] [--strip-width 1200] [--anchor topleft|center] [--stack] [--gaps]
 //                  [--budget 150] [--work <folder>] [--font <file>] [--fresh]
 //
 // The one clip command (the lead's order of 10:43 AM MT, Dec 9, 2026): a short film of a motion from stills that are
@@ -19,6 +19,7 @@
 //              4th at 15, every 3rd at 20, every 2nd at 30 are real speed.
 //   --slow n   every frame is held n frames (n times slower). The speed is said under the picture from the frames'
 //              own step: `fps x step / (source-fps x slow)`. Frames unevenly spaced: the speed says NOT READ.
+//   --stack    the panes stand one over the other, each with its words under it (for wide thin crops: a band 704 x 50).
 //   --anchor   where a still smaller than its pane stands (a window that changes size): topleft (default) or center.
 //   --gaps     a pane that lacks a frame another pane has is a NOT DRAWN cell and the clip is still made (exit 0).
 //              Without it the clip is made and the exit is 1.
@@ -47,10 +48,10 @@ const say = (line) => console.log(line);
 function stop(code, line) { console.error(line); say(`CLIP: NOT MADE: ${line}`); process.exit(code); }
 
 // The words of the command line, in order: an option before any pane is for every pane.
-const USAGE = 'Usage: npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...] [--from n] [--to n] [--step n] [--scale s | --width px] [--fps 12|15|20|30] [--slow n] [--strip-every n] [--budget 150] [--gaps] [--fresh]';
+const USAGE = 'Usage: npm run clip -- --out <path, no ending> --pane <folder> [--label <words>] [--mark <words>] [--crop x,y,w,h] [--pane <folder> ...] [--from n] [--to n] [--step n] [--scale s | --width px] [--fps 12|15|20|30] [--slow n] [--strip-every n] [--stack] [--budget 150] [--gaps] [--fresh]';
 const words = process.argv.slice(2);
 const one = {}, panes = [], every = {};
-const FLAGS = new Set(['gaps', 'fresh']);
+const FLAGS = new Set(['gaps', 'fresh', 'stack']);
 const PER_PANE = new Set(['label', 'mark', 'crop']);
 for (let i = 0; i < words.length; i += 1) {
   const word = words[i];
@@ -64,10 +65,10 @@ for (let i = 0; i < words.length; i += 1) {
   else if (PER_PANE.has(name)) (panes.length ? panes[panes.length - 1] : every)[name] = value;
   else one[name] = value;
 }
-const KNOWN = new Set(['out', 'from', 'to', 'step', 'scale', 'width', 'fps', 'slow', 'source-fps', 'strip-every', 'strip-cols', 'strip-width', 'anchor', 'budget', 'work', 'font', 'gaps', 'fresh']);
+const KNOWN = new Set(['out', 'from', 'to', 'step', 'scale', 'width', 'fps', 'slow', 'source-fps', 'strip-every', 'strip-cols', 'strip-width', 'anchor', 'budget', 'work', 'font', 'gaps', 'fresh', 'stack']);
 for (const name of Object.keys(one)) if (!KNOWN.has(name)) stop(2, `--${name} is not an option of this tool. ${USAGE}`);
 if (!one.out || panes.length === 0) stop(2, USAGE);
-if (panes.length > 4) stop(2, 'At most four panes side by side.');
+if (panes.length > 4) stop(2, 'At most four panes in one clip.');
 const whole = (name, fallback, least) => {
   const n = one[name] === undefined ? fallback : Number(one[name]);
   if (n !== null && (!Number.isInteger(n) || n < least)) stop(2, `--${name} is a whole number from ${least}.`);
@@ -172,7 +173,8 @@ const scale = one.width !== undefined ? Number(one.width) / Math.max(...panes.ma
 if (!(scale > 0 && scale <= 4)) stop(2, '--scale is above 0 and at most 4 (--width: a pane\'s width in px).');
 for (const pane of panes) { pane.paneW = even(Math.max(2, Math.round(pane.boxW * scale))); pane.paneH = even(Math.max(2, Math.round(pane.boxH * scale))); }
 const picH = Math.max(...panes.map((pane) => pane.paneH));
-const canvasW = even(panes.reduce((sum, pane) => sum + pane.paneW, 0) + GAP * (panes.length - 1));
+const stack = Boolean(one.stack); // one over the other: the lead's yes of 11:16 AM MT, Dec 9, 2026 (the sky's ask)
+const canvasW = stack ? even(Math.max(...panes.map((pane) => pane.paneW))) : even(panes.reduce((sum, pane) => sum + pane.paneW, 0) + GAP * (panes.length - 1));
 
 // The speed, from the frames' own step.
 const steps = [...new Set(frames.slice(1).map((frame, i) => frame - frames[i]))];
@@ -195,12 +197,27 @@ const wrap = (text, width, size) => {
 };
 const high = (size) => Math.ceil(size * LINE);
 const tall = (lines, size) => lines.length * high(size);
-for (const pane of panes) { pane.labelLines = wrap(pane.label, pane.paneW, LABEL.size); pane.markLines = wrap(pane.markWords, pane.paneW, SMALL.size); }
+for (const pane of panes) { pane.labelLines = wrap(pane.label, stack ? canvasW : pane.paneW, LABEL.size); pane.markLines = wrap(pane.markWords, stack ? canvasW : pane.paneW, SMALL.size); }
 const labelH = Math.max(...panes.map((pane) => tall(pane.labelLines, LABEL.size))), markH = Math.max(...panes.map((pane) => tall(pane.markLines, SMALL.size)));
 const footOf = (frame, at) => wrap(`FRAME ${frame} (${at + 1} of ${frames.length}); ${fps} a second, ${speedWords}`, canvasW, FOOT.size);
 const footH = Math.max(...frames.map((frame, at) => tall(footOf(frame, at), FOOT.size)));
-const under = PAD + labelH + markH + footH + PAD;
-const canvasH = even(picH + under);
+// Where each pane and its words stand. Side by side: the words of every pane start on one line under the tallest
+// picture. One over the other: each pane is a block of its picture, its label and its mark.
+let across = 0, down = 0;
+for (const [index, pane] of panes.entries()) {
+  if (stack) {
+    pane.x = 0; pane.cellH = pane.paneH; pane.padW = canvasW;
+    pane.labelY = down + pane.paneH + PAD; pane.markY = pane.labelY + tall(pane.labelLines, LABEL.size);
+    pane.padH = pane.paneH + PAD + tall(pane.labelLines, LABEL.size) + tall(pane.markLines, SMALL.size) + (index < panes.length - 1 ? GAP : 0);
+    down += pane.padH;
+  } else {
+    pane.x = across; across += pane.paneW + GAP; pane.cellH = picH; pane.padW = pane.paneW + (index < panes.length - 1 ? GAP : 0); pane.padH = picH;
+    pane.labelY = picH + PAD; pane.markY = picH + PAD + labelH;
+  }
+}
+const bodyH = stack ? down : picH + PAD + labelH + markH; // the pictures and their words; the frame's own line stands under it
+const shownH = stack ? bodyH : picH; // what a cell of the strip shows
+const canvasH = even(bodyH + footH + PAD);
 
 // The font: a fixed-width face, so the words' width is known before they are drawn.
 function fontFile() {
@@ -222,20 +239,16 @@ const draw = (file, lines, style, x, y) => lines.map((line, i) => {
   writeFileSync(join(work, `${file}-${i}.txt`), line);
   return `drawtext=fontfile=${fontName}:textfile=${file}-${i}.txt:expansion=none:fontsize=${style.size}:fontcolor=${style.color}:x=${x}:y=${y + i * high(style.size)}`;
 }).join(',');
-let x0 = 0;
-for (const [index, pane] of panes.entries()) {
-  pane.x = x0; x0 += pane.paneW + GAP;
-}
 // The cell of a pane that lacks a frame: said in the picture.
 const lacks = (pane, frame) => lacking.some((gap) => gap.pane === panes.indexOf(pane) + 1 && gap.frame === frame);
 if (lacking.length > 0) {
   for (const [index, pane] of panes.entries()) {
-    if (lacking.some((gap) => gap.pane === index + 1)) ffmpeg(['-f', 'lavfi', '-i', `color=c=${RED}:s=${pane.paneW}x${picH}`, '-frames:v', '1', '-vf', draw('notdrawn', ['NOT DRAWN'], { size: Math.max(10, Math.min(28, Math.floor(pane.paneW / 8))), color: '0xFF8080' }, PAD, PAD), `notdrawn${index}.png`]);
+    if (lacking.some((gap) => gap.pane === index + 1)) ffmpeg(['-f', 'lavfi', '-i', `color=c=${RED}:s=${pane.paneW}x${pane.cellH}`, '-frames:v', '1', '-vf', draw('notdrawn', ['NOT DRAWN'], { size: Math.max(10, Math.min(28, Math.floor(pane.paneW / 8))), color: '0xFF8080' }, PAD, PAD), `notdrawn${index}.png`]);
   }
 }
 
 // One frame laid out: its panes side by side, the words under them. Its name holds the key of all that made it.
-const layout = JSON.stringify({ v: 1, GAP, PAD, BACK, LABEL, SMALL, FOOT, LINE, anchor, scale, canvasW, canvasH, picH, fontSha: sha(readFileSync(font)).slice(0, 16), panes: panes.map((pane) => [pane.paneW, pane.paneH, pane.crop, pane.labelLines, pane.markLines]) });
+const layout = JSON.stringify({ v: 1, ...(stack ? { stack: true } : {}), GAP, PAD, BACK, LABEL, SMALL, FOOT, LINE, anchor, scale, canvasW, canvasH, picH, fontSha: sha(readFileSync(font)).slice(0, 16), panes: panes.map((pane) => [pane.paneW, pane.paneH, pane.crop, pane.labelLines, pane.markLines]) });
 const shaOfFile = new Map();
 const fileSha = (file) => { if (!shaOfFile.has(file)) shaOfFile.set(file, sha(readFileSync(file))); return shaOfFile.get(file); };
 const composed = [];
@@ -251,23 +264,23 @@ for (const [at, frame] of frames.entries()) {
   const inputs = [], chain = [];
   for (const [index, pane] of panes.entries()) {
     const source = sources[index];
-    const tail = `pad=${pane.paneW + (index < panes.length - 1 ? GAP : 0)}:${picH}`;
+    const tail = `pad=${pane.padW}:${pane.padH}`;
     if (!source || source.cut[2] < 1 || source.cut[3] < 1) {
-      if (!source) inputs.push('-i', `notdrawn${index}.png`); else inputs.push('-f', 'lavfi', '-i', `color=c=${BACK}:s=${pane.paneW}x${picH}`);
+      if (!source) inputs.push('-i', `notdrawn${index}.png`); else inputs.push('-f', 'lavfi', '-i', `color=c=${BACK}:s=${pane.paneW}x${pane.cellH}`);
       chain.push(`[${index}:v]${source ? 'trim=end_frame=1,' : ''}${tail}:0:0:color=${BACK},setsar=1[p${index}]`);
       continue;
     }
     inputs.push('-i', source.file);
     const [cx, cy, cw, ch] = source.cut;
     const sw = Math.max(1, Math.min(pane.paneW, Math.round(cw * scale))), sh = Math.max(1, Math.min(pane.paneH, Math.round(ch * scale)));
-    const ox = anchor === 'center' ? Math.floor((pane.paneW - sw) / 2) : 0, oy = anchor === 'center' ? Math.floor((picH - sh) / 2) : 0;
+    const ox = anchor === 'center' ? Math.floor((pane.paneW - sw) / 2) : 0, oy = anchor === 'center' ? Math.floor((pane.cellH - sh) / 2) : 0;
     chain.push(`[${index}:v]crop=${cw}:${ch}:${cx}:${cy},scale=${sw}:${sh}:flags=lanczos,${tail}:${ox}:${oy}:color=${BACK},setsar=1[p${index}]`);
   }
-  const stacked = panes.length > 1 ? `${panes.map((_, index) => `[p${index}]`).join('')}hstack=inputs=${panes.length}[row];[row]` : '[p0]';
+  const stacked = panes.length > 1 ? `${panes.map((_, index) => `[p${index}]`).join('')}${stack ? 'vstack' : 'hstack'}=inputs=${panes.length}[row];[row]` : '[p0]';
   const words = [
-    ...panes.map((pane, index) => draw(`label${index}`, pane.labelLines, LABEL, pane.x + PAD, picH + PAD)),
-    ...panes.map((pane, index) => draw(`mark${index}`, pane.markLines, SMALL, pane.x + PAD, picH + PAD + labelH)),
-    draw('foot', foot, FOOT, PAD, picH + PAD + labelH + markH),
+    ...panes.map((pane, index) => draw(`label${index}`, pane.labelLines, LABEL, pane.x + PAD, pane.labelY)),
+    ...panes.map((pane, index) => draw(`mark${index}`, pane.markLines, SMALL, pane.x + PAD, pane.markY)),
+    draw('foot', foot, FOOT, PAD, bodyH),
   ];
   chain.push(`${stacked}pad=${canvasW}:${canvasH}:0:0:color=${BACK},${words.join(',')}[out]`);
   try {
@@ -279,7 +292,7 @@ for (const [at, frame] of frames.entries()) {
 const record = {
   tool: 'tools/clip.mjs', name, out: { mp4: `${out}.mp4`, strip: `${out}-strip.jpg` }, work,
   panes: panes.map((pane) => ({ folder: pane.folder, label: pane.label, mark: pane.markWords, markFrom: pane.markFrom, crop: pane.crop, stills: pane.frames.length, namedNoFrame: pane.unnamed, pane: [pane.paneW, pane.paneH] })),
-  frames: { first: frames[0], last: frames[frames.length - 1], count: frames.length, steps, list: frames }, fps, slow, sourceFps, speed, scale, anchor, canvas: [canvasW, canvasH],
+  frames: { first: frames[0], last: frames[frames.length - 1], count: frames.length, steps, list: frames }, fps, slow, sourceFps, speed, scale, anchor, stack, canvas: [canvasW, canvasH],
   notDrawn: lacking, reused, drawn, owed,
 };
 const lackWords = lacking.length ? `${lacking.length} NOT DRAWN (${lacking.slice(0, 6).map((gap) => `pane ${gap.pane} frame ${gap.frame}`).join(', ')}${lacking.length > 6 ? ', ...' : ''})` : '0 NOT DRAWN';
@@ -301,14 +314,14 @@ ffmpeg(['-framerate', String(fps), '-i', join('run', '%06d.png'), '-c:v', 'libx2
 const nth = whole('strip-every', Math.max(1, Math.ceil(frames.length / 12)), 1);
 const picked = frames.map((frame, at) => ({ frame, at })).filter((one_) => one_.at % nth === 0);
 const cols = Math.min(stripCols, picked.length), rows = Math.ceil(picked.length / cols);
-const cellW = even(Math.min(canvasW, Math.floor((stripWidth - GAP * (cols - 1)) / cols) - 1)), cellPic = even(Math.round(picH * cellW / canvasW)), cellWords = high(SMALL.size) + 4;
+const cellW = even(Math.min(canvasW, Math.floor((stripWidth - GAP * (cols - 1)) / cols) - 1)), cellPic = even(Math.round(shownH * cellW / canvasW)), cellWords = high(SMALL.size) + 4;
 const cellH = even(cellPic + cellWords);
 const cells = [];
 for (const { frame, at } of picked) {
   const cell = `s${composed[at].slice(1, -4)}-${cellW}.png`;
   cells.push(cell);
   if (existsSync(join(work, cell))) continue;
-  ffmpeg(['-i', composed[at], '-vf', `crop=${canvasW}:${picH}:0:0,scale=${cellW}:${cellPic}:flags=lanczos,pad=${cellW}:${cellH}:0:0:color=${BACK},${draw('cell', [`frame ${frame}`], SMALL, 4, cellPic + 3)}`, '-frames:v', '1', cell]);
+  ffmpeg(['-i', composed[at], '-vf', `crop=${canvasW}:${shownH}:0:0,scale=${cellW}:${cellPic}:flags=lanczos,pad=${cellW}:${cellH}:0:0:color=${BACK},${draw('cell', [`frame ${frame}`], SMALL, 4, cellPic + 3)}`, '-frames:v', '1', cell]);
 }
 const stripW = even(cols * cellW + GAP * (cols - 1));
 const legend = wrap(`${name}: ${panes.map((pane, index) => `${panes.length > 1 ? `pane ${index + 1}: ` : ''}${pane.label} [${pane.markWords}]`).join('; ')}; frames ${frames[0]} to ${frames[frames.length - 1]}, every ${nth === 1 ? '' : `${nth}${nth === 2 ? 'nd' : nth === 3 ? 'rd' : 'th'} `}frame of the clip's ${frames.length}; ${fps} a second, ${speedWords}`, stripW, SMALL.size);
@@ -325,5 +338,5 @@ writeFileSync(`${out}.json`, `${JSON.stringify({ ...record, ended: true, film: {
 const group = (number) => String(number).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const red = lacking.length > 0 && !one.gaps;
 for (const gap of lacking.slice(0, 40)) say(`NOT DRAWN: pane ${gap.pane} (${gap.label}) has no still of frame ${gap.frame}`);
-say(`CLIP ${name}: ${frames.length} of ${frames.length} frames (${frames[0]} to ${frames[frames.length - 1]}; ${reused} reused, ${drawn} laid out, ${lackWords}), ${panes.length} pane${panes.length > 1 ? 's' : ''}, ${film.width} x ${film.height}, ${film.codec_name} ${film.pix_fmt}, ${fps} a second, ${film.nb_read_frames} frames = ${seconds.toFixed(2)} s, ${speedWords}; mp4 ${group(mp4Bytes)} B as written (${out}.mp4); strip of ${cells.length} cells, ${stripW} x ${stripH}, ${group(stripBytes)} B as written (${out}-strip.jpg); ${Math.round((Date.now() - began) / 1000)} s; exit ${red ? 1 : 0}`);
+say(`CLIP ${name}: ${frames.length} of ${frames.length} frames (${frames[0]} to ${frames[frames.length - 1]}; ${reused} reused, ${drawn} laid out, ${lackWords}), ${panes.length} pane${panes.length > 1 ? 's' : ''}${stack && panes.length > 1 ? ' one over the other' : ''}, ${film.width} x ${film.height}, ${film.codec_name} ${film.pix_fmt}, ${fps} a second, ${film.nb_read_frames} frames = ${seconds.toFixed(2)} s, ${speedWords}; mp4 ${group(mp4Bytes)} B as written (${out}.mp4); strip of ${cells.length} cells, ${stripW} x ${stripH}, ${group(stripBytes)} B as written (${out}-strip.jpg); ${Math.round((Date.now() - began) / 1000)} s; exit ${red ? 1 : 0}`);
 process.exit(red ? 1 : 0);

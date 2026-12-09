@@ -143,6 +143,23 @@ test('a seat keeps the frames it drew: every 5th frame of 60 at 12 a second, eve
   assert.match(fifteen.last, /15 a second, 6 frames = 0\.40 s, every 5th frame of 60 a second: 1\.25 of real speed;/);
 });
 
+test('--stack: wide thin panes stand one over the other, each with its words under it', { skip }, () => {
+  // The lead's yes of 11:16 AM MT, Dec 9, 2026 (the sky's ask: bands 704 wide and 50 high).
+  const upper = stills('band-a', [0, 5, 10], () => [200, 30], 'navy');
+  const lower = stills('band-b', [0, 5, 10], () => [200, 30], 'maroon');
+  const args = ['--pane', upper, '--label', 'as it stands', '--mark', 'code aaaaaaaaaaaa', '--pane', lower, '--label', 'cell B', '--mark', 'code bbbbbbbbbbbb', '--fps', '12'];
+  const beside = clip('beside', args);
+  const over = clip('over', [...args, '--stack']);
+  assert.equal(over.status, 0, over.out + over.err);
+  assert.match(over.last, /^CLIP over: 3 of 3 frames \(0 to 10; 0 reused, 3 laid out, 0 NOT DRAWN\), 2 panes one over the other, 200 x \d+, h264 yuv420p, 12 a second/);
+  assert.equal(film('beside').width, 408); // 200 + 8 + 200
+  assert.equal(film('over').width, 200);
+  assert.ok(film('over').height > film('beside').height + 30, `${film('over').height} against ${film('beside').height}`);
+  assert.equal(film('over').height % 2, 0);
+  assert.ok(existsSync(join(root, 'out', 'over-strip.jpg')));
+  assert.equal(JSON.parse(readFileSync(join(root, 'out', 'over.json'), 'utf8')).stack, true);
+});
+
 test('what is refused: no pane, a rate that does not divide 60, an option it does not know, one frame alone', { skip }, () => {
   const folder = stills('one', [1], () => [100, 60], 'olive');
   const two = stills('two', [1, 2], () => [100, 60], 'olive');
