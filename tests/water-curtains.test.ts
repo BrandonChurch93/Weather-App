@@ -17,7 +17,7 @@ describe('the curtains\' image on the sea', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(WATER.curtainsImage.skyLow).toBeGreaterThan(WATER.skyLow[layout]);
   });
   it('is one set line of the background material\'s own uniforms, every frame, by the frame\'s kind and the camera\'s nearness', () => {
-    const line = '{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; }';
+    const line = '{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= farLift; }';
     expect(pipeline.split(line).length - 1).toBe(1);
     expect(pipeline.split('uSkyLow').length - 1).toBe(2); // where the uniform is made and this line
     expect(pipeline.split('uSteep.').length - 1).toBe(1);
@@ -25,11 +25,27 @@ describe('the curtains\' image on the sea', () => {
   it('gives every other kind the old numbers at any nearness, and this kind the old fall on a screen', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       for (const close of [0, 0.3, 1]) {
-        for (const kind of ['cloudy', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] });
+        for (const kind of ['cloudy', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1], farLift: 1 });
       }
       expect(curtainsRead(WATER.curtainsImage.kind, layout, 0).fallOver).toBe(WATER.steepFall[layout][1]);
       expect(curtainsRead(WATER.curtainsImage.kind, layout, 1).fallOver).toBeCloseTo(WATER.curtainsImage.fallOver, 12);
     }
+  });
+  // The lead's ruling of Dec 8, 2026, 3:59 PM MT (northern lights K, fault 4: "one row of the sky stretched across
+  // the frame"): under the curtains the night's dark band under the line read one bright row of them, a flat strip
+  // of green and rose about 25 rows deep. The band's rise falls to nothing under the curtains, by kind, at any
+  // nearness, and is whole under every other kind. The pipeline's line takes it after the frame's state has set the
+  // rise by the sun's height (`uFarLift.value as THREE.Vector3).x = lift`), so it crosses a change of kind with the
+  // air's own share and steps on no frame (tests/water-kind-cross.test.ts).
+  it('lets the night\'s dark band fall to nothing under the curtains, and leaves it whole under every other kind', () => {
+    expect(WATER.curtainsImage.farLift).toBe(0);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const close of [0, 0.3, 1]) {
+      expect(curtainsRead(WATER.curtainsImage.kind, layout, close).farLift).toBe(WATER.curtainsImage.farLift);
+      for (const kind of ['clear_night', 'full_moon', 'partly_cloudy_night', 'rainbow', 'sunny']) expect(curtainsRead(kind, layout, close).farLift).toBe(1);
+    }
+    expect(pipeline.split('uFarLift.value as THREE.Vector3).x').length - 1).toBe(2); // the frame's state sets it, this line takes the kind's share of it
+    expect(pipeline.indexOf('uFarLift.value as THREE.Vector3).x = lift;')).toBeLessThan(pipeline.indexOf('uFarLift.value as THREE.Vector3).x *= farLift;'));
+    expect(pipeline.indexOf('uFarLift.value as THREE.Vector3).x = lift;')).toBeGreaterThan(0);
   });
   it('reads the nearness as the sea\'s program does: 0 at the screen\'s stand, whole when close, no step', () => {
     expect(closeOf(0, 10, 10)).toBe(0);

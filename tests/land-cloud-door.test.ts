@@ -95,20 +95,22 @@ describe('the door of a cell\'s burst', () => {
     // The body's towns and the towns' holder of one speck (src/world/land/door.ts, HOLDER), each met once.
     expect(made.towns - before).toBe(2);
     expect(made.townsWarmed - warmedBefore).toBe(2);
-    // The same door with the frame named: the one cell's burst, made and warmed in one call more.
+    // The same door with the frame named: the one cell's burst and the rain's band through it (the rain's field,
+    // tests/rain-field.test.ts), each made and warmed in one call more.
     const frame = { objects: [slab, cell] };
-    expect(through(drawer, frame)).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    expect(through(drawer, frame)).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
     expect(through(drawer, frame)).toBe(1);
-    // The first frame that shows the cell draws the towns and the burst, and makes nothing.
+    // The first frame that shows the cell draws the towns, the burst and the band, and makes nothing.
     const drawnBefore = made.townsDrawn;
     for (const name of ['glass-back', 'glass', 'glass-over']) drawer.draw({ name, objects: [slab], camera: {}, frame: { format: { capture: false, pixelRatio: 1, layout: 'none', tier: 'high' }, motionBars: 10, reducedMotion: false, objects: frame.objects } } as never);
-    expect(made.townsDrawn - drawnBefore).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    expect(made.townsDrawn - drawnBefore).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
     // The cell moved (a move between layouts moves it every frame): its one burst is laid again, none is made; where it
-    // stands still nothing is laid; back at the place it left it is laid again, and still none is made.
+    // stands still the burst is not laid (the band is, once: it waits for the first frame at rest); back at the place it
+    // left the burst is laid again (the band lies there already), and still none is made.
     const laid = made.townsLaid;
     const show = (x: number): void => {
       const objects = [slab, { ...cell, at: { ...cell.at, position: [x, 0.6, 0.1] } } as WorldObject];
@@ -119,10 +121,10 @@ describe('the door of a cell\'s burst', () => {
     show(0.3);
     expect(made.townsLaid - laid).toBe(1);
     show(0.3);
-    expect(made.townsLaid - laid).toBe(1);
-    show(0.2);
     expect(made.townsLaid - laid).toBe(2);
-    expect(made.towns - before).toBe(3);
-    expect(made.townsWarmed - warmedBefore).toBe(3);
+    show(0.2);
+    expect(made.townsLaid - laid).toBe(3);
+    expect(made.towns - before).toBe(4);
+    expect(made.townsWarmed - warmedBefore).toBe(4);
   }, 120_000);
 });

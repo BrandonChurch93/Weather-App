@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { noteAsked, runName } from './asked.mjs';
 import { watchEnd, withEnd } from './browser-ended.mjs';
 import { watchBuild } from './build-mark.mjs';
+import { LOST_HOOK, lostWords, readLost } from './drawn-whole.mjs';
 import { ROOT } from './facts.mjs';
 import { LINK_HOOK, readLinks } from './links.mjs';
 
@@ -138,10 +139,13 @@ export function formatFor(config, name) {
  * link is in `errors` with the driver's own words and which program it was, and `links()` gives the whole list.
  * `mark(info)` gives the mark of the build this page was served (tools/lib/build-mark.mjs): the folder, index.html and
  * every script as the page received them, and the tree's commit where the folder says it. Nothing of it is read until asked.
+ * Every capture carries the lost world's hook as well (tools/lib/drawn-whole.mjs, LOST_HOOK): a WebGL context lost on a
+ * page that asks for the world is in `errors` when it happens, and `close()` asks once more before the page goes.
  */
 export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
   await context.addInitScript(LINK_HOOK);
+  await context.addInitScript(LOST_HOOK);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const outside = [];
@@ -155,7 +159,17 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
   await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
   await waitReady(page, { what: `/?${query}${route ? `#/${route}` : ''} at ${format.name ?? `${format.viewport.width}x${format.viewport.height}`}`, errors });
-  return { page, context, outside, errors, links: () => readLinks(page), mark, close: () => context.close() };
+  const close = async () => {
+    // A page that is gone cannot be asked: how it ended is said where the browser's end is (withEnd).
+    // Nor is a page whose thread is held waited for: two seconds, then it goes unasked.
+    let timer;
+    const read = await Promise.race([readLost(page).catch(() => null), new Promise((done) => { timer = setTimeout(() => done(null), 2000); })]);
+    clearTimeout(timer);
+    const why = lostWords(read);
+    if (why) errors.push(why);
+    await context.close();
+  };
+  return { page, context, outside, errors, links: () => readLinks(page), mark, close };
 }
 
 /**

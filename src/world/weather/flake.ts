@@ -96,21 +96,23 @@ export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
 }
 
 /** `pieces` flakes of one size as one mesh of pieces (GlassMesh.piece): each stands at its own place when drawn. */
-export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pieces: number): FlakeMesh {
+export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pieces: number, ball = false): FlakeMesh {
   const fleck = make === 'fleck' ? fleckTriangles(sizeM) : null;
   const triangles: P[][] = fleck ? fleck.map((triangle) => triangle.map((corner) => corner.at)) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
   const positions = new Float32Array(each * 3 * pieces), normals = new Float32Array(each * 3 * pieces), piece = new Float32Array(each * pieces), indices = new Uint16Array(each * pieces);
   if (each * pieces > 65535) throw new Error(`flakesMesh: ${each * pieces} corners are more than one mesh holds`);
   for (let p = 0; p < pieces; p++) {
     triangles.forEach((triangle, t) => {
-      const n = cross(sub(triangle[1]!, triangle[0]!), sub(triangle[2]!, triangle[0]!)), length = Math.hypot(n[0], n[1], n[2]);
+      // A large flake's corners carry a ridge's normals: each of its triangles has one corner off the flake's plane (the ridge, which looks along z), and its other two look outward in the plane from under it.
+      // A grain that asks (`ball`) carries the ball's. So the dress's own cover (`edgeCoverPx`) fades every outline, however the flake is turned.
+      const top = make === 'large' ? triangle.find((corner) => corner[2] !== 0)! : null, flat = cross(sub(triangle[1]!, triangle[0]!), sub(triangle[2]!, triangle[0]!));
       triangle.forEach((corner, c) => {
-        const i = p * each + t * 3 + c;
+        const i = p * each + t * 3 + c, n: P = top ? (corner === top ? [0, 0, top[2]] : [corner[0] - top[0], corner[1] - top[1], 0]) : ball ? corner : flat, length = Math.hypot(n[0], n[1], n[2]);
         positions.set(corner, i * 3);
         normals.set(fleck ? fleck[t]![c]!.normal : [n[0] / length, n[1] / length, n[2] / length], i * 3);
         piece[i] = p; indices[i] = i;
       });
     });
   }
-  return { positions, normals, indices, radius: ((fleck ? SNOW.driving.wide : SNOW.shape.wide) * sizeM) / 2, piece };
+  return { positions, normals, indices, radius: ((fleck ? SNOW.driving.wide : make === 'small' ? SNOW.shape.grain : SNOW.shape.wide) * sizeM) / 2, piece };
 }
