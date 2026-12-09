@@ -455,14 +455,18 @@ function start(): void {
     if (!runs && slideBegun) return null;
     slideBegun = runs;
     slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
-    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+    // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
+    const marks = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[] }).staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
+    const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
+    const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0, ring };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
     // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
-    return slide ? slidFace(face, slide) : face;
+    return slide ? slidFace(face, slide, SCREEN_ICONS) : face;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the

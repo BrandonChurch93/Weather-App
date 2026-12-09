@@ -15,6 +15,8 @@ import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../
 import type { MoveNow } from '../../motion';
 import type { HoursHand, OpeningView, PanelScroll, Reflow, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { screenPanels } from '../screens/icons';
+import { listedHours } from '../screens/now/desktop';
+import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -165,6 +167,8 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
         const slid = slide ? slide(part.name) : null;
         return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
+      {/* LAB A1b: the parts drawn in the form they left (slide.ts; ported by name from b8405dff). */}
+      {slide ? slide.olds.map((old) => <PartView key={old.part.name} part={old.part} frame={old.frame} stop={false} arrived={share * old.slid.shown} slid={old.slid} />) : null}
     </>
   );
 }
@@ -355,7 +359,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const fade = other ? fadeSides(moving, address) : null;
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: () => slideNow.way } : null;
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange } : null;
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;

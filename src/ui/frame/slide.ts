@@ -17,19 +17,30 @@
 
 import { BACK_TREE } from '../../app/store';
 import { controlPlaces } from '../controls/places';
-import { frameLayout, type LayoutName } from '../layout/layout';
+import { settle, swell } from '../../motion';
+import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout';
+import { listedHours } from '../screens/now/desktop';
+import { HOUR_ROW } from '../screens/now/hourWords';
+import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
+import { blockClock, furniture, ringAndList, rowOf, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
 /** The slide the frame drawn is in: the layout left, how far the move's word has come (`place`) and its share. */
-export interface SlideNow { from: LayoutName; way: number; share: number }
+export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
-export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number] }
+export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = (name: string) => Slid | null;
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; was: (name: string) => Shift | null };
+
+/** Where an icon of the layout left stands now, from its place there, and how much of it is seen. */
+export interface Shift { x: number; y: number; shown: number }
+
+/** A part drawn in the form it left, in the frame it left (ported by name from b8405dff; no mask). */
+export interface Old { part: ScreenPart; frame: FrameLayout; slid: Slid }
 
 /** The shared controls' parts by the places they stand in. */
 const CONTROLS = [['tabPill', 'tab-pill'], ['searchField', 'search-field'], ['searchButton', 'search-field'], ['backPill', 'back-pill'], ['cancel', 'own:cancel'], ['bottomRow', 'bottom-row']] as const;
@@ -62,7 +73,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   if (now === null || now.from === frame.layout) return null;
   const from: ScreenProps = { ...props, frame: frameLayout(frame.W, frame.H, frame.insets, null, now.from) };
   const parts = partsOf(props);
-  const was = anchors(from, partsOf(from)), here = anchors(props, parts);
+  const left0 = partsOf(from);
+  const was = anchors(from, left0), here = anchors(props, parts);
   // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
   const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   const left = 1 - now.way;
@@ -73,12 +85,65 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const held = now.from === 'iphone' ? /^(tab-p|reading)/ : null;
   // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
   const shown = clamp(now.share * 4 - 3);
-  return (name) => {
+  // LAB D (row 340, INTERIM, iPad to Desktop and back; the clocks are clocks.ts): an hour the ring and the list both
+  // have is ONE block: the ring's stack on the ring as the world stages it (`now.ring`: the marks' middle and reach),
+  // then it flies to its row and opens there; back, its row closes, then it flies to the ring. An hour the list has
+  // not (and the word NOW) rides the ring and is there as much as the ring is (MEASURED on tree 35: 1 to 0 over the
+  // move's second quarter; 0 to 1 over its third on the way back). The readings go first, on an arc.
+  const pair = fits && ringAndList(now.from, frame.layout);
+  const up = pair && frame.layout === 'desktop', down = pair && !up;
+  const listed = pair ? listedHours(props.values) : [];
+  const clock = (name: string): BlockClock => blockClock(now.from, frame.layout, name, now.share, now.way, listed);
+  const RING = /^(hour:|own:(now-mark|ring))/, LIST = /^own:(hours|trace)/;
+  const seen = up ? ringSeen(from.frame) : down ? ringSeen(frame) : null;
+  const ringK = seen && now.ring ? now.ring.r / seen.radiusPx : 1;
+  /** A point of the ring's layout, where the ring as drawn carries it. */
+  const onRing = (at: readonly [number, number]): readonly [number, number] => (seen && now.ring ? [now.ring.x + ringK * (at[0] - seen.x), now.ring.y + ringK * (at[1] - seen.y)] : at);
+  const ringShown = up ? clamp(2 - 4 * now.share) : clamp(4 * now.share - 2);
+  const listShown = furniture(up ? now.share : 1 - now.share);
+  const gap = (a: string, b: string, i: 0 | 1): number => { const w0 = was.get(a), w1 = was.get(b), h0 = here.get(a), h1 = here.get(b); return w0 && w1 && h0 && h1 && h1[i] !== h0[i] ? (w1[i] - w0[i]) / (h1[i] - h0[i]) : begins; };
+  const small = Math.min(begins, gap('reading:wind', 'reading:humidity', 0), gap('reading:wind', 'reading:pressure', 1));
+  const olds: Old[] = [];
+  if (pair) for (const part of left0) {
+    const at = was.get(part.name);
+    if (!at || here.has(part.name) || !(up ? RING : LIST).test(part.name)) continue;
+    const to = up ? onRing(at) : at;
+    olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: up ? ringShown : listShown, at } });
+  }
+  const pose = (name: string): Slid | null => {
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
+    if (pair && before && rowOf(name, listed) !== null) {
+      // The share of the way from the ring to the list: sideways by swell, up or down by settle, the same way both ways.
+      const travel = clock(name).travel, toList = up ? travel : 1 - travel;
+      // The point the part is placed by: Desktop's row by its corner, the ring's stack by its hang point, `HOUR_ROW.hang` right of that corner (hourWords.tsx).
+      const hung = onRing(up ? before : at);
+      const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
+      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1]];
+      return { x: ring[0] + (list[0] - ring[0]) * swell(toList) - at[0], y: ring[1] + (list[1] - ring[1]) * settle(toList) - at[1], k: 1, shown: 1, icon: clamp(2 * toList), at };
+    }
+    if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
+    if (down && RING.test(name)) { const to = onRing(at); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: ringShown, at }; }
+    if (pair && before && name.startsWith('reading:')) {
+      // The share of the way from iPad's place to Desktop's: the same arc both ways.
+      const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
+      const ipad = up ? before : at, desk = up ? at : before;
+      const grown = up ? swell(travel) : 1 - swell(1 - travel);
+      return { x: ipad[0] + (desk[0] - ipad[0]) * swell(toDesk) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * settle(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
+    }
     return before && fits && !held?.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
+  // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
+  // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
+  const wasAt = (name: string): Shift | null => {
+    const at = here.get(name), before = was.get(name), slid = down && before ? pose(name) : null;
+    if (!at || !before || !slid) return null;
+    const travel = clock(name).travel;
+    if (rowOf(name, listed) !== null) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * from.frame.s), y: at[1] + slid.y - before[1], shown: clamp(2 * (1 - travel)) };
+    return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
+  };
+  return Object.assign(pose, { olds, left: down ? from : null, was: wasAt });
 }
 
 /** A part's style in its pose: the shift and the scale go before its own hang, about its top left. */
@@ -104,12 +169,17 @@ const rectIn = (rect: PanelRect, slid: Slid): PanelRect => ({
 });
 
 /** The canvas's panels and icons in the same poses as the page's parts. */
-export function slidFace(face: InterfacePanels, slide: Slide): InterfacePanels {
+export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: ScreenProps) => readonly InterfaceIcon[]): InterfacePanels {
+  // The icons of the layout left that the layout in view has not: each by the part it stood in.
+  const left = iconsOf && slide.left ? iconsOf(slide.left).flatMap((icon) => {
+    const shift = slide.was(icon.id.slice(0, icon.id.lastIndexOf(':')));
+    return shift && shift.shown > 0 ? [{ ...icon, rect: { ...icon.rect, x: icon.rect.x + shift.x, y: icon.rect.y + shift.y }, phase: icon.phase * shift.shown }] : [];
+  }) : [];
   const posed = <T extends InterfacePanel | InterfaceIcon>(one: T): T => {
     const slid = poseOf(one.id, slide);
     if (slid === null) return one;
-    const moved = { ...one, rect: rectIn(one.rect, slid), phase: one.phase * slid.shown };
-    return 'radius' in moved ? { ...moved, radius: moved.radius * slid.k } : moved;
+    const moved = { ...one, rect: rectIn(one.rect, slid) };
+    return 'radius' in moved ? { ...moved, phase: one.phase * slid.shown, radius: moved.radius * slid.k } : { ...moved, phase: one.phase * (slid.icon ?? slid.shown) };
   };
-  return { ...face, panels: face.panels.map(posed), icons: face.icons.map(posed) };
+  return { ...face, panels: face.panels.map(posed), icons: [...face.icons.map(posed), ...left] };
 }
