@@ -237,6 +237,17 @@ export const THIN_EDGE_PX = 1;
 export const SILVER = { cloud: [8, 20, 0], listCloud: [85, 0, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [85, 3, 0], core: [26, 22, 0], star: [24, 20, 0], sparkle: [0, 6, 0], gem: [20, 8, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
 /**
+ * A CHANGE OF HERO BETWEEN TWO NIGHT BODIES (./night.ts; fault 313, the lead's rulings of Dec 9, 2026, 5:14 and 5:50 AM MT on
+ * the lab's way 4). The stage stands both bodies of a seen pair in one box (src/motion/travellers.ts, KIND_BODIES), and the
+ * tree drew the arriving body over the leaving one: a hard shape, cut off by the new one. So the leaving body is drawn after
+ * the arriving one, whole in form and mixed over the frame by its share alone (the glass's plain arrival); what is seen
+ * through it melts by its level (the glass's `blur`: its bent image's bright lines fall by the share twice); and a crescent's
+ * inner limb is softened by the glass's ball-behind thinning laid on its inner disc: nothing of the body stands inside `from`
+ * of that ball, which is the inner disc itself while the body is whole and `1 + grow` times it when the body is gone. Both
+ * numbers are a look of the eye on the lab's cell at 1 to 1 (Desktop and iPhone, frames 60 to 90), not a measure's.
+ */
+export const CROSSING = { from: 0.8, grow: 1 } as const;
+/**
  * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
  * (glass, vapour, opacity) in `levels` steps, since a dress takes its look when it is made. `clouded`: the body of vapour
  * that stands through a thing whose glass is all clouded over (the pale frost's look, a mass `massTimes` the thing's
