@@ -67,7 +67,9 @@ export function tube(path: readonly Point[], radiusM: number, sides: number): Fa
   return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(radiusM), along: new Float32Array(P.length / 3) });
 }
 
-/** A plate with a rolled rim: its outline is the union of the ellipses `of` (each x, y, rx, ry) as seen from `centre` (the union must be seen whole from it), `steps` points round; the rim rolls over `rollM` from the outline (normal sideways) to the flat face (normal to the camera) `thickM` before the outline's plane; a point behind closes it. 6 * steps triangles. */
+/** The rings of a plate's rolled rim, degrees of the roll from the outline (0) to the flat face (90). Dec 9, 2026, 3:39 AM MT: 0, 45, 90 became these. The glass fades a small body into what is behind it by the square of the face's turn to the eye (EDGE_PX); between two rings the turn goes evenly, so its square rose slowly over the first ring's 2.6 px of the list's cloud and the fade ran 4.5 px where 2.25 is asked. MEASURED across the cloud's upper left outline (Desktop 15 Search, frame 240, numpy over the PNG, luminance from outside inward, no line on the body): with three rings 12, 23, 45, 54, 71; with 0, 15, 30, 45, 90 it was 12, 35, 95 and the body's 93 from the third pixel. Five rings at 80 steps are 800 triangles and put the joined codes over a small thing's 1,200 (I20 1,484), so the ring at 30 went and the steps went 80 to 60 (LIST_CLOUD.outline.steps): 480 as before. MEASURED with the list's dress on, the same cut: five at 80 gave 11, 58, 126, 95; these at 60 give 11, 54, 121, 95. */
+const PLATE_RIM_DEG = [0, 15, 45, 90];
+/** A plate with a rolled rim: its outline is the union of the ellipses `of` (each x, y, rx, ry) as seen from `centre` (the union must be seen whole from it), `steps` points round; the rim rolls over `rollM` from the outline (normal sideways) to the flat face (normal to the camera) `thickM` before the outline's plane; a point behind closes it. Two triangles a step between each ring and the next of PLATE_RIM_DEG and two more that close it: 8 * steps. */
 export function plateMesh(of: readonly (readonly number[])[], centre: Point, steps: number, rollM: number, thickM: number, fitM: number): FamilyMesh {
   const reach: number[] = [], rim: Point[] = [];
   for (let j = 0; j < steps; j++) {
@@ -79,7 +81,7 @@ export function plateMesh(of: readonly (readonly number[])[], centre: Point, ste
     }
     reach.push(far); rim.push([centre[0] + dx * far, centre[1] + dy * far]);
   }
-  const P: number[] = [centre[0], centre[1], thickM], N: number[] = [0, 0, 1], I: number[] = [], rings = [0, 45, 90];
+  const P: number[] = [centre[0], centre[1], thickM], N: number[] = [0, 0, 1], I: number[] = [], rings = PLATE_RIM_DEG;
   for (const deg of rings) {
     const f = (deg * Math.PI) / 180, s = Math.sin(f), c = Math.cos(f);
     for (let j = 0; j < steps; j++) {

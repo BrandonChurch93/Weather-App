@@ -138,8 +138,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   if (close && share >= 1) return { camera: close, air, objects };
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
+  // On a Glance frame (`format.glance`, SCREENS line 58) the showcase stands alone: no ring here and no row below.
   const seen = camera.ring[layout].seen;
-  if (seen) {
+  if (seen && !format.glance) {
     const radius = camera.ring.radiusM;
     const mPerPx = radius / seen.radiusPx;
     const centre: Vec3 = [(seen.x - rest.axisX) * mPerPx, rest.heightM + (rest.horizonY - seen.y) * mPerPx, rest.distanceM - camera.focalPx[layout] * mPerPx];
@@ -212,7 +213,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     return seenIn.x0 >= 0 && seenIn.x1 <= format.width && seenIn.y0 >= 0 && seenIn.y1 <= format.height;
   };
   const turns = close ? { insideFrom: bodies.map((body) => wholeInsideFrom(whole, close, (seenFrom) => holds(seenFrom, body))), reducedMotion: input.reducedMotion ?? false } : null;
-  bodies.forEach(({ plate, icon }, index) => {
+  if (!format.glance) bodies.forEach(({ plate, icon }, index) => {
     const body = smallBodyAt(share, index, count, turns);
     if (!body.staged) return;
     objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));
