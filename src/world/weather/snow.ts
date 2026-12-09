@@ -2,6 +2,7 @@
 // list and a formula of the share of the loop. No state and no clock: a flake is found again on any frame asked alone.
 // Each flake falls at its own steady speed, sways, rocks and spins; each takes the whole number of falls, sways and
 // turns a loop nearest its own (MOTION 2, Physical speed against the bar), so the loop closes.
+import { labNum } from './lab';
 import { stream } from '../shared/seed';
 import { RAIN, SNOW } from './settings';
 
@@ -132,7 +133,7 @@ export function snowFallMS(flake: Flake, windMph: number): number {
 
 /** How many times a loop a falling flake falls its box, and its speed by that, shown m/s. */
 export function flakeFalls(flake: Flake, loopS: number, topM: number, windMph = 0): { falls: number; speedMS: number } {
-  const falls = Math.max(1, Math.round((loopS * snowFallMS(flake, windMph)) / topM));
+  const falls = Math.max(1, Math.round((loopS * snowFallMS(flake, windMph) * labNum('labfall')) / topM)); // LAB: the fall's tempo alone
   return { falls, speedMS: (topM * falls) / loopS };
 }
 
@@ -190,7 +191,7 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   falls = fall.falls;
   const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total);
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
-  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS, S) * u * box.top + sway;
+  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / labNum('labfall'), S) * u * box.top + sway;
   y = box.top * (1 - u);
   z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
   low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);

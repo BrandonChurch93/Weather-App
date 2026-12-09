@@ -3,6 +3,7 @@
 // what is already in the air finishes its fall at its own speed." "Nothing in the air is removed."
 // No state and no clock: a drop is kept or not by its own age on the frame asked, so a drop born before the births
 // stopped is found again on any frame asked alone, and one born after is not.
+import { labNum } from './lab';
 import type { WorldObject } from '../../core/frame';
 import { MOTION } from '../shared/motion';
 import { RAIN } from './settings';
@@ -73,7 +74,7 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   const k = rateK(num(rain.values.rateMmH));
   // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
   const share = born > 0 ? born : 1;
-  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, poolK()) * (reduced ? RAIN.reduced.countK : 1), rateK: k, reduced };
+  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, poolK()) * (reduced ? RAIN.reduced.countK : 1) * labNum('labcount'), rateK: k, reduced }; // LAB: the births with the tempo
 }
 
 /** A slot's place in the order the rate thins by, 0 to 1: the same line as the shaders' `slotRank()`. */
