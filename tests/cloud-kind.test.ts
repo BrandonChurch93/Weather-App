@@ -147,6 +147,15 @@ describe('settings by kind: uniforms, one program', () => {
     expect(tornado).toBeLessThan(pale * 0.6);
   });
 
+  it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.05, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
+    expect(VAPOUR.kinds.fog).toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05 });
+    expect(kindSet('fog').near).toBe(0);
+    const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
+    expect(fog).toBeGreaterThan(0);
+    expect(fog).toBeLessThan(heavy * 0.2);
+    expect(fog).toBeLessThan(pale * 0.2);
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);
@@ -176,6 +185,9 @@ describe('settings by kind: uniforms, one program', () => {
     try { h.nearHeart = [heart[0] * 2, heart[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
       h.nearHeart = [heart[0], heart[1]]; h.nearHalo = [halo[0] * 2, halo[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
       h.nearHalo = [halo[0], halo[1] * 0.5]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeLessThan(one);
+      // The halo's width as ruled at 3:08 AM MT, Dec 9, 2026 (fault 298): a quarter of the refit's 0.45, and the model's march is dimmer by it than at 0.45.
+      expect(halo).toEqual([28, 0.1125]);
+      h.nearHalo = [halo[0], 0.45]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
     } finally { h.nearHeart = heart as [number, number]; h.nearHalo = halo as [number, number]; }
   });
 });
