@@ -54,7 +54,13 @@ export const RAIN = {
   // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
   // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
   // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
-  box: { states: 'gapM', share: 'boxed', spans: 'spanned', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  // `drops`: one more of the stage's values a boxed rain may carry, a miniature's own row (a jar's, approved 16: a
+  // few fat teardrops with short tails; the lead's rulings of Dec 9, 2026, 2:22 and 3:33 AM MT): the size every drop
+  // of it is drawn at, mm (none said: the slots' own sizes, and the rain as it was). Every drop of it is a bead, none
+  // draws the longer run, its marks are not the far box's finer ones and it is born across the whole share under
+  // what it hangs from. Boxed whole it falls plumb (a jar holds no wind) and is ONE draw of strokes at every level:
+  // the list's first run alone, its births taken `flight.parts` times so they fill the loop, and none in the mirror.
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', drops: 'drop', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
   // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
   // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
   // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
