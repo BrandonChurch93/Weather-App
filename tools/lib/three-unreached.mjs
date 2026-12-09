@@ -8,6 +8,14 @@
 // bundler leaves them out: the keyframe track and its six kinds, the property binding and its composite, the five
 // interpolants.
 //
+// THE SECOND PART (the lead's word of Dec 9, 2026, 1:28 PM MT: one step a proof): three's `toJSON` methods, which
+// write a scene, a material, a geometry or a texture out as JSON for a file, and which nothing in the app calls. A
+// method of a class that is kept is kept with it, called or not, so the step takes each one out of three's text: 47
+// of the 52 in the file. The five left are the small ones of a value (Quaternion, Color, Box3, Sphere, Plane): the
+// language itself calls a `toJSON` when a thing is handed to JSON.stringify, and a value written so reads as before.
+// A page that did hand a scene's object, a material, a geometry or a texture to JSON.stringify would get its bare
+// fields in place of three's file form; no file of the app's build may name `.toJSON(` (the build fails on it).
+//
 // It FAILS THE BUILD where three is not the version the writes were read against, where the writes found are not
 // the 24 read there, where three never passed through it, where a file of the app that the build reads names an
 // animation class (it would then be shipped without the writes that make it work), and where a word of them is
@@ -31,6 +39,31 @@ export const ANIMATION_WORDS = /\b(?:Animation(?:Mixer|Clip|Action|ObjectGroup|U
 /** The words three's own classes say of themselves in what is built (their warnings), whatever the build renames. */
 export const BUILT_WORDS = /KeyframeTrack|PropertyBinding|Interpolant/;
 
+/** A `toJSON` method of a class of three as its file writes it: one tab in, to the line that closes it. */
+const TO_JSON = /\n\ttoJSON\([^)\n]*\) \{\n[\s\S]*?\n\t\}\n/g;
+/** The classes whose `toJSON` stays: a value's own short form, which JSON.stringify itself may ask for. */
+export const JSON_KEPT = Object.freeze(['Quaternion', 'Color', 'Box3', 'Sphere', 'Plane']);
+/** How many `toJSON` methods three 0.187.0 holds in its core file, and how many of them leave. */
+export const JSON_FOUND = 52;
+export const JSON_METHODS = JSON_FOUND - JSON_KEPT.length;
+/** What a file of the app may not do while the second part runs. */
+export const JSON_WORDS = /\.toJSON\s*\(/;
+
+/** three's text without the `toJSON` methods of every class but the kept ones: the text, how many were found and how many left. */
+export function dropToJson(text) {
+  // Each class of the file by where it begins, so a method is known by the class it stands in.
+  const classes = [...text.matchAll(/\nclass (\w+)/g)].map((found) => ({ at: found.index, name: found[1] }));
+  let found = 0, methods = 0, next = 0, owner = null;
+  const out = text.replace(TO_JSON, (method, at) => {
+    while (next < classes.length && classes[next].at < at) { owner = classes[next].name; next += 1; }
+    found += 1;
+    if (owner === null || JSON_KEPT.includes(owner)) return method;
+    methods += 1;
+    return '\n';
+  });
+  return { text: out, found, methods };
+}
+
 /** three's text without the writes, and how many left. Throws where a table is not found once. */
 export function dropAnimationWrites(text) {
   let writes = 0;
@@ -49,7 +82,7 @@ export function dropAnimationWrites(text) {
 
 /** The step for Vite's build. `totals` says what it did; a build of the app it never met fails. */
 export function threeUnreached() {
-  const totals = { writes: 0, named: [] };
+  const totals = { writes: 0, methods: 0, named: [] };
   return {
     name: 'three-unreached',
     enforce: 'pre',
@@ -60,6 +93,7 @@ export function threeUnreached() {
       if (path.includes('/src/') && !path.includes('/node_modules/')) {
         const found = ANIMATION_WORDS.exec(code);
         if (found) totals.named.push(`${path.slice(path.indexOf('/src/') + 1)} names ${found[0]}`);
+        if (JSON_WORDS.test(code)) totals.named.push(`${path.slice(path.indexOf('/src/') + 1)} calls .toJSON(`);
         return null;
       }
       if (!path.endsWith(THREE_CORE_FILE)) return null;
@@ -67,12 +101,15 @@ export function threeUnreached() {
       if (version !== THREE_PINNED) this.error(`three is ${version}; the writes on its animation classes were read against ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
       const made = dropAnimationWrites(code);
       if (made.writes !== WRITES) this.error(`three: ${made.writes} writes on the animation classes were found, not the ${WRITES} read in ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
+      const lean = dropToJson(made.text);
+      if (lean.found !== JSON_FOUND || lean.methods !== JSON_METHODS) this.error(`three: ${lean.found} toJSON methods were found and ${lean.methods} would leave, not the ${JSON_FOUND} and ${JSON_METHODS} read in ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
       totals.writes = made.writes;
-      return { code: made.text, map: null };
+      totals.methods = lean.methods;
+      return { code: lean.text, map: null };
     },
     buildEnd(error) {
       if (error) return;
-      if (totals.named.length > 0) this.error(`three's animation classes cannot be left out: ${totals.named.join('; ')} (tools/lib/three-unreached.mjs)`);
+      if (totals.named.length > 0) this.error(`three cannot be shipped without what the app does not reach: ${totals.named.join('; ')} (tools/lib/three-unreached.mjs)`);
       if (totals.writes === 0) this.error('three did not pass through the step that lets its animation classes go (tools/lib/three-unreached.mjs)');
     },
     generateBundle(_, bundle) {
@@ -83,6 +120,7 @@ export function threeUnreached() {
     },
     closeBundle() {
       if (totals.writes > 0) console.log(`lean: three's animation classes, which no file of the app names, left out (${totals.writes} writes on them taken out of three's text)`);
+      if (totals.methods > 0) console.log(`lean: ${totals.methods} toJSON methods of three, which nothing in the app calls, left out (${JSON_KEPT.length} kept: ${JSON_KEPT.join(', ')})`);
     },
   };
 }

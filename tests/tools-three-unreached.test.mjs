@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { THREE_PINNED } from '../tools/lib/three-chunks.mjs';
-import { ANIMATION_WORDS, BUILT_WORDS, THREE_CORE_FILE, WRITES, dropAnimationWrites, threeUnreached } from '../tools/lib/three-unreached.mjs';
+import { ANIMATION_WORDS, BUILT_WORDS, JSON_FOUND, JSON_KEPT, JSON_METHODS, JSON_WORDS, THREE_CORE_FILE, WRITES, dropAnimationWrites, dropToJson, threeUnreached } from '../tools/lib/three-unreached.mjs';
 
 const three = readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8');
 const filesUnder = (folder) => readdirSync(folder).sort().flatMap((name) => {
@@ -53,6 +53,43 @@ test('no file of the app outside the film names an animation class of three', ()
   assert.deepEqual(named, []);
 });
 
+test('the second part takes 47 of three\'s 52 toJSON methods out, the five of a value stay, and nothing else leaves', () => {
+  const made = dropToJson(three);
+  assert.deepEqual([made.found, made.methods], [JSON_FOUND, JSON_METHODS]);
+  assert.deepEqual([JSON_FOUND, JSON_METHODS, [...JSON_KEPT]], [52, 47, ['Quaternion', 'Color', 'Box3', 'Sphere', 'Plane']]);
+  // The same by another road, line by line: a method begins at a line one tab in that names it and ends at the next
+  // line that is one tab and a closing brace; it stands in the class whose line came last. Every other line stays.
+  const kept = [], owners = [];
+  let owner = null, inside = false, drop = false;
+  for (const line of three.split('\n')) {
+    const named = /^class (\w+)/.exec(line);
+    if (named) owner = named[1];
+    if (!inside && /^\ttoJSON\([^)]*\) \{$/.test(line)) { inside = true; drop = !JSON_KEPT.includes(owner); owners.push(owner); }
+    if (!(inside && drop)) kept.push(line);
+    if (inside && line === '\t}') inside = false;
+  }
+  assert.equal(inside, false);
+  assert.equal(owners.length, JSON_FOUND);
+  assert.deepEqual(owners.filter((name) => JSON_KEPT.includes(name)), [...JSON_KEPT]);
+  assert.ok(kept.join('\n') === made.text, 'the second part took something else out of three, or left a method in');
+  // The great ones are among those that left: the scene's objects, the materials, the geometries, the textures.
+  for (const name of ['Object3D', 'Material', 'BufferGeometry', 'Texture', 'ShaderMaterial', 'BufferAttribute']) assert.ok(owners.includes(name), `${name} holds no toJSON in three's text`);
+  // No method that stays in a class of three calls one that left: every call left in the text stands in a function or a
+  // static method of the curves', the extruded geometry's and the animation's own, which the app's build never holds.
+  const calls = made.text.split('\n').filter((line) => /\.toJSON\s*\(/.test(line) && !/^\s*(?:\*|\/\/)/.test(line)).map((line) => line.trim());
+  assert.deepEqual(calls, [
+    'if ( options.extrudePath !== undefined ) data.options.extrudePath = options.extrudePath.toJSON();',
+    'json = trackType.toJSON( track );',
+    'tracks.push( KeyframeTrack.toJSON( clipTracks[ i ] ) );',
+  ]);
+  // three's other file, the renderer's, holds no toJSON at all.
+  assert.equal(readFileSync(join(ROOT, 'node_modules/three/build/three.module.js'), 'utf8').includes('toJSON'), false);
+});
+
+test('no file of the app outside the film calls a toJSON', () => {
+  assert.deepEqual(page.filter((file) => JSON_WORDS.test(file.text)).map((file) => file.path), []);
+});
+
 test('the words the build is searched for are the ones three\'s classes say of themselves', () => {
   for (const said of ['THREE.KeyframeTrack: ', 'THREE.PropertyBinding: ', 'Interpolant']) assert.ok(three.includes(said) && BUILT_WORDS.test(said), said);
 });
@@ -74,7 +111,9 @@ test('the step fails where the library and its list part', () => {
   const self = { error(words) { throw new Error(words); } };
   step.transform.call(self, three, file);
   step.transform.call(self, "import { AnimationMixer } from 'three';", join(ROOT, 'src/world/pipeline.ts'));
-  assert.throws(() => step.buildEnd.call(self), /src\/world\/pipeline\.ts names AnimationMixer/);
+  step.transform.call(self, 'const written = scene.toJSON();', join(ROOT, 'src/world/land/index.ts'));
+  assert.throws(() => step.buildEnd.call(self), /src\/world\/pipeline\.ts names AnimationMixer; src\/world\/land\/index\.ts calls \.toJSON\(/);
+  assert.match(fails(three.replace('\n\ttoJSON( meta ) {\n', '\n\ttoJson( meta ) {\n'), file), /51 toJSON methods were found and 46 would leave, not the 52 and 47/);
   assert.throws(() => threeUnreached().generateBundle.call(self, {}, { 'assets/index.js': { type: 'chunk', code: 'x("THREE.KeyframeTrack: no")' } }), /still holds KeyframeTrack/);
 });
 
