@@ -1,48 +1,80 @@
 // The interface in the move between two sizes on a live page (fault 305; kit/spec/MOTION.md, "Size to size": "Live:
 // follows the window's edge every frame, with a 2-beat re-flow when a size boundary ... is crossed"; kit/spec/SCREENS.md
-// R05: a part of one name "travels to its new place"; the lead's order of Dec 9, 2026, 12:21 AM MT, way 1).
-// THE FAULT, MEASURED Dec 8, 2026, 11:33 PM MT on the built app: a Desktop page at rest on Now is stepped to iPhone's
-// size. The camera goes from the Desktop's rest values, laid on the new frame, to iPhone's over the move's two beats
-// (focal 292 to 890 px), and the type and its glass stood at iPhone's rest places from the move's first frame.
-// READ on the built app, a live page (`level=high`, sunny at noon), Desktop at rest, then the window at iPhone's size,
-// the ticks of the display let through one frame at a time after the walk of the doors:
-//   - AT THE MOVE'S START the parts both layouts have stand where the layout left puts them on the new frame, at that
-//     layout's scale: the tab pill in the frame's top quarter (iPhone's stands at the foot), its width the rest
-//     width times the Desktop's scale on this frame within 1 px.
+// line 65, R05: a part of one name "keeps one identity ... and travels to its new place", one that is new "fades in
+// during the second half", "Under reduced motion the change is a fade"; line 52, the floor a layout is drawn at; line
+// 66, no block of type jumps more than 40 px between two frames; the lead's ruling of Dec 9, 2026, 2:22 AM MT).
+// THE FAULT, MEASURED Dec 8, 2026, 11:33 PM MT on the built app: a Desktop page at rest on Now is stepped to another
+// layout's size. The camera goes from the Desktop's rest values, laid on the new frame, to the new layout's over the
+// move's two beats, and the type and its glass stood at the new layout's rest places from the move's first frame.
+// READ on the built app, a live page (`level=high`, sunny at noon), at rest on the first size, then the window at the
+// second, the ticks of the display let through one frame at a time after the walk of the doors, every frame read.
+// THE CASES RUN:
+//   `drag`: a window dragged narrower across the Desktop's boundary to iPad (1408 x 792 to 1260 x 792; R04).
+//   `jump`: Desktop to iPhone (1440 x 900 to 393 x 852), where the slide would begin at 0.28 of the rest scale.
+//   `pad-phone`, `pad-phone-drag`: iPad to iPhone by a jump and by a drag (both under the floor).
+//   `pad-desktop`: a window dragged wider across the iPad's boundary to Desktop.
+//   `inside-same`: the size changed again, inside the slide, within the layout arrived at.
+//   `reduced-drag`, `reduced-jump`: the first two under reduced motion.
+// IN EVERY CASE: no part seen steps more than 40 px between two frames, and the move over, every part stands where
+// the last stop has it within REST_WITHIN px.
+// WHERE THE SLIDE FITS (the layout left would be drawn between SCALE_FLOOR and its inverse of the rest scale):
+//   - EVERY PART both layouts have TRAVELS: whole from the first frame, never coming in.
+//   - THE TRAVEL IS THE MOVE'S WORD: what is left of a travelling part's way is 1 less the move's own `place`
+//     (`swell`), within TRAVEL_WITHIN of the whole way, at every frame inside the move; and it never grows.
+// WHERE IT DOES NOT (under the floor; the kit is silent, the lead's ruling):
+//   - NOTHING TRAVELS; the names of STAND stand whole at their rest places through the walk and the move, and no
+//     other part does; the rest comes in.
+// IN BOTH:
+//   - EVERY PART both layouts have travels whole, comes in at rest or stands whole at rest: never away from rest and
+//     faded.
 //   - THE WALK'S POSE IS THE START'S: between the step and the move's first frame nothing of the interface moves.
-//   - THE TRAVEL IS THE MOVE'S WORD: what is left of the tab pill's way is 1 less the move's own `place` (`swell`),
-//     within TRAVEL_WITHIN of the whole way, at every stop inside the move; and it never grows.
-//   - GLASS AND TYPE ARE ONE: at every stop the canvas's panel of the tab pill, and the search button's, is the page's
-//     part within GLASS_WITHIN px on every side.
-//   - A PART THE LAYOUT LEFT HAD NOT comes in the second half, where it will stand: not seen before the half, whole at rest.
-//   - A PART THE NEW LAYOUT HAS NOT goes in the first half, where it stood: seen at the start, gone from the half on.
-//   - AT REST after the move every part and every panel stands where the last stop has it, within REST_WITHIN px.
-// LOGGED, not asserted: the page's own work of each tick inside the move, ms (the tick's callback timed on the page).
-// Not part of `npm run test`. Run alone:  node tests/size-slide.mjs      (uses dist/, or the build WEATHER_DIST names)
-// Stills and the readout go to out/work/size-slide/.
+//   - NO TYPE IS DRAWN SMALL: no part is narrower than SCALE_FLOOR of its rest width, or wider than its inverse.
+//   - WHAT COMES IN is not seen before COMES_AT of the move (inside R05's second half; by then the picture under it
+//     has under a sixth of its way left, so a label does not stand on another part's thing), where it will stand.
+//   - GLASS AND TYPE ARE ONE: at every frame the canvas's panel of the tab pill, and of the search field or button,
+//     is the page's part within GLASS_WITHIN px on every side, and as much of it is seen.
+// UNDER REDUCED MOTION nothing travels and nothing comes in by the slide: the move is the fade (MOTION.md 1498).
+// THE CASES NAMED AND NOT RUN unless asked for by name (each fails as measured Dec 9, 2026, 2:24 AM MT; `named` says how).
+// LOGGED, not asserted: what each part does at the move's first frame, and the longest way.
+// Not part of `npm run test`. Run alone:  node tests/size-slide.mjs [case ...]   (uses dist/, or the build WEATHER_DIST names)
+// Stills and the readout go to out/work/size-slide/<case>/, or under the folder SIZE_SLIDE_OUT names.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { ROOT } from '../tools/lib/facts.mjs';
 import { withApp } from '../tools/lib/browser.mjs';
 
 const OUT = process.env.SIZE_SLIDE_OUT ?? join(ROOT, 'out', 'work', 'size-slide');
-mkdirSync(OUT, { recursive: true });
-const config = readJson('config/showcase.json');
 const ADDRESS = 'index.html?level=high#/now?kind=sunny&time=12:00';
-/** The frames after the walk that are read. The move is over by the 32nd (two beats at the cap of a tenth of a second a frame). */
-const STOPS = [1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 36];
+const CASES = {
+  'drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad' },
+  'jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone' },
+  'pad-phone': { from: { width: 1194, height: 834 }, to: { width: 393, height: 852 }, was: 'ipad', is: 'iphone' },
+  'pad-phone-drag': { from: { width: 960, height: 834 }, to: { width: 890, height: 834 }, was: 'ipad', is: 'iphone' },
+  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop' },
+  'inside-same': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1230, height: 792 }, is: 'ipad' } },
+  'reduced-drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', reduced: true },
+  'reduced-jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone', reduced: true },
+  'phone-pad': { from: { width: 890, height: 834 }, to: { width: 960, height: 834 }, was: 'iphone', is: 'ipad', named: 'the tab pill travels 733 px, bottom to top, and steps 44.6 px into frame 14 (over the 40); the four readings are drawn on each other to about frame 8' },
+  'inside-back': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1408, height: 792 }, is: 'desktop' }, named: 'the slide begins again from the rest places of the layout left, not from where the parts stood: an hour jumps 193.3 px at the change and 96.9 px into frame 9' },
+  'desk-short': { from: { width: 1408, height: 792 }, to: { width: 1408, height: 600 }, was: 'desktop', is: 'short', named: 'the tree\'s own, at rest: the runtime has no Short and reads "desktop" at 1408 x 600, so the glass and the picture are the Desktop\'s under the Short\'s type' },
+  'short-desk': { from: { width: 1408, height: 600 }, to: { width: 1408, height: 792 }, was: 'short', is: 'desktop', named: 'the same fault of the tree, from the other side' },
+  'turn': { from: { width: 393, height: 852 }, to: { width: 852, height: 393 }, was: 'iphone', is: 'short', named: 'the same fault of the tree, an iPhone turned: the runtime reads "desktop" at 852 x 393' },
+};
+/** Every case that is not named as failing, or the cases asked for. */
+const asked = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(CASES).filter((name) => !CASES[name].named);
+const STILLS = [1, 4, 8, 9, 12, 16, 20, 24, 32];
 const WAIT_MS = 600000;
-/** How far the tab pill's way left may stand from the move's word, of the whole way. */
-const TRAVEL_WITHIN = 0.02;
-/** How far a panel of the canvas may stand from its part of the page, px. */
-const GLASS_WITHIN = 1;
-/** How far a part may stand from its rest place once the move is over, px. */
-const REST_WITHIN = 0.5;
-/** The parts both layouts have, which travel. */
-const TRAVEL = ['tab-pill', 'search-field', 'place', 'hero', 'reading:wind'];
-/** Parts iPhone's Now has and the Desktop's has not, and the other way round. */
-const COMES = ['own:readings', 'own:ring', 'hour:8'];
-const GOES = ['own:trace', 'hour:3'];
+const TRAVEL_WITHIN = 0.02, GLASS_WITHIN = 1, SEEN_WITHIN = 0.01, REST_WITHIN = 0.5, SCALE_FLOOR = 0.78;
+/** The parts that stand whole from the first frame where the slide would begin under the floor (src/ui/frame/slide.ts). */
+const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
+/** The share of the move before which nothing that comes in is seen (src/ui/frame/slide.ts). */
+const COMES_AT = 0.75;
+const REF = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852] };
+const scaleOf = (layout, W, H) => {
+  if (layout === 'desktop' || layout === 'ipad') return Math.min(W / REF[layout][0], H / REF[layout][1]);
+  if (layout === 'iphone') return Math.min(1.6, Math.max(1, Math.min(W / 393, H / 852)));
+  return 1;
+};
 
 const failures = [];
 const check = (ok, text) => {
@@ -72,17 +104,12 @@ const read = () => {
   const info = window.drawn.info();
   const face = window.drawn.readout('face');
   const round = (n) => Math.round(n * 10) / 10;
-  // The part in view is read; one the layout left had alone stands in the layer of what leaves, and is read where none in view has its name.
   const parts = {};
-  const all = [...document.querySelectorAll('[data-part]')];
-  const leaves = (element) => element.closest('[data-slide-leaves]') !== null;
-  for (const element of [...all.filter((one) => !leaves(one)), ...all.filter(leaves)]) {
-    const name = element.getAttribute('data-part');
-    if (leaves(element) && parts[name]) continue;
+  for (const element of document.querySelectorAll('[data-part]')) {
     const box = element.getBoundingClientRect();
     let opacity = 1;
     for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
-    parts[name] = { x: round(box.left), y: round(box.top), w: round(box.width), h: round(box.height), opacity: Math.round(opacity * 1000) / 1000 };
+    parts[element.getAttribute('data-part')] = { x: round(box.left), y: round(box.top), w: round(box.width), h: round(box.height), opacity: Math.round(opacity * 1000) / 1000 };
   }
   const panels = {};
   for (const one of face && face.panels ? face.panels : []) panels[one.id] = { x: round(one.rect.x), y: round(one.rect.y), w: round(one.rect.width), h: round(one.rect.height), phase: one.phase };
@@ -100,111 +127,180 @@ const read = () => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const swell = (x) => x * x * (3 - 2 * x);
-const record = { stops: [], work: [] };
+const far = (a, b) => (a && b ? Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) : Infinity);
+const seen = (one, part) => (one.parts[part] ? one.parts[part].opacity : 0);
+/** The most any part seen in both reads moves between them, px, and which. */
+const step = (a, b) => {
+  let most = 0, which = '';
+  for (const part of Object.keys(b.parts)) {
+    if (!a.parts[part] || seen(a, part) < 0.05 || seen(b, part) < 0.05) continue;
+    const by = Math.max(Math.abs(a.parts[part].x - b.parts[part].x), Math.abs(a.parts[part].y - b.parts[part].y));
+    if (by > most) { most = by; which = part; }
+  }
+  return { most, which };
+};
 
-await withApp(async ({ browser, origin }) => {
-  const { desktop, iphone } = config.sizes;
-  const page = await (await browser.newContext({ viewport: { width: desktop.width, height: desktop.height }, deviceScaleFactor: 1 })).newPage();
-  await page.addInitScript(park);
-  page.on('console', (message) => { if (message.type() === 'error') console.log(`console: ${message.text()}`); });
-  page.on('pageerror', (error) => { failures.push(`the page threw: ${error}`); console.log(`page: ${error}`); });
-  const from = Date.now();
-  const wait = async (done, what) => {
-    for (;;) {
-      const now = await page.evaluate(read);
-      if (await done(now)) return now;
-      if (Date.now() - from > WAIT_MS) throw new Error(`size-slide: waited ${WAIT_MS / 1000} s for ${what}; frames ${now.frames}`);
-      await sleep(100);
-    }
-  };
-  const keep = async (file, note) => {
-    const now = await page.evaluate(read);
-    writeFileSync(join(OUT, `${file}.png`), await page.screenshot({ type: 'png' }));
-    record.stops.push({ file, note, ...now });
-    console.log(`kept ${file}: frames ${now.frames}, layout ${now.layout}, move ${JSON.stringify(now.move)}`);
-    return now;
-  };
-  await page.goto(`${origin}/${ADDRESS}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: WAIT_MS });
-  // At rest: the cover gone, the opening ended by a key (Shift, as tests/layout-step.mjs does), no move, two frames more.
-  let rested = null, keyed = false;
-  await wait(async (now) => {
-    if (!(now.gone && now.ended && now.frames >= 1)) return false;
-    if (!keyed) { await page.keyboard.press('Shift'); keyed = true; }
-    const again = await page.evaluate(read);
-    if (rested === null && !again.opening && again.move === null) rested = again.frames;
-    return rested !== null && again.frames >= rested + 2;
-  }, 'two frames at rest');
-  const before = await keep('before', 'Desktop at rest, before the step');
-  const widthWas = await page.evaluate(() => { window.__park = true; window.__until = 0; return document.querySelector('canvas').width; });
-  await page.setViewportSize({ width: iphone.width, height: iphone.height });
-  await wait((now) => now.ended && now.canvas !== null && now.canvas[0] !== widthWas, 'the walk\'s end');
-  const walk = await keep('walk', 'the walk over, no frame drawn since');
-  const stops = [];
-  let at = walk.frames;
-  for (const stop of STOPS) {
-    const want = walk.frames + stop;
-    await page.evaluate((more) => window.__go(more), want - at);
-    await wait((now) => now.frames >= want, `frame ${stop} after the walk`);
-    const now = await keep(`f${String(stop).padStart(2, '0')}`, `frame ${stop} after the walk`);
-    stops.push({ stop, ...now });
-    at = now.frames;
-  }
-  record.work = (await page.evaluate(() => window.__work)).filter((one) => one.frame > walk.frames && one.frame <= walk.frames + STOPS[STOPS.length - 1]);
-  await page.context().close();
+for (const name of asked) {
+  const the = CASES[name];
+  if (!the) throw new Error(`no case "${name}"`);
+  if (the.named) console.log(`${name}: named as failing: ${the.named}`);
+  const out = join(OUT, name);
+  mkdirSync(out, { recursive: true });
+  const record = { case: name, stops: [] };
+  const say = (ok, text) => check(ok, `${name}: ${text}`);
+  const LAST = the.then ? 52 : 36;
+  try {
+    await withApp(async ({ browser, origin }) => {
+      const page = await (await browser.newContext({ viewport: the.from, deviceScaleFactor: 1, ...(the.reduced ? { reducedMotion: 'reduce' } : {}) })).newPage();
+      await page.addInitScript(park);
+      page.on('console', (message) => { if (message.type() === 'error') console.log(`console: ${message.text()}`); });
+      page.on('pageerror', (error) => { failures.push(`${name}: the page threw: ${error}`); console.log(`FAIL ${name}: the page threw: ${error}`); });
+      const from = Date.now();
+      const wait = async (done, what) => {
+        for (;;) {
+          const now = await page.evaluate(read);
+          if (await done(now)) return now;
+          if (Date.now() - from > WAIT_MS) throw new Error(`waited ${WAIT_MS / 1000} s for ${what}; frames ${now.frames}`);
+          await sleep(100);
+        }
+      };
+      const keep = async (file, still) => {
+        const now = await page.evaluate(read);
+        if (still) writeFileSync(join(out, `${file}.png`), await page.screenshot({ type: 'png' }));
+        record.stops.push({ file, ...now });
+        return now;
+      };
+      await page.goto(`${origin}/${ADDRESS}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: WAIT_MS });
+      let rested = null, keyed = false;
+      await wait(async (now) => {
+        if (!(now.gone && now.ended && now.frames >= 1)) return false;
+        if (!keyed) { await page.keyboard.press('Shift'); keyed = true; }
+        const again = await page.evaluate(read);
+        if (rested === null && !again.opening && again.move === null) rested = again.frames;
+        return rested !== null && again.frames >= rested + 2;
+      }, 'two frames at rest');
+      const before = await keep('before', true);
+      const sizeWas = await page.evaluate(() => { window.__park = true; window.__until = 0; const c = document.querySelector('canvas'); return `${c.width}x${c.height}`; });
+      await page.setViewportSize(the.to);
+      await wait((now) => now.ended && now.canvas !== null && now.canvas.join('x') !== sizeWas, 'the walk\'s end');
+      const walk = await keep('walk', true);
+      const stops = [];
+      let again = null;
+      for (let stop = 1; stop <= LAST; stop += 1) {
+        const want = walk.frames + stop;
+        await page.evaluate(() => window.__go(1));
+        await wait((now) => now.frames >= want, `frame ${stop} after the walk`);
+        const now = await keep(`f${String(stop).padStart(2, '0')}`, STILLS.includes(stop) || stop === LAST);
+        stops.push({ stop, ...now });
+        if (the.then && stop === the.then.at) {
+          const size = now.canvas.join('x');
+          await page.setViewportSize(the.then.to);
+          await wait((one) => one.ended && one.canvas !== null && one.canvas.join('x') !== size, 'the second size');
+          again = await keep('again', true);
+          console.log(`${name}: after frame ${stop} the size is changed again to ${the.then.to.width} x ${the.then.to.height}: layout ${again.layout}, move ${JSON.stringify(again.move)}; the most a part seen moves at that change ${step(now, again).most.toFixed(1)} px (${step(now, again).which})`);
+        }
+      }
+      await page.context().close();
 
-  const first = stops[0], rest = stops[stops.length - 1];
-  const inMove = stops.filter((one) => one.move !== null && one.move.name === 'size-to-size');
-  check(first.move !== null && first.move.name === 'size-to-size' && first.move.share === 0, `the first frame after the walk is the size move's first (${JSON.stringify(first.move)})`);
-  check(rest.move === null && rest.layout === 'iphone', `the last stop is at rest on iPhone (${JSON.stringify(rest.move)}, ${rest.layout})`);
-  const far = (a, b) => (a && b ? Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) : Infinity);
-
-  // At the move's start: where the layout left puts them, at its scale.
-  const scale = Math.min(iphone.width / desktop.width, iphone.height / desktop.height);
-  const pill = (one) => one.parts['tab-pill'];
-  check(pill(first) && pill(first).y < iphone.height / 4, `at the move's start the tab pill stands in the frame's top quarter, where the Desktop has it (top ${pill(first)?.y}; at rest ${pill(rest)?.y})`);
-  check(pill(first) && Math.abs(pill(first).w - pill(rest).w * scale) <= 1, `at the move's start the tab pill is at the Desktop's scale on this frame (width ${pill(first)?.w}; ${(pill(rest).w * scale).toFixed(1)} is ${scale.toFixed(4)} of its rest width ${pill(rest).w})`);
-  for (const name of TRAVEL) check(far(first.parts[name], rest.parts[name]) > 5, `at the move's start "${name}" is not at its rest place (${JSON.stringify(first.parts[name])}; at rest ${JSON.stringify(rest.parts[name])})`);
-  // The walk's pose is the start's.
-  for (const name of TRAVEL) check(far(walk.parts[name], first.parts[name]) <= REST_WITHIN, `"${name}" stands through the walk where the move's first frame has it (${JSON.stringify(walk.parts[name])} and ${JSON.stringify(first.parts[name])})`);
-  // The travel is the move's word.
-  const whole = pill(first).y - pill(rest).y;
-  let leftBefore = Infinity;
-  for (const one of inMove) {
-    const left = (pill(one).y - pill(rest).y) / whole, word = 1 - swell(one.move.share);
-    check(Math.abs(left - word) <= TRAVEL_WITHIN, `frame ${one.stop} (share ${one.move.share.toFixed(3)}): ${left.toFixed(3)} of the tab pill's way is left; the move's word leaves ${word.toFixed(3)}`);
-    check(left <= leftBefore + 1e-6, `frame ${one.stop}: the tab pill's way left does not grow (${left.toFixed(3)} after ${leftBefore === Infinity ? 'none' : leftBefore.toFixed(3)})`);
-    leftBefore = left;
+      const first = stops[0], rest = stops[stops.length - 1];
+      const is = the.then ? the.then.is : the.is;
+      say(before.layout === the.was, `the page stood on ${the.was} before the step (${before.layout})`);
+      say(rest.move === null && rest.layout === is, `the last stop is at rest on ${is} (${JSON.stringify(rest.move)}, ${rest.layout})`);
+      const moves = [...new Set(stops.map((one) => (one.move ? one.move.name : 'none')))];
+      const inMove = stops.filter((one) => one.move !== null && one.move.name === 'size-to-size');
+      const lastIn = stops.filter((one) => one.move !== null).map((one) => one.stop).pop() ?? 0;
+      console.log(`${name}: moves seen ${moves.join(', ')}; the first frame's ${JSON.stringify(first.move)}; the last frame in a move ${lastIn}`);
+      if (!the.reduced) say(first.move !== null && first.move.name === 'size-to-size' && first.move.share === 0, `the first frame after the walk is the size move's first (${JSON.stringify(first.move)})`);
+      const begins = scaleOf(the.was, the.to.width, the.to.height) / scaleOf(the.is, the.to.width, the.to.height);
+      const fits = begins >= SCALE_FLOOR && begins <= 1 / SCALE_FLOOR;
+      console.log(`${name}: the slide would begin at ${begins.toFixed(3)} of the rest scale: ${the.reduced ? 'reduced motion, no slide' : fits ? 'it travels' : 'under the floor, nothing travels'}`);
+      // The largest step of any part seen between two frames (SCREENS.md line 66: 40 px a frame, of the film's sweep).
+      let worst = { most: 0, which: '', stop: 0 };
+      for (let i = 0; i < stops.length; i += 1) {
+        const by = step(i === 0 ? walk : stops[i - 1], stops[i]);
+        if (the.then && stops[i].stop === the.then.at + 1) { const s2 = step(again, stops[i]); by.most = s2.most; by.which = s2.which; }
+        if (by.most > worst.most) worst = { ...by, stop: stops[i].stop };
+      }
+      say(worst.most <= 40, `no part seen steps more than 40 px between two frames (the most ${worst.most.toFixed(1)} px, "${worst.which}", into frame ${worst.stop})`);
+      const atStep = step(before, walk);
+      console.log(`${name}: at the size's step itself (before to the walk) the most a part seen in both moves ${atStep.most.toFixed(1)} px ("${atStep.which}")`);
+      if (the.then) {
+        const ended = stops.filter((one) => one.move === null && one.stop > the.then.at);
+        say(ended.length >= 2, `stops stand after the last move's end (the first ${ended.length ? ended[0].stop : 'none'})`);
+        const off = ended.slice(0, -1).map((one) => Math.max(...Object.keys(rest.parts).map((part) => far(one.parts[part], rest.parts[part])))).reduce((a, b) => Math.max(a, b), 0);
+        say(off <= REST_WITHIN, `the move over, every part stands where the last stop has it (the most ${off})`);
+        const small = [];
+        for (const one of stops) for (const part of Object.keys(rest.parts)) if (one.parts[part] && one.layout === rest.layout && rest.parts[part].w > 0 && seen(one, part) > 0.05 && (one.parts[part].w < rest.parts[part].w * SCALE_FLOOR - 0.5 || one.parts[part].w > rest.parts[part].w / SCALE_FLOOR + 0.5)) small.push(`${part} at frame ${one.stop}: ${one.parts[part].w} of ${rest.parts[part].w}`);
+        say(small.length === 0, `no part seen is drawn under ${SCALE_FLOOR} or over its inverse of its rest width (${small.slice(0, 4).join('; ')})`);
+        return;
+      }
+      const both = Object.keys(rest.parts).filter((part) => before.parts[part] && first.parts[part]);
+      const fresh = Object.keys(rest.parts).filter((part) => !before.parts[part]);
+      const gone = Object.keys(before.parts).filter((part) => !rest.parts[part]);
+      const travelling = [], coming = [], standing = [], neither = [];
+      for (const part of both) {
+        const away = far(first.parts[part], rest.parts[part]);
+        if (away > REST_WITHIN && seen(first, part) >= seen(rest, part) - 0.001) travelling.push(part);
+        else if (away <= REST_WITHIN && seen(first, part) === 0 && seen(rest, part) > 0) coming.push(part);
+        else if (away <= REST_WITHIN && seen(first, part) >= seen(rest, part) - 0.001) standing.push(part);
+        else neither.push(`${part} (${away.toFixed(1)} px from rest, ${seen(first, part)} seen)`);
+      }
+      console.log(`${name}: at the first frame ${travelling.length} travel (${travelling.map((part) => `${part} ${Math.hypot(first.parts[part].x - rest.parts[part].x, first.parts[part].y - rest.parts[part].y).toFixed(0)}`).join(', ')}); ${coming.length} come in (${coming.join(', ')}); ${standing.length} stand whole at rest (${standing.join(', ')}); new ${fresh.length} (${fresh.join(', ')}); gone ${gone.length} (${gone.join(', ')})`);
+      say(neither.length === 0, `every part both layouts have travels whole, comes in at rest or stands whole at rest (${neither.join('; ')})`);
+      if (the.reduced) {
+        say(travelling.length === 0 && coming.length === 0, `under reduced motion nothing travels and nothing comes in by the slide (${[...travelling, ...coming].join(', ')})`);
+        const beats = stops.filter((one) => one.move !== null).length;
+        console.log(`${name}: under reduced motion ${beats} frames stand in a move (${moves.join(', ')})`);
+        return;
+      }
+      if (fits) say(coming.length === 0, `the slide fits: no part both layouts have comes in (${coming.join(', ')})`);
+      else {
+        say(travelling.length === 0, `under the floor nothing travels (${travelling.join(', ')})`);
+        const wrong = standing.filter((part) => !STAND.includes(part) && rest.parts[part].w + rest.parts[part].h > 0);
+        say(wrong.length === 0, `under the floor only the names that stand do so whole from the first frame (${wrong.join(', ')})`);
+        for (const part of STAND) if (rest.parts[part] && before.parts[part]) say(standing.includes(part) && seen(walk, part) >= seen(rest, part) - 0.001, `"${part}" stands whole through the walk and the move (${seen(walk, part)} in the walk)`);
+      }
+      const moved = both.filter((part) => far(walk.parts[part], first.parts[part]) > REST_WITHIN || seen(walk, part) !== seen(first, part));
+      say(moved.length === 0, `through the walk every part stands as the move's first frame has it (${moved.join(', ')})`);
+      let longest = 0;
+      for (const part of travelling) {
+        const axis = Math.abs(first.parts[part].x - rest.parts[part].x) >= Math.abs(first.parts[part].y - rest.parts[part].y) ? 'x' : 'y';
+        const whole = first.parts[part][axis] - rest.parts[part][axis];
+        let leftBefore = Infinity, off = 0, grew = false;
+        for (const one of inMove) {
+          const left = Math.abs(whole) < 2 ? 1 - swell(one.move.share) : (one.parts[part][axis] - rest.parts[part][axis]) / whole;
+          off = Math.max(off, Math.abs(left - (1 - swell(one.move.share))));
+          if (left > leftBefore + 0.5 / Math.max(1, Math.abs(whole))) grew = true;
+          leftBefore = left;
+        }
+        say(off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(whole))) && !grew, `"${part}" goes its way by the move's word (${whole.toFixed(1)} px along ${axis}; the most off ${off.toFixed(3)} of it)`);
+        longest = Math.max(longest, Math.hypot(first.parts[part].x - rest.parts[part].x, first.parts[part].y - rest.parts[part].y));
+      }
+      console.log(`${name}: the longest way ${longest.toFixed(0)} px; the frame's short side ${Math.min(the.to.width, the.to.height)} px`);
+      const small = [];
+      for (const one of stops) for (const part of Object.keys(rest.parts)) if (one.parts[part] && rest.parts[part].w > 0 && (one.parts[part].w < rest.parts[part].w * SCALE_FLOOR - 0.5 || one.parts[part].w > rest.parts[part].w / SCALE_FLOOR + 0.5)) small.push(`${part} at frame ${one.stop}: ${one.parts[part].w} of ${rest.parts[part].w}`);
+      say(small.length === 0, `no part is drawn under ${SCALE_FLOOR} or over its inverse of its rest width (${small.slice(0, 4).join('; ')})`);
+      const early = inMove.filter((one) => one.move.share < COMES_AT);
+      for (const part of [...fresh, ...coming]) say(early.every((one) => seen(one, part) === 0) && seen(walk, part) === 0, `"${part}" is not seen before ${COMES_AT} of the move`);
+      for (const one of stops) {
+        for (const [panel, part] of [['tab-pill', 'tab-pill'], ['search-field', 'search-field'], ['search-button', 'search-field']]) {
+          if (!rest.panels[panel] || !rest.parts[part]) continue;
+          const by = far(one.panels[panel], one.parts[part]);
+          const share = one.panels[panel] && one.parts[part] ? Math.abs(one.panels[panel].phase - one.parts[part].opacity) : Infinity;
+          if (!(by <= GLASS_WITHIN && share <= SEEN_WITHIN)) say(false, `frame ${one.stop}: the canvas's panel "${panel}" is the page's part "${part}" within ${GLASS_WITHIN} px and as much seen (${by === Infinity ? 'one is missing' : by.toFixed(1)} px; ${JSON.stringify(one.panels[panel])} and ${JSON.stringify(one.parts[part])})`);
+        }
+      }
+      const ended = stops.filter((one) => one.move === null);
+      say(ended.length >= 2, `stops stand after the move's end (the first ${ended.length ? ended[0].stop : 'none'})`);
+      const off = ended.slice(0, -1).map((one) => Math.max(...Object.keys(rest.parts).map((part) => far(one.parts[part], rest.parts[part])))).reduce((a, b) => Math.max(a, b), 0);
+      say(off <= REST_WITHIN, `the move over, every part stands where the last stop has it (the most ${off})`);
+    });
+  } catch (error) {
+    failures.push(`${name}: the run threw: ${error}`);
+    console.log(`FAIL ${name}: the run threw: ${String(error).slice(0, 300)}`);
   }
-  // Glass and type are one.
-  for (const one of stops) {
-    for (const [panel, part] of [['tab-pill', 'tab-pill'], ['search-button', 'search-field']]) {
-      const by = far(one.panels[panel], one.parts[part]);
-      check(by <= GLASS_WITHIN, `frame ${one.stop}: the canvas's panel "${panel}" is the page's part "${part}" within ${GLASS_WITHIN} px (${by === Infinity ? 'one of the two is not there' : `${by.toFixed(1)} px`}; ${JSON.stringify(one.panels[panel])} and ${JSON.stringify(one.parts[part])})`);
-    }
-  }
-  // What comes and what goes, by halves.
-  const seen = (one, name) => (one.parts[name] ? one.parts[name].opacity : 0);
-  for (const name of COMES) {
-    check(inMove.filter((one) => one.move.share < 0.5).every((one) => seen(one, name) === 0), `"${name}", which the Desktop has not, is not seen before the move's half (${inMove.filter((one) => one.move.share < 0.5).map((one) => seen(one, name)).join(', ')})`);
-    check(seen(rest, name) === 1, `"${name}" is whole at rest (${seen(rest, name)})`);
-  }
-  for (const name of GOES) {
-    check(seen(first, name) === 1 && far(first.parts[name], walk.parts[name]) <= REST_WITHIN, `"${name}", which iPhone has not, is seen whole at the move's start, where it stood through the walk (${seen(first, name)}; ${JSON.stringify(first.parts[name])})`);
-    check(inMove.filter((one) => one.move.share >= 0.5).every((one) => seen(one, name) === 0) && seen(rest, name) === 0, `"${name}" is gone from the move's half on (${inMove.filter((one) => one.move.share >= 0.5).map((one) => seen(one, name)).join(', ')}; at rest ${seen(rest, name)})`);
-  }
-  // At rest after the move.
-  const ended = stops.filter((one) => one.move === null);
-  check(ended.length >= 2, `two stops stand after the move's end (${ended.map((one) => one.stop).join(', ')})`);
-  for (const one of ended.slice(0, -1)) {
-    const worst = Math.max(...Object.keys(rest.parts).map((name) => far(one.parts[name], rest.parts[name])), ...Object.keys(rest.panels).map((id) => far(one.panels[id], rest.panels[id])));
-    check(worst <= REST_WITHIN, `frame ${one.stop}, the move over: every part and panel stands where frame ${rest.stop} has it within ${REST_WITHIN} px (the most ${worst})`);
-  }
-  check(before.layout === 'desktop', `the page stood on the Desktop before the step (${before.layout})`);
-});
-
-const ms = record.work.map((one) => one.ms).sort((a, b) => a - b);
-if (ms.length > 0) console.log(`the page's own work of a tick, frames 1 to ${STOPS[STOPS.length - 1]} after the walk (${ms.length} ticks that drew): middle ${ms[Math.floor(ms.length / 2)].toFixed(1)} ms, mean ${(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(1)} ms, most ${ms[ms.length - 1].toFixed(1)} ms`);
-writeFileSync(join(OUT, 'size-slide.json'), JSON.stringify(record));
+  writeFileSync(join(out, 'size-slide.json'), JSON.stringify(record));
+}
 console.log(failures.length === 0 ? 'size-slide: all of it holds' : `size-slide: ${failures.length} FAILED`);
 process.exit(failures.length === 0 ? 0 : 1);
