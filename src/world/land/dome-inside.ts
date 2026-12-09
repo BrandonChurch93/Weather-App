@@ -13,6 +13,7 @@ import { setNear, type NearLight } from '../light/bodies';
 import { createIconsDrawer, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
 import type { PartDrawer, PartFactory } from '../index';
+import type { AppConfig } from '../../core/config';
 import type { WorldObject } from '../../core/frame';
 import { warmScene } from './door';
 import { JARS } from './settings';
@@ -24,16 +25,18 @@ export const JAR_PARTS = [JARS.icons, JARS.iconsSmall, ...Object.values(JARS.clo
 
 /**
  * Stages what a jar holds, after the stage's two boxes (the last two of `objects`: the body's, then the fall's). With
- * no kind the jar stands empty. `code`: the place's icon; `jarWidthM`: the jar's width; `rateMmH`: the kind's rain.
+ * no kind the jar stands empty. `code`: the place's icon; `jarWidthM`: the jar's width; `kinds`: the config's kinds,
+ * for the kind's rain: a kind that rains and holds no cloud of vapour has the fall.
  */
-export function stageJarInside(objects: WorldObject[], code: string | null, jarWidthM: number, rateMmH: number | null): void {
+export function stageJarInside(objects: WorldObject[], code: string | null, jarWidthM: number, kinds: AppConfig['kinds']): void {
   const body = objects[objects.length - 2], fall = objects[objects.length - 1], kind = body.values.kind;
   if (typeof kind !== 'string') return;
   const put = (name: string, part: string, from: WorldObject, box: WorldObject['box'], values: WorldObject['values']) => objects.push({ ...from, id: body.id.replace(/weather$/, name), part, box, values });
   const cloud = (JARS.clouds as Record<string, { part: string; wide: number; high: number }>)[kind];
   if (cloud) put('cloud', cloud.part, body, [jarWidthM * cloud.wide, jarWidthM * cloud.high, body.box[2]], { windMph: JARS.windMph });
   else if (code !== null) put('icon', ['built', 'moon', 'stars'].includes(String(makeOf(code))) ? JARS.icons : JARS.iconsSmall, body, body.box, { index: body.values.index, code });
-  if ((JARS.rain.kinds as readonly string[]).includes(kind) && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH });
+  const rateMmH = kinds[kind]?.rateMmH;
+  if (!cloud && rateMmH && !objects.some((one) => one.part === 'rain')) put('rain', 'rain', fall, [body.box[0] * JARS.rain.wide, fall.box[1], body.box[0] * JARS.rain.deep], { gapM: fall.box[1], rateMmH });
 }
 
 /** The jars' icons, each seat's drawer under the jar's own part name. */
@@ -88,7 +91,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       warmScene(context.renderer, boltOf(next).scene);
       return true;
     },
-    info: () => ({ draws, triangles: 0, lights }),
+    info: () => ({ draws, lights }),
     dispose() { for (const bolt of bolts.values()) bolt.dispose(); bolts.clear(); },
   };
 };

@@ -1058,7 +1058,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
  */
 export function createDomeWeatherDrawer(context: PartContext, part: string): PartDrawer {
   const shop = workshop(context), base = new Matrix4();
-  let last: Readout[] = [], handed: PartPass | null = null;
+  let last: Readout[] = [];
   const walk = (pass: PartPass): Readout[] => pass.objects.map((body) => {
     const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0];
     return shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1), 'ring');
@@ -1068,13 +1068,13 @@ export function createDomeWeatherDrawer(context: PartContext, part: string): Par
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) shop.next();
       const readout = walk(pass);
-      if (pass.name === 'glass') { last = readout; if (pass.objects.length > 0) handed = { ...pass }; }
+      if (pass.name === 'glass') last = readout;
     },
     info: () => ({ small: part, icons: last, door: shop.doorInfo() }),
-    // The door behind the preloader (./door.ts): the icons of the frame that will be drawn, or of the frame last handed with one, and no program besides theirs (a jar's code is its place's, and stays). One piece a call.
+    // The door behind the preloader (./door.ts): the icons of the frame that will be drawn where the door is asked by name, and no program besides theirs (a jar's code is its place's, and stays). One piece a call.
     warmBuffers(_renderer, layout: Layout, frame, step) {
       if (step === FILL) return false;
-      const given = frame ? doorPass(frame, part) : handed, pass = given && given.frame.format.layout === layout ? given : null;
+      const pass = frame && frame.format.layout === layout ? doorPass(frame, part) : null;
       return shop.door(pass && (() => { walk(pass); }), []);
     },
     dispose: () => shop.dispose(),

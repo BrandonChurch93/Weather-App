@@ -47,17 +47,17 @@ const twoBoxes = (kind: string | null): WorldObject[] => {
 describe('what stands inside the jars of Places', () => {
   it('a jar with no kind holds nothing, and the two boxes are never changed', () => {
     const objects = twoBoxes(null), before = JSON.stringify(objects);
-    stageJarInside(objects, 'I01', 0.84, null);
+    stageJarInside(objects, 'I01', 0.84, config.kinds);
     expect(JSON.stringify(objects)).toBe(before);
     const wet = twoBoxes('rain'), two = JSON.stringify(wet.slice(0, 2));
-    stageJarInside(wet, 'I12', 0.84, 7.5);
+    stageJarInside(wet, 'I12', 0.84, config.kinds);
     expect(JSON.stringify(wet.slice(0, 2))).toBe(two);
   });
 
   it('the fog and the storm hold a cloud of vapour and no icon: the vapour\'s row, in a box of the jar\'s width, at the body\'s place', () => {
     for (const [kind, cloud] of Object.entries(JARS.clouds)) {
       const objects = twoBoxes(kind);
-      stageJarInside(objects, 'I17', 0.84, null);
+      stageJarInside(objects, 'I17', 0.84, config.kinds);
       expect(objects.map((one) => one.part), kind).toEqual([DOME_WEATHER, DOME_WEATHER, cloud.part]);
       const body = objects[2]!;
       expect(body.id).toBe('places.dome.3.cloud');
@@ -73,7 +73,7 @@ describe('what stands inside the jars of Places', () => {
   it('any other kind holds the icon of the place\'s code at the body\'s own box (MOTION 12.6: the 0.60 m showcase): the family\'s where it has a body of the code, the small things\' where it has none', () => {
     for (const [code, part] of [['I01', JARS.icons], ['I06', JARS.icons], ['I12', JARS.icons], ['I25', JARS.iconsSmall], ['I27', JARS.iconsSmall]] as const) {
       const objects = twoBoxes('sunny');
-      stageJarInside(objects, code, 0.84, null);
+      stageJarInside(objects, code, 0.84, config.kinds);
       expect(objects.map((one) => one.part), code).toEqual([DOME_WEATHER, DOME_WEATHER, part]);
       expect(part === JARS.icons, code).toBe(['built', 'moon', 'stars'].includes(String(makeOf(code))));
       const icon = objects[2]!;
@@ -83,27 +83,33 @@ describe('what stands inside the jars of Places', () => {
     }
     // No code: no icon.
     const none = twoBoxes('sunny');
-    stageJarInside(none, null, 0.84, null);
+    stageJarInside(none, null, 0.84, config.kinds);
     expect(none).toHaveLength(2);
   });
 
-  it('a wet kind has the rain\'s fall in the fall\'s box, by the kind\'s rate, and one a frame', () => {
-    for (const kind of JARS.rain.kinds) {
+  it('a kind that rains and holds no cloud of vapour has the rain\'s fall in the fall\'s box, by the kind\'s own rate, and one a frame', () => {
+    const wet = Object.keys(config.kinds).filter((kind) => config.kinds[kind]!.rateMmH && !(kind in JARS.clouds));
+    expect(wet).toEqual(expect.arrayContaining(['rain', 'showers', 'rainbow', 'heavy_rain']));
+    for (const kind of wet) {
       const objects = twoBoxes(kind);
-      stageJarInside(objects, null, 0.84, 7.5);
+      stageJarInside(objects, null, 0.84, config.kinds);
       const rain = objects.filter((one) => one.part === 'rain');
       expect(rain, kind).toHaveLength(1);
       expect(rain[0]!.at.position).toEqual(objects[1]!.at.position);
       expect(rain[0]!.box).toEqual([0.6 * JARS.rain.wide, 0.7, 0.6 * JARS.rain.deep]);
-      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: 7.5 });
+      expect(rain[0]!.values).toEqual({ gapM: 0.7, rateMmH: config.kinds[kind]!.rateMmH });
       // A second wet jar of the frame gets none.
       objects.push(...twoBoxes(kind));
-      stageJarInside(objects, null, 0.84, 7.5);
+      stageJarInside(objects, null, 0.84, config.kinds);
       expect(objects.filter((one) => one.part === 'rain'), kind).toHaveLength(1);
     }
-    const dry = twoBoxes('sunny');
-    stageJarInside(dry, null, 0.84, null);
-    expect(dry.some((one) => one.part === 'rain')).toBe(false);
+    // A dry kind has none, and the storm's jar (a cloud of vapour over a bolt) has none though its kind rains.
+    for (const kind of ['sunny', 'fog', 'thunderstorm', 'clear_night']) {
+      const dry = twoBoxes(kind);
+      stageJarInside(dry, null, 0.84, config.kinds);
+      expect(dry.some((one) => one.part === 'rain'), kind).toBe(false);
+    }
+    expect(config.kinds.thunderstorm!.rateMmH).toBeGreaterThan(0);
   });
 
   it('the scene of Places: every jar keeps its two boxes, every part staged is one the scene names, and with no values nothing more is staged', () => {
