@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "1d0604683a4127b2d218fdd37bb3e40b623113d28614e096e3a9eea6b2129572",
+      "sha256": "004416b1e1fb56582b33b71f48d5d5bd825fd6122feef5abe555a8edbd83e2c6",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -614,7 +614,7 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/glass/cap.ts",
-      "sha256": "756c3ac246c30ce9e931c8f6f28d33242c763cd4567ba27342bd1a35eef38497",
+      "sha256": "8d27e243866189c67f479b6b239d39ee49fc8f8746105af7dbfa0418c928bc51",
       "says": "The cap of snow on the cloud (MOTION 3.9). Built, a first version, Dec 6, 2026 (the lead's order of 4:29 PM MT), by `src/world/glass/cap.ts` and the part's lines in `src/world/pipeline.ts`: a thin closed body made from the cloud's own upward faces (from a tilt of 0.78, whole from 0.95), 9 mm deep at the built width with seeded lumps, drawn through the glass's own dress as a solid body after the cloud in the glass's three passes, so it is lit by light() alone and stands on the cloud at the kind's own size, hover and turn. The stand-in box is no longer drawn. Plain: flat pale patches on the lobes' tops. It still lacks, plain first: the picture's white (it takes the kind's deep blue light); its grain and sparkle (the picture's is a granular crust with loose crystals); the crust followed down the shoulders along the outline; a soft thin edge; its own form on the kind's own cloud. A first version for the look rounds, not a pass."
     },
     {
@@ -1062,7 +1062,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "7ac3b8e28123eba589e8fec9280cdd7c74c8efe0a343ac6dc3ae27fcaf0ac3e9",
+      "sha256": "cf414686d310f3f06911791a9393cca02b6f90f5697e77de6663eb3100e1390c",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
