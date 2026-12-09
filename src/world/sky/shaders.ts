@@ -150,7 +150,11 @@ float skyHazeMass(float y){ float a = ${f(HAZE_SHELL)} * max(y, 0.0); return sqr
 float skySlabK(float q){ return abs(q) > 1e-3 ? (1.0 - exp(-max(q, ${f(AIR.slabLow)}))) / q : 1.0 - 0.5 * q; } // held at slabLow: no infinity
 // The haze on the sun's own way over the haze above the scene: the far low air it crossed first (AIR.sunFarHazeKm, authored).
 const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
-float skyBreak(vec3 d){ return uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
+// The break is seen by everything the sky lights (the panorama, every mirror and every blurred copy, so the bow has its
+// sun on the rain) and not by the sharp sky's own draw, which shows the deck shut there (skyBreakSeen 0): with the sun
+// in frame the open hole stood as a white disc in a pale lamp where the approved pictures show cloud (fault 280).
+float skyBreakSeen = 1.0;
+float skyBreak(vec3 d){ return skyBreakSeen * uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
@@ -772,6 +776,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   d = skyTurn(d);
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 pass;
+  skyBreakSeen = 1.0 - stars;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, skySun()), 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
