@@ -19,6 +19,8 @@ function boxOf(kind: string, id: string): number[] {
   return [...frame.objects.find((one) => one.id === id)!.box].map((n) => Number(n.toFixed(9)));
 }
 
-describe('the far air of Cold', () => {
+describe('the far air of Cold and Hot', () => {
   it('Cold\'s sea smoke: 100 degrees wide, 0.6 under the horizon to 3.2 over it, 60 m away, 0.06 of that deep', () => { expect(boxOf('cold', 'world.sea-smoke')).toEqual(far(100, -0.6, 3.2, 60, 0.06).map((n) => Number(n.toFixed(9)))); });
+  // HOT'S HAZE (the lead's ruling of Dec 8, 2026, 5:23 and 5:26 AM MT, and its word of 5:36 PM: its own commit behind Cold's).
+  it('Hot\'s haze: 100 degrees wide, 0.28 under the horizon to 2.2 over it, 20 m away, 0.06 of that deep', () => { expect(boxOf('hot', 'world.haze')).toEqual(far(100, -0.28, 2.2, 20, 0.06).map((n) => Number(n.toFixed(9)))); });
 });
