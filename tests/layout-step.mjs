@@ -13,9 +13,10 @@
 // the least (a word or a panel may stand on the others): not the canvas's empty buffer. And that ground is the frame
 // drawn last: FRAME_MOST of its stops at the least stand within FRAME_NEAR of the same row of the canvas, read here
 // just before the step the page's own way (src/app/ground.ts, `stopsOfFrame`: the canvas into 9 by 8, the middle value
-// along each row, then of the three rows about it); a stop under a block of type is set against that value brought
-// down to the block's limit, as `groundOfStops` brings it. And the page read that frame once from the step on, not
-// each frame.
+// along each row, then of the three rows about it); a stop may pass instead by that value brought down to the limit
+// of a block of type, as `groundOfStops` brings it, only where a run of open type stands within the stop's reach, and
+// FRAME_UNDER_TYPE_MOST of a size's stops at the most; each such stop is printed with its run (the lead's ruling of
+// Dec 8, 2026, 8:44 PM MT). And the page read that frame once from the step on, not each frame.
 //   THE MEASURE BEFORE (to Dec 8, 2026, 8:18 PM MT; the lead's ruling of that hour) set each stop against the middle
 //   of nine single pixels of its row in a still of the page. It did not read the frame as the page does, three ways
 //   (MEASURED on the Map, iPad to iPhone, three runs, the same four stops of eight each time): the page takes the
@@ -74,6 +75,8 @@ const FRAME_MOST = 6;
 const FRAME_NEAR = 12;
 const FRAME_PLACES = 9;
 const FRAME_ROWS = 8;
+/** How many of a size's stops may pass by the value brought down under type and not by the row's own, at the most (the lead's ruling of Dec 8, 2026, 8:44 PM MT). */
+const FRAME_UNDER_TYPE_MOST = 2;
 /** The parts of the Map that stand on the land (src/ui/frame/land.ts, `standsOnLand`): the city pills and the storm pointers, one group, and a pill that leaves, which carries no group. */
 const ON_LAND = '[data-group="chips"], [data-part^="own:chip-leaving:"]';
 /** The bright kind's page, and where its step goes. */
@@ -428,18 +431,23 @@ await withApp(async ({ browser, origin }) => {
       const open = (inWalk?.runs ?? []).filter((run) => run.ground === 'scene');
       const stops = laid.map((stop, row) => {
         const read = copy[row] ?? null;
-        const limit = Math.min(1, ...open.filter((run) => run.rect.y + run.rect.height >= (stop.share - reach) * inWalk.high && (row === laid.length - 1 || run.rect.y <= (stop.share + reach) * inWalk.high)).map((run) => run.limit));
-        const fall = read === null ? 1 : limit / lightOf(read);
-        const down = read === null || fall >= 1 ? null : read.map((byte) => Math.max(0, Math.floor(255 * (1.055 * (linear(byte) * fall) ** (1 / 2.4) - 0.055))));
+        // The open type within this stop's reach, and of it the run whose ink asks the darkest ground.
         const by = (other) => other !== null && stop.rgb.every((value, c) => Math.abs(value - other[c]) <= FRAME_NEAR);
+        const under = open.filter((run) => run.rect.y + run.rect.height >= (stop.share - reach) * inWalk.high && (row === laid.length - 1 || run.rect.y <= (stop.share + reach) * inWalk.high)).reduce((least, run) => (least === null || run.limit < least.limit ? run : least), null);
+        const fall = read === null || under === null ? 1 : under.limit / lightOf(read);
+        const down = read === null || fall >= 1 ? null : read.map((byte) => Math.max(0, Math.floor(255 * (1.055 * (linear(byte) * fall) ** (1 / 2.4) - 0.055))));
         // The reading before: the middle of nine single pixels of the stop's row in the still of the page. Printed, asserted nowhere.
         const y = Math.min(stood.height - 1, Math.floor(stop.share * stood.height));
         const pixels = [0, 1, 2].map((c) => Array.from({ length: FRAME_PLACES }, (_, place) => stood.at(Math.floor(((place + 0.5) / FRAME_PLACES) * stood.width), y)[c]).sort((a, b) => a - b)[FRAME_PLACES >> 1]);
-        return { ...stop, read, down, pixels, near: by(read) || by(down), nearPixels: by(pixels) };
+        // By its row's own value first; by the value brought down only where a run of open type stands within its reach.
+        return { ...stop, read, down, under, pixels, own: by(read), underType: !by(read) && under !== null && by(down), nearPixels: by(pixels) };
       });
-      const near = stops.filter((stop) => stop.near).length;
+      // Of the stops that pass by the brought-down value, FRAME_UNDER_TYPE_MOST count at the most.
+      const underType = stops.filter((stop) => stop.underType);
+      const near = stops.filter((stop) => stop.own).length + Math.min(FRAME_UNDER_TYPE_MOST, underType.length);
       const at = (stop) => `${Math.round(100 * stop.share)}%`;
-      check(stops.length >= FRAME_MOST && near >= FRAME_MOST, `${where}: the walk's ground is the frame drawn last (${stops.length === 0 ? 'the frame\'s element holds no ground of stops' : `${near} of ${stops.length} stops within ${FRAME_NEAR} of their row of the canvas read the page's way just before the step; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.read === null ? 'no row' : stop.read.join(' ')}${stop.down === null ? '' : `, under type ${stop.down.join(' ')}`}`).join(' | ')}`})`);
+      check(stops.length >= FRAME_MOST && near >= FRAME_MOST, `${where}: the walk's ground is the frame drawn last (${stops.length === 0 ? 'the frame\'s element holds no ground of stops' : `${near} of ${stops.length} stops within ${FRAME_NEAR} of their row of the canvas read the page's way just before the step, ${underType.length} of them by that row brought down under type (${FRAME_UNDER_TYPE_MOST} count at the most); ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.read === null ? 'no row' : stop.read.join(' ')}${stop.down === null ? '' : `, under type ${stop.down.join(' ')}`}`).join(' | ')}`})`);
+      console.log(`     LOGGED ${where}: the stops that passed by their row brought down under type and not by the row's own: ${underType.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.down.join(' ')} (the row's own ${stop.read.join(' ')}), under "${stop.under.text}" (${stop.under.part ?? 'no part'}, its ink's limit ${stop.under.limit})`).join(' | ') || 'none'}`);
       console.log(`     LOGGED ${where}: the reading before, asserted nowhere (the middle of ${FRAME_PLACES} single pixels of each stop's row in a still of the page before the step): ${stops.filter((stop) => stop.nearPixels).length} of ${stops.length} within ${FRAME_NEAR}; ${stops.map((stop) => `${at(stop)}: ${stop.rgb.join(' ')} by ${stop.pixels.join(' ')}`).join(' | ')}`);
       // The things that stand on the land: none shown with the walk in hand, each again with the new layout's first frame.
       const pills = inWalk === null ? [] : inWalk.labels;
