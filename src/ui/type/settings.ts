@@ -25,6 +25,12 @@ export const HERO_FLOOR_IPHONE_PX = 88;
 /** Every piece of type carries one soft shadow: 1 px down, 14 px of blur, rgb(4, 6, 22) at 60%. */
 export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 } as const;
 
+/**
+ * The ring's words stand on the sky itself, where a cloud sheet can run pale behind them (row 183): over the one
+ * soft shadow each wears the same near shadow twice, 8 px of blur at 80%, no offset. It may not get heavier.
+ */
+export const RING_NEAR_SHADOW = { blurPx: 8, share: 0.8, times: 2 } as const;
+
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
 export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
