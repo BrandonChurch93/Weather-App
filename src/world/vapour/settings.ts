@@ -645,6 +645,10 @@ export const VAPOUR = {
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
     // of the body's own: with no strike in the frame the share reads nothing.
     'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // The clouds inside the jars of Places (the land's, ../land/dome-inside.ts; approved 16): the fog's pale puff and the
+    // storm's dark one, lit from under by the jar's own light (`near`). Read on Desktop stills at frame 600, Dec 8, 2026.
+    'jar-puff': { dense: 3, darkBase: 0.25, fill: 1, bright: 1.6 },
+    'jar-thunder': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25, near: 0.3, sunGain: 1, skyGain: 0.8 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -694,6 +698,9 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
+    // The jars' clouds of Places: inside glass, so the wall is their edge (free 0).
+    'jar-puff': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.55, -0.3, 0, 0.3], [0, -0.3, 0.1, 0.36], [0.55, -0.3, 0, 0.3], [-0.22, 0.2, 0, 0.36], [0.26, 0.12, 0, 0.32]] },
+    'jar-thunder': { free: 0, join: 0.1, steps: 0.5, masses: [[-0.6, -0.25, 0, 0.3], [-0.2, -0.3, 0.1, 0.36], [0.25, -0.3, 0.1, 0.36], [0.62, -0.25, 0, 0.28], [-0.3, 0.2, 0, 0.36], [0.12, 0.28, 0, 0.38], [0.45, 0.1, 0, 0.3], [-0.05, 0.5, 0, 0.26]] },
     // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
     // lower third, soft at every edge, pale and high at the left where it leaves the frame, thick and dark at the
     // right where it ends). Each number read by stills on Desktop Now, frame 240, Dec 7. Eight masses in a row
