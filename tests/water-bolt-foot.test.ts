@@ -13,7 +13,10 @@ describe('the bolt\'s image in the water', () => {
   it('is read only while a strike is lit, once, and only in its box before the foot', () => {
     expect(src).toContain('float boltImg = 0.0; float boltBlock = 0.0; vec4 boltM = vec4(0.0);');
     expect(src.split('if(uBoltFoot.w > 0.0)').length - 1).toBe(2); // the read and its use: both skipped whole with no strike
-    expect(src).toContain(`if(bfOff < bfReach * ${WATER.boltFoot.boxReach.toFixed(4)} && bfAlong < bfFar){`);
+    // Fault 298, the slab: the box and the column's block hold on both sides of the foot; the image alone stands before it.
+    expect(src).toContain(`if(bfOff < bfReach * ${WATER.boltFoot.boxReach.toFixed(4)}){`);
+    expect(src).toContain(`* ${WATER.boltFoot.share.toFixed(4)} * step(bfAlong, bfFar);`);
+    expect(src.split('bfAlong < bfFar').length - 1).toBe(0);
     expect(src.split('boltM = texture2D(uMirror, ').length - 1).toBe(1);
   });
 

@@ -291,19 +291,21 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     }
     // The bolt's image (see settings, boltFoot): one tight read of the mirror, only while a strike is lit, only in
     // a box round the foot along the eye's ray and only of the mirror's brightest light. With no strike nothing is
-    // read and m is what it was, to the bit.
+    // read and m is what it was, to the bit. The image stands before the foot alone; the column's block is put out
+    // on both sides of the foot (fault 298: the water just behind the foot read the channel through the column's
+    // tall soft taps, a pale level slab).
     float boltImg = 0.0; float boltBlock = 0.0; vec4 boltM = vec4(0.0);
     if(uBoltFoot.w > 0.0){
       vec2 bfTo = uBoltFoot.xy - uCamPos.xz; float bfFar = max(length(bfTo), 1e-4); vec2 bfDir = bfTo / bfFar;
       vec2 bfRel = p.xz - uCamPos.xz; float bfAlong = dot(bfRel, bfDir);
       float bfOff = abs(bfRel.x * bfDir.y - bfRel.y * bfDir.x) * bfFar / max(bfAlong, 1e-4);
       float bfWiden = mix(${f(WATER.boltFoot.widen)}, 1.0, clamp(bfAlong / bfFar, 0.0, 1.0)); float bfReach = uBoltFoot.z * bfWiden;
-      if(bfOff < bfReach * ${f(WATER.boltFoot.boxReach)} && bfAlong < bfFar){
+      if(bfOff < bfReach * ${f(WATER.boltFoot.boxReach)}){
         vec2 bfPush = mix(sl, slow, ${f(WATER.boltFoot.soft)}) * ${f(WATER.boltFoot.pushGain)};
         boltM = texture2D(uMirror, vUv + share * vec2(2.0 * bfPush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bfPush.y * uCam.x / uRes.y) + mo);
         boltBlock = 1.0 - smoothstep(${f(WATER.boltFoot.wideReach[1])} * bfReach, ${f(WATER.boltFoot.boxReach)} * bfReach, bfOff);
         boltImg = smoothstep(${f(WATER.boltFoot.key[0])}, ${f(WATER.boltFoot.key[1])}, max(boltM.r, max(boltM.g, boltM.b)))
-          * (1.0 - smoothstep(${f(WATER.boltFoot.wideReach[0])} * bfReach, ${f(WATER.boltFoot.wideReach[1])} * bfReach, bfOff)) * ${f(WATER.boltFoot.share)};
+          * (1.0 - smoothstep(${f(WATER.boltFoot.wideReach[0])} * bfReach, ${f(WATER.boltFoot.wideReach[1])} * bfReach, bfOff)) * ${f(WATER.boltFoot.share)} * step(bfAlong, bfFar);
       }
     }
     // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
