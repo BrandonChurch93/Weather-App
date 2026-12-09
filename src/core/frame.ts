@@ -47,6 +47,13 @@ export interface WorldFormat {
   /** The diagnostic view asked for (`standins` and the rest), or null. */
   diagnostic: string | null;
   /**
+   * True where the frame's own layout is Glance (kit/spec/SCREENS.md line 58: smaller than any phone, the showcase, the temperature
+   * and the condition, nothing else; line 59: its fallback for a frame that would get Short). Now's stage then places the showcase
+   * alone: no hour ring, no week row (fault 310; the lead's word of Dec 9, 2026, 4:13 AM MT). Absent or false: the layout's whole Now.
+   * The page fills it.
+   */
+  glance?: boolean;
+  /**
    * Where the interface's own hour ring stands on this frame (O13, D153): the middle of the circle and the radius of
    * its centre line, CSS px of the frame, from the layout's own arithmetic. The stage stands the world's ring on it.
    * Null or absent: the frame has no such word, and the stage takes the config's `camera.ring.<layout>.seen`, scaled

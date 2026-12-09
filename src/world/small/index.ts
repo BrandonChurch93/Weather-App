@@ -138,6 +138,12 @@ type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
 
+/** The fog's bars in an icon box (settings: FOG.list): each bar is lit by a row of masses of its own size standing low in it, so a bar is darker above and brighter below as the picture's are; the rows reach as far as the bars slide. */
+const fogBarsList = (scale: Scale, spanM: number): GlassDressOptions => {
+  const look = FOG.list, at: [number, number][] = [];
+  for (const bar of FOG.bars) for (let x = bar.x - bar.half - FOG.slide; x <= bar.x + bar.half + FOG.slide; x += FOG.tube * look.massTimes) at.push([x * spanM, (bar.y - look.low * bar.tube) * spanM]);
+  return { ...clearDress(scale), rim: look.rim, rimThin: look.rimThin, milk: milky(spanM * FOG.tube * look.massTimes, { ...FROST, ...look }, at) };
+};
 /** The ring's whole sun's dress (settings: RING_SUN): the family's, with the amber's depth, the inner light, the seed beads' amount, the ball's own line and the rays' lines by the ring's table, and the body's skin where the table names it. The glass's text for it is the family's own: no option is added or dropped, so no program is. */
 function ringSunDress(dress: GlassDressOptions, look: RingSunLook): GlassDressOptions {
   const fire = dress.fire, amber = dress.absorbPerM, beads = dress.bubbles;
@@ -311,10 +317,10 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     // Fog (Free fog): the cloud over three frosted bars; each bar slides opposite to its neighbour, once a loop (MOTION 4.4 `bars`).
     const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     const fog: Piece[] = [
-      scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...FOG.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px)
+      scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...FOG.list.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px)
         : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
-      { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: frostWide(scale, spanM, spanM * FOG.tube * 2, where === 'box' ? { ...FROST, ...FOG.list } : FROST), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
+      { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: where === 'box' ? fogBarsList(scale, spanM) : frostWide(scale, spanM, spanM * FOG.tube * 2, FROST), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
     ];
     return ringJoined ? withCloud(fog, spanM, scale) : fog;
   }

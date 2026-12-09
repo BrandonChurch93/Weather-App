@@ -73,14 +73,17 @@ export const sayListsFalling = (lists: number): void => { listsFalling = lists; 
 // 0.85 m where the open rain's longest fall is 0.47 m. The drops in the lower part of such a box are older than the
 // asked ages, and their runs were left out of the picture. So no asked age ends before a boxed drop lands, whatever
 // height a stage gives its box.
-let boxedAir = 0;
-export const sayBoxedAir = (share: number): void => { boxedAir = share; };
+// `one`: the frame's boxed rain is a miniature's, drawn as the list's first run alone (./setup.ts). Asked from the
+// birth only: a boxed rain makes no crown.
+let boxedAir = 0, oneRun = false;
+export const sayBoxedAir = (share: number, one = false): void => { boxedAir = share; oneRun = one; };
 // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 162) is the pipeline's, not this file's: on a live page the pipeline
 // draws every run of every held list once where nothing is seen, at its own making, so a run's buffers stand before
 // the first frame (src/world/pipeline.ts, the block that fills its unseen scene; pinned by tests/rain-flight.test.ts).
 // The rule below is asked of runs whose buffers are made already, and adds no draw of its own.
 export function partInFlight(part: FlightPart, loop: number, fromShare: number, toShare: number): boolean {
   if ((part.tier ?? 0) >= listsFalling) return false; // a further list the frame's rate does not reach: no drop of it falls
+  if (oneRun && fromShare <= 0) return part.from === 0;
   const wide = part.last - part.first;
   if (fromShare <= 0) toShare = Math.max(toShare, boxedAir); // asked from the birth, so for the drops in the air: a boxed drop is drawn until it lands on its own floor (a crown is asked from its landing, and a boxed rain makes none)
   if (toShare - fromShare + wide >= 1) return true;
