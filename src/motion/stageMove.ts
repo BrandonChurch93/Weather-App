@@ -474,8 +474,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
         const clouded = late ? 1 - arriving : leaving, glass = 1 - clouded;
-        if (moves) {
-          // Through the vapour's own beat BOTH bodies stand in the one travelling box (`KIND_BODIES`): the old one's share runs down from the
+        if (moves && KIND_BODIES.pairs.some(([was, will]) => was === old.part && will === next.part)) {
+          // Through the vapour's own beat BOTH bodies of a seen pair stand in the one travelling box (`KIND_BODIES`): the old one's share runs down from the
           // beat's start and the new one's rises to its rest, so no frame swaps the whole hero. No frame is without the name: the old body
           // keeps it while it stands and the words have not changed hands (or the new one does not stand yet); from then it is the new one's.
           const way = moves.place, was = Math.max(0, 1 - moves.share / KIND_BODIES.wasGone), will = Math.min(1, moves.share / KIND_BODIES.willRest);

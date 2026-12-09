@@ -71,8 +71,12 @@ export const MAKES_GLASS_LEAST = 0.5;
  * time. Before it the tree stood still through the beat and swapped the whole hero in its last frame. `was`, `will`: what the id of
  * the body whose turn it is not ends with. WHAT IT DOES NOT DO is fault 313: the old body does not cloud and thin inside the new
  * one's outline, since the small drawer draws the arriving body over the leaving one.
+ * `pairs` (the lead's ruling of Dec 9, 2026, 4:13 AM MT): ONLY a pair of parts whose strip has been seen goes this way, the old part
+ * first: the crescent of partly cloudy night to the full moon's ball. Every other change of part keeps the tree's form (the old body
+ * holds through the beat and the whole hero is swapped in its last frame) until its own strip is seen: a sun arriving in a cloud's
+ * box stood larger than its rest and shrank, and a cloud arriving bit the leaving sun.
  */
-export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will' } as const;
+export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will' } as const;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
