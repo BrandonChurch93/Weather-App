@@ -1234,3 +1234,30 @@ MEASURED (lab-beadfall.py, lab-beadnum; one run each):
   RING.bead lightAt, lift 1.8, ball 48 by 24, ring glow 1.0 seen 0.6 tint 1, 0.66, 0.4) on tree 36's src (d9feae16)
   in /tmp/t36, one run: 601,969 B as sent, 1,828,848 written; tree 36 601,697: +272 as sent. Typecheck clean.
 UNKNOWN: the cell's rests by hash, the coming and the swell at glow 54.4 (bars of the mark), iPhone's bead, tests.
+
+## 5.52 (Dec 10, clock READ 01:20:57 MT): R8 in the lab (the vapour lit), mid-trial; the camera rides; the bead's programs
+
+Lead's ruling of 1:06 AM: R7 accepted as the ring's base on the way back to Now; R8 = one cell on R7, the vapour itself
+lit through frames 60 to 90 (no line, no drop, no hour darker than its ground, tube's lift at 88 between +22 and +40).
+Nothing here is a cell or a head: a lab build with knobs (lab-r8-knobs-on-157d2c69.patch, never for a tree).
+
+WRONG FIRST (my eye, lab-r8-trial-74-88-92-4x.png, lab-r8-trial-hour-8x.png; rows R7 over the trial): under each hour a
+thin pale stroke joins the tube's two ends through 74 to 92 (the tube's lower edge below the hour's dark foot): it reads
+as a line. Each hour forms with a lit top and a dark teal foot wider than its cloud. Lit in full the hours overshoot as
+the glass clears (+60 over ground at 104 against +38 at rest). Hours 3 and 9 are darker than their ground at 74 (-6).
+The lit tube at 88 is a flat pale band with stepped edges.
+
+MEASURED (stage's road, iPhone way back, 1408 by 852, one run each):
+- the camera rides: the ring stands at radius 148 px at frame 62, 129 at 88, 120 at 120 (lab-fitring.py on tree 36's
+  frames, lab-ringfit.json). lab-lit.py held the rest's circle, so its numbers before frame 120 were not the tube's
+  alone; lab-lit2.py and lab-hours2.py follow the ring.
+- tube's lift following the ring: R7 74 +15, 88 +20, 96 +29, 104 +52, 112 +49, rest +51; tree 36 88 +89; trial V1
+  (tube lit 0.2, hours 0.5) 74 +21, 88 +35, 96 +40, 104 +55, 112 +51; V0 (0.3, 1) 88 +40; V2 (0.15, 0.25) 88 +31.
+- hours' body less ground, mean of twelve / least: R7 88 +2 / -10; V2 88 +10 / -5; V1 88 +16 / -1; V0 88 +26 / +5,
+  104 +60 / +34; rest +38 / +20.
+- drops (size times the glass share): none on the trial frames 66 to 92; small at 104.
+- bead cell's rests: iPhone d50d15d986, iPad eadb5a0449, Desktop 8b056d6ed8; programs 100 / 101 / 86 against tree 36's
+  99 / 99 / 86: one more on iPhone, two more on iPad. My "adds none" of 5.51 was against the lab's count. Cause UNKNOWN.
+- lab build with its hook 602,287 B as sent (R7 602,042).
+STATED: the stage's arrival carries weatherBorn (false to frame 89, true from 90).
+UNKNOWN: bar (a)'s "never falls" over all of 60 to 90, the clean cell's price, its rests, programs, the iPad way.
