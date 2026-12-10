@@ -2028,3 +2028,60 @@ MEASURED so far (tools' iPad case, rain, Now to This Week, frames 36 to 60; brig
 Step 43 to 44 is 516 px: over the 425 (40 in 100 of the tree's 1,064 at frame 55). Programs at ready 99, at 36: 102,
 at 56: 103, at 59: 104. The tree's own frames 36 to 54 are being drawn now; no eye yet beside the tree.
 Free disk 2,929,897,472 B.
+
+## 5.78, the whole record (Dec 10, 05:47 MT as read) FORM K, `from` 0.6, DRAWN IN LAB; THE TINT 1.9, 1.05, 0.4 DRAWN
+
+On the lead's 5:24. LAB only: form K is in no tree. `/tmp/t36` is clean at 157d2c69 again. Patches:
+`/tmp/s110/lab-formK-knobs-on-157d2c69.patch` (drawn) and `/tmp/s110/lab-formK-noknobs-on-157d2c69.patch` (priced, tested).
+Stills in `/tmp/s113`. Tools' iPad case (1408 by 852, scale 1), rain, Now to This Week and back on the same page.
+
+WRONG, by my eye first (sheets `formK6-sheet-nw-36-60.png`, `formK6-sheet-wn-60-84.png`, crops `formK6-eye-*.png`,
+clip `formK6-clip-50-frames-12.5fps.mp4`, tree 36 beside K, the same box of both, 1 to 1):
+1. A line outlasts its body: FAILS. The bright body thins from frame 38 and is gone by 47; a thin grey circle and the
+   ticks stand on to about 53. At 48 the ticks are white with nothing behind them; at 52 they are dark grey on the sky.
+2. The thin circle runs whole across the hours from frame 40, where the tree has a gap at every hour.
+3. A ghost ring under the hours' words: FAILS, frames 47 to 53 going out and 64 to 73 coming back (at 64 dark ticks
+   alone; at 68 a grey circle with dark ticks; at 72 a whole thin circle with white ticks and no body).
+4. Coming back, line and ticks come BEFORE the body, and the whole circle still crosses the gaps at frame 80.
+5. Not a cut any more: the leaving is spread over about 15 frames. So `from` 0 was NOT drawn (the lead's condition).
+6. Tree 36 for the record: whole to frame 58, nothing at 59; nothing at 61, whole at 62.
+
+MEASURED:
+- Bright px by the tools' band, form K, Now to This Week 36 to 60: 2,094, 2,123, 2,046, 1,976, 1,680, 1,517, 1,420,
+  1,253, 737, 435, 112, then 0 from 47. Largest step 516 (43 to 44): OVER 425.
+- Form K, the way back 60 to 84: 0 to frame 73, then 140, 432, 740, 1,247, 1,456, 1,578, 1,737, 2,029, 2,106, 2,200,
+  2,137. Largest step 507 (76 to 77): OVER 425.
+- Tree 36, 36 to 60: 2,094, 2,146, 2,196, 2,264, 2,074, 2,087, 2,139, 2,202, 1,990, 2,022, 2,030, 1,643, 1,730,
+  1,742, 1,768, 1,355, 1,391, 1,419, 1,476, 1,064, 1,073, 1,062, 1,097, 0, 0. The way back 60 to 72: 0, 0, 1,109,
+  1,085, 1,102, 1,077, 1,520, 1,471, 1,429, 1,409, 1,801, 1,766, 1,730. The tree's 73 to 84 were not drawn.
+- Rests equal by hash on form K (knobs in): iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8; programs 99, 99, 86.
+- Programs equal by count on K and the tree at every frame drawn on both: ready 99; 102 at 36 to 55; 103 at 56 to 58;
+  104 at 59, 60 and on the way back 60 to 72. K alone 73 to 84: 104.
+- Frame 36 equal by hash on both (94eadd4bf7); frame 60 equal (06c313bc84).
+- Price as sent: knobs in 602,078 (+370); knobs OUT 602,038 (+330), written 1,828,831. OVER the +300 cap by 30.
+- tests/small-arrival run on form K, knobs out: 7 of 7 pass. Form M's tests were NOT run, then or now. The rest of the
+  suite was not run on K. tsc passes.
+
+STATED, the cause by reading (not measured): K tells the vapour's cover and light and the piece's own light, and the
+body's opacity only where a dress names the glass's `arrival`. The tube's line and lit rim have no telling in the
+glass's dress, and the ticks ride the light alone, so they stand while the vapour goes. In the tree the clouded body
+hides that line; under K it shows through. A mend needs the line and the rim told (the world's file, not mine) or a
+leaving that goes by the outline's fade alone.
+
+A READING ON ROW 417, MEASURED in the tree's counts and read in arrival.ts (line 25 at 157d2c69): the tree's grade is
+the stage's vapour share in whole eighths (`ARRIVAL.levels` 8), so the ring steps down every 4 frames (at 40, 44, 47,
+51, 55), each step 190 to 415 px, and its lowest eighth still shows 1,064 of 2,094; then nothing. STATED: the cut is
+the lowest eighth drawn half bright, not a short clock. UNKNOWN whether the outline's fade (`thinPx`, mine) can carry
+the last eighth down evenly; not built.
+
+THE TINT 1.9, 1.05, 0.4 (row 415; sum + tint, LAB, `tint2-I06-8x.png`, clear_night Desktop, hash 0c3a21bb9f, programs
+102; 601,842 B as sent, +32 over the sum's 601,810). WRONG by my eye: the hue is the cut's cream now, but the line is
+dimmer and thinner than the cut's; the cut is brightest along the INNER curve, mine along the outer; mine is larger in
+its box and its upper horn is a point with a cross, not the cut's hook. MEASURED: px of luma 200 or over: 0 (the cut 29
+and 29). Px of 150 or over: 30, mean (180, 161, 153) (the cut 125 and 127, mean (199, 179, 170)). Most 186 (the cut
+232). With 1.8, 1.05, 0.55: 30 px, (177, 162, 165). The sum untinted: 29 px, (155, 164, 191).
+
+Could be given back (nothing taken out without the lead's word): `/tmp/s110/dist-tint2` 24,112,460 B;
+`/tmp/s113` 115,667,856 B of stills once looked at; `/tmp/s112` 31,773,772 B. Kept: dist-formK 24,113,014,
+dist-formM 24,112,608, dist-deadSum, dist-f324.
+Free disk 2,806,616,064 B.
