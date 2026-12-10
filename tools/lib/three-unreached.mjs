@@ -16,6 +16,14 @@
 // A page that did hand a scene's object, a material, a geometry or a texture to JSON.stringify would get its bare
 // fields in place of three's file form; no file of the app's build may name `.toJSON(` (the build fails on it).
 //
+// THE THIRD PART (the lead's word of Dec 9, 2026, 3:27 PM MT): three's `raycast` methods, which find what a ray
+// through the scene meets (picking a thing under a pointer), and the mesh's `_computeIntersections` they call. Only
+// three's Raycaster calls them, and no file of the app names a Raycaster, so the bundler already leaves that class
+// out; its methods ride on the kept classes all the same (Sprite, LOD, Mesh, SkinnedMesh, InstancedMesh,
+// BatchedMesh, Line, Points). The step takes the nine out of three's text; Object3D's own `raycast`, which is empty,
+// stays, so every object still answers the name. The build fails where a file of the app names a Raycaster, calls
+// `.raycast(` or an `intersectObject`, and where what is built still holds a Raycaster's `intersectObject`.
+//
 // It FAILS THE BUILD where three is not the version the writes were read against, where the writes found are not
 // the 24 read there, where three never passed through it, where a file of the app that the build reads names an
 // animation class (it would then be shipped without the writes that make it work), and where a word of them is
@@ -48,6 +56,22 @@ export const JSON_FOUND = 52;
 export const JSON_METHODS = JSON_FOUND - JSON_KEPT.length;
 /** What a file of the app may not do while the second part runs. */
 export const JSON_WORDS = /\.toJSON\s*\(/;
+
+/** A `raycast` method of a class of three, or the mesh's `_computeIntersections`, as its file writes it: one tab in, to the line that closes it. */
+const RAYCAST = /\n\t(?:raycast|_computeIntersections)\([^)\n]*\) \{\n[\s\S]*?\n\t\}\n/g;
+/** How many of them three 0.187.0 holds in its core file: eight `raycast` with a body and one `_computeIntersections`. */
+export const RAY_METHODS = 9;
+/** What a file of the app may not name while the third part runs. */
+export const RAY_WORDS = /\bRaycaster\b|\.raycast\s*\(|\bintersectObjects?\b|_computeIntersections/;
+/** What may not be left in what is built: a Raycaster's own method, or a call of the method that left. */
+export const RAY_BUILT = /\bintersectObjects?\b|_computeIntersections/;
+
+/** three's text without its `raycast` methods that have a body, and how many left. */
+export function dropRaycast(text) {
+  let methods = 0;
+  const out = text.replace(RAYCAST, () => { methods += 1; return '\n'; });
+  return { text: out, methods };
+}
 
 /** three's text without the `toJSON` methods of every class but the kept ones: the text, how many were found and how many left. */
 export function dropToJson(text) {
@@ -82,7 +106,7 @@ export function dropAnimationWrites(text) {
 
 /** The step for Vite's build. `totals` says what it did; a build of the app it never met fails. */
 export function threeUnreached() {
-  const totals = { writes: 0, methods: 0, named: [] };
+  const totals = { writes: 0, methods: 0, rays: 0, named: [] };
   return {
     name: 'three-unreached',
     enforce: 'pre',
@@ -94,6 +118,8 @@ export function threeUnreached() {
         const found = ANIMATION_WORDS.exec(code);
         if (found) totals.named.push(`${path.slice(path.indexOf('/src/') + 1)} names ${found[0]}`);
         if (JSON_WORDS.test(code)) totals.named.push(`${path.slice(path.indexOf('/src/') + 1)} calls .toJSON(`);
+        const ray = RAY_WORDS.exec(code);
+        if (ray) totals.named.push(`${path.slice(path.indexOf('/src/') + 1)} names ${ray[0]}`);
         return null;
       }
       if (!path.endsWith(THREE_CORE_FILE)) return null;
@@ -103,9 +129,12 @@ export function threeUnreached() {
       if (made.writes !== WRITES) this.error(`three: ${made.writes} writes on the animation classes were found, not the ${WRITES} read in ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
       const lean = dropToJson(made.text);
       if (lean.found !== JSON_FOUND || lean.methods !== JSON_METHODS) this.error(`three: ${lean.found} toJSON methods were found and ${lean.methods} would leave, not the ${JSON_FOUND} and ${JSON_METHODS} read in ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
+      const blind = dropRaycast(lean.text);
+      if (blind.methods !== RAY_METHODS) this.error(`three: ${blind.methods} raycast methods were found, not the ${RAY_METHODS} read in ${THREE_PINNED} (tools/lib/three-unreached.mjs)`);
       totals.writes = made.writes;
       totals.methods = lean.methods;
-      return { code: lean.text, map: null };
+      totals.rays = blind.methods;
+      return { code: blind.text, map: null };
     },
     buildEnd(error) {
       if (error) return;
@@ -116,11 +145,14 @@ export function threeUnreached() {
       for (const [name, chunk] of Object.entries(bundle)) {
         const found = chunk.type === 'chunk' ? BUILT_WORDS.exec(chunk.code) : null;
         if (found) this.error(`${name} still holds ${found[0]}: an animation class of three is reached by something, and is shipped without its writes (tools/lib/three-unreached.mjs)`);
+        const ray = chunk.type === 'chunk' ? RAY_BUILT.exec(chunk.code) : null;
+        if (ray) this.error(`${name} still holds ${ray[0]}: three's Raycaster is reached by something, and is shipped without the methods it calls (tools/lib/three-unreached.mjs)`);
       }
     },
     closeBundle() {
       if (totals.writes > 0) console.log(`lean: three's animation classes, which no file of the app names, left out (${totals.writes} writes on them taken out of three's text)`);
       if (totals.methods > 0) console.log(`lean: ${totals.methods} toJSON methods of three, which nothing in the app calls, left out (${JSON_KEPT.length} kept: ${JSON_KEPT.join(', ')})`);
+      if (totals.rays > 0) console.log(`lean: ${totals.rays} raycast methods of three, which only its Raycaster calls and no file of the app names, left out`);
     },
   };
 }
