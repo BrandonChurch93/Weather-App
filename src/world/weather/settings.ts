@@ -34,6 +34,11 @@ export const RAIN = {
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
   births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
+  // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
+  // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
+  // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
+  // object carries neither, the frame the layout arrived in is kept.
+  turn: { saidBeats: 'layoutTurnedBeats', saidFrom: 'layoutTurnedFrom', layouts: ['desktop', 'ipad', 'iphone'] as const },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
