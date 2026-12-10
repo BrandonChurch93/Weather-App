@@ -83,6 +83,13 @@ export function turned(flow: Flow, leaving: 'column' | 'line'): { across: Flow; 
 
 /** A length of the layout left, in the reference px of the layout drawn: the same px of the frame. */
 export const fromOld = (n: number, flow: Flow): number => (n * flow.was) / flow.s;
+/**
+ * One way (`Flow.rests`): how far a line stands under its block's corner goes between its px at the two rests, as the sizes do; letters that keep
+ * their size on seats that shrink with the frame of the instant stand on each other (the hero's condition on its numeral, MEASURED Dec 10, 2026).
+ * `downOld`: a height of the layout left; `downHere`: one of the layout drawn; both in the reference px of the layout drawn. Left out, as before.
+ */
+const downOld = (n: number, flow: Flow): number => (n * (flow.rests?.[0] ?? flow.was)) / flow.s;
+const downHere = (n: number, flow: Flow): number => (flow.rests ? (n * flow.rests[1]) / flow.s : n);
 
 /**
  * A piece's seat between its two layouts, in the reference px of the layout drawn; `hung` is the share of its own
@@ -90,7 +97,7 @@ export const fromOld = (n: number, flow: Flow): number => (n * flow.was) / flow.
  */
 export function seatBetween(was: Seat, here: Seat, flow: Flow): { x: number; y: number; hung: number } {
   const t = flow.arrange;
-  return { x: mix(fromOld(was.x, flow), here.x, t), y: mix(fromOld(was.y, flow), here.y, t), hung: mix(SHARE[was.align ?? 'left'], SHARE[here.align ?? 'left'], t) };
+  return { x: mix(fromOld(was.x, flow), here.x, t), y: mix(downOld(was.y, flow), downHere(here.y, flow), t), hung: mix(SHARE[was.align ?? 'left'], SHARE[here.align ?? 'left'], t) };
 }
 
 const put = (frame: FrameLayout, x: number, y: number, hung: number, shown: number): CSSProperties => ({
@@ -116,11 +123,11 @@ export function Seated({ frame, flow, rise, was, here, children }: { frame: Fram
   }
   if (here) {
     const shown = comes(flow);
-    return shown > 0 ? <span data-comes="" style={put(frame, here.x, here.y, SHARE[here.align ?? 'left'], shown)}>{children}</span> : null;
+    return shown > 0 ? <span data-comes="" style={put(frame, here.x, downHere(here.y, flow), SHARE[here.align ?? 'left'], shown)}>{children}</span> : null;
   }
   if (was) {
     const shown = goes(flow);
-    return shown > 0 ? <span data-goes="" style={put(frame, fromOld(was.x, flow), fromOld(was.y, flow), SHARE[was.align ?? 'left'], shown)}>{children}</span> : null;
+    return shown > 0 ? <span data-goes="" style={put(frame, fromOld(was.x, flow), downOld(was.y, flow), SHARE[was.align ?? 'left'], shown)}>{children}</span> : null;
   }
   return null;
 }
