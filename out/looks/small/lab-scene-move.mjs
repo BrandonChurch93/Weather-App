@@ -6,19 +6,21 @@ const ROOT = process.cwd();
 const { formatFor, openCapture, withApp } = await import(join(ROOT, 'tools/lib/browser.mjs'));
 const { readJson } = await import(join(ROOT, 'tools/lib/facts.mjs'));
 const [name, size, from, to, ...frames] = process.argv.slice(2);
-const out = '/tmp/s110/sc'; mkdirSync(out, { recursive: true });
+const out = process.env.OUT ?? '/tmp/s110/sc'; mkdirSync(out, { recursive: true });
 const config = readJson('config/showcase.json');
 await withApp(async ({ browser, origin }) => {
-  const app = await openCapture(browser, origin, formatFor(config, size), process.env.QUERY ?? 'kind=partly_cloudy_night', '', '');
+  // STAGE=<beats>: the stage's own road (its mail of Dec 9, 10:54 PM MT): viewport 1408 x 852 at scale 1, kind=rain, the move started at <beats> / 4 bars, a frame number is the stage's MOVE frame (share = frame / 120).
+  const stage = process.env.STAGE ? Number(process.env.STAGE) / 4 : null;
+  const app = stage === null ? await openCapture(browser, origin, formatFor(config, size), process.env.QUERY ?? 'kind=partly_cloudy_night', '', '') : await openCapture(browser, origin, { name: 'walk', query: 'size=' + size, viewport: { width: 1408, height: 852 }, scale: Number(process.env.SCALE ?? 1) }, 'kind=rain', 'now');
   const rows = [];
   for (const f of frames.map(Number)) {
-    const bars = f / 240, started = Date.now();
-    const read = await app.page.evaluate(async ({ bars, from, to }) => {
+    const bars = stage === null ? f / 240 : stage + f / 120, started = Date.now();
+    const read = await app.page.evaluate(async ({ bars, from, to, at }) => {
       window.drawn.setCues?.([]);
-      await window.drawn.setMove({ from, to, startedAtBars: 0 }, null, bars);
+      await window.drawn.setMove({ from, to, startedAtBars: at }, null, bars);
       const objects = window.drawn.readout('objects', bars);
       return { hash: await window.drawn.pixelHash(), objects, move: window.drawn.info().move };
-    }, { bars, from, to });
+    }, { bars, from, to, at: stage ?? 0 });
     const crop = process.env.CROP ? process.env.CROP.split(',').map(Number) : null;
     await app.page.screenshot({ path: join(out, `${name}-f${f}.png`), type: 'png', ...(crop ? { clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : {}) });
     rows.push({ frame: f, bars, ...read });

@@ -1037,3 +1037,24 @@ middle. So `here` 1 of 8 reads whole.
 THE CELL, said to the lead 11:06:51 PM before its draw: R1 ticks' length and their points' size by the ring's
 glass share, none at 0; R2 the core's draw not at glass 0, its milk's cover times the glass share; R3 (the foot's
 gaps) not yet: cause of the last eighth in front of the pillars UNKNOWN.
+
+## 5.43 The ride cell drawn (R1, R2), R3's cause, R4 named (clock read 11:17:05 PM MT, Dec 9)
+
+WRONG FIRST: on the cell the ring is no longer whole at the stage's frame 62, but the TUBE still is: a flat pale
+blue hoop with its moons and suns pops in at 62 while ticks and lines wait for the glass; the ticks then grow as
+thin dark hairs, and the lines may jump near frames 90 to 95. No clip yet. The iPad way and the foot bar are not
+proven.
+
+MEASURED (one run each, /tmp/t36 at 157d2c69 with small-ride-cell-on-157d2c69.patch): rests, Now, frame 600, EQUAL
+to tree 36 by hash: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8. Price: 601,798 B as sent and
+1,828,224 B as written, against 601,708 and 1,828,000 for 157d2c69 alone: +90 B as sent.
+
+R3 cause MEASURED: the pillars cross the ring's plane. iPad Now to This Week, pillar z 2.14, 1.70, 1.45, 1.28,
+1.15 at my frames 30, 76, 96, 108, 118 against the hours' z 1.28; iPhone way back pillar z 0.92, 1.23, 1.51 at my
+frames 122, 150, 180 against 1.15. STATED: a thinning body mixes into the glass's back picture, which holds no
+pillar, so a dark window shows. The stage's choreography or the world's picture; no draw of mine named for it.
+
+R4 named to the lead 11:14 PM, before any draw: the tube's own milk and the hours' bodies by the vapour's share,
+smooth, by the dress's own setters (milkLight, rimTimes), no new program.
+
+Looks: lab-arc42 (the cell, eight frames), lab-arc43 (tree over cell). Tool: lab-scene-move.mjs as it stands.
