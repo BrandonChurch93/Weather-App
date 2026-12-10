@@ -365,3 +365,38 @@ at rest (not seen at 1 to 1).
   arc29 614,137, arc30 614,139 (written 1,874,956); the line 614,400. Calls 146 with two hours forming, 142 once the
   ball has gone, programs 112.
 - Patch: `lab-arc13-tip6-mark-wayB2b.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc12).
+
+### 5.23 The lead's ruling of 5:26 PM MT: the core's start; way B cell 3 (lab, no head) — written 5:42 PM MT as read
+
+The lead ruled: the line's term binds in the hour's body, not in a soft margin outside its outline; no harder rim and
+no gap in the tube's lines; cell 3: the mist takes the hour's own outline (soft by about 0.12 of its box), at most 1.25
+times the hour's box in area, a lit and a shaded side, its colour read from the scene's vapour and not a knob; the
+forming body never darker than the mist round it; the mist gone by glass 0.5; the open end at the seat is no work if the
+stage's mark covers it (the stage, 5:32 PM: YES on both legs, STATED from its clock).
+
+- THE CORE'S START (build arc31): the lit core takes its width as the tube lengthens, whole at three tubes' widths of
+  tube (was whole from its first step: a blue point inside the capsule at step 3).
+  `lab-arc14-tip6-core-start-first-8-steps-with-bead-ipad2x.png`: `drawn` 1/240 to 8/240 with the bead and the hours.
+- WAY B CELL 3 (builds arc32, arc33): the mist is each standing body's own mesh once more (`mistMesh`, geometry.ts:
+  every vertex takes the mean of the normals at its place, so a faceted body turns smoothly to its outline and the
+  cover by the face's turn is soft there; and stands 0.05 of the hour's box out along it), in the body's own dress
+  with the cover alone, no depth written, drawn before the bodies. It covers whole from its first frame, growing from
+  the hour's middle (whole at 0.8 of the vapour's share), and goes between glass 0 and 0.5. Inside its own outline
+  the body's own cover takes the mist's place as the glass comes (whole at a quarter of the glass), so the tube's
+  lines stay under a whole cover where the hour will stand. Colour: the family's own numbers for a small body's
+  vapour, by import (`ARRIVAL`: fill 12, 0.2, 0 of light()'s zenith, horizon and sea; sun 0.5), the glass's floor 0.35
+  away from the sun; no knob.
+  `lab-arc14-wayB-cell3-ten-shares-two-hours-ipad2x.png` (arc33; ten shares, two hours, brightest of body and of mist
+  under each); `...first-build...` (arc32: the meshes as they are, scaled 1.1: the stars a cut card, the tube's lines
+  through the half-made cloud at 0.6; kept to show why).
+  MEASURED (arc33): body against mist outside it, of 255: 203/133, 236/126, 245/126 at 0.6, 0.7, 0.8 (hour at 188
+  degrees); 222/110 at 0.6 on the stars, no mist outside from 0.7. The mist's box against the body's at rest: 1.26
+  in area at 188 degrees (124 x 120 against 115 x 103 px), 1.10 on the stars. The scene's own vapour (box 1040,600
+  300 x 160): luma median 115, lit tenth 187, mean of the brighter half 177,150,149; the mist: median 114, lit tenth
+  125, mean 119,103,123. Calls 148 with two hours forming, 142 at rest; programs 114 (112 before the mist).
+  Bytes as sent: arc31 614,153; arc32 614,153; arc33 614,335 (1,875,475 written); the line 614,400.
+  WRONG by my eye: the stars' mist is fat rounded stars run together, an even mauve with no lit side (dough, not
+  mist); the mist's lit side is 125 against the scene's 187; it stands still between 0.4 and 0.5; 1.26 is 0.01 over
+  the line of 1.25; two programs more than the tree, not yet known to be warmed at the door; low, iPhone, joined
+  bodies (no mist there) and the other codes unseen.
+- Patch: `lab-arc14-tip6-wayB3.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc13).

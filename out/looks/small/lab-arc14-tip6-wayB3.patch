@@ -1,5 +1,5 @@
 diff --git a/src/world/small/geometry.ts b/src/world/small/geometry.ts
-index aaee626b..33dde755 100644
+index aaee626b..b65cedd9 100644
 --- a/src/world/small/geometry.ts
 +++ b/src/world/small/geometry.ts
 @@ -154,11 +154,11 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
@@ -112,7 +112,7 @@ index aaee626b..33dde755 100644
      for (let n = 0; n < positions.length; n += 3) { positions[n] += Math.cos(t) * to; positions[n + 1] += Math.sin(t) * to; }
      // `face` (none: a ball's own faces, as before): every face of a point is turned one way, toward the sun in the ring's plane and by `toEye` toward the eye, so the glass's bright line, which stands where a face turns from the eye and looks to the sun, covers the whole point and its edge fade (the change of that facing over a pixel) finds none.
      const normals = new Float32Array(bead.normals);
-@@ -472,10 +515,13 @@ export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number;
+@@ -472,12 +515,24 @@ export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number;
    }
    return merge(parts);
  }
@@ -128,8 +128,19 @@ index aaee626b..33dde755 100644
      const from: Point = [c * radiusM * ticks.from, q * radiusM * ticks.from], end: Point = [c * radiusM * to, q * radiusM * to];
      parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
    }
+   return merge(parts);
+ }
++
++/** WAY B (LAB; the lead's ruling of Dec 9, 2026, 5:26 PM MT, cell 3): a body's mesh as its mist. Every vertex at one place takes the mean of the normals there, so a faceted body's faces turn smoothly to its outline and a cover by the face's turn is soft at the outline (a flat face has one turn all over: its mist was a cut card); and it stands `outM` out along that normal, so the mist is the body's own outline a little larger all round (a scale would move a mesh of several bodies apart, not out). */
++export function mistMesh(mesh: FamilyMesh, outM: number): FamilyMesh {
++  const at = new Map<string, [number, number, number]>(), key = (v: number): string => `${Math.round(mesh.positions[v]! * 1e5)},${Math.round(mesh.positions[v + 1]! * 1e5)},${Math.round(mesh.positions[v + 2]! * 1e5)}`;
++  for (let v = 0; v < mesh.positions.length; v += 3) { const sum = at.get(key(v)) ?? [0, 0, 0]; for (let k = 0; k < 3; k++) sum[k] += mesh.normals[v + k]!; at.set(key(v), sum); }
++  const positions = mesh.positions.slice(), normals = mesh.normals.slice();
++  for (let v = 0; v < positions.length; v += 3) { const sum = at.get(key(v))!, long = Math.hypot(sum[0], sum[1], sum[2]) || 1; for (let k = 0; k < 3; k++) { normals[v + k] = sum[k]! / long; positions[v + k] += (sum[k]! / long) * outM; } }
++  return { ...mesh, positions, normals };
++}
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..4d000b94 100644
+index f5967caf..93cb2a94 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -137,7 +148,7 @@ index f5967caf..4d000b94 100644
  import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
  import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 -import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
-+import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
++import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
  import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 -import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 +import { RING_ARC, RING_FORM, RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
@@ -193,11 +204,11 @@ index f5967caf..4d000b94 100644
        // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
 -      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
 +      // LAB, road (ii): `form` is the hour's glass, vapour and opacity as the stage hands them, unstepped; its dresses are the ones at rest with the glass's own forming named (`formsBy`), set before each draw.
-+      const forms = form ? (LAB_ROAD() === 'B' ? BODY_FORMS : LAB_ROAD() === 'iif' ? formsFamily() : formsBy()) : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form ? WHOLE : grade, spanM, held, forms), dressed = worn.map((one) => wear(`${sized}|${one.key}${form ? `|f${LAB_DUSK() ?? ''}${LAB_ROAD()}` : gradeKey(grade)}`, one.mesh, one.dress));
++      const forms = form ? (LAB_ROAD() === 'B' ? mistDress(spanM / 2).arrival : LAB_ROAD() === 'iif' ? formsFamily() : formsBy()) : undefined, worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, form ? WHOLE : grade, spanM, held, forms), dressed = worn.map((one) => wear(`${sized}|${one.key}${form ? `|f${LAB_DUSK() ?? ''}${LAB_ROAD()}` : gradeKey(grade)}`, one.mesh, one.dress));
        if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
        // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
        const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
-@@ -776,12 +780,21 @@ function workshop(context: PartContext) {
+@@ -776,12 +780,29 @@ function workshop(context: PartContext) {
        const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
        const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
        const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
@@ -206,9 +217,17 @@ index f5967caf..4d000b94 100644
 +        const look = { ...RING_FORM, ...LAB_PUFF() }, to = [Infinity, -Infinity, Infinity, -Infinity];
 +        alone.forEach((piece, n) => { const box = dressed[n]?.box, pose = piece.lanes ? null : piece.pose(moment); if (box && pose) for (let k = 0; k < 4; k++) to[k] = (k % 2 ? Math.max : Math.min)(to[k]!, (k < 2 ? pose.x : pose.y) * spanM + box[k]! * pose.size); });
 +        if (to[0]! > to[1]!) { to[0] = to[2] = -spanM / 2; to[1] = to[3] = spanM / 2; }
-+        const rx = (to[1]! - to[0]!) * look.radius, ry = (to[3]! - to[2]!) * look.radius, r = Math.max(rx, ry), g = Math.min(1, form[1] * look.grow), grown = g * g * (3 - 2 * g);
-+        const puff = grown > 0 && form[0] < look.gone ? wear(`puff|${Math.round(r * MICRO)}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => ball(1, RING_FORM.steps, RING_FORM.rings), () => puffDress(r)) : null;
-+        if (puff) { const gone = Math.min(1, Math.max(0, (form[0] - look.stay) / (look.gone - look.stay))), left = 1 - gone * gone * (3 - 2 * gone), size = grown * (look.ends + (1 - look.ends) * left); puff.dress.arrival(0, 1, form[2] * left); puff.dress.draw(pass, model.multiplyMatrices(base, local.makeTranslation((to[0]! + to[1]!) / 2, (to[2]! + to[3]!) / 2, 0)).multiply(turn.makeScale(rx * size, ry * size, Math.min(rx, ry) * size))); draws += 1; }
++        // CELL 3 (the lead's ruling of Dec 9, 2026, 5:26 PM MT): the mist takes the hour's own outline, not a ball: each standing body's own mesh once more, a little larger about the hour's middle (`over`), wearing the body's own dress with the cover alone (so it has the body's lit side and shaded side, and its outline is soft by the face's turn), drawn before the bodies and writing no depth. It covers whole from its first frame, growing from the hour's middle, and has gone by `gone` of the hour's glass.
++        const mx = (to[0]! + to[1]!) / 2, my = (to[2]! + to[3]!) / 2, g = Math.min(1, form[1] * look.grow), grown = g * g * (3 - 2 * g), gone = Math.min(1, Math.max(0, (form[0] - look.stay) / (look.gone - look.stay))), left = 1 - gone * gone * (3 - 2 * gone), size = grown * (look.ends + (1 - look.ends) * left);
++        if (grown > 0 && form[0] < look.gone) alone.forEach((piece, n) => {
++          const pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => mistMesh(worn[n]!.mesh(), look.over * spanM), () => ({ ...worn[n]!.dress(), ...mistDress(spanM / 2) }));
++          if (!pose || !mist) return;
++          stand(local, pose);
++          mist.dress.arrival(0, 1, form[2] * left);
++          model.multiplyMatrices(base, turn.makeTranslation(mx * (1 - size), my * (1 - size), 0)).multiply(turn.makeScale(size, size, size)).multiply(local);
++          if (piece.faced) model.multiply(turn.makeRotationY(Math.atan(lean[0] / spanM)));
++          if (mist.dress.draw(pass, model)) draws += 1;
++        });
 +      }
        alone.forEach((piece, n) => {
          const one = dressed[n]!;
@@ -216,12 +235,12 @@ index f5967caf..4d000b94 100644
          // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
 -        if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
 -        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
-+        if (form) one.dress.arrival(form[0], form[1], form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
++        if (form) one.dress.arrival(form[0], LAB_ROAD() === 'B' ? Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */ : form[1], form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
 +        if (piece.lights) { const lights = isWhole(grade) || (form && LAB_ROAD() === 'B') /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
          if (piece.lanes) {
            // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
            const poses = piece.lanes(moment);
-@@ -808,7 +821,7 @@ function workshop(context: PartContext) {
+@@ -808,7 +829,7 @@ function workshop(context: PartContext) {
          for (const piece of pieces) if (piece.join) {
            const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
            for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
@@ -230,7 +249,7 @@ index f5967caf..4d000b94 100644
            if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
          }
          if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
-@@ -819,8 +832,10 @@ function workshop(context: PartContext) {
+@@ -819,8 +840,10 @@ function workshop(context: PartContext) {
        }
        return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
      },
@@ -243,7 +262,7 @@ index f5967caf..4d000b94 100644
      },
      dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
    };
-@@ -849,9 +864,9 @@ function everyBoxWear(): (() => readonly Wear[] | null)[] {
+@@ -849,9 +872,9 @@ function everyBoxWear(): (() => readonly Wear[] | null)[] {
    return SIZES.flatMap((scale) => codes.flatMap((code) => [false, true].flatMap((mirrored) => [WHOLE, CLOUDED].map((grade) => () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, grade)))));
  }
  /** Every dress a body of the hour ring can ever wear but the ring's own (./door.ts): each icon code and the clear night's bodies, at both sizes, whole and clouded over as it arrives. */
@@ -255,7 +274,7 @@ index f5967caf..4d000b94 100644
  }
  
  export function createIconBoxDrawer(context: PartContext): PartDrawer {
-@@ -969,63 +984,140 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
+@@ -969,63 +992,141 @@ function everyRingBody(): (() => readonly Wear[] | null)[] {
    ]);
  }
  
@@ -275,14 +294,14 @@ index f5967caf..4d000b94 100644
 +/** LAB, road (ii) with the family's own forming (its `ARRIVAL`, by import: the cover, fill, sun and spread it fitted on its small bodies), the word 'iif'. */
 +const formsFamily = (): GlassDressOptions['arrival'] => ({ ...FAMILY_ARRIVAL });
 +/** WAY B (LAB): an hour's own bodies while it forms: the glass's own forming with no vapour of theirs (cover 0), so each comes by its glass alone, from where it faces the eye to its outline. */
-+const BODY_FORMS: GlassDressOptions['arrival'] = { cover: 0 };
++
 +/** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
 +/** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
 +const LAB_PUFF = (): Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill', number>> | undefined => (globalThis as { __labPuff?: Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill', number>> }).__labPuff;
-+const puffDress = (r: number): GlassDressOptions => { const look = { sun: FAMILY_ARRIVAL.sun, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { ...clearDress('small'), noDepth: true, arrival: { cover: look.cover, sun: look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: look.spread, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
++const mistDress = (r: number): Pick<GlassDressOptions, 'noDepth' | 'arrival'> => { const look = { sun: 1, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { noDepth: true, arrival: { cover: look.cover, sun: FAMILY_ARRIVAL.sun * look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: 0, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
 +/** WAY B (LAB), the door's step: every dress a forming hour's body wears (the ones at rest with the glass's forming named) and the ball of vapour's, so their programs are made behind the preloader and none in the first forming frame. */
 +function everyRingForm(): (() => readonly Wear[] | null)[] {
-+  return [...everyRingWear([WHOLE]).map((wears) => () => wears()?.map((wear) => ({ ...wear, opts: { ...wear.opts, arrival: BODY_FORMS } })) ?? null), () => [{ opts: puffDress(DOOR.ringM * RING.tubeShare), pieced: false }]];
++  return [...everyRingWear([WHOLE]).map((wears) => () => wears()?.map((wear) => ({ ...wear, opts: { ...wear.opts, arrival: mistDress(1).arrival } })) ?? null)]; // the mist's dresses are the bodies' own with the cover named: the same programs
 +}
 +/** LAB (the same stills, not for a tree): no hour is drawn, as in the move, where the hours arrive only after the ring is whole. */
 +const LAB_NO_HOURS = (): boolean => (globalThis as { __labNoHours?: boolean }).__labNoHours === true;
@@ -305,7 +324,8 @@ index f5967caf..4d000b94 100644
 +    // NO TICK BEFORE THE ARC IS A SHARE OF THE TURN LONG (the lead's ruling of Dec 9, 2026, 4:26 PM MT; settings: RING_ARC.ticks): the ticks' front then runs out from the seat and catches the tube's end, and rides behind it; each tick comes in as the front passes, so none pops.
 +    grown: (t) => swell(share(((end - 2 * most) * swell(share((step / RING_ARC.steps - RING_ARC.ticks.from) / RING_ARC.ticks.catch)) - along(t)) / wave)),
 +    // The lit core ends inside the cap, round, as one small glint: full an eighth of the cap's length behind the tube's end, nothing an eighth of the way into the cap (its own half width: a round end, not a point), and it begins round the same way at the seat, which stands bare until the mark comes.
-+    shown: (t) => { const a = along(t); return Math.sqrt((1 - share(((a - end) * 4) / cap + 0.5) ** 2) * (1 - share(1 - (a * 4) / cap) ** 2)); },
++    // A SHORT CAPSULE'S CORE IS A THIN LINE (the lead's point of 4:34 PM MT: at step 3 a blue point stood inside the capsule): the core takes its width as the tube lengthens, whole at three tubes' widths of tube.
++    shown: (t) => { const a = along(t); return swell(share(end / (3 * most))) * Math.sqrt((1 - share(((a - end) * 4) / cap + 0.5) ** 2) * (1 - share(1 - (a * 4) / cap) ** 2)); },
 +    lined: (t) => (along(t) <= end ? 1 : 0),
 +  };
 +}
@@ -414,7 +434,7 @@ index f5967caf..4d000b94 100644
        for (const { object: mark, grade: at } of ownHere ? marks : []) {
          const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
          const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
-@@ -1039,7 +1131,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -1039,7 +1140,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
        if (!rest && pass.name === 'glass') last = readout;
    };
    return {
@@ -424,7 +444,7 @@ index f5967caf..4d000b94 100644
        if (pass.name === GLASS_PASSES[0]) shop.next();
        walk(pass, false);
 diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
-index ef639116..829c5177 100644
+index ef639116..95139a21 100644
 --- a/src/world/small/settings.ts
 +++ b/src/world/small/settings.ts
 @@ -905,6 +905,22 @@ export const RING_JOIN: {
@@ -446,7 +466,7 @@ index ef639116..829c5177 100644
 + */
 +export const RING_ARC = { steps: 240, /** THE END OF A GLASS ROD (LAB; the lead's ruling of Dec 9, 2026, 3:40 PM MT): the tube keeps its full width to its end and ends in a round cap, a half ball of its own radius (half a tube's width long; the ruling's most is 1.5 widths), `capRings` rings in it; the two edge lines run round it and meet; the lit core ends inside it. A tick grows over `waveDeg` behind the tube's end, eased. `lineSteps`: the lines' steps round the circle while the arc is drawn, times the ring's own. */ capRings: 8, waveDeg: 18, lineSteps: 12, /** No tick stands before the arc is `from` of the turn long (the lead's ruling of Dec 9, 2026, 4:26 PM MT); over the next `catch` of the turn the ticks' front runs from the seat to the tube's end. */ ticks: { from: 0.08, catch: 0.16 }, /** LAB, the tube whole under a forming hour: the length drawn again over its seat, `spans` of the hour's width to each side of its place, `before` of its width nearer the eye than the hour stands. */ seat: { spans: 0.6, before: 1 } } as const;
 +/** WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3): the vapour a ring's hour forms from, a ball of its own at the hour's seat (./index.ts, puffDress). `radius`: the ball's, in the hour's widths; `steps`, `rings`: its mesh; `cover`: the most it hides of what is behind it; `spread`: how far its outline gathers ahead of its middle; `lumps`: lumps across its radius; `eat`, `lead`, `soft`: the glass's `grain` (how far a lump eats the cover in from the outline, how far it leads the cover's light down, the width of the cover's soft edge). Starting numbers by eye on one sheet; NOT fitted. */
-+export const RING_FORM = { /** LAB cell 2: the ball comes by growing from a point, whole at 1 / `grow` of the vapour's share; `radius` is now of the hour's own bodies' box, each way. */ grow: 2, /** It stays whole until the hour's glass is this share of the way. */ stay: 0.4, /** The hour's glass's share at which the last of it has gone. */ gone: 0.8, /** Its size as the last of it goes, of its whole size. */ ends: 0.6, radius: 0.62, steps: 32, rings: 24, cover: 0.8, spread: 0.5, lumps: 5, eat: 0.25, lead: 0.25, soft: 0.7 } as const;
++export const RING_FORM = { /** LAB cell 3: the mist comes by growing from the hour's middle, whole at 1 / `grow` of the vapour's share. */ grow: 1.25, /** It goes between these shares of the hour's glass. */ stay: 0, gone: 0.5, /** Its size as the last of it goes, of its whole size. */ ends: 0.9, /** How far out of the hour's own bodies it stands all round, of the hour's box (1.21 of its area). */ over: 0.05, /** Inside the body's own outline the body's own cover takes the mist's place: whole at 1 / `inside` of the glass's share. */ inside: 4, cover: 1, lumps: 5, eat: 0.15, lead: 0.5, soft: 0.5 } as const;
  export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
    ipad: {
      final: { own: IN_SCENE, hours: IN_SCENE, small: false },
