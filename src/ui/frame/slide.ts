@@ -32,10 +32,10 @@ import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from '
 export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null; /** The middles of the week row's plates as the world stages them in this frame, CSS px across. */ week?: readonly (number | null)[]; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
-export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number }
+export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; was: (name: string) => Shift | null; room: () => Room };
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; was: (name: string) => Shift | null; room: () => Room };
 
 /**
  * LAB R: whether the room is made, that is, whether the frame's blocks stand at the spacing of the ring's layout (the capture's
@@ -78,6 +78,7 @@ function anchors(props: ScreenProps, parts: readonly ScreenPart[], wide: Map<str
   for (const [place, name] of CONTROLS) {
     const box = places[place];
     if (box) at.set(name, [box.x, box.y]);
+    if (box?.width && place === 'searchField') wide.set(name, box.width);
   }
   for (const part of parts) {
     const placed = placeStyle(part.at, frame);
@@ -186,21 +187,24 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
       const travel = clock(name).travel, toDesk = up ? travel : 1 - travel;
       const ipad = up ? before : at, desk = up ? at : before;
       const grown = up ? swell(travel) : 1 - swell(1 - travel);
-      return { x: ipad[0] + (desk[0] - ipad[0]) * soft(clamp((toDesk - READ_BEND) / (1 - READ_BEND))) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * soft(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at };
+      return { x: ipad[0] + (desk[0] - ipad[0]) * soft(clamp((toDesk - READ_BEND) / (1 - READ_BEND))) - at[0], y: ipad[1] + (desk[1] - ipad[1]) * soft(toDesk) - at[1], k: sized.has(name) ? 1 : small * (1 - grown) + grown, shown: 1, icon: up ? clamp(2 * travel - 1) : 1, at, from: { at: before, left: 1 - travel } };
     }
     const rest = column && name.startsWith('reading') ? 1 - clock(name).travel : left;
     const lift = column && frame.layout === 'iphone' && /^reading:(wind|pressure)/.test(name) ? READ_LIFT * clock(name).travel * (1 - clock(name).arrange) : 0;
     const plate = overPlate(name);
     const day = /^day:\d$/.test(name), wide = day ? (wideWas.get(name) ?? 0) - (wideHere.get(name) ?? 0) : 0;
-    return before && fits && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : (plate - at[0]) * (pair ? onPlate : 1), y: day && underPlate !== null ? (underPlate - at[1]) * onPlate : (before[1] - at[1]) * rest - lift, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
+    const span = name === 'search-field' && wideWas.has(name) && wideHere.has(name) ? (wideWas.get(name)! * rest + wideHere.get(name)! * (1 - rest)) / k : undefined;
+    return before && fits && !stands(name) ? { x: plate === null ? (before[0] + (pair && day ? wide / 2 : 0) - at[0]) * rest : (plate - at[0]) * (pair ? onPlate : 1), y: day && underPlate !== null ? (underPlate - at[1]) * onPlate : (before[1] - at[1]) * rest - lift, k: sized.has(name) ? 1 : k, shown: 1, at, wide: span, from: { at: [before[0] + (pair && day ? wide / 2 : 0), before[1]], left: rest } } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
   const wasAt = (name: string): Shift | null => {
-    const at = here.get(name), before = was.get(name), slid = down && before ? pose(name) : null;
+    // An hour in the form of the layout left, either way (the shade's block of it, shade.ts): the list's row by its corner, the ring's stack by its hang point.
+    const row = pair && rowOf(name, listed) !== null;
+    const at = here.get(name), before = was.get(name), slid = (down || row) && before ? pose(name) : null;
     if (!at || !before || !slid) return null;
     const { travel, seen = 1 } = clock(name);
-    if (rowOf(name, listed) !== null) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * from.frame.s), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
+    if (row) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * (down ? from.frame.s : -frame.s)), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
     return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
   };
   const room = (): Room => {
@@ -220,13 +224,14 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
     }
     return { made: px <= 1 && rows === 0, px, part, rows };
   };
-  return Object.assign(pose, { olds, left: down ? from : null, was: wasAt, room });
+  return Object.assign(pose, { olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt, room });
 }
 
 /** A part's style in its pose: the shift and the scale go before its own hang, about its top left. */
 export function slidStyle<T extends { transform?: string; opacity?: number | string }>(style: T, slid: Slid | null): T {
   if (slid === null) return style;
   const moved = { ...style, transform: `translate(${slid.x}px, ${slid.y}px) scale(${slid.k})${style.transform ? ` ${style.transform}` : ''}`, transformOrigin: '0 0' };
+  if (slid.wide !== undefined) Object.assign(moved, { width: slid.wide });
   return slid.shown < 1 ? { ...moved, opacity: Number(style.opacity ?? 1) * slid.shown } : moved;
 }
 
@@ -238,7 +243,7 @@ function poseOf(id: string, slide: Slide): Slid | null {
   }
 }
 
-const rectIn = (rect: PanelRect, slid: Slid): PanelRect => ({
+export const rectIn = (rect: PanelRect, slid: Slid): PanelRect => ({
   x: slid.at[0] + slid.x + slid.k * (rect.x - slid.at[0]),
   y: slid.at[1] + slid.y + slid.k * (rect.y - slid.at[1]),
   width: rect.width * slid.k,
@@ -256,6 +261,7 @@ export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: 
     const slid = poseOf(one.id, slide);
     if (slid === null) return one;
     const moved = { ...one, rect: rectIn(one.rect, slid) };
+    if (slid.wide !== undefined && one.id === 'search-field') moved.rect.width = slid.wide * slid.k;
     return 'radius' in moved ? { ...moved, phase: one.phase * slid.shown, radius: moved.radius * slid.k } : { ...moved, phase: one.phase * (slid.icon ?? slid.shown) };
   };
   return { ...face, panels: face.panels.map(posed), icons: [...face.icons.map(posed), ...left], room: slide.room() };

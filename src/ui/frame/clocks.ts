@@ -14,8 +14,13 @@
 import { RING_STEPS } from '../../scenes/now/settings';
 import type { LayoutName } from '../layout/layout';
 
-/** The list's rows, in shares of the ROOM's step: each `apart` after the one over it, each `opens` long; the six are done in a quarter of the step (the step is as long as the old whole move, so a row is as far behind the last in time as it was) (cell D's `leaves` and `flight` are in its commit). */
-export const HOURS = { apart: 0.03, opens: 0.1, rows: 6 } as const;
+/**
+ * The list's rows, in shares of the ROOM's step. LAB (row 4, the lead's rulings of Dec 9, 2026, 3:51 and 4:31 PM MT): they fold from the FOOT up, each `apart`
+ * after the one under it, each `opens` long (0.2 s, 0.11 s apart), so every row is gone before the readings rise to where it stood; the way up is the mirror
+ * (the first row opens first). Term (f): no row is drawn at the instant the layout switches. R04 puts that at 1324 px going up (SCREENS 64), 0.42 of the
+ * step from Desktop's rest between the film's two sizes, so the six rows take the step's last 0.375 on the way up and its first 0.375 on the way down.
+ */
+export const HOURS = { apart: 0.055, opens: 0.1, rows: 6 } as const;
 /** Between iPad and Desktop, in shares of the room's step: the second pair leaves `apart` after the first, each is `long` on its way. */
 export const READINGS = { apart: 0.1, long: 0.75 } as const;
 /**
@@ -70,15 +75,19 @@ const LIST_LONG = (HOURS.rows - 1) * HOURS.apart + HOURS.opens;
 /** How far the room's step has run, 0 to 1 and not eased: it is the move's first `STEPS.room` on the way to the ring's layout, its last on the way from it. */
 const roomStep = (up: boolean, share: number): number => clamp(up ? (share - (1 - STEPS.room)) / STEPS.room : share / STEPS.room);
 
+/** How far the room's step is from Desktop's rest, 0 to 1 and not eased: one number both ways, so the list's rows are their own mirror. */
+const fromList = (up: boolean, share: number): number => (up ? 1 - roomStep(up, share) : roomStep(up, share));
+/** Where row `row` (0 the first) begins to fold, in shares of the step from Desktop's rest: the last row first. */
+const rowFrom = (row: number): number => (HOURS.rows - 1 - row) * HOURS.apart;
+
 /** How far the room is from the ring's layout's spacing toward Desktop's, 0 to 1 and not eased, at `share` of the move's time. */
 function towardDesktop(up: boolean, share: number): number {
   return up ? roomStep(up, share) : 1 - roomStep(up, share);
 }
 
-/** How much of the list's row `row` is seen: on the way to the ring's layout the rows fold away from the first over the step's first quarter, on the way from it they open from the first over its last quarter. */
+/** How much of the list's row `row` is seen: on the way to the ring's layout the rows fold away from the last up over the step's first half, on the way from it they open from the first down over its last half. */
 export function rowSeen(up: boolean, row: number, share: number): number {
-  const step = roomStep(up, share);
-  return up ? clamp((step - (1 - LIST_LONG) - row * HOURS.apart) / HOURS.opens) : 1 - clamp((step - row * HOURS.apart) / HOURS.opens);
+  return 1 - clamp((fromList(up, share) - rowFrom(row)) / HOURS.opens);
 }
 
 /** How much of the hour in the ring's seat `seat` (0 the first after NOW) is seen: none before the ring is whole. */
@@ -88,8 +97,7 @@ export function seatSeen(up: boolean, seat: number, share: number): number {
 
 /** How much of the list's own furniture (the trace, the control) is seen: it goes and comes over all of the rows' time. */
 export function furniture(up: boolean, share: number): number {
-  const step = roomStep(up, share);
-  return up ? clamp((step - (1 - LIST_LONG)) / LIST_LONG) : 1 - clamp(step / LIST_LONG);
+  return 1 - clamp(fromList(up, share) / LIST_LONG);
 }
 
 /** A reading's way toward Desktop's place, not eased (slide.ts eases it): toward Desktop the lower pair leaves first, from it the upper pair; both inside the room's step, three quarters of it each (a way shorter than 1.25 s ends on a step over 2 px a frame at 15 a second). */
@@ -116,7 +124,7 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
       const row = rowOf(name, listed);
       const rows = row === null ? 0 : rowSeen(up, row, share);
       // The row: until it has folded on the way to the ring, from where it begins to open on the way from it.
-      const inList = row !== null && (up ? roomStep(up, share) >= 1 - LIST_LONG + row * HOURS.apart : rows > 0);
+      const inList = row !== null && (up ? fromList(up, share) <= rowFrom(row) + HOURS.opens : rows > 0);
       // The seat: the hour's place in the ring's own order from NOW (the ring begins where the list does); NOW's word on the first seat's clock.
       const seat = hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0;
       const formed = inList === up ? 1 : 0;

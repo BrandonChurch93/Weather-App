@@ -497,7 +497,9 @@ function start(): void {
    */
   const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
     const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
-    return shadeBlocksOf(side(facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead)), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST);
+    const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
+    // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
+    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving)));
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
