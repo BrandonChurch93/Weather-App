@@ -1430,3 +1430,31 @@ one of 55 to 90, the same counts in both):
   compile and link waited out, two laps: 103 20 to 22 ms, 104 16 to 18, 105 21 to 22, 106 17 to 23; the four
   together 76 to 84 ms. UNKNOWN: the same inside the page's own context at its door, and on a phone's card.
 - Bytes as sent: UNKNOWN, nothing built (the files are the family's).
+
+## 5.60 Bar (f) on tree 36: which term carries hour 6 to +20 at 112 (clock as read 02:40:49 MT, Dec 10)
+
+One count on the frames that stand (clip/t36, iPhone, the way back, 98 to 120), nothing drawn. R8 is closed at R7.
+
+WRONG, seen on the cut (tree36-hour6-foot-line-6x-f98-120-iphone.png):
+1. Mine. A white hairline, one px tall and about ten wide, lights along the flat foot of the hour's cloud for single
+   frames and is out in the next: hour 6 at 105, 111 and 112 (white), 100 and 108 (grey). It is a twinkle, not a swell.
+2. Not mine. The hero cloud's rain stands whole at frame 120 and is not there at 119
+   (tree36-ring-1to1-f116-118-119-120-iphone.png): it comes in one frame at the move's last.
+
+MEASURED (lab-split6.py: hours2.py's figure split into body and ground):
+- Hour 6's body mean: 127.2 at 104, 138.7 at 105, 121.5 at 106; 124.0 at 110, 133.5 at 111, 138.9 at 112, 123.2 at
+  113. In the lit frames 12 or 13 of the body's 262 to 270 px stand over 200 (most 247, 248); in the others none.
+  The ground beside it is steady (90.8, 89.4; 87.5, 88.8, 88.8). So the +20 at 112 is the body's hairline: 12 levels.
+- The other 7 are the REST's figure: hour 6's ground is 92.4 at 116, 99.3 at 119 and 108.8 at 120 (the hero's rain
+  behind it), so its rest figure is +29.9 where the forming stands at +35 to +37 without the line.
+- Not the grow and not the seat: the ring's radius is 121.7 px at 112 against 120.0 at rest, and the hour's place
+  moves 0.1 px a frame there.
+- The hairline goes by HEIGHT on the screen, not by the hour: hours 4 and 8 (the same y) light together at 101 and
+  109 (most 250, 253; 250, 252), hours 5 and 7 together at 99, 104 and 111 (236, 235; 245, 246; 252, 252), hour 6
+  at 105 and 112. No hour above the ring's middle has a jump of more than 6 levels but hour 12 at 107 and hour 1 at
+  100 and 104.
+
+STATED: a line thinner than a px on a body that the stage's ride moves by a fraction of a px a frame; it lights
+when it falls on a row's middle. The line is the hour ring's (mine); the ride is the stage's and is as it should be.
+UNKNOWN: which of the dress's terms the line is (the tube's line under the foot, the rim, or a drop coming in at
+the foot); a drawn pair (drops 0) would split the last from the first two. Not drawn: no word for it.
