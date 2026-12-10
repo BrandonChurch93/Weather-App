@@ -44,6 +44,7 @@ export const RING_HOURS = 12;
  * end pressed on the tail's round end: the one swell carries it through home to the arc's whole share, so it passes the tail's end
  * at pace and comes to rest inside the closed tube while the last ticks grow. `headBeats`, `ticksBeats` and `RING_CLOSE_SHARE` are
  * not read by the stage in this cell (they stand for the tests' sake, which name what the cell changed).
+ * LAB CELL swell2 (2:31 PM MT): (b) and (c) are turned by `RING_RUN` below: the run's ease ends at the join, and `ringBeats` is the whole of it, ticks and all.
  */
 export const RING_ENTRANCE = { ringFrom: 28 / 15, markBeats: 0.5, markFormBeats: 0.2, tubeFrom: 2, ringBeats: 115 / 60, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
 /**
@@ -71,6 +72,19 @@ export const RING_CAP = { light: 0, stepShare: 1 / 240, capOutBeats: 3 / 30, cap
 export const RING_CLOSE = { headTurnDeg: 360 + 18 + 3 * (7 / 183) * (180 / Math.PI), pastHomeDeg: 0.95 * (7 / 183) * (180 / Math.PI) } as const;
 /** LAB: the drawn share at which the glass is closed: the head one ball's radius past home. */
 export const RING_CLOSE_SHARE = (360 + RING_CLOSE.pastHomeDeg) / RING_CLOSE.headTurnDeg;
+/**
+ * LAB CELL swell2, THE RUN ENDS AT THE JOIN (the lead's order of Dec 10, 2026, 2:31 PM MT, row 353; no head). `capsShort`, `capDeg`: the
+ * dress makes the two round ends one tube once the head stands within `capsShort` caps of home, a cap `capDeg` of the turn long
+ * (src/world/small/index.ts, `arcAt`, `joined`; the small sculptures' numbers, held to theirs by tests/stage-ring-run.test.ts).
+ * `joinBeats`: the run's length, from `RING_ENTRANCE.tubeFrom` to the join (56 film frames at 30 a beat: the join falls on film frame
+ * 122, a whole frame). `landBeats`, `landSteps`: the landing, a second small swell of `landSteps` of the dress's steps over the run's
+ * last `landBeats`, ending at the join; the run's own swell carries the rest and ends half a landing before the join, so the head's
+ * way a frame is under 4 px on iPad over its last four frames and never rises on the way down (by the sum, the same test). What is
+ * left of the share after the join, in which only the last ticks behind the head grow, runs out in what is left of `ringBeats`.
+ */
+export const RING_RUN = { capsShort: 2, capDeg: (7 / 183) * (180 / Math.PI), joinBeats: 56 / 30, landBeats: 6 / 30, landSteps: 2 } as const;
+/** LAB: the drawn share at which the dress joins the two round ends. */
+export const RING_JOIN_SHARE = (360 - RING_RUN.capsShort * RING_RUN.capDeg) / RING_CLOSE.headTurnDeg;
 /** LAB: the most seats that form at one instant: a seat's length in starts. */
 export const RING_SEATS_AT_ONCE = 3;
 /** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). `whole`: where the first seat's words begin, `seatWordsAfter` of a seat after the ring is whole; `long`: the rest of a seat. */
