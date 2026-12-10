@@ -2543,3 +2543,14 @@ where a fading small body stands over other glass, its fade paints the picture W
 has no band. It is the price of drawing the line in those frames at all. UNKNOWN by measure: nothing was drawn for it. Its mend would not be mine alone (the fade's
 text is the glass's).
 Free disk 2191593472 B.
+
+## Record 5.97, Dec 10, 2026, 10:05:09 MT (clock as read): the lead's 9:50; the arc's steps 2 and 3, a LAB cell begun (heartbeat)
+
+The lead's 9:50: the cap patch stays lab with the stage; next cell on the same lab base the arc's own steps 2 and 3; rows 415 and 441 GO as one lab cell, the count first; give back the
+cap's stills. Given back at 9:56: 83,688,577 B (the two sheets kept). Said before the draw at 9:58 (LOW).
+THE CELL (LAB, in no tree, over the cap patch on b5a1d6b4, one file): (a) `drawn` is read to a sixth of a step between steps 1 and 8; (b) the core's width is whole at six tube's widths of
+tube, not three. MEASURED so far: 619,721 B as sent, 1,880,085 written (+16 over the cap patch, +155 over the lab base 619,566). iPad, mark off, frame 600, calls 136 at every step:
+step 1 92776b3ae4 (equal to the base); steps 1 1/6 and 1 2/6 the same picture as step 1 (the body does not lengthen before step 1.37, by reading: the head is shorter than the cap till then);
+1.5 3d08dbb43f, 1 4/6 48a29cc21c, 1 5/6 fe9ca1cb2f, 2 c284770302, 2.5 be9a65c303, 3 839c186de5, 4 04ee17df20. Not looked at yet. A turn of ten frames ran out of its 172 s at the ninth
+(the lock was waited for); its stills stand, its hashes do not.
+Free disk 2174566400 B.
