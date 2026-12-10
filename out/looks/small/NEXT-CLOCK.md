@@ -2163,3 +2163,37 @@ Could be given back (nothing taken out without the lead's word): the stills of t
 24,112,460; `/tmp/s113` 133,555,894 B and `/tmp/s112` 31,773,772 B once looked at. Kept: dist-formNG, dist-formM, dist-deadSum,
 dist-f324, dist-157, dist-36, `/tmp/t36` (clean at 157d2c69 again).
 Free disk 2290237440 B.
+
+## 5.82 (Dec 10, 06:55 MT as read) ROW 417 BY READING (no draw), and what was given back
+
+The lead's 6:52: form N closed as FAILED (not a mend, not a head); form K looked at and failed as said; the tint 1.9, 1.05, 0.4
+RULED the hue of row 415 (not a head alone). Given back on its word at 06:52: `/tmp/s114` whole, dist-formN, dist-formK,
+dist-tint2, form K's stills and clip frames in `/tmp/s113`: 515,506,176 B gained by `df` (2,281,938,944 to 2,797,445,120).
+Kept of `/tmp/s114`: ONE still, the tree's iPhone frame 57 (2,899,638 B, moved to `/tmp/s113`), for form P's "iPhone at 57 beside".
+
+THE READING (tree 157d2c69; every number here is RECKONED from the lines read, not printed by a run; it lands on all 16 frames
+where the measured counts step, 32, 36, 40, 44, 47, 51, 55, 59 and 62, 66, 70, 74, 77, 81, 85, 89):
+- What arrival.ts receives for the ring, Now to This Week, a move of 4 beats at 30 frames a beat: vapour = (60 - f) / 30 from
+  frame 30 to 60, glass 0, opacity 1. Frames 54 to 59: 0.2000, 0.1667, 0.1333, 0.1000, 0.0667, 0.0333; in eighths 1.60, 1.33,
+  1.07, 0.80, 0.53, 0.27; rounded 2, 1, 1, 1, 1, 0. From frame 60 the ring is not handed at all. Coming back: not handed to
+  frame 60; vapour = (f - 60) / 30: frames 61 to 64: 0.0333, 0.0667, 0.1000, 0.1333; in eighths 0.27, 0.53, 0.80, 1.07; rounded
+  0, 1, 1, 1.
+- Where the eighths are made: `src/world/small/arrival.ts` line 19 (`gradeOf`), MY file:
+  `Math.round(unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels)`; 0 is "not drawn" (line 20). The same rounding of the
+  interface's `phase` for icon boxes at line 29 (`gradeOfPhase`), mine too.
+- The stage's side is continuous already: `src/motion/moves.ts` line 139 (`old-rest` unform beats 0 to 2, `new-rest` form beats
+  2 to 4), lines 246 to 248 (a traveller's share is a straight line of the beat); `src/motion/ease.ts` lines 112 to 124
+  (`unform`: vapour = 1 - (beats - 1), no steps); `src/motion/stageMove.ts` lines 504 to 508 hand it on as it is, and lines
+  305 to 311 (`arrivalBack`) hand the same numbers going back. Nothing is needed of the stage.
+- Why the last eighth is a cut: (1) the rounding holds 1 of 8 from 1.5 down to 0.5 eighths and then drops to nothing; (2) under
+  1 of 8 the dress has no term that takes the body's middle away: `thinPx` (line 39) stops at 1 of 8, and the outline's fade
+  never dims a face turned to the eye, so a tube keeps its middle line and a flat tick keeps all of itself.
+- The smallest change, in arrival.ts alone (form P): (a) line 19: at 1 eighth and over, whole eighths as now; under 1 eighth the
+  value is kept in finer steps (quarters of an eighth), so frames 57, 58, 59 are 0.75, 0.5, 0.25 and frame 59 is drawn; the
+  same going back at 61, 62, 63. (b) `arrivalDress`: under 1 eighth alone, the vapour's cover is multiplied by a curve of that
+  share (N's lever, kept to the last eighth), so the seven upper eighths are the tree's px for px. No new option, no new shader
+  text, the same programs (a dress names the same things). Cost: up to 3 more dresses a body in a move.
+- NOT in P: the icon boxes' last eighth (line 29). A box is clear glass with no vapour to thin, so P's lever has nothing to
+  hold there; the Desktop list's cut (a whole cloud at 53, nothing at 57) stays.
+
+Free disk 2797080576 B.
