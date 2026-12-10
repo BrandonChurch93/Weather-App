@@ -397,7 +397,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
   const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow, ringRun);
-  if (slide?.yields) gives.of = slide.yields;
+  const yields = slide?.yields;
+  if (yields) gives.of = (part) => yields(part, !!reflow?.rests);
   const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
