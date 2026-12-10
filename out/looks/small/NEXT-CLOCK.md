@@ -1484,3 +1484,23 @@ face's turn to the eye against its change over one px). On a face that does not 
 that change is nought and the cover is whole, so the rim's light stands at full on a sliver under a px tall; the
 sliver is a row of px when a row's middle falls in it and nothing when none does.
 UNKNOWN: whether the foot's underside is one flat face (not read in the family's mesh).
+
+## 5.62 The twinkle is the outline's own line, under a third of a px wide (clock as read 03:02:02 MT, Dec 10)
+
+WRONG in 5.61's reading: "a face that does not turn" was a guess and is not what the frame shows. The sliver is the
+cloud's outline line itself. And the set "hours out of the mirror pass" was no test: the ring's hours are in no mirror
+pass (RING_PASSES is glass-back and glass).
+
+MEASURED (lab knobs10, frames 105 / 111 / 112, hour 6, rows 579 to 582, columns 185 to 202, px over 200 by luma and
+the most): the cloud's cover px times 3: 8/206, 3/202, 10/221 (no knob 12/235, 12/216, 12/244). The rim's thinning
+power 1: 28/254, 33/255, 32/254.
+MEASURED (R7's own build, frame 105, device scale 3, cut 90 by 70 px at (150, 540); the still
+ring-hour6-R7-f105-device-scale-3-shown-4x-iphone.png): the foot's line is one device px tall (198 to 213; body above
+122 to 126, sea below 71 to 102), level along the whole foot; the head's line one to two device px.
+MEASURED (the family's cloud mesh, read in a scratch test): the lowest 2 % of its height is 21 vertices (small),
+normals' mean y -0.97, radius 0.15 to 0.17 of the width.
+STATED (the glass's text with these numbers): the line is the rim's share to the power 8 x rimThin (4) = 32, times
+rim 30; with the cloud 29 px wide its width to half is about 0.05 px, under the family's 1.5 px cover.
+THE FORM (the lead's, 2:47 AM): never thinner than one px; where its true width is under one px, one px wide and its
+light cut. In this folder alone: the ring cloud's rimThin by its width on the screen, its rim cut with it.
+Lab for it: small-lab-rim-knobs-on-r7.patch (R7 plus two knobs, rimx and rimthin; 602,096 B as sent; never for a tree).
