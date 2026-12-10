@@ -201,3 +201,36 @@ The stage's join, lab/markBase15 at d341707f (Z3 with the ring's entrance; SIZE_
 Dec 9's five clips "as it stands, tree 35": not this seat's. The tool this seat carries (out/work/clip35/sweepclip.mjs) says in its head: "TOOLS, the lead's order of 10:43 AM MT, Dec 9, 2026: the stills of the clip size-asis-tree35".
 
 No test line changed. Nothing merged.
+
+## Dec 10, 2026, 11:37 AM to 11:58 AM MT: ONE CLOCK (lab340j), by the lead's orders of 11:37 and 11:42
+
+Branch lab340j: the stage's lab/markBase16 7a65a60a merged (62cb5a16), then 8599fbd8 and 219619aa. Lab only, no head.
+
+What changed, by file and line (62cb5a16 to 219619aa):
+- src/app/main.tsx: `slideLeft` and `slideTurn` out (old lines 448 to 456), `slideWay` reads the move's place (line 500), no `back` handed (line 518), `sizeTo` keeps only `slideOld` (old lines 828 to 832, now 833). Lines 491 to 496 (219619aa): the step's own frame on a turn back reads the standing move by the mover's rule; no state.
+- src/ui/frame/slide.ts: `SlideNow.back` (line 32) and `clockShare` (old lines 35 to 40) out; `clockAt = now.share` (line 234). Frame.tsx lines 28 and 371.
+- src/ui/frame/clocks.ts: the comment at lines 72 to 74; `seatSeen` (lines 101 to 103 its comment, line 106 the rule): an hour's words come over the whole of `long`, 0.3 beat of the 6, where they came over its second half, 0.15 beat.
+- tests/size-slide.mjs line 343 (comment) and line 356: ROOM 2/6, WHOLE 4/6, BEATS 6 (were 2/7, 4/7, 7).
+- tests/frame-turn-back.test.ts, by the lines of the file as it stood (5e48ed36): 1 to 6 the head; 9 and 11 to 14 (`clockShare`, `now`, `turned`) out, `mirror` in; 20 to 53 three tests of `clockShare` out with the function; 57 to 59, 69, 70, 73, 84, 85, 98 to 103 the same numbers written by `mirror`; 82, 90, 95 words; new lines 46 to 58 a test that a reading stands where it stood (iPad and Desktop, iPad and iPhone). 5 tests (were 7).
+
+Turns (all on the queue; clock read from each turn's own line):
+| part | start | seconds | result (build) |
+| N49 tsc, vitest five files | 11:42:29 | 12 | 0 errors; 80 of 80 (8599fbd8's tree) |
+| N50 build, bytes | 11:43:36 | 9 | /tmp/dist-J1 = 8599fbd8: 619,637 B as sent |
+| N51 lab copy 6, inside-back-read | 11:44:10 | 103 | /tmp/dist-t37: 9 ok, 3 FAIL |
+| N52 the same | 11:45:53 | 104 | /tmp/dist-J1: 8 ok, 4 FAIL (the step's own frame) |
+| N53 tsc, vitest five files | 11:49:57 | 11 | 0 errors; 80 of 80 (219619aa's tree) |
+| N54 build, bytes | 11:50:28 | 8 | /tmp/dist-J2 = 219619aa: 619,694 B as sent |
+| N55 lab copy 6, inside-back-read | 11:50:51 | 104 | /tmp/dist-J2: 11 ok, 1 FAIL |
+| N56 the clip's encode | 11:55:05 | 6 | 845,132 B, 4.0 s, 2824 by 868 |
+| N57 tests/size-slide.mjs capture-ring (the tree's file) | 11:56:16 | 99 | /tmp/dist-J2: 32 ok, 0 FAIL |
+
+MEASURED on J2 (inside-back, 1408 to 1260, back at stop 8; one stop 0.025 bars of the page's motion time):
+- The move there stands at share 0.1085 at stop 8 (motion time 0.3121 bars). The move back reads 0.876 at stop 9 (0.3371), then 0.8927, 0.9093, 0.926, 0.9427, 0.9593, 0.976, 0.9927 (stop 16, 0.5121); at rest from stop 17 (0.5371). 0.9 s from the turn to rest; tree 37 is at share 0.570 at stop 24.
+- No ring body at any stop 9 to 24 (all 16 stills looked at; pixels changed by more than 40 levels from the stop before, x 300 to 1000, y 0 to 620: 14,007 at stop 10, 14,556 at 12, falling to 1,684; tree 37 goes 9,359 to 26,045 at stop 14).
+- No hour's word on a reading (the lab copy 3 line: none; tree 37 fails it, stops 9 to 19).
+- The tab pill, 40 by 8 px from 10 to 50 px right of its middle: 81 to 82 before the turn, 72 to 75 after, never paler than 75; tree 37 99 to 153 at stops 14 to 21.
+- The one FAIL (lab copy 4, "nothing seen loses 0.2 or more at the change or in the next frame"): the list's first row reads 0.495 at stop 8, 0.03 at stop 9, 0.53 at stop 10. The mover sets the back leg from the old move's share at the new frame's time, so stop 9 is the old move one stop on. Not changed; the lead's to rule.
+- On J1 (8599fbd8, before 219619aa) the frame laid at the step stood at way 0: reading:pressure 944.7, 409.4 to 868, 184.2 to 1040.3, 450.
+
+Priced by reading, not built: the tab pill under the home bar toward iPhone. One number, src/ui/frame/slide.ts line 52, `PILL.begins` 19/60 to 27/60. By arithmetic the least that clears is 26/60; at 27/60 the pill's foot is 4.9 px clear of the home bar at the worst share (0.409, where the bar's top enters the window).
