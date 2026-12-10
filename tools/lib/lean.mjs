@@ -421,6 +421,17 @@ export function leanQuoted(raw, searched = []) {
 }
 
 /**
+ * The strings in quotes of a file whose line notes the build takes out, each as written and as shipped:
+ * `[{ raw, lean }]`, with their quotes. `lang`: 'ts' or 'tsx'; `searched`: the words a text may be searched for.
+ * For the proof that reads the build (tests/build-lean.mjs): such a string may be missing from the product only
+ * where its own lean form stands there.
+ */
+export function quotedLean(source, lang, searched = []) {
+  if (!source.includes('//')) return [];
+  return quotedOf(source, lang).map((string) => ({ raw: string.raw, lean: leanQuoted(string.raw, searched) })).filter((one) => one.lean !== one.raw);
+}
+
+/**
  * The names each file may take as beginning with a line end: for every file, the names it imports from another
  * file of `files` that gives the name once as `export const NAME =` and a template whose first character, before any
  * `${...}`, is a line end, and that the file gives to nothing of its own. `files`: `[{ path, source }]`, paths

@@ -10,6 +10,11 @@
 //      that is not a shader is touched); the lines of the preprocessor are as many in both, and in the lean build
 //      each begins its line; the shader texts of three that the third step's list names (tools/lib/three-chunks.mjs)
 //      are left out whole, those and no other, and the lines of the preprocessor they hold are counted off;
+//      a string that is not shader text may be missing by three roads and no other (the lead's ruling of Dec 10,
+//      2026, 9:26 AM MT): as often as the rows of parts/PARTS.json and the very texts the steps of
+//      tools/lib/three-unreached.mjs take out of three hold it, together, and no oftener; or, a string in quotes
+//      whose line notes the first step takes, where its own lean form (leanQuoted) stands in the lean build. Each
+//      list a step hands out for this is pinned below by its count and hash (PINS);
 //   3. the stills: frame 600 on Desktop of five kinds on Now and of the Map, each on a fresh page whose address
 //      names the view, the same bytes from both builds; and every shader text the page hands the graphics card on
 //      the way (read at `shaderSource`), made lean the same way, is the same set from both builds, so a shader put
@@ -31,15 +36,32 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
+import { THREE_CORE_FILE, unreachedTexts } from '../tools/lib/three-unreached.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
 const FRAME = 600;
 /** The stills: five kinds on Now (the showcase's own, a sun, a snow, a storm and a night) and the Map. Each `[name, query, route]`. */
 const STILLS = [['now-rainbow', 'kind=rainbow', 'now'], ['now-sunny', 'kind=sunny', 'now'], ['now-blizzard', 'kind=blizzard', 'now'], ['now-thunderstorm', 'kind=thunderstorm', 'now'], ['now-northern-lights', 'kind=northern_lights', 'now'], ['map', '', 'map']];
 const sha = (data) => createHash('sha256').update(data).digest('hex');
+/**
+ * The lists the build's steps hand out of what they take that is not shader text, each pinned by how many texts it
+ * holds and by their hash (the lead's ruling of Dec 10, 2026, 9:26 AM MT): a cut that grows, or changes, reads red
+ * in part 2 until its pin is changed here, by name, in the commit that changes the cut. The first five are of
+ * `unreachedTexts` (tools/lib/three-unreached.mjs), by its `step`; `quoted` is of `quotedLean` (tools/lib/lean.mjs)
+ * over the app's files, each string as written and lean under its file's path.
+ */
+const PINS = {
+  writes: { count: 24, hash: 'd38e5b1666e4c971' },
+  toJSON: { count: 47, hash: '3ba6a6cacc38a305' },
+  raycast: { count: 9, hash: '43fd971bccdc5803' },
+  behind: { count: 8, hash: 'bccb5f07b879dd9b' },
+  written: { count: 1, hash: '26f447ca763e9ba8' },
+  quoted: { count: 12, hash: 'e397de18e237cb34' },
+};
+const pinOf = (texts) => ({ count: texts.length, hash: sha(JSON.stringify(texts)).slice(0, 16) });
 const shots = process.argv.find((one) => one.startsWith('--shots='))?.slice('--shots='.length) ?? null;
 
 if (shots) {
@@ -143,7 +165,58 @@ const partsWhole = JSON.parse(readFileSync(partsFile, 'utf8'));
 const left = new Map();
 for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if ((!PARTS_SHIPPED.includes(key) || row.state !== PARTS_ROWS_STATE) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
 if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(partsWhole.note) ?? 0) + 1);
-const ofRows = touched.filter((text) => left.has(text) && strings.plain.get(text) - (strings.lean.get(text) ?? 0) <= left.get(text));
+// The steps of tools/lib/three-unreached.mjs take parts of three's core file out, and the bundler then leaves out
+// the declarations behind them (the lead's ruling of Dec 10, 2026, 9:26 AM MT): `unreachedTexts` hands out the
+// very text of each, and a string may be missing as often as those texts and the rows hold it, together, and no
+// oftener. The words are counted as the bundler writes them: `typeof x === 'undefined'` ships as `typeof x>"u"`.
+const wordsIn = (code, found) => {
+  const add = (text) => found.set(text, (found.get(text) ?? 0) + 1);
+  const walk = (one, parent) => {
+    if (!one || typeof one !== 'object') return;
+    if (Array.isArray(one)) { for (const each of one) walk(each, parent); return; }
+    if (one.type === 'TemplateLiteral') { add(one.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('_I_')); walk(one.expressions, one); return; }
+    if (one.type === 'Literal' && typeof one.value === 'string') {
+      const ofTypeof = one.value === 'undefined' && parent?.type === 'BinaryExpression' && [parent.left, parent.right].some((side) => side.type === 'UnaryExpression' && side.operator === 'typeof');
+      add(ofTypeof ? 'u' : one.value);
+      return;
+    }
+    for (const key of Object.keys(one)) if (key !== 'type') walk(one[key], one);
+  };
+  walk(parseAst(code, { lang: 'js' }), null);
+};
+const unreached = unreachedTexts(readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8'));
+const heldByThree = new Map();
+for (const one of unreached) {
+  if (one.reads === 'word') heldByThree.set(one.text, (heldByThree.get(one.text) ?? 0) + 1);
+  else wordsIn(one.reads === 'method' ? `class Holder {${one.text}}` : one.text, heldByThree);
+}
+const missingTimes = (text) => strings.plain.get(text) - (strings.lean.get(text) ?? 0);
+const heldTimes = (text) => (left.get(text) ?? 0) + (heldByThree.get(text) ?? 0);
+const ofLists = touched.filter((text) => heldTimes(text) > 0 && missingTimes(text) <= heldTimes(text));
+const ofRows = ofLists.filter((text) => left.has(text));
+const ofUnreached = ofLists.filter((text) => !left.has(text));
+// The first step takes the line notes out of the app's strings in quotes that are shader text by where they go
+// (tools/lib/lean.mjs, `quotedOf`): such a string may be missing as often as the source writes it, and only where
+// its own lean form stands in the lean build as often as the source writes that.
+const files = sourceFiles().map((file) => ({ path: relative(ROOT, file).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') }));
+const searched = searchedIn(files);
+const valueOf = (raw) => parseAst(`(${raw})`, { lang: 'js' }).body[0].expression.expression?.value ?? parseAst(`(${raw})`, { lang: 'js' }).body[0].expression.value;
+const quotedAll = files.flatMap((file) => quotedLean(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words).map((one) => ({ path: file.path, ...one })));
+const quoted = new Map(); // a string as it reads to what it reads lean, and how often the source writes that
+for (const one of quotedAll) {
+  const forms = quoted.get(valueOf(one.raw)) ?? new Map();
+  forms.set(valueOf(one.lean), (forms.get(valueOf(one.lean)) ?? 0) + 1);
+  quoted.set(valueOf(one.raw), forms);
+}
+const quotedStands = (text) => {
+  const forms = [...(quoted.get(text) ?? [])];
+  return forms.length > 0 && missingTimes(text) <= forms.reduce((sum, [, times]) => sum + times, 0) && forms.every(([form, times]) => (strings.lean.get(form) ?? 0) >= times);
+};
+const ofQuoted = touched.filter((text) => !ofLists.includes(text) && quotedStands(text));
+const quotedGone = touched.filter((text) => quoted.has(text) && !quotedStands(text));
+if (quotedGone.length > 0) failures.push(`${quotedGone.length} string(s) in quotes whose notes the step takes are missing from the lean build and their own lean form does not stand there, the first: ${JSON.stringify(quotedGone[0].slice(0, 160))}`);
+const pinned = { ...Object.fromEntries(['writes', 'toJSON', 'raycast', 'behind', 'written'].map((step) => [step, pinOf(unreached.filter((one) => one.step === step).map((one) => `${one.name}\n${one.text}`))])), quoted: pinOf(quotedAll.map((one) => `${one.path}\n${one.raw}\n${one.lean}`)) };
+for (const [name, pin] of Object.entries(pinned)) if (pin.count !== PINS[name].count || pin.hash !== PINS[name].hash) failures.push(`the list "${name}" of what a step takes that is not shader text is ${pin.count} texts with the hash ${pin.hash}; its pin in this file (PINS.${name}) says ${PINS[name].count} and ${PINS[name].hash}: a cut that changes is changed there by name, in the same commit`);
 // The third step leaves out the shader texts of three that no material of the app reaches (tools/lib/three-chunks.mjs,
 // the lead's ruling of Dec 7, 2026, 11:03 AM MT): each text its list names may be missing, whole, and no other; the
 // lines of the preprocessor they hold go with them and are counted off below.
@@ -157,8 +230,8 @@ const stopsWrong = threeStops.filter((text) => strings.lean.get(text) !== 1 || s
 if (stopsWrong.length > 0) failures.push(`${stopsWrong.length} of the ${threeStops.length} lines that stop a page by the name of a shader of three left out do not stand once in the lean build alone, the first: ${stopsWrong[0]}`);
 const ofThree = touched.filter((text) => threeOut.has(text) && !strings.lean.has(text));
 if (ofThree.length !== threeOut.size) failures.push(`${threeOut.size} different shader texts of three are named to be left out and ${ofThree.length} are left out of the lean build`);
-const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofRows.includes(text) && !ofThree.includes(text));
-if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched, the first: ${JSON.stringify(notShader[0].slice(0, 160))}`);
+const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofLists.includes(text) && !ofQuoted.includes(text) && !ofThree.includes(text));
+if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched and are on no step's list as often as they are missing, the first (missing ${missingTimes(notShader[0])}, held by the lists ${heldTimes(notShader[0])}): ${JSON.stringify(notShader[0].slice(0, 160))}`);
 if (touched.length === 0) failures.push('no string of the build was touched: the step did nothing');
 const DIRECTIVE = /#(?:define|undef|ifdef|ifndef|if|elif|else|endif|include|extension|version|pragma|error|line)\b/g;
 const directivesOf = (found) => {
@@ -177,7 +250,7 @@ const directives = { plain: directivesOf(strings.plain), lean: directivesOf(stri
 if (directives.plain.all - directives.ofThree.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofRows.length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), and ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (${pinned.quoted.hash}) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
@@ -216,8 +289,6 @@ if (plainShots && leanShots) {
 }
 
 // 4. The strict check on the lean text of every file.
-const files = sourceFiles().map((file) => ({ path: relative(ROOT, file).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') }));
-const searched = searchedIn(files);
 const strict = { files: 0, fails: [0, 0], warns: [0, 0], shaders: [0, 0], textures: [0, 0] };
 for (const file of files) {
   const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, { marks: true });
