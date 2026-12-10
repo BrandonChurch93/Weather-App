@@ -1,0 +1,12 @@
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index e9f4fe4d..93cfd348 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -667,6 +667,7 @@ function workshop(context: PartContext) {
+   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
+   const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean }>();
+   const recipes = new Map<string, Piece[] | null>();
++  ((globalThis as { __labShops?: (() => string[])[] }).__labShops ??= []).push(() => [...kept.keys()]); // LAB ONLY, never for a tree: the keys kept, for the lap's count of lit cores
+   const model = new Matrix4(), local = new Matrix4(), turn = new Matrix4(), lanes = new Map<number, Matrix4[]>();
+   let frameNo = 0;
+   // THE DOOR (./door.ts). `dry`: the drawer's own draw of the frame at rest is being walked for the door, and nothing is drawn: a thing it needs is made, `room` of them a walk, and held.

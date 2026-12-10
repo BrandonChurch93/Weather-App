@@ -1332,3 +1332,24 @@ MEASURED (trial 9 = trial 8's numbers with the rim zone times the glass's share;
 - (d) lab assert lines 0.
 - lab build with its hooks 602,568 B as sent.
 UNKNOWN: (f) on trial 10's cover (not drawn); (e); rests; programs; the iPad way.
+
+## 5.56 (Dec 10, clock READ 02:04:59 MT): order (B) is the family's part; the lap of lit cores; my parts' links
+
+Order (B) of 1:31 AM (four programs linked inside the iPad move by part `small-icons`) is WITHDRAWN from me by the
+lead at 1:56 AM: the part `small-icons` is the family's drawer (src/world/family/index.ts:792
+`register('small-icons', createIconsDrawer)`; PARTS.json row `small-icons`). I took it as mine for twenty minutes
+without reading the register. My folder registers `icon-boxes`, `hour-ring`, the night parts and the ice.
+
+THE LAP OF LIT CORES (owed on fault 373's mend; lab-lap.mjs, lab-lap-hook-on-157d2c69.patch, a lab build of 157d2c69
+with one hook that lists the kept keys, 601,747 B as sent, never for a tree). One page, Now in rain, 1408 by 852,
+iPhone to iPad to Desktop to iPhone, twice, each leg at steps 0, 12/48, 24/48 bar and its rest. MEASURED, one run:
+- ready 1 core of 19 kept; lap 1 iPad 3 of 26, Desktop 4 of 27, iPhone 4 of 27; lap 2 iPad 4 of 27, Desktop 4 of
+  27, iPhone 4 of 27. The second lap adds none.
+- programs made in the ring's own draws over both laps: 0 (madeByPart hour-ring [0, x, 0]); icon-boxes [0, 0, 0].
+WRONG / UNKNOWN: three steps a leg, not every frame of a resize, so the most cores a real drag makes is UNKNOWN (the
+kept are capped at 96, and one not drawn in the last frame goes first). The rests' hashes are not comparable between
+laps: they were asked at different motion times.
+
+MY PARTS' LINKS (the tools' `node tools/determinism.mjs --walk --links`, lab/tools-walk ec0ead52, on the clean build
+of 157d2c69; MEASURED one run, 119 s): 99 linked before ready, 7 after it inside the move: pillar-wisp 1, pillars 1,
+pillar-bubbles 1, small-icons 4. None by hour-ring, none by icon-boxes.
