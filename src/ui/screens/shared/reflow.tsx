@@ -38,14 +38,20 @@ const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const typed = (layout: LayoutName): layout is TypeLayout => layout === 'desktop' || layout === 'ipad' || layout === 'iphone';
 
+/** The least share of the scale drawn at which the layout left may be drawn for anything to travel in a visitor's own window (kit/spec/SCREENS.md line 52; tests/size-slide.mjs, `SCALE_FLOOR`). */
+export const JUMP_FLOOR = 0.78;
+
 /** The move a part is in, or null where it is drawn at rest: no move, a layout with no arrangement of its own (Short, Glance), or both numbers at their end. */
 export function flowOf(props: Pick<ScreenProps, 'frame' | 'reflow'>, part: string): Flow | null {
   const { frame, reflow } = props;
   if (!reflow || reflow.from === frame.layout || !typed(reflow.from) || !typed(frame.layout)) return null;
+  const was = frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s;
+  // A visitor's own window (no rests handed): where the layout left would be drawn under the floor or over its inverse nothing travels (the frame's rule), so the block is drawn at rest.
+  if (!reflow.rests && (was < frame.s * JUMP_FLOOR || was * JUMP_FLOOR > frame.s)) return null;
   const arrange = clamp(reflow.arrange(part));
   const size = clamp(reflow.size);
   if (arrange >= 1 && size >= 1) return null;
-  return { from: reflow.from, here: frame.layout, was: frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s, s: frame.s, rests: reflow.rests, arrange, size };
+  return { from: reflow.from, here: frame.layout, was, s: frame.s, rests: reflow.rests, arrange, size };
 }
 
 /** `ScreenPart.sized` for a part drawn by its flow: it wears its own eased sizes, so the frame shifts it and does not scale it. */

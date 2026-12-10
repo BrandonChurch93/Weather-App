@@ -12,7 +12,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/u
 import { DAY_ON_NOW, HOUR_ICON } from '../src/ui/screens/now/desktop';
 import { HOUR_GAP, HOUR_ROW } from '../src/ui/screens/now/hourWords';
 import { SCREENS } from '../src/ui/screens/registry';
-import type { Reflow } from '../src/ui/screens/shared/reflow';
+import { JUMP_FLOOR, type Reflow } from '../src/ui/screens/shared/reflow';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -26,8 +26,13 @@ const STEPS: readonly { name: string; from: Layout; to: Layout; W: number; H: nu
 ];
 const never = () => undefined;
 
-function partsOf(values: Values, W: number, H: number, layout: LayoutName, reflow?: Reflow, place = 'denver-co', mode = 'capture'): ScreenPart[] {
+/**
+ * A move is handed as the film's road hands it, with the scale each layout rests at (`Reflow.rests`): here the two scales of this one frame, so
+ * every number is the one the move had before rests were handed. `own`: the move as a visitor's own window hands it, with no rests.
+ */
+function partsOf(values: Values, W: number, H: number, layout: LayoutName, move?: Reflow, place = 'denver-co', mode = 'capture', own = false): ScreenPart[] {
   const address = parseAddress('#/now', CONFIG);
+  const reflow: Reflow | undefined = move && !own && !move.rests ? { ...move, rests: [frameLayout(W, H, undefined, null, move.from).s, frameLayout(W, H, undefined, null, layout).s] } : move;
   const props = {
     frame: frameLayout(W, H, undefined, null, layout),
     address: { ...address, place, mode },
@@ -607,5 +612,28 @@ describe('Now inside a move between two layouts', () => {
     const half = html(named(partsOf(day, step.W, step.H, 'ipad', at(0.5)('iphone')), 'reading:wind'));
     expect(half).toMatch(/data-sized="0\.5" style="display:contents;--type-hero-numeral:/);
     expect(html(named(partsOf(day, step.W, step.H, 'ipad', at(1)('iphone')), 'reading:wind'))).not.toContain('data-sized');
+  });
+  it('a visitor\'s own window (no rests handed): where the layout left would be drawn under the floor every block is the layout at rest, to the byte; inside the floor, and on the film\'s road, it is in the move', () => {
+    const toPad = STEPS.find((step) => step.name === 'iPhone to iPad')!, toPhone = STEPS.find((step) => step.name === 'iPad to iPhone')!;
+    const markup = (parts: ScreenPart[]): string => parts.map((part) => `${part.name}:${part.sized ?? ''}:${html(part)}`).join('\n');
+    // iPad's layout in the frame iPad to iPhone flips on is under the floor of the scale drawn; a jump to iPhone's own size is far under it.
+    for (const [W, H] of [[toPhone.W, toPhone.H], [393, 852]] as const) {
+      const was = frameLayout(W, H, undefined, null, 'ipad').s, s = frameLayout(W, H, undefined, null, 'iphone').s;
+      expect(was / s, `${W} x ${H}`).toBeLessThan(JUMP_FLOOR);
+      const rest = markup(partsOf(day, W, H, 'iphone'));
+      for (const t of [0, 0.25, 0.5, 0.75, 0.999]) expect(markup(partsOf(day, W, H, 'iphone', at(t)('ipad'), 'denver-co', 'capture', true)), `${W} x ${H} at ${t}`).toBe(rest);
+      // The film's road hands rests: the same frame, the same move, and the blocks are in it.
+      expect(markup(partsOf(day, W, H, 'iphone', at(0.5)('ipad')))).not.toBe(rest);
+      expect(named(partsOf(day, W, H, 'iphone', at(0.5)('ipad')), 'hero').sized).toBe(true);
+    }
+    // iPhone's layout in the frame iPhone to iPad flips on is inside the floor's inverse: a visitor's window rides there.
+    const was = frameLayout(toPad.W, toPad.H, undefined, null, 'iphone').s, s = frameLayout(toPad.W, toPad.H, undefined, null, 'ipad').s;
+    expect(was / s).toBeLessThan(1 / JUMP_FLOOR);
+    expect(was / s).toBeGreaterThan(JUMP_FLOOR);
+    expect(markup(partsOf(day, toPad.W, toPad.H, 'ipad', at(0.5)('iphone'), 'denver-co', 'capture', true))).toBe(markup(partsOf(day, toPad.W, toPad.H, 'ipad', at(0.5)('iphone'))));
+    // Over the inverse: iPhone's layout in a tall frame, where it is drawn at its largest and iPad's near its own size.
+    const wide = frameLayout(1300, 1400, undefined, null, 'iphone').s / frameLayout(1300, 1400, undefined, null, 'ipad').s;
+    expect(wide).toBeGreaterThan(1 / JUMP_FLOOR);
+    expect(markup(partsOf(day, 1300, 1400, 'ipad', at(0.5)('iphone'), 'denver-co', 'capture', true))).toBe(markup(partsOf(day, 1300, 1400, 'ipad')));
   });
 });
