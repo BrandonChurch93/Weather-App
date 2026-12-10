@@ -51,6 +51,11 @@ export const ROD = {
    * `createMarksDrawer`; the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B. As a rod each they were 138 calls a frame).
    */
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
+  /**
+   * The part of them whose bodies the config alone gives (This Week's pillars: src/scenes/week/pillars.ts), so its door makes them
+   * ahead where the frame it is named with holds none (./index.ts, `createRodDrawer`; the lead's ruling of Dec 10, 2026, 2:36 AM MT).
+   */
+  aheadPart: 'pillars',
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
   /**

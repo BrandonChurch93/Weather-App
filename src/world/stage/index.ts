@@ -8,6 +8,7 @@ import type { Layout } from '../../core/config';
 import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
+import { weekPillars } from '../../scenes/week/pillars';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
@@ -109,8 +110,14 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     // 56 buffers and their program were made in a shown frame): it is met by name with the frame that will be drawn
     // (`World.warmPart`) and makes that frame's own rods of the part the same way, behind the cover alone (`step`); with no
     // frame named it has nothing to make.
+    // THE PILLARS AHEAD (the lead's ruling of Dec 10, 2026, 2:36 AM MT; MEASURED by the tools' walk on live Now to This Week: the
+    // pillars' program was linked after the page said ready): named with a frame that holds no pillar (the page's door on any
+    // other screen), the door makes them from the config alone (`ROD.aheadPart`), as the Storm page's rod: behind the cover the
+    // first day's, which is the part's programs; after it the other days', a mesh a call; with no step named, all of them.
     warmBuffers(_renderer?: unknown, layout?: Layout, frame?: { objects: readonly WorldObject[] }, step?: WarmStep): boolean {
-      const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = part === null ? [{ box: stormRodBox(context.config), values: {} }] : step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === part);
+      const own = (frame?.objects ?? []).filter((object) => object.part === part);
+      const ahead = (): Pick<WorldObject, 'box' | 'values'>[] => weekPillars(context.config).slice(0, step === 'empty' ? 1 : undefined).map((one) => ({ box: one.box, values: { [ROD.roundValue]: one.round } }));
+      const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = part === null ? [{ box: stormRodBox(context.config), values: {} }] : frame && own.length === 0 && part === ROD.aheadPart ? ahead() : step === 'fill' ? [] : own;
       const shapes = rodWarmed(layout);
       // A call that made a mesh is spent: the dresses wait for the next.
       for (const rod of rods) for (const shape of shapes) if (!kept.has(keyOf(rod, shape))) { made(rod, shape); return true; }
