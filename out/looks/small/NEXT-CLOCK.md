@@ -1404,3 +1404,29 @@ MEASURED (one run each, 19 frames):
   R7 frame 108 hour 6 +8.8, frame 112 hour 6 +18.5. Bar (f) as written is failed by the tree and by R7 at 108, 112.
 
 STOP: three trials spent, (f) failed by hour 12 and (b) failed by my eye. No cell drawn.
+
+## 5.59 Correction to 5.58, and the count of the four links of part `small-icons` (clock as read 02:29:09 MT, Dec 10)
+
+CORRECTION to 5.58 wrong 2, on the 1 to 1 strip (r8-knob-1to1-R7-over-A3-iphone.png): in A3 ALL twelve hours are
+faint bumps on a plain hoop from 74 through 96, not four of them at 82. The hours hardly read as hours before the
+glass comes at 90 and for six frames after it: the forming is put off to 96 to 120.
+
+THE FOUR LINKS (no edit of the family's files; lab-links4.mjs on dist-157, the tools' own case: capture, size=ipad,
+window 1408 by 852, Now to This Week in rain from bar 2.05, frame n at 2.05 + n / 120; one run of frames 50 to 95 and
+one of 55 to 90, the same counts in both):
+- MEASURED: programs 99 at ready, 102 at frame 55 (the pillars' three). Frame 56: +1, where the Now row's sun over
+  plate 1 (I01) goes from scale medium (2,208 triangles) to small (504). Frame 59: +1, where the first two-piece
+  icons go small (plate 0, I12, 4,460 to 692 triangles; plate 6, I03). Frame 86: all seven small, programs 104.
+  Frame 87: programs 102, two let go, with the same seven small icons drawn. Frame 90: +2, where the Week's seven
+  icons (week.pillar.0 to 6) come at scale medium.
+- READ against the tools' texts: 103 (frame 56) is the sun's ball in light glass, front side, one piece, no seed
+  bubbles; 104 (frame 59) is a body of pieces in light glass; 105 (frame 90) is the sun's ball with its seed bubbles
+  in light glass on the back side, which is the mirror's material of dress.ts 485; 106 (frame 90) is a body of
+  pieces in full glass, the text of program 35 by the tools' word.
+- STATED: 103 and 104 are the SMALL scale's dresses of the Now row, never met by the door because every icon of the
+  ready frame is medium. 105 and 106 are the MEDIUM scale's programs that stood at ready, were let go at frame 87
+  (no icon had asked a medium dress since 85) and are made again three frames later for the Week's icons.
+- MEASURED, the cost of making the four texts, on a bare context of the same headless browser on this machine,
+  compile and link waited out, two laps: 103 20 to 22 ms, 104 16 to 18, 105 21 to 22, 106 17 to 23; the four
+  together 76 to 84 ms. UNKNOWN: the same inside the page's own context at its door, and on a phone's card.
+- Bytes as sent: UNKNOWN, nothing built (the files are the family's).
