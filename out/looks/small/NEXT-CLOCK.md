@@ -1181,3 +1181,29 @@ times. R6 plain on the same split: boxes 92 4.85 = 1.58 times; tree 36: boxes 92
 Rests R7: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8: EQUAL to tree 36. Programs at rest 101, 101, 86.
 Price R1 R2 R4 R5abc R6plain R7 in /tmp/t36: 602,042 B as sent, 1,828,849 written (+334 as sent on 157d2c69).
 UNKNOWN at this stamp: R7's iPad way; the programs' count across the move (run under way).
+
+## Record 5.50, Dec 10 MT (clock as read 00:55)
+
+WRONG FIRST (R7, by eye, lab-arc63: tree 36 over R7 at 62, 76, 90, 96, 100, 104, 108, 120; lab-arc61 and 62: the
+1 to 1 strip 88 to 120, crop x 195 to 331, y 326 to 462, the ring's upper right): from 62 to about 96 the tube is
+a dull grey band and the hours dull blue ghosts: vapour, not glass. Ticks: none until the glass's first level, then
+8 levels. Hours' lit outlines come at about 104 to 108. iPad way out (lab-arc64, frames 30 and 34): the leaving
+ring is the same dull grey hoop.
+
+MEASURED (one run each, the stage's road):
+- iPad Now to This Week, R7, even frames 2 to 64: ring band greatest pair 58>60 9.41 = 1.39 times 6.76 (the stage's
+  own, the same on every build); next 42>44 1.02 times; 28>30 5.5 (tree 36 13.44). Foot crop 450,480,750,620: 1.03.
+- How lit the tube reads off the hours (lab-lit.py: the profile across the tube, its greatest less the mean just
+  outside the tube): no ring (frame 56) +14; R7 62 to 88 +13 to +18; 90 +22, 92 +27, 96 +36, 100 +43, 104 +57,
+  rest (120) +54. Tree 36: 76 +34, 80 +61, 84 +80, 88 +84 (the bold white hoop), 96 +65, 120 +54.
+- Programs across the move (the tools' link hook, read at each sampled frame; lab-progs.sh): iPhone way back, 18
+  frames 1 to 150: R7 105 at every frame, tree 36 103 at every frame. iPad way, 14 frames 1 to 150: tree 36 101,
+  101, 102 (20), 102, 102, 102, 102, 102, 103 (58), 104 (60), 104, 106 (90), 106, 106; R7 the same plus 2 at every
+  frame (103 ... 108). So the cell's two programs stand before frame 1 and the cell makes none inside either move;
+  five are made inside the iPad move on tree 36 and on R7 alike (by a second run: at frames 15 to 18, 55 to 58, 59
+  to 60, two at 81 to 90). The hook holds no name for them: whose is UNKNOWN.
+- A lab trial of mine (tU, knobs on dist-lab6) to split rim from core was set on the wrong base and answers nothing.
+
+READ in the cell's code (not a measure): the tube's lit lines at rest are the CORE's draw (its band and the tube's
+two edge lines), and since R6 that draw is seen through by the frame's plain glass share: 0 until the stage's
+glass starts at move frame 90. The tube's own rim goes by the square in 8 levels after it.

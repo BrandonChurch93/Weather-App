@@ -19,10 +19,11 @@ await withApp(async ({ browser, origin }) => {
       window.drawn.setCues?.([]);
       await window.drawn.setMove({ from, to, startedAtBars: at }, null, bars);
       const objects = window.drawn.readout('objects', bars);
-      return { hash: await window.drawn.pixelHash(), objects, move: window.drawn.info().move, links: globalThis.__links?.programs ?? -1 };
+      return { hash: await window.drawn.pixelHash(), objects, move: window.drawn.info().move, links: globalThis.__links?.programs ?? -1, names: (globalThis.__links?.texts ?? []).map((one) => one.name) };
     }, { bars, from, to, at: stage ?? 0 });
     const crop = process.env.CROP ? process.env.CROP.split(',').map(Number) : null;
     await app.page.screenshot({ path: join(out, `${name}-f${f}.png`), type: 'png', ...(crop ? { clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : {}) });
+    if (process.env.NAMES) { const before = rows.length ? rows[rows.length - 1].names.length : 0; console.log(`names frame ${f}: ${read.names.length} texts` + (rows.length ? `, new: ${read.names.slice(before).join(' | ') || 'none'}` : '')); }
     rows.push({ frame: f, bars, ...read });
     console.log(`${name} frame ${f} share ${read.move?.share} pixels ${String(read.hash).slice(0, 12)} programs ${read.links} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   }
