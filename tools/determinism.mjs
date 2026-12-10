@@ -11,6 +11,7 @@
 //                    setMove through a size walk (iPad to iPhone, nine steps) against that frame drawn first on a fresh page.
 //                    Its record goes to out/work/determinism-walk.json, never over the real one.
 //   --walk --leg     its second case: the same move at iPad's widths (1194 by 852), step 9 first against step 9 after step 8.
+//   --walk --links [--frames 1,5,10 --budget 150]   its third: the programs a page links after ready inside iPad's Now to This Week, by part.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
 import { mustBeWhole } from './lib/build-mark.mjs';
@@ -19,7 +20,8 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // The size-walk case is a run of its own: nothing below is drawn with it, and the real record is not written.
 if (flag('walk')) {
-  const { walkCase } = await import('./lib/walk-case.mjs');
+  const { linksCase, walkCase } = await import('./lib/walk-case.mjs');
+  if (flag('links')) process.exit(flag('leg') || flag('prove') ? 2 : await linksCase({ kind: arg('kind', 'rain'), ...(arg('frames', '') ? { frames: arg('frames', '').split(',').map(Number) } : {}), budgetS: Number(arg('budget', '150')) }));
   process.exit(await walkCase({ kind: arg('kind', 'rain'), prove: flag('prove'), leg: flag('leg') }));
 }
 

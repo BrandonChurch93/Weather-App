@@ -23,6 +23,18 @@
 // out/work/determinism-walk-leg.json. RED on tree 36 (MEASURED Dec 10, 2026: 4,598 px on the ring's top and bottom
 // arcs): the ring's lit core keeps the tube's width in px of the first draw that asked for it. It stays red until
 // its owner mends that; the tool does not retry it and does not excuse it.
+//
+// THE THIRD CASE, --links (the lead's order of Dec 10, 2026, 1:35 AM MT): the programs a page links AFTER it is
+// ready, inside a walked move, by part. A program linked inside a move is a hitch in the film and a wait on a live
+// page; the doors are there so that none is. One capture page at size=ipad, route now, a window of 1408 by 852 at
+// scale 1; the move Now to This Week, begun at bar 2.05, 120 frames long (frame n at bars 2.05 + n / 120); the frames
+// asked in order on the one page (--frames, by default frame 1 and every fifth to 120). After each frame it reads
+// the link hook's count (tools/lib/links.mjs) and `info().world.pipeline.madeByPart`, whose first number is the
+// programs a part's draws made. GREEN: no program linked after ready. RED: each is counted at the frame it was
+// linked by and laid to the part whose count rose there (a link no part's count answers for is said so). A walk
+// cannot be taken up again on a new page (the new page would link afresh), so --budget (150 s) ends it: the frames
+// not asked are said and the word is RED. Its record goes to out/work/determinism-walk-links.json.
+// RED on tree 36 (MEASURED Dec 10, 2026): 7, pillar-wisp 1, pillars 1, pillar-bubbles 1, small-icons 4.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { openCapture, withApp } from './browser.mjs';
@@ -34,6 +46,48 @@ const MOVE_BARS = 0.5;
 const SHARES = [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1];
 const FORMAT = { name: 'capture, size=ipad, a window of 1440x900 at scale 1', query: 'size=ipad', viewport: { width: 1440, height: 900 }, scale: 1 };
 const LEG = { format: { name: 'capture, size=ipad, a window of 1194x852 at scale 1', query: 'size=ipad', viewport: { width: 1194, height: 852 }, scale: 1 }, route: 'now', startedAtBars: 33, stepsABar: 48, before: 8, step: 9 };
+const LINKS = { format: { name: 'capture, size=ipad, a window of 1408x852 at scale 1', query: 'size=ipad', viewport: { width: 1408, height: 852 }, scale: 1 }, route: 'now', startedAtBars: 2.05, framesABar: 120, frames: [1, ...Array.from({ length: 24 }, (_, n) => (n + 1) * 5)] };
+
+/** Runs the third case (--links) and gives the exit code: 0 no program linked after ready, 1 red. */
+export async function linksCase({ kind = 'rain', frames = LINKS.frames, budgetS = 150 } = {}) {
+  const word = kind === 'none' ? '' : `kind=${kind}&`;
+  const from = `/now?${word}size=ipad`, to = `/week?${word}size=ipad`;
+  const began = Date.now();
+  const result = await withApp(async ({ browser, origin, version }) => {
+    const out = { ok: true, case: 'programs linked after ready inside ipad now to this week', kind, from, to, links: LINKS, asked: frames, format: LINKS.format, browser: version, rows: [], notAsked: [] };
+    const app = await openCapture(browser, origin, LINKS.format, word.slice(0, -1), LINKS.route);
+    const read = () => app.page.evaluate(() => { const info = window.drawn.info(), by = info.world?.pipeline?.madeByPart ?? {}; return { links: window.__links ? window.__links.programs : null, held: info.world?.pipeline?.held ?? null, share: info.move ? info.move.share : null, parts: Object.fromEntries(Object.entries(by).map(([part, row]) => [part, row[0]])) }; });
+    let was = await read();
+    out.ready = was;
+    console.log(`  ready: ${was.links} programs linked; ${((Date.now() - began) / 1000).toFixed(0)} s`);
+    for (const frame of frames) {
+      if (Date.now() - began > budgetS * 1000) { out.notAsked.push(frame); continue; }
+      await app.page.evaluate(async ({ from, to, at, bars }) => { window.drawn.setCues?.([]); await window.drawn.setMove({ from, to, startedAtBars: at }, null, bars); await window.drawn.pixelHash(); }, { from, to, at: LINKS.startedAtBars, bars: LINKS.startedAtBars + frame / LINKS.framesABar });
+      const now = await read();
+      const linked = now.links - was.links, parts = Object.entries(now.parts).map(([part, n]) => [part, n - (was.parts[part] ?? 0)]).filter(([, n]) => n > 0), named = parts.reduce((n, [, m]) => n + m, 0);
+      out.rows.push({ frame, share: now.share, linked, parts: Object.fromEntries(parts), unnamed: Math.max(0, linked - named), held: now.held });
+      if (linked > 0) console.log(`  frame ${frame} (share ${now.share === null ? 'none' : now.share.toFixed(3)}): ${linked} linked: ${[...parts.map(([part, n]) => `${part} ${n}`), ...(linked > named ? [`no part's count answers for ${linked - named}`] : [])].join(', ')}`);
+      was = now;
+    }
+    const info = await app.page.evaluate(() => window.drawn.info());
+    out.build = mustBeWhole(await app.mark(info));
+    out.pageErrors = [...app.errors]; out.outsideCalls = [...app.outside];
+    await app.close();
+    return out;
+  });
+  result.seconds = (Date.now() - began) / 1000;
+  const total = result.rows.reduce((n, row) => n + row.linked, 0), by = new Map();
+  for (const row of result.rows) { for (const [part, n] of Object.entries(row.parts)) by.set(part, (by.get(part) ?? 0) + Math.min(n, row.linked)); if (row.unnamed > 0) by.set('no part', (by.get('no part') ?? 0) + row.unnamed); }
+  const faults = result.pageErrors.length + result.outsideCalls.length;
+  result.linkedAfterReady = total; result.byPart = Object.fromEntries(by);
+  result.ok = total === 0 && result.notAsked.length === 0 && faults === 0;
+  for (const fault of [...result.pageErrors, ...result.outsideCalls]) console.log(`  ${fault}`);
+  if (result.notAsked.length > 0) console.log(`  NOT ASKED (the budget of ${budgetS} s ended first): frames ${result.notAsked.join(' ')}`);
+  writeJson(join(WORK, 'determinism-walk-links.json'), result);
+  console.log(`determinism --walk --links ${kind}: 1 page, ${result.rows.length} of ${frames.length} frames asked, ${result.notAsked.length} not asked; ${result.ready.links} programs linked before ready, ${total} after it inside the move${total > 0 ? ` (${[...by].map(([part, n]) => `${part} ${n}`).join(', ')})` : ''}; page errors and outside calls ${faults}; ${result.seconds.toFixed(0)} s`);
+  console.log(result.ok ? 'determinism --walk --links: pass' : 'determinism --walk --links: FAIL');
+  return result.ok ? 0 : 1;
+}
 
 /** Runs the case and gives the exit code: 0 green (with --prove: the proof holds), 1 red. */
 export async function walkCase({ kind = 'rain', prove = false, leg = false } = {}) {

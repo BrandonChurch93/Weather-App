@@ -39,6 +39,7 @@
     "determinism": "node tools/determinism.mjs",
     "determinism:walk": "node tools/determinism.mjs --walk",
     "determinism:leg": "node tools/determinism.mjs --walk --leg",
+    "determinism:links": "node tools/determinism.mjs --walk --links",
     "compile": "node tools/compile.mjs",
     "weigh": "node tools/weigh.mjs",
     "caps": "node tools/caps.mjs",
