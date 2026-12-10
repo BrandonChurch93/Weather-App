@@ -15,6 +15,8 @@
 // - the spaces and tabs at a line's start and end, and empty lines. A line end is never taken out where it is the
 //   only one between two lines of text, so no `#` line is joined to another line; the first and the last line end
 //   of each piece between two `${...}` stay too, since a part may be joined to another at run time.
+//   The spaces next to a `${...}`, and next to the literal's own two ends, stay as written in both passes: what a
+//   `${...}` holds at run time is not known here (`${TYPE} name` with the space gone is one word).
 // - a note that runs into a `${...}`, or to the very end of a literal with no line end, is left as it is: what
 //   follows it at run time is not known here.
 // - `://` is an address and never a note: its line is left as it is.
@@ -59,8 +61,20 @@ function templatesOf(source, lang) {
   const found = [];
   walkAll(parseAst(source, { lang }), (node) => {
     if (node.type !== 'TemplateLiteral') return true;
-    const pieces = node.quasis.map((quasi) => ({ start: quasi.start, end: quasi.end, text: source.slice(quasi.start, quasi.end) }));
-    found.push({ start: node.start, pieces, kind: shaderKind(pieces.map((piece) => piece.text).join('_I_')) });
+    // The parser's piece comes WITH the marks that open and close it: the backtick or the `}` before it, the `${` or
+    // the backtick after it. They are the template's, not the shader's: a piece handed on with them had its `}` read
+    // as a mark of the shader, and the spaces next to a `${...}` went (fault 262). So a piece is its own text alone,
+    // and what is put back in its place is that text alone. (A parser that gives the text alone is read as it gives.)
+    const marked = source[node.quasis[0].start] === '`';
+    const whole = node.quasis.map((quasi) => source.slice(quasi.start, quasi.end));
+    const pieces = node.quasis.map((quasi, index) => {
+      const start = quasi.start + (marked ? 1 : 0);
+      const end = quasi.end - (marked ? (index === node.quasis.length - 1 ? 1 : 2) : 0);
+      return { start, end, text: source.slice(start, end) };
+    });
+    // What is shader text is told as before, from the pieces as the parser gives them: the mend changes no answer
+    // to that question.
+    found.push({ start: node.start, pieces, kind: shaderKind(whole.join('_I_')) });
     return true;
   });
   return found;
