@@ -1299,6 +1299,9 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #else
     vec2 uv = proj(P4 + dout * uReach);
 #endif
+    // The far read lands no further from its pixel than the same share of the frame (GLASS.farHold; row 322): past it the
+    // under wall of the storm cloud read the sea at the foot of the bolt, a third of the frame below, as a coloured blot.
+    { vec2 lo = uv - suv; uv = suv + lo * min(1.0, ${GLASS.farHold.toFixed(2)} / max(length(lo), 1e-6)); }
     if(inFrame(uv)){
 #if SPLIT == 1
       vec2 dv = (uv - suv) * uSplit;

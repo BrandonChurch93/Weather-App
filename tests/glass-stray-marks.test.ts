@@ -69,4 +69,11 @@ describe('no stray mark stands in the clear body', () => {
     expect(large).not.toContain('if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;');
     expect(large.indexOf('vec3 seen = env(dor);')).toBeLessThan(large.indexOf('length(uvr - suv) < 0.30'));
   });
+  // Row 322 (the same view and frame): the body's far read landed on the sea at the bolt's foot, a third of the frame
+  // below, and stood in the under wall as a coloured lens of 119 strongly coloured pixels. Its landing is drawn back to
+  // the same share of the frame, once, before the read.
+  it('the body\'s far read lands no further from its pixel than the same share of the frame', () => {
+    expect(large).toContain(`{ vec2 lo = uv - suv; uv = suv + lo * min(1.0, ${GLASS.farHold.toFixed(2)} / max(length(lo), 1e-6)); }\n    if(inFrame(uv)){`);
+    expect(large.match(/min\(1\.0, 0\.30 \/ max\(length\(lo\), 1e-6\)\)/g)?.length).toBe(1);
+  });
 });
