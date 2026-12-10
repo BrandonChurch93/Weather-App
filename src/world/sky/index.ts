@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { auroraGain, breakOf, ownGlow, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { auroraGain, breakOf, ownGlow, dayTurn, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 import { mixDeg } from '../../motion/stageMove';
@@ -87,7 +87,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A day sheet's relief and its band (DECK_RELIEF): 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
   const relief = clear ? undefined : DECK_RELIEF.byKind[kind];
   put(u.uDeckRelief, relief ? [relief.dark, relief.light, relief.up] : [0, 0, 0]);
-  put(u.uDeckBand, relief ? relief.band : [0, 0, 0]);
+  // The line band of a kind with a twilight row is the row's hour's (ice's warm line): it goes out as the day turns.
+  const bandDay = kind in DECK_SHEET.duskByKind ? 1 - dayTurn(state.sunAltitudeDeg) : 1;
+  put(u.uDeckBand, relief ? relief.band.map((v) => v * bandDay) : [0, 0, 0]);
   u.uDeckLit.value = relief ? relief.lit : 1;
   // The far wall (DECK_WALL): its gains, lean and grain; a light gain of 0, 0, 0 in a kind with none, whose sky is then as it was to the bit.
   // A row may name its own gains on a layout (byLayout) and the sun's heights it stands between (sun): its gains go
