@@ -53,22 +53,20 @@ export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
 export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
 
 /**
- * LAB road (iv) by the clock, BY SEAT (the lead's ruling of Dec 10, 2026, 2:15 AM MT; the seats MEASURED on the draws of 2:37 to 2:44 AM):
- * between iPhone and iPad an hour whose words the hero's last line passes gives way and comes back, the hero keeping its size. Which hour
- * that is goes by the hour of the day: the ring seats each hour at its place on the dial, and the last line passes the seats at twelve,
- * eleven and ten o'clock, each in its own instants. By seat (0 is twelve o'clock): the first and the last instant of 60 at which the hour
- * is gone on the way to iPad, the way down their mirror; it goes and comes over `YIELD_FRAMES` instants each side. The share is the
- * hour's `seen` (`BlockClock.seen`, handed to the screen as `Reflow.seen`): its letters and their near shadow take it in the type's file.
- * At sunny noon the seen hours stand at the odd seats (11 PM at eleven: under 8 px at 15 to 21); at rain's own hour, 1 PM, at the even
- * ones (12 AM at twelve: 7.1 px at iPhone's rest itself, box on box at 8 to 12; 10 PM at ten: under 8 px at 26 to 29).
+ * LAB road (iv) BY THE GAP (the lead's ruling of Dec 10, 2026, 3:15 AM MT: "no table of written instants anywhere: the share comes from the
+ * measured gap between the hour word's box and the hero's last line's box, each frame"): between iPhone and iPad an hour word gives way to
+ * the hero's block by where the two boxes stand in the frame being drawn, and by nothing else (slide.ts, `yields`). Px of the window:
+ * `near`, the clear distance at or under which none of the word is seen; `rest`, how far under its own rest's distance a word that rests
+ * nearer than that begins to be 0; `down` and `across`, the clear distance over `near`, down and across, at which the word is whole again
+ * (down the boxes close at up to 6 px an instant of the film's road, across at up to 9: six instants each). A word that rests nearer
+ * than that is whole at its rest. The share is handed to the screen as `Reflow.seen`: its letters and their near shadow take it in the type's file.
  */
-export const HOUR_YIELDS: Readonly<Record<number, readonly [number, number]>> = { 0: [6, 13], 10: [26, 29], 11: [15, 21] };
-export const YIELD_FRAMES = 6;
+export const YIELD = { near: 8, rest: 2.5, down: 36, across: 54 } as const;
 
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** One block's clocks: `travel` 0 at the place of the layout left, 1 arrived; `arrange` 0 the arrangement left, 1 the one arrived at. */
-export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen, and between iPhone and iPad how much of the hour that gives way (`HOUR_YIELDS`); left out, the block is whole. */ seen?: number }
+export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number }
 
 /** The row an hour's name stands in in Desktop's list (`listed`: the hours the list holds, the first row first), or null where the list has none. */
 export function rowOf(name: string, listed: readonly number[]): number | null {
@@ -134,7 +132,7 @@ export const gridAndColumn = (from: LayoutName, to: LayoutName): boolean => (fro
  * Between iPad and Desktop `seen` is how much of an hour is seen, and its `travel` and `arrange` are 0 or 1 and nothing between:
  * the hour is its row in the list or its stack on the ring, never on the way, and it changes its form while none of it is seen.
  */
-export function blockClock(from: LayoutName, to: LayoutName, name: string, share: number, way: number, listed: readonly number[], hourNow = 0): BlockClock {
+export function blockClock(from: LayoutName, to: LayoutName, name: string, share: number, way: number, listed: readonly number[]): BlockClock {
   if (ringAndList(from, to)) {
     const up = to === 'desktop';
     const hour = /^hour:(\d+)$/.exec(name);
@@ -163,12 +161,6 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
     // The right pair's 6 px across go with their value's own way across (reflow.tsx, `turned`: the first half of the turn), so the value is never nearer the window's edge than the column's 20 px.
     const across = leftPair ? smooth(second) : clamp(2 * arrange);
     return to === 'iphone' ? { travel, across, arrange } : { travel: 1 - travel, across: 1 - across, arrange: 1 - arrange };
-  }
-  // LAB road (iv): `hourNow` is the hour of the place's day; the ring's first hour is it, and each next hour sits one seat on.
-  const riding = gridAndColumn(from, to) ? /^hour:(\d+)$/.exec(name) : null, gives = riding ? HOUR_YIELDS[(hourNow + Number(riding[1]) + 11) % 12] : undefined;
-  if (gives) {
-    const at = 60 * (to === 'iphone' ? 1 - share : share);
-    return { travel: way, arrange: way, seen: Math.max(clamp((gives[0] - at) / YIELD_FRAMES), clamp((at - gives[1]) / YIELD_FRAMES)) };
   }
   return { travel: way, arrange: way };
 }

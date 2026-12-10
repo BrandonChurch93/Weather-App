@@ -24,7 +24,8 @@ import { listedHours } from '../screens/now/desktop';
 import { HOUR_ROW } from '../screens/now/hourWords';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
-import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
+import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, YIELD, type BlockClock } from './clocks';
+import { partBlockRect } from './shade';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
@@ -35,10 +36,10 @@ export interface SlideNow { from: LayoutName; way: number; share: number; ring?:
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number | undefined; /** LAB (step 2): how much of the part's GLASS is seen where that is not `shown` (the tab pill's body stands while its words go, and forms before they come). */ glass?: number | undefined; /** LAB (step 2): the search control between the round button (0) and the field (1). */ open?: number | undefined }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null };
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null; /** LAB (road iv by the gap): how much of an hour word is seen where the hero's block stands near it in this frame (clocks.ts, `YIELD`); left out, all of it. */ yields?: (name: string) => number };
 
 /** LAB (step 2): one of the tab pill's two parts: the pill as `layout` rests it (`frame`: that layout's frame at its own size), its box's top middle at `x`, `y` of the window, how far across the window of this instant stands from that rest's (`dx`, half the difference of the two widths: the part keeps the window's middle), and how much of its glass and of its words is seen. */
-export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; glass: number; words: number }
+export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; /** LAB (the lead's ruling of Dec 10, 2026, 3:15 AM MT): a part at the foot keeps its rest's distance from the window's foot; a part at the top, 0. */ dy: number; glass: number; words: number }
 
 /**
  * LAB (step 2; the lead's ruling of Dec 9, 2026, 8:08 PM MT, way 2): between iPhone and iPad the tab pill does not travel. The pill of
@@ -122,7 +123,8 @@ export interface RingRun { up: boolean; share: number; /** The week row's plates
 /** One part of the tab pill at its layout's rest place, `glass` of it seen; null where that layout has no pill or none of it is seen. */
 const pillAt = (props: ScreenProps, rest: FrameLayout, glass: number): PillRest | null => {
   const box = controlPlaces(rest, props.address.route, (BACK_TREE[props.address.route] ?? null) !== null).tabPill, dx = (props.frame.W - rest.W) / 2;
-  return box && glass > 0 ? { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y, dx, glass, words: glass } : null;
+  const dy = box && box.y > rest.H / 2 ? props.frame.H - rest.H : 0;
+  return box && glass > 0 ? { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y + dy, dx, dy, glass, words: glass } : null;
 };
 /** The two parts of one frame: `wider` says the move goes to the wider layout, `way` is its share of the change of size, `begins` where the narrower part begins to leave going wider. Going narrower the mirror. */
 const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: boolean, way: number, begins: number): { was: PillRest | null; here: PillRest | null } => {
@@ -244,7 +246,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   // straight between its two rests on the search's clock (home by `SEARCH.long`, never rising with the frame's row); between iPhone and iPad the hero goes
   // straight too, while the ring's hour words are away (road iii: with the hours seen its last line lay on the ring's 11 PM in 5 instants of 61, iPhone to iPad); a reading goes
   // from the box it rests in to the box it rests in, counted from the window's right edge as the search is (clocks.ts, `COLUMN_ROAD`).
-  const restOf = (rest: FrameLayout | null | undefined): Map<string, readonly [number, number]> | null => { if (!byRests || !rest) return null; const one = { ...props, frame: rest }; return anchors(one, partsOf(one), new Map()); };
+  const restOf = (rest: FrameLayout | null | undefined) => { if (!byRests || !rest) return null; const one = { ...props, frame: rest }, parts = partsOf(one); return Object.assign(anchors(one, parts, new Map()), { parts, frame: rest }); };
   const restWas = restOf(now.restLeft), restHere = restOf(now.restTo);
   // LAB RIDING (the lead's order of Dec 10, 2026, 12:10 AM MT; kit/spec/MOTION.md, Size to size: "the ring keeps its size and slides and
   // rises as a whole", "the six labels iPhone does not show fade up as the ring reaches its iPad place"): between iPhone and iPad an hour
@@ -361,6 +363,26 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     const to = column && RIDES.test(name) ? seatOf(name) : null;
     return to ? { ...posed, x: to[0] - at[0], y: to[1] - at[1], shown: before ? posed.shown : loneShown(name) } : posed;
   };
+  // LAB road (iv) BY THE GAP (clocks.ts, `YIELD`): a part's type box about its corner as one rest has it ([right of it, under it, width, height]),
+  // and in this frame: the two rests' boxes mixed by the way of the size (the sizes go between the rests), one rest's where the other has no such part.
+  type Rest = NonNullable<ReturnType<typeof restOf>>;
+  const boxAt = (rest: Rest | null, name: string): number[] | null => {
+    const part = rest?.parts.find((one) => one.name === name), at = rest?.get(name), rect = part ? partBlockRect(part, rest!.frame) : null;
+    return rect && at ? [rect.x - at[0], rect.y - at[1], rect.width, rect.height] : null;
+  };
+  const boxNow = (name: string): number[] | null => { const a = boxAt(restWas, name), b = boxAt(restHere, name); return a && b ? a.map((n, i) => n * left + b[i] * way) : a ?? b; };
+  /** The clear distance across and down between two boxes [x, y, width, height]: under 0 where they share that span. */
+  const apart = (a: number[], b: number[]): number[] => [Math.max(b[0] - a[0] - a[2], a[0] - b[0] - b[2]), Math.max(b[1] - a[1] - a[3], a[1] - b[1] - b[3])];
+  const yields = (name: string): number => {
+    const hero = column && HOUR.test(name) ? pose('hero') : null, word = hero ? pose(name) : null, heroBox = boxNow('hero'), wordBox = boxNow(name);
+    if (!hero || !word || !heroBox || !wordBox) return 1;
+    // Where the word rests by the hero: nearer than `near`, it is 0 from `rest` px under that distance, and whole at the distance itself.
+    const rests = [restWas, restHere].flatMap((rest) => { const at = rest?.get('hero'), to = rest?.get(name), a = boxAt(rest, 'hero'), b = boxAt(rest, name); return at && to && a && b ? [apart([at[0] + a[0], at[1] + a[1], a[2], a[3]], [to[0] + b[0], to[1] + b[1], b[2], b[3]])] : []; });
+    const near = Math.min(YIELD.near, ...rests.map((one) => Math.max(one[0], one[1]) - YIELD.rest));
+    const reach = (i: number, most: number): number => Math.min(most, ...rests.map((one) => one[i] - near).filter((n) => n > 0));
+    const now = apart([hero.at[0] + hero.x + heroBox[0], hero.at[1] + hero.y + heroBox[1], heroBox[2], heroBox[3]], [word.at[0] + word.x + wordBox[0], word.at[1] + word.y + wordBox[1], wordBox[2], wordBox[3]]);
+    return clamp(Math.max((now[0] - near) / reach(0, YIELD.across), (now[1] - near) / reach(1, YIELD.down)));
+  };
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
   const wasAt = (name: string): Shift | null => {
@@ -372,7 +394,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     if (row) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * (down ? from.frame.s : -frame.s)), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
     return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
   };
-  return Object.assign(pose, { pills, sizeNow, olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt });
+  return Object.assign(pose, { pills, sizeNow, olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt, yields });
 }
 
 /** A part's style in its pose: the shift and the scale go before its own hang, about its top left. */
@@ -415,7 +437,7 @@ export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: 
     return 'radius' in moved ? { ...moved, phase: one.phase * (slid.glass ?? slid.shown), radius: moved.radius * slid.k } : { ...moved, phase: one.phase * (slid.icon ?? slid.shown) };
   };
   // LAB (step 2): the glass of the tab pill's two parts, each as its layout forms it at rest, by how much of it is seen.
-  const pill = (one: PillRest | null, prefix: string): InterfacePanel[] => (one && pillPanels ? pillPanels(one.frame, one.layout).map((panel) => ({ ...panel, id: `${prefix}${panel.id}`, rect: { ...panel.rect, x: panel.rect.x + one.dx }, phase: panel.phase * one.glass })) : []);
+  const pill = (one: PillRest | null, prefix: string): InterfacePanel[] => (one && pillPanels ? pillPanels(one.frame, one.layout).map((panel) => ({ ...panel, id: `${prefix}${panel.id}`, rect: { ...panel.rect, x: panel.rect.x + one.dx, y: panel.rect.y + one.dy }, phase: panel.phase * one.glass })) : []);
   const own = slide.pills && pillPanels ? face.panels.filter((panel) => !panel.id.startsWith('tab-pill')) : face.panels;
   const leaving = slide.pills ? [...pill(slide.pills.here, ''), ...pill(slide.pills.was, 'was:')] : [];
   return { ...face, panels: [...own.map(posed), ...leaving], icons: [...face.icons.map(posed), ...left] };

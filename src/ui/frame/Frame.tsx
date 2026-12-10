@@ -363,7 +363,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const fade = other ? fadeSides(moving, address) : null;
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values), Math.floor(worldMinutes / 60)).seen ?? 1, rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
+  // LAB road (iv) by the gap: how much of an hour word is seen beside the hero comes from the slide of this frame (slide.ts, `yields`), which is laid from
+  // the screen's parts; the screen reads it when it is drawn, after the slide is made, so it is handed through this one holder.
+  const gives = { of: (_part: string): number => 1 };
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1) * gives.of(part), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
@@ -394,6 +397,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
   const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow, ringRun);
+  if (slide?.yields) gives.of = slide.yields;
   const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
