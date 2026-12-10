@@ -364,6 +364,10 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   // From the list: its rows as it had them (an hour with no label or no temperature was no row), and each row's dot.
   const rows = props.reflow?.from === 'desktop' ? listed.filter((k) => k < values.count('hour') && values.get(`hour[${k}].label`) && values.get(`hour[${k}].temp`)) : [];
   const dots = dotPlaces(rows.map((k) => { const raw = values.get(`hour[${k}].temp`)?.raw; return typeof raw === 'number' ? raw : null; }));
+  // The list's line under a row's foot is seen as much as the NEXT row is (the lead's word of Dec 9, 2026, 4:31 PM MT): on the way to the ring the
+  // rows fold away from the last up, and the line ends at the foot of the last row still seen. A row is in the list's form while its arrange is 0.
+  const shows = (at: number): number => { const k = rows[at]; return k === undefined ? 1 : props.reflow?.arrange(`hour:${k}`) === 0 ? props.reflow.seen?.(`hour:${k}`) ?? 1 : 0; };
+  const under = (at: number): number => (at < rows.length - 1 && shows(at) > 0 ? Math.min(1, shows(at + 1) / shows(at)) : 1);
   for (const k of ring.hours) {
     if (k >= values.count('hour')) continue;
     const label = values.get(`hour[${k}].label`);
@@ -388,7 +392,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: flow ? (
-        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k) } : null} />
+        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label">{label.text}</T>
