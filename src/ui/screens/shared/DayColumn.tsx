@@ -3,6 +3,7 @@
 import type { Ink } from '../../frame/ink';
 import type { FrameLayout, Value } from '../contract';
 import { roleSize, lineWide } from '../../frame/typeBox';
+import { easedSize } from '../../type/ease';
 import type { TypeLayout } from '../../type/roles';
 import { fromOld, Seated, Sized, turned, type Flow, type Seat } from './reflow';
 import { Box, Put, T } from './Type';
@@ -44,16 +45,19 @@ const LETTERS_LINE = (1 - (0.96875 + 0.2412)) / 2 + 0.96875;
  * reference frame, each piece centred on its x. In the line form the pair is centred as one: the widths are the
  * font's own advances (src/ui/type/width.ts), so a seat here is the type's to a fraction of a px.
  */
-export function daySeats(layout: TypeLayout, { form, rows }: DayArrangement, high: string | undefined, low: string | undefined): { name: Seat; high: Seat; low: Seat } {
+export function daySeats(layout: TypeLayout, { form, rows }: DayArrangement, high: string | undefined, low: string | undefined, sizes?: { value: number; secondLine: number }): { name: Seat; high: Seat; low: Seat } {
   const name: Seat = { x: 0, y: rows[0], align: 'centre' };
   if (form === 'stack') return { name, high: { x: 0, y: rows[1], align: 'centre' }, low: { x: 0, y: rows[2], align: 'centre' } };
-  const highWide = lineWide(high, roleSize('value', layout));
-  const lowWide = lineWide(low, roleSize('secondLine', layout));
+  // `sizes`: the two sizes as they are DRAWN at this instant of a move (the block wears eased sizes), where they are not the layout's own.
+  const valueSize = sizes?.value ?? roleSize('value', layout);
+  const secondSize = sizes?.secondLine ?? roleSize('secondLine', layout);
+  const highWide = lineWide(high, valueSize);
+  const lowWide = lineWide(low, secondSize);
   const gap = high && low ? PAIR_GAP : 0;
   return {
     name,
     high: { x: -(gap + lowWide) / 2, y: rows[1], align: 'centre' },
-    low: { x: (highWide + gap) / 2, y: rows[1] + LETTERS_LINE * (roleSize('value', layout) - roleSize('secondLine', layout)), align: 'centre' },
+    low: { x: (highWide + gap) / 2, y: rows[1] + LETTERS_LINE * (valueSize - secondSize), align: 'centre' },
   };
 }
 
@@ -71,7 +75,12 @@ export function dayColumnInks({ high, low, pop, lit, rows }: Pick<DayColumnProps
 function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }: DayColumnProps & { flow: Flow; was: DayArrangement }) {
   const mid = width / 2;
   const layout = flow.here;
-  const here = daySeats(layout, { form, rows: [rows[0], rows[1], rows[2]] }, high?.text, low?.text);
+  // The line the browser sets at this instant is set in the sizes the block WEARS (`Sized`), not yet the layout's own: the
+  // seats of the pair are reckoned in those, or the pair begins the move apart from where the layout left had it
+  // (MEASURED Dec 9, 2026, iPhone to iPad at the first instant: each high 6.8 px left, each low 8.1 px right and 1.9 px down).
+  const side = { layout: flow.from, s: flow.was }, arrived = { layout, s: flow.s };
+  const worn = (role: 'value' | 'secondLine'): number => easedSize(roleSize(role, flow.from), roleSize(role, layout), side, arrived, flow.size);
+  const here = daySeats(layout, { form, rows: [rows[0], rows[1], rows[2]] }, high?.text, low?.text, { value: worn('value'), secondLine: worn('secondLine') });
   const old = daySeats(flow.from, was, high?.text, low?.text);
   // A seat of the old form in this layout's own px, from the column's left: the centre line is the one both share.
   const seat = (at: Seat): Seat => ({ x: at.x + (mid * flow.s) / flow.was, y: at.y, align: 'centre' });

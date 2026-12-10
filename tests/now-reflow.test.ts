@@ -141,10 +141,15 @@ describe('Now inside a move between two layouts', () => {
     expect(begun).toHaveLength(2);
     expect(Math.abs(begun[0]![0]!)).toBeGreaterThan(5);
     expect(begun[1]![1]! - begun[0]![1]!).toBeGreaterThan(10);
+    // The heights are held against the start AT THE SAME SIZES: the pair's seats are reckoned in the sizes the block wears
+    // (DayColumn.tsx), so the low's own line under the high's moves with the sizes and its shift with it, the drawn word not at all.
+    const begunSized = shifts(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(0, 0.5)('iphone')), 'day:3')));
     for (const i of [0, 1]) {
       expect(turned[i]![0]).toBeCloseTo(0, 6);
-      expect(turned[i]![1]).toBeCloseTo(begun[i]![1]!, 6);
+      expect(turned[i]![1]).toBeCloseTo(begunSized[i]![1]!, 6);
     }
+    expect(turned[0]![1]).toBeCloseTo(begun[0]![1]!, 6);
+    expect(Math.abs(turned[1]![1]! - begun[1]![1]!)).toBeLessThan(0.2);
     // Back, the line to the stack: by the half the low is at the stack's height under the high, both still at the line's x.
     const day3 = (parts: ScreenPart[]) => pieces(html(named(parts, 'day:3'))).filter(worded);
     const line = day3(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(0)('ipad')));
@@ -578,7 +583,9 @@ describe('Now inside a move between two layouts', () => {
       const mine = moved.filter((part) => /^(place|hero|own:warning|reading:|day:|hour:)/.test(part.name) && old.has(part.name));
       expect(mine.length, step.name).toBeGreaterThan(15);
       for (const part of mine) expect(part.sized, `${step.name} ${part.name}`).toBe(true);
-      for (const part of moved.filter((part) => !/^(place|hero|own:warning|reading:|day:|hour:)/.test(part.name))) expect(part.sized, `${step.name} ${part.name}`).toBeUndefined();
+      // NOW on the ring wears the label's eased sizes as the hours beside it do (11 px on iPhone, 12 on iPad: not the frames' ratio).
+      for (const part of moved.filter((part) => part.name === 'own:now-mark')) expect(part.sized, `${step.name} ${part.name}`).toBe(true);
+      for (const part of moved.filter((part) => !/^(place|hero|own:warning|own:now-mark|reading:|day:|hour:)/.test(part.name))) expect(part.sized, `${step.name} ${part.name}`).toBeUndefined();
       for (const part of partsOf(warned, step.W, step.H, step.to, undefined, 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
       for (const part of partsOf(warned, step.W, step.H, step.to, at(1)(step.from), 'atlanta-ga')) expect(part.sized, part.name).toBeUndefined();
     }

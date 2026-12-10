@@ -6,7 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
-import { flowOf, sizedIn } from '../shared/reflow';
+import { flowOf, Sized, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { HOUR_ROW, HourStackWords, dotPlaces } from './hourWords';
 import { hoursShown } from './hoursFrom';
@@ -411,8 +411,13 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     out.unshift({ name: 'own:ring', arrives: 'hours', block: false, at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
     const nowWide = labelWide(copy.nowLabel, frame);
     const seat = nowSeat(ring, face, nowWide, frame.px(NOW_HIGH));
+    // Inside a move between two layouts the word wears the label's eased sizes, as the hours beside it do: the label's
+    // size is not in the frames' ratio (11 px on iPhone, 12 on iPad), so scaled by the frame it stepped 1.8 px at the
+    // move's first instant (the frame's measure of Dec 9, 2026, 9:23 PM MT). Worn, the frame shifts it and never scales it.
+    const nowFlow = flowOf(props, 'own:now-mark');
     out.push({
       name: 'own:now-mark',
+      sized: sizedIn(nowFlow),
       // The word's box, hung as the part is (its middle on the seat's): the label's line and 2 px over and under it.
       // Lit at rest; while the hours are turned the word is a control in the label's own ink.
       block: { width: nowWide, height: frame.px(16), limit: limitUnder(turned && hours ? 'label' : 'label.lit') },
@@ -422,10 +427,10 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
           {turned && hours ? (
             // While the hours are turned the word is a control of its own: 44 x 44 px centred on it.
             <Press onPress={() => hours.toNow()} spoken={copy.readAloud.returnToNow} part="own:now-mark" style={{ display: 'block' }}>
-              <T role="label">{copy.nowLabel}</T>
+              <Sized flow={nowFlow}><T role="label">{copy.nowLabel}</T></Sized>
             </Press>
           ) : (
-            <T role="label" lit>{copy.nowLabel}</T>
+            <Sized flow={nowFlow}><T role="label" lit>{copy.nowLabel}</T></Sized>
           )}
         </span>
       ),
