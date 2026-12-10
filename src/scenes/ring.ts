@@ -153,6 +153,9 @@ export interface RingSeen {
  * move it is the circle of that instant, whatever the move, the leg and the way, because the frame of the instant carries the
  * camera and the hours as the mover has them. Null where the frame has no ring (Desktop, every screen but Now) or the ring is
  * behind the camera. Pure.
+ * It is the HOURS' circle (the middles of the twelve hours; the hours' words belong to it). The ring's glass is seen a little inside
+ * it: its brightest line lies at 0.962 to 0.964 of this radius (MEASURED on drawn frames, Dec 10, 2026: 4.5 px inside at radius 120,
+ * 6.5 px inside at 183, at rest and through a change of size).
  */
 export function ringSeen(frame: WorldFrame): RingSeen | null {
   const ring = ringStaged(frame);
