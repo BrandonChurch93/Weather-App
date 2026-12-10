@@ -67,23 +67,42 @@ const cameraSpanTimes = (move: motion.MoveSpec): number => {
 };
 /** The camera's largest step in one frame: FASTEST times its mean step over its own span, of a move of `wholeFrames` frames. */
 const cameraMost = (from: number[], to: number[], wholeFrames: number, times: number): number[] => from.map((value, i) => ((Math.abs(to[i] - value) * FASTEST) / Math.max(wholeFrames, 1)) * times + 1e-9);
+/** Where a live move stands in its own written beats at a motion time: the share of its time gone (it ends on a beat, `moveEndBars`) times its length. */
+const moveBeatAt = (move: motion.MoveSpec, startBars: number, bars: number): number => {
+  const length = motion.moveEndBars(move, startBars) - startBars;
+  return length <= 0 ? move.lengthBeats : Math.min(Math.max((bars - startBars) / length, 0), 1) * move.lengthBeats;
+};
+/**
+ * Whether the step into a frame is inside the camera's own window: some of the frame's beats, from `beatWas` to `beat`, lie
+ * between the camera traveller's `fromBeat` and its `toBeat`; a frame that only touches an edge (within `NEAR_A_BEAT`) is outside.
+ * Never where the bound is the whole move's (`cameraSpanTimes` 1). Outside the window the camera is held to the whole move's
+ * bound, as it was before the span was taken.
+ */
+const inCameraWindow = (move: motion.MoveSpec, beatWas: number, beat: number): boolean => {
+  const camera = move.travels.find((one) => one.name === 'camera');
+  return camera !== undefined && cameraSpanTimes(move) !== 1 && beat > camera.fromBeat + motion.NEAR_A_BEAT && beatWas < camera.toBeat - motion.NEAR_A_BEAT;
+};
 
 interface Run { frames: number; first: Staged; last: Staged; end: motion.Mover; endBars: number }
 /**
  * Runs one move through the mover at 60 frames a second, from the frame it
  * starts on to the frame after it ends, and asserts M11 on every frame.
  */
-function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, bars: number) => Staged, weatherId: string, options: { reducedMotion?: boolean; start?: number } = {}): Run {
+function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, bars: number) => Staged, weatherId: string, options: { reducedMotion?: boolean; start?: number; move?: motion.MoveSpec } = {}): Run {
   const start = options.start ?? 1.3;
   let mover = motion.moverFollow(motion.moverAt(from, options.reducedMotion ?? false), to, start);
   expect(mover.legs, 'a move starts').toHaveLength(1);
+  // A made move in the place of the table's (the camera's own window, below): the mover runs it as it runs its own.
+  if (options.move) mover = { ...mover, legs: [{ ...mover.legs[0], move: options.move }] };
   const leg = mover.legs[0];
   const endBars = motion.moveEndBars(leg.move, start);
   const frames = Math.ceil((endBars - start) / FRAME_BARS) + 1;
   const a = cameraNumbers(stage(from, start).camera);
   const b = cameraNumbers(stage(to, start).camera);
-  // The mean step is taken over the camera's own span as the move names it, not over the whole move.
-  const most = cameraMost(a, b, frames - 1, cameraSpanTimes(leg.move));
+  // The mean step is taken over the whole move, and inside the camera's own window over the camera's own span as the move names it.
+  const wholeMost = cameraMost(a, b, frames - 1, 1);
+  const windowMost = cameraMost(a, b, frames - 1, cameraSpanTimes(leg.move));
+  let beatWas = 0;
   let before = stage(from, start);
   const first = motion.moverStaged(mover, start, (state) => stage(state, start));
   expect(first.camera).toEqual(before.camera);
@@ -93,6 +112,8 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
   const label = `${leg.move.name} ${leg.move.from} to ${leg.move.to}`;
   for (let f = 0; f <= frames; f += 1) {
     const bars = start + f * FRAME_BARS;
+    const beat = moveBeatAt(leg.move, start, bars);
+    const most = inCameraWindow(leg.move, beatWas, beat) ? windowMost : wholeMost;
     mover = motion.moverSettle(mover, bars);
     const staged = motion.moverStaged(mover, bars, (state) => stage(state, bars));
     // The weather's object is in every frame, whole, and its phase is the motion time's.
@@ -114,6 +135,7 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
     }
     before = staged;
     last = staged;
+    beatWas = beat;
   }
   expect(wrong).toEqual([]);
   // The move ends on the arrived screen's own staging, object for object.
@@ -377,6 +399,60 @@ describe("the camera's bound: FASTEST times its mean step over its own span", ()
     expect(over(fastest(made(0, 0.5)), spanMost)).toEqual(moving);
     // And a camera with no window at all (a step in one frame) is held to the whole move's bound, and fails it.
     expect(over(fastest(made(3, 3)), cameraMost(a, b, wholeFrames, cameraSpanTimes(made(3, 3))))).toEqual(moving);
+  });
+  it("outside its own window the camera is held to the bound of the whole move: a step there that 3 times the bound would let through fails, through the mover's own run", () => {
+    const from = shown('/now', 'desktop');
+    const to = shown('/now', 'ipad');
+    const START = 1.3;
+    const whole: motion.MoveSpec = { ...motion.sizeMove(6), from: 'desktop', to: 'ipad' };
+    const made = (fromBeat: number, toBeat: number): motion.MoveSpec => ({ ...whole, travels: whole.travels.map((one) => ({ ...one, fromBeat, toBeat })) });
+    // The window is the camera traveller's own: a frame is inside it when some of its beats are. A camera on the whole move has none (its bound is the whole move's).
+    expect(inCameraWindow(made(0, 2), 0, 0)).toBe(false);
+    expect(inCameraWindow(made(0, 2), 0, 0.01)).toBe(true);
+    expect(inCameraWindow(made(0, 2), 1.99, 2.01)).toBe(true);
+    expect(inCameraWindow(made(0, 2), 2, 2.01)).toBe(false);
+    expect(inCameraWindow(made(4, 6), 3.99, 4)).toBe(false);
+    expect(inCameraWindow(made(4, 6), 3.99, 4 + 1e-12)).toBe(false);
+    expect(inCameraWindow(made(0, 2), 2 - 1e-12, 2.01)).toBe(false);
+    expect(inCameraWindow(made(4, 6), 3.99, 4.01)).toBe(true);
+    expect(inCameraWindow(made(4, 6), 6, 6)).toBe(false);
+    expect(inCameraWindow(whole, 1, 1.01)).toBe(false);
+    // The beats of a live move: started at 1.3 bars (5.2 beats) the 6 beats end on beat 12, 6.8 beats on.
+    expect(moveBeatAt(whole, START, START)).toBe(0);
+    expect(moveBeatAt(whole, START, START + motion.barsOfBeats(3.4))).toBeCloseTo(3, 12);
+    expect(moveBeatAt(whole, START, 9)).toBe(6);
+    /**
+     * A made-up staging whose camera also goes a way of its own, at both ends alike: its axis (row 7 of `cameraNumbers`) goes as far
+     * again as the move takes it, by the same ease, in the beats `fromBeat` to `toBeat` of the move. That step is the camera's own
+     * step in a window of 2 beats of 6: 4.5 times the whole move's mean, over FASTEST and under 3 times FASTEST.
+     */
+    const far = madeUp(to, START).camera.axisX - madeUp(from, START).camera.axisX;
+    const stray = (fromBeat: number, toBeat: number) => (state: motion.Shown, bars: number): Staged => {
+      const staged = madeUp(state, bars);
+      const share = Math.min(Math.max((moveBeatAt(whole, START, bars) - fromBeat) / (toBeat - fromBeat), 0), 1);
+      return { ...staged, camera: { ...staged.camera, axisX: staged.camera.axisX + far * motion.ease('swell', share) } };
+    };
+    expect(far).toBe(200);
+    // The camera in its own window, beats 0 to 2 or 4 to 6, and nothing else: no step over its bound.
+    run(from, to, madeUp, WEATHER, { move: made(0, 2) });
+    run(from, to, madeUp, WEATHER, { move: made(4, 6) });
+    // The stray step inside the window, on top of the camera's own: 9 times the whole move's mean, under 3 times FASTEST. It passes.
+    run(from, to, stray(0, 2), WEATHER, { move: made(0, 2) });
+    // The same stray step outside the window, in beats 3 to 5 while the camera named 0 to 2 should stand: it fails, and only in those beats.
+    let faults: string[] = [];
+    try {
+      run(from, to, stray(3, 5), WEATHER, { move: made(0, 2) });
+    } catch (error) {
+      faults = (error as { actual: string[] }).actual;
+    }
+    expect(faults.length).toBeGreaterThan(0);
+    const frames = faults.map((one) => Number(/, frame (\d+): camera field 7 steps /.exec(one)?.[1]));
+    const beats = frames.map((frame) => moveBeatAt(whole, START, START + frame * FRAME_BARS));
+    expect(frames.every(Number.isFinite)).toBe(true);
+    expect(Math.min(...beats)).toBeGreaterThan(3);
+    expect(Math.max(...beats)).toBeLessThan(5);
+    // Before the window as well: the camera named 4 to 6, the stray step in beats 1 to 3.
+    expect(() => run(from, to, stray(1, 3), WEATHER, { move: made(4, 6) })).toThrow();
   });
 });
 
