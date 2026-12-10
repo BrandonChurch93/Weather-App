@@ -2912,3 +2912,14 @@ above its seat, so a whole mist inside the bodies' outline has its middle on the
 WRONG by my eye: the whole mist is an opaque white cloud that hides the tube; at glass 0.1 a second fainter top lobe stands behind the cloud's (in the tree's way B too); the hour is still white at glass 0.4.
 Cover 0.75 by the knob (not in the patch) lets the tube's lit lines through and reads more as mist to my eye.
 Free disk 2098884608 B.
+
+## 5.114 Dec 10, 2026, 13:29:19 MT (clock as read): row 353 cell B after turn 6; draft 3 built, NOT DRAWN (no turn ruled)
+The lead's bar (c) of 1:24 PM: the mist's middle within 4 px of the ring's line while it grows, to vapour 0.8; from there it may travel to the bodies' own middle by no more than 1 px a frame; never two
+shapes; reach the bodies at rest plus 2 px. Draft 2 (pushed b5abc829) does NOT meet it at the hours near the top and bottom: crosses 4 px at vapour 0.46 (top), 0.51 (-90), 0.61 (-60), 0.87 (30); never at 0, -30.
+Reported HIGH at 1:26:33 PM with the reading on the head as a real number (take the rounding out, key on a fine step; GUESS +10 to +40 B as sent; two lock turns of mine and the stage's film).
+Cover 0.75 by eye and number: not enough (levels across the tube under the mist at the side hour: 90 with no hour, 6 at cover 1, 19 at 0.75).
+lab-353-cellAB-draft3-NOT-DRAWN-on-219619aa.patch (42,840 B): RING_FORM.hold 3.5 px, pace 5.8 px a share, grow 1 to 1.25; two numbers more on the hour's call (the way out from the ring's middle, px a metre).
+The mist grows about the seat no further than the size at which its middle stands 3.5 px off the line, whole of that by vapour 0.8, then goes on at 0.9 px a frame on the stage's clock (3/7 beat an hour).
+STATED by the formula, the worst hour (9.0 px whole): 0.6, 1.8, 3.0, 3.5 px at vapour 0.2, 0.4, 0.6, 0.8; 4.7 at vapour 1; 5.2, 6.1, 7.0 at glass 0.1, 0.25, 0.4; gone at glass 0.5 (7.6).
+MEASURED: types clean; tests/small-*: 192 passed, 1 expected fail, 20 files; bytes one run 619,938 as sent, 1,880,962 written (A and B 619,822; 219619aa 619,694). /tmp/wt-join: 219619aa with draft 3 laid on, its dist built.
+Free disk 2096197632 B.
