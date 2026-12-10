@@ -1125,3 +1125,23 @@ Desktop 8b056d6ed8: all three EQUAL to tree 36.
 
 STATED: the 8 steps are mine (ARRIVAL.levels, gradeOf); nothing drawn on a smooth share.
 Line to the lead at 11:59 PM with both pair clips. Next: the 92 cause in the level 0 to level 1 dress.
+
+## Record 5.47, 12:14 AM MT Dec 10 (clock as read 00:14:00)
+
+THE 92 CAUSE, MEASURED by lab trials (frames 91 to 97, one run each; lab-arc53): the core is a glass body that reads
+what is behind the ring and paints it over the tube. Drawn at all (the glass's first eighth, iPhone move frame 92) it
+wipes the tube's band to a hollow tube, whatever its covers. Core not drawn at the first eighth: the band stands at
+92 and 93, step at 92 6.27 > 4.21, and the band is wiped at 96 instead. R5 (d) (covers times the glass share) was the
+wrong cure: small covers leave the band's faces flat at their floor, and a flat face is whole.
+
+R6 (named to the lead before its draw, 12:13 AM): the core in a move wears its rest's milk, rim and covers and names
+the glass's `arrival`; the drawer tells it `arrival(1, 1, share)` at each draw, share = the square of the frame's
+glass share, smooth. One dress of the core for a move (its key holds how much stands, not the glass's step). Trial:
+step at 92 = 4.38 (plain share), 4.21 (squared); neighbour 2.9 to 3.1; tree 36 11.95.
+Price of R1 R2 R4 R5abc R6 in /tmp/t36: 601,997 B as sent, 1,828,720 written (+289 as sent on 157d2c69).
+Patch: small-ride-r6-on-157d2c69.patch (four files of src/world/small/). Lab knobs: lab-r6-knobs.patch (never a tree).
+
+UNKNOWN at this stamp: R6's frames, rests, door, iPad way. A pink bar on the sea under the ring's lower right, about
+(300, 590) page px, 80 to 110, on tree 36 the same (lab-arc55): whose is UNKNOWN.
+Slip: my 12:13 AM mail was stamped 12:14 AM by reckoning, not by a read of the clock.
+tools: /tmp/s110/rests.sh now takes the lock inside; never wrap it.
