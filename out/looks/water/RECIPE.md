@@ -1396,3 +1396,38 @@ three sizes. Bytes: raw js 3,914,768 to 3,914,916 (+148), gzip of all js 1,241,7
 is no wider than the cap. No hard rim, no flash. The foot itself still hardly reads between the break and frame 100 (the standing
 bar stays not met). `tests/water-feet` 6 of 7: the seventh reads the source's text for the old line `put(f, FEET.lifeS, 2);` and
 would be rewritten with a head. Five lock turns for five said.
+
+**The break's crest cell (lab only, over fault 2's cell; drawn, NOT passed by the builder's eye; not ruled).** One crest of its own
+height at the break, as a third class of the feet's stamps. The stage's mover marks which way a thing of the sea goes
+(`values.seaWay` beside `ofTheSea`: 1 at the rises' call, -1 at the sinks' call). MEASURED on the mover: going back is the forward
+move run the other way (`goingBack` calls `movedBetween(to, from, forward)`), so the pillars pass the rises' call both ways; the
+lab turns the value in `goingBack`. Without a sign for the way the way out's crest would run inward on the way back. `FEET.crest`:
+`tall` 2, `gapM` 0.04 (a train shorter than one gap holds one whole crest, 20 to 40 mm long), `lifeS` 0.8; rising, its age is
+`riseS × share ^ risePow` (1.02, 0.826: a fit to the mover's share of the pillar's height out, within one frame of real time to
+frame 160); sinking, its age runs to `underS` 0.1875 s while the crown goes `underShare` of its height under, and its strength
+falls to 0. A first crest 70 mm long sat under the dome for its first frames; height 1 was faint at 108, height 3 a hard line.
+Desktop, Rainbow, Now to This Week, every frame 84 to 122: against fault 2's base 0 px over 24 at 84 to 86, 64 at 100, 807 at 108,
+2,791 at 112, 4,990 at 118; the changed area about day 6 widens about 4.8 px a frame from 96 to 109; the cell's frame pair is at
+most 1.053 times the base's same pair. The pair 119>120 is 1.46 times the pair before in the cell and 1.52 in the base (the
+base's own event at the move's half, cause not named); every other pair is at most 1.046. By eye: a thin dark line with a pale
+edge, not a swell; at true size found from about 106 and lost as one ring at about 114 to 116 where the neighbours' rings cross
+(the axes stand 0.13 m apart), so about 8 to 10 frames, not 15; at 3 and 4 times from about 102. This Week to Now: against the
+base 0 px at 140 to 156, 48 at 158, 371 at 172, 782 at 174, 619 at 178, 0 at 180; the cell cannot be told from the base at true
+size. MEASURED on the mover: the crown goes under inside the footprint of Now's plate rising there (day 6: the pillar's axis 36 mm
+from the plate's centre at 157, 18 at 164, 4 at 172, 0 at 179; the plate 40 mm in half width), so the crest lies under the plate
+and only moves glints in the plates' rims. Greatest two-frame ratio 1.200 at 174>176 (base 1.204). Rests equal by hash on three
+sizes. Bytes against fault 2: raw js 3,914,916 to 3,915,588 (+672), gzip of all js 1,241,798 to 1,242,045 (+247). Type check 0
+errors; `tests/water-feet` 6 of 7 (the source's text, as before); the stage's four test files 50 of 51 (`motion-stage` compares
+whole objects and expects neither `ofTheSea` nor `seaWay`; not run on the base). Eighteen draw and build turns for eleven said,
+and six short test turns.
+
+**The square that follows the row on iPad and iPhone (priced by reading only; no build).** MEASURED on the mover, Now to This
+Week: the row stands toward the eye by 0.70 m on Desktop at frame 96 (0.57 at 122), 2.00 m on iPad (1.62), 1.61 m on iPhone
+(1.30), and 0 at rest; the rain's square ends 1 m out and fades from 0.88 m, so no ring and no hollow can draw at the break on
+iPad and iPhone. One square cannot serve both (the rain's stamps are made about the axis and read at the rain's place; a larger
+square thins the rain's rings). A second target of the rain's kind, centred on the row each frame: about 8.4 MB on Desktop at
+full size and 2.1 MB on iPad and iPhone (STATED from settings); one pass more a frame while a foot stands, no mesh draw more; one
+sampler and one vec3 more in the sea's read and a second read block beside the rain's; touches the pipeline, the feet, the sea's
+shader, the tests that count passes and targets, and hostcheck's measure; about +0.8 kB raw and +0.3 kB gzip (ESTIMATED). Rest
+hashes are not assured equal, since This Week's rests go through a new sum. At rest the outer axes stand 1.31 m apart on Desktop
+and iPad and 0.74 m on iPhone; a 2 m square holds all but the last 24 mm of the two outer rings' reach.
