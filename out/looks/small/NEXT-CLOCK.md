@@ -413,3 +413,33 @@ Owed: the clip composed and what fails in it; build arc34 with its ten-share str
 shown to be ruled, no number to settings before the cell passes); the tree's road once with the first-draw count; a
 hand-stripped patch priced, to say what the lab knobs cost (the counter alone: 24 B, MEASURED); the stage's bright
 pixel on the mark's own mist.
+
+### 5.25 The clip of one hour forming; the lab stripped; cell 3's bars (6:17 PM MT, clock as read)
+
+LAB, no head. The lead's bars of 5:58 PM for cell 3: a lit side (the mist's lit tenth 160 or over, its darker half 95
+or under); no two of the ten shares the same picture; the mist's box 1.25 or under of the body's; bodies that are one
+draw take one mist round the group; at no share the body darker than its mist.
+
+- THE CLIP: `clips/small-wayB-cell3-hour-forming-beside-tree-ipad2x-15fps.mp4` (2.00 s, 30 frames at 15 a second,
+  build arc33; four panes: the tree's road and way B on the hour at 188 degrees and on the stars), its strip, and
+  `lab-arc14-wayB-cell3-hour-forming-beside-tree-11-frames-ipad2x.png` (11 of its frames at 200 px a cell).
+  WRONG by my eye: way B's mist is a flat mauve cut-out of the hour, putty and not vapour, lighter than the night
+  behind the stars; on the stars the tree's road reads better than way B (thin stars that fatten). The tree's road
+  on the cloud: a dark cloud, darker than the dusk, for half the move. MEASURED: the tree's road gives 15 pictures in
+  30 frames (frames come in equal pairs by their hashes); way B gives 30.
+- THE LAB STRIPPED of the roads that are not carried (A, (i) with its pass, (ii), iif, the dusk knob, the seats'
+  numbers): `__labRoad` is 'B' or unset. Bytes as sent, one tree, one run each, lab knobs in: arc33 614,335;
+  arc34 (stripped, the joined bodies' mist added) 613,930; arc35 (a lean of the mist's normals) 614,088; arc36
+  (the key's way read for a still's tool) 614,119; arc37 (the mist lit from behind, a knob) 614,150. Line 614,400.
+- CELL 3 as built at arc36: `grow` 1, `over` 0.03, `dome` 0.7. `lab-arc15-wayB-cell3-arc36-ten-shares-two-hours-ipad2x.png`:
+  the nine shares are nine pictures (by hash); the mist's box at its largest 1.11 (188 degrees) and 1.00 (stars) of
+  the body's; body over mist 203/126, 236/126, 245/126 at 0.6 to 0.8. Still an even mauve: no lit side.
+- WHY NO LIT SIDE (MEASURED): the key's way in this scene is (-0.605, 0.131, -0.785) from the eye at (0, 0.14, 3):
+  the key stands beyond the ring, to the left. The glass's cover takes the sun by the face's turn to it, and every
+  face of a ring's body looks to the eye, away from the key: all of it stands at the cover's floor (0.35 of the sun).
+  Raising the sun's share only made an even tan (`fill` 0.45, `sun` 2.05: lit tenth 133, darker half 100).
+- TRIED, a knob, not ruled: the mist's normals look away from the eye and lean out from its middle (`back`, `dome`),
+  so it takes the key as vapour lit from behind does, most on the key's side.
+  `lab-arc15-wayB-cell3-mist-lit-from-behind-5-trials-ipad2x.png`: with the family's own numbers lit tenth 151,
+  darker half 105 (188 degrees); with fill 0.5 and sun 2: 170 and 115; fill 0.3 and sun 3.5: 191 and 143 (tan).
+- Patch: `lab-arc15-tip6-wayB3-stripped.patch` (the whole lab at arc37 on tree 35 at 3407463b; replaces lab-arc14).
