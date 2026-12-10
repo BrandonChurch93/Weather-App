@@ -394,11 +394,12 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+uniform vec3 uRingRect, uCamPos; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
 void main(){
   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
-  float reach = uReach[cls]; float life = uLife[cls];
+  // LAB r21: the rings are counted in texels of their stamp, so every drawn size shows the same rings in pixels: gs is the stamp's texel against the picture's.
+  float gs = uRingPad * ${f(RINGS.sizePx.desktop / (RINGS.stampPadTexels * RINGS.squareM))}; float reach = uReach[cls] * gs; float life = uLife[cls];
   float ar = aRing.z;
   // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
   // that the ring draws, so a young ring is a small square.
@@ -406,45 +407,50 @@ void main(){
   // The stamp is a flat ring (./rings.ts, ringStampShape): its inner corners on the train's tail, where the calm
   // disc begins, its outer corners far enough out for the sides to clear the front's circle.
   float front = ${f(RINGS.frontStartM)} + uRingSpeed * ar;
-  float train = uCrests[cls] * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
+  float train = uCrests[cls] * uCrestGap * gs * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
   vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
+  { vec2 vw = safeNormalize2(vC - uCamPos.xz); vP += vw * (dot(vP, vw) * ${f(RINGS.alongView - 1)}); } // LAB r16: a ring is an oval on the water, alongView times longer along the view than across it, about its own middle (the picture's rings stand taller than its view gives)
   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
-  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
+  float by = step(${f(RINGS.ringFromMm, 3)}, aRing.w); // LAB r20: every drop keeps its stamp and its hollow; the larger ones alone ring
+  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w) * by * gs;
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
-  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  vHollow = vec2((aRing.w >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, ${f(RINGS.crownBy, 1)}, by), aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w * mix(1.0, ${f(RINGS.crownBy, 1)}, by), 1e-4), 0.0, 1.0) : 0.0);
   gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
 }`;
 
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
-uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos; uniform vec2 uHollowShape;
+uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos; uniform vec2 uHollowShape;
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
 void main(){
-  float r = length(vP); float ar = vRing.x;
+  vec2 vw = safeNormalize2(vC - uCamPos.xz), q = vP - vw * (dot(vP, vw) * ${f(1 - 1 / RINGS.alongView)}), g = q - vw * (dot(q, vw) * ${f(1 - 1 / RINGS.alongView)}); // LAB r16: the place in the ring's own round measure, and the way its height falls
+  float r = length(q); float ar = vRing.x; float turn = length(g) / max(r, 1e-5);
   float rf = ${f(RINGS.frontStartM)} + uRingSpeed * ar;        // the front
-  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
+  float gapM = uCrestGap * uRingPad * ${f(RINGS.sizePx.desktop / (RINGS.stampPadTexels * RINGS.squareM))}; float Lp = vRing.z * gapM * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
   float inside = step(0.0, u) * step(u, 1.0);
   float uu = clamp(u, 0.0, 1.0);
   float ph = 6.2831853 * vRing.z * safePow(uu, 0.75);   // crests tightest at the leading edge
   float dph = 6.2831853 * vRing.z * 0.75 * safePow(max(uu, 0.02), -0.25) / Lp;
   float envl = sin(3.14159265 * uu) * (0.75 + 0.35 * sin(ph * 0.37 + 1.3));   // unequal crests
-  float amp = vRing.w * sqrt(0.01 / max(r, 0.01)) * smoothstep(vRing.y, 0.6 * vRing.y, r);
+  float amp = vRing.w * sqrt(gapM / max(r, gapM)) * smoothstep(vRing.y, 0.6 * vRing.y, r);
   // A crest finer than the stamp's texture can carry is faded out, softly: the turn of the wave across one texel
   // (see settings, fineRad). Without it the tight crests at the front fell between texels and stood as speckle.
-  float fine = 1.0 - smoothstep(${f(RINGS.fineRad[0])}, ${f(RINGS.fineRad[1])}, dph * fwidth(r));
+  float fine = 1.0 - smoothstep(${f(RINGS.fineRad[0])}, ${f(RINGS.fineRad[1])}, dph * turn * fwidth(r));
   // And a crest finer than the frame can carry (see settings, seenRad): one pixel of the frame covers this much of
   // the water along the view and this much across it, and the wave turns along its own radius.
-  vec2 out2 = safeNormalize2(vP);
+  vec2 out2 = safeNormalize2(g);
   vec2 from = vC + vP - uCamPos.xz; float far = length(from); vec2 view = from / max(far, 1e-4);
   float alongM = (far * far + uCamPos.y * uCamPos.y) * uPix / max(abs(uCamPos.y), 1e-3), acrossM = far * uPix;
   float c = abs(dot(out2, view));
-  float seen = 1.0 - smoothstep(${f(RINGS.seenRad[0])}, ${f(RINGS.seenRad[1])}, dph * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
-  float slope = amp * envl * sin(ph) * dph * inside * fine * seen;
+  float seen = 1.0 - smoothstep(${f(RINGS.seenRad[0])}, ${f(RINGS.seenRad[1])}, dph * turn * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
+  float slope = amp * envl * sin(ph) * exp(${f(RINGS.ridge)} * (cos(ph) - 1.0)) * dph * inside * fine * seen;
   // The hollow under the landing (D227): a soft dark disc, its middle a little toward the eye, in the third channel.
   float hr = length(vP + view * (vHollow.x * uHollowShape.y));
   float hollow = vHollow.y * (1.0 - smoothstep(vHollow.x * (1.0 - uHollowShape.x), vHollow.x, hr));
+  // LAB r21: a young ring's front is lit, a bright line litWide of a crest gap deep, gone by litS: the hollow's channel taken under 0 lights the sea.
+  hollow -= ${f(RINGS.lit)} * step(1e-6, vRing.w) * (1.0 - smoothstep(0.0, ${f(RINGS.litS)}, ar)) * exp((r - rf) / (gapM * ${f(RINGS.litWide)})) * inside;
   gl_FragColor = vec4(out2 * slope, hollow, 1.0);
 }`;
 
@@ -456,13 +462,13 @@ uniform vec3 uClose; // the sea's own: the camera's stand on this layout's scree
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
-  float k = clamp(ac / uCrownLife, 0.0, 1.0);
+  float by = aSlot.w >= ${f(RINGS.ringFromMm, 3)} ? ${f(RINGS.crownBy, 1)} : 1.0; float crownS = uCrownLife * by; float k = clamp(ac / crownS, 0.0, 1.0);
   vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
-  float core = mix(cz.x, cz.y, aSlot2.y); float rise = mix(cz.z, cz.w, aSlot2.z);
+  float core = mix(cz.x, cz.y, aSlot2.y) * by; float rise = mix(cz.z, cz.w, aSlot2.z) * by;
   // A crown is a burst of beads (the lead's ruling D107), each thrown its own way from the hit. It is drawn on one
   // card that faces the eye and stands on the sea: wide enough for the farthest bead at the crown's end, tall enough
   // for the highest. The card is the front half of the pipeline's ring of faces, laid flat.
-  float halfW = ${f(CROWN.burst.outMS[1], 3)} * uCrownLife + ${f(1 + CROWN.burst.blobApart, 3)} * core + ${f(CROWN.burst.sizeM[1])};
+  float halfW = ${f(CROWN.burst.outMS[1], 3)} * crownS + ${f(1 + CROWN.burst.blobApart, 3)} * core + ${f(CROWN.burst.sizeM[1])};
   float tall = rise + 2.0 * ${f(CROWN.burst.sizeM[1])} + 2.0 * ${f(CROWN.burst.blobWide[1] * CROWN.burst.blobTall[1], 3)} * core;
   vec3 right = safeNormalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
@@ -475,7 +481,7 @@ void main(){
   vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
   vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
   vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
-  float live = slotLive() * step(${f(CROWN.fromMm, 3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife) * (close > 0.0 ? step(abs(c.y) * close, ${f(CROWN.close.lineM)}) : 1.0);
+  float live = slotLive() * step(${f(CROWN.fromMm, 3)}, aSlot.w) * step(0.0, land) * step(ac, crownS) * (close > 0.0 ? step(abs(c.y) * close, ${f(CROWN.close.lineM)}) : 1.0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 

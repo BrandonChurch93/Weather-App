@@ -3,23 +3,23 @@
 export const RINGS = {
   speedMS: 0.26, // front speed, real: MOTION 2.2 (0.23 to 0.30)
   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
-  crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2],
+  crests: [2.5, 2.5, 2.5], reachM: [0.055, 0.055, 0.055], lifeS: [1, 2, 3.2], 
   // A ring's height by its drop's size: heightAtM at a drop of heightAtMm, growing with the size to the power
   // heightPow, and never over heightMostM. FITTED to approved Desktop 01 Now (D132: the picture's rings are a few
   // broad soft ripples, ours were fine even circles like a target). The rain shows many more drops than MOTION 2.2's
   // table counts, and with one height a class every one of them drew a train as clear as the next. What a drop
   // brings to the water grows with its volume (the size cubed), so the rare large drops raise the few trains that
   // are seen and the many small ones add up to a soft grain.
-  heightAtM: 0.0005, heightAtMm: 2.0, heightPow: 3.0, heightMostM: 0.003,
+  heightAtM: 0.0173, heightAtMm: 3.0, heightPow: 1.0, heightMostM: 0.026,
   // A train is clearest as it starts and sinks into the sea's own grain as it spreads: besides the fall with the
   // square root of the radius, its height falls by 1/e in this many real seconds. FITTED to Desktop 01: its trains
   // are clearest out to about 0.13 m and lost by twice that, which the front reaches in a second; without it the old wide rings of every
   // large drop stood round the whole rain as one target.
-  fadeS: 0.9,
+  fadeS: 2.0,
   // FITTED to approved Desktop 01 Now, and over MOTION 2.2's 1 to 2.5 cm (the picture is the look, D132: a few
   // broad soft ripples): seen from 0.1 m over the water a crest 2.5 cm from the next stands 3 to 5 pixels from it at
   // 2816 x 1584 and the train read as thin even lines; the picture's crests stand about 10 pixels apart.
-  crestGapM: 0.04, squareM: 2.0, // METHOD 3: the 2 m square
+  crestGapM: 0.02, squareM: 2.0, ridge: 2.5, alongView: 4.5, crownBy: 3, ringFromMm: 2.9, lit: 0.8, litS: 0.5, litWide: 0.15, // METHOD 3: the 2 m square
   // The classes' edges and the smallest drop that starts a ring, mm (MOTION 2.2's table: 0.5, 1.2 and 2 mm).
   classMm: [1.2, 2.0], fromMm: 0.5,
   // The stamp is no wider than the ring's front, plus this many texels of the rings' texture.
