@@ -78,6 +78,8 @@ function apart(a: Staged, b: Staged, but: readonly string[] = []): { most: numbe
   for (const [path, value] of x) { const other = y.get(path); if (other !== undefined && !but.includes(path) && Math.abs(other - value) > most) { most = Math.abs(other - value); at = path; } }
   return { most, at, lacks: [...x.keys()].filter((path) => !y.has(path)).concat([...y.keys()].filter((path) => !x.has(path))) };
 }
+/** A traveller's place in a move as the interface reads it (src/app/main.tsx, `partsPlace`): the traveller's own, else the move's. */
+const placeOf = (moving: motion.MoveNow, name: string): number => moving.state.travels.find((one) => one.name === name)?.place ?? moving.state.place;
 const markOf = (staged: Staged): WorldObject | undefined => staged.objects.find((one) => one.id === RING_MARK_ID);
 const hoursOf = (staged: Staged): WorldObject[] => staged.objects.filter((one) => one.id.startsWith('now.ring.hour.'));
 const shareOf = (one: WorldObject): number => one.arrival?.share ?? 1;
@@ -95,6 +97,8 @@ describe('a change of size that turns back inside itself', () => {
       expect([after.move.name, after.move.from, after.move.to], says).toEqual(['size-to-size', to, from]);
       expect(Math.abs(after.state.beat - (after.move.lengthBeats - before.state.beat)), says).toBeLessThan(NEAR);
       expect(Math.abs(ringClock(back, turn)! - ringClock(there, turn)!), says).toBeLessThan(NEAR);
+      // The camera's and the parts' place (the interface's slide reads the parts'): 1 less the place turned at, so what is left of the way is the way come.
+      for (const name of ['camera', 'parts']) expect(Math.abs(placeOf(after, name) - (1 - placeOf(before, name))), `${says}: ${name}`).toBeLessThan(NEAR);
       const [stood, stands] = [stagedAt(there, turn), stagedAt(back, turn)];
       const bead = inBead(ringClock(there, turn)!);
       const differ = apart(stood, stands, bead ? BEAD : []);
@@ -156,6 +160,7 @@ describe('a change of size that turns back inside itself', () => {
     const after = motion.moveNow(back, turn)!;
     expect(after.move.lengthBeats).toBe(SIZE_REFLOW_BEATS);
     expect(Math.abs(after.state.beat - (SIZE_REFLOW_BEATS - before.state.beat))).toBeLessThan(NEAR);
+    for (const name of ['camera', 'parts']) expect(Math.abs(placeOf(after, name) - (1 - placeOf(before, name))), name).toBeLessThan(NEAR);
     const differ = apart(stagedAt(there, turn), stagedAt(back, turn));
     expect(differ.lacks).toEqual([]);
     expect(differ.most, differ.at).toBeLessThan(SAME);
