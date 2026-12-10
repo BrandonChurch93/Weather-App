@@ -1632,7 +1632,7 @@ MEASURED (one worktree /tmp/t36, one run each):
 
 UNKNOWN: the joined ring clouds (a sun with a cloud) keep their own rim; the Desktop's way back; the line by night.
 
-## Record 5.67 (Dec 10, 04:01 MT as read): three turns spent on fault 324's draw and the draw NOT made; the stars still
+## Record 5.67 (Dec 10, 04:00 MT as read): three turns spent on fault 324's draw and the draw NOT made; the stars still
 
 WRONG, mine:
 - The `kind=stars` still (Desktop, dist-157, frame 600, hash 19c40ceb69, programs 99) holds no list crescent: at
@@ -1654,3 +1654,32 @@ MEASURED (clear_night to full_moon, Desktop, frames 60 to 72, bars = frame / 240
   list-I06-crescent-by-night-8x-157d2c69-desktop-clear_night-frame60-of-a-move-NOT-A-REST-no-picture-beside.png.
 
 UNKNOWN: every figure of 324's pick on 157d2c69; the list crescent at rest by night; iPhone's frame time in a move.
+
+### 5.68 Fault 324's pick on the right move: frames 60 to 72 drawn, 74 and 80 NOT (clock READ 04:15:23 MT, Dec 10)
+
+WRONG FIRST:
+- The third turn ran out. The scratch's three rests took 93 s (I had reckoned 30), so of the four frames at 74 and
+  80 only the scratch's 74 was drawn. The tree at 74 and 80 and the scratch at 80 are UNKNOWN. My estimate, my error.
+- The tree POPS twice in these 13 frames: the ball arrives whole between 63 and 64 and steps again between 69 and
+  70; the kind's large star at the right goes out at 64. The melt by level also makes the leaving crescent blocky at
+  4x by 68 (cells of about 2 device px).
+- The scratch has no pop, but its crescent stays a crisp glass line inside a soft ball to frame 72 and its large
+  star still stands at 72. It reads as two things laid over each other, not one body changing. The scratch's ball is
+  dimmer at 72 (box mean 41 for the tree's 59).
+
+MEASURED (partly_cloudy_night to full_moon, Desktop 2816 x 1584, bars = frame / 240, one run each, 04:05 to 04:14):
+- Mean step a frame over the body's box (x 1080 to 1580, y 240 to 800), frames 60 to 72:
+  tree 157d2c69: 0.64 1.35 0.69 25.80 1.32 1.27 1.32 1.43 1.45 13.22 1.34 1.33 (greatest 25.80, least 0.64);
+  scratch:       1.92 2.50 2.81 2.97 3.03 3.03 3.05 3.03 3.00 2.93 2.85 2.73 (greatest 3.05, least 1.92).
+- Frame 60 is equal by hash on both; 61 to 72 differ. Programs 99 on both at every frame.
+- Stage's readout on the tree: the crescent's vapour 1 at 60 to 0.5 at 72; the ball's vapour 0.019 at 61 to 0.231 at
+  72; glass 0 and opacity 1 on both.
+- The scratch's three rests are equal by hash to 157d2c69's and R7's: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop
+  8b056d6ed8.
+- Clip (3.47 s: real speed twice, then half, quarter, eighth; tree left, scratch right; crop x 1000 to 1640, y 160
+  to 900 at 1 to 1) and strip (60, 62 .. 72 at half size) in clips/fault324-pick-*; the leaving crescent at 4x at 62
+  and 68: fault324-leaving-crescent-4x-f62-f68-*.png. No picture stands beside: there is no approved picture of a
+  kind-to-kind move.
+
+UNKNOWN: iPhone; frames 73 to 79 and 81 to 90; the tree at 74 and 80; the scratch at 80; whether the scratch's star
+and crisp line leave before the ball clears.
