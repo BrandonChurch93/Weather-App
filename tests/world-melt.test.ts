@@ -69,7 +69,10 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     expect(GLASS.fold.own.up[0]).toBeLessThan(GLASS.fold.own.up[1]);
     // Fault 89 (c), the navy band inside the outline: the clear band lies on no vapour (it is taken off by the mass's
     // cover, the large cloud's alone) and the clear wall is never darker than its share of the picture straight behind.
-    expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover));');
+    // The band is the body's outline's alone (the lead's ruling of 12:50 AM MT, Dec 10, 2026): where another lobe stands
+    // over a lobe's outline the band is off, so no pale form with a hard edge lies on the face beside the notch.
+    expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover) * faceClearOwn);');
+    expect(large).toContain('faceClearOwn = 1.0 - smoothstep(uCrease.x, uCrease.y, insideLobes(Wp + No * inM, V));');
     expect(large).toContain('faceClearBand = sky * (uFaceClear.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * past * (1.0 - smoothstep(uFaceClear.y, uFaceClear.y + uFaceClear.z, place)));');
     expect(large).toContain('seen = max(seen, env(V) * uWallBehind);'); // the sky alone: no rain or bow unbent in the wall (fault 98)
     expect(large).not.toContain('behindHere * uWallBehind');

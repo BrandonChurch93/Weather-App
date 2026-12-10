@@ -805,6 +805,7 @@ vec3 lineSky(vec3 N, vec3 look, vec3 sunNow, vec3 S){
 // its lines only where the sky it looks to is dark), a named share of it in the middle of the face and all of its
 // gain toward the rim. The sky's own light: nothing when the sky is black.
 vec3 faceClearBand = vec3(0.0); // the band's light where the body is clear (written by faceSky); the caller takes it off by the vapour's cover
+float faceClearOwn = 1.0; // 1 where the point's own lobe's outline is the whole body's, 0 where another lobe stands over that outline: the band is the outline's alone
 vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   vec3 side = N - V * dot(N, V);
   vec3 d = safeNormalize(vec3(side.x, side.y * uFaceLook.y, side.z) + V * uFaceLook.x);
@@ -1155,6 +1156,7 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
   float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0))));
   seamAt = max(seamAt, bodyBeside);
+  faceClearOwn = 1.0 - smoothstep(uCrease.x, uCrease.y, insideLobes(Wp + No * inM, V));
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
   vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
@@ -1393,7 +1395,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
 ${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}#if OWN_SHAPE == 1
-  col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
+  col += faceClearBand * (faceLow * (1.0 - massCover) * faceClearOwn); // the large cloud's clear band, off where its vapour covers and where its lobe's outline is not the body's
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
