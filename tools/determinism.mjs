@@ -7,11 +7,20 @@
 //   --lose-context   the proof of that last check: the first page's graphics context is lost on purpose before its
 //                    read, so the run must print EMPTY READ, name the lost context and fail. Its record goes to
 //                    out/work/determinism-proof.json, never over the real one.
+//   --walk [--kind rain] [--prove]   a case of its own, run INSTEAD of the above (tools/lib/walk-case.mjs): a frame reached by
+//                    setMove through a size walk (iPad to iPhone, nine steps) against that frame drawn first on a fresh page.
+//                    Its record goes to out/work/determinism-walk.json, never over the real one.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
 import { mustBeWhole } from './lib/build-mark.mjs';
 import { readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
+
+// The size-walk case is a run of its own: nothing below is drawn with it, and the real record is not written.
+if (flag('walk')) {
+  const { walkCase } = await import('./lib/walk-case.mjs');
+  process.exit(await walkCase({ kind: arg('kind', 'rain'), prove: flag('prove') }));
+}
 
 const config = readJson('config/showcase.json');
 const frames = arg('frames', '0,37,500').split(',').map(Number);

@@ -37,6 +37,7 @@
     "live-move": "node tools/live-move.mjs",
     "film": "node tools/film.mjs",
     "determinism": "node tools/determinism.mjs",
+    "determinism:walk": "node tools/determinism.mjs --walk",
     "compile": "node tools/compile.mjs",
     "weigh": "node tools/weigh.mjs",
     "caps": "node tools/caps.mjs",
