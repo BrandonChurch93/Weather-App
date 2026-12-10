@@ -470,3 +470,29 @@ draw take one mist round the group; at no share the body darker than its mist.
   and the counter out (arc37's content) 613,879 (+2,380; 521 under the line 614,400); arc38 614,280; arc39 614,335; the
   lab with the mark's cell on top 614,455 (a lab build, over the line by 55: no tree).
 - GIVEN BACK 6:23 PM MT on the lead's word: `/tmp/s110/seat`, 131,710,976 B.
+
+### 5.27 The mark's smooth numbers, measured and handed to the stage (written 6:54 PM MT, clock as read)
+
+- WRONG FIRST (my eye): at full radius the gathering mark is a flat grey coin that brightens, hard at its outline: even
+  in level, not yet a light (the bead of lit glass is another cell). Its halo comes in the last two tenths (width where
+  it stands 8 levels over the sky, 2x capture: 28, 41, 73 px at opacity 0.8, 0.9, 1.0). CAUSE, STATED from the numbers:
+  the halo's width follows the glass's own opacity (plain mix: 27, 31, 47, 59, 67, 73 px at 0.2, 0.35, 0.5, 0.7, 0.85,
+  1), so it is the bright ball's light over white, and the fit keeps the glass's opacity under 0.25 until share 0.8.
+  A reckoning from the two tables (not drawn): q 0.15, power 1.5 would give peak steps of 23 at most and the halo
+  27, 30, 48, 73 over the last three tenths. Over the tube's bright line the mark is darker than the line behind it
+  by up to 17 levels (at rest by 14: the ball covers the line). Not drawn at the stage's true size.
+- MEASURED (tree `/tmp/main-wt`, tool `/tmp/s110/marksheet.py`, iPad 2x, frame 600; peak of the mean of the channels in
+  the mark's box over the same pixels with no mark). Plain mix, opacity 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2,
+  0.35, 0.5, 0.7, 0.85, 1: 8, 18, 31, 49, 63, 83, 110, 137, 155, 165, 173, 176, 179. With the fit
+  (`RING_MARK.even`: q 0.1, power 1.3), opacity 0.1 to 1.0 in tenths, radius 1: 18, 39, 58, 77, 95, 112, 128, 144, 162,
+  179 (steps 16 to 21). Opacity and radius together over the sky at 0.2, 0.4, 0.6: 32, 77, 112, the ball 5, 10, 16 px
+  wide of 26. Over the tube with the hours at rest, together at 0.1, 0.2, 0.4, 0.6, 0.8, 1: 2, 10, 42, 106, 139, 174.
+  Sheets: `lab-arc17-mark-even-ten-shares-ipad2x.png`, `lab-arc17-mark-plain-mix-eight-ipad2x.png`,
+  `lab-arc17-mark-opacity-and-radius-over-tube-and-sky-ipad2x.png`.
+- THE CELL ALONE ON TREE 35 (`mark-only-on-tree35.patch`, 13,656 B, 2 files): 611,724 B as sent (+225; written
+  1,868,407); programs linked at rest 98 (tree 35: 99); calls 142 both; the frame at rest the same to the pixel
+  (hash 385676d6f2); small-door, small-ring, small-arrival 33 of 33 green. The other small tests NOT run.
+- TO THE STAGE 6:48 PM MT: `small-mark-smooth-on-9e40448d.patch` (54,245 B, sha1 f262dbbab5), a diff from my four files
+  as they stand in its base to the lab as it stands; `values.radius` on the mark is the radius' seam.
+- The five equal pictures of 6:28 PM MT: MY staging, not the build. The trial handed `drawn: 1`, and with the arc
+  drawn the hours stand by the arc, so the hour's forming was not staged. Redrawn without it at 6:53 PM MT.
