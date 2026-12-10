@@ -21,7 +21,6 @@ import { PLATE_SPREAD } from '../../scenes/now/settings';
 import { swell } from '../../motion';
 import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout';
 import { listedHours } from '../screens/now/desktop';
-import { HOUR_ROW } from '../screens/now/hourWords';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
 import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, YIELD, type BlockClock } from './clocks';
@@ -235,11 +234,14 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const small = Math.min(begins, gap('reading:wind', 'reading:humidity', 0), gap('reading:wind', 'reading:pressure', 1));
   const olds: Old[] = [];
   if (pair) for (const part of left0) {
-    const at = was.get(part.name);
-    // The list's line is not a leaving part: each row carries its own piece of it (the type's, hourWords.tsx), so the line goes with its rows.
-    if (!at || here.has(part.name) || !(up ? RING : /^own:hours/).test(part.name)) continue;
-    const shownNow = up ? clock(part.name).seen ?? 0 : listShown;
-    const to = up ? risen(onRing(at), shownNow) : at;
+    const at = was.get(part.name), row = rowOf(part.name, listed) !== null;
+    // LAB give-up 1: an hour both layouts have leaves as the part of the layout left (the list's row a third of its height under its place, the
+    // ring's stack toward the ring's middle) and comes as the part of this one; nothing of it rides between.
+    // The list's line leaves whole (the rows of the layout left are drawn as it rests them and carry no piece of it).
+    if (!at || (here.has(part.name) && !row) || !(up ? RING : /^(own:(hours|trace)|hour:)/).test(part.name)) continue;
+    // The list's line leaves with the first row to leave (the last of the list), so no end of it stands where its row has gone.
+    const shownNow = up || row ? clock(part.name).was ?? 0 : part.name === 'own:trace' ? clock(`hour:${listed[listed.length - 1]}`).was ?? 0 : listShown;
+    const to = up ? risen(onRing(at), shownNow) : row ? [at[0], at[1] + (1 - swell(shownNow)) * 12 * from.frame.s] : at;
     olds.push({ part: { ...part, name: `was:${part.name}` as ScreenPart['name'] }, frame: from.frame, slid: { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at } });
   }
   // LAB (step 2, the lead's rulings of 7:29 and 9:37 PM MT, Dec 9, 2026): where each layout RESTS its parts, at its own size. The place goes
@@ -316,16 +318,8 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
       const fromRight = now.restLeft!.W - a[0], toRight = now.restTo!.W - b[0];
       return { x: frame.W - (fromRight + (toRight - fromRight) * across) - at[0], y: a[1] + (b[1] - a[1]) * travel - at[1], k: 1, shown: 1, at, from: { at: before, left: 1 - arrange } };
     }
-    if (pair && before && rowOf(name, listed) !== null) {
-      // In the list or on the ring, nothing between (clocks.ts): the row goes and comes a third of its height under its place.
-      const { travel, seen = 1 } = clock(name), inList = (up ? travel : 1 - travel) === 1;
-      // The point the part is placed by: Desktop's row by its corner, the ring's stack by its hang point, `HOUR_ROW.hang` right of that corner (hourWords.tsx).
-      const hung = onRing(up ? before : at);
-      const ring = up ? [hung[0] - HOUR_ROW.hang * frame.s, hung[1]] : hung;
-      const list = up ? at : [before[0] + HOUR_ROW.hang * from.frame.s, before[1] + (1 - swell(seen)) * 12 * from.frame.s];
-      const to = inList ? (up ? [at[0], at[1] + (1 - swell(seen)) * 12 * frame.s] : list) : risen([ring[0], ring[1]], seen);
-      return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: seen, icon: inList ? seen : 0, at };
-    }
+    // LAB give-up 1: Desktop's row comes a third of its height under its place, as it is seen.
+    if (up && rowOf(name, listed) !== null) { const shownNow = clock(name).seen ?? 0; return { x: 0, y: (1 - swell(shownNow)) * 12 * frame.s, k: 1, shown: shownNow, at }; }
     if (up && LIST.test(name)) return { x: 0, y: 0, k: 1, shown: listShown, at };
     if (down && RING.test(name)) { const shownNow = clock(name).seen ?? 0, to = risen(onRing(at), shownNow); return { x: to[0] - at[0], y: to[1] - at[1], k: 1, shown: shownNow, at }; }
     if (pair && before && name.startsWith('reading:')) {
@@ -390,13 +384,11 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   // Back, the list's own icons (an hour's, a reading's glyph) are of the layout left: an hour's stays beside its block
   // until the block is half way to the ring, a reading's glyph goes over the first half of the reading's way.
   const wasAt = (name: string): Shift | null => {
-    // An hour in the form of the layout left, either way (the shade's block of it, shade.ts): the list's row by its corner, the ring's stack by its hang point.
-    const row = pair && rowOf(name, listed) !== null;
-    const at = here.get(name), before = was.get(name), slid = (down || row) && before ? pose(name) : null;
-    if (!at || !before || !slid) return null;
-    const { travel, seen = 1 } = clock(name);
-    if (row) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * (down ? from.frame.s : -frame.s)), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
-    return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
+    // LAB give-up 1: a row of the list left is a leaving part of its own (`olds`), and its icon goes with it.
+    const old = name.startsWith('hour:') ? olds.find((one) => one.part.name === `was:${name}`) : null;
+    if (old) return { x: old.slid.x, y: old.slid.y, shown: old.slid.shown };
+    const at = here.get(name), before = was.get(name), slid = down && before && name.startsWith('reading:') ? pose(name) : null;
+    return at && before && slid ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * clock(name).travel) } : null;
   };
   return Object.assign(pose, { pills, sizeNow, olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt, yields });
 }

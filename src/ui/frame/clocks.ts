@@ -66,7 +66,7 @@ export const YIELD = { near: 8, rest: 2.5, down: 36, across: 54 } as const;
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** One block's clocks: `travel` 0 at the place of the layout left, 1 arrived; `arrange` 0 the arrangement left, 1 the one arrived at. */
-export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number }
+export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number; /** LAB give-up 1: between iPad and Desktop, how much of the hour's part of the layout LEFT is seen. */ was?: number; }
 
 /** The row an hour's name stands in in Desktop's list (`listed`: the hours the list holds, the first row first), or null where the list has none. */
 export function rowOf(name: string, listed: readonly number[]): number | null {
@@ -142,14 +142,13 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
     const up = to === 'desktop';
     const hour = /^hour:(\d+)$/.exec(name);
     if (hour || /^own:(now-mark|ring)$/.test(name)) {
+      // LAB give-up 1 (the lead's ruling of Dec 10, 2026, 2:36 AM MT): an hour the list and the ring both have is TWO parts, the row of the one
+      // layout and the stack of the other, each drawn as its own layout rests it; `seen` is the part of the layout in view, `was` the part
+      // of the layout left. The seat: the hour's place in the ring's own order from NOW (the ring begins where the list does); NOW's word on the first seat's clock.
       const row = rowOf(name, listed);
       const rows = row === null ? 0 : rowSeen(up, row, share);
-      // The row: until it has folded on the way to the ring, from where it begins to open on the way from it.
-      const inList = row !== null && (up ? fromList(up, share) <= rowFrom(row) + HOURS.opens : rows > 0);
-      // The seat: the hour's place in the ring's own order from NOW (the ring begins where the list does); NOW's word on the first seat's clock.
-      const seat = hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0;
-      const formed = inList === up ? 1 : 0;
-      return { travel: formed, arrange: formed, seen: inList ? rows : seatSeen(up, seat, share) };
+      const stack = seatSeen(up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, share);
+      return { travel: 1, arrange: 1, seen: up ? rows : stack, was: up ? stack : rows };
     }
     if (name.startsWith('reading:')) {
       const down = read(name, towardDesktop(up, share));
