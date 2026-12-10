@@ -1074,3 +1074,26 @@ Whole diffs: /tmp/r24i.patch, /tmp/r24j.patch, /tmp/r24k.patch, /tmp/r24s5.patch
   bands every 7.5 to 10 px, dark width 3 to 4 px (picture 7 to 9, 3 to 4.5); ring tone 0.49 both sizes. As sent
   611,963, written 1,869,289. By eye: the ripples are long level lines where the picture's are short broad wavelets.
 
+## The strip r24s6 to r24s11, Dec 9, 7:00 to 7:45 PM MT (lab, no head)
+
+Worktree /tmp/wt-m2 on 3407463b. Whole diffs: /tmp/r24s8.patch, /tmp/r24s10.patch, /tmp/r24s11.patch.
+
+- r24s6, s7 (crownBy 1, crest across the view on the whole sea): lower third relief 7.5 to 7.8 for the tree's 5.09. FAIL.
+- r24s8: `WATER.strip.desktop` [0.2, 1.9, 0] = [the long set's footprint share, its gain behind the plates, the
+  crest's share before the plates]; `crestAcross.desktop` 0.35. Share 0.46, 0.45, 0.47 film (frames 212, 248, 340),
+  0.69 at 2816; lower third 5.09 as the tree; ring tone 0.46, 0.50, 0.31; swing at 2816 55 and 94 (picture 41 and 60);
+  frame to frame change 1.88 for the tree's 0.88. As sent, one worktree pair: tree 35 611,499, r24s8 612,041 (+542).
+  By eye: lines long and level, no ring followed from its splash, every kind and Week rippled, Fog heavy.
+- r24s9 (gain 1.4): share 0.39, 0.38, 0.40 and 0.61: under the bar.
+- r24s10 (gain 1.65): share 0.43, 0.42, 0.43 and 0.65 (fifths 0.33 0.75 0.78 0.78 0.67); swing 49 and 90; frame 340
+  145 px under 0.4 at rows 409 to 413. Type judge, Desktop Now, rainbow, rain, fog: 37 faults in 181 runs, the tree's
+  same 37 lines. Week, Rain, frame 240, 2816: WORSE than the tree (feet as tall bright arcs, the sea combed): the
+  feet draw through the rain's ring shader, and Week has no plates so the strip was everywhere.
+- r24s11: one uniform `uStrip`, 0 where no plate stands, else the kind's wind between `WATER.stripWind` [4, 8] mph
+  (config: Fog 4, Rain 8); the feet read the tree's ring (oval, size word and height fall by `uRingOwn.z`); a train
+  calms the ripple it crosses (`RINGS.calm` 0.7).
+- Lead's rulings 7:33 PM: ripple by the kind's wind, Now alone until Week's feet are judged; the count is the
+  picture's own; a ring followed for 15 frames in three 2 s windows; no tone under 0.4 over 20 px; frame to frame
+  change no more than twice the tree's; the lab onto tree 36 before any head.
+- N3 n13 (GLITTER_STEM 0.03 from 0.4): Clear Night stem rows 9 to 19 198 to 238, bar 245 to 248; rows 29 to 39 still
+  60 to 100 under the picture. As sent 612,612. No head.
