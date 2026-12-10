@@ -1,7 +1,7 @@
 // Rain: every drop is a slot of one list, a formula of the share of the loop (kit/spec/MOTION.md 2.1, 2.2).
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
-import { RAIN } from './settings';
+import { BUBBLES, RAIN } from './settings';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
@@ -541,7 +541,6 @@ export const BUBBLE_VERT = /* glsl */ `${GUARD}${ENV_PANO}
 attribute vec3 aAt; // the speck's place
 attribute vec4 aBub; // from the pillar's axis across and in depth, width in metres, light
 uniform vec4 uBub; // the lift toward the eye in metres, the zenith's share, the sun's share, the soft fall's width in speck's widths
-uniform float uFar; // the sun's share on the wall away from the sun
 uniform vec2 uRT;
 varying vec3 vBub; varying vec2 vAt;
 void main(){
@@ -552,7 +551,7 @@ void main(){
   gl_Position.xy += position.xy * (max(px, 1.0) * uBub.w + 1.0) / uRT * gl_Position.w;
   Light L = light(aAt, vec3(aBub.x, 0.0, aBub.y));
   float lit = step(0.0, dot(aBub.xy, L.sunDir.xz));
-  vBub = mix(L.zenith * uBub.y + L.sun * uFar, L.sun * uBub.z, lit) * aBub.w * min(px * px, 1.0);
+  vBub = mix(L.zenith * uBub.y + L.sun * ${f(BUBBLES.key * BUBBLES.far)}, L.sun * uBub.z, lit) * aBub.w * min(px * px, 1.0);
   vAt = position.xy;
 }`;
 export const BUBBLE_FRAG = /* glsl */ `

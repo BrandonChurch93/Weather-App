@@ -321,7 +321,7 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
   geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
   const own = new Vector4(0, B.fill, B.key, B.soft);
-  const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uFar: { value: B.key * B.far } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: own } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
   const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
   specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
   let held: object | null = null, shown = 0, made = false;

@@ -211,13 +211,13 @@ describe("the pillars' bubbles", () => {
 
   it('take their colour from light()\'s sun and zenith alone: the lit wall the sun\'s, the other the zenith\'s with a lesser share of the sun', () => {
     expect(BUBBLE_VERT).toContain('Light L = light(');
-    expect(BUBBLE_VERT).toContain('mix(L.zenith * uBub.y + L.sun * uFar, L.sun * uBub.z, lit)');
+    expect(BUBBLE_VERT).toContain('mix(L.zenith * uBub.y + L.sun * ' + (Number.isInteger(B.key * B.far) ? (B.key * B.far).toFixed(1) : String(B.key * B.far)) + ', L.sun * uBub.z, lit)');
     // No lamp, no tint, no constant white: no colour is written out in either text.
     expect(OWN_VERT + BUBBLE_FRAG).not.toMatch(/vec3\(\s*[0-9]/);
     expect((OWN_VERT + BUBBLE_FRAG).match(/uniform \w+ (\w+)/g)?.filter((one) => /glow|lamp|bolt|flash|tint/i.test(one)) ?? []).toEqual([]);
     expect(BUBBLE_FRAG).toContain('gl_FragColor = vec4(vBub * fall * fall, 0.0);');
     expect(B.far).toBeGreaterThan(0); expect(B.far).toBeLessThan(1);
-    expect(drawer).toContain('uFar: { value: B.key * B.far }');
+    expect(readFileSync('src/world/weather/shaders.ts', 'utf8')).toContain('L.sun * ${f(BUBBLES.key * BUBBLES.far)}, L.sun * uBub.z, lit)'); expect(drawer + BUBBLE_VERT).not.toContain('uFar');
     // The frame's light and size are the glass's own uniforms, read and never written.
     expect(drawer).toContain('glassOfFrame(context.renderer)');
     expect(drawer).toContain('if (!lit()) return;');
