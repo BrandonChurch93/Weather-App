@@ -494,5 +494,40 @@ draw take one mist round the group; at no share the body darker than its mist.
   (hash 385676d6f2); small-door, small-ring, small-arrival 33 of 33 green. The other small tests NOT run.
 - TO THE STAGE 6:48 PM MT: `small-mark-smooth-on-9e40448d.patch` (54,245 B, sha1 f262dbbab5), a diff from my four files
   as they stand in its base to the lab as it stands; `values.radius` on the mark is the radius' seam.
-- The five equal pictures of 6:28 PM MT: MY staging, not the build. The trial handed `drawn: 1`, and with the arc
-  drawn the hours stand by the arc, so the hour's forming was not staged. Redrawn without it at 6:53 PM MT.
+- The five equal pictures of 6:28 PM MT: CAUSE NOT FOUND. (This line said "MY staging (`drawn: 1`)" when pushed at
+  6:54 PM MT: WRONG, corrected 7:09 PM MT.) MEASURED 6:56 to 6:57 PM MT without `drawn`: form `{1:[0,1]}` alone still
+  gives the picture at rest (hash a5a57e214b, 142 calls, nothing made); `{1:[0,1],9:[0,1]}` makes the mist (146 calls,
+  keys `mist|I09|...`); `{1:[0.3,1]}` alone gives another picture (5924673af7). Suspects, neither shown: the picture
+  lags one label in my tool, or one hour alone at glass 0 is not staged.
+
+### 5.28 The halo, the two-phase map, the lead's ruling of 6:55 PM MT (written 7:09 PM MT, clock as read)
+
+- WRONG FIRST: the halo bar is NOT met. With opacity = radius = one share the mark's width over the sky (8 levels over
+  the sky, px at 2x) runs 2, 5, 8, 10, 13, 16, 20, 34, 52, 73 by tenths: 1.7 times at 0.7 to 0.8 and 1.53 at 0.8 to
+  0.9. The first three tenths step 33, 33, 25 levels of peak a tenth (peaks 11, 44, 77, 102, 124, 146, 151, 162, 172,
+  179). The mark is still a flat coin, hard at its outline. Over a forming cloud: UNKNOWN (not drawable in my capture;
+  the stage's frames 183, 184 will say).
+- MY ERROR to the stage (6:48 PM MT): I wrote that the knob unset gives way B. Unset is the TREE's road; corrected at
+  7:03 PM MT. The stage now sets `__labRoad = 'B'` before its first frame: a lab road, its mist NOT passed.
+- THE HALO'S CAUSE (STATED, read in `src/world/pipeline.ts` 671 to 683 and from my widths): the world's glow
+  (`./light/bloom`) of what is brighter than the config's threshold. The ball is 26 px; what is wider is that glow. Its
+  width follows the glass's own opacity: plain mix 0.2, 0.35, 0.5, 0.7, 0.85, 1 gives 27, 31, 47, 59, 67, 73 px.
+  Nothing of mine draws it ("Glints: no bloom of your own" holds).
+- THE TWO-PHASE MAP (lab, `RING_MARK.even` q 0.1, power 1.3, knee 0.6, top 0.81): under the knee the fit that gives
+  even peaks, over it a square to full so the glow comes in over four tenths. MEASURED 7:03 to 7:06 PM MT, numbers in
+  the first bullet. Single fit before it: halo 28, 41, 73 px in the last three tenths.
+- THE STAGE at its true size 1408 x 852 with the single fit (7:00 PM MT, its numbers): gather over a quarter beat peaks
+  2, 5, 29, 60, 89, 113, 128, 131, 131, 131 (steps 31 and 29 over the bar), width 0, 0, 4, 6, 10, 12, 24, 25, 27, 26;
+  leaving over half a beat every step 16 or under, last seen 17. STATED: both bars together want a gather of about 10
+  frames or more.
+- THE LEAD 6:55 PM MT: the smooth numbers right ("ten even steps, no dark bead over the sky, one program fewer"); next
+  opacity and radius together over the tube and a forming cloud and the halo's cause; bars: halo no more than 1.5
+  times a tenth from the first tenth it is seen, never a dark bead over tube or cloud, never under 1.5 CSS px; then
+  the bead of lit glass as its own cell; then the mist's five equal pictures. No head asked; the cell alone is +225 B
+  as sent on tree 35.
+- THE PICTURE'S MARK, MEASURED 7:08 PM MT (`references/approved/screens/ipad/Weather App - iPad 01 Now`, rings of
+  1 px from the mark's middle at 908.9, 966.4): 254 to radius 8, then 245, 227, 212, 202, 191, 171, 164, 156, 152, 148,
+  143, 136 at radius 20, 128 at 29: a white core about 17 px wide and a warm glow falling over some 12 px more
+  (rgb 219,212,204 at radius 11; 187,171,156 at 14; 153,133,121 at 20). OURS at rest (lab, share 1): 241 to radius 10,
+  229, 208, then 126 at radius 13: a coin with a hard edge and a grey-violet glow (102,99,111 at 14).
+- GIVEN BACK 6:58 PM MT on the lead's word: `/tmp/s110/seat` stills, 225,390,301 B. Free after: 5,086,515,200 B.
