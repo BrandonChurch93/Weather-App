@@ -1683,3 +1683,37 @@ MEASURED (partly_cloudy_night to full_moon, Desktop 2816 x 1584, bars = frame / 
 
 UNKNOWN: iPhone; frames 73 to 79 and 81 to 90; the tree at 74 and 80; the scratch at 80; whether the scratch's star
 and crisp line leave before the ball clears.
+
+### 5.69 The rim's lab build (a): the line a DEVICE px wide; one draw of the three rests (clock READ 04:23:15 MT, Dec 10)
+
+WRONG FIRST (my eye at 6x beside the cut, same box of all four cells):
+- iPad: the lab's line is still an even pale band of 2 to 3 device px with a dark line inside it, not the cut's one
+  thin crisp bright line. It reads a little brighter than the head's band and much like R7's upper outline.
+- iPhone: the soft band of the head is gone and the line is thin and crisp, near R7's; it is still not the cut's:
+  the cut's cloud is dark clear glass inside a thin line, ours a pale milky body inside one (an old row).
+- The ratio is not an argument down every road: one value in index.ts (`devicePx`), set at piecesOf's entry, read by
+  the two callers of roundPxOf. A lab form.
+- The mirror takes the same recipe at half (a third on iPhone) of the ratio: its line is under a mirror px. UNKNOWN
+  by pixels.
+
+MEASURED (lab patch on 68789156: /tmp/s110/lab-rimA-device-px-on-68789156.patch; not committed, in no tree):
+- As sent 602,159 B, as written 1,829,238 (/tmp/t36, one build, 04:18): +48 over the head, +117 over R7's 602,042;
+  the cap is +150. tsc clean; tests/small-*: 184 pass, 1 expected fail, 20 files.
+- Rests (frame 600, device scale, one run, 04:19 to 04:21): Desktop 8b056d6ed8, equal to R7's and 157's (no ring
+  hours); iPhone 7533052194 (R7 31fc1c7c0e, head 1ddfb9e3b3); iPad c09cb214b2 (R7 f9bfab7f9f, head fa500d1da8).
+  Programs 101, 101, 86: R7's own counts.
+- The dress the build hands (printed from piecesOf, I12 small): iPhone, 32 px at ratio 3: power 2.09, rim 8.18;
+  iPad, 48 px at ratio 2: power 2.09, rim 8.18 (the hours stand at 49.0 to 49.4 px on iPad, 32.1 to 32.4 on iPhone).
+  The head: 0.70 and 0.91 at 32 px, 1.05 and 2.05 at 48. R7: 4 and 30.
+- Bright px in the box (over 200 / over 180): iPad cut 821 / 1352, lab 700 / 1354, head 712 / 1464, R7 623 / 1219;
+  iPhone cut 506 / 953, lab 1057 / 2003, head 952 / 2003, R7 981 / 1882.
+- A ROUGH width of the top outline (11 columns about the apex, width at half height over the higher side): iPad lab
+  4 px, head 4, R7 4; iPhone lab 3, head 2, R7 2. The cut's apex was placed by eye from the sheet and its figures
+  (1 px iPad, 2 px iPhone) are not to be leaned on. The measure does not part the three builds; a better one is owed.
+
+STATED: by the formula the line is one device px on both devices in the lab build, yet the eye still reads a band on
+iPad. So the band the eye reads is not the formula's line alone. Cause UNKNOWN.
+
+UNKNOWN: the bar under a forming hour's foot at device scale (the 7 px for R7's 61 is the head's, at scale 1, where
+the lab build IS the head); the mirror; any move.
+Sheets: ring-rim-lab-a-device-px-6x-{iphone,ipad}-rest-cut-lab-head-R7-*.png.
