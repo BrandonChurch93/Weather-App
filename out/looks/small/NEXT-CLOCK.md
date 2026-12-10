@@ -2923,3 +2923,11 @@ The mist grows about the seat no further than the size at which its middle stand
 STATED by the formula, the worst hour (9.0 px whole): 0.6, 1.8, 3.0, 3.5 px at vapour 0.2, 0.4, 0.6, 0.8; 4.7 at vapour 1; 5.2, 6.1, 7.0 at glass 0.1, 0.25, 0.4; gone at glass 0.5 (7.6).
 MEASURED: types clean; tests/small-*: 192 passed, 1 expected fail, 20 files; bytes one run 619,938 as sent, 1,880,962 written (A and B 619,822; 219619aa 619,694). /tmp/wt-join: 219619aa with draft 3 laid on, its dist built.
 Free disk 2096197632 B.
+
+## 5.115 Dec 10, 2026, 13:43:44 MT (clock as read): row 353 cell C built, NOT DRAWN yet (the lead's ruling of 1:37 PM: cell B draft 2 CLOSED NOT PASSED; cell C first, then draft 3 turns 7 and 8)
+Cell C, the head's place as a real number, on 219619aa with cell A only, in src/world/small and tests/small-arc only: the rounding to a whole step is out (arcStepOf: the handed share to a sixteenth of a step,
+RING_ARC.fine 16; 0.32 px of the circle on iPad STATED), the mesh keyed on that step, the first bead told by "no more than one step" (was "is step 1").
+lab-353-cellC-NOT-DRAWN-on-cellA.patch (10,933 B) and lab-353-cellAC-NOT-DRAWN-on-219619aa.patch (33,594 B). One new case in tests/small-arc (10 now), none changed.
+MEASURED: types clean; tests/small-*: 193 passed, 1 expected fail, 20 files; bytes as ONE run pair in /tmp/wt-join: cell A 619,782 as sent, 1,880,585 written; cell A and C 619,819 as sent, 1,880,622 written (+37, +37).
+Turns 4 to 6's eighteen stills given back at the lead's word (60,258,454 B); b5-ref and b5-rest kept.
+Free disk 2155720704 B.
