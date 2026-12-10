@@ -111,3 +111,35 @@ Bytes as sent. Tree 37 603,402; Z2 615,391; Z3 615,506. The bar 612,097; the kit
 - The frame's files alone cannot be bundled: clocks.ts and drawn.ts read names new in the stage's files.
 
 No test line changed. Nothing pushed, nothing merged.
+
+## 10:42 to 10:55 AM MT, Dec 10, 2026 (the lead's rulings of 10:44 and 10:53; no lock turn in this stretch, by the lead's hold)
+
+Rulings (the lead, 10:44):
+- The shade's try is TAKEN: the lab adds no step tree 37 has not (within 0.1), Z2's own steps (+8.1, +14.3) are gone. Z3 (44f97888) replaces Z2 as the lab's form.
+- Tree 37's four steps (+3.3, +3.1, -4.9, -5.4 at frames 11 to 16) are a row of their own on the list, cause UNKNOWN; not the frame's to cure now.
+- The ring's bodies standing whole at f09 on the turn back are the mover's; the lead has put the table to the stage. The frame changes nothing in the stage's files. The mend that takes the words off the ring stays in the lab. Z3 is no head; the row stays open on both.
+- The whole inside-back: not now.
+- Bytes: Z3 at 615,506 B is 1,106 B over the kit's line (614,400 B), which is Brandon's alone. Until he answers no bundle of this work is a head.
+- The hold on the heavy lock: no new turn before 11:08:00 (the lead, 10:42 and 10:53).
+- "Rain k060" is: iPhone to iPad, the rain kind, instant k060, on /tmp/dist-t37 (the lead, 10:53).
+
+The price for bringing the whole under 612,097 B (3,409 B to find), sent 10:47. Every figure an estimate from files minified alone; none built, so each is UNKNOWN until built:
+- a, the pill in two parts: about 370 B.
+- b, the window-laid pair: about 440 B.
+- c, the hours in two parts between iPad and Desktop, with their clocks: up to about 1,500 B.
+- d, the riding ring: about 410 B.
+- e, the capture road's rests: about 390 B.
+- f, the day words over the plates: about 270 B.
+- g, the hours' ride between row and stack (the type's file; runs only between Desktop and iPhone on the capture road): about 450 B.
+- The sum is about 3,830 B against 3,409 B needed: under the bar only by taking most of the move. The lead sent it to Brandon as it stands.
+
+Given back: /tmp/dist-Z2, /tmp/dist-X1 (10:47). Kept: dist-t36, dist-t37, dist-D1, dist-G1 (until the lead has looked at the crossing clip), dist-Z3.
+
+Written, NOT RUN in this stretch: tests/frame-turn-back.test.ts (new, the frame's; no other line changed).
+
+A CORRECTION of a clip of this seat (sent to the lead 10:54):
+- The clip "phone-to-pad-jump-live-window-tree37-beside-lab-Z2-true-size-real-then-half" (sent about 10:24) is not at real speed. Its "real" part runs 3 times faster than a live window, its "half" part 1.5 times. Its pictures are true.
+- Cause: the live window clips are made of the size test's stops, one drawn frame let through at a time, played 30 a second. The page's motion clock goes on by no more than 0.1 s between two drawn frames (src/motion/settings.ts line 20, src/motion/clock.ts line 58; the same in tree 37), and the test's stops are further apart than that. MEASURED: the share goes on by 0.0408 a stop on both builds, pictured or not. So one stop is 0.1 s of the move.
+- STATED from the shares at 0.1 s a stop: the jump from iPhone to iPad lasts 2.45 s on both builds; the turn back 2.65 s on tree 37, 7.65 s on Z3. The part over the 2 and the 7 beats reads as the move running on to the next beat; the mover was not read for it: UNKNOWN.
+- The capture road's clips (60 instants over 2 beats, 30 a second, the beat 1 s) are at real speed. MEASURED from the config and the count line.
+- From here a live window clip plays its stops 10 a second and says so.
