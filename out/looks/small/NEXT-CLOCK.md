@@ -2472,3 +2472,13 @@ drops 0, 0), not the dark drop. (c) the foot's broad band: UNKNOWN; my guess, no
 which holds no rain column, so inside the column it is a window.
 
 Free disk 2230145024 B.
+
+## Record 5.93, Dec 10, 2026, 09:05:22 MT (clock as read): the lead's 8:46: fit 3 closed as failed; the line-only form GO as a changed head confined to the ring. Mid-run heartbeat
+
+Built, NOT committed yet (the lead, 8:56: commit after the measures hold; no push of it before the report): 5f9336ad and the confinement only (gradeOf's second argument, one word in index.ts,
+my own test case saying both). MEASURED so far: price 603,504 B as sent, 1,834,641 written (+102 over tree 37's 603,402, +5 over 5f9336ad's 603,499). tsc passes; tests/small-arrival 8 of 8.
+iPad rain, 42 frames (going 0 and 51.5 to 61, coming 59 to 68.5 and 120, by halves) against tree 37's own stills px for px: equal at every frame but going 57 to 59.5 and coming 60.5 to 63;
+the two rests equal by hash (6abe9bf96a, 5ab6754968). Clear night and northern lights on iPad: rests equal by hash (aa943dca83, 355568a667; 125ca65a97, b6084f8c91); frames 56 and 60 equal.
+WRONG, found in this run: on clear night at frames 57, 57.5 and 58 the moon at sculpture size is NOT equal to tree 37 by hash: 1,450 px of it differ by at most 3 of 765, the head the
+brighter. From 58.5 it is equal. Cause UNKNOWN yet; being read. Northern lights' middle (its crescent and the ice) is equal at 57 to 58.
+Given back on the lead's word at 8:48: dist-37M, the line-alone lab build, 72 stills (70,479,563 B). Free disk 2205208576 B.
