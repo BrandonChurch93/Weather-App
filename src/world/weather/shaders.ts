@@ -214,7 +214,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec3 uTake; uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -443,7 +443,9 @@ void main(){
   }
   float coreHid = uFootLens.x * max(footCore, beadCore) * vLead.y * dropSeen;
   float hid = max(max(footRim, fleck) * dropSeen, coreHid);
-  gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(a * uAdd.x, hid));
+  // A mark takes light as well as gives it, as glass bends the sky away at its sides: its own light's shape moved uTake.y of its widths off the axis, uTake.x times, never over uTake.z, and none where the light shows no body.
+  float take = min(uTake.x * dropLight * aHair * leadL * vLead.y * exp(min(uTake.y * (2.0 * abs(across) - uTake.y), 30.0)), uTake.z);
+  gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(max(a * uAdd.x, take), hid));
   // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
   // make, a small body of glass, lit only through light(). Its rim is lit by the one sun on the sun's side
   // only and falls to nothing round the far side, with one small glint. It hides this share of the ground. The

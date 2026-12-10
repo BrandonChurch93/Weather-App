@@ -156,6 +156,8 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
+  // The dark edge of a mark (rL28): how much of the ground it takes, how many of its widths off the axis, the most.
+  take: { k: 0.45, at: 2.5, most: 0.4 },
   hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0, swell: { share: 0.6, wide: 0.4 } },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
