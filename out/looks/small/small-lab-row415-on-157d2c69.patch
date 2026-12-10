@@ -1,0 +1,33 @@
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index e9f4fe4d..4d4a19ce 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -764,10 +764,12 @@ function workshop(context: PartContext) {
+       const shares = sharesOf(grade);
+       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
+       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
+-      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
++      // LAB (the dead line, Dec 10): THE LIST'S NIGHT LINE AS A SUM (settings: MOON_LINE.listLine, MOON_LINE.steps): the list's crescent, whose glass's own line is off by day (`rim` 0), is dressed by night with rim + step / steps x listLine, each step a dress of its own with the step in its key, and the product below does not reach it. Step 0, from the horizon up: the options, the key and the dress it always had, to the bit.
++      const only = MOON_LINE.behind[code], step = where === 'box' && !mirrored && (code === 'I06' || only === 'moon') ? Math.round(byNight(pass.shared.light?.sunAltitudeDeg) * MOON_LINE.steps) : 0;
++      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => { const n = (only ?? one.key) === one.key ? step : 0; return wear(`${sized}|${one.key}${gradeKey(grade)}${n ? `|n${n}` : ''}`, one.mesh, n ? () => { const opts = one.dress(); return { ...opts, rim: (opts.rim ?? 0) + (n / MOON_LINE.steps) * (code === 'I06' ? MOON_LINE.listMoon.line : MOON_LINE.listLine), ...(code === 'I06' ? { rimTint: MOON_LINE.listMoon.tint, rimThin: MOON_LINE.listMoon.thin } : {}) }; } : one.dress); });
+       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
+       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
+-      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
++      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times && !step) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
+       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
+       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
+       let triangles = 0, draws = 0;
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..6f7169b9 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -127,7 +127,8 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look:
+  * that holds it (a row: the code and that draw's key; tests/small-shapes.test.ts holds each row to the make). At 6 on every draw the cloud's outline went white and the moon did not move: refused.
+  * Not the picture's: a pale cold hairline on both limbs of a navy shape, where the cut's moon is clear glass with a fat warm rim; the night clouds stay dark on dark.
+  */
+-export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
++/** LAB (the dead line, Dec 10): `listLine`, `steps`: the list's crescent's line by night is a SUM, not a product: its dress's own `rim` (0 since a63dace8) plus the night's share, in `steps` whole steps, times `listLine` (43.2: the line of Dec 8, 0.6 times 72). */
++export const MOON_LINE = { ring: 6, list: 72, listLine: 43.2, steps: 8, /* LAB (row 415, Dec 10): the list's I06 by night: its line's level in place of `listLine`, the power that thins it (the glass's `rimThin`: over 1 is finer) and its tint (RULED the hue, 6:52 AM MT) */ listMoon: { line: 300, thin: 1.6, tint: [1.9, 1.05, 0.4] } as const, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
+ export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
+ /**
+  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its

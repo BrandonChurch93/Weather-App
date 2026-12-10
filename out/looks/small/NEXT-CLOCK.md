@@ -2251,3 +2251,41 @@ MEASURED (iPad 1408 by 852, rain, band.py: px of luma 200 or over / 150 or over)
 /tmp/t36 is back clean on 157d2c69.
 
 Free disk 2619486208 B.
+
+## 5.85 (Dec 10, 07:28 MT as read) ROW 415: ONE LAB CELL on the list's I06 line by night, its level and its width at the ruled tint (LAB, in no tree, on 157d2c69)
+
+Said before the draw at 07:19; a fourth turn said at 07:22. Four lock turns, each under 115 s, the lock let go between: three fitting (12 pairs by a lab
+knob in the lab build alone), one with the knob out. Patch `small-lab-row415-on-157d2c69.patch` (the sum of 5.75 with
+`MOON_LINE.listMoon: { line: 300, thin: 1.6, tint: [1.9, 1.05, 0.4] }` for I06 alone; I15's moon keeps the sum's 43.2).
+
+WRONG FIRST, by my eye at 8x and at 1 to 1 beside the cut (`row415-list-I06-by-night-8x-*.png`, `row415-list-1to1-*.png`):
+1. An even hard wire all round. The cut's line swells and breaks: its inner limb's middle is the brightest (195 on the middle row against
+   164 on the outer); ours is near even (190 and 186).
+2. The body is grey vapour with a pale patch at the lower horn where the cut is dark blue clear glass with sparks: 394 px lit against 283.
+3. Short of the cut's brightest: most 218 against 233; 17 px of 200 or over against 29.
+4. The upper horn is a point with a cross, not the cut's hook. Not touched by level and width.
+5. My start was the wrong way: every width under 1 gave a fat pale band (a run of 11 to 20 px of 150 or over where the cut has 4).
+6. I wrote "ours is larger in its box": its lit box is 41 by 53 px against the cut's 43 by 50. It is not larger.
+7. Level 300 is far over the list's other lines; through dusk each of the eight steps adds 37.5. Not drawn at dusk.
+8. I15's moon in the same list keeps the sum's line (43.2, width 0.5): the two moons of one list would wear two lines. Not drawn side by side.
+9. No picture of the list by night: the cut is the picture's own hour and another row.
+
+MEASURED (Desktop 2816 by 1584, clear_night rest, frame 600, box x 2236 to 2310, y 296 to 372; m415.py; the same tool on the cut's boxes
+gives record 5.77's counts). Px of luma 200 or over / 150 or over / most / widest run of 150 or over on a row; level, width:
+- the cut: 29 / 125 / 233 / 4, the 150's mean (199, 179, 170), 283 lit, lit box 43 by 50.
+- 43.2, 1 (the tint alone): 0 / 30 / 186 / 2.   43.2, 0.5: 18 / 266 / 212 / 11.   64.8, 0.5: 59 / 347 / 224 / 20.   86.4, 0.5: 131 / 382 / 231 / 20.
+- 64.8, 0.7: 16 / 200 / 215 / 11.   86.4, 0.9: 11 / 154 / 214 / 6.   130, 0.9: 34 / 211 / 225 / 13.
+- 130, 1: 23 / 174 / 221 / 7.   200, 1: 65 / 222 / 232 / 14.
+- 200, 1.3: 18 / 148 / 220 / 5.   260, 1.3: 36 / 170 / 227 / 6.   200, 1.6: 6 / 87 / 207 / 3.
+- 300, 1.6 (THE CELL): 17 / 123 / 218 / 4, the 150's mean (194, 176, 168), 394 lit, lit box 40 by 54.
+- The knob out: clear_night 123d2421d1, equal by hash to the knob's draw of 300, 1.6. The picture's-hour rest 8b056d6ed8, equal to 157d2c69's.
+  Showers at 23:00 8aae9ce409, equal to the sum's (I15 not touched). Programs 102, 86, 87, as before.
+- Price, one worktree (/tmp/t36 on 157d2c69), one run: 601,868 B as sent, 1,828,425 written: +160 over 601,708; +58 over the sum; +26 over
+  the tint. With the knob 601,901.
+- 157d2c69 in that box (record 5.73): 0 / 0 / most 134. The sheet's second cell is a still of fault 308's lab cell, whose counts in this box
+  are the tree's (0, 0, 142 lit, most 134); STATED the tree's px, no tree still of this view stands on disk.
+STATED: tsc passes on the cell. tests/small-shapes line 356 fails on the sum and would on this (MOON_LINE holds more than the three it names).
+UNKNOWN: the tests on this cell (NOT run); dusk's steps; iPad and iPhone; every other night kind; the cell beside I15 in one list.
+/tmp/t36 is back clean on 157d2c69.
+
+Free disk 2508939264 B.
