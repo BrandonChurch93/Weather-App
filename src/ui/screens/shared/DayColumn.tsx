@@ -5,7 +5,7 @@ import type { FrameLayout, Value } from '../contract';
 import { roleSize, lineWide } from '../../frame/typeBox';
 import { easedSize, typeScale } from '../../type/ease';
 import { PICTURE_TRACKING_EM } from '../../type/settings';
-import { typeWidth } from '../../type/width';
+import { lettersLineDrawn, typeWidth } from '../../type/width';
 import type { TypeLayout } from '../../type/roles';
 import { fromOld, Seated, Sized, turned, type Flow, type Seat } from './reflow';
 import { Box, Put, T } from './Type';
@@ -41,18 +41,6 @@ const PAIR_GAP = 7;
  * stand on one such line, so the low's top is under the high's by this share of the two sizes' difference.
  */
 const LETTERS_LINE = (1 - (0.96875 + 0.2412)) / 2 + 0.96875;
-
-/**
- * Where the BROWSER sets the letters' line under the top of a line set on its own height, real px at a size in real px:
- * it rounds the font's rise and fall to whole px at the size and floors the half lead, so the line is on a whole px and
- * not at the true share (MEASURED Dec 9, 2026: at 15 and 12 px the low's line is 3 px under the high's, the share says
- * 2.59; at 17 and 13 px 3 px, the share says 3.455). A size is taken to the browser's 1/64 px first.
- */
-function lettersLineDrawn(size: number): number {
-  const px = Math.round(size * 64) / 64;
-  const rise = Math.round(0.96875 * px), fall = Math.round(0.2412 * px);
-  return rise + Math.floor((px - rise - fall) / 2);
-}
 
 /**
  * The seats of a day's three pieces in an arrangement, from the column's CENTRE LINE and top, px of that layout's

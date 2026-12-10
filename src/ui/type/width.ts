@@ -24,3 +24,16 @@ export function typeWidth(text: string, size: number, weight: MeasuredWeight): n
   }
   return (sum * size) / PER_EM;
 }
+
+/**
+ * Where the BROWSER sets the letters' line under the top of a line of Inter set on its own height (a line of 1), real px
+ * at a size in real px, by the font's own rise 0.96875 and fall 0.2412 (the day's pair, screens/shared/DayColumn.tsx):
+ * it rounds the font's rise and fall to whole px at the size and floors the half lead, so the line is on a whole px and
+ * not at the true share (MEASURED Dec 9, 2026, by what the true share left over: 0.40 px at 15 and 12 px, where this rule
+ * says 3 px and the share 2.59; 0.45 px at 17 and 13 px, 3 px against 3.455). A size is taken to the browser's 1/64 px first.
+ */
+export function lettersLineDrawn(size: number): number {
+  const px = Math.round(size * 64) / 64;
+  const rise = Math.round(0.96875 * px), fall = Math.round(0.2412 * px);
+  return rise + Math.floor((px - rise - fall) / 2);
+}
