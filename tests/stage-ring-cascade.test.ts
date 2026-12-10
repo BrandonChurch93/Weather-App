@@ -8,7 +8,8 @@ import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
-import { RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { RING_CLOSE, RING_CLOSE_SHARE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { RING, RING_ARC } from '../src/world/small/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
@@ -72,7 +73,8 @@ describe('the hours\' cascade round the ring', () => {
     for (const beat of INSTANTS) {
       const { mark, hours } = ringAt(true, beat);
       hours.forEach((one, k) => { if (shareOf(one) > NEAR && firstAt[k] === Infinity) firstAt[k] = beat; });
-      if (hours.some((one) => shareOf(one) > NEAR)) expect(drawnOf(mark), `at ${beat}`).toBe(1);
+      // The glass is closed (the head at the ball) before any hour; the last ticks behind the head may still be growing.
+      if (hours.some((one) => shareOf(one) > NEAR)) expect(drawnOf(mark), `at ${beat}`).toBeGreaterThanOrEqual(RING_CLOSE_SHARE - NEAR);
     }
     expect(Math.min(...firstAt)).toBeGreaterThan(RING_ENTRANCE.seatsFrom);
     for (let k = 1; k < RING_HOURS; k += 1) expect(firstAt[k], `seat ${k}`).toBeGreaterThan(firstAt[k - 1]);
@@ -90,6 +92,20 @@ describe('the hours\' cascade round the ring', () => {
   });
 });
 
+describe('the close', () => {
+  it('the head eases to the ball and no farther: past home by no more than the ball\'s own radius, with the small sculptures\' own numbers, and it stands still there when the tube\'s beats end', () => {
+    const DEG = 180 / Math.PI;
+    expect(Math.abs(RING_CLOSE.headTurnDeg - (360 + RING_ARC.waveDeg + 3 * RING.tubeShare * DEG))).toBeLessThan(NEAR);
+    expect(RING_CLOSE.pastHomeDeg).toBeLessThanOrEqual(RING.markTubes * RING.tubeShare * DEG + NEAR);
+    const headAt = (beat: number): number => drawnOf(ringAt(true, beat).mark) * RING_CLOSE.headTurnDeg;
+    expect(Math.abs(headAt(RING_ENTRANCE.seatsFrom) - (360 + RING_CLOSE.pastHomeDeg))).toBeLessThan(1e-6);
+    // The last frame of 30 a second before the close: the head is within the ball's width of home, and slower than a degree a frame.
+    const frame = 1 / 30;
+    expect(headAt(RING_ENTRANCE.seatsFrom) - headAt(RING_ENTRANCE.seatsFrom - frame)).toBeLessThan(1);
+    expect(RING_ENTRANCE.ticksBeats).toBeLessThanOrEqual(RING_ENTRANCE.seatBeats);
+  });
+});
+
 describe('the arc\'s birth', () => {
   it('nothing of the arc stands until the tube\'s first beat is past; then it rises from nothing with no step back and no step over the bound, and is whole when the first seat begins', () => {
     let before = 0;
@@ -98,7 +114,8 @@ describe('the arc\'s birth', () => {
       if (beat <= RING_ENTRANCE.tubeFrom) expect(drawn, `at ${beat}`).toBe(0);
       expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(before);
       expect(drawn - before, `at ${beat}`).toBeLessThanOrEqual(ARC_STEP_MOST);
-      if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBe(1);
+      if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(RING_CLOSE_SHARE - NEAR);
+      if (beat >= RING_ENTRANCE.seatsFrom + RING_ENTRANCE.ticksBeats) expect(drawn, `at ${beat}`).toBe(1);
       before = drawn;
     }
   });
