@@ -89,7 +89,12 @@ const leanSky = lean && leanRows ? await (async () => {
 // thing that holds them in the product, are taken out of its text. Under the same switch as the step that drops
 // three's unread shader texts: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
 const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnreached() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// Six parts of three's renderer the app never reaches are shipped as stubs that answer the same names, and three's
+// own shader texts are made lean by the rules the app's go by (the lead's ruling of Dec 10, 2026, 9:00 AM MT;
+// tools/lib/three-parts.mjs). The build FAILS where a file of the app names what a stub stands for. Under the same
+// switch as the two steps above: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
+const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
