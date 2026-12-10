@@ -49,9 +49,10 @@ describe('the door by name', () => {
   it('names the pipeline first, then the frame\'s own parts in the registry\'s order, then those that draw with no object, and makes nothing', () => {
     const one = world.createWorld({ renderer: renderer as never, config, seed: 1 });
     const made = seen.made;
-    expect(one.partsOf(frameOf('ipad', ['zz-plain', 'no-drawer', 'zz-door', 'zz-plain']))).toEqual([world.WARM_PIPELINE, 'zz-door', 'zz-plain', 'zz-boxes']);
-    expect(one.partsOf(frameOf('desktop', ['zz-sliced']))).toEqual(['pipeline', 'zz-sliced']);
-    expect(one.partsOf(frameOf('desktop', []))).toEqual(['pipeline']);
+    // The vapour's `pillar-wisp` says yes on every frame (src/world/vapour/parts.ts: made at every page's door), so every list names it, in the registry's order.
+    expect(one.partsOf(frameOf('ipad', ['zz-plain', 'no-drawer', 'zz-door', 'zz-plain']))).toEqual([world.WARM_PIPELINE, 'zz-door', 'zz-plain', 'pillar-wisp', 'zz-boxes']);
+    expect(one.partsOf(frameOf('desktop', ['zz-sliced']))).toEqual(['pipeline', 'zz-sliced', 'pillar-wisp']);
+    expect(one.partsOf(frameOf('desktop', []))).toEqual(['pipeline', 'pillar-wisp']);
     expect(seen.factories).toEqual([]);
     expect(seen.warm).toEqual([]);
     expect(seen.made).toBe(made);

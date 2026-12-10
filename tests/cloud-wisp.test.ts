@@ -51,16 +51,20 @@ const sized = (object: WorldObject) => ({ w: object.box[0] * object.at.scale[0],
 const withPillars = (frame: WorldFrame, change: (object: WorldObject) => WorldObject): WorldFrame => ({ ...frame, objects: frame.objects.map((object) => (object.part === S.of ? change(object) : object)) });
 
 describe("the pillars' wisp", () => {
-  it('has no object of its own: it is registered by its name with the word of when it draws, and that word is the frame\'s pillars', () => {
+  it('has no object of its own: it is registered by its name with a word that is yes on every frame, so every page\'s door makes it, and it draws on the frame\'s pillars alone', () => {
     const said: { name: string; factory: PartFactory; without?: (frame: WorldFrame) => boolean }[] = [];
     registerVapourParts((name, factory, without) => { said.push({ name, factory, ...(without ? { without } : {}) }); });
     const own = said.filter((one) => one.name === 'pillar-wisp');
     expect(own.length).toBe(1);
     expect(own[0]!.factory).toBe(createWispSheetDrawer);
     expect(pillars.length).toBe(7);
+    // The door (the lead's order of Dec 10, 2026, 2:36 AM MT): named in the warm list of a page with no pillar too, so a move to This Week links nothing of it.
     expect(own[0]!.without!(week)).toBe(true);
-    expect(own[0]!.without!(frameOf('now'))).toBe(false);
-    expect(own[0]!.without!(withPillars(week, (object) => ({ ...object, part: 'plates' })))).toBe(false);
+    expect(own[0]!.without!(frameOf('now'))).toBe(true);
+    expect(own[0]!.without!(withPillars(week, (object) => ({ ...object, part: 'plates' })))).toBe(true);
+    // What it draws on is the frame's pillars and nothing else: none on Now, none where the pillars go by another name.
+    expect(wispPillars(frameOf('now'))).toEqual([]);
+    expect(wispPillars(withPillars(week, (object) => ({ ...object, part: 'plates' })))).toEqual([]);
     // No object of the stage's names it, on this screen or another.
     for (const frame of [week, frameOf('now')]) expect(frame.objects.filter((object) => object.part === 'pillar-wisp')).toEqual([]);
     // Every other part of the vapour's is registered as before, with no such word.
