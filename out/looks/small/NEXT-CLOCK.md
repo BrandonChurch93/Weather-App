@@ -1619,9 +1619,10 @@ MEASURED (one worktree /tmp/t36, one run each):
 - Rest pairs' box, px over 200 / over 230 / most: iPad cut 839/470/255, R7 636/373/250, head 733/341/242;
   iPhone cut 528/253/255, R7 1009/345/253, head 978/250/245.
 - The bar, iPhone's way back, frames 99 to 119: head 7 px, R7 61. All 7 lie 11 to 17 px under their hour's middle
-  (hours 4: 2 at f118; 5, 7, 6, 8, 11: one each at f114, f115, f117, f119, f119). Five of the seven have a px over
-  170 within 3 rows above in the frame before and none over 110 within 3 rows below in the frame after, or the like:
-  falling drops (STATED from that; the two at hours 6 and 11 sit on drops that stay lit, 177 to 193 either side).
+  (hours 4: 2 at f118; 5, 7, 6, 8, 11: one each at f114, f115, f117, f119, f119). Five of the seven (hours 5, 7, 8 and
+  the two of 4) have a px of 170 or more within 3 rows above in the frame before and none over 107 within 3 rows
+  below in the frame after: falling drops (STATED from that). The two at hours 6 and 11 sit where a px stays lit
+  either side (177 to 193 the frame before and the frame after): at a drop's place, not shown to fall.
 - The foot row of hour 6, px over 200 / most: f105 R7 12/235, head 0/187; f111 R7 12/217, head 12/218 (the pulse,
   a row of mine, cause UNKNOWN); f112 R7 12/244, head 0/186; f120 0/177 both.
 - Head against the lab's 0.63 with 0.75 at f120: 5,837 px differ, most 29, 4 by 16 or more (the head reckons 0.70
@@ -1630,3 +1631,26 @@ MEASURED (one worktree /tmp/t36, one run each):
   head right) and its strip (every fourth frame, R7 over head).
 
 UNKNOWN: the joined ring clouds (a sun with a cloud) keep their own rim; the Desktop's way back; the line by night.
+
+## Record 5.67 (Dec 10, 04:01 MT as read): three turns spent on fault 324's draw and the draw NOT made; the stars still
+
+WRONG, mine:
+- The `kind=stars` still (Desktop, dist-157, frame 600, hash 19c40ceb69, programs 99) holds no list crescent: at
+  that hour the moon is down and the moon rule gives the star glyph. It settles nothing of the dead line.
+- 324's draw was opened on `kind=clear_night`. The pair that crosses is partly_cloudy_night to full_moon
+  (src/motion/travellers.ts, KIND_BODIES.pairs). Two turns went on the wrong move.
+- The price of three turns was wrong: a Desktop frame of a move at device scale costs 11.2 s (22 s the first); a
+  turn of 172 s holds 13 frames.
+- A third turn tried the road as numbers (/tmp/s110/road.mjs): `readout('objects', bars)` does not move without a
+  drawn frame; one row.
+
+MEASURED (clear_night to full_moon, Desktop, frames 60 to 72, bars = frame / 240, one run each):
+- 157d2c69 and the scratch (scratch-fault324-head-form-on-157d2c69.patch; 601,708 B as sent, 1,828,148 written)
+  are EQUAL by hash in all 13 frames. Programs 101 both.
+- One sculpture is handed: the crescent, way cloud, vapour 1, glass 0, opacity 1. The mean step over x 1040 to
+  1640, y 200 to 800 is 0.66 a frame at every step.
+- The list's 11 PM crescent at frame 60 (not a rest; no picture of the view): box x 2236 to 2310, y 296 to 372:
+  0 px over 200, most 143, 157 px over the ground by 80, mean of the lit (68, 64, 69). Sheet:
+  list-I06-crescent-by-night-8x-157d2c69-desktop-clear_night-frame60-of-a-move-NOT-A-REST-no-picture-beside.png.
+
+UNKNOWN: every figure of 324's pick on 157d2c69; the list crescent at rest by night; iPhone's frame time in a move.
