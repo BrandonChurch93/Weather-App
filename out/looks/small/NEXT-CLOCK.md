@@ -1207,3 +1207,30 @@ MEASURED (one run each, the stage's road):
 READ in the cell's code (not a measure): the tube's lit lines at rest are the CORE's draw (its band and the tube's
 two edge lines), and since R6 that draw is seen through by the frame's plain glass share: 0 until the stage's
 glass starts at move frame 90. The tube's own rim goes by the square in 8 levels after it.
+
+## Record 5.51, Dec 10 MT (clock as read 01:08): the bead's 3c and 3d, numbers only
+
+Mail to the lead 12:56 AM (R7: bars pass, point 3 fails, A B C named). Then the bead, lab build of 157d2c69 +
+lab-bead-knobs2-on-157d2c69.patch (602,064 B as sent, a lab build, never a tree), iPad Now at rest, frame 600.
+
+WRONG FIRST (lab-arc65: the picture, the bead as before, the fall, the fall and ring; the same box 875,930 to 945,1000
+of each at 7 times): a haze stands wider round my bead than before (ground at +10 to +14 px over +20 to +24 px from
+the outline: picture +7, before +15, now +21): the brighter disc feeds it. My disc's outline is stepped where the
+picture's is smooth. The picture's ring is brightest at 9 to 12 and dimmest at 12 to 3; mine is brightest at 6 to 9.
+The place (the stage's) and the tube's blue ladder outside the ring's lower right stand as before.
+
+MEASURED (lab-beadfall.py, lab-beadnum; one run each):
+- picture: disc middle 253; near its edge at 12, 1:30, 3, 4:30, 6, 7:30, 9, 10:30: 248 244 249 254 255 255 255 253.
+- before (F0): middle 245; 244 all round.
+- by `low` and `reach` (low 1, reach 2: F2): 235 236 240 242 243 242 240 236: a fall to the top, not to the upper
+  right, and darker.
+- by the fire's own `coreAt` (a number of the dress, no shader text): light fullest at -0.7, -0.7 of the radius,
+  coreReach 1.3, coreLeast 0.02, glow 3.4 times (54.4): middle 252; 247 245 247 251 253 254 253 250 (K2): every
+  eighth within 3 levels of the picture's.
+- ring: glow 1.0, seen 0.6, tint 1, 0.66, 0.4 (K2): 179,165,151; 181,168,156; 184,171,157; 180,166,154 (mean 181,
+  168, 155) against the lead's 184,167,153; before 176,163,148. Seen through again (lab-arc66: J1 0.75, J2 and J3 0.6).
+- programs 101 on every trial (the tree's count with the bead's two draws; `coreAt` adds none).
+- the cell (no lab hook; small-bead-cell2-on-d9feae16.patch: RING.mark glow 54.4, coreReach 1.3, coreLeast 0.02;
+  RING.bead lightAt, lift 1.8, ball 48 by 24, ring glow 1.0 seen 0.6 tint 1, 0.66, 0.4) on tree 36's src (d9feae16)
+  in /tmp/t36, one run: 601,969 B as sent, 1,828,848 written; tree 36 601,697: +272 as sent. Typecheck clean.
+UNKNOWN: the cell's rests by hash, the coming and the swell at glow 54.4 (bars of the mark), iPhone's bead, tests.

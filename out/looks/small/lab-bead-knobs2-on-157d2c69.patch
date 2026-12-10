@@ -1,0 +1,106 @@
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index e9f4fe4d..fbc766ec 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -819,8 +819,10 @@ function workshop(context: PartContext) {
+       }
+       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
+     },
+-    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4): void {
+-      wear(key, make, () => dress)?.dress.draw(pass, at);
++    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4, seen?: number): void {
++      const one = wear(key, make, () => dress);
++      if (one && seen !== undefined) one.dress.arrival(1, 1, seen);
++      one?.dress.draw(pass, at);
+     },
+     dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
+   };
+@@ -902,6 +904,21 @@ export function markDress(radiusM: number, glow: number): GlassDressOptions {
+   return { ...clearDress('small'), blur: m.blur, rim: m.rim, rimThin: m.rimThin, fire: { rgb: [glow, glow, glow], radiusM, bodyShare: m.bodyShare, skinShare: m.skinShare, skinTimes: 1, low: 0, reach: m.reach, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: m.rim, ballRimThin: m.rimThin, coreReach: m.coreReach, coreLeast: m.coreLeast, mirror: m.mirror } };
+ }
+ 
++// LAB HOOK (never for a tree): the bead's numbers by a global, so one build draws many trials.
++// eslint-disable-next-line @typescript-eslint/no-explicit-any
++const LB = (): Record<string, any> => (globalThis as { __labBead?: Record<string, any> }).__labBead ?? {};
++/** The bead's white disc (settings: RING.bead): the mark's dress with its light in the bead's colour and a hard outline. */
++export function beadCoreDress(radiusM: number, glow: number): GlassDressOptions {
++  const made = markDress(radiusM, glow), t = LB().tint ?? RING.bead.tint;
++  const g = glow * (LB().glowTimes ?? 1);
++  return { ...made, edgeCoverPx: LB().edge ?? 0, fire: { ...made.fire!, rgb: [g * t[0], g * t[1], g * t[2]], ...(LB().fire ?? {}) } };
++}
++/** The bead's paler ring (settings: RING.bead.ring): the mark's own dress with an even light of the ring's colour and a hard outline, seen through by its own share. */
++export function beadRingDress(radiusM: number): GlassDressOptions {
++  const made = markDress(radiusM, 1), ring = { ...RING.bead.ring, ...LB().ring };
++  return { ...made, edgeCoverPx: LB().ringEdge ?? 0, fire: { ...made.fire!, rgb: [ring.glow * ring.tint[0], ring.glow * ring.tint[1], ring.glow * ring.tint[2]], coreLeast: 1 }, arrival: {} };
++}
++
+ /**
+  * Enters this drawer's lights where light() reads the scene's small lights (the pipeline's `near`), beside whatever
+  * another drawer wrote there. The places it wrote last are cleared while they still hold what it wrote; then each light
+@@ -959,13 +976,14 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
+   return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
+ }
+ /** The dress of the NOW mark at a level of its swell (settings: RING.mark). */
+-const markWear = (r: number, level: number, at: Grade, markPx: number): GlassDressOptions => arrivalDress(markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, markPx);
++const markWear = (r: number, level: number, at: Grade, markPx: number): GlassDressOptions => arrivalDress(beadCoreDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, markPx);
+ /** Every dress the ring's own bodies can ever wear (./door.ts): the tube and its core at both grades of glass (METHOD part 11: `full` on iPad, `light` on iPhone; a program is made whatever the layout in hand, the lead's ruling of Dec 7, 2026, 12:22 AM MT) and the mark, whole and clouded over. No text of theirs reads the ring's radius while the tube's bend is over the glass's floor (DOOR.ringM is, and the stage's ring is: tests/small-door.test.ts). */
+ function everyRingBody(): (() => readonly Wear[] | null)[] {
+   const sunny = sunWay(RING.core.sunWhenNone), px = DOOR.mediumPx, r = DOOR.ringM * RING.tubeShare * RING.markTubes;
+   return [WHOLE, CLOUDED].flatMap((at) => [
+     ...(['full', 'light'] as const).flatMap((grade) => [() => [{ opts: tubeDress(DOOR.ringM, grade, sunny, at, px), pieced: false }], () => [{ opts: coreDress(DOOR.ringM, grade, sunny, at, px), pieced: false }]]),
+     () => [{ opts: markWear(r, 0, at, px), pieced: false }],
++    () => [{ opts: arrivalDress(beadRingDress(r), at, 2 * r, px), pieced: false }],
+   ]);
+ }
+ 
+@@ -1001,7 +1019,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         // The ring's lights go into light() before anything of the ring is drawn, so its own tube receives them: the NOW mark and the light that runs round the ticks.
+         const swell = markSwell(frame.motionBars, frame.reducedMotion);
+         // A mark in a move lights the ring as far as its own light is there: its glass's clear share times how much of it stands.
+-        for (const { object: mark, grade: at } of marks) { const lit = RING.mark.near * swell * sharesOf(at).glass * sharesOf(at).here; lights.push({ centreM: [mark.at.position[0], mark.at.position[1], mark.at.position[2]], radiusM: tubeM * RING.markTubes, colour: [lit, lit, lit] }); }
++        for (const { object: mark, grade: at } of marks) { const lit = (LB().near ?? RING.mark.near) * swell * sharesOf(at).glass * sharesOf(at).here; lights.push({ centreM: [mark.at.position[0], mark.at.position[1], mark.at.position[2]], radiusM: tubeM * RING.markTubes, colour: [lit, lit, lit] }); }
+         const turn = runnerTurn(frame.motionBars) * 2 * Math.PI;
+         lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
+         if (!rest && pass.shared.near) enterNear(pass.shared.near, lights, held);
+@@ -1028,13 +1046,16 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+       }
+       for (const { object: mark, grade: at } of ownHere ? marks : []) {
+         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
+-        const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
++        const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes * (LB().lift ?? 1)) / (Math.hypot(dx, dy, dz) || 1);
+         // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.
+         const now = Math.round(((markSwell(frame.motionBars, frame.reducedMotion) - 1) / RING.mark.swell) * RING.mark.levels);
+         const far = Math.hypot(dx, dz) || 1;
+         const markPx = heldPx((2 * r * frame.camera.focalPx) / far);
+         // The door's walk asks every level of the swell, so the bar's first beat makes nothing (the lead's ruling of Dec 7, 2026, 12:22 AM MT, (c)).
+-        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(r, 16, 8), markWear(r, level, at, markPx), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
++        // The bead (settings: RING.bead): its paler ring first, behind the white disc along the sight and larger by as much, then the disc.
++        const ring = { ...RING.bead.ring, ...LB().ring }, rc = r * (LB().core ?? RING.bead.core), lk = JSON.stringify(LB()), behind = front - (ring.back * r) / (Math.hypot(dx, dy, dz) || 1), wide = (ring.size * (1 - behind)) / (1 - front);
++        shop.plain(pass, `bead|${lk}|${Math.round(r * MICRO)}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(r, LB().steps ?? 16, LB().rings ?? 8), arrivalDress(beadRingDress(r), at, 2 * r, markPx), base.makeScale(wide, wide, wide).setPosition(x + dx * behind, y + dy * behind, z + dz * behind), ring.seen * sharesOf(at).here);
++        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${lk}|${Math.round(r * MICRO)}|${level}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(rc, LB().steps ?? 16, LB().rings ?? 8), markWear(rc, level, at, markPx), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
+       }
+       if (!rest && pass.name === 'glass') last = readout;
+   };
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..c27d326f 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -1095,7 +1095,17 @@ export const RING = {
+    * what stands by it receive it); `swell`: its light swells by this on beat 1 of every bar (MOTION 7.1; 15%, start);
+    * `levels`: the steps the swell's light is drawn in (the dress takes its light when it is made).
+    */
+-  mark: { glow: 10, bodyShare: 0.94, skinShare: 0.06, reach: 4, coreReach: 0.8, coreLeast: 0.45, blur: 1, rim: 0.3, rimThin: 1, mirror: 0.15, near: 2.5, swell: 0.15, levels: 12 },
++  mark: { glow: 16, bodyShare: 0.94, skinShare: 0.01, reach: 4, coreReach: 0.8, coreLeast: 0.9, blur: 1, rim: 0, rimThin: 1, mirror: 0, near: 2.5, swell: 0.15, levels: 12 },
++  /**
++   * The NOW bead as iPad 01 Now has it (MEASURED Dec 9, 2026, 8:48 PM MT, the picture at 2388 x 1668: a white disc of
++   * radius 11.9 px with a one-pixel edge in a flat see-through ring 6 px wide, to radius 18 px, 28 levels over its
++   * ground, the tube's lines seen through it; the ball here is 26 px wide). Two draws: `core` the white disc's radius
++   * as a share of the mark's ball, with a hard outline (a soft one fades into the picture behind the glass, which
++   * holds neither the ring nor the tube: dark pixels on its outline); `tint` its light's colour. `ring`: the paler
++   * disc behind it, `size` times the ball, `back` ball radii further from the eye, its own light `glow` in `tint`,
++   * `seen` of it standing (the rest is what is behind it).
++   */
++  bead: { core: 0.915, tint: [1, 0.85, 0.55], ring: { size: 1.385, back: 0.9, glow: 1.5, seen: 0.3, tint: [1, 0.85, 0.65] } },
+   /** The light that runs once round the ring's tick marks per loop (MOTION 7.1, Ambient): a small light of light() on the ticks' own circle, no body. `at`: its place as a share of the ring's radius; `radius`: its radius as tube radii; `near`: its colour at its surface. */
+   runner: { at: 0.93, radius: 0.5, near: 1.2 },
+   /** The NOW mark's ball as tube radii (iPad 01: the ball is wider than the tube and sits on it), where the ring's tube is drawn. */
