@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { THREE_PINNED } from '../tools/lib/three-chunks.mjs';
-import { ANIMATION_WORDS, BUILT_WORDS, JSON_FOUND, JSON_KEPT, JSON_METHODS, JSON_WORDS, THREE_CORE_FILE, WRITES, dropAnimationWrites, dropToJson, threeUnreached } from '../tools/lib/three-unreached.mjs';
+import { ANIMATION_WORDS, BUILT_WORDS, JSON_FOUND, JSON_KEPT, JSON_METHODS, JSON_WORDS, RAY_BUILT, RAY_METHODS, RAY_WORDS, THREE_CORE_FILE, WRITES, dropAnimationWrites, dropRaycast, dropToJson, threeUnreached } from '../tools/lib/three-unreached.mjs';
 
 const three = readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8');
 const filesUnder = (folder) => readdirSync(folder).sort().flatMap((name) => {
@@ -90,6 +90,44 @@ test('no file of the app outside the film calls a toJSON', () => {
   assert.deepEqual(page.filter((file) => JSON_WORDS.test(file.text)).map((file) => file.path), []);
 });
 
+test('the third part takes three\'s nine raycast methods out, the empty one of Object3D stays, and nothing else leaves', () => {
+  const made = dropRaycast(three);
+  assert.deepEqual([made.methods, RAY_METHODS], [9, 9]);
+  // The same by another road, line by line: a method begins at a line one tab in that names it and opens a body, and
+  // ends at the next line that is one tab and a closing brace; it stands in the class whose line came last.
+  const kept = [], owners = [];
+  let owner = null, inside = false;
+  for (const line of three.split('\n')) {
+    const named = /^class (\w+)/.exec(line);
+    if (named) owner = named[1];
+    const begins = /^\t(raycast|_computeIntersections)\([^)]*\) \{$/.exec(line);
+    if (!inside && begins) { inside = true; owners.push(`${owner}.${begins[1]}`); }
+    if (!inside) kept.push(line);
+    if (inside && line === '\t}') inside = false;
+  }
+  assert.equal(inside, false);
+  assert.deepEqual(owners, ['Sprite.raycast', 'LOD.raycast', 'Mesh.raycast', 'Mesh._computeIntersections', 'SkinnedMesh.raycast', 'InstancedMesh.raycast', 'BatchedMesh.raycast', 'Line.raycast', 'Points.raycast']);
+  assert.ok(kept.join('\n') === made.text, 'the third part took something else out of three, or left a method in');
+  // Every object still answers the name: Object3D's own, which is empty, stays.
+  assert.ok(made.text.includes('\n\traycast( /* raycaster, intersects */ ) {}\n'));
+  // The one call of a method that left, in what stays, is the Raycaster's own, in the function it alone reaches.
+  const calls = made.text.split('\n').filter((line) => /\.raycast\s*\(|_computeIntersections/.test(line) && !/^\s*(?:\*|\/\/)/.test(line)).map((line) => line.trim());
+  assert.deepEqual(calls, ['const result = object.raycast( raycaster, intersects );']);
+  const at = made.text.indexOf('const result = object.raycast( raycaster, intersects );');
+  const fn = made.text.lastIndexOf('\nfunction ', at);
+  assert.match(made.text.slice(fn, fn + 80), /^\nfunction intersect\( object, raycaster, intersects, recursive \)/);
+  assert.ok(made.text.lastIndexOf('\nclass Raycaster {', at) > 0 && made.text.lastIndexOf('\nclass ', at) === made.text.lastIndexOf('\nclass Raycaster {', at), 'the function is not the Raycaster\'s own');
+  // three's other file, the renderer's, names none of it.
+  assert.equal(/raycast|Raycaster|_computeIntersections|intersectObject/.test(readFileSync(join(ROOT, 'node_modules/three/build/three.module.js'), 'utf8').replace(/^export \{[^}]*\}/m, '').replace(/^import \{[^}]*\}/m, '')), false);
+});
+
+test('no file of the app outside the film names a Raycaster or calls a raycast', () => {
+  assert.deepEqual(page.filter((file) => RAY_WORDS.test(file.text)).map((file) => `${file.path}: ${RAY_WORDS.exec(file.text)[0]}`), []);
+  for (const said of ['new THREE.Raycaster()', 'mesh.raycast(ray, hits)', 'ray.intersectObject(mesh)', 'ray.intersectObjects(list)']) assert.ok(RAY_WORDS.test(said), said);
+  for (const said of ['.intersectObject(', '.intersectObjects(', 'this._computeIntersections(']) assert.ok(RAY_BUILT.test(said), said);
+  assert.equal(RAY_BUILT.test('raycast(){}'), false);
+});
+
 test('the words the build is searched for are the ones three\'s classes say of themselves', () => {
   for (const said of ['THREE.KeyframeTrack: ', 'THREE.PropertyBinding: ', 'Interpolant']) assert.ok(three.includes(said) && BUILT_WORDS.test(said), said);
 });
@@ -115,6 +153,12 @@ test('the step fails where the library and its list part', () => {
   assert.throws(() => step.buildEnd.call(self), /src\/world\/pipeline\.ts names AnimationMixer; src\/world\/land\/index\.ts calls \.toJSON\(/);
   assert.match(fails(three.replace('\n\ttoJSON( meta ) {\n', '\n\ttoJson( meta ) {\n'), file), /51 toJSON methods were found and 46 would leave, not the 52 and 47/);
   assert.throws(() => threeUnreached().generateBundle.call(self, {}, { 'assets/index.js': { type: 'chunk', code: 'x("THREE.KeyframeTrack: no")' } }), /still holds KeyframeTrack/);
+  assert.match(fails(three.replace('\n\traycast( raycaster, intersects ) {\n', '\n\trayCast( raycaster, intersects ) {\n'), file), /8 raycast methods were found, not the 9/);
+  const third = threeUnreached();
+  third.transform.call(self, three, file);
+  third.transform.call(self, 'const ray = new THREE.Raycaster();', join(ROOT, 'src/ui/controls/ring.tsx'));
+  assert.throws(() => third.buildEnd.call(self), /src\/ui\/controls\/ring\.tsx names Raycaster/);
+  assert.throws(() => threeUnreached().generateBundle.call(self, {}, { 'assets/index.js': { type: 'chunk', code: 'class R{intersectObject(e){}}' } }), /still holds intersectObject: three's Raycaster is reached/);
 });
 
 test('the product\'s build hands three to the step beside the other lean steps', () => {
