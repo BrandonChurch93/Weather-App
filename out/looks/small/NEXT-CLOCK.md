@@ -1287,3 +1287,25 @@ the clouded share; absorb and reach times the glass share; lobes 1.5 times, dens
 - the hours' own cover is 0.95 (light glass), so a lower cover by "the greater of" did nothing (trial 8 = trial 7 on
   the hours).
 UNKNOWN: every frame of 60 to 90; (e); rests; programs; the iPad way; hours of other kinds than rain.
+
+## 5.54 (Dec 10, clock READ 01:44:55 MT): order (A), the lit core's kept width: proven on agent/small-f373 157d2c69
+
+Finding 1 of the tools (tree 36, Now in rain, iPad to iPhone, step 9 at 1194 by 852): one instant drew three pictures
+by what the page drew before; the lit core's dress reads the tube's width always and its key left the width out at a
+whole grade. The mend is head 157d2c69 (fault 373): the key carries the width always. Nothing new is built here.
+
+WRONG FIRST: the mend is not in tree 36 until the lead merges it. One more lit core is kept per width drawn (a dress,
+not a program); dresses held after a walk of many widths UNKNOWN. Only this one leg was walked.
+
+MEASURED (one run each, clean build of 157d2c69):
+- the tools' judge (lab/tools-walk 77e2b2b3, `node tools/determinism.mjs --walk --leg`): after step 8 against a fresh
+  page SAME, the world's pixels 783254775440, the page's picture 0 px differ; pass, 63 s.
+- in a walk (lab-walk3.mjs, steps -3 to 9 in order on one page): step 9 pixels 783254775440, picture 20b45ccda9cd, the
+  fresh page's. Tree 36 in the same walk: step 9 pixels e6c153bb79a7, picture 9aee44515353 (red).
+- rests iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8, programs 99 / 99 / 86: EQUAL to tree 36.
+- price 601,708 B as sent, 1,828,000 written; tree 36 601,697: +11 B.
+STATED: by the key because the edge cover is an option of the dress with no setter at the draw and the glass is not
+mine. `tubeDress` and the mark do not read the width at a whole grade; the hours carry it always.
+UNKNOWN: any other leg; dresses held after many widths.
+Lead 1:41 AM: R8 two trials more, numbers only (9: the hour's clear rim zone to nought at glass 0; 10: 9 with the
+hours' cover about 0.6 while clouded), frames 60 to 96 by twos, same order, fresh pages; then STOP. Then (B).
