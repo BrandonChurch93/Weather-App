@@ -734,3 +734,57 @@ draw take one mist round the group; at no share the body darker than its mist.
     39; darkest -14 to -20 from frame 72. A knee of 1 in the lab's map made the opacity not a number at share 1 (a
     magenta disc on my seat's last label): my lab knob's fault, mended in the lab (share 1 returns 1).
 - Lab build mark15: 615,047 B as sent, 1,876,918 written (tree 35 with the whole lab; over the line; no head).
+
+## 5.35 The bead priced alone on tree 36; the coming's map; the mist's lead in two steps (9:09 PM MT, Dec 9)
+
+WRONG first, by my eye on the sheets of this record:
+- The bead cell beside the picture (lab-arc24, box 872,932 72 x 72 of both, 6 times): my disc is flat 244 where the
+  picture's runs 255 lower left to 238 upper right; my ring is greyer (165,156,149; the picture 184,167,153) and its
+  lower right is cut by the tube's blue ladder where the picture's ring is whole; a pale haze stands round my ring
+  (+30 at radius 20, +8 at radius 40 over the frame without the mark) where the picture has none; my bead sits 2.4 px
+  left and 5.3 px lower than the picture's.
+- The mist at lead 0.65 and 0.5 (lab-arc25, 3 times, hour 9 beside lead 0.8, hours 8 and 7): the brown blots of lead
+  0.8 are gone at both steps, but what is left reads as smooth pink putty with no clear shaded SIDE on hours 8 and 7;
+  on hour 9 the shade is the right fifth only. The tube's line shows through the sun hour's mist at both steps.
+- The coming on my seat (h3): the halo's width steps by 6 px at frames 77 to 79 and 81 (bar 5); single dark pixels
+  of -10 on the tube's line at the ball's outline (cause UNKNOWN).
+
+MEASURED:
+- THE BEAD AS A CELL ALONE ON TREE 36 (worktree at d9feae16, no knob, two files of mine: settings.ts RING.mark glow
+  16, skinShare 0.01, coreLeast 0.9, rim 0, mirror 0; new RING.bead core 0.915, tint 1, 0.85, 0.55, ring size 1.385,
+  back 0.9, glow 1.5, seen 0.3, tint 1, 0.85, 0.65; index.ts beadCoreDress, beadRingDress, the ring drawn first):
+  one worktree, one run each, 9:06 PM MT: tree 36 as it stands 1,828,004 B written, 601,697 B as sent; with the bead
+  1,828,718 B written, 601,929 B as sent: +714 written, +232 as sent; 12,471 B under the line of 614,400.
+  Patch small-bead-cell-on-d9feae16.patch (8,449 B). Typecheck clean. The nineteen tests/small-*.test.ts green (185
+  cases, 1 expected fail); tests/stand-ins.test.ts line 28 red on hour-ring's row (the hash of the tree's file, as
+  ruled: restamped when the patch becomes a head, not before).
+- Its rest still at iPad 2x (one label): disc of 240 or over, middle 907.8, 970.1, radius 11.79 (the picture 11.9);
+  disc 243 to 245; ring 156 to 163 along the row, 150 to 155 down the column; darkest pixel against the lab's frame
+  without the mark inside radius 19: +2; pixels under by 3 or more: 0. Equal to lab K1 on the disc; the ring's outer
+  pixel differs by 2 to 8 levels (the cell's ring has edge 0, K1's had 1).
+- The coming, lab h2 (K1 with map 1) and h3 (K2: map 2, ring edge 0, size from 0.6) at iPad 1x, peak over the ground
+  frames 67 to 81: h3 3, 12, 26, 43, 65, 84, 104, 124, 139, 150, 157, 163, 169, 174, 178 (largest step 22; first
+  seen 12 at frame 68); width over 6 levels 0, 9, 12, 12, 13, 16, 16, 16, 19, 20, 26, 32, 38, 43, 49; darkest -10.
+  Run a1 at share 0.4501: darkest -14 (K1), -8 (ring edge 0), -28 (the core alone), -13 (before 0).
+- The mist's lead in two steps, way B, hours 9, 8 and 7 forming at once, shares [glass, vapour] [0, 0.4], [0, 1],
+  [0.25, 1], hour 9's box 717,636 220 x 220 at 2x. Lead 0.65: p90 186, 152, 142; darker half 117, 94, 95; share
+  under 110: 0.14, 0.37, 0.35; lit rgb at [0, 1] 192,166,162; shade 64,63,90; five bands left to right 128, 126,
+  129, 102, 92. Lead 0.5: p90 187, 154, 142; darker half 120, 98, 95; under 110: 0.12, 0.31, 0.35; lit 193,166,162;
+  shade 64,64,90; bands 135, 130, 133, 106, 95. Hours 8 and 7 by the eye only; no number of them yet.
+- The stage's read of markBase8 at its true size (8:55 PM, its numbers): first seen frame 71 at 23, largest rise 25,
+  the cross falls 29 at 177 to 178, the core clipped 255 at rest. That knob (r 600) was my fault; K2 replaces it.
+
+STATED:
+- small-come-on-9e40448d.patch (61,624 B) went to the stage attached at 9:02 PM with knob K2; its frames are not
+  read yet.
+- Fault 373 (the world's read, 8:58 PM): by my own text the ring's core dress reads the tube's px always and its
+  key holds that px only while the ring is not whole; so two sizes can share one key. The mend would be the key
+  always holding the px: a head matter, the lead's to rule. Why iPad to iPhone ends equal: UNKNOWN.
+- tests/small-moves.test.ts line 76 (the mark's light is white, glow three times) stays as written and green: the
+  tint lives in beadCoreDress, markDress is not changed.
+
+UNKNOWN: the cause of the single dark pixels in the coming; hours 8 and 7's mist in numbers; the bead cell on the
+stage's frames; the coming of the bead cell without the lab's map (the cell has no map; it is the rest look alone).
+
+Seat: /tmp/t36 908,414,849 B (given back when the lead has the price); /tmp/s110/seat 229,489,183 B; lab dist
+24,161,292 B; free 3,908,984,832 B at 9:08 PM.
