@@ -2635,3 +2635,21 @@ step; (4) by sixths 1 3/6 to 4 no part of the core in one sixth; (5) programs an
 GIVEN BACK on the lead's word: /tmp/s110/dist-step (24,164,204 B) and /tmp/s110/dist-stepc (24,164,252 B).
 HOLD (the lead, 10:42 AM): no new lock turn before 11:00.
 Free disk 1804816384 B.
+
+## Record 5.101, Dec 10, 2026, 10:55:34 MT (clock as read): the steps cell's bar (4), its measure stated before the draw; the hold
+
+THE HOLD: the lead's 10:42 (no new lock turn before 11:00) and 10:53 (moved to 11:08:00). A chain of mine armed for 11:00 was stopped by its own process id (27035, a shell I started) at
+10:54:37 and armed anew for 11:08:00. No lock turn of mine ran between 10:43:20 and now.
+BAR (4), THE MEASURE, stated before the iPhone and iPad sixths are drawn (tool /tmp/s110/sixth.py): the core's ground is the inside of the hull of the capsule's cream line in the
+earlier still, 3 px clear of the cream of both stills; on it, between a still and the next, the px whose blue excess (B - (R+G)/2) rises 12 or over, and the largest joined group of
+them. A part of the core come whole in one frame is a joined group with a large rise. I call it PASSED where no sixth holds a joined group over 5 px.
+The measure on stills in hand (iPad, mark off), so its scale is known:
+- the base by whole steps: 1 to 2: 3 px, group 2 (rise 19); 2 to 3: 43 px, group 43 (rise 31): the whole streak in one frame; 3 to 4: 59, group 52; 4 to 5: 33, group 33.
+- b: 2 to 2 3/6: none; 2 3/6 to 2 5/6: none; 2 5/6 to 3: 21 px, group 21 (rise 28): THE HAIR, in one sixth; 3 to 3 1/6: 2; 3 1/6 to 3 3/6: 3; 3 3/6 to 4: 4, group 3.
+- d by halves: 1 to 2: none; 2 to 2 3/6: 1 px; 2 3/6 to 3: none (most rise 4); 3 to 3 3/6: none (6); 3 3/6 to 4: none (8); by whole steps 4 to 5: 12 px, group 10 (rise 15); 5 to
+  6: 21 px, group 20 (rise 22). So d's core comes faster past step 4 than before it; by sixths there a group of 20 over six sixths is about 3 px a sixth, STATED, not drawn.
+ON iPHONE the NOW icon stands in the bead's box (a cloud and its drops, cream), so the hull is not the capsule's: there the ground is the whole box (x 262 to 326, y 1553 to 1615)
+less the cream, and the fringe ahead of the cap is in the count. b on iPhone by that measure: 1 to 2: 10 px, group 5; 2 to 2 3/6: 10, group 6; 2 3/6 to 3: 21, group 17; 3 to 4: 24,
+group 19. The eye at 6x judges beside it.
+BAR (2)'s one px (iPad, mark off): x 896, y 968, the base (131, 119, 121), d (130, 116, 116): the dim left limb where the fringe meets the line.
+Free disk 1803968512 B.
