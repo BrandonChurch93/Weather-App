@@ -75,10 +75,13 @@ describe('the small things: arriving and leaving in a move', () => {
     expect(edge - clear.edgeCoverPx!).toBeGreaterThanOrEqual(PX / 2);
     expect(sharesOf({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels })).toEqual({ glass: 0.5, here: 1 });
   });
-  it('the last eighth leaves in parts of an eighth, its vapour thinning with it; the eighths above are whole eighths', () => {
-    // Under one eighth the share is kept in quarters of it, down to nothing; at one eighth and over it is a whole number, as before.
-    const here = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1))?.here ?? 0;
+  it('the ring\'s last eighth leaves in parts of an eighth, its vapour thinning with it; the eighths above are whole eighths, and so is every eighth of a thing that is not the ring\'s', () => {
+    // Under one eighth the ring's share is kept in quarters of it, down to nothing; at one eighth and over it is a whole number, as before.
+    const here = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1), true)?.here ?? 0, plain = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1))?.here ?? 0;
     expect([0.8, 0.5, 0.3, 0.1, 0.01].map((eighths) => here(eighths / ARRIVAL.levels))).toEqual([0.75, 0.5, 0.25, 0, 0]);
+    // A thing that is not the ring's (a night body at sculpture size, the ice) is in whole eighths all the way, as it was.
+    for (let k = 0; k <= 960; k++) expect(Number.isInteger(plain(k / 960)), `at ${k}`).toBe(true);
+    expect([0.8, 0.5, 0.3].map((eighths) => plain(eighths / ARRIVAL.levels))).toEqual([1, 1, 0]);
     for (let k = ARRIVAL.levels; k <= 8 * ARRIVAL.levels; k++) expect(Number.isInteger(here(k / (8 * ARRIVAL.levels))), `at ${k}`).toBe(true);
     let before = 0;
     for (let k = 0; k <= 960; k++) { const now = here(k / 960); expect(now - before).toBeGreaterThanOrEqual(0); expect(now - before).toBeLessThanOrEqual(1); before = now; }
