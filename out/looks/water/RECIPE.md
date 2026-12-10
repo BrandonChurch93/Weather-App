@@ -1261,3 +1261,53 @@ Lab only; no source in a tree. All numbers MEASURED unless said.
   (1.47), 967 (1.36) sea; 967 (1.71), 1066 (1.54) whole.
 - Tools: /tmp/bara.py (pairs against neighbours and against the tree), /tmp/soft.py (fine contrast), /tmp/halfasm.py
   (pair clip at half size).
+
+## The relay s7 named a head, the rests' swing, r25 fits 1 to 3, the fall's word (10 December, 12:00 to 4:20 AM MT)
+
+All numbers below are as sent to the lead in the mails of 3:51, 3:58, 4:05, 4:17 and 4:18 AM MT. MEASURED means counted on
+drawn frames; STATED means the code's own numbers by arithmetic; ESTIMATED means not yet drawn.
+
+**Row 340, the relay s7 (HEAD named, taken for tree 37 on terms; `src/world/water/reflow.ts`, `WATER.reflow { hold: 2, dip: 0.05, fold: 0.2 }`).**
+- What rides the frame's eased share: the long waves' relay over the whole share (place = the share toward the larger layout,
+  squared; each wave hands over at its own place, 0.05 down and 0.05 up, soft steps); every number that is a layout's own, by
+  the same weight; the reads along the view folded onto two (iPhone legs only, 0.2 of the share ending or beginning at the
+  sky's flip, `REFLOW_TURN.at`).
+- Bar 1a (the least not under 0.9 of the lower rest): NOT MET by the letter, iPad to Desktop, Rain.
+- The rest is not one number. MEASURED, iPad, Rain, no move, fixed box (rows 0.62 to 0.70), 20 stills from 958 to 1082: least
+  1.87 (1056), most 2.25 (1000). The lead's ruling of 4:07: 1a is read against a rest drawn at the move's OWN frames.
+- So read: the head in the move over the rest at the same frame: 1000 0.80, 1008 0.81, 1010 0.89, 1014 0.86, 1020 0.79,
+  1028 0.93. The dip is real. Tree 36 before its own turn shows it too (990 0.91, 1000 0.76), then rises early and falls back in
+  one frame at 1029: the dip comes with the move, not with the relay.
+- The iPhone legs, following box, against the iPad rest at the same frame: iPhone to iPad s7 one sampled frame under 0.9 (1059,
+  0.89); iPad to iPhone none (960 to 968: 1.00 to 1.06). The counts sent earlier against one frame of a rest (22 under, 7
+  under) do not stand. The iPhone's and Desktop's rests at the move's own frames are not counted.
+- The way back at 990 (Rain): the lab keeps iPad's streaks to the turn; the tree is smooth 982 to 1008 then streaked at 1009;
+  change 1008 to 1010: tree 30.24, lab 10.30.
+- s8 (one fit allowed, numbers before the draw, cap +150 B over s7): both chop gains times 1 + 0.3 * plateau(share) in a change
+  of size only, 1 at rest. ESTIMATED +90 to 120 B. Passes if the fine contrast answers by at least 0.47 of the lift. NOT drawn
+  as of 4:18.
+
+**The rings, r25 (lab over tree 36; `RINGS.bold`).**
+- Fit 2 is the base for a head, not a head: three named births (208 at 532,384; 365 at 416,386; 452 at 424,388), each gone
+  after about 82 frames; 0 px under 0.4 of the sea beside; width 0.97 to 0.98 suns; Fog's and Sunny's rests equal by hash;
+  +732 B gzip over the tree. By eye at true size the crest reads at the 5th, 7th and 5th to 6th frame: 365 misses "found within
+  6 frames".
+- Fit 3 (a brighter, narrower top while young; +58 B bundle, +20 B gzip over fit 2): FAILED by eye. The light of a young ring
+  sits on its centre and far side, inside the bead band's edge; the dark sits on the near outer face; the whole birth is 5 rows
+  tall. A brighter top cannot cure it. Kept as a patch, not a cell.
+- The ring seen in the cloud's glass belly is the sea seen through the glass (`uBehind`): on record, no cure.
+
+**The fall's word and the stamps (4(i), read back on This Week to Now, Desktop, Rain; MEASURED).**
+- The sea's 119 uniforms do not step at the move's end (240). The ring stamps do: 0 at 121 to 180, 2 to 7 at 200 to 239,
+  3,772 at 240, because the births' word ends with the move. Sea rows 440 and down change 16.34 at 239 to 240 beside 1.33
+  after. The cure is the rain's and the mover's (the word outlives the move).
+- A ring's life after its drop lands, STATED: 2.6, 5.5 and 11.0 beats by class (`ringSpentS`). With today's lines the word must
+  reach the loop (8 beats from the first birth) for no slot to arrive in a step; 4 beats after the end is not enough.
+- The stamps ask whether the slot is born, never whether this ring's landing lies inside the fall: the 2 to 7 stamps at 200 to
+  239 stand before any drop can land (265). Only the 2 mm class; faint; none found by eye.
+
+**`seenRad`'s fade (MEASURED, This Week, Rain, Desktop, frame 232):** with the fade off 5,911 px differ by 3 or more, the most
+62.6, rows 418 to 434 at the pillars' feet. The lead: the fade stays ON.
+
+**The bow's foot.** A soft read of the mark priced +206 B bundle, +99 B gzip, NOT drawn; the mark is depth only and the water
+reads the mirror's alpha (shaders.ts 343, 367); a circle through `bowFoot` ESTIMATED +130 B on the water's side, NOT built.
