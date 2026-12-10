@@ -6,3 +6,122 @@ b4 soft tier null programs 112 calls 211 hours 12 6b9ebd1ad1 errors 0 in 13.7 s
 b4 lit tier null programs 112 calls 211 hours 12 67afb9fc4a errors 0 in 13.6 s
 b4 close tier null programs 112 calls 211 hours 12 e627143e39 errors 0 in 13.6 s
 == r353-t4: ended 13:07:54 MT, exit 0
+== b4-was
+ v.2 at   90 deg: px    53 box  13x  5 | middle off the line  +9.0 (box)  +8.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 179 184 191
+ v.4 at   59 deg: px   514 box  37x 18 | middle off the line  +7.2 (box)  +6.8 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 194 196 199
+ v.6 at   30 deg: px  1792 box  69x 37 | middle off the line  +4.3 (box)  +3.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 193 194 198
+ v.8 at    0 deg: px  3528 box  94x 55 | middle off the line  +0.3 (box)  +0.2 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 193 194 198
+  v1 at  -30 deg: px  4287 box 104x 60 | middle off the line  -3.1 (box)  -2.4 (weight) px 1x | past the bodies at rest: most  1.1 px 1x, px past 2:    0 | rgb 195 197 200
+g.08 at  -60 deg: px  4475 box 104x 63 | middle off the line  -6.8 (box)  -5.0 (weight) px 1x | past the bodies at rest: most  0.7 px 1x, px past 2:    0 | rgb 191 193 197
+g.16 at  -90 deg: px  4440 box 102x 78 | middle off the line  -4.8 (box)  -5.3 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 193 195 199
+g.25 at -120 deg: px  4549 box 101x 79 | middle off the line  -3.9 (box)  -4.2 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 194 198
+g.35 at -150 deg: px  4479 box 100x 79 | middle off the line  -2.2 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 198 204
+g.45 at -180 deg: px  4611 box 102x 80 | middle off the line  +0.3 (box)  +1.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 185 188 194
+ g.6 at  150 deg: px  4360 box 102x 79 | middle off the line  +2.9 (box)  +4.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 174 179 188
+ g.8 at  120 deg: px  4074 box 102x 70 | middle off the line  +6.7 (box)  +6.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 149 159 171
+== b5-grow
+ v.2 at   90 deg: px    47 box  15x  5 | middle off the line  +1.0 (box)  +0.8 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 187 190 195
+ v.4 at   59 deg: px   455 box  37x 18 | middle off the line  +2.2 (box)  +1.8 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 198 199 202
+ v.6 at   30 deg: px  1790 box  69x 38 | middle off the line  +2.6 (box)  +2.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 194 197
+ v.8 at    0 deg: px  3506 box  94x 55 | middle off the line  +0.3 (box)  +0.3 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 193 194 198
+  v1 at  -30 deg: px  4287 box 104x 60 | middle off the line  -3.1 (box)  -2.4 (weight) px 1x | past the bodies at rest: most  1.1 px 1x, px past 2:    0 | rgb 195 197 200
+g.08 at  -60 deg: px  4475 box 104x 63 | middle off the line  -6.8 (box)  -5.0 (weight) px 1x | past the bodies at rest: most  0.7 px 1x, px past 2:    0 | rgb 191 193 197
+g.16 at  -90 deg: px  4440 box 102x 78 | middle off the line  -4.8 (box)  -5.3 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 193 195 199
+g.25 at -120 deg: px  4549 box 101x 79 | middle off the line  -3.9 (box)  -4.2 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 194 198
+g.35 at -150 deg: px  4479 box 100x 79 | middle off the line  -2.2 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 198 204
+g.45 at -180 deg: px  4611 box 102x 80 | middle off the line  +0.3 (box)  +1.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 185 188 194
+ g.6 at  150 deg: px  4360 box 102x 79 | middle off the line  +2.9 (box)  +4.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 174 179 188
+ g.8 at  120 deg: px  4074 box 102x 70 | middle off the line  +6.7 (box)  +6.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 149 159 171
+== b5-paleA
+ v.2 at   90 deg: px    49 box  15x  5 | middle off the line  +1.0 (box)  +0.8 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 190 193 199
+ v.4 at   59 deg: px   458 box  37x 18 | middle off the line  +2.2 (box)  +1.8 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 204 205 208
+ v.6 at   30 deg: px  1725 box  69x 37 | middle off the line  +2.5 (box)  +2.1 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 199 201 205
+ v.8 at    0 deg: px  3389 box  94x 54 | middle off the line  +0.3 (box)  +0.6 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 200 202 205
+  v1 at  -30 deg: px  4203 box 104x 59 | middle off the line  -3.0 (box)  -2.3 (weight) px 1x | past the bodies at rest: most  1.1 px 1x, px past 2:    0 | rgb 203 205 208
+g.08 at  -60 deg: px  4441 box 104x 63 | middle off the line  -6.8 (box)  -5.1 (weight) px 1x | past the bodies at rest: most  0.7 px 1x, px past 2:    0 | rgb 196 198 202
+g.16 at  -90 deg: px  4337 box 102x 78 | middle off the line  -4.8 (box)  -5.5 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 197 200
+g.25 at -120 deg: px  4682 box 101x 82 | middle off the line  -3.2 (box)  -3.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 193 197
+g.35 at -150 deg: px  4477 box 100x 79 | middle off the line  -2.2 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 198 204
+g.45 at -180 deg: px  4611 box 102x 80 | middle off the line  +0.3 (box)  +1.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 185 188 194
+ g.6 at  150 deg: px  4360 box 102x 79 | middle off the line  +2.9 (box)  +4.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 174 179 188
+ g.8 at  120 deg: px  4074 box 102x 70 | middle off the line  +6.7 (box)  +6.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 149 159 171
+== b5-paleB
+ v.2 at   90 deg: px    48 box  15x  5 | middle off the line  +1.0 (box)  +0.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 191 195 200
+ v.4 at   59 deg: px   448 box  37x 17 | middle off the line  +2.0 (box)  +1.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 206 207 210
+ v.6 at   30 deg: px  1634 box  69x 34 | middle off the line  +2.4 (box)  +2.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 202 204 207
+ v.8 at    0 deg: px  3225 box  94x 52 | middle off the line  +0.3 (box)  +0.5 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 202 204 208
+  v1 at  -30 deg: px  3938 box 103x 57 | middle off the line  -3.0 (box)  -2.2 (weight) px 1x | past the bodies at rest: most  1.1 px 1x, px past 2:    0 | rgb 206 208 211
+g.08 at  -60 deg: px  4346 box 103x 63 | middle off the line  -6.9 (box)  -5.2 (weight) px 1x | past the bodies at rest: most  0.7 px 1x, px past 2:    0 | rgb 196 199 203
+g.16 at  -90 deg: px  4091 box 102x 61 | middle off the line  -9.1 (box)  -6.4 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 197 198 202
+g.25 at -120 deg: px  4532 box 101x 79 | middle off the line  -3.9 (box)  -4.2 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 194 198
+g.35 at -150 deg: px  4477 box 100x 79 | middle off the line  -2.2 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 198 204
+g.45 at -180 deg: px  4611 box 102x 80 | middle off the line  +0.3 (box)  +1.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 185 188 194
+ g.6 at  150 deg: px  4360 box 102x 79 | middle off the line  +2.9 (box)  +4.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 174 179 188
+ g.8 at  120 deg: px  4074 box 102x 70 | middle off the line  +6.7 (box)  +6.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 149 159 171
+== b5-paleC
+ v.2 at   90 deg: px    45 box  15x  4 | middle off the line  +0.8 (box)  +0.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 191 195 200
+ v.4 at   59 deg: px   426 box  37x 17 | middle off the line  +2.0 (box)  +1.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 204 206 209
+ v.6 at   30 deg: px  1484 box  67x 36 | middle off the line  +2.6 (box)  +2.1 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 199 201 205
+ v.8 at    0 deg: px  2871 box  91x 50 | middle off the line  +0.5 (box)  +0.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 200 202 207
+  v1 at  -30 deg: px  3548 box 101x 58 | middle off the line  -3.1 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.5 px 1x, px past 2:    0 | rgb 203 206 210
+g.08 at  -60 deg: px  4181 box 101x 62 | middle off the line  -7.1 (box)  -5.3 (weight) px 1x | past the bodies at rest: most  0.5 px 1x, px past 2:    0 | rgb 192 195 200
+g.16 at  -90 deg: px  4031 box 102x 61 | middle off the line  -9.1 (box)  -6.4 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 196 198 202
+g.25 at -120 deg: px  4524 box 101x 79 | middle off the line  -3.9 (box)  -4.2 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 192 194 198
+g.35 at -150 deg: px  4477 box 100x 79 | middle off the line  -2.2 (box)  -1.9 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 195 198 204
+g.45 at -180 deg: px  4611 box 102x 80 | middle off the line  +0.3 (box)  +1.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 185 188 194
+ g.6 at  150 deg: px  4360 box 102x 79 | middle off the line  +2.9 (box)  +4.0 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 174 179 188
+ g.8 at  120 deg: px  4074 box 102x 70 | middle off the line  +6.7 (box)  +6.7 (weight) px 1x | past the bodies at rest: most  0.0 px 1x, px past 2:    0 | rgb 149 159 171
+
+the hours at (degrees):         90    59    30     0   -30   -60   -90  -120  -150  -180   150   120
+== b5-rest
+ middle off the line, box:     +5.5  +8.2  +2.6  +0.7  -1.6  -7.1  -2.6  -3.1  -3.8  +0.3  +2.9  +6.7
+ middle off the line, weight:  +6.5  +6.3  +3.7  -0.3  -3.5  -6.3  -3.3  -3.2  -3.0  +1.7  +4.2  +6.7
+ most past the bodies at rest:  0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0 ; px past 2 px: 0
+ rgb, mean of twelve: 155 167 181 ; blue over red +26.1
+== b6-v05
+ middle off the line, box:     +3.5  +2.8  +4.1  +0.2  -1.0  -4.1  -4.1  -2.9  -1.0  +0.0  +6.5  +2.5
+ middle off the line, weight:  +2.8  +1.7  +4.0  +0.8  -0.8  -2.3  -2.5  -2.6  -0.7  +0.6  +6.9  +1.1
+ most past the bodies at rest:  0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0   0.0 ; px past 2 px: 0
+ rgb, mean of twelve: 202 204 207 ; blue over red +5.1
+== b6-v1
+ middle off the line, box:     +9.0  +7.5  +4.2  +0.8  -3.0  -6.1  -7.8  -6.0  -2.9  +0.6 +12.4  +6.8
+ middle off the line, weight:  +6.8  +8.1  +3.2  +0.7  -2.3  -4.6  -5.7  -4.3  -2.0  +0.8 +12.6  +5.2
+ most past the bodies at rest:  1.1   1.1   1.1   1.0   1.1   0.7   0.5   1.0   1.0   1.0   1.1   1.1 ; px past 2 px: 0
+ rgb, mean of twelve: 200 202 206 ; blue over red +5.5
+== b6-g10
+ middle off the line, box:    +10.5  +8.5  +3.0  +0.5  -1.9  -6.9  -8.8  -3.9  -2.1  +0.3 +10.7  +7.8
+ middle off the line, weight:  +8.0  +8.9  +3.2  +0.5  -2.3  -5.2  -6.3  -4.4  -1.9  +1.1 +12.6  +9.3
+ most past the bodies at rest:  1.1   1.0   0.7   0.7   0.7   0.7   0.0   0.7   0.7   0.7   1.0   1.1 ; px past 2 px: 0
+ rgb, mean of twelve: 197 200 204 ; blue over red +6.5
+== b6-g25
+ middle off the line, box:    +10.0  +8.9  +9.2  +0.7  -1.9  -7.0  -4.6  -3.9  -1.6  +0.3  +9.5  +7.9
+ middle off the line, weight:  +7.4  +9.0  +9.1  +0.5  -2.5  -5.4  -6.0  -4.3  -1.6  +1.1 +12.2  +9.4
+ most past the bodies at rest:  0.5   0.5   0.5   0.5   0.0   0.0   0.0   0.0   0.5   0.5   0.0   0.5 ; px past 2 px: 0
+ rgb, mean of twelve: 200 202 206 ; blue over red +5.8
+== b6-g40
+ middle off the line, box:     +9.8  +9.1  +3.2  +0.7  -2.1  -7.2  -4.8  -3.3  -2.2  +0.3  +2.4  +7.6
+ middle off the line, weight:  +7.3  +9.1  +3.3  +0.2  -2.4  -5.4  -5.4  -3.7  -1.9  +1.0  +3.7  +8.7
+ most past the bodies at rest:  0.5   0.0   0.5   0.5   0.0   0.0   0.0   0.0   0.5   0.5   0.0   0.0 ; px past 2 px: 0
+ rgb, mean of twelve: 194 197 202 ; blue over red +7.4
+== b6-thin
+ middle off the line, box:     +9.0 +10.1  +9.5  +0.8  -8.4  -7.2 -10.1  -5.9  -2.8  +0.6 +12.5 +10.3
+ middle off the line, weight:  +6.8 +12.7  +9.3  +0.8  -8.2  -7.4  -7.0  -4.4  -1.9  +0.9 +12.8 +13.1
+ most past the bodies at rest:  1.1   1.1   0.7   0.7   0.7   0.5   0.0   1.0   0.7   0.7   1.1   1.1 ; px past 2 px: 0
+ rgb, mean of twelve: 193 196 201 ; blue over red +7.8
+
+== r353-t5: lock taken 13:12:25 MT; 3 pages planned, 140 s with the spare; free 2151239680 B
+b5 ref tier null programs 111 calls 143 hours 0 3269eb6b3a errors 0 in 29.1 s
+b5 rest tier null programs 111 calls 191 hours 12 6f19379fab errors 0 in 14.2 s
+b5 grow tier null programs 112 calls 211 hours 12 e5cb662136 errors 0 in 14.5 s
+b5 paleA tier null programs 112 calls 211 hours 12 232c2d46ae errors 0 in 13.4 s
+b5 paleB tier null programs 112 calls 211 hours 12 f10bb01633 errors 0 in 13.6 s
+b5 paleC tier null programs 112 calls 211 hours 12 8f7cc5f3d9 errors 0 in 13.4 s
+== r353-t5: ended 13:14:16 MT, exit 0
+== r353-t6: lock taken 13:20:23 MT; 3 pages planned, 140 s with the spare; free 2123878400 B
+b6 v05 tier null programs 112 calls 215 hours 12 66507a1303 errors 0 in 30.9 s
+b6 v1 tier null programs 112 calls 215 hours 12 706e44a350 errors 0 in 13.8 s
+b6 g10 tier null programs 112 calls 215 hours 12 a47d60d0ba errors 0 in 13.5 s
+b6 g25 tier null programs 112 calls 215 hours 12 2babfaf5dd errors 0 in 13.5 s
+b6 g40 tier null programs 112 calls 215 hours 12 0d571fabf9 errors 0 in 13.4 s
+b6 thin tier null programs 112 calls 215 hours 12 120f49557b errors 0 in 13.4 s
+== r353-t6: ended 13:22:15 MT, exit 0

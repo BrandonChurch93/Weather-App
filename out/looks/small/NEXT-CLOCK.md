@@ -2896,3 +2896,19 @@ READ (glass/shaders.ts, not mine, by reading): the hour's bodies draw their own 
 Draft 2 (built 13:11, not drawn): the mist GROWS ABOUT THE SEAT and is the bodies' own outline where they stand once whole; it goes about the bodies' middle as before.
 Types clean; tests/small-*: 192 passed, 1 expected fail, 20 files; bytes one run 619,822 as sent, 1,880,693 written (cell A 619,782; 219619aa 619,694).
 Free disk 2154303488 B.
+
+## 5.113 Dec 10, 2026, 13:24:00 MT (clock as read): row 353 cell B, turns 5 and 6 of 6 (lab patches on 219619aa, not a head, nothing in a tree)
+lab-353-cellB-on-cellA.patch (16,024 B; src/world/small/index.ts and settings.ts only) and lab-353-cellAB-on-219619aa.patch (41,369 B; cell A then cell B is the same bytes: checked by cmp).
+THE CELL (draft 2): the mist GROWS ABOUT THE HOUR'S SEAT on the ring's line (RING_FORM.seat 1; two numbers more on the hour's call for a night's body that stands out from the tube) and is the bodies'
+own outline where they stand once whole; it goes about the bodies' middle as before. Look A: RING_FORM.lead 0.5 to 0.15, soft 0.2 to 0.35. No clock, no shader text, no glass option, no test case changed.
+MEASURED: types clean; tests/small-*: 192 passed, 1 expected fail, 20 files. BYTES AS A PAIR, one run, /tmp/wt-join: 219619aa 619,694 as sent, 1,880,221 written; cells A and B 619,822 and 1,880,695.
+Turn 5 (r353-t5, 13:12:25 to 13:14:16, exit 0) and turn 6 (r353-t6, 13:20:23 to 13:22:15, exit 0): six iPad stills each, kind rain, whole ring, bead off, way B, frame 600, errors 0.
+SLIPS of mine entered: turn 4's sheet cut 4 degrees off and two hours off in its names (the hours stand at 90, 60, 30 ... degrees, hour 0 at the top); my first ring's line 1.75 px small and 2.8 px high
+(refit on the tube's two edge lines at twelve places: cx 1192.1 cy 739.1 r 365.1 of the 2x still); the film numbers of 12:5x read on the poorer line are withdrawn.
+The mist's middle off the ring's line, px at 1 to 1 (box middle), turn 5 (one stage an hour): growing, vapour 0.2, 0.4, 0.6, 0.8: the tree +9.0, +7.2, +4.3, +0.3; draft 2 +1.0, +2.2, +2.6, +0.3.
+Turn 6 (all twelve hours at the one stage, 90 deg clockwise): vapour 0.5: +3.5 +2.8 +4.1 +0.2 -1.0 -4.1 -4.1 -2.9 -1.0 +0.0 +6.5 +2.5; vapour 1: +9.0 +7.5 +4.2 +0.8 -3.0 -6.1 -7.8 -6.0 -2.9 +0.6 +12.4 +6.8
+(the hour at 150 deg reads high in every still by my cut: its piece joins something beside it; UNKNOWN what). BAR (c)'s 4 px: NOT MET once the mist is whole. BOUND: the cloud of a rain hour stands 7 to 9 px
+above its seat, so a whole mist inside the bodies' outline has its middle on the cloud's. Reach bar MET: most 1.1 px past the bodies at rest, no px past 2. No brown: blue over red +5 to +8.
+WRONG by my eye: the whole mist is an opaque white cloud that hides the tube; at glass 0.1 a second fainter top lobe stands behind the cloud's (in the tree's way B too); the hour is still white at glass 0.4.
+Cover 0.75 by the knob (not in the patch) lets the tube's lit lines through and reads more as mist to my eye.
+Free disk 2098884608 B.
