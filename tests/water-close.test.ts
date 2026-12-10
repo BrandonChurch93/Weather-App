@@ -78,7 +78,7 @@ describe('water-close', () => {
     expect(pipeline).toContain('uCrest: { value: WATER.crestAcross[layout] * crestSide }');
     expect(pipeline).toContain('uCloseCrest: { value: WATER.closeCrest * crestSide }');
     expect(pipeline.indexOf('const crestSide =')).toBeGreaterThan(pipeline.indexOf('const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);'));
-    expect(pipeline).toContain('const trains = waveTrains(windTo,');
+    expect(pipeline).toContain('waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[l], [WATER.swellM[l], ...WATER.longestM.slice(1)]), trains = trainsOf(layout);');
   });
 
   it('the swell and the short crests with the camera close are read by the same nearness and not on a screen', () => {

@@ -69,7 +69,11 @@ describe('the authored low glow', () => {
     expect(shape).toContain('float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));');
     // D190: the short right side has no end one can point at. Past endFrom of its reach the distance counts by its
     // root; the measure is unbroken, never falls, and is the plain one where the layout has no longer left side.
-    expect(shape).toContain('step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(');
+    // In a change of size the left reach is mixed between two layouts (REFLOW_TURN), so the root's share rises with it
+    // from 1 to the longest left reach any layout has and does not switch on at once: 0 and 1 at rest, as before.
+    const longest = Math.max(...Object.values(LOW_GLOW.byLayout).map((row) => row.leftReach - 1), 1e-3);
+    expect(shape).toContain(`step(0.0, az) * clamp((uLowGlowHide.z - 1.0) / ${Number.isInteger(longest) ? longest.toFixed(1) : String(longest)}, 0.0, 1.0) * smoothstep(`);
+    for (const row of Object.values(LOW_GLOW.byLayout)) expect([0, 1]).toContain(Math.min(1, Math.max(0, (row.leftReach - 1) / longest)));
     const sstep = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     const tail = (ra: number) => ra + (Math.sqrt(ra) - ra) * sstep(LOW_GLOW.endFrom[0], LOW_GLOW.endFrom[1], ra);
     expect(tail(0)).toBe(0);

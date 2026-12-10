@@ -463,16 +463,17 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
             const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
             if (!field) continue;
-            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), there = come.opacity * (cell ? come.glow * cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1);
-            if (there <= 0) continue;
-            const lit = { share: there * burstHour(sunDeg) * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
+            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1) * burstHour(sunDeg) * grow * grow * (3 - 2 * grow);
+            if (light * come.glow <= 0) continue;
+            const lit = { share: light * come.glow, cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
             if (cell) {
               const { x, z, widthM } = burstPlace(body), half = widthM / 2;
               // A cell whose width about its burst's place lies wholly off the frame: its burst and the band through it are not drawn, as the cell is not (./clouds.ts).
               if (offFrame(pass.camera, [x - half, 0, z - half, x + half, 0, z - half, x - half, 0, z + half, x + half, 0, z + half])) continue;
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
-            field.draw(pass.camera, model, lit);
+            // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
+            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
           }
         });
       },

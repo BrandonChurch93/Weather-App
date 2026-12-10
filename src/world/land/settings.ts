@@ -392,10 +392,15 @@ export const STORM_GLASS = {
  * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
  * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
  * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming, handed how far the body has come
- * (./clouds.ts, `cloudCome`): `cover`, `fill`, `sun`: the plain vapour that may stand in for a body not yet clear (cover
- * 0: none, the cloud's own vapour is its body); `spread`: how soft the clearing's front is, from where the body faces the
- * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body clears, its bright
- * lines rise and its light on the land and in itself rises; `light`: the window over which its vapour comes from
+ * (./clouds.ts, `cloudCome`): `cover`, `fill`, `sun`: the vapour a body gathers from and thins to (fault 376: a cloud
+ * that left the Map went in one frame; it now thins to vapour in lumps and the vapour thins away); `vapour`: that vapour's
+ * lumps, the glass's own grain (src/world/glass/dress.ts, `arrival.grain`): the body's radius as a share of its width,
+ * lumps across the width, how far a lump eats the cover in from the outline, how far it leads the cover's light down, the
+ * cover's soft edge, and `power`, the curve the vapour gathers by over the first half of the body's coming (under 1: sooner);
+ * `spread`: how soft the clearing's front is, from where the body faces the
+ * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body stands (the vapour
+ * over the first half of it, the clear glass over the second), its bright
+ * lines rise and its light on the land and in itself rises (the grains under it by their number, ./towns.ts); `light`: the window over which its vapour comes from
  * `milkFrom` (the sculpture's level and tone) to `milk`; `rimFrom`: the share of the kind's bright lines a body has
  * before they rise; `stand`, `leanFromDeg`: the window over which a handed body comes from the sculpture's stand (upright
  * at `leanFromDeg`, as high as the stage's box) to its own (`leanDeg`, its own height; ./clouds.ts, `cloudStand`).
@@ -420,7 +425,7 @@ export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
   hour: { fitSunDeg: 7.5, most: 3 },
-  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
+  arrival: { cover: 0.85, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 1], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0, vapour: { radiusShare: 0.8, lumps: 4, eat: 0.15, dim: 0.2, soft: 0.2, power: 0.7 } } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number; vapour: { radiusShare: number; lumps: number; eat: number; dim: number; soft: number; power: number } },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).

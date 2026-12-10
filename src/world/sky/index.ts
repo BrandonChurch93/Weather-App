@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { auroraGain, breakOf, ownGlow, dayTurn, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 import { mixDeg } from '../../motion/stageMove';
@@ -33,6 +33,8 @@ export interface SkyState {
   aurora?: number | null;
   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
   layout?: string | null;
+  /** A change of size (WorldFormat.reflow; faults 327 and 340): every set kept by a layout's name is mixed between the layout left and the one arrived at by `share`; null or absent at rest. */
+  reflow?: { from: string; to: string; share: number } | null;
   /** The whole sky's turn, degrees (fault 180): the camera's heading less the frame's rest heading (skyRestDeg); 0 where none is given. */
   turnDeg?: number | null;
 }
@@ -62,6 +64,23 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 
 /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
 export function setSky(u: SkyUniforms, state: SkyState): void {
+  // In a change of size: each end's holders whole, by its own layout's name, then mixed by the move's share (exactly
+  // the layout left at 0 and the one arrived at at 1), so nothing of the sky steps where the layout of the instant flips.
+  const flow = state.reflow;
+  if (flow) {
+    setSky(u, { ...state, layout: flow.from, reflow: null }); const from = skyKeep(u);
+    setSky(u, { ...state, layout: flow.to, reflow: null }); const to = skyKeep(u);
+    // A number the two layouts share stays that number to the bit; share 0 is the layout left, share 1 the one arrived at.
+    // Each layout's sets are kept for its own type, so the cross is short and stands round the place where the name flips (REFLOW_TURN):
+    // before it the layout left, whole; after it the one arrived at, whole; between, a soft step with no corner.
+    const pair = `${flow.from}>${flow.to}`, turn = REFLOW_TURN.at[pair];
+    const t = turn === undefined ? flow.share : Math.min(1, Math.max(0, (flow.share - turn) / (2 * REFLOW_TURN.half) + 0.5 - 0.5 * (REFLOW_TURN.lean[pair] ?? 0)));
+    const w = turn === undefined ? t : t * t * (3 - 2 * t);
+    const at = (x: number, y: number) => (w < 1 ? x + (y - x) * w : y);
+    for (const name in to) { const a = from[name]!, b = to[name]!; to[name] = typeof b === 'number' ? at(a as number, b) : b.map((v, i) => at((a as number[])[i]!, v)); }
+    skyGive(u, to);
+    return;
+  }
   // The sky's turn (fault 180) and the sun in the sky's rest frame, turned as the shader turns it (skyTurn): the
   // break and a kind's own glow are laid out by it. With no turn it is the stage's sun, the same numbers.
   const turn = ((state.turnDeg ?? 0) * Math.PI) / 180, tc = Math.cos(turn), ts = Math.sin(turn), [sx, sy, sz] = state.sunDirection;

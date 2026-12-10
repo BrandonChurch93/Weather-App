@@ -242,6 +242,14 @@ export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'hea
  */
 export const UNDER_SEA_M = 0.02;
 /**
+ * How far under the sea the top of a thing stands that rises beneath another (This week's pillar beneath its plate), as a share
+ * of its own height: `UNDER_SEA_M` over the height of the tallest pillar of the showcase day (kit/spec/MOTION.md, 12.6: "the
+ * tallest of the showcase day 0.41 m tall"; config `pillars.tallestM`). The tallest starts where it did and a shorter one less
+ * deep by its height, so the seven crowns break the water on one frame, not the short ones frames after the tall (9.4: "their
+ * pillars rise out of the sea beneath them as rigid wholes"). tests/stage-crowns.test.ts holds the share to the stage's tallest.
+ */
+export const UNDER_SEA_SHARE = 0.02 / 0.41;
+/**
  * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
  * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
  * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.

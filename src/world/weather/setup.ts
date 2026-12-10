@@ -71,6 +71,7 @@ export function rainUniforms(o: RainSetup) {
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
+    uTake: { value: new THREE.Vector3(RAIN.take.k, RAIN.take.at, RAIN.take.most) },
     uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
@@ -218,6 +219,43 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   sayBoxedAir(0);
   u.uVeil.value.x *= veilShare(births);
   return RINGED.get(u) ? { ...births, atSea: false } : births;
+}
+
+/**
+ * A turn of layout (the lead's order of Dec 9, 2026, 8:40 PM MT): each layout's list is dealt by its own length, so the
+ * strings of the list left and of the list in hand are not the same strings. `sinceS` shown seconds after the turn the
+ * list left keeps the drops born before it (its births stopped then, `left`) and the list in hand the drops born after
+ * (its births began then, `own`): no string leaves the air but by landing and none comes into it but by its birth.
+ * Both are the live mask's own numbers (`uBirths`); the rate's share stays the frame's.
+ */
+export function rainTurn(own: THREE.Vector4, left: THREE.Vector4, sinceS: number, loopSeconds: number): void {
+  left.copy(own).setX(Math.max(own.x, sinceS));
+  own.y = Math.max(own.y, loopSeconds - sinceS);
+}
+
+/**
+ * How long ago the layout turned and which layout was left, as the stage says it on the fall's object (`RAIN.turn`):
+ * shown seconds and the layout's name, or null where the object carries neither (the stage does not write them yet).
+ */
+export function rainTurnSaid(rain: WorldObject | undefined, loopSeconds: number): { sinceS: number; from: (typeof RAIN.turn.layouts)[number] } | null {
+  const beats = num(rain?.values[RAIN.turn.saidBeats]), from = num(rain?.values[RAIN.turn.saidFrom]);
+  if (beats === null || from === null || beats < 0 || RAIN.turn.layouts[from] === undefined) return null;
+  return { sinceS: (beats * loopSeconds) / (MOTION.loopBars * MOTION.beatsPerBar), from: RAIN.turn.layouts[from] };
+}
+
+/**
+ * The dress through a turn of layout: the numbers the rain keeps by a layout's name (the floor of a mark and the focal
+ * length it is reckoned by, the sun's and the light's share, the zenith's fill, a thread's length, a lead's width, a
+ * speck's light, the veil's light) mixed by the move's own share from the layout left's to the layout arrived at's, so
+ * none steps in the frame the layout's word turns. `from` and `to` are whole sets made once by `rainUniforms`; share 0
+ * is `from` exactly and share 1 is `to` exactly.
+ */
+const DRESS = ['uRim', 'uGain', 'uFine', 'uStreak', 'uLead', 'uLeadLight'] as const;
+export function rainDress(u: ReturnType<typeof rainUniforms>, from: ReturnType<typeof rainUniforms>, to: ReturnType<typeof rainUniforms>, share: number): void {
+  for (const k of DRESS) (u[k].value as THREE.Vector4).lerpVectors(from[k].value as THREE.Vector4, to[k].value as THREE.Vector4, share);
+  u.uMinPx.value = from.uMinPx.value + (to.uMinPx.value - from.uMinPx.value) * share;
+  u.uFocal.value = from.uFocal.value + (to.uFocal.value - from.uFocal.value) * share;
+  u.uVeil.value.z = from.uVeil.value.z + (to.uVeil.value.z - from.uVeil.value.z) * share;
 }
 
 /**

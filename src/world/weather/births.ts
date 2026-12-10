@@ -51,8 +51,10 @@ export const num = (v: unknown): number | null => (typeof v === 'number' && Numb
  * 1. `values.bornStoppedBeats`, `values.bornStartedBeats`: beats of motion time since the births stopped or began,
  *    where the stage writes them (exact for as long as it holds the object).
  * 2. Else the object's `arrival`: `unform` with `weatherBorn` false stopped `share` of the unform's beats ago;
- *    `form` starts the births at the share where the glass clears and counts from there. The arrival says a share
- *    and not its length, so this is exact only for a way played over `RAIN.births`'s beats.
+ *    `form` starts the births at the share where the glass clears and fills the air from there to the form's end: the
+ *    time said runs from 0 to `RAIN.births.airShownS`, so the form's last frame holds every drop the rest holds and
+ *    the rest's own words follow it with no step. The arrival says a share and not its length, so a leaving read this
+ *    way is exact only for a way played over `RAIN.births`'s beats.
  * 3. A `born` of 0 with nothing said about when (the mover's hand between two kinds that both rain) cannot be
  *    drawn as a stop: the one frame does not say how long ago, and a guess would take drops out of the air, which
  *    the law forbids. The rain stays whole until the stage writes the beats.
@@ -69,7 +71,7 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
   else if (a && a.way === 'unform' && !a.weatherBorn) stoppedBeats = a.share * RAIN.births.unformBeats;
   if (startSaid != null) startedBeats = Math.max(startSaid, 0);
-  else if (a && a.way === 'form') startedBeats = a.weatherBorn ? Math.max(a.share - RAIN.births.formFromShare, 0) * RAIN.births.formBeats : 0;
+  else if (a && a.way === 'form') startedBeats = a.weatherBorn ? (Math.max(a.share - RAIN.births.formFromShare, 0) / (1 - RAIN.births.formFromShare)) * (RAIN.births.airShownS / beatS) : 0;
   const k = rateK(num(rain.values.rateMmH));
   // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
   const share = born > 0 ? born : 1;
