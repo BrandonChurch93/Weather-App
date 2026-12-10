@@ -1879,3 +1879,52 @@ MEASURED (lower quartile, middle, upper quartile; the widest tenth; share 2 px o
 - iPad, box x 796 to 950, y 862 to 976: the picture 1.75 2.50 3.50; 4.92; 74%; 434.
   R7 1.50 2.50 3.50; 4.00; 66%; 513. The head 2.25 2.75 3.50; 4.00; 85%; 521. Lab (a) 1.75 2.75 3.50; 3.75; 74%; 518.
 UNKNOWN: the measure on a second box; on the rim line alone; at any other frame.
+
+## 5.75 The dead line as a sum, drawn (LAB, in no tree); the ring's last eighth priced by reading (clock read 04:57:24 MT, Dec 10)
+
+WRONG FIRST:
+- The bar "px over 200 near Dec 8's 32" has no view to stand on any more. On Dec 8's own view (full_moon, 23:00,
+  frame 630) the list today holds the phase BALLS, not crescents (still beside this file), so the 32 cannot be
+  counted again. On clear_night's rest the sum reaches 184 at most: 0 px over 200, 29 over 150.
+- On I06 the sum's line is cold blue-white on both limbs (it is form A's still to the bit): not the cut's warm limb.
+- On I15 the line comes back warm (its dress names a tint), but it is now the brightest thing in its row: a fat
+  cream streak 3 px wide down the inner limb, the outer limb thin, the lower horn a grey smudge beside the cloud.
+  No picture of the list by night stands beside it; the Free cut's moon is clear glass with a fat warm rim.
+- A halo of 1 level reaches x 2129 to 2426, y 207 to 803 around the six I15 rows by night (the frame's bloom, STATED).
+- My first turn lost two of its four stills to a quoting error in my script; a second turn drew them.
+- The sum steps in eighths through dusk; not drawn at dusk.
+
+MEASURED (LAB build of the sum on 157d2c69, the tighter writing: 601,810 B as sent, 1,828,280 written, +102 over
+601,708; /tmp/s110/lab-deadline-sum2-on-157d2c69.patch; Desktop 2816 by 1584; two turns, 04:52:24 to 04:53:39 and
+04:54:24 to 04:56:09):
+- The picture's-hour rest: 8b056d6ed8, EQUAL by hash to 157d2c69's. Programs 86.
+- clear_night rest, frame 600: 74dd789bf4, equal by hash to form A's still of 04:31. So in the 11 PM crescent's box
+  (x 2236 to 2310, y 296 to 372): 0 px over 200, 29 over 150, 365 over the ground by 80, most 184, mean lit
+  (76, 78, 94); the tree 0, 0, 142, most 134. Programs 102 as the tree.
+- showers at 23:00, frame 600 (six I15 rows; x 2264 to 2300, y 300 to 345 of the first): the tree 53ee874d10: 0 px
+  over 200, 28 over 150, 259 over the ground by 80, most 179 (the cloud's outline is in the box); the sum
+  8aae9ce409: 3, 64, 359, most 207. The sum against the tree: 1,322 px differ by over 32 levels, all inside
+  x 2268 to 2293, y 310 to 697; most 200. Programs 87 both.
+- full_moon at 23:00, frame 630, the sum: d541f0ce86, programs 100; the list's six rows are balls.
+- Sheets: list-I15-showers-night-23h-8x-*.png, list-I15-showers-night-23h-3x-six-rows-*.png,
+  list-full_moon-23h-f630-*.png; I06's cell is form A's in list-I06-crescent-by-night-8x-dead-line-forms-A-B-*.png.
+UNKNOWN: dusk; iPhone and iPad; any move; the count of dresses made through one dusk.
+
+THE RING'S LAST EIGHTH (the lead's 4:50, 3: by reading, nothing built):
+- MEASURED in the probe's rows (frame 58, grade glass 0, here 1 of 8): the tube's dress is vapour at cover 0.9 with
+  an edge cover of 62.25 px on a tube 17.5 px wide, rim 0; the core 236 px; a mark 60 px; none of them names the
+  glass's `arrival` (the ring's cloud alone does).
+- Why it stops whole, by READING: the glass's edge cover is (N.V)^2 over its change in one px times the width
+  (src/world/glass/shaders.ts 459 to 461). Where the face is square to the eye that change is nought, so the middle
+  line of a tube stays at full cover at ANY width. The thinning never reaches the middle; that line is the 647 px.
+- FORM M, the one priced: through the last eighth the vapour's own cover falls to nothing. gradeOf hands, beside the
+  whole eighths, how much of the last eighth stands (vapour x opacity x 8, 0 to 1), and a body at 1 of 8 is drawn
+  while that is over 0 (today it is dropped under a half). Each draw tells the dress its cover times that share by
+  the glass's `milkLight` (a number a draw; no dress made, no key, no program: the same call form B used).
+  Bytes STATED +100 to +160 as sent (B's one call was +96 MEASURED); UNKNOWN until built.
+  What is left at the very end, STATED: on full glass (iPad's ring) the middle line as clear glass with no rim, 1 to
+  2 px of what is behind it, bent; on light glass (iPhone's ring, the marks) that line shows the sky's soft copy.
+  Both UNKNOWN by eye. It works the same on the way in.
+- FORM O, dearer, named only: the glass's own opacity (`arrival(1, 1, share)`) takes the whole body out truly, but
+  the tube, core, drops and marks would each have to name `arrival`, and a body that blends is drawn by a program
+  of its own in `glass` and in the mirror: programs added, count UNKNOWN, and the door must make them.
