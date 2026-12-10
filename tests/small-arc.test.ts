@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ringMesh, triangleCount } from '../src/world/family/geometry';
 import { arcTubeMesh, edgeRingMesh, ringTicksMesh } from '../src/world/small/geometry';
-import { arcAt } from '../src/world/small/index';
+import { arcAt, arcStepOf } from '../src/world/small/index';
 import { RING, RING_ARC } from '../src/world/small/settings';
 
 // LAB (the lead's order of Dec 9, 2026, 12:46 PM MT): the ring's tube drawn round its circle as one arc from the NOW seat, by the share `drawn`.
@@ -161,5 +161,23 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
     expect(arc.shown(TOP - (back + CAP / 4))).toBeCloseTo(0, 5);
     expect(arc.shown(TOP - back - CAP)).toBe(0);
     expect(arc.shown(TOP + 0.2)).toBe(0);
+  });
+  it('the head stands at the handed share to a sixteenth of a step, not on the nearest whole step (lab, row 353, cell C: the lead\'s ruling of Dec 10, 2026, 1:37 PM MT)', () => {
+    expect(RING_ARC.fine).toBe(16);
+    // The handed share to the step: never further than half a `fine`th of a step from where the stage's clock puts it, the ends exact.
+    expect(arcStepOf(0)).toBe(0); expect(arcStepOf(1)).toBe(RING_ARC.steps); expect(arcStepOf(-1)).toBe(0); expect(arcStepOf(2)).toBe(RING_ARC.steps); expect(arcStepOf(1 / RING_ARC.steps)).toBe(1);
+    for (let k = 0; k <= 1000; k++) { const drawn = k / 1000; expect(Math.abs(arcStepOf(drawn) - drawn * RING_ARC.steps)).toBeLessThanOrEqual(0.5 / RING_ARC.fine + 1e-9); }
+    // The tube's end at a part step stands between its whole steps' places, by the part: the head's angle is the handed one.
+    let last = -1;
+    for (let step = 1; step < RING_ARC.steps - 1; step += 0.3125) {
+      const arc = arcAt(TOP, step), head = headAt(step);
+      expect(arc.body).toBeCloseTo(Math.min(TURN, Math.max(0, head - Math.min(CAP, head))), 9);
+      if (head - CAP < TURN) expect(arc.body + arc.cap).toBeCloseTo(head, 9);
+      expect(arc.body).toBeGreaterThanOrEqual(last);
+      last = arc.body;
+      expect(arc.joined).toBe(head >= TURN - 2 * CAP);
+    }
+    // The first bead is told by "no more than one step": below it the bead is the head's own length, never longer than what is drawn.
+    for (const step of [0.25, 0.5, 1]) { const arc = arcAt(TOP, step); expect(arc.body).toBe(0); expect(arc.cap).toBeCloseTo(headAt(step), 12); }
   });
 });
