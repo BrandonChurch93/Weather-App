@@ -155,7 +155,7 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
   const shrinks = place !== null && placeWas !== null ? restAfter(placeWas, place) : null;
   const rest = grows ?? shrinks;
   // The rest's width as the type's own advances give it (src/ui/type/width.ts), px of the frame, at the size of the layout that has it.
-  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? typeScale(flow.here, flow.s) : typeScale(flow.from, flow.was));
+  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? typeScale(flow.here, flow.rests?.[1] ?? flow.s) : typeScale(flow.from, flow.rests?.[0] ?? flow.was));
   // Wider: the pill makes room over the first half and the letters come over the second. Narrower: the letters go
   // over the first half and the pill closes up over the second, the room kept by the letters unseen.
   const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;

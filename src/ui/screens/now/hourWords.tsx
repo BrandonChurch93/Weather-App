@@ -180,7 +180,7 @@ const ring = (layout: TypeLayout): layout is 'ipad' | 'iphone' => layout !== 'de
 /** A role's size in px of the frame at this instant of the move: the px the layout left drew, eased to this one's (src/ui/type/ease.ts). */
 function sizePx(piece: HourPiece, flow: Flow): number {
   const size = TYPE_ROLES[ROLE[piece]].size;
-  return mix(size[flow.from] * typeScale(flow.from, flow.was), size[flow.here] * typeScale(flow.here, flow.s), flow.size);
+  return mix(size[flow.from] * typeScale(flow.from, flow.rests?.[0] ?? flow.was), size[flow.here] * typeScale(flow.here, flow.rests?.[1] ?? flow.s), flow.size);
 }
 
 /** The tops of the stack's three lines under its hang point, px of the frame: each line is as tall as its type (`T` sets a line of 1). */
@@ -191,7 +191,9 @@ export function stackTops(flow: Flow, gapPx: number): Record<HourPiece, number> 
 
 /** The gap of the ring's stack in px of the frame, between the two rings' own where both layouts have a ring. */
 export function stackGap(flow: Flow, restPx: number): number {
-  return ring(flow.from) && ring(flow.here) ? mix(HOUR_GAP[flow.from] * flow.was, restPx, flow.arrange) : restPx;
+  // One way (`Flow.rests`): the gap goes between its px at the two rests, as the sizes do; `restPx` is the layout drawn's gap at the scale of the instant.
+  const rest = flow.rests ? (restPx * flow.rests[1]) / flow.s : restPx;
+  return ring(flow.from) && ring(flow.here) ? mix(HOUR_GAP[flow.from] * (flow.rests?.[0] ?? flow.was), rest, flow.arrange) : rest;
 }
 
 /** The share of a move's size clock over which the chance of rain goes from, or comes to, the ring's stack. */
@@ -205,7 +207,7 @@ const seen = (shown: number): CSSProperties | undefined => (shown < 1 ? { opacit
  * stack over the first half and in at the row's left over the second; the chance of rain in with the label.
  */
 export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame: FrameLayout; flow: Flow; label: Value; value: Value; chance?: Value; lit: boolean }) {
-  const gap = ring(flow.from) ? HOUR_GAP[flow.from] * flow.was : 0;
+  const gap = ring(flow.from) ? HOUR_GAP[flow.from] * (flow.rests?.[0] ?? flow.was) : 0;
   const tops = stackTops({ ...flow, size: 0 }, gap);
   // A seat of the stack, written in the reference px of the layout left so that `Seated` puts it at these px of the frame.
   const hung = (piece: HourPiece): Seat => ({ x: (HOUR_ROW.hang * flow.s) / flow.was, y: tops[piece] / flow.was, align: 'centre' });

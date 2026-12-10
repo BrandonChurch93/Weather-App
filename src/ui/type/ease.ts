@@ -23,15 +23,18 @@ export function typeScale(layout: TypeLayout, s: number): number {
 /** What the lengths of a word's shadow are multiplied by inside a move between two layouts; left out, 1 (the layout at rest). */
 export const SHADE_SCALE_PROPERTY = '--type-shade';
 
-/** One side of the move: a layout and the scale the frame of the instant has under it. */
-export interface TypeSide { layout: TypeLayout; s: number }
+/**
+ * One side of the move: a layout and the scale the frame of the instant has under it. `rest` on the arriving side: the scale that layout has at
+ * its own rest, where the move's end is a known size; the sizes then go straight to their px at that rest and never under both ends (LAB, one way).
+ */
+export interface TypeSide { layout: TypeLayout; s: number; rest?: number }
 
 /** A size on the way, in the arriving layout's unit: `share` 0 draws the px the layout left drew, 1 the table's own number. */
 export function easedSize(from: number, to: number, left: TypeSide, arrived: TypeSide, share: number): number {
   if (share >= 1) return to;
   const scale = typeScale(arrived.layout, arrived.s);
   const before = from * typeScale(left.layout, left.s);
-  const after = to * scale;
+  const after = to * typeScale(arrived.layout, arrived.rest ?? arrived.s);
   return (before + (after - before) * Math.max(0, share)) / scale;
 }
 

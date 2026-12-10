@@ -49,6 +49,23 @@ describe('the type eased between two layouts', () => {
       expect(most).toBeLessThan(0.2);
     });
   }
+  it('one way: with the arriving layout\'s rest given, every size goes straight between its px at the two rests, whatever the scale of the instant', () => {
+    // iPhone at its rest (1) to iPad at its rest (1), drawn in iPad's layout at a third of its frame on the way.
+    const left: TypeSide = { layout: 'iphone', s: 1 };
+    for (const s of [0.33, 0.6, 1]) {
+      const arrived: TypeSide = { layout: 'ipad', s, rest: 1 };
+      for (const role of TYPE_ROLE_NAMES) {
+        const from = TYPE_ROLES[role].size.iphone, to = TYPE_ROLES[role].size.ipad;
+        for (const share of [0, 0.25, 0.5, 0.75]) {
+          const px = drawn(easedType(left, arrived, share)[sizeProperty(role)]!, arrived);
+          expect(px).toBeCloseTo(from + (to - from) * share, 9);
+          expect(px).toBeGreaterThanOrEqual(Math.min(from, to) - 1e-9);
+        }
+      }
+    }
+    // Left out, the numbers of before: the scale of the instant on both sides.
+    expect(easedSize(15, 17, left, { layout: 'ipad', s: 0.5 }, 0.5)).toBeCloseTo((15 + (17 * 0.5 - 15) * 0.5) / 0.5, 12);
+  });
   it('wears only properties the CSS on disk reads', () => {
     const worn = easedType({ layout: 'iphone', s: 1 }, { layout: 'ipad', s: 0.8 }, 0.5);
     for (const property of Object.keys(worn)) expect(css, property).toContain(`${property}:`);

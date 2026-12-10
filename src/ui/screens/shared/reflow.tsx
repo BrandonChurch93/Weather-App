@@ -28,6 +28,8 @@ export interface Flow {
   /** The scale the layout left has on this frame, and the scale of the layout drawn. */
   was: number;
   s: number;
+  /** The scale each of the two layouts has at its own rest, where the move's two ends are known sizes (`Reflow.rests`): the sizes go between these. */
+  rests?: readonly [number, number];
   arrange: number;
   size: number;
 }
@@ -43,7 +45,7 @@ export function flowOf(props: Pick<ScreenProps, 'frame' | 'reflow'>, part: strin
   const arrange = clamp(reflow.arrange(part));
   const size = clamp(reflow.size);
   if (arrange >= 1 && size >= 1) return null;
-  return { from: reflow.from, here: frame.layout, was: frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s, s: frame.s, arrange, size };
+  return { from: reflow.from, here: frame.layout, was: frameLayout(frame.W, frame.H, frame.insets, null, reflow.from).s, s: frame.s, rests: reflow.rests, arrange, size };
 }
 
 /** `ScreenPart.sized` for a part drawn by its flow: it wears its own eased sizes, so the frame shifts it and does not scale it. */
@@ -134,7 +136,7 @@ export function Crossed({ flow, was, children }: { flow: Flow | null; was: React
 /** The block's type at its eased sizes: the properties of src/ui/type/ease.ts on a box that is no box of its own. At rest, the children alone. */
 export function Sized({ flow, children }: { flow: Flow | null; children?: ReactNode }) {
   if (!flow || flow.size >= 1) return <>{children}</>;
-  const worn = easedType({ layout: flow.from, s: flow.was }, { layout: flow.here, s: flow.s }, flow.size);
+  const worn = easedType({ layout: flow.from, s: flow.rests?.[0] ?? flow.was }, { layout: flow.here, s: flow.s, rest: flow.rests?.[1] }, flow.size);
   return <span data-sized={Math.floor(flow.size * 1000 + 0.5) / 1000} style={{ display: 'contents', ...worn } as CSSProperties}>{children}</span>;
 }
 
