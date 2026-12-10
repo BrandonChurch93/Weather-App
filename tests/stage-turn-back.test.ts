@@ -14,7 +14,7 @@ import { barsOfBeats, beatsOfBars } from '../src/motion/clock';
 import { SIZE_REFLOW_BEATS, SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { RING_HOURS, RING_MARK_ID } from '../src/scenes/now/settings';
+import { RING_ENTRANCE, RING_HOURS, RING_MARK_ID } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
@@ -62,11 +62,20 @@ function numbers(value: unknown, path = '', into = new Map<string, number>()): M
   else if (value !== null && typeof value === 'object') for (const [key, one] of Object.entries(value)) numbers(one, `${path}.${key}`, into);
   return into;
 }
-/** The largest difference between two stagings' numbers, and where; a number one holds and the other lacks is said too. */
-function apart(a: Staged, b: Staged): { most: number; at: string; lacks: string[] } {
+/**
+ * KNOWN WRONG, the stage's own and not the mover's: the first bead's two numbers on the mark. By the lead's rulings of Dec 10, 2026
+ * (9:10 and 10:42 AM MT) the bead grows over 15 frames arriving and goes out over 3 leaving (settings.ts, `RING_CAP`), so its clock
+ * is not one clock read both ways: a turn back while the bead grows (`ringFrom` to `tubeFrom`) reads the leaving bead, which is gone
+ * or smaller at that instant. The stage holds nothing between frames and cannot tell a turn from a way back. There the two numbers
+ * are held only to this: the bead is no larger after the turn than before it.
+ */
+const BEAD = [`.objects.${RING_MARK_ID}.values.cap`, `.objects.${RING_MARK_ID}.values.drawn`];
+const inBead = (clock: number): boolean => clock > RING_ENTRANCE.ringFrom && clock < RING_ENTRANCE.tubeFrom;
+/** The largest difference between two stagings' numbers, and where, but for the paths left out; a number one holds and the other lacks is said too. */
+function apart(a: Staged, b: Staged, but: readonly string[] = []): { most: number; at: string; lacks: string[] } {
   const [x, y] = [numbers({ camera: a.camera, objects: Object.fromEntries(a.objects.map((one) => [one.id, one])) }), numbers({ camera: b.camera, objects: Object.fromEntries(b.objects.map((one) => [one.id, one])) })];
   let most = 0, at = '';
-  for (const [path, value] of x) { const other = y.get(path); if (other !== undefined && Math.abs(other - value) > most) { most = Math.abs(other - value); at = path; } }
+  for (const [path, value] of x) { const other = y.get(path); if (other !== undefined && !but.includes(path) && Math.abs(other - value) > most) { most = Math.abs(other - value); at = path; } }
   return { most, at, lacks: [...x.keys()].filter((path) => !y.has(path)).concat([...y.keys()].filter((path) => !x.has(path))) };
 }
 const markOf = (staged: Staged): WorldObject | undefined => staged.objects.find((one) => one.id === RING_MARK_ID);
@@ -87,9 +96,11 @@ describe('a change of size that turns back inside itself', () => {
       expect(Math.abs(after.state.beat - (after.move.lengthBeats - before.state.beat)), says).toBeLessThan(NEAR);
       expect(Math.abs(ringClock(back, turn)! - ringClock(there, turn)!), says).toBeLessThan(NEAR);
       const [stood, stands] = [stagedAt(there, turn), stagedAt(back, turn)];
-      const differ = apart(stood, stands);
+      const bead = inBead(ringClock(there, turn)!);
+      const differ = apart(stood, stands, bead ? BEAD : []);
       expect(differ.lacks, says).toEqual([]);
       expect(differ.most, `${says}: ${differ.at}`).toBeLessThan(SAME);
+      if (bead) for (const key of ['cap', 'drawn']) expect(Number(markOf(stands)!.values[key]), `${says}: the bead's ${key}`).toBeLessThanOrEqual(Number(markOf(stood)!.values[key]) + NEAR);
       expect(hoursOf(stands).length, says).toBe(RING_HOURS);
     }
   });
