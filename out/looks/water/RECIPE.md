@@ -1451,3 +1451,19 @@ greatest +0.35 level at the film's size, +0.28 at true size; the rain lands insi
 +79. No pixel under 0.4 of tree 37's at the same place. Frame to frame change, cell over tree: greatest 1.012 and 1.018.
 Bytes against tree 37: raw js +2,260 B, gzip +725 B. Type check 0 errors; tests not run. Fifteen lock turns for twelve said
 (two lost to a browser that ended at launch, cause not known; true size drew at 6.2 s a frame).
+
+**Row 342, r25 fit 2c: the ring opens from the splash's point, the dark face at half (lab only; not passed by the builder's
+eye).** Fit 2b with two numbers: `startM` 0.035 to 0.008, `faceMost` 0.05 to 0.018 (the dark band lies on the face of each
+crest turned to the eye, read on fit 2b's frames, and that face is the one `faceMost` caps). The film's size, frames 205 to
+260, the drop that lands at 208. All MEASURED. Both numbers met: first frame 4 px wide at 209 and 7 at 210 (bar 12); darkest
+19 under tree 37, no frame under 20 (fit 2b: 38). What the eye finds wrong: the ring cannot be followed from its splash. At
+3 times nothing to follow until about 236, then a small faint oval to 260 (31 to 58 px wide); at 1 to 1 only from about 244.
+Pale px of 6 levels or more over tree 37: 2 at 209, 16 at 220, 46 at 224, 174 at 240, 436 at 260 (fit 2b: 124 at 209, 491 at
+240); the crest stands 48 or more over tree 37 in 29 of 52 frames. Why the young spot is this faint is not traced. From the
+line: a crest 45 mm broad has no top until its front is 22 mm out and no calm centre until 45 mm out, so opening from the
+point and a broad crest pull against each other in the first frames. The older ring left of the sun reads well with the
+softer dark band. No ring in a ring seen together (the ring of 209 shows only from about 241, after the older one has gone).
+Rests equal by hash on three sizes with rain off (the same three hashes as tree 37). Far third, the band's mean: greatest
++0.29 level. No pixel under 0.4 of tree 37's. Frame to frame change over the tree's: greatest 0.999. The rings in the big
+cloud's glass underside: 48 px a frame against fit 2b's 80, the strongest +48 in both. Water tests: 32 files, 237 tests, all
+pass. Bytes against tree 37: raw js +2,261 B, gzip +724 B. Nine lock turns, as said.
