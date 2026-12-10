@@ -46,7 +46,7 @@ export interface Ring {
   gap?: number;
   /**
    * LAB (the lead's go of Dec 9, 2026, 8:03 PM MT): the hour at the ring's foot (6 on the clock face) sets its chance of
-   * rain on the degrees' line, this far right of the degrees, px of the frame, and the degrees stay centred on the hour.
+   * rain on the degrees' line, this far right of the degrees, px of the frame, and the pair is centred on the hour.
    * The foot hour's stack then ends where two lines end, clear of the week row's icon under it. Left out: three lines, as every other hour.
    */
   footBeside?: number;
@@ -386,7 +386,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const beside = pop && face === 6 && ring.footBeside !== undefined ? ring.footBeside : null;
     const popWide = pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0;
     const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
-    const wide = Math.max(labelWide(label.text, frame), beside !== null ? tempWide + 2 * (beside + popWide) : Math.max(tempWide, popWide));
+    const wide = Math.max(labelWide(label.text, frame), beside !== null ? tempWide + beside + popWide : Math.max(tempWide, popWide));
     const high = frame.px(pop && beside === null ? 60 : 41);
     const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
     const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
@@ -400,9 +400,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
           {pop && beside !== null ? (
-            // The degrees in the middle: an unseen twin of the chance of rain on their left keeps them centred on the hour.
+            // LAB, second form: the degrees and the chance of rain are one line, centred as a pair on the hour.
             <span style={{ display: 'flex', alignItems: 'baseline', gap: beside }}>
-              <span aria-hidden="true" style={{ visibility: 'hidden' }}><T role="chanceOfRain">{pop.text}</T></span>
               <T role="value" style={RING_NEAR}>{temp.text}</T>
               <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T>
             </span>
