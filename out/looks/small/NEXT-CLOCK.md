@@ -1309,3 +1309,26 @@ mine. `tubeDress` and the mark do not read the width at a whole grade; the hours
 UNKNOWN: any other leg; dresses held after many widths.
 Lead 1:41 AM: R8 two trials more, numbers only (9: the hour's clear rim zone to nought at glass 0; 10: 9 with the
 hours' cover about 0.6 while clouded), frames 60 to 96 by twos, same order, fresh pages; then STOP. Then (B).
+
+## 5.55 (Dec 10, clock READ 01:51:50 MT): R8 trial 9 drawn, STOP again; trial 10 not drawn
+
+Lead 1:41 AM: two trials more, numbers only. Trial 9: the hour's clear rim zone drawn in to nought at glass 0. Trial
+10 (the hours' cover about 0.6 while clouded) only if the stroke no longer reads at 4x after 9. Frames 60 to 96 by
+twos, R7 then the trial, the same order, each on a fresh page (lab-pair9.sh; lab-r8-knobs7-on-157d2c69.patch).
+
+WRONG FIRST (lab-r8-stop2-4x-r7-trial8-trial9-74-88-92.png): the pale stroke under each hour still reads at 4x at 88
+and 92: (b) FAILS. Trial 9 is trial 8 TO THE BIT at frames 74 and 88 (0 px differ; 2 px by 1 level at 92): the rim
+zone was already nought in trial 8, because the lobes grown 1.5 times carry the hollow's line past the outline. What
+stands between the milk and the stroke is the milk's own thin edge at the foot: down the top hour's middle at 88 the
+body reads 158, 154, then 136, 119 (two px of the soft masses' tail, the teal outline), then the stroke 156, then
+the ground 110.
+
+MEASURED (trial 9 = trial 8's numbers with the rim zone times the glass's share; one run, 19 frames):
+- (a) tube's lift 60 -1, 62 +2, 64 +5, 66 +5, 68 +7, 70 +6, 72 +11, 74 +19, 76 +17, 78 +17, 80 +21, 82 +23, 84 +24,
+  86 +26, 88 +29, 90 +32, 92 +34, 94 +37, 96 +39: greatest fall 2 (74 to 76); +29 at 88. Met on these.
+  R7 the same frames: 74 +15, 76 +14, 78 +13, 88 +20, 96 +29.
+- (c) body less ground, least of the twelve: 74 -31 (hour 6, out of the count; hour 9 also darker by 2 or more),
+  76 +0, 78 +1, 80 +4, 88 +12, 96 +15.
+- (d) lab assert lines 0.
+- lab build with its hooks 602,568 B as sent.
+UNKNOWN: (f) on trial 10's cover (not drawn); (e); rests; programs; the iPad way.
