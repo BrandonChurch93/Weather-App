@@ -23,6 +23,7 @@ import { frameLayout, type FrameLayout, type LayoutName } from '../layout/layout
 import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
+import { JUMP_FLOOR } from '../screens/shared/reflow';
 import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
@@ -34,7 +35,7 @@ export interface SlideNow { from: LayoutName; way: number; share: number; ring?:
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number | undefined; /** LAB (step 2): how much of the part's GLASS is seen where that is not `shown` (the tab pill's body stands while its words go, and forms before they come). */ glass?: number | undefined; /** LAB (step 2): the search control between the round button (0) and the field (1). */ open?: number | undefined }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null; };
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (row 444): the cut. Nothing travels and no run is laid over it. */ cut?: boolean; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null; };
 
 /** LAB (step 2): one of the tab pill's two parts: the pill as `layout` rests it (`frame`: that layout's frame at its own size), its box's top middle at `x`, `y` of the window, how far across the window of this instant stands from that rest's (`dx`, half the difference of the two widths: the part keeps the window's middle). */
 export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; /** LAB (the lead's ruling of Dec 10, 2026, 3:15 AM MT): a part at the foot keeps its rest's distance from the window's foot; a part at the top, 0. */ dy: number }
@@ -127,7 +128,7 @@ const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: 
 export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null, run: RingRun | null = null): Slide | null {
   const inner = slideBetween(props, partsOf, now);
   const { frame } = props;
-  if (run === null) return inner;
+  if (run === null || inner?.cut) return inner;
   // LAB (the type's finding of Dec 9, 2026, 11:28 PM MT): on the pair laid by the window a day's words stand under their stand as the world
   // stages it in this frame, in whichever layout is laid: across on the stand's middle (drawn in by the layout's `PLATE_SPREAD`), down at
   // the layout's own gap under the row at the scale it is drawn at. Laid by its columns alone a layout spread them up to 184 px off the row.
@@ -167,6 +168,8 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   return Object.assign(pose, inner, { olds }, pills ? { pills } : {});
 }
 
+/** LAB (row 444): the names that stand whole from the first frame of a cut (tree 36's). */
+const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 /** The slide of a step of layout, or null where none runs or the layout left is the one in view. */
 function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null): Slide | null {
   const { frame } = props;
@@ -190,7 +193,17 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const column = gridAndColumn(now.from, frame.layout);
   // LAB (step 2): a part that does not wear its own sizes is sized by the share between the two layouts' rests (`scaleLeft`, `scaleTo`:
   // the scale each layout has at its own size), not by the scale the layout left would have in the window as it is now.
-  const byRests = !ringAndList(now.from, frame.layout) && typeof now.scaleLeft === 'number' && typeof now.scaleTo === 'number';
+  const rests = typeof now.scaleLeft === 'number' && typeof now.scaleTo === 'number';
+  // LAB (row 444; the lead's rulings of Dec 10, 2026, 8:21 and 8:48 AM MT): THE CUT, as on tree 36. A visitor's own window handed no rests, where
+  // the layout left would be drawn under the floor of the scale drawn or over its inverse (a jump that narrows: the window is cut before the first
+  // frame, so the layout left cannot be shown in it at any size). Nothing travels: the names of `STAND` stand whole from the first frame and the
+  // rest come in over the move's last quarter. The type's blocks are drawn at rest by the same test (reflow.tsx, `flowOf`), on the one `JUMP_FLOOR`.
+  if (!rests && (from.frame.s < frame.s * JUMP_FLOOR || from.frame.s * JUMP_FLOOR > frame.s)) {
+    const late = clamp(now.share * 4 - 3);
+    const pose = (name: string): Slid | null => { const at = here.get(name); return at ? { x: 0, y: 0, k: 1, shown: was.has(name) && STAND.includes(name) ? 1 : late, at } : null; };
+    return Object.assign(pose, { cut: true, pills: null, sizeNow: frame.s, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
+  }
+  const byRests = !ringAndList(now.from, frame.layout) && rests;
   const sizeNow = byRests ? now.scaleLeft! * left + now.scaleTo! * way : frame.s * (begins * left + way);
   const k = sizeNow / frame.s;
   // From iPhone and to it the tab pill stands (see the head of this file), and a reading that does not wear its own sizes.

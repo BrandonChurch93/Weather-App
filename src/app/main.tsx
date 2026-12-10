@@ -444,6 +444,8 @@ function start(): void {
   /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
+  /** LAB (row 444; the lead's ruling of Dec 10, 2026, 8:48 AM MT): where a visitor's window GROWS from iPhone to iPad, the frame the slide left as the runtime drew it last before the step: that window is handed its two rests as the film's road is (the one left, and the one arrived at as the window is now). Null on every other step: where a window narrows the layout left cannot be shown in it. */
+  let slideRest: FrameLayout | null = null;
   /**
    * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
    * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
@@ -503,10 +505,11 @@ function start(): void {
     const seat = seen ? { x: seen.x, y: seen.y, r: seen.radiusPx } : null;
     // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
     const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
-    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
     // LAB (step 2): the scale of the frame arrived at, at its own size (capture's road alone: the live road has no size it arrives at before it is there).
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
-    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
+    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : staged ? null : slideRest;
+    const restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : restLeft ? frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null) : null;
+    const scaleLeft = restLeft ? restLeft.s : staged ? null : slideScale;
     const scaleTo = restTo ? restTo.s : null;
     return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
@@ -815,7 +818,7 @@ function start(): void {
     };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
-      const was = live.drawn.info().format.layout;
+      const drawnWas = live.drawn.info().format, was = drawnWas.layout;
       // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
       // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
@@ -824,6 +827,7 @@ function start(): void {
         slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
         slideOld = live.moveNow()?.move;
         if (slideFrom === null) slideScale = scaleDrawn;
+        slideRest = was === 'iphone' && width > drawnWas.width && pickLayout(width, height, was) === 'ipad' ? frameLayout(drawnWas.width, drawnWas.height, insetsAt(store.address(), drawnWas.width, drawnWas.height), null, was) : null;
         slideFrom = was;
         slideBegun = false;
       }
