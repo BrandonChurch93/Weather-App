@@ -65,3 +65,49 @@ The iPad to Desktop jump reads clean on the lab by the 7 beat move, not by DECIS
 Finding 4 (the day words' gap, iPad to Desktop): day:0 11 px at rest and 11.1 px at frame 1, day:6 12 and 12.1, within 2 px from the pixels. No fault. MEASURED.
 
 Held for the lead's ruling at 9:56 AM MT: (a2), (b1) or (c) for the growing jump from iPhone. Nothing built of them.
+
+## Dec 10, 2026, 10:00 to 10:42 AM MT (all LIVE WINDOW, true size; times Mountain)
+
+Turns, one at a time on the queue: part, start, seconds, result (build).
+- build of af0eee06 ((b1): slide.ts takes tree 37's rule on the growing jump from iPhone) to dist-Z1, 10:02:33, 24 s.
+- phone-pad-jump (dist-Z1), 10:03:12, 125 s: 34 ok, 0 FAIL. phone-pad (dist-Z1), 10:05:17, 111 s: 44 ok, 0 FAIL.
+- pad-phone (dist-Z1), 10:07:08, 86 s: 36 ok, 0 FAIL. pad-phone-drag (dist-Z1), 10:08:34, 108 s: 36 ok, 0 FAIL.
+- pad-desktop-jump (dist-Z1), 10:10:22, 209 s: 10 ok, 17 FAIL (lines 283, 314 fifteen times, 320, as on X1; frames 1 and 8 clean; no part outside in 75 frames; the most step 36.7 px).
+- build of 07d30f7d (Frame.tsx hands no reflow on a live step growing from iPhone) to dist-Z2, 10:13:51, 19 s: tsc 0 errors, 121 tests pass, 615,391 B as sent.
+- phone-pad on tree 37 (dist-t37), lab copy 3, 10:14:10, 110 s: 46 ok, 0 FAIL.
+- phone-pad-jump (dist-Z2), lab copy 3, 10:16:01, 123 s: 36 ok, 0 FAIL. phone-pad (dist-Z2), lab copy 3, 10:18:04, 109 s: 46 ok, 0 FAIL.
+- build of 44f97888 (the clocks of a turn back; the shade's one try) to dist-Z3, 10:30:42, 18 s: tsc 0 errors, 121 tests pass, 615,506 B as sent.
+- phone-pad-jump (dist-Z3), lab copy 3, frames 1 to 30 pictured, 10:31:20, 122 s: 36 ok, 0 FAIL.
+- inside-back-read (dist-Z3), lab copy 4, read to stop 40, 10:33:22, 135 s: 10 ok, 2 FAIL.
+- bytes, four bundles of the lab tip with groups of files put back to tree 37's, 10:39:57, 53 s.
+
+(b1), the growing jump from iPhone:
+- Z1 REFUSED by eye: reading values lay on their neighbours' labels at frames 1 to 15 (tree 37's screens read no reflow, the lab's do). The lead refused it too (10:30).
+- Z2 stands as the lab's form of (b1) (the lead, 10:30). Part boxes within 0.4 px of tree 37's over 38 frames, ink within 1 px. MEASURED.
+- Z2 frames looked at whole: 1, 13, 16, 20; crops at 8. NOT LOOKED AT: 2 to 7, 9 to 12, 14, 15, 17 to 19, 21 to 30.
+
+The shade on the cut's legs (the lab's fault, the lead's row; one try, in 44f97888: main.tsx hands the shade no slide on the legs that take tree 37's road):
+- patch x 60 to 360, y 300 to 340, luma: Z2 read 92 at frames 1 to 17, 102 to 105 at 18 to 25, 120 from 26; tree 37 reads 110 rising to 120. Z3 reads tree 37's values within 0.1 at every frame 1 to 30; the right patch (x 800 to 1100) within 0.1. MEASURED.
+- "no step over 3 in one frame in 1 to 30" is NOT met by the letter: +3.3 (11 to 12), +3.1 (12 to 13), -4.8 (14 to 15), -5.4 (15 to 16); tree 37 has the same four steps. Held for the lead's ruling. Cause of tree 37's steps UNKNOWN.
+- Z3 frames looked at whole: 8, 17. The others measured only.
+
+Item 3, a change of size inside the slide (1408 to 1260, back to 1408 at stop 8; the first move at share 0.094):
+- Cause on X1, MEASURED from its record: the clocks of the new move began at 0, where the leaving ring's words read 1 though never seen and the list's rows still seen read 0.
+- Mend (44f97888, slide.ts `clockShare`, Frame.tsx, main.tsx): between iPad and Desktop the two ways are mirrors, so a move back goes on from the mirror of the share it turned at.
+- On Z3, stops 1 to 40: line 256 ok (the most 16.4 px, day 6, into frame 13; X1 144.5 px); line 261 ok (123.6 px against the step's 127.0; X1 573.7 px). Hour 2's row 0.46 at stop 8, 0.46 at the change and at f09, then rising. MEASURED.
+- The 2 FAIL are the move's-end lines, red by the cut of the read at stop 40.
+- NOT MENDED, the stage's (src/motion/): the ring's bodies on the canvas stand whole in the first frame after the change, none in the frame before. Circle through the like bodies, from the pictures: f09 centre 640, 214, radius 395; f10 632, 249, 344; f12 617, 294, 275; f16 588, 336, 205. The same on X1. MEASURED. By the mend the ring stands bare of its hour words in those frames.
+- The picture taken at the change itself shows no world, on tree 37, X1 and Z3 alike. Whether a viewer sees such a frame: UNKNOWN.
+- UNKNOWN: a second turn inside one slide (written, not drawn); stops 41 to 89 on Z3.
+- NOT LOOKED AT: f10, f12, f16, f20 seen at half size only; stops 21 to 39 have no picture.
+
+Lab copies of the size test (scratch only, not gate lines; the lead, 10:00 and 10:30):
+- copy 3: line A (no two words seen at 0.2 or more over one another by more than 2 px) and line B (no word on a control's glass). Line A is a reading, weak both ways: it missed Z1's fault of ink and reads false red on the readings' slots of the lab's pad-desktop-jump.
+- copy 4: the case inside-back-read and two lines at the change (nothing unseen at 0.05 or less stands whole at 0.9 or more; nothing seen at 0.2 or more loses 0.2 or more). They read the page's parts, not the canvas.
+
+Bytes as sent. Tree 37 603,402; Z2 615,391; Z3 615,506. The bar 612,097; the kit's line 614,400 (kit/03-METHOD.md line 365).
+- the stage's files alone over tree 37: 603,785. The screens' reads alone: 608,718. The screens' reads and the stage's: 609,146. The frame's files and the stage's: 610,272. MEASURED.
+- None of the four was run and none passes tsc (5, 19, 7 and 1 errors). Whether any works: UNKNOWN.
+- The frame's files alone cannot be bundled: clocks.ts and drawn.ts read names new in the stage's files.
+
+No test line changed. Nothing pushed, nothing merged.
