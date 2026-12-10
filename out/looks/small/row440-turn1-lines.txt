@@ -1,0 +1,9 @@
+== m440-t37: lock taken 11:41:45 MT; 1 pages planned, 70 s with the spare; free 2262118400 B
+T desktop ready in 10 s: programs 87; the readout's names: view,world,drawer,registered,warmed,warmLayout,warmReady,warmLeft,last,pipeline,parts
+T nw frame 46: programs 89 (+2) at 51 s errors 0
+T nw frame 50: programs 89 (+0) at 77 s errors 0
+T nw frame 52: programs 89 (+0) at 102 s errors 0
+T nw frame 53: programs 89 (+0) at 127 s errors 0
+T nw frame 54: programs 89 (+0) at 153 s errors 0
+the browser (pid 5787) ended before the tool closed it, at Dec 10, 2026, 11:44:30 MT, 164.3 s after its launch, with 1 pages opened in its life (1 not closed by the tool): exit code null, signal SIGKI
+== m440-t37: ended 11:44:30 MT, exit 124 (CUT)

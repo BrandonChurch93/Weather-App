@@ -2755,3 +2755,36 @@ Expected wrong: ridges of 1 px crawl as the core breathes; a thinner pearl goes 
 Beside it, by D398's order (animations first): row 440, the list's icons leaving in a cut; 1 turn to measure on tree 37 before anything else. The lead rules.
 
 Give back, on the lead's word: /tmp/s110/r415 45,149,696 B (kept by ruling), /tmp/wt-join/dist 24,119,326 B (may go), /tmp/s110/dist-37 24,118,490 B and /tmp/s117 77,214,552 B (kept by ruling). Free disk 2265079808 B.
+
+## 5.106 (Dec 10, 11:47:25 MT as read): row 440, the one measuring turn on tree 37 (the lead's ruling of 11:42); half of it drawn
+
+The lead ruled row 440 FIRST; the stars' cell waits and "the stars stay as they stand" stands. Said before the draw (LOW, 11:41:37). No build, no knob.
+THE TURN (tool-lockturn.sh, its first run with a browser; tool-move440.mjs; tree 37's own build /tmp/s110/dist-37, 939550c6; Desktop true size 2816 by 1584, Now to This Week, one leave,
+the interface on, the fixture's own kind and hour, frame n at bar 2.05 + n / 120): lock 11:41:45, cut at 165 s, 11:44:30. The script held: every line stood in the log as printed
+(row440-turn1-lines.txt) and nothing was left running (the browser pid 5787 was ended by the tool's own close).
+OWN ERROR: I planned 10 frames at 8 to 13 s a frame; a frame of this move costs about 25 s (MEASURED: ready at 10 s, frame 46 at 51 s, then 77, 102, 127, 153 s). FIVE of ten frames are drawn:
+46, 50, 52, 53, 54. Frames 55, 56, 57, 58 and 60 are NOT drawn, so the frame at which each icon goes is NOT measured.
+
+WRONG, by my eye on the strip row440-t37-desktop-list-2x-x2110-2400-y290-740-f46-50-52-53-54.png (2x, the one box of all five frames): the icons do not go as the type beside them goes.
+The type fades evenly. The two clouds stand at their whole level and nearly their whole form through all five frames while their labels are nearly gone. The moons are already hollow
+outlines at 46 and thinner threads from 50. The stars are no stars from 46: four arm tips and a short upright stroke each. From 50 to 54 nothing of the icons changes. In the readings
+(row440-t37-desktop-readings-2x-...png) the drop stands as a bright bead to 54 and the wind's lines are grey threads; the sunset is gone by 50.
+MEASURED (one tool, numpy on the PNGs; icon boxes x 2226 to 2310, rows of 76 px from y 296 by 72; px of luma 40 or more over the box's median / the most; the hour label's most in x 2110 to 2200):
+- frame 46: rain cloud 810 / 182, label 72; cloud and moon 684 / 185, 65; moons 125 / 117 and 105 / 116; stars 63 / 133 and 53 / 132.
+- frame 50: 652 / 183, label 56; 549 / 187, 52; moons 33 / 93 and 33 / 101; stars 21 / 111 and 18 / 110.
+- frame 54: 653 / 183, label 40; 547 / 186, 38; moons 34 / 92 and 33 / 102; stars 21 / 113 and 18 / 112. Frames 52 and 53 within 3 px and 2 levels of 50 and 54.
+- readings (px / most): wind 467 / 153 at 46, 120 / 119 at 54; drop 903 / 228, 607 / 224; gauge 3 / 149, 2 / 117; sunset 75 / 153, 1 / 100.
+- programs 87 at ready, 89 from frame 46 (+2), +0 after; page errors 0 on the five frames.
+STATED by reading (src/ui/screens/icons.ts lines 41 and 52; src/world/small/arrival.ts lines 36 to 39 and 70 to 75): the six icons and the four glyphs take ONE share from the interface;
+the box's share is rounded to whole eighths, and in an eighth the one thing that changes is how far the body is mixed into what is behind it from its outline inward (wider as the share falls);
+the body's pale mass, its line and its lights keep their whole level. So a thin body is eaten early and a fat one stands whole to the last eighth; under a sixteenth nothing is drawn.
+If the share falls evenly over the move's first two beats (60 frames), the last eighth stands from frame 49 to 56 and all ten go together at 57: this fits the drawn frames (46 one step, 50 to 54 another).
+UNKNOWN: the frame each icon goes and whether in one frame (55 to 60 undrawn); whether the share is even or eased; the way back; any other kind or hour.
+
+THE PLAN sent to the lead (one line): an icon box goes as its number goes: its pale mass, line and lights fall with its share (the eighths it has, the last eighth in four parts as the ring's),
+and the eating from the outline is held to the last eighth so a body keeps its form; numbers in arrival.ts alone, no shader text, no program of a new name.
+Price: 1 turn first to end the measure (55, 56, 57, 58); 1 build; 3 turns of the cell (the leave at 46, 50, 54, 56; the rests by hash; the way back); 4 turns for the clip (44 to 60 by twos, tree beside cell);
++80 to +150 B as sent (STATED, an estimate). Expected wrong: steps of an eighth every 7 or 8 frames beside an even type; clear glass with its pale mass gone reads dark on the dusk sky;
+the drop has no pale mass and may keep its bead; 8 frames to draw 4 more dresses a body under one eighth (row 288's count).
+
+Give back, on the lead's word: /tmp/s110/m440 (this turn's five stills and sheets), /tmp/wt-join/dist (may go; not taken yet), kept by ruling /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2220154880 B.
