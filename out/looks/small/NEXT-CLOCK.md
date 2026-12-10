@@ -400,3 +400,16 @@ stage's mark covers it (the stage, 5:32 PM: YES on both legs, STATED from its cl
   the line of 1.25; two programs more than the tree, not yet known to be warmed at the door; low, iPhone, joined
   bodies (no mist there) and the other codes unseen.
 - Patch: `lab-arc14-tip6-wayB3.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc13).
+
+### 5.24 The clip of one hour forming, in drawing (5:54 PM MT, clock as read)
+
+LAB, no head. The lead's order of 5:26 PM: a 2 s clip of one hour forming beside the tree's road, to go to Brandon,
+named lab, with what fails. Frames at form f = k/29 for k 0 to 29 (STATED pairs: glass = max(0, (f - 0.5) x 2),
+vapour = min(1, 2f)) on staged hours 1 and 9, from the frozen build arc33: way B's pane whole (30 of 30), the tree's
+road 9 of 30 at this line. Mailed to the lead at 5:54 PM with the wrongs of cell 3 first.
+In the lab's source and NOT built: the mist smaller (`grow` 1.25 to 1, `over` 0.05 to 0.03), against wrongs
+"stands still between 0.4 and 0.5" and "1.26 over 1.25".
+Owed: the clip composed and what fails in it; build arc34 with its ten-share strip (a lit side tried by the lab knob,
+shown to be ruled, no number to settings before the cell passes); the tree's road once with the first-draw count; a
+hand-stripped patch priced, to say what the lab knobs cost (the counter alone: 24 B, MEASURED); the stage's bright
+pixel on the mark's own mist.
