@@ -1027,3 +1027,26 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   (the darkest 1 in 100 at 0.14 to 0.29 of the sea beside); 0.0034 (r24e) in hand.
 - Found: r21 counts a ring in texels of its stamp, so at film size a system is about three times as large against
   the frame as at 2816. The 2816 still shows several fine systems; film size shows two broad swells.
+- r24f to r24h (6:20 to 6:37 PM MT): every band of a train as high as the next (the fall with the radius out, a
+  flat top `flat` 0.15, 0.7), `heightBy` 1, `sizeBy` 0.5 (a system at film size 1.7 times its 2816 size against the
+  suns, where r21's whole texel rule gave 3), height 0.00045 then 0.00034 m. The tone tool counted the cloud's dark
+  body; fixed to columns 380 to 565. Tone at film size, frames 212 and 248: r24e 0.40, 0.33; r24g 0.53, 0.27; r24h
+  0.61, 0.35; tree 35 0.63, 0.66; the picture's own ring crop 0.38. At 2816 r24h 0.52, bands every 6.5 to 10 px,
+  dark width 3 to 4 px, swing 19 to 44 levels.
+- r24h's 90 frames at film size (180 to 358): one or two soft systems on most frames, none on some: fails the bar
+  of three. The count by the difference from tree 35 cannot part the systems (the rain's whole place reads as two
+  regions). r24i (`ringFromMm` 2.5 to 2.0) in hand.
+- The picture, measured once: the sun's body 113 px wide, a ring system about 185 px: 1.64 sun widths. The strip
+  between the icons (columns 600 to 1796, rows 1100 to 1235) is rippled over 0.87 of its sea by a rule of 6 in
+  100 of the local mean; ours 0.25. The picture's ripple is the sea's own fine waves with the rings in them.
+
+## N3 n9 to n12, Dec 9, 6:28 to 6:42 PM MT (lab, no head)
+
+- Found: one row at film size is about 0.001 of fall. The glitter's cards cannot stand higher than row 8 under
+  the line (the road's far end). The light at rows 8 to 28 under Clear Night was the stem adding up, not the bar.
+  Full Moon's blown bar on the line was the fill of the discs, which the heart's share did not scale.
+- n10: the kind's share scales all the light; the image begins lower by kind (`low`, Clear Night 0.08).
+- n11: Clear Night's bar at 0.022 of fall, the band's end not moved by it, the stem 0.25: bar 247 at rows 22 to
+  26 (picture 253 at 22), the stem 220 to 243 where the picture's is 168 to 225. Full Moon 230 on the line (bar
+  213), 173 two rows over the line (picture 95). A night card no longer stands over the line.
+- n12 in hand: stem 0.15; Full Moon keeps its road (only a body whose bar lies under the line gives it up), 0.07.
