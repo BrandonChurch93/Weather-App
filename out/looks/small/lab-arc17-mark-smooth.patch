@@ -175,7 +175,7 @@ index aaee626b..89d37316 100644
 +  return { ...mesh, positions, normals };
 +}
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..1f74597c 100644
+index f5967caf..f56bd11d 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -243,7 +243,7 @@ index f5967caf..1f74597c 100644
        if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
        // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
        const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
-@@ -776,12 +780,44 @@ function workshop(context: PartContext) {
+@@ -776,12 +780,56 @@ function workshop(context: PartContext) {
        const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
        const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
        const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
@@ -256,6 +256,17 @@ index f5967caf..1f74597c 100644
 +      const aloneSeats = alone.map((piece) => (piece.lanes ? null : seatOf(piece.pose(atRest)))), jointSeats: (MistSeat | null)[] = [];
 +      for (const piece of pieces) if (piece.join) { if (piece.lanes) for (let k = piece.lanes(atRest).length; k > 0; k--) jointSeats.push(null); else jointSeats.push(seatOf(piece.pose(atRest))); }
 +      let hourSpan: [number, number] | null = null;
++      // LAB (way B, ONE LUMP): the glass's grain leads the cover's light down by lumps about the draw's own middle; with a low count (one lump across the hour) and that middle set off the hour (`ox`, `oy`: the grain's own place at the hour's middle), its dark half is the hour's far side: a shade as one side. The mist's middle is moved there and its mesh moved back by as much, so nothing of it stands elsewhere.
++      const lumpAt = ((): readonly [number, number, number] | null => {
++        const p = LAB_PUFF() as { ox?: number; oy?: number; oz?: number; lumps?: number; mid?: number } | undefined, to = spanM / 2 / (p?.lumps ?? RING_FORM.lumps);
++        if (!p || p.ox === undefined) return null;
++        // `mid`: the lump is set about the middle of the hour's standing bodies where they stand at rest (their box), not about the hour's own middle: a cloud that stands high over its drops is shaded as one that fills its box.
++        let mid = LAB_MIDDLES.get(sized);
++        if (!mid) { const xs: [number, number] = [Infinity, -Infinity], ys: [number, number] = [Infinity, -Infinity]; alone.forEach((_, k) => { keySpan(worn[k]!.mesh(), [1, 0, 0], () => aloneSeats[k] ?? null, xs); keySpan(worn[k]!.mesh(), [0, 1, 0], () => aloneSeats[k] ?? null, ys); }); if (joint) { keySpan(worn[alone.length]!.mesh(), [1, 0, 0], (piece) => jointSeats[piece] ?? null, xs); keySpan(worn[alone.length]!.mesh(), [0, 1, 0], (piece) => jointSeats[piece] ?? null, ys); } mid = xs[0] <= xs[1] ? [(xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2] : [0, 0]; LAB_MIDDLES.set(sized, mid); }
++        return [p.ox * to + (p.mid ? mid[0] : 0), (p.oy ?? 0) * to + (p.mid ? mid[1] : 0), (p.oz ?? 0) * to];
++      })();
++      const lumpIn = (seat: MistSeat | null | undefined): readonly [number, number, number] | null => { if (!lumpAt || !seat) return null; const x = lumpAt[0] - seat[0], y = lumpAt[1] - seat[1], s2 = seat[2] * seat[2] + seat[3] * seat[3] || 1; return [(x * seat[2] + y * seat[3]) / s2, (y * seat[2] - x * seat[3]) / s2, lumpAt[2] / Math.sqrt(s2)]; };
++      const movedBack = (mesh: FamilyMesh, by: readonly [number, number, number] | null): FamilyMesh => { if (by) for (let v = 0; v < mesh.positions.length; v += 3) { mesh.positions[v] -= by[0]; mesh.positions[v + 1] -= by[1]; mesh.positions[v + 2] -= by[2]; } return mesh; };
 +      const labProbe = (): readonly [number, number, number, number] | null => { const p = LAB_PUFF() as { nx?: number; ny?: number; nz?: number; own?: number } | undefined; return p && p.nx !== undefined ? [p.nx, p.ny ?? 0, p.nz ?? 0, p.own ?? 0] : null; };
 +      const oneSide = (n: number): { seat: (piece: number) => MistSeat | null; span: readonly [number, number] } | null => {
 +        if (!keyWay || !LAB_PUFF()?.one) return null;
@@ -270,12 +281,13 @@ index f5967caf..1f74597c 100644
 +        const mx = (to[0]! + to[1]!) / 2, my = (to[2]! + to[3]!) / 2, g = Math.min(1, form[1] * look.grow), grown = g * g * (3 - 2 * g), gone = Math.min(1, Math.max(0, (form[0] - look.stay) / (look.gone - look.stay))), left = 1 - gone * gone * (3 - 2 * gone), size = grown * (look.ends + (1 - look.ends) * left);
 +        if (grown > 0 && form[0] < look.gone) mistOf = { mx, my, size, left, over: look.over, least: look.least, shadeTo: look.shadeTo, litFrom: look.litFrom };
 +        if (grown > 0 && form[0] < look.gone) alone.forEach((piece, n) => {
-+          const pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => mistMesh(worn[n]!.mesh(), look.over * spanM, keyWay, look.least, look.shadeTo, look.litFrom, oneSide(n), labProbe()), () => ({ ...worn[n]!.dress(), ...mistDress(spanM / 2) }));
++          const pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => movedBack(mistMesh(worn[n]!.mesh(), look.over * spanM, keyWay, look.least, look.shadeTo, look.litFrom, oneSide(n), labProbe()), lumpIn(aloneSeats[n])), () => ({ ...worn[n]!.dress(), ...mistDress(spanM / 2) }));
 +          if (!pose || !mist) return;
 +          stand(local, pose);
 +          mist.dress.arrival(0, 1, form[2] * left);
 +          model.multiplyMatrices(base, turn.makeTranslation(mx * (1 - size), my * (1 - size), 0)).multiply(turn.makeScale(size, size, size)).multiply(local);
 +          if (piece.faced) model.multiply(turn.makeRotationY(Math.atan(lean[0] / spanM)));
++          { const by = lumpIn(aloneSeats[n]); if (by) model.multiply(turn.makeTranslation(by[0], by[1], by[2])); }
 +          if (mist.dress.draw(pass, model)) draws += 1;
 +        });
 +      }
@@ -290,7 +302,7 @@ index f5967caf..1f74597c 100644
          if (piece.lanes) {
            // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
            const poses = piece.lanes(moment);
-@@ -808,19 +844,33 @@ function workshop(context: PartContext) {
+@@ -808,19 +856,34 @@ function workshop(context: PartContext) {
          for (const piece of pieces) if (piece.join) {
            const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
            for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
@@ -312,6 +324,7 @@ index f5967caf..1f74597c 100644
 +            mist.dress.arrival(0, 1, form[2] * mistOf.left);
 +            model.multiplyMatrices(base, turn.makeTranslation(mistOf.mx * (1 - mistOf.size), mistOf.my * (1 - mistOf.size), 0)).multiply(turn.makeScale(mistOf.size, mistOf.size, mistOf.size));
 +            if (anchor) model.multiply(stand(local, { ...anchor, turn: 0, size: 1 }));
++            if (lumpAt) { const bx = lumpAt[0] - (anchor ? side * anchor.x * spanM : 0), by = lumpAt[1] - (anchor ? anchor.y * spanM : 0); model.multiply(turn.makeTranslation(bx, by, lumpAt[2])); turn.makeTranslation(-bx, -by, -lumpAt[2]); for (const place of still) place.premultiply(turn); }
 +            if (mist.dress.draw(pass, model, still, looks)) draws += 1;
 +          }
 +        }
@@ -328,7 +341,7 @@ index f5967caf..1f74597c 100644
      },
      dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
    };
-@@ -849,9 +899,9 @@ function everyBoxWear(): (() => readonly Wear[] | null)[] {
+@@ -849,9 +912,9 @@ function everyBoxWear(): (() => readonly Wear[] | null)[] {
    return SIZES.flatMap((scale) => codes.flatMap((code) => [false, true].flatMap((mirrored) => [WHOLE, CLOUDED].map((grade) => () => wearOf(code, scale, mirrored && (DOOR.titleCodes as readonly string[]).includes(code) ? 'title' : 'box', mirrored, grade)))));
  }
  /** Every dress a body of the hour ring can ever wear but the ring's own (./door.ts): each icon code and the clear night's bodies, at both sizes, whole and clouded over as it arrives. */
@@ -340,7 +353,7 @@ index f5967caf..1f74597c 100644
  }
  
  export function createIconBoxDrawer(context: PartContext): PartDrawer {
-@@ -898,7 +948,11 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
+@@ -898,7 +961,11 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
  
  /** The NOW mark's dress: a clear ball that holds the glass's own inner light (`RING.mark`), `glow` its light at this instant. */
  export function markDress(radiusM: number, glow: number): GlassDressOptions {
@@ -353,7 +366,7 @@ index f5967caf..1f74597c 100644
    return { ...clearDress('small'), blur: m.blur, rim: m.rim, rimThin: m.rimThin, fire: { rgb: [glow, glow, glow], radiusM, bodyShare: m.bodyShare, skinShare: m.skinShare, skinTimes: 1, low: 0, reach: m.reach, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: m.rim, ballRimThin: m.rimThin, coreReach: m.coreReach, coreLeast: m.coreLeast, mirror: m.mirror } };
  }
  
-@@ -958,15 +1012,75 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
+@@ -958,15 +1025,77 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
    const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
    return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
  }
@@ -398,6 +411,8 @@ index f5967caf..1f74597c 100644
 +/** LAB (the stills, not for a tree): 'B': a forming hour of the ring comes by way B (its mist and its glass, unstepped). Unset or 'none': the tree's road. */
 +const LAB_ROAD = (): 'B' | 'none' | undefined => (globalThis as { __labRoad?: 'B' | 'none' }).__labRoad;
 +/** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
++/** LAB (way B, ONE LUMP): the middle of an hour's standing bodies at rest, by the hour's own key. */
++const LAB_MIDDLES = new Map<string, readonly [number, number]>();
 +/** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
 +const LAB_PUFF = (): Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill' | 'one', number>> | undefined => (globalThis as { __labPuff?: Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill' | 'one', number>> }).__labPuff;
 +const mistDress = (r: number): Pick<GlassDressOptions, 'noDepth' | 'arrival'> => { const look = { sun: 1, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { noDepth: true, arrival: { cover: look.cover, sun: FAMILY_ARRIVAL.sun * look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: 0, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
@@ -433,7 +448,7 @@ index f5967caf..1f74597c 100644
  }
  
  export function createHourRingDrawer(context: PartContext): PartDrawer {
-@@ -974,7 +1088,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -974,7 +1103,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
    let last: Readout[] = [];
    // THE DOOR (./door.ts): the last frame handed that staged an hour, and every dress an hour's body can ever wear.
    let handed: PartPass | null = null;
@@ -442,7 +457,7 @@ index f5967caf..1f74597c 100644
    /** Draws the ring in one pass. `rest` (the door's walk, in which nothing is drawn): every staged thing as it stands when it has arrived, the mark at every level of its swell, and no light entered. */
    const walk = (pass: PartPass, rest: boolean): void => {
        const frame = pass.frame, readout: Readout[] = [], lights: NearLight[] = [];
-@@ -983,58 +1097,76 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -983,58 +1112,76 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
        // The ring's share of the frame (settings: RING_SHARE): which passes its bodies are in at this layout and level. The door's walk makes every body, whatever the pass.
        const share = shareOf(frame), ownHere = rest || share.own.includes(pass.name), hoursHere = rest || share.hours.includes(pass.name);
        // Every hour the frame stages gives the ring its place; each is drawn at the grade its arrival hands (./arrival.ts), and not at all while nothing of it stands.

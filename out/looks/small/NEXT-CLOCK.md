@@ -817,3 +817,40 @@ its dark half set on the far side, no eating of the cover.
 
 Seat: given back by the lead's word of 9:15 PM: /tmp/t36 dist and out/work (24 MB), 128 idle stills of
 /tmp/s110/seat (229,489,183 B to 126,644,393 B). Free 4,036,558,848 B at 9:25 PM.
+
+## 5.37 One lump across the hour gives the mist a side on two hours of three; fault 373 priced and proved; the coming's even map (9:39 PM MT, Dec 9)
+
+WRONG first: hour 8 (the rain cloud, NOW) still has no shade side: a third under level 110 is the bar, it has 0.13,
+and its darker half stands at 118 against the bar's 95. The sun hour's far rays go dusky. The one lump's place is
+fitted for this key alone. The coming on the stage's frames (markBase9, knob K2) FAILS the cross: the heart falls 20
+from frame 179 to 180 against the bar's 16; its first seen frame is already 8 x 10 px wide; the rest still reads a
+flat disc to the stage's eye. The bead at rest still owes its place (2.4 px left, 5.3 px low), the tube's blue
+ladder across the ring, the ring's grey and the disc's fall of light.
+
+MEASURED (lab on 3407463b, iPad 2x, way B, hours 9 | 8 | 7 at [glass 0, vapour 1]; five bands from the lit side to
+the far side, mean level; side3.py against seat/n2-B0.png):
+- J3 (ONE lump: lumps 0.9, its origin moved ox 0.52, oy -0.2, oz 1.03; lead 0.8, eat 0, sun 1.3, fill 1.3, turn
+  0.35 to 0.65, `one` 1): bands 152 141 125 87 78 | 164 160 138 114 107 | 149 151 133 99 87; share under 110:
+  0.43 | 0.13 | 0.31; darker half 89 | 118 | 100; lit 180,150,147 | 189,159,156 | 185,155,152; shade 66,64,88 |
+  111,94,111 | 83,69,87 (aim: lit 177,150,149, shade 84,76,98, within 20 a channel).
+- J1 and J4 (lead 1): black at the far tips; dropped. J2 (turn 0.6 to 0.85, the ruled shares): lavender with a
+  pink rim, no side. Sheets lab-arc28 and lab-arc29.
+- Fault 373: small-fault373-core-key-on-d9feae16.patch on tree 36 (d9feae16): 601,710 B as sent, 1,828,000 B as
+  written (the tree: 601,697 and 1,828,004; +13 and -4), one worktree (/tmp/t36), one run each.
+- The coming with the even map K4 (lab, iPad 1x, my seat, frames 67 to 81, peak over the sky): 8 19 32 46 59 72
+  85 98 109 121 132 143 154 166 178; steps 11 to 14; darkest against the frame without a mark -13 (frame 79);
+  width over 6 levels 3 10 12 12 13 16 16 16 17 18 19 21 25 37 49 px.
+
+STATED (others' measures, not mine): the world, 9:34 PM: with the fault 373 patch the sky's walk frames 1080
+(b2ad11c6e5cb) and 1086 (3edda346b1f4) are EQUAL to the address alone; the tree on the same walk is not; the mend
+changes 30 of the 67 frames from 986 on (not judged by eye); not run: sunny at noon, the other three size moves.
+The stage, 9:32 PM, markBase9 at 1408 x 852: first seen 13 at frame 69; largest rise 16; the cross's fall 20 at
+179 to 180 (bar 16); leave 300 to 313 falls 16 at most; rest frame 130 highest 250, flat 244 to 247 over 12 px.
+
+STATED: K4's even 12 a frame would hold the cross's fall near 14 by my reckoning, but the stage's frames are the
+judge, not mine. K5 (a map between K2 and K4: faster in the middle, 16 a frame at most by aim) is drawn next. The
+lab knob `mid` (the lump set about the middle of the hour's standing bodies) is built, not yet drawn: lab 616,017
+B as sent (over the line of 614,400; nothing of it is a head).
+
+UNKNOWN: whether hour 8's shade holds with `mid`; the mist at other keys; the cross on the stage's frames with K4
+or K5.
