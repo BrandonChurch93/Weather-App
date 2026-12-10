@@ -1458,3 +1458,29 @@ STATED: a line thinner than a px on a body that the stage's ride moves by a frac
 when it falls on a row's middle. The line is the hour ring's (mine); the ride is the stage's and is as it should be.
 UNKNOWN: which of the dress's terms the line is (the tube's line under the foot, the rim, or a drop coming in at
 the foot); a drawn pair (drops 0) would split the last from the first two. Not drawn: no word for it.
+
+## 5.61 The twinkle at an hour's foot: the term named (clock as read 02:50:40 MT, Dec 10)
+
+Correction to 5.60: hour 11 at frame 104 has a jump of more than 6 levels too (with hour 1, the same height).
+
+Lab only (small-lab-r8-knobs9-on-157d2c69.patch: knobs8 and four knobs more, rimx, linex, nocore, notube; 602,648 B
+as sent; never for a tree). iPhone, the way back, each set its own page; two turns on the lock.
+
+WRONG in the test itself:
+1. The lab build with no knob is not R7: its hours are paler by the lab's own default knobs (hour 6's body 146.9
+   against R7's 136.2 at 112). The sets show where the hairline is, not R7's look.
+2. The knobs `notube` and `nocore` did not take the tube out of the picture at these frames (the tube stands in
+   both sets as before), so those two sets prove nothing about the tube.
+
+MEASURED (hour 6, rows 579 to 582, columns 185 to 202 of the frame, px over 200):
+- drops out (their size times the glass share to the power 60): 12 at 105, 12 at 111, 12 at 112, most 235, 217, 244;
+  and seen at 6x out at 104, 106 and 113 as in R7. The drops are not the term.
+- the cloud's tube line at 0 (`CLEAR_CLOUD.ring.line` times 0): 12, 12, 12, the same most. Not the term.
+- the cloud's rim at 0 (`CLEAR_CLOUD.ring.rim` times 0): 0, 0, 0; most 146, 122, 116. THE TERM: the hairline is the
+  ring cloud's lit rim (rim 30, rimThin 4) on the underside of its foot.
+
+READ, STATED: the glass tames a small body's outline by its own cover (shaders.ts, EDGE_COVER: the square of the
+face's turn to the eye against its change over one px). On a face that does not turn (a flat foot seen on edge)
+that change is nought and the cover is whole, so the rim's light stands at full on a sliver under a px tall; the
+sliver is a row of px when a row's middle falls in it and nothing when none does.
+UNKNOWN: whether the foot's underside is one flat face (not read in the family's mesh).
