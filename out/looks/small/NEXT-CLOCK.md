@@ -2323,3 +2323,33 @@ UNKNOWN: the iPhone (its turns are running now); Desktop; the clip in motion.
 Could be given back when the head is sent (nothing taken out without the lead's word): see the mail with the head.
 
 Free disk 2297925632 B.
+
+## 5.88 (Dec 10, 07:58 MT as read) Row 417's first half: the head is pushed, 5f9336ad on agent/small-ring-out
+
+Tree 37's tip 939550c6 plus one commit (src/world/small/arrival.ts, tests/small-arrival.test.ts). Pushed 07:55:56. main not merged (not in tree 37).
+Mend of 5.87: the iPad stills are 1408 by 852, not 1194 by 834.
+WRONG FIRST (my eye, the iPhone cell and the strips at 1 to 1):
+- iPhone, the head at 58 and 59 going (62 and 61 coming): the hours' small cloud icons on the ring stand as blue solid forms while the ring
+  itself is a ghost; at 59 they are the strongest thing in the box. The tree holds nothing there. The ring leaves before its icons.
+- At 59 and 59.5 the head's ring is a grey ghost (94 and 88 px of 150 or over on the iPad band); it is not a smooth fade but three steps.
+- The head's largest 60-a-second step coming is +428 (62 to 62.5), 4 over its going's 424. Coming steps fall on half frames, going on whole.
+- The tree's own steps stand: -438 at 54 to 54.5 going, +449 at 65.5 to 66 coming, in both columns.
+MEASURED:
+- iPad: as record 5.87 (going and coming, half frames).
+- iPhone 1179 by 2556, rain, the ring's own box x 120 to 1060, y 880 to 1290, px 200 or over / 150 or over, tree 37 | head:
+  going 56: 10,998 / 45,814 both. 57: 10,691 / 45,673 | 7,261 / 42,179. 58: 10,988 / 46,869 | 2,888 / 41,683. 59: 0 / 20,891 | 0 / 24,506.
+  60: 0 / 47,456 both (equal by hash, as 56).
+  coming 60: 0 / 47,456 both. 61: 0 / 20,980 | 0 / 24,582. 62: 11,061 / 46,950 | 2,902 / 41,873. 63: 10,675 / 45,538 | 7,350 / 42,162.
+  64: 10,902 / 46,091 both (equal by hash, as 60).
+  The tree: -10,988 in one frame going, +11,061 coming. The head: -3,737, -4,373, -2,888 going; +2,902, +4,448, +3,552 coming.
+- Programs on the iPhone: 100 ready, 102 through both moves, tree and head alike. No page errors in any turn.
+- Price and tests: as 5.87 (+97 as sent; 19 files, 184 pass, 1 expected fail, 0 red; the built folder is the commit's tree).
+- Looks here: head-ring-out-ipad-rain-1to1-60fps-real-then-half-tree37-above-head.mp4 (520 by 1084, 120 frames, 2.0 s),
+  head-ring-out-strip-going-56.5-60.png, head-ring-out-strip-coming-60-63.5.png (crop x 340 to 860, y 110 to 330, 1 to 1),
+  head-ring-out-iphone-going-56-60.png, head-ring-out-iphone-coming-60-64.png (the ring's own box, 1 to 1).
+STATED: the sky and the sea step at 59 to 60 (the 150 or over count 94 to 1,751 on the iPad band) is in both columns and is not the head's.
+UNKNOWN: Desktop; the clip in motion to a person's eye; any kind but rain; frames outside 51.5 to 68.5; the icon boxes (fault 440, not drawn).
+Could be given back (nothing taken out without the lead's word): dist-37 24,118,490 B; dist-37P 24,118,750 B; the 100 stills of /tmp/s117
+138,864,253 B; the clip's frames /tmp/s117/clip 72,616,410 B: 259,717,903 B in all.
+
+Free disk 2239082496 B.
