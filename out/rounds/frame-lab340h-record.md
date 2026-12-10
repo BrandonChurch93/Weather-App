@@ -182,3 +182,22 @@ Dec 9's live window clips of the change of size (the lead's question of 10:57): 
 Rulings (the lead, 11:19): give back dist-D1 and dist-G1 (done 11:20); the tools seat built Z3 with its cut 484896b9 once at 600,663 B as sent (its measure, nothing drawn, no test), so no turn is spent cutting bytes out of the move; the stage stands its ring entrance on Z3 in one lab branch and this seat reads its files in that join before it builds; then a leaning for row 340's next cell before any draw.
 
 Pushed: lab340h to origin at 11:12 (d08df9d1). Kept: dist-t36, dist-t37, dist-Z3. No test line changed. Nothing merged.
+
+## 11:26 to 11:36 AM MT, Dec 10, 2026 (the pill under the home bar, read; the stage's join, read)
+
+Rulings (the lead, 11:29): this seat's correction on tree 37's ring is taken; the fault rows of tree 37 are the lead's to enter; GO for the read of the tab pill's box at the 9 shares of iPad to iPhone on both builds, no mend; the rain's drops in other places at one instant are no fault (tree 37 carries the rain's slower fall for row 341); dist-t36 may go (given back 11:34).
+
+The read (a lab copy, out/work/size-jump/frame-checks-labe2.mjs, never committed: copy e plus a read of the pill's boxes and one still; CAPTURE road, chrome=1), MEASURED:
+- 11:30:57, 58 s, /tmp/dist-t37: ends 0. At share 0.5 (frame 793.5 x 843, layout iphone) one part tab-pill, top 777 to bottom 821; the home bar 841 to 846; 20 px between them.
+- 11:31:55, 59 s, /tmp/dist-Z3: ends 1. At share 0.5 two parts: was:tab-pill top -43.9 to 0.1 (the top's part, out by the top) and tab-pill top 807.4 to 851.4, 30.4 px under tree 37's place, its foot 8.4 px under the frame's foot and across the home bar (841 to 846). At 0.5625 the part is 11.9 px low (bottom 834.6, the bar from 840.6: clear), at 0.625 1.8 px low and alone; from 0.6875 as tree 37 within 0.1 px.
+- The cause, read: src/ui/frame/slide.ts, `PILL` (leaves 0.4, begins 19/60, rim 6) with `pillAt` and `pillsAt`: toward iPhone the foot's part comes up through the window's foot over shares 0.283 to 0.683 of the move; the layout turns iPhone at 0.5 and the home bar comes with it. At 0.5 the part is soft(0.4583) = 0.4222 of 72 px out: 30.4 px, as measured.
+- The commit: 756accbb (8:49 AM, "the tab pill's other form: the foot's part leaves by the foot", by the lead's ruling of 8:27, d). STATED from the log and its diff; g3 was last green at 6:15 AM and not run between.
+
+The stage's join, lab/markBase15 at d341707f (Z3 with the ring's entrance; SIZE_RING 6 beats and its route), read, not built by this seat:
+- git diff 44f97888 d341707f names no file of the frame's.
+- Owed in the frame's files against 6 beats: tests/size-slide.mjs line 356 (the lab case capture-ring: ROOM 2/7, WHOLE 4/7, BEATS 7); src/ui/frame/clocks.ts line 105 (seatSeen takes the second half of `long`, so on the join an hour's words come over 0.15 beat from 0.65 of its seat); clocks.ts line 72 (a comment). None changed.
+- The clash with the stage's cure of the turn back (ac65c281, startLeg; lab/markBase16): main.tsx lines 830 and 831 and slide.ts line 40 mirror over a new move that starts at 0; the cure starts it at the mirror. Together they mirror twice. For the lead to rule.
+
+Dec 9's five clips "as it stands, tree 35": not this seat's. The tool this seat carries (out/work/clip35/sweepclip.mjs) says in its head: "TOOLS, the lead's order of 10:43 AM MT, Dec 9, 2026: the stills of the clip size-asis-tree35".
+
+No test line changed. Nothing merged.
