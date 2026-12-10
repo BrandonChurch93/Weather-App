@@ -161,7 +161,10 @@ for (const name of asked) {
   mkdirSync(out, { recursive: true });
   const record = { case: name, stops: [] };
   const say = (ok, text) => check(ok, `${name}: ${text}`);
-  const LAST = the.then ? 52 : 36;
+  // LAB (tests only; the lead's order of Dec 10, 2026, 7:35 AM MT, point 3): the window read is the move's own length. LEAST is the
+  // window as it was (36 stops; 52 with a second change), and a move over inside it is read exactly as before. Where the move still
+  // runs at the window's end the stops go on, one at a time, until REST_STOPS of them stand after the move's end, CAP at the most.
+  const LEAST = the.then ? 52 : 36, REST_STOPS = 4, CAP = 120;
   try {
     await withApp(async ({ browser, origin }) => {
       const page = await (await browser.newContext({ viewport: the.from, deviceScaleFactor: 1, ...(the.reduced ? { reducedMotion: 'reduce' } : {}) })).newPage();
@@ -200,12 +203,27 @@ for (const name of asked) {
       const walk = await keep('walk', true);
       const stops = [];
       let again = null;
-      for (let stop = 1; stop <= LAST; stop += 1) {
+      let last = LEAST;
+      for (let stop = 1; stop <= last; stop += 1) {
         const want = walk.frames + stop;
         await page.evaluate(() => window.__go(1));
         await wait((now) => now.frames >= want, `frame ${stop} after the walk`);
-        const now = await keep(`f${String(stop).padStart(2, '0')}`, STILLS.includes(stop) || stop === LAST);
+        const file = `f${String(stop).padStart(2, '0')}`;
+        const now = await keep(file, STILLS.includes(stop));
         stops.push({ stop, ...now });
+        if (stop === last) {
+          // The stops at rest that end the window, counted after the second change where the case has one.
+          let resting = 0;
+          while (resting < stops.length && stops[stops.length - 1 - resting].move === null && !(the.then && stops[stops.length - 1 - resting].stop <= the.then.at)) resting += 1;
+          if (resting < REST_STOPS && last < CAP) {
+            if (last === LEAST) console.log(`${name}: at stop ${LEAST} the move is not over (${JSON.stringify(now.move)}); ${Math.round((Date.now() - from) / 1000)} s in, the stops go on`);
+            last += 1;
+          }
+          else {
+            if (!STILLS.includes(stop)) writeFileSync(join(out, `${file}.png`), await page.screenshot({ type: 'png' }));
+            if (last > LEAST) console.log(`${name}: the move ran past the window of ${LEAST} stops; read to stop ${last}, ${resting} at rest at its end${last >= CAP && resting < REST_STOPS ? ` (the cap of ${CAP})` : ''}`);
+          }
+        }
         if (the.then && stop === the.then.at) {
           const size = now.canvas.join('x');
           await page.setViewportSize(the.then.to);
