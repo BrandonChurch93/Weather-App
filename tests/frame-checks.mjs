@@ -22,6 +22,94 @@ import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { AT_REST, byMotion, ranOut } from './by-motion.mjs';
 
+/**
+ * THE PARTS (the lead's order of Dec 9, 2026, 5:03 PM MT). Whole, this file takes over half an hour on a machine with no graphics
+ * card (MEASURED: 1,875 s), and a gate that runs in turns asks for it in parts:
+ *   node tests/frame-checks.mjs --part <name>   the cases of that part alone, in the file's own order; it prints the cases it runs
+ *   node tests/frame-checks.mjs --parts         prints the parts with their cases and the proof below, and runs nothing
+ * With neither word the file runs whole, exactly as before: every case, in this order, the same lines printed. No expectation
+ * differs by part. CASES is every case of the file in the order it runs them (a case is one block below, opened by `runs(name)`);
+ * PARTS shares them out. THE PROOF that the parts together are the whole list, none twice and none missing, is `partsProof`: it is
+ * made on every run, part or whole, before a browser is opened, and the file stops if it does not hold. And a case named here that
+ * no block below opens fails the run at its end, part or whole.
+ *
+ * MEASURED once on a machine with no graphics card, on tree 35's build, each part alone, in seconds (Dec 9, 2026): a 47, b 46, c 45,
+ * d1 78, d2 76, d3 53, d4 77, e 102, f2 11, g1 125, g2 123, g3 57, h 44, i 87, l 62, m 105, n 112, o 13. One part is a hold and
+ * two are not timed:
+ *   f1 (hours-timebar) is one case and over a turn of 172 s alone: it runs as an announced hold of its own, limit 8 minutes
+ *   (231 s when run once whole, held). The reason: it is one case, and a case is not split; where its seconds go is not measured.
+ *   j (map-fingers) and k (chip-iphone) open the Map on Live data: red by Live data on Dec 9, 2026 (the published data was over a
+ *   day old, so the Map showed one chip), not timed. Their expectations are untouched; they turn green when the data is fresh.
+ */
+const CASES = [
+  'names:desktop', 'states:desktop', 'page:desktop', 'names:ipad', 'states:ipad', 'page:ipad', 'names:iphone', 'states:iphone', 'page:iphone',
+  'review:desktop', 'review:ipad', 'review:iphone', 'own-folder', 'no-review', 'hover-pressed', 'hours-timebar', 'size-move',
+  'insets-move:ipad-iphone', 'insets-move:iphone-ipad', 'insets-move:bars',
+  'panels', 'field', 'pointer', 'map-fingers', 'chip-iphone', 'tab-pill', 'opening', 'calls', 'under', 'drawer', 'iphone-search', 'back-pill', 'still',
+];
+const PARTS = {
+  a: ['names:desktop', 'states:desktop', 'page:desktop'],
+  b: ['names:ipad', 'states:ipad', 'page:ipad'],
+  c: ['names:iphone', 'states:iphone', 'page:iphone'],
+  d1: ['review:desktop'],
+  d2: ['review:ipad'],
+  d3: ['review:iphone'],
+  d4: ['own-folder', 'no-review'],
+  e: ['hover-pressed'],
+  f1: ['hours-timebar'],
+  f2: ['size-move'],
+  g1: ['insets-move:ipad-iphone'],
+  g2: ['insets-move:iphone-ipad'],
+  g3: ['insets-move:bars'],
+  h: ['panels', 'field'],
+  i: ['pointer'],
+  j: ['map-fingers'],
+  k: ['chip-iphone'],
+  l: ['tab-pill'],
+  m: ['opening', 'calls'],
+  n: ['under', 'drawer', 'iphone-search', 'back-pill'],
+  o: ['still'],
+};
+const partsProof = () => {
+  const shared = Object.values(PARTS).flat();
+  const twice = shared.filter((name, i) => shared.indexOf(name) !== i);
+  const missing = CASES.filter((name) => !shared.includes(name));
+  const unknown = shared.filter((name) => !CASES.includes(name));
+  return { holds: twice.length === 0 && missing.length === 0 && unknown.length === 0 && new Set(CASES).size === CASES.length, twice, missing, unknown, count: shared.length };
+};
+const PART = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] ?? '' : null;
+{
+  const proof = partsProof();
+  if (!proof.holds) {
+    console.error(`frame-checks: the parts are not the whole list: twice ${JSON.stringify(proof.twice)}, missing ${JSON.stringify(proof.missing)}, unknown ${JSON.stringify(proof.unknown)}`);
+    process.exit(1);
+  }
+  if (process.argv.includes('--parts')) {
+    for (const [name, cases] of Object.entries(PARTS)) console.log(`frame-checks: part ${name}: ${cases.join(', ')}`);
+    console.log(`frame-checks: ${Object.keys(PARTS).length} parts hold ${proof.count} cases, the file's ${CASES.length}, none twice and none missing`);
+    process.exit(0);
+  }
+  if (PART !== null && !Object.hasOwn(PARTS, PART)) {
+    console.error(`frame-checks: no part named "${PART}"; the parts are ${Object.keys(PARTS).join(', ')}`);
+    process.exit(1);
+  }
+  if (PART !== null) console.log(`frame-checks: part ${PART} runs ${PARTS[PART].join(', ')}`);
+}
+/** The cases this run is asked for: a part's, or every one. */
+const ASKED = new Set(PART === null ? CASES : PARTS[PART]);
+const BEGAN_MS = Date.now();
+const opened = new Set();
+/** Whether the case runs here. A part says when each of its cases begins, in seconds of the run; the whole run prints nothing more than it did. */
+const runs = (name) => {
+  if (!CASES.includes(name)) throw new Error(`frame-checks: no case named ${name} in CASES`);
+  if (!ASKED.has(name)) return false;
+  if (!opened.has(name)) {
+    opened.add(name);
+    if (PART !== null) console.log(`frame-checks: case ${name} begins at ${Math.round((Date.now() - BEGAN_MS) / 1000)} s`);
+  }
+  return true;
+};
+
 if (process.argv.includes('--build')) {
   const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
   if (build.status !== 0) process.exit(build.status ?? 1);
@@ -171,54 +259,58 @@ await withApp(async ({ browser, origin }) => {
     record.stills.push(`${name}.png`);
   };
 
-  for (const size of SIZES) {
+  for (const size of SIZES.filter((one) => ['names', 'states', 'page'].some((kind) => ASKED.has(`${kind}:${one}`)))) {
     const base = `/index.html?mode=capture&size=${size}`;
     const { page, context, problems } = await open(size, `${base}#/`);
     await page.evaluate(() => window.drawn.frame(0));
 
     // No control without a name; the order of focus; one title (SCREENS.md 9), on all 17 addresses.
-    record.names[size] = {};
-    for (const address of ADDRESSES) {
-      const [route, query] = address.split('?');
-      const seen = await move(page, `${base}${query ? `&${query}` : ''}#/${route}`);
-      const label = `${size} /${address}`;
-      record.names[size][address] = seen.controls.map((control) => `${control.of}=${control.name}`);
-      if (seen.route !== (route || 'now')) failures.push(`${label}: drew ${seen.route}`);
-      for (const control of seen.controls) if (!control.name) failures.push(`${label}: the control ${control.of} has no name`);
-      if (seen.titles !== 1) failures.push(`${label}: ${seen.titles} title parts`);
-      const stops = seen.controls.filter((control) => control.stop);
-      for (let i = 1; i < stops.length; i += 1) {
-        if (stops[i].rank < stops[i - 1].rank) failures.push(`${label}: focus reaches ${stops[i].of} after ${stops[i - 1].of}`);
+    if (runs(`names:${size}`)) {
+      record.names[size] = {};
+      for (const address of ADDRESSES) {
+        const [route, query] = address.split('?');
+        const seen = await move(page, `${base}${query ? `&${query}` : ''}#/${route}`);
+        const label = `${size} /${address}`;
+        record.names[size][address] = seen.controls.map((control) => `${control.of}=${control.name}`);
+        if (seen.route !== (route || 'now')) failures.push(`${label}: drew ${seen.route}`);
+        for (const control of seen.controls) if (!control.name) failures.push(`${label}: the control ${control.of} has no name`);
+        if (seen.titles !== 1) failures.push(`${label}: ${seen.titles} title parts`);
+        const stops = seen.controls.filter((control) => control.stop);
+        for (let i = 1; i < stops.length; i += 1) {
+          if (stops[i].rank < stops[i - 1].rank) failures.push(`${label}: focus reaches ${stops[i].of} after ${stops[i - 1].of}`);
+        }
+        if (seen.controls.length === 0 && !(size === 'iphone' && route === 'warning')) failures.push(`${label}: no control at all`);
+        if (size === 'iphone' && route === 'search' && !seen.controls.some((control) => control.of === 'cancel' && control.name === 'Cancel')) failures.push(`${label}: no Cancel`);
       }
-      if (seen.controls.length === 0 && !(size === 'iphone' && route === 'warning')) failures.push(`${label}: no control at all`);
-      if (size === 'iphone' && route === 'search' && !seen.controls.some((control) => control.of === 'cancel' && control.name === 'Cancel')) failures.push(`${label}: no Cancel`);
     }
 
     // The eleven states, forced by address (SCREENS.md 5).
-    record.states[size] = {};
-    for (const [state, routes] of Object.entries(STATES)) {
-      for (const [address, wanted] of Object.entries(routes)) {
-        const words = Array.isArray(wanted) ? wanted : wanted.words;
-        const [route, query] = address.split('?');
-        const seen = await move(page, `${base}&state=${state}${query ? `&${query}` : ''}#/${route}`);
-        const label = `${size} state=${state} /${address}`;
-        record.states[size][`${state} /${address}`] = seen.words;
-        if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
-        if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
-        if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
-        if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
-        if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
-        // The fall-back is whole: the Map's own controls, so no Back pill over the Map's title (the lead's line of 12:41 PM MT, Dec 5).
-        if (state === 'no-storm' && (route === 'storm' || route === 'warning') && (seen.route !== 'map' || seen.back)) failures.push(`${label}: the frame stands on ${seen.route}${seen.back ? ' with a Back pill' : ''}, wanted the Map's controls and no Back pill`);
-        if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
-          await page.evaluate(() => window.drawn.frame(0));
-          await still(page, `${size}-state-${state}`);
+    if (runs(`states:${size}`)) {
+      record.states[size] = {};
+      for (const [state, routes] of Object.entries(STATES)) {
+        for (const [address, wanted] of Object.entries(routes)) {
+          const words = Array.isArray(wanted) ? wanted : wanted.words;
+          const [route, query] = address.split('?');
+          const seen = await move(page, `${base}&state=${state}${query ? `&${query}` : ''}#/${route}`);
+          const label = `${size} state=${state} /${address}`;
+          record.states[size][`${state} /${address}`] = seen.words;
+          if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
+          if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
+          if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
+          if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
+          if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
+          // The fall-back is whole: the Map's own controls, so no Back pill over the Map's title (the lead's line of 12:41 PM MT, Dec 5).
+          if (state === 'no-storm' && (route === 'storm' || route === 'warning') && (seen.route !== 'map' || seen.back)) failures.push(`${label}: the frame stands on ${seen.route}${seen.back ? ' with a Back pill' : ''}, wanted the Map's controls and no Back pill`);
+          if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
+            await page.evaluate(() => window.drawn.frame(0));
+            await still(page, `${size}-state-${state}`);
+          }
         }
       }
     }
 
     // Behind Search (screen 15).
-    {
+    if (runs(`page:${size}`)) {
       const loaded = await move(page, `${base}#/search`);
       await move(page, `${base}#/wind`);
       await page.keyboard.press('/');
@@ -243,7 +335,7 @@ await withApp(async ({ browser, origin }) => {
     }
 
     // Focus returns to the control that opened Search; with none, to the title (SCREENS.md 9).
-    {
+    if (runs(`page:${size}`)) {
       await move(page, `${base}#/wind`);
       const opener = size === 'iphone' ? 'search-button' : 'page:wind';
       await page.focus(`[data-control="${opener}"]`);
@@ -264,13 +356,13 @@ await withApp(async ({ browser, origin }) => {
     }
 
     // The review menu is never in a capture frame (SCREENS.md 10).
-    {
+    if (runs(`page:${size}`)) {
       const seen = await move(page, `${base}&review=1#/`);
       if (seen.review !== null) failures.push(`${size}: the review menu is drawn in capture`);
     }
 
     // The frame's time is what the interface reads in capture (Addresses, `time`).
-    if (size === 'iphone') {
+    if (size === 'iphone' && runs(`page:${size}`)) {
       await move(page, `${base}&chrome=1#/`);
       await page.evaluate(() => window.drawn.frame(0));
       const atFrame = await page.evaluate(read);
@@ -287,6 +379,7 @@ await withApp(async ({ browser, origin }) => {
 
   // The review menu in the app as used (SCREENS.md 10): every setting is an address query, on the three layouts.
   for (const size of SIZES) {
+    if (!runs(`review:${size}`)) continue;
     const { page, context, problems } = await open(size, `/index.html?review=1&size=${size}&data=showcase#/`, { width: 1440, height: 900 });
     const seen = await page.evaluate(read);
     const want = ['kind', 'time', 'minute', 'size', 'any-size', 'place', 'place-id', 'screen', 'layer', 'data', 'chrome', 'state'];
@@ -337,7 +430,7 @@ await withApp(async ({ browser, origin }) => {
   // The built page asks nothing outside its own folder (O28): it declares its own icon, a data one, so the browser asks
   // the host's root for no `/favicon.ico`; every address its markup names is a data one or a path under its folder; and
   // a page opened from it sends no request to another host or for a favicon.
-  {
+  if (runs('own-folder')) {
     const html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     const named = [...html.matchAll(/\s(?:href|src)\s*=\s*"([^"]*)"/gi)].map((match) => match[1]);
     const leaves = named.filter((address) => !address.startsWith('data:') && (/^[a-z][a-z0-9+.-]*:/i.test(address) || address.startsWith('/') || address.split(/[?#]/)[0].split('/').includes('..')));
@@ -356,7 +449,7 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
   // Without review=1 the page holds no element of the menu, and no key adds one.
-  {
+  if (runs('no-review')) {
     const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
     await page.keyboard.press('`');
     for (const key of ['r', 'R', 'F2', 'Escape']) await page.keyboard.press(key);
@@ -370,7 +463,7 @@ await withApp(async ({ browser, origin }) => {
   // at half a beat; pressed it is 80% white at once; let go, it is still on its way half a beat later and at rest
   // on the beat. A control that is a glass panel brightens by the same share: on the canvas where the canvas draws the
   // glass (the page then lays no lift), by the page's own white lift on the named fallback. The control's box never moves.
-  {
+  if (runs('hover-pressed')) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const problems = [];
@@ -555,7 +648,7 @@ await withApp(async ({ browser, origin }) => {
   }
   // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
   // the frame drawn after a drag reads the hour the hand shows; after `play()` on the Map the knob has left NOW.
-  {
+  if (runs('hours-timebar')) {
     const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
     // These lines judge the hand and the bar, not the opening: it is ended by a key.
     await pastOpening(page, 'hours and time bar');
@@ -596,7 +689,7 @@ await withApp(async ({ browser, origin }) => {
   }
   // D58 (MOTION 9.3): inside a move between two sizes the interface lays out by the pane's width of the instant,
   // coming from the layout the move left, with the 24 px of give at the 1300 px boundary; the same layout the world has.
-  {
+  if (runs('size-move')) {
     const { page, context, problems } = await open('desktop', '/index.html?mode=capture&diag=interface&size=desktop#/', { width: 1440, height: 900 });
     const at = (from, to, bars) =>
       page.evaluate(async ({ from, to, bars }) => {
@@ -637,7 +730,8 @@ await withApp(async ({ browser, origin }) => {
   // between the two ends' insets (src/app/insetsInMove.ts), so nothing steps at the move's half; and the ONE call
   // `setMove` draws what the film's three calls draw (setMove, setAddress at the size of the instant, setMove:
   // src/film/main.ts), the same pixels at each instant, so the film may ask with one (D58).
-  {
+  // Three cases on one page, in this order: the move each way, then the device bars. A part runs the ones it is asked for on a page of its own.
+  if (['insets-move:ipad-iphone', 'insets-move:iphone-ipad', 'insets-move:bars'].some((name) => ASKED.has(name))) {
     const { page, context, problems } = await open('ipad', '/index.html?mode=capture&size=ipad#/', { width: 1440, height: 900 });
     const ends = { ipad: config.sizes.ipad, iphone: config.sizes.iphone };
     const read = () => page.evaluate(async () => {
@@ -672,6 +766,7 @@ await withApp(async ({ browser, origin }) => {
     const began = Date.now();
     record.insetsInMove = {};
     for (const [from, to] of [['ipad', 'iphone'], ['iphone', 'ipad']]) {
+      if (!runs(`insets-move:${from}-${to}`)) continue;
       const a = ends[from];
       const b = ends[to];
       const wanted = (one) => {
@@ -715,13 +810,13 @@ await withApp(async ({ browser, origin }) => {
       record.insetsInMove[`${from} to ${to}`] = { instants: moving.length, tops, widths, step, pairs };
       console.log(`insets in a move ${from} to ${to}: ${moving.length} instants, the top inset on ${new Set(tops).size} values from ${Math.min(...tops)} to ${Math.max(...tops)} px, its largest step ${step} px (the pane's own step owes ${owed.toFixed(1)}); ${wrong.length} not the pane's own way; one call against three calls at ${pairs.length} instants: ${pairs.length - apart.length} the same pixels; the ends are the addresses alone: ${first.hash === firstAlone.hash} and ${last.hash === lastAlone.hash}`);
     }
-    console.log(`insets in a move: both ways in ${((Date.now() - began) / 1000).toFixed(0)} s`);
+    if (ASKED.has('insets-move:ipad-iphone') && ASKED.has('insets-move:iphone-ipad')) console.log(`insets in a move: both ways in ${((Date.now() - began) / 1000).toFixed(0)} s`);
     // The device bars of `chrome=1` inside the move (src/ui/frame/chrome.ts): each stands in its own band, which is
     // still short there, so no mark of a bar (the clock, the three signs at the right, the home bar) lies on a part of
     // the screen (the lead's bound of 5:11 AM MT, Dec 6, 2026). Read at rest on iPhone, where the bands are whole, and
     // at 9 shares of the move from its half, where the frame takes the iPhone's layout, to its end, where each bar
     // must be whole at its resting place.
-    {
+    if (runs('insets-move:bars')) {
       const readBars = () => page.evaluate(() => {
         const face = document.querySelector('[data-interface]');
         const frame = face.getBoundingClientRect();
@@ -789,7 +884,7 @@ await withApp(async ({ browser, origin }) => {
   }
   // `interfacePanels` against the page: every panel and icon it gives for the canvas stands where the page draws
   // that control, within 0.5 px, on the three layouts (word widths from the font, `window.drawn.interfacePanels()`).
-  {
+  if (runs('panels')) {
     record.panels = {};
     let compared = 0;
     let own = 0;
@@ -902,7 +997,7 @@ await withApp(async ({ browser, origin }) => {
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
   // while it holds a letter, the clear button: an 18 px disc 13 px from the field's right edge, its target inside the
   // field, named aloud from copy. Pressed, it empties the field, Search stays open and the field keeps the focus.
-  {
+  if (runs('field')) {
     record.field = {};
     for (const size of ['desktop', 'ipad', 'iphone']) {
       const fieldWidth = { desktop: 300, ipad: 236, iphone: 289 }[size];
@@ -966,7 +1061,7 @@ await withApp(async ({ browser, origin }) => {
   // The pointer on the stage (MOTION 12.9; src/app/pointer.ts), on the live page: a mouse pressed on the scene and
   // moved turns the view through `drawn.view.drag`, and the lift releases it; a press that begins on a control
   // does not turn it. The instant of the visit is kept for the opening (9.3); a capture page keeps nothing.
-  {
+  if (runs('pointer')) {
     const { page, context, problems } = await open('desktop', '/index.html#/wind');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 2);
     // These lines judge the pointer and the view, not the opening: it is ended by a key.
@@ -1034,7 +1129,7 @@ await withApp(async ({ browser, origin }) => {
   // the lines measure the frame's side alone and stand before and after the runtime has its hand. The fingers of
   // the pinch are the browser's own touch points (`Input.dispatchTouchEvent`). The device's own pixels: at a
   // quarter of them the browser's emulation hands the page a wheel notch of 100 as 400 (MEASURED, Dec 5, 2026).
-  {
+  if (runs('map-fingers')) {
     const preset = config.sizes.desktop;
     const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
     const page = await context.newPage();
@@ -1358,7 +1453,7 @@ await withApp(async ({ browser, origin }) => {
   // The same press on a place chip at the iPhone layout, 393 px wide, by fingers alone (the lead's order of
   // Dec 5, 2026, 10:27 PM MT; D264: a chip must never make the map dead under a finger, on iPhone least of all).
   // The hand is the check's own, as above: what the fingers tell it is what is measured.
-  {
+  if (runs('chip-iphone')) {
     const preset = config.sizes.iphone;
     const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
     const page = await context.newPage();
@@ -1509,7 +1604,7 @@ await withApp(async ({ browser, origin }) => {
   // beat (D214), while the tab told as current stays the standing screen's. Under reduced motion, on a live page
   // stepped by hand, it does not travel: two fills on the two words go with the 1-beat fade, the lit word turning
   // at its half.
-  {
+  if (runs('tab-pill')) {
     // A bar is four beats; the move starts on bar 8 and the pill travels through its first beat.
     const STARTS = 8;
     const BEAT = 0.25;
@@ -1685,7 +1780,7 @@ await withApp(async ({ browser, origin }) => {
   // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the
   // place and the temperature stand; the readings, the hours, the week and the frame's controls stand at the
   // share the runtime reads for them (`info().opening.parts`); with no opening nothing is marked.
-  {
+  if (runs('opening')) {
     record.opening = {};
     for (const size of SIZES) {
       const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}&opening=5.25#/`);
@@ -1763,7 +1858,7 @@ await withApp(async ({ browser, origin }) => {
   //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
   //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
   //      measured, or when a key that did go down in the opening did not end it.
-  {
+  if (runs('calls')) {
     const CALLS_SCALE = 0.25;
     const CALLS_TRIES = 3;
     const WATCH = () => {
@@ -1880,7 +1975,7 @@ await withApp(async ({ browser, origin }) => {
 
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
   // staging Wind, as it stood, and the interface tells the same screen underneath.
-  {
+  if (runs('under')) {
     const { page, context, problems } = await open('desktop', '/index.html#/wind');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 1, null, { timeout: 120000 });
     // These lines judge what the world stages under Search, not the opening: it is ended by a key.
@@ -1904,7 +1999,7 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // `drawer=standins`: only a capture address may ask for the stand-in drawer (the film tool's fast pass).
-  {
+  if (runs('drawer')) {
     const drawerAt = async (url) => {
       const { page, context } = await open('desktop', url);
       const drawer = await page.evaluate(() => window.drawn.info().world.drawer ?? null);
@@ -1923,7 +2018,7 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // iPhone Search (D70): the plain dark screen lies over the whole canvas, opaque; the world draws on under it.
-  {
+  if (runs('iphone-search')) {
     const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/search');
     const dark = await page.evaluate(() => {
       const dim = document.querySelector('[data-standin="search-dim"]');
@@ -1943,7 +2038,7 @@ await withApp(async ({ browser, origin }) => {
   // The Back pill on iPhone Warning (ruled by the lead, 4:01 AM MT; approved iPhone 14): "Map" stands at top left above
   // the open sheet. It is covered only while the sheet's top stands over it (the raised rest, top 104), it is no
   // Tab stop while the dialog holds the focus, and a tap on it is a tap outside: it closes the sheet.
-  {
+  if (runs('back-pill')) {
     const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/warning');
     const read = () =>
       page.evaluate(() => {
@@ -2019,7 +2114,7 @@ await withApp(async ({ browser, origin }) => {
   //   3. a later page of this run's own browser, which has drawn many pages by now, gives the world's same pixels;
   //      told, not failed: whether its page's bytes differ from a first page's.
   // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
-  {
+  if (runs('still')) {
     const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
     const OTHERS = ['/index.html?mode=capture&size=iphone&drawer=standins#/wind', '/index.html?mode=capture&size=ipad&drawer=standins#/moon'];
     const preset = config.sizes.desktop;
@@ -2079,13 +2174,16 @@ await withApp(async ({ browser, origin }) => {
   }
 });
 
+for (const name of ASKED) if (!opened.has(name)) failures.push(`the case ${name} is named in CASES and no block of the file opened it`);
 record.failures = failures;
 record.screenFindings = screenFindings;
-writeFileSync(join(OUT, 'frame-checks.json'), `${JSON.stringify(record, null, 2)}\n`);
+// A part writes its own record beside the whole run's, which keeps its name (tests/frame-checks.test.ts reads it).
+writeFileSync(join(OUT, PART === null ? 'frame-checks.json' : `frame-checks.part-${PART}.json`), `${JSON.stringify(record, null, 2)}\n`);
 for (const finding of screenFindings) console.log(`frame-checks: told, not failed: ${finding}`);
 if (failures.length > 0) {
   console.error(`frame-checks: ${failures.length} failures`);
   for (const failure of failures) console.error(`  ${failure}`);
   process.exit(1);
 }
-console.log(`frame-checks: 17 addresses and 11 states on 3 frames, the review menu on 3 layouts, ${record.stills.length} stills in out/work/frame-checks/, no console error`);
+if (PART !== null) console.log(`frame-checks: part ${PART} held (${PARTS[PART].join(', ')}), ${record.stills.length} stills, ${Math.round((Date.now() - BEGAN_MS) / 1000)} s`);
+else console.log(`frame-checks: 17 addresses and 11 states on 3 frames, the review menu on 3 layouts, ${record.stills.length} stills in out/work/frame-checks/, no console error`);

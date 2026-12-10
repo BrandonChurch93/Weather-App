@@ -40,6 +40,71 @@ import { ROOT } from '../tools/lib/facts.mjs';
 import { CAP_SECONDS, byMotion, ranOut } from './by-motion.mjs';
 import { ownHostHeld, ownHostOnly } from './motion-steps.mjs';
 
+/**
+ * THE PARTS (the lead's order of Dec 9, 2026, 5:03 PM MT). Whole, this file takes 796 s on a machine with no graphics card
+ * (MEASURED), and a gate that runs in turns asks for it in parts:
+ *   node tests/live-move.mjs --part <name>   the cases of that part alone, in the file's own order; it prints the cases it runs
+ *   node tests/live-move.mjs --parts         prints the parts with their cases and the proof below, and runs nothing
+ * With neither word the file runs whole, exactly as before: every case, in this order, the same lines printed. No expectation
+ * differs by part. CASES is every case of the file in the order it runs them, by the name its lines carry (a case is opened
+ * below by `runs(name)`); PARTS shares them out. `tap-map` and `link-tonight` are one part and cannot be two: the link is
+ * followed on the page the tap left at the Map, so alone it would be another move. THE PROOF that the parts together are the
+ * whole list, none twice and none missing, is `partsProof`: it is made on every run, part or whole, before a browser is
+ * opened, and the file stops if it does not hold. A case named here that the run never opened fails it at its end.
+ *
+ * MEASURED once on a machine with no graphics card, on tree 35's build, each part alone, in seconds (Dec 9, 2026): a 153, b 99,
+ * d 129, e 143. Part c (opened-map) is one case, a page at 1408 by 792 watched in real time, and it is over a turn of 172 s
+ * alone (cut at 170 s; 268 s when let run whole): it runs as an announced hold of its own, not in a turn. The reason is the
+ * rig's time for a frame at that size: d and e are the same page at a quarter of the pixels.
+ */
+const CASES = ['tap-map', 'link-tonight', 'tap-map-land-in-the-move', 'opened-map', 'opened-map-land-1500-ms-late', 'opened-map-land-20000-ms-late'];
+const PARTS = {
+  a: ['tap-map', 'link-tonight'],
+  b: ['tap-map-land-in-the-move'],
+  c: ['opened-map'],
+  d: ['opened-map-land-1500-ms-late'],
+  e: ['opened-map-land-20000-ms-late'],
+};
+const partsProof = () => {
+  const shared = Object.values(PARTS).flat();
+  const twice = shared.filter((name, i) => shared.indexOf(name) !== i);
+  const missing = CASES.filter((name) => !shared.includes(name));
+  const unknown = shared.filter((name) => !CASES.includes(name));
+  return { holds: twice.length === 0 && missing.length === 0 && unknown.length === 0 && new Set(CASES).size === CASES.length, twice, missing, unknown, count: shared.length };
+};
+const PART = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] ?? '' : null;
+{
+  const proof = partsProof();
+  if (!proof.holds) {
+    console.error(`live-move: the parts are not the whole list: twice ${JSON.stringify(proof.twice)}, missing ${JSON.stringify(proof.missing)}, unknown ${JSON.stringify(proof.unknown)}`);
+    process.exit(1);
+  }
+  if (process.argv.includes('--parts')) {
+    for (const [name, cases] of Object.entries(PARTS)) console.log(`live-move: part ${name}: ${cases.join(', ')}`);
+    console.log(`live-move: ${Object.keys(PARTS).length} parts hold ${proof.count} cases, the file's ${CASES.length}, none twice and none missing`);
+    process.exit(0);
+  }
+  if (PART !== null && !Object.hasOwn(PARTS, PART)) {
+    console.error(`live-move: no part named "${PART}"; the parts are ${Object.keys(PARTS).join(', ')}`);
+    process.exit(1);
+  }
+  if (PART !== null) console.log(`live-move: part ${PART} runs ${PARTS[PART].join(', ')}`);
+}
+/** The cases this run is asked for: a part's, or every one. */
+const ASKED = new Set(PART === null ? CASES : PARTS[PART]);
+const BEGAN_MS = Date.now();
+const opened = new Set();
+/** Whether the case runs here. A part says when each of its cases begins, in seconds of the run; the whole run prints nothing more than it did. */
+const runs = (name) => {
+  if (!CASES.includes(name)) throw new Error(`live-move: no case named ${name} in CASES`);
+  if (!ASKED.has(name)) return false;
+  if (!opened.has(name)) {
+    opened.add(name);
+    if (PART !== null) console.log(`live-move: case ${name} begins at ${Math.round((Date.now() - BEGAN_MS) / 1000)} s`);
+  }
+  return true;
+};
+
 if (process.argv.includes('--build')) {
   const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
   if (build.status !== 0) process.exit(build.status ?? 1);
@@ -214,12 +279,15 @@ await withApp(async ({ browser, origin }) => {
     return { ms: wait.ms, without: frames.filter((frame) => frame.without.length > 0).length, frames: frames.length, bareWithChips: chipped.length };
   };
 
-  const live = await openLive(`/now?kind=${KIND}`);
+  const onFirst = ASKED.has('tap-map') || ASKED.has('link-tonight');
+  const live = onFirst ? await openLive(`/now?kind=${KIND}`) : null;
   /** One beat of the live page's time, from the page itself (`info().barSeconds`, four beats to a bar). */
-  const beatMs = (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
+  let beatMs = live === null ? 0 : (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
   // Past the opening of a first visit (2 bars), so the move is the only thing that plays.
-  live.at = await live.step(beatMs * 10);
-  check(!live.at.opening && live.at.move === null, `the live page stands past its opening with no move (bar ${live.at.bars})`);
+  if (live !== null) {
+    live.at = await live.step(beatMs * 10);
+    check(!live.at.opening && live.at.move === null, `the live page stands past its opening with no move (bar ${live.at.bars})`);
+  }
 
   /**
    * Plays one move on a live page (`one`, the first page where none is given) and holds its end against the address
@@ -305,17 +373,21 @@ await withApp(async ({ browser, origin }) => {
 
   // The tap is made without a pointer in the frame: a mouse over the frame moves the camera (the pointer's answer,
   // MOTION 12.10, `view.point`), and the twin has no pointer.
-  await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
-  await play('link-tonight', () => live.page.evaluate((kind) => {
+  if (runs('tap-map')) await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
+  if (runs('link-tonight')) await play('link-tonight', () => live.page.evaluate((kind) => {
     window.location.hash = `#/tonight?kind=${kind}`;
   }, KIND), 'tonight');
-  for (const problem of live.problems) check(false, problem);
-  await live.context.close();
+  if (live !== null) {
+    for (const problem of live.problems) check(false, problem);
+    await live.context.close();
+  }
 
   // ---- Fault 176: the same tap on a page whose land's files come at about a quarter of the move, so that the land's
   // making begins inside the move from Now to the Map. It ends on the pixels of the Map opened alone, as every move does.
-  {
+  if (runs('tap-map-land-in-the-move')) {
     const late = await openLive(`/now?kind=${KIND}`, true);
+    // A part without the first page reads the beat here, as the first page's is read: it is the build's, the same on every page.
+    if (live === null) beatMs = (await late.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
     late.at = await late.step(beatMs * 10);
     check(!late.at.opening && late.at.move === null, `the page whose land is kept back stands past its opening with no move (bar ${late.at.bars})`);
     await play('tap-map-land-in-the-move', () => late.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map', late, LAND_IN_MOVE_AT_SHARE);
@@ -486,7 +558,7 @@ await withApp(async ({ browser, origin }) => {
     record.opened = [...(record.opened ?? []), { name, lateMs, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames, capSeconds: CAP_SECONDS, mostStepSeconds: most, steps: steps.length, stepsOver: over.length, stepsBack: back.length, openingFrames, openingFramesAsked: asked, keyed, worldBehindMs: worldBehind }];
     await context.close();
   };
-  for (const lateMs of OPENED_LATE_MS) await openedAlone(lateMs);
+  for (const lateMs of OPENED_LATE_MS) if (runs(`opened-map${lateMs > 0 ? `-land-${lateMs}-ms-late` : ''}`)) await openedAlone(lateMs);
 });
 
 {
@@ -494,10 +566,13 @@ await withApp(async ({ browser, origin }) => {
   record.askedOutside = held.asked;
   check(held.ok, held.text);
 }
+for (const name of ASKED) if (!opened.has(name)) check(false, `the case ${name} is named in CASES and the run never opened it`);
 record.failures = failures;
-writeFileSync(join(OUT, 'live-move.json'), `${JSON.stringify(record, null, 2)}\n`);
+// A part writes its own record beside the whole run's, which keeps its name.
+writeFileSync(join(OUT, PART === null ? 'live-move.json' : `live-move.part-${PART}.json`), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {
   console.error(`live-move: ${failures.length} failed`);
   process.exit(1);
 }
-console.log(`live-move: ${record.moves.length} moves played live and ended on the pixels of the address alone`);
+if (PART !== null) console.log(`live-move: part ${PART} held (${PARTS[PART].join(', ')}), ${Math.round((Date.now() - BEGAN_MS) / 1000)} s`);
+else console.log(`live-move: ${record.moves.length} moves played live and ended on the pixels of the address alone`);
