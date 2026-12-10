@@ -444,6 +444,9 @@ function start(): void {
   /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
+  /** LAB (row 444): the frame drawn last on the live road and the frame the slide left: a visitor's window is handed its two rests as the film's road is (the one left as it was drawn, the one arrived at as the window is now). */
+  let frameDrawn: FrameLayout | null = null;
+  let slideRest: FrameLayout | null = null;
   /**
    * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
    * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
@@ -503,9 +506,10 @@ function start(): void {
     // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
     const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
     const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
-    // LAB (step 2): the scale of the frame arrived at, at its own size (capture's road alone: the live road has no size it arrives at before it is there).
+    // LAB (step 2): the scale of the frame arrived at, at its own size. LAB (row 444): on the live road the window as it is now (a jump is there at once; a drag's is the window of the instant).
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
-    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
+    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : staged ? null : slideRest;
+    const restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : restLeft ? frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null) : null;
     const scaleTo = restTo ? restTo.s : null;
     return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
@@ -560,6 +564,7 @@ function start(): void {
     const now = shownAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
     scaleDrawn = frame.s;
+    frameDrawn = frame;
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
@@ -823,6 +828,7 @@ function start(): void {
         slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
         slideOld = live.moveNow()?.move;
         if (slideFrom === null) slideScale = scaleDrawn;
+        slideRest = frameDrawn;
         slideFrom = was;
         slideBegun = false;
       }
