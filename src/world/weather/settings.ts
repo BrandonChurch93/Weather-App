@@ -27,13 +27,18 @@ export const RAIN = {
   areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
   // The births (MOTION 9.1, 9.2, law M11; ./births.ts). Where the stage does not say in beats when the births
-  // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
-  // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
+  // stopped or began, an arrival's share is read as time: `unformBeats` is the beats of motion time
+  // the stage plays an unform over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // weather starts, and from there to the form's end the air fills (./births.ts, road 2). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
+  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
+  // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
+  // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
+  // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
+  // object carries neither, the frame the layout arrived in is kept.
+  turn: { saidBeats: 'layoutTurnedBeats', saidFrom: 'layoutTurnedFrom', layouts: ['desktop', 'ipad', 'iphone'] as const },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
@@ -156,6 +161,8 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
+  // The dark edge of a mark (rL28): how much of the ground it takes, how many of its widths off the axis, the most.
+  take: { k: 0.45, at: 2.5, most: 0.4 },
   hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0, swell: { share: 0.6, wide: 0.4 } },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes

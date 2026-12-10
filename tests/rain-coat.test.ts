@@ -92,6 +92,6 @@ describe('the coats of a mark', () => {
   it('the pipeline asks at each draw of the rain\'s part, by the level in force', () => {
     const lines = readFileSync('src/world/pipeline.ts', 'utf8').split('\n').map((line) => line.trim());
     expect(lines).toContain("if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);");
-    expect(lines.filter((line) => line.includes('rainCoats('))).toHaveLength(1);
+    expect(lines.filter((line) => line.includes('rainCoats('))).toHaveLength(2); // the rain's own draw, and the list left's through a turn of layout, which asks the same (tests/rain-turn.test.ts pins that line)
   });
 });

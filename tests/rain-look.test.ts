@@ -45,4 +45,11 @@ describe('the rain of the first look', () => {
     expect(RAIN.streak.speckTail).toBeLessThan(0.5);
     expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]);
   });
+  test('a mark takes light at its sides (the dark edge), only where the light shows a body, and never past its most', () => {
+    expect(RAIN_FRAG).toContain('uniform vec3 uTake;');
+    expect(RAIN_FRAG).toContain('float take = min(uTake.x * dropLight * ');
+    expect(RAIN_FRAG).toContain('max(max(a * uAdd.x, take), hid)');
+    expect(RAIN.take.k).toBeGreaterThan(0);
+    expect(RAIN.take.most).toBeLessThanOrEqual(0.4); // no mark's side darker than 0.6 of its ground
+  });
 });
