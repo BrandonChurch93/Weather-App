@@ -992,3 +992,38 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - Why the foot is navy at any hour: the sea is the mirrored sky times a share that falls with the steep look down
   (`WATER.steepFall`) plus `WATER.deep` times `deepShare` (`deepLight.ts`), which is 1 for every sun over the
   line. Only sunny, dust and smoke have their own `seaDeepTimes`.
+
+## Fault 366 by the standing boxes, Dec 9, 5:50 PM MT (the lead's ruling of 5:55 PM)
+
+- Boxes: 60 to 130 px under the line at 2816, the side fifths of the frame, the median luminance; three ratios of
+  the sky just over the line: under the line, mid, foot. Lines: Snow 1166, Freezing Rain and Sleet 1304.
+- Pictures: Snow 0.81, 0.70, 0.53. Freezing Rain and Sleet 0.52, 0.65, 0.51. Approved Desktop 01 (7:42 PM, the
+  dusk floor, must not move) 0.57, 0.37, 0.15.
+- The sky's head 5e7f8f8e: close Ice noon 0.88, 0.78, 0.50 and 7:10 AM 0.92, 0.82, 0.47; close Snow noon 0.36,
+  0.41, 0.32 and 7:10 AM 0.39, 0.38, 0.24; Desktop Now Ice noon 0.79, 0.39, 0.09 and 7:10 AM 0.65, 0.25, 0.07.
+- D1's bar (lab only, not drawn yet): Desktop Now at noon, Ice and Snow, foot 0.25 to 0.50 and mid 0.45 to 0.70
+  of the sky; 7:10 AM and 9 PM within 0.05 of today; the close view within 0.15 of the pictures; other kinds'
+  noon reported; under 60 B as sent. D2 (Snow's close sea too dark at every hour) and D3 (Ice's close sea too
+  light just under the line) are later cells.
+
+## N3 n, cells n1 to n8, Dec 9, 5:41 to 5:58 PM MT (lab on the tall mirror, no head)
+
+- `GLITTER_BALLS[kind].by = [wide on the line, long, heart share, under rad]`: sunny 2.1, 1, 1, 0; clear_night
+  and partly_cloudy_night 1.1, 4, 0.4, 0.027; full_moon 1.45, 4, 0.1, 0. `GLITTER_STEM` 0.06, `GLITTER_NIGHT_BAND`
+  0.85, a new uniform `uGlitterBy`. `WATER.image` gains `glint` 2.5, `glintBy` 0.002 to 0.012, `drop` 0.036.
+- n8 at film size: Sunny's heart 0.56 to 0.65 of the ball, peak 248 to 252 (passes its bars). Full Moon 0.54 to
+  0.61 of the body, on the line, peak 252 against a bar of 213 (fails the peak). Clear Night 0.37 to 0.41, peak
+  229 to 234, but 20 px tall from row 8 where the picture's is 8 px tall at rows 20 to 24 (fails place, height).
+- Bytes: n8 612,582 as sent on the tall mirror; N3 l in the same worktree is owed for the pair.
+
+## The rings, r24, Dec 9, 6:01 to 6:20 PM MT (lab, no head)
+
+- The picture's rings (approved Desktop 01, 2816, columns 835 to 1020, rows 1100 to 1235): dark bands every 7 to
+  9 px down the rows, 3 to 4.5 px wide, across every 13 to 32 px, a swing of 40 to 55 levels on a sea of 63 to
+  70, a system about 185 px wide, 5 or more rings each side.
+- r24 over r23: `crests` 5, `reachM` 0.09, `ridge` 1 then 0.5, `midCalm` 2 (the middle lies calm), `hollowBy`
+  1.5, `heightBy` (the height's power of the stamp's texel) 0.3 then 0.
+- The height: 0.0173 m (r24) a churned black mass; 0.006 (r24b) and 0.0045 (r24d) black bands at film size
+  (the darkest 1 in 100 at 0.14 to 0.29 of the sea beside); 0.0034 (r24e) in hand.
+- Found: r21 counts a ring in texels of its stamp, so at film size a system is about three times as large against
+  the frame as at 2816. The 2816 still shows several fine systems; film size shows two broad swells.
