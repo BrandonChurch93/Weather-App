@@ -1,0 +1,12 @@
+picture: the ball (px warmer than red minus blue 60, opened by 3): middle 101.2 112.0 of the 200 px box, 69 x 60 px
+  circle 36 px: 25 runs, width median 2.0 px (least 0.9 most 8.0); their colour R G B 176 153 156; the circle's median luma  94, the runs' mean luma 158
+  circle 40 px: 24 runs, width median 2.3 px (least 1.0 most 13.1); their colour R G B 164 146 155; the circle's median luma  84, the runs' mean luma 151
+  circle 44 px: 29 runs, width median 2.5 px (least 0.8 most 9.0); their colour R G B 155 139 148; the circle's median luma  76, the runs' mean luma 143
+  circle 48 px: 23 runs, width median 2.3 px (least 1.0 most 9.2); their colour R G B 157 146 156; the circle's median luma  71, the runs' mean luma 149
+  circle 52 px: 16 runs, width median 2.2 px (least 1.1 most 10.9); their colour R G B 134 131 146; the circle's median luma  66, the runs' mean luma 133
+ours: the ball (px warmer than red minus blue 60, opened by 3): middle 100.5 101.5 of the 200 px box, 60 x 63 px
+  circle 36 px: 24 runs, width median 3.2 px (least 0.8 most 10.2); their colour R G B 187 163 129; the circle's median luma  82, the runs' mean luma 166
+  circle 40 px: 21 runs, width median 4.0 px (least 1.0 most 19.5); their colour R G B 187 164 135; the circle's median luma  80, the runs' mean luma 167
+  circle 44 px: 20 runs, width median 4.5 px (least 1.0 most 6.1); their colour R G B 182 160 130; the circle's median luma  75, the runs' mean luma 162
+  circle 48 px: 19 runs, width median 4.0 px (least 1.3 most 17.2); their colour R G B 178 157 130; the circle's median luma  69, the runs' mean luma 160
+  circle 52 px: 20 runs, width median 3.2 px (least 0.9 most 5.4); their colour R G B 167 149 124; the circle's median luma  62, the runs' mean luma 151
