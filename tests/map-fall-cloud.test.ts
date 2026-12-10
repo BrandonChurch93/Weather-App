@@ -32,6 +32,8 @@ const BEAT_S = config.motion.liveBeatSeconds;
 const FRAME_BARS = 1 / 60 / BEAT_S / BEATS_PER_BAR;
 const LOOP_S = MOTION.loopBars * MOTION.beatsPerBar * BEAT_S;
 const AIR_S = RAIN.births.airShownS;
+/** The longest a new fall may wait after its cloud's weather is born, in beats (the lead's word, Dec 9, 2026). */
+const FALL_AFTER_BIRTH_MOST_BEATS = 0.5;
 const slots = buildSlots(7, 400, [[0, 0.4, 0, 0.3]], GLASS.smoothK, RAIN, 9.81, 0.5).list;
 
 const staged = (address: string, bars: number, live: boolean, size: (typeof SIZES)[number] = 'desktop', more: Partial<SceneInput> = {}): WorldFrame => {
@@ -335,13 +337,15 @@ describe("the Map's fall goes by Denver's cloud", () => {
     expect(rainOf(staged(MAP, 3, true))!.values[BORN_STARTED_VALUE]).toBe(0);
   });
 
-  it('a stop and a start never ride one object: the birth comes no sooner than the hold after the rise began, and a birth heard sooner waits for what is in the air', () => {
+  it('a stop and a start never ride one object: a start is heard no sooner than the hold after the stop, and the fall begins no later than half a beat after its cloud\'s weather is born', () => {
     // The lowest share at which the riders' weather is born, by their own form, times the rise's beats.
     let birthShare = 1;
     for (let share = 1; share >= 0; share -= 1 / 4096) if (ridersForm(share).weatherBorn) birthShare = share;
     expect(birthShare).toBeLessThan(1);
-    expect(birthShare * LATE_OBJECTS_BEATS).toBeGreaterThanOrEqual(FALL_HELD_BEATS);
-    // And were a birth heard sooner (a look's own share), the stop stands until its drops have landed.
+    // The riders' weather may be born before the old drops have landed (the lead's word, Dec 9, 2026): the new fall then waits, and
+    // no longer than this.
+    expect(FALL_HELD_BEATS - birthShare * LATE_OBJECTS_BEATS).toBeLessThanOrEqual(FALL_AFTER_BIRTH_MOST_BEATS);
+    // A birth heard sooner than the hold: the stop stands until its drops have landed, and the start is heard at the hold's end.
     const stopped: FallHeard = { is: 'stopped', atBars: 3 };
     expect(fallHeardNext(stopped, { share: 0.9, born: true, bars: 3 + (FALL_HELD_BEATS - 0.01) / BEATS_PER_BAR })).toEqual(stopped);
     expect(fallHeardNext(stopped, { share: 0.9, born: true, bars: 3 + FALL_HELD_BEATS / BEATS_PER_BAR })).toEqual({ is: 'started', atBars: 3 + FALL_HELD_BEATS / BEATS_PER_BAR });

@@ -5,11 +5,12 @@
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
+import { HELD_LAYOUTS, heldArgs, heldKept, heldLayoutLine } from './lib/held-layouts.mjs';
 import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
 import { GATE_BASE_REF, gateCountLine, owedGateLines, owedLine, owedNow } from './lib/owed.mjs';
@@ -323,8 +324,27 @@ async function phaseTwo() {
     }
   }
   // In a browser, on the built app: the keeper's list, each a script that opens one browser, one at a time.
+  // The first of them by layout, three lines, each under the file's own limit and each with its own exit code and
+  // count line: on this machine the file with no switch does not end inside its limit (tools/lib/held-layouts.mjs).
+  for (const layout of HELD_LAYOUTS) {
+    const file = 'tests/motion-held.mjs';
+    const what = `the weather held and let go, on ${layout} (node ${heldArgs(layout).join(' ')})`;
+    if (!there(file)) say('FAIL', what, `${file} is not on this tree`);
+    else if (!built) say('FAIL', what, 'not run: npm run build failed');
+    else {
+      const kept = heldKept(layout);
+      // The file's record of an earlier run is not taken for this one's: a run the limit ends writes none.
+      for (const stale of ['out/work/motion/held.json', kept.record]) rmSync(join(ROOT, stale), { force: true });
+      const one = timed(() => heavy(...heldArgs(layout)));
+      mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+      writeFileSync(join(ROOT, kept.log), one.text);
+      if (there('out/work/motion/held.json')) copyFileSync(join(ROOT, 'out/work/motion/held.json'), join(ROOT, kept.record));
+      const line = heldLayoutLine(layout, one);
+      say(line.pass ? 'PASS' : 'FAIL', what, line.note);
+    }
+  }
   const live = [
-    ['tests/motion-held.mjs', 'the weather held and let go'], ['tests/live-move.mjs', 'the live path of a move: a tap and a link, to the arrived picture'],
+    ['tests/live-move.mjs', 'the live path of a move: a tap and a link, to the arrived picture'],
     ['tests/motion-opening-live.mjs', 'the opening, live'], ['tests/motion-touch-live.mjs', 'the touches, live'],
     ['tests/motion-live.mjs', 'the hours dragged, let go and back to NOW, and the Map\'s time bar, twice the same'],
     ['tests/motion-map-live.mjs', 'the Map, live'], ['tests/motion-reduced-live.mjs', 'reduced motion, live'],

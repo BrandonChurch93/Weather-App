@@ -385,7 +385,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
     return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) }; // a layout may hold more than the table's (the phone's curtain)
   };
-  const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH)]));
+  const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH)]));
   type Slots = ReturnType<typeof buildSlots>;
   let slotCount = countAt(level).list, slots: Slots = slotsBy.get(slotCount)!;
   let slotsInUse = countAt(level).inUse;
@@ -426,7 +426,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // set each frame from the rain object's place), so the rings land under the rain with no stamp made again.
   const ringStampRect = new THREE.Vector3(0, 0, RINGS.squareM);
   const slotU = {
-    uLoopSec: { value: loopSec }, uS: { value: MOTION.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
+    uLoopSec: { value: loopSec }, uS: { value: RAIN.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
     uLeanK: { value: new THREE.Vector2() }, uCount: { value: slotsInUse }, uHover: { value: hover },
   };
   const ownMats: THREE.ShaderMaterial[] = []; // every material the pipeline itself makes, in the order made: the door's list (`warm`)
@@ -546,7 +546,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     return s;
   };
   // The longest and the shortest fall, in shown seconds (the longest with the hover's rise: `slotY0`).
-  const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / MOTION.S;
+  const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / RAIN.S;
   const fallMostS = (inUse: number) => fallS(slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = (inUse: number) => slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = byInUse((inUse) => inst(unit, inUse));
@@ -560,7 +560,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
   // The list is the rain's own `landings`, made again only when the frame's lean changes.
-  const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, MOTION.S) * RING_STRIDE);
+  const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, RAIN.S) * RING_STRIDE);
   const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
   const ringGeo = new THREE.InstancedBufferGeometry();
   const seaCards = seaLight(layout, capture); // the water's: a live iPad or iPhone draws the stamps and the crowns as cards, the crowns in one run (./water/cost.ts)
@@ -581,7 +581,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
     ringsAt = loop;
-    ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, MOTION.S, ringData);
+    ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, RAIN.S, ringData);
     ringAttr.needsUpdate = true;
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
@@ -591,7 +591,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
   const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
   const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));
-  const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS(inUse), RAIN.hangShownS + fallMostS(inUse) + CROWN.lifeS / MOTION.S)); // a crown lives from its drop's landing
+  const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS(inUse), RAIN.hangShownS + fallMostS(inUse) + CROWN.lifeS / RAIN.S)); // a crown lives from its drop's landing
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
   for (const s of [...sRainBy.values(), ...sRainMirrorBy.values()]) { const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; s.add(veil); } // in the mirror's own scene too
@@ -732,7 +732,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }, SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];
   const sunOne = new THREE.Vector3(); let altTo = 0, altFrom = 0;
   const byAlt = (of: (altitudeDeg: number) => number): number => (skyCross ? of(altFrom) * skyCross.fromPart + of(altTo) * (1 - skyCross.fromPart) : of(sunAt.altitudeDeg));
-  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg) {
+  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg, reflow: WorldFrame['format']['reflow'] = null) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uVLoop.value = envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -744,7 +744,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
     const miles = (of: { visibilityM?: number | null }) => (of.visibilityM == null ? null : mToMiles(of.visibilityM));
-    const own = { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: miles(air), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }; // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
+    const own = { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: miles(air), kind: air.kind ?? null, layout, reflow, turnDeg: headingDeg - restDeg }; // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
     let deep = deepShare(sun.altitudeDeg, air.kind ?? null, miles(air)), lift = farLiftRise(sun.altitudeDeg); // the water's: the night's dark band under the line (see WATER.farLift); nothing by day
     skyCross = null;
@@ -1110,7 +1110,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf);
+    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow);
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;

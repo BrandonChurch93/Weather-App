@@ -263,18 +263,24 @@ export function deckThrough(kind: string | null | undefined, sunY: number): numb
   return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
 }
 
+/** How far the day has turned a twilight row to its day set (DECK_SHEET.dayByDeg): 0 with the sun on or under the horizon, 1 from dayByDeg up. */
+export function dayTurn(sunAltitudeDeg: number): number {
+  const d = Math.min(1, Math.max(0, sunAltitudeDeg / DECK_SHEET.dayByDeg));
+  return d * d * (3 - 2 * d);
+}
+
 /**
  * The sheet at twilight (DECK_SHEET.duskByKind): by channel, how many times the clear zenith's light a kind's sheet
- * sends more from its under side with the sun `sunAltitudeDeg` up. All of the kind's shares with the sun on or under
- * the horizon, none from DECK_SHEET.duskDayDeg's upper height up, and 0, 0, 0 in a kind not named.
+ * sends more from its under side with the sun `sunAltitudeDeg` up. The kind's dawn shares with the sun on or under
+ * the horizon, its day set (DECK_SHEET.dayByKind) from DECK_SHEET.dayByDeg up, and 0, 0, 0 in a kind not named.
  */
 export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
   const shares = kind ? DECK_SHEET.duskByKind[kind] : undefined;
   if (!shares) return [0, 0, 0];
-  const [from, to] = DECK_SHEET.duskDayDeg;
-  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from)));
-  const w = 1 - t * t * (3 - 2 * t);
-  return [shares[0] * w, shares[1] * w, shares[2] * w];
+  // By day the clear zenith over the sheet is less blue than at dawn: the shares turn to the kind's day set (dayByKind)
+  // while the sun climbs to dayByDeg, so the sheet keeps its dawn's colour. None of it with the sun on or under the horizon.
+  const day = DECK_SHEET.dayByKind[kind!] ?? shares, turn = dayTurn(sunAltitudeDeg);
+  return [0, 1, 2].map((i) => shares[i]! + (day[i]! - shares[i]!) * turn) as Rgb;
 }
 
 /** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */

@@ -13,7 +13,7 @@ import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
+import type { HoursHand, OpeningView, PanelScroll, Reflow, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { screenPanels } from '../screens/icons';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
@@ -354,7 +354,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   // frame lays the fade's share on each: the side left at 1 less the share, the side arrived at at the share.
   const fade = other ? fadeSides(moving, address) : null;
   const screenMove = fade ? null : moving;
-  const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
+  // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: () => slideNow.way } : null;
+  const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
+  const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
   // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`).
   const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
