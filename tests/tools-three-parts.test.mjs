@@ -169,6 +169,16 @@ test('three\'s shader texts made lean keep every word, number and mark in its or
   assert.deepEqual(tokens('a = 0.50; // note'), tokens('a=.5;'));
 });
 
+test('three\'s shader texts under the product\'s other two options (a number\'s zeros, the line end after `;`, `{` and `}`) keep the same', () => {
+  const marks = keepsEveryText({ marks: true });
+  const zeros = keepsEveryText({ marks: true, zeros: true });
+  const ends = keepsEveryText({ marks: true, ends: true });
+  const all = keepsEveryText({ marks: true, zeros: true, ends: true });
+  for (const kept of [zeros, ends, all]) assert.deepEqual([kept.smaller, kept.included, kept.unrolled], [107, 1, 19], JSON.stringify(kept));
+  assert.ok(zeros.chars > marks.chars && ends.chars > marks.chars, JSON.stringify([marks.chars, zeros.chars, ends.chars]));
+  assert.equal(all.chars - marks.chars, (zeros.chars - marks.chars) + (ends.chars - marks.chars));
+});
+
 test('the step fails where the library and its list part', () => {
   const file = join(ROOT, 'node_modules', THREE_FILE);
   const fails = (code, id) => {

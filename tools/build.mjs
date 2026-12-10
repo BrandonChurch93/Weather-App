@@ -52,10 +52,13 @@ const { build } = await import('vite');
 // the spaces at each line's two ends and their empty lines are taken out here, in the product's build alone
 // (tools/lib/lean.mjs says what is shader text and what is never touched). For one run, BUILD_LEAN=0 in the
 // environment leaves the text as written: the proof that both builds draw the same is tests/build-lean.mjs.
+// How shader text is made lean in the product: the spaces beside marks, a number's zeros and the line end after
+// `;`, `{` and `}` (tools/lib/lean.mjs). The app's own text and three's go by the same.
+const LEAN_TEXT = { marks: true, zeros: true, ends: true };
 const lean = process.env.BUILD_LEAN === '0' ? null : await (async () => {
   const { leanShaders } = await import('./lib/lean.mjs');
   const { sourceFiles } = await import('./lib/strict.mjs');
-  return leanShaders(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+  return leanShaders(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })), LEAN_TEXT);
 })();
 if (lean && lean.searched.unread.length > 0) {
   // A search of shader text whose words cannot be read from the code could be for words the step takes out.
@@ -93,7 +96,7 @@ const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnr
 // own shader texts are made lean by the rules the app's go by (the lead's ruling of Dec 10, 2026, 9:00 AM MT;
 // tools/lib/three-parts.mjs). The build FAILS where a file of the app names what a stub stands for. Under the same
 // switch as the two steps above: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
-const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts() : null;
+const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts(LEAN_TEXT) : null;
 await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
