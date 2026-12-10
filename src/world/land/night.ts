@@ -59,6 +59,20 @@ export function heldLight(frameSunDeg: number, set: typeof NIGHT = NIGHT): [numb
   return Number.isFinite(low[0]!) ? [low[1]!, low[2]!, low[3]!] : [1, 1, 1];
 }
 
+/**
+ * THE MORNING'S LIFT (settings.ts, NIGHT.heldEast): how many times the held light stands while the sun is in the east
+ * (`sunEast`, the east part of the frame's own sun's direction, over 0), by the frame's own sun's height, smooth between
+ * two stops; 1 under the first stop and from the last, and 1 with the sun in the west or due south.
+ */
+export function heldLift(frameSunDeg: number, sunEast: number, stops: typeof NIGHT.heldEast = NIGHT.heldEast): number {
+  if (!(sunEast > 0)) return 1;
+  for (let i = 1; i < stops.length; i++) {
+    const low = stops[i - 1]!, high = stops[i]!;
+    if (frameSunDeg <= high[0]) return low[1] + (high[1] - low[1]) * smooth((frameSunDeg - low[0]) / (high[0] - low[0]));
+  }
+  return 1;
+}
+
 /** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly; over 1 it is whole as far out as its fall leaves 1, a level top with a nearer edge). */
 export interface NightGlow { u: number; v: number; radius: number; /** Its radius along the picture's width over `radius` (none: 1). */ wide?: number; to: readonly [number, number, number]; share: number }
 

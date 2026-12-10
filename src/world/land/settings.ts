@@ -104,6 +104,11 @@ export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels:
  * one's over it. The colours above are set at the approved moment, the sun 7.5 degrees up at Denver; the frame's light
  * grows several times over as the sun climbs, and unheld the top stood at 255, 246, 255 of 255 before the grade under
  * rain at 1:00 PM. The first stop is over that moment's sun, so the approved frame is as it was. No config key.
+ * `heldEast` (./night.ts, heldLift): stops of the same height and how many times the held light stands there while the
+ * frame's sun is in the east, smooth between two stops, 1 under the first and from the last. `held` is by the sun's height
+ * alone: with it alone the Map's land fell through the morning before it rose to noon (the West by 21 of 255 from 6:54 AM
+ * to 8:30 AM, MEASURED on the Desktop frames). With the sun in the west nothing is lifted, so every afternoon and the
+ * approved evening are as they were. The stops are fitted on the Map's Desktop frames each 32 minutes. No config key.
  * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
  * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
  * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
@@ -115,6 +120,7 @@ export const NIGHT = {
   bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
+  heldEast: [[12, 1], [19.3, 1.19], [25.3, 1.57], [31.4, 1.61], [37.5, 1.36], [43.7, 1.2], [51, 1.08], [55, 1]] as readonly (readonly [number, number])[],
   picture: [160, 94],
   // The most a light thrown on the land (./night.ts, a cloud's rain light) may turn a place's own light to: the picture's bytes hold this much (at 14 the edge of night stands within 0.43% of the slab's width, MEASURED by tests/map-night.test.ts; the bytes' step moves it, so a new number is measured there first).
   thrownMost: 14,

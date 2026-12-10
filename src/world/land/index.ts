@@ -17,7 +17,7 @@ import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, 
 import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
 import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
-import { heldLight, nightPicture, type NightPicture } from './night';
+import { heldLift, heldLight, nightPicture, type NightPicture } from './night';
 import { landStands, type LandStanding } from './top';
 import type { GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
@@ -433,8 +433,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           }
         }
         // The day held by the frame's own sun (./night.ts, heldLight; fault 155): whole where the pipeline hands no light.
-        const sunUp = pass.shared?.light?.sunDirection[1];
-        const sunDeg = sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, held = sunDeg === undefined ? undefined : heldLight(sunDeg, nightSet);
+        // While that sun is in the east the held light stands higher (./night.ts, heldLift): the morning does not fall dark before noon.
+        const sunTo = pass.shared?.light?.sunDirection, sunUp = sunTo?.[1];
+        const sunDeg = sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, lift = sunDeg === undefined ? 1 : heldLift(sunDeg, sunTo![0]!, nightSet.heldEast), held = sunDeg === undefined ? undefined : (heldLight(sunDeg, nightSet).map((share) => share * lift) as [number, number, number]);
         pass.objects.forEach((object, index) => {
           const one = shown[index];
           if (!one) return;
