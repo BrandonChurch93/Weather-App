@@ -23,8 +23,10 @@ export const RING_HOURS = 12;
  * Dec 9, 2026, 4:53 PM MT): once the room is made the NOW mark forms alone on open sky (`ringFrom`, `markBeats`: its own `form`);
  * only when it stands whole is the glass drawn out of it (`tubeFrom`), so the light is the seed of the ring and covers both ends
  * of the tube; then the hours. The way out reads it backward: the mark unforms last.
+ * LAB (w): the mark in half a beat (at 1 beat its first half shows next to nothing on the sky) and the glass in 1.1, so the whole
+ * move is 5.6 beats, 2.8 rooms: the keeper's bound holds with the room at 2.
  */
-export const RING_ENTRANCE = { ringFrom: 2, markBeats: 1, tubeFrom: 3, ringBeats: 1.5, seatsFrom: 4.5, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, tubeFrom: 2.5, ringBeats: 1.1, seatsFrom: 3.6, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
 /** LAB: the most seats that form at one instant: a seat's length in starts. */
 export const RING_SEATS_AT_ONCE = 3;
 /** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */
