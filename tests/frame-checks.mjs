@@ -674,9 +674,12 @@ await withApp(async ({ browser, origin }) => {
     for (const [from, to] of [['ipad', 'iphone'], ['iphone', 'ipad']]) {
       const a = ends[from];
       const b = ends[to];
+      // The lead's ruling of Dec 10, 2026, 8:27 AM MT (e): while a move runs the wanted insets take the interface's own snap
+      // (src/app/insetsInMove.ts: the straight mix on a grid of 2^-40 px, the stair's cure); at rest they are whole px.
       const wanted = (one) => {
         const share = Math.min(1, Math.max(0, (one.width - a.width) / (b.width - a.width)));
-        return ['top', 'right', 'bottom', 'left'].map((side) => Math.round(a.insets[side] + (b.insets[side] - a.insets[side]) * share)).join(' ');
+        const snap = (px) => (one.move === null || share <= 0 || share >= 1 ? Math.round(px) : Math.round(px * 2 ** 40) / 2 ** 40);
+        return ['top', 'right', 'bottom', 'left'].map((side) => snap(a.insets[side] + (b.insets[side] - a.insets[side]) * share)).join(' ');
       };
       // Each instant by the film's three calls and then by the one call: the same pixels, the same insets.
       const seen = [];
@@ -688,7 +691,8 @@ await withApp(async ({ browser, origin }) => {
         pairs.push({ bars, one: one.hash.slice(0, 12), three: three.hash.slice(0, 12), insets: one.insets, threeInsets: three.insets, width: one.width });
       }
       const moving = seen.filter((one) => one.move !== null);
-      const wrong = moving.filter((one) => one.insets !== wanted(one) || Math.abs(one.faceWidth - one.width) > 0.5 || one.interface !== one.world);
+      // The same ruling: the interface is laid in the ARRIVING layout through the move, while the world is carried in the layout it left until it turns.
+      const wrong = moving.filter((one) => one.insets !== wanted(one) || Math.abs(one.faceWidth - one.width) > 0.5 || one.interface !== to);
       const tops = moving.map((one) => Number(one.insets.split(' ')[0]));
       const widths = moving.map((one) => one.width);
       // The largest step of the top inset between two instants, against what the pane's own step gives it.
@@ -699,7 +703,7 @@ await withApp(async ({ browser, origin }) => {
         if (d > step) { step = d; owed = Math.abs(widths[i] - widths[i - 1]) * Math.abs(b.insets.top - a.insets.top) / Math.abs(b.width - a.width); }
       }
       if (moving.length < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: only ${moving.length} instants inside the move`);
-      for (const one of wrong.slice(0, 3)) failures.push(`insets in a move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface} (the world ${one.world}), its insets ${one.insets}, wanted ${wanted(one)}`);
+      for (const one of wrong.slice(0, 3)) failures.push(`insets in a move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface} (wanted ${to}; the world ${one.world}), its insets ${one.insets}, wanted ${wanted(one)}`);
       if (step > owed + 1) failures.push(`insets in a move ${from} to ${to}: the top inset steps by ${step} px where the pane's own step owes ${owed.toFixed(1)} px`);
       if (new Set(tops).size < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: the top inset stood on only ${new Set(tops).size} values (${[...new Set(tops)].join(', ')})`);
       const apart = pairs.filter((pair) => pair.one !== pair.three || pair.insets !== pair.threeInsets);
