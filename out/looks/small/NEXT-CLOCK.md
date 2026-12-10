@@ -2653,3 +2653,26 @@ less the cream, and the fringe ahead of the cap is in the count. b on iPhone by 
 group 19. The eye at 6x judges beside it.
 BAR (2)'s one px (iPad, mark off): x 896, y 968, the base (131, 119, 121), d (130, 116, 116): the dim left limb where the fringe meets the line.
 Free disk 1803968512 B.
+
+## Record 5.102, Dec 10, 2026, 11:13:43 MT (clock as read): the steps cell, draft d on iPhone and by sixths on iPad (LAB, in no tree); the lead's bars of 10:38 AM
+
+Two lock turns after the hold (11:08:01 to 11:10:28; 11:10:35 to 11:12:52), d's build /tmp/s110/dist-stepd and the base's /tmp/s110/dist-capbase, frame 600. With the Desktop turn: three.
+WRONG FIRST, by my eye (sheets beside this record: lab-steps-d-ipad-sixths-6x.png, lab-steps-d-iphone-sixths-6x.png; d above b and the base, same box, 6x):
+- d's capsule stands bare to step 3: no blue fringe round it, and its upper left limb, which the fringe carried, reads thin and dim. It is a plainer first glass than the base's.
+- d's core at 3 3/6 is a faint grey-blue hair; b's at the same step is a clear blue line. The line is slow to be seen: by the formula it is whole only at step 10.
+- on iPhone the NOW icon's drop stands over the capsule's head at every step (the stage's seat, not this cell); a red streak stands inside the bead from step 1 on b and d alike (the
+  base's picture at step 1).
+- no frame in either sheet holds a part of the core that the sixth before did not.
+MEASURED:
+- bar (1), rests against the base by hash: iPad mark on 12d7c8c1fe, mark off ba4fa95381 (records 5.98, 5.99); iPhone mark on a055b609fe on d and on the base, mark off 54d0fb6274 on
+  d (the base's of record 5.95); Desktop by file (record 5.100), the page's hash not read. PASS, with that one hash unread.
+- bar (2), step 1 on iPad (record 5.100, 5.101): mark on PASS; mark off ONE cream px of 163 over 2 levels (5). iPhone step 1: d 3e31f1a8e8, the base c8326471e3; px not counted.
+- bar (3): STATED by the formula, step 10; not drawn.
+- bar (4), iPad mark off, by sixths 2 3/6 to 3 3/6 (the measure of record 5.101): no px rises 12 or over in any sixth; the most rise of blue in a sixth 2, 1, 4, 4, 4, 4. PASS on those
+  six sixths. Hashes: 2 4/6 2d87a194ea, 2 5/6 cba8684194, 3 1/6 474f6225ac, 3 2/6 afd2b02f44 (2 3/6 469aa5b5a1, 3 5e6601911f, 3 3/6 8b1642c826 of record 5.98).
+  NOT DRAWN by sixths on iPad: 1 3/6 to 2 2/6 and 3 4/6 to 4 (by halves there: none, 1 px, none, none, none; record 5.101).
+- bar (4), iPhone mark off (the box measure, the fringe in the count): 1 to 2 3/6: 9 px, group 3; then by sixths to 3 2/6: 1 px, 0, 1 px, 0, 0 (most rise 12, 6, 14, 8, 6). PASS on
+  those five sixths. Hashes: 1 3e31f1a8e8, 2 3/6 3922eaf68c, 2 4/6 cca2455c00, 2 5/6 4fff9fb0e3, 3 588277c3d2, 3 1/6 757c132ee3, 3 2/6 40e7f0c765.
+- bar (5): programs 111 on iPad and 110 on iPhone at every frame drawn; draws 136 on iPad mark off, 120 on iPhone mark off, 121 on iPhone with the mark on, on d and on the base alike.
+- frame cost: iPhone 12.5 s a frame after a first of 46 s; iPad 14.5 s after 46 s.
+Free disk 1759879168 B.
