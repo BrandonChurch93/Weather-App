@@ -2854,3 +2854,20 @@ UNKNOWN: which term of the glass draws the dark body and the lit edge at a level
 Lines: row440-cell-form4-lines.txt. /tmp/wt-join restored to agent/small-ring-out (d2f28b2b), clean; its dist is form 4's lab build.
 Deleted on the lead's word (12:31): forms 1 to 3's twelve stills and their sheets in /tmp/s110/m440 (sheets pushed in 9372f5d9). Kept: tree 37's nine, its four strips, form 4's four stills and sheet (59244405 B).
 Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2164785152 B.
+
+## 5.110 Dec 10, 2026, 12:49:33 MT (clock as read): row 353's dress, turn 1 of 6 (lab, /tmp/wt-join at 219619aa, nothing in a tree)
+Row 440's cell CLOSED NOT PASSED at four forms by the lead (about 12:36); the row is the world's; /tmp/s110/m440 given back (59,244,405 B).
+Row 353 (the ring's entrance, the stage's lab origin lab340j 219619aa, way B): plan GO, six lock turns. Turn 1 (r353-t1, 12:40:20 to 12:42:30, exit 0): seven iPad knob stills
+(`__labDrawn` 60, 120, 180, 232, 236, 239, 240 of 240; hours off; frame 600). MY SLIPS: the NOW bead was left on (the seat hidden) and the fixture was the default, not Denver's rain.
+The stage sent 64 cut frames of its film-tip2 (ring box x316 y100 560x552 of iPad's 1194x834, frames 83 to 146), kept in /tmp/s110/tip2 (20,074,134 B).
+MEASURED (tool-ring-levels.py: the circle fitted on the change, most / mean level across the tube r-11 to r+8 px, 13 sights over 6 degrees):
+- film, frame 119 (running, whole length) against 126 (closed): 90 deg 224/165 to 227/167; 270 deg 221/150 to 224/154; 0 deg 205/165 to 202/163; 120 deg 208/156 to 209/157; ten of
+  eleven places within 4 levels; 180 deg 209/164 to 219/168 climbs a step a frame from 107 to 134 (not the close's). Knob stills 120 to 239 against 240, twelve places: within 2.
+  So no piece of the running tube is duller than the closed ring; the lead struck bar (a) (12:48) and holds the band's look under rain as a row of the ring's own.
+- the close: film 125 to 126, 1,366 px of the tube's band over 12 levels in one frame (259 to 309 in the frames either side); stills 239 to 240, 5,501 px of 2x, on the core and the
+  two edge lines all round (the sheet lab-353-turn1-...png). CAUSE read: index.ts line 1140, the arc's lines at 12 times the ring's steps (RING_ARC.lineSteps), the closed ring's at its own.
+- the kink at film frame 118 (the head's cap against the tail's cap), the hairline 119 to 125, gone at 126. CAUSE read: the tail's half ball always built (caps[0]) and inside the tube
+  once the body is a full turn (steps 226 to 239).
+Bars now (the lead, 12:48): (a) struck; (b) round head, no fork, no flat disc, no line across the tube at any share from 0.94 to 1; (c) on the mist alone; (d) at the close no more
+than 300 px of the tube's band over 12 levels in one frame beyond the frames either side (film at 1x, Denver's rain, bead off); (e) bytes as a pair. The rounding (line 1098): not in cell A.
+Turn 1's seven stills deleted on the lead's word (26,399,563 B). Free disk 2174504960 B.
