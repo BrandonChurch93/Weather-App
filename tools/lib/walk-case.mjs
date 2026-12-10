@@ -15,6 +15,14 @@
 // 9 (does one earlier draw at another size do it). No retry: a red stays red.
 // --prove: the proof that a difference is seen and placed. Step 9 is compared with step 8, each the first draw of a
 // fresh page; the run must say DIFFERENT and place it. Its record goes to out/work/determinism-walk-proof.json.
+//
+// THE SECOND CASE, --leg (the lead's order of Dec 10, 2026, 1:20 AM MT; the rain's leg): the same move at iPad's
+// widths, where the hour ring travels. Capture opened at size=ipad with ui=0, route now, a window of 1194 by 852 at
+// scale 1; the move begins at bar 33 and is 2 beats long, 12 steps a beat; step 9 (share 0.375, the layout still
+// iPad's) as a fresh page's first draw against step 9 drawn after step 8. Two pages; its record goes to
+// out/work/determinism-walk-leg.json. RED on tree 36 (MEASURED Dec 10, 2026: 4,598 px on the ring's top and bottom
+// arcs): the ring's lit core keeps the tube's width in px of the first draw that asked for it. It stays red until
+// its owner mends that; the tool does not retry it and does not excuse it.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { openCapture, withApp } from './browser.mjs';
@@ -25,23 +33,29 @@ import { WORK, recordOf, writeJson } from './record.mjs';
 const MOVE_BARS = 0.5;
 const SHARES = [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1];
 const FORMAT = { name: 'capture, size=ipad, a window of 1440x900 at scale 1', query: 'size=ipad', viewport: { width: 1440, height: 900 }, scale: 1 };
+const LEG = { format: { name: 'capture, size=ipad, a window of 1194x852 at scale 1', query: 'size=ipad', viewport: { width: 1194, height: 852 }, scale: 1 }, route: 'now', startedAtBars: 33, stepsABar: 48, before: 8, step: 9 };
 
 /** Runs the case and gives the exit code: 0 green (with --prove: the proof holds), 1 red. */
-export async function walkCase({ kind = 'rain', prove = false } = {}) {
+export async function walkCase({ kind = 'rain', prove = false, leg = false } = {}) {
+  if (leg && prove) { console.log('determinism --walk: --prove is the first case\'s proof; it is not run with --leg'); return 2; }
   const word = kind === 'none' ? '' : `&kind=${kind}`;
-  const from = `/?size=ipad&chrome=1${word}`, to = `/?size=iphone&chrome=1${word}`;
-  const folder = join(WORK, prove ? 'determinism-walk-proof' : 'determinism-walk');
+  const from = leg ? `/now?size=ipad${word}&ui=0` : `/?size=ipad&chrome=1${word}`, to = leg ? `/now?size=iphone${word}&ui=0` : `/?size=iphone&chrome=1${word}`;
+  // A step's bars and the move's start: the first case's steps are shares of a move half a bar long from bar 0; the leg's are whole steps, 48 a bar, from bar 33.
+  const startedAtBars = leg ? LEG.startedAtBars : 0, barsOf = (step) => (leg ? LEG.startedAtBars + step / LEG.stepsABar : step * MOVE_BARS);
+  const folder = join(WORK, leg ? 'determinism-walk-leg' : prove ? 'determinism-walk-proof' : 'determinism-walk');
   mkdirSync(folder, { recursive: true });
   const began = Date.now();
   const result = await withApp(async ({ browser, origin, version }) => {
-    const out = { ok: true, case: 'ipad to iphone, nine steps, step 9', kind, from, to, moveBars: MOVE_BARS, shares: SHARES, format: FORMAT, browser: version, pages: {}, against: [] };
+    const out = leg
+      ? { ok: true, case: 'ipad to iphone at iPad\'s widths (the leg), step 9 first against step 9 after step 8', kind, from, to, leg: LEG, format: LEG.format, browser: version, pages: {}, against: [] }
+      : { ok: true, case: 'ipad to iphone, nine steps, step 9', kind, from, to, moveBars: MOVE_BARS, shares: SHARES, format: FORMAT, browser: version, pages: {}, against: [] };
     /** One fresh page: the draws of `before` ('rest' or a share), then `last` (a share), read and pictured. */
-    const draw = async (name, what, before, last = 1) => {
-      const app = await openCapture(browser, origin, FORMAT);
+    const draw = async (name, what, before, last = leg ? LEG.step : 1) => {
+      const app = leg ? await openCapture(browser, origin, LEG.format, `${kind === 'none' ? '' : `kind=${kind}&`}ui=0`, LEG.route) : await openCapture(browser, origin, FORMAT);
       const one = async (step) => {
         const t = Date.now();
         if (step === 'rest') await app.page.evaluate((address) => window.drawn.setAddress(address, null, 0), to);
-        else await app.page.evaluate(({ from, to, bars }) => window.drawn.setMove({ from, to, startedAtBars: 0 }, null, bars), { from, to, bars: step * MOVE_BARS });
+        else await app.page.evaluate(({ from, to, at, bars }) => window.drawn.setMove({ from, to, startedAtBars: at }, null, bars), { from, to, at: startedAtBars, bars: barsOf(step) });
         const seen = await app.page.evaluate(async () => {
           const info = window.drawn.info();
           return { pixels: await window.drawn.pixelHash(), width: info.format.width, height: info.format.height, layout: info.format.layout, move: info.move ? info.move.share : null };
@@ -75,6 +89,11 @@ export async function walkCase({ kind = 'rain', prove = false } = {}) {
       return same;
     };
     await draw('fresh', 'step 9 as the first draw of a fresh page', []);
+    if (leg) {
+      await draw('after-8', 'step 8, then step 9: step 9 is the second draw', [LEG.before]);
+      if (!(await against('after-8', 'fresh'))) out.ok = false;
+      return out;
+    }
     if (prove) {
       await draw('step-8', 'step 8 (share 0.9375) as the first draw of a fresh page', [], 0.9375);
       const same = await against('step-8', 'fresh');
@@ -102,8 +121,8 @@ export async function walkCase({ kind = 'rain', prove = false } = {}) {
     console.log(holds ? 'determinism --walk --prove: the proof holds (step 8 against step 9 was said DIFFERENT and placed)' : 'determinism --walk --prove: THE PROOF FAILED (two instants of the move were not told apart, or not placed)');
     return holds ? 0 : 1;
   }
-  writeJson(join(WORK, 'determinism-walk.json'), result);
-  console.log(`determinism --walk ${kind}: ${counts}`);
-  console.log(result.ok ? 'determinism --walk: pass' : 'determinism --walk: FAIL');
+  writeJson(join(WORK, leg ? 'determinism-walk-leg.json' : 'determinism-walk.json'), result);
+  console.log(`determinism --walk${leg ? ' --leg' : ''} ${kind}: ${counts}`);
+  console.log(result.ok ? `determinism --walk${leg ? ' --leg' : ''}: pass` : `determinism --walk${leg ? ' --leg' : ''}: FAIL`);
   return result.ok ? 0 : 1;
 }

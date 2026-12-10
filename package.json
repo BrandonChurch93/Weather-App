@@ -38,6 +38,7 @@
     "film": "node tools/film.mjs",
     "determinism": "node tools/determinism.mjs",
     "determinism:walk": "node tools/determinism.mjs --walk",
+    "determinism:leg": "node tools/determinism.mjs --walk --leg",
     "compile": "node tools/compile.mjs",
     "weigh": "node tools/weigh.mjs",
     "caps": "node tools/caps.mjs",

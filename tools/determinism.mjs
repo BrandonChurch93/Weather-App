@@ -10,6 +10,7 @@
 //   --walk [--kind rain] [--prove]   a case of its own, run INSTEAD of the above (tools/lib/walk-case.mjs): a frame reached by
 //                    setMove through a size walk (iPad to iPhone, nine steps) against that frame drawn first on a fresh page.
 //                    Its record goes to out/work/determinism-walk.json, never over the real one.
+//   --walk --leg     its second case: the same move at iPad's widths (1194 by 852), step 9 first against step 9 after step 8.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
 import { mustBeWhole } from './lib/build-mark.mjs';
@@ -19,7 +20,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 // The size-walk case is a run of its own: nothing below is drawn with it, and the real record is not written.
 if (flag('walk')) {
   const { walkCase } = await import('./lib/walk-case.mjs');
-  process.exit(await walkCase({ kind: arg('kind', 'rain'), prove: flag('prove') }));
+  process.exit(await walkCase({ kind: arg('kind', 'rain'), prove: flag('prove'), leg: flag('leg') }));
 }
 
 const config = readJson('config/showcase.json');
