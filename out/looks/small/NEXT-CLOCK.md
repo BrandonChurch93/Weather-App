@@ -983,3 +983,33 @@ MEASURED (lab at 616,090 B as sent: over the line, no head):
 STATED: the world's road draws with `--ui 0` and found 0 px with the mend (its mail of 10:16 PM).
 UNKNOWN: which maker of the plates owns the 1-level rest; why my ring stands 4 px left of the config's middle (the
 ring's place is its hours' places, which the scene gives).
+
+## 5.41 Bead lab on 157d2c69 (clock READ 22:48:48 MT, Dec 9): the ring whole by lift; colour and fall trials
+
+Lab only, in /tmp/t36 (detached at 157d2c69 + small-bead-cell-on-d9feae16.patch + a lab hook; patch of the whole lab:
+lab-bead-on-157d2c69.patch). Sheet lab-arc39 (8x NEAREST, box 880,935 to 940,995 of the iPad 2x frame, picture first).
+
+WRONG, by eye: my disc a flat cream against the picture's white with a fall to the upper right; my ring grey and
+even, the picture's khaki and falling to the upper right; the tube's blue dotted band stands under the ring's lower
+right outside it; the place still 2.6 px left and 5.2 px low (the ring's place, record 5.40).
+
+MEASURED (one run each; beadnum.py now takes only the bright pixels within 17 px of the bead):
+- picture: disc middle 910.4, 964.6, radius 11.8; middle 253, lower left 255, upper right 244, top 248, bottom 255;
+  ring by quarter (12-3, 3-6, 6-9, 9-12) 173,153,139; 184,169,154; 180,165,150; 193,173,156; ground at +8: 138.
+- cell (B0): 907.8, 969.9, radius 12.0; disc 247,245,239 everywhere; ring 167,160,153; 162,156,154; 163,155,150;
+  163,156,154; ground 117.
+- ball 48 by 24 for 16 by 8: the 16-sided outline is round (B2).
+- lift 1.4 and 1.8 times RING.frontTubes (C1, C2): the tube's ladder and the bright edge line no longer cross the
+  ring; at 1.8 the ring is whole. Numbers of the ring unchanged.
+- ring's light: glow x seen sets its level (0.45 to 0.5: 163; 0.9: 180); seen 1 with glow 0.5 and tint 1, 0.75, 0.5
+  (E1): 160,147,132 all round, the khaki's hue; glow 0.35 (E2): 150,136,121; glow 0.7 seen 0.7 tint 1, 0.7, 0.4 (E3):
+  163,150,137.
+- the disc's tint 1,1,1 (E4): disc 247,248,248; the ring under it loses warmth (157,148,141 for the same ring set
+  near E1's): the disc's light reaches the ring.
+
+STATED: the ladder crossed the ring because the ring's ball stood behind the core's draw (RING.core.frontTubes 2).
+Next: the fall to the upper right by the inner light's own `low` and `reach`; glow about 0.85; price on tree 36.
+UNKNOWN: whether `low` and `reach` give the picture's fall; the ladder outside the ring (the tube's own).
+
+The lead's cell of 10:45 PM (taken): ticks and arcs ride the arrival's glass as the tube does; an hour's gap in the
+foot arc closes by that hour's own share. Not drawn yet.
