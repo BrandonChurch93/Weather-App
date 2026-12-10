@@ -1379,3 +1379,28 @@ one call in the draw, a forming hour of the ring told `arrival(1, 1, 0.6 to 1)`;
   after it (pillar-wisp 1, pillars 1, pillar-bubbles 1, small-icons 4), none by hour-ring or icon-boxes, as the base.
   On the iPhone way back, frames 80, 88, 92: programs 104 = R7's 104; the call ran 12 times a frame.
 - bytes as sent: 602,618 with the call and its lab counter against 602,568 without: +50 B.
+
+## 5.58 R8, the one knob (the hours' opacity while clouded): three trials, STOP (clock as read 02:24:04 MT, Dec 10)
+
+Lab only (small-lab-r8-knobs8-on-157d2c69.patch on R7; 602,614 B as sent; never for a tree). The knob: a forming
+hour of the ring, while its glass is under its levels, is told the glass's `arrival(1, 1, see to 1)`, so the tube
+behind shows through it. iPhone, the way back, 19 frames 60 to 96 by twos, a fresh page each. R7's frames were not
+drawn again beside trials A2 and A3 (equal by hash over three runs before).
+
+WRONG, by my eye, on the cuts (r8-knob-4x-R7-A2-A3-f74-88-92-iphone.png, r8-knob-hours-A3-f82-88-92-over-rest.png):
+1. In all three trials the tube reads THROUGH each forming hour: its upper and lower edges cross the body as two
+   lines at 82, 88 and 92, on every hour. The bite (R7's hole in the tube) is gone, and the lone stroke is gone into
+   the tube's own lower edge, but the edge through the body is what bar (b) forbids.
+2. A3's hours at 82 are so faint that four of the twelve (1, 2, 11, 12) hardly read as hours at 1 to 1.
+3. A1 and A2 (grown 1.5) are larger than their rests; A3 (grown 1) is the rest's size by the sheet, without drops.
+4. A faint paler hem still stands at each hour's foot in A1; it is not seen in A3.
+
+MEASURED (one run each, 19 frames):
+- A1 (see 0.6, grow 1.5): (f) hours over their rest by more than 8: 4 at 90, 3 at 92, 3 at 94, 1 at 96.
+- A2 (see 0.45, grow 1.5): (f) 1 at 90 (hour 12 +12.3), 1 at 92 (+14.4), 2 at 94 (hour 12 +18.0, 11 +9.8), 1 at 96.
+- A3 (see 0.35, grow 1): (f) 0 at 90, hour 12 at 92 +9.6, at 94 +13.2, at 96 +11.6. FAILS (f) by one hour.
+- all three: (a) tube 74 +19, 76 +17, 88 +29, 96 +39, greatest fall 2; (c) least from 76: +1, +1, +0; (d) assert 0.
+- BESIDE, the same count on what stands: tree 36 frame 108 hour 12 +9.0 and hour 6 +10.2, frame 112 hour 6 +20.2;
+  R7 frame 108 hour 6 +8.8, frame 112 hour 6 +18.5. Bar (f) as written is failed by the tree and by R7 at 108, 112.
+
+STOP: three trials spent, (f) failed by hour 12 and (b) failed by my eye. No cell drawn.
