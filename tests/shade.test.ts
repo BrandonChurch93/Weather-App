@@ -52,7 +52,13 @@ const CLEAR = ['windy', 'cold'];
  * and 1, counted on a build of the wall on the tree's `64ff69bc`.
  */
 const WALL = ['smoke'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL];
+/**
+ * The kind of freezing rain (the lead's ruling of 2:36 AM MT, Dec 10, 2026): `ice` has a pale ground behind its type by
+ * day. By day with the field off the type's judge read the pressure's unit on Desktop at noon under its ground's limit
+ * (2.92 to 1; kit/sheets/stage.md, cause G). This list is the config's own list restated, not a bar.
+ */
+const ICE = ['ice'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR, ...WALL, ...ICE];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
