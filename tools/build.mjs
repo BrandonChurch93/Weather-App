@@ -54,7 +54,7 @@ const { build } = await import('vite');
 // environment leaves the text as written: the proof that both builds draw the same is tests/build-lean.mjs.
 // How shader text is made lean in the product: the spaces beside marks, a number's zeros and the line end after
 // `;`, `{` and `}` (tools/lib/lean.mjs). The app's own text and three's go by the same.
-const LEAN_TEXT = { marks: true, zeros: true, ends: true };
+const { PRODUCT_TEXT: LEAN_TEXT } = await import('./lib/lean.mjs');
 const lean = process.env.BUILD_LEAN === '0' ? null : await (async () => {
   const { leanShaders } = await import('./lib/lean.mjs');
   const { sourceFiles } = await import('./lib/strict.mjs');

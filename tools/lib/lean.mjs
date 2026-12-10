@@ -159,6 +159,9 @@ export function searchedOf(source, lang) {
   return { words: [...words], patterns: [...patterns], unread };
 }
 
+/** How the product's build makes shader text lean, the app's own and three's: the spaces beside marks, a number's zeros, the line end after `;`, `{` and `}`. tools/build.mjs builds by it and tests/build-lean.mjs reads the build by it. */
+export const PRODUCT_TEXT = Object.freeze({ marks: true, zeros: true, ends: true });
+
 /**
  * The pieces of one template literal between its `${...}`, as written in the source, made lean. The same count of
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched

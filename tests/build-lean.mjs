@@ -21,8 +21,8 @@
 //      three that is not a stub, missing once, fails here;
 //   3. the stills: frame 600 on Desktop of five kinds on Now and of the Map, each on a fresh page whose address
 //      names the view, the same bytes from both builds; and every shader text the page hands the graphics card on
-//      the way (read at `shaderSource`), made lean the same way, is the same set from both builds, so a shader put
-//      together at run time is put together the same;
+//      the way (read at `shaderSource`), made lean the same way (by the product's own options, `PRODUCT_TEXT`), is
+//      the same set from both builds, so a shader put together at run time is put together the same;
 //   4. the strict check: the same counts on the source and on the lean text of every file (npm run strict reads
 //      the source, which the step never touches; this is the lean text's own reading);
 //   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT; the stand-in
@@ -40,7 +40,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
 import { PARTS, partsTexts } from '../tools/lib/three-parts.mjs';
@@ -284,7 +284,9 @@ if (textOnly) lines.push('3. NOT RUN (--text-only): the stills and the shader te
 // beside marks, the lead's ruling of Dec 6, 2026, 10:37 PM MT) leaves the spaces next to a `${...}` standing, so a
 // text put together at run time holds spaces that the same text made lean whole does not. What is held equal is
 // every other character, in order; that no two marks are joined by a space that went is tests/tools-lean.test.mjs.
-const made = (text) => leanPieces([text], [], { marks: true })[0].replace(/[ \t]/g, '');
+// (The product's own options since the ruling of Dec 10, 2026: a number's zeros and the line end after `;`, `{` and
+// `}` go too, from the text of both builds alike.)
+const made = (text) => leanPieces([text], [], PRODUCT_TEXT)[0].replace(/[ \t]/g, '');
 const stills = [];
 if (plainShots && leanShots) {
   for (const [name] of STILLS) {
@@ -309,7 +311,7 @@ if (plainShots && leanShots) {
 // 4. The strict check on the lean text of every file.
 const strict = { files: 0, fails: [0, 0], warns: [0, 0], shaders: [0, 0], textures: [0, 0] };
 for (const file of files) {
-  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, { marks: true });
+  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, PRODUCT_TEXT);
   const a = scanSource(file.path, file.source);
   const b = scanSource(file.path, out ? out.code : file.source);
   if (out) strict.files += 1;
