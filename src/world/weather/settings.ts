@@ -1,4 +1,5 @@
 // Named settings of the rain.
+import { MOTION } from '../shared/motion';
 
 // kit/spec/MOTION.md 2.2, row 1.5 mm/h (the rate of `rainbow`, config kinds.rainbow.rateMmH): born per second on
 // screen at S 0.5, with the planner's density gain of 3 (a starting number) already in it.
@@ -11,9 +12,14 @@ const BORN_AT_GAIN_3 = 98;
 // gave 106, long streaks half as long again), so one frame's count moves more with the seeds than with the gain.
 // 26 is kept.
 const GAIN_OVER_TABLE = 26;
+// The rain's own clock (Brandon, Dec 9, 2026: the rain "happens a bit too fast"; the lead's ruling of 2:45 PM MT, one
+// clock; of 3:27 PM MT, the hang stays): this share of the kind's time scale (MOTION.S). The fall, the crowns and the
+// rings the drops make run on it; a bead hangs as long as before. The births a shown second go by it, so the count in
+// the air holds, and the fall's share of the longest time in the air and the open shutter's share go by one over it.
+const TEMPO = 0.5;
 
 export const RAIN = {
-  bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE, crownShare: 0.12, tallShare: 0.008,
+  S: MOTION.S * TEMPO, bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE * TEMPO, crownShare: 0.12, tallShare: 0.008,
   areaM: [0.42, 0.2], // the oval under the cloud; same
   // Where the oval's middle stands against the sculpture's middle, in metres. The wind carries the fall to screen
   // right (MOTION 2.3), so the oval stands a little upwind for the fall to stand under the cloud. Fitted with
@@ -27,7 +33,7 @@ export const RAIN = {
   // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.224 },
+  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
@@ -194,7 +200,7 @@ export const RAIN = {
   // 46 and peak 81 against the picture's 88, 62 and 96. With the phone's thread as wide as the tablet's
   // (`lead.layoutWide`) and its specks showing more (`layoutSpeck`): specks 85, lines 51, peak 90.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
-    speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
+    speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15 / TEMPO, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
     // length from the shortest to the longest, and how far the seed leans to the short (1: even).
     lenBy: { share: [0.25, 1.25], skew: 1.3 },
@@ -544,7 +550,7 @@ export const SNOW = {
   large: { sizeM: [0.017, 0.045] as const, depth: [-0.25, 0.5] as const },
   small: { sizeM: [0.003, 0.008] as const, depth: [-0.5, 0.1] as const },
   /** The fall's steady speed (MOTION 3.9: 0.2 to 0.4 m/s shown). A flake takes the whole number of falls a loop nearest its own. */
-  fallMS: [0.2, 0.4] as const,
+  fallMS: [0.1, 0.2] as const, tempo: 0.5, // `tempo` (Brandon, Dec 9, 2026: the snow falls too fast): the fall is this share of MOTION 3.9's 0.2 to 0.4, and the lean reads the fall as it was
   /** The sway side to side: its reach as a share of the flake's size (MOTION: 6 mm on a flake of 8 to 15) and its period (0.6 to 1.2 s real, at S 0.5). */
   sway: { perSize: 0.5, periodS: [1.2, 2.4] as const },
   /** The rock about the sight's line, degrees each way, and its period. */
