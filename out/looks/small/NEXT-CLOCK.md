@@ -1717,3 +1717,30 @@ iPad. So the band the eye reads is not the formula's line alone. Cause UNKNOWN.
 UNKNOWN: the bar under a forming hour's foot at device scale (the 7 px for R7's 61 is the head's, at scale 1, where
 the lab build IS the head); the mirror; any move.
 Sheets: ring-rim-lab-a-device-px-6x-{iphone,ipad}-rest-cut-lab-head-R7-*.png.
+
+### 5.70 Fault 324's fourth turn (74 and 80); three prices by build, no draw (clock READ 04:30:26 MT, Dec 10)
+
+WRONG FIRST:
+- At 74 the scratch's crescent still stands a crisp glass line with sharp specks on its left limb inside the soft
+  ball; the tree's has melted to a faint smear. At 80 the crescent is gone from both, but the scratch's large star
+  still stands at the ball's right edge (the tree's went out at 64) and its ball is still the dimmer.
+- The dead line reaches further than the list's crescent, by READING only: the showers' crescent behind a cloud
+  (I15's `moon` draw) takes its dress from RIM_LIGHT.list, so its warm wide line (RIM_LIGHT.behind) also stands on a
+  rim of 0 since a63dace8. UNKNOWN by pixels.
+
+MEASURED, 324 (Desktop 2816 x 1584, one run, 04:25 to 04:26; the lead's GO of 04:21):
+- Body box (x 1080 to 1580, y 240 to 800) mean lum: frame 74 tree 62.4, scratch 47.9; frame 80 tree 72.7, scratch
+  63.7. Programs 99 on all three frames.
+- Sheets: fault324-leaving-crescent-4x-f74-f80-*.png (same crop as 62 and 68), fault324-whole-body-f74-f80-*.png.
+- Still UNKNOWN: iPhone; frames 73, 75 to 79, 81 to 90.
+
+MEASURED, prices by build on 157d2c69 (601,708 B as sent), /tmp/t36, one build each, lab patches, in no tree:
+- The dead line, form A (numbers only): RIM_LIGHT.list.rim 0 to 0.0001 and MOON_LINE.list 72 to 432000, so the
+  glass's own line is 0.0001 by day and 43.2 at full night (Dec 8's 0.6 times 72). 601,716 B: +8. It changes one
+  expectation (tests/small-shapes.test.ts line 356 holds list 72). Patch /tmp/s110/lab-deadline-A-on-157d2c69.patch.
+- The dead line, form B (the rows' light by night, one number RIM_LIGHT.list.night, 3, unfitted): 601,804 B: +96.
+  tsc clean; tests/small-*: 183 pass, 1 expected fail, 19 files. Patch /tmp/s110/lab-deadline-B-on-157d2c69.patch.
+- 308's cell 1 (the list's moon behind its cloud with a look of its own; with its lab hook): 601,772 B: +64. tsc
+  clean; tests 183 pass, 1 expected fail. Patch /tmp/s110/lab-308-cell1-on-157d2c69.patch.
+
+UNKNOWN: every pixel of the three; form A's rest by day (STATED: a line of 0.0001 is under a level of 255).
