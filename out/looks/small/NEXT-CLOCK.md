@@ -1744,3 +1744,37 @@ MEASURED, prices by build on 157d2c69 (601,708 B as sent), /tmp/t36, one build e
   clean; tests 183 pass, 1 expected fail. Patch /tmp/s110/lab-308-cell1-on-157d2c69.patch.
 
 UNKNOWN: every pixel of the three; form A's rest by day (STATED: a line of 0.0001 is under a level of 255).
+
+### 5.71 The dead line's two forms drawn (Desktop); the four late programs by reading: not found (clock READ 04:36:15 MT, Dec 10)
+
+WRONG FIRST:
+- My STATED of 04:30 was wrong: form A's rest at the picture's hour is NOT equal by hash (445505cd7b for
+  8b056d6ed8). 2 px differ, each by 1 level of 255 (x 2249 to 2269, y 401 to 550: the list's column).
+- Form A's line by night is cold blue-white and even on both limbs, one px wide; Dec 8's note said the same of it
+  (cold, limbs equal, not the cut's warm outer limb). It reaches 184, not 200: 0 px over 200 where Dec 8 counted 32
+  on another view (full_moon, 23:00, frame 630). Not the same view; not compared.
+- Form B at 3 does almost nothing: the rows are lit by light(), which is next to nothing by night. 157 px over the
+  ground by 80 for 142; most 143 for 134. As priced it is not a cure; a fit of its number is UNKNOWN.
+- No picture of the list by night stands beside either.
+
+MEASURED (Desktop, clear_night rest, frame 600, the 11 PM crescent's box x 2236 to 2310, y 296 to 372, one run,
+04:30 to 04:33):
+- 157d2c69: over 200: 0; over 150: 0; over the ground by 80: 142; by 25: 519; most 134; mean lit (66, 62, 66).
+- form A: over 200: 0; over 150: 29; by 80: 365; by 25: 858; most 184; mean lit (76, 78, 94). Hash 74dd789bf4.
+- form B: over 200: 0; over 150: 0; by 80: 157; by 25: 632; most 143; mean lit (62, 60, 68). Hash e6b82adce3.
+- Rest at the picture's hour: form A 445505cd7b (2 px by 1 level), form B 8b056d6ed8 (equal). Programs 102 by
+  night and 86 at rest on both, as 157d2c69.
+- Sheet: list-I06-crescent-by-night-8x-dead-line-forms-A-B-*.png.
+
+THE FOUR LATE PROGRAMS, by reading and by a run of programName (no build, no draw): NOT FOUND.
+- Every code of DRAWN_CODES, small and medium, both sides: 54 names at WHOLE; CLOUDED adds 9; a thinning box (glass
+  whole, 1, 4 or 7 of 8 here: all a box is ever handed, arrival.ts gradeOfPhase) asks 0 names the door lacks.
+- Own light at 0, 1/32 and 1/2 for every code that holds a fire: no name differs. Width 30 to 40 and 47, 64 to 52
+  and 96, ten codes: no name differs.
+- So by name the box door holds every program a box's glass material is drawn by, and the four are something a
+  name does not see. STATED candidates, none proven: a material outside pass glass (the box door asks glass alone);
+  the hour ring's or a night body's drawer rather than the boxes'.
+- A find by the way, by READING: the 9 names CLOUDED adds for boxes are made at the door and no box is drawn by
+  them (a box is never clouded). UNKNOWN in ms.
+
+UNKNOWN: iPhone and iPad for both forms; I15's crescent; dusk; which drawer and which dress the four programs are.
