@@ -1859,3 +1859,23 @@ THE RING GONE AT 59 (the stage's iPad sheet; one line by reading, no build):
   one frame before the move's own end at 60. Frame 58 (share 0.483, vapour STATED about 0.07 by a straight line)
   rounds to 1 of 8, and at 1 of 8 the body keeps its own milk and thins only from its outline inward (thinPx), so it
   is still a lit body. The last step is from a lit body to nothing. UNKNOWN: the stage's lab camera's part in it.
+
+## 5.74 The rim: a width measure that parts the builds (owed since 4:23), on stills that exist, no draw (clock read 04:51:03 MT, Dec 10)
+
+WRONG FIRST: it measures every bright ridge in the rim box (the tube's lines, the hours' outlines, a glint), not the
+rim line alone; and it is one box a device. It says the head's line is too wide and R7's a little thin; it does not
+say lab (a) is right: on iPad lab (a)'s widest tenth is 3.75 px where the picture's is 4.92, which is my eye's
+"even band": ours does not swell and thin as the picture's does.
+
+THE MEASURE (tools-rimw.py beside this file): every px on a bright ridge (Hessian of the luminance at sigma 1, the
+strongest curvature negative and a greatest along that way) inside the box; the profile across the line, bilinear,
+quarter px steps, 6 px each way; half height between the peak and the HIGHER side's least; the run over half height
+is the width; ridges under 40 levels over that ground left out. Device px. Rests at frame 600, one still each.
+
+MEASURED (lower quartile, middle, upper quartile; the widest tenth; share 2 px or wider; ridge px):
+- iPhone, box x 206 to 334, y 1488 to 1596: the picture 1.75 2.25 3.25; 4.75; 70%; 600.
+  R7 (and 157d2c69, equal) 1.50 2.25 3.00; 4.10; 64%; 537. The rim's head 68789156 2.25 2.75 3.25; 4.25; 83%; 577.
+  Lab (a) 1.75 2.38 3.00; 4.25; 68%; 574.
+- iPad, box x 796 to 950, y 862 to 976: the picture 1.75 2.50 3.50; 4.92; 74%; 434.
+  R7 1.50 2.50 3.50; 4.00; 66%; 513. The head 2.25 2.75 3.50; 4.00; 85%; 521. Lab (a) 1.75 2.75 3.50; 3.75; 74%; 518.
+UNKNOWN: the measure on a second box; on the rim line alone; at any other frame.
