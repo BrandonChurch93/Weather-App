@@ -151,6 +151,8 @@ describe('the arc\'s birth', () => {
           expect(mark.arrival?.glass, `${word} at ${beat}`).toBe(1);
           const whole = RING_ENTRANCE.ringFrom + (arrives ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
           const ownShare = own ? shareOf(own) : 0;
+          // It dims and shrinks together: its radius' share is its opacity, one smooth number.
+          expect(mark.values.radius, `${word} at ${beat}`).toBe(opacityOf(mark));
           if (clock <= RING_ENTRANCE.ringFrom) expect(opacityOf(mark), `${word} at ${beat}`).toBe(0);
           else if (clock < whole - NEAR) { expect(opacityOf(mark), `${word} at ${beat}`).toBeGreaterThan(0); expect(opacityOf(mark), `${word} at ${beat}`).toBeLessThan(1); }
           else if (ownShare <= NEAR) expect(opacityOf(mark), `${word} at ${beat}`).toBe(1);

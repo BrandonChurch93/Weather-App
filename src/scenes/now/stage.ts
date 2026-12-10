@@ -188,16 +188,18 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
     // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close, before the first seat.
     const drawn = clock === null ? 1 : RING_CLOSE_SHARE * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
-    // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour, its opacity alone, so it dims and shrinks together and stays round. It
+    // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour; how much of it is seen is one smooth share, handed both as its opacity
+    // and as its radius' share (the small sculptures draw both without levels), so it dims and shrinks together and stays round. It
     // gathers in a quarter beat, leaves over the mark's whole part, and gives way as the hour at its own seat forms (a cross, no cut).
-    const lightOf = (): WorldObject['arrival'] => {
+    const lightOf = (): NonNullable<WorldObject['arrival']> => {
       const gathered = easeOverBeats('swell', clock! - RING_ENTRANCE.ringFrom, way === 'form' ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
       // Only a light that stands under a seat gives way: between two seats nothing covers it at rest, and it stays.
       const seat = Math.round(hourOfDay), under = Math.abs(hourOfDay - seat) * (WHOLE_TURN_DEG / RING_HOURS) <= RING_ENTRANCE.markUnderDeg;
       const given = under ? easeOverBeats('swell', clock! - seatOf(ringHourAt(ringMs, ringOffset, seat).hoursAhead), RING_ENTRANCE.seatBeats) : 0;
       return { way, share: gathered, vapour: 1, glass: 1, opacity: gathered * (1 - given), weatherBorn: false, own: true };
     };
-    objects.push(clock === null ? mark : { ...mark, values: { ...mark.values, drawn }, arrival: lightOf() });
+    const light = clock === null ? null : lightOf();
+    objects.push(light === null ? mark : { ...mark, values: { ...mark.values, drawn, radius: light.opacity }, arrival: light });
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
