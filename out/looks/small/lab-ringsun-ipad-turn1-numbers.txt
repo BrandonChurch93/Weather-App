@@ -1,0 +1,7 @@
+picture                      middle 192 114  64; upper left 111  61  35; lower right 220 165 119; low 157 117  93 | ray +40:  73  72  62 110  89  77 131 179 112 122 237 197  77  69  73  72  71
+a0 as it stands (main 2db416 middle 236 168 106; upper left 127  62   3; lower right 139  77   3; low 123  67   1 | ray +40:  73  69 111 238 107 187 243 186  94  89  70  67  67  67  66  66  66
+a1 amber blue 0.3            middle 236 168 106; upper left 127  62   3; lower right 139  77   3; low 123  67   1 | ray +40:  73  69 111 238 107 187 243 186  94  89  70  67  67  67  66  66  66
+a2 amber green 0.7 blue 0.15 middle 231 186 116; upper left 126  76   4; lower right 137  93   7; low 122  82   1 | ray +40:  75  71 111 238 109 193 245 193  98  90  72  69  68  68  67  67  68
+a3 as a2, light 0.18         middle 214 163  88; upper left 109  62   0; lower right 115  74   0; low 101  65   0 | ray +40:  69  66 108 238 101 175 240 172  85  85  66  63  63  62  62  62  62
+a4 amber 0.6 0.6 0.1, light  middle 218 171  96; upper left 114  68   1; lower right 120  80   1; low 106  70   0 | ray +40:  70  66 109 238 102 178 241 175  86  86  67  64  63  63  62  62  63
+a5 as a2, light 0.1          middle 190 137  58; upper left  94  52   0; lower right  94  57   0; low  83  50   0 | ray +40:  66  62 106 238  95 155 234 148  75  82  62  60  59  59  58  58  59
