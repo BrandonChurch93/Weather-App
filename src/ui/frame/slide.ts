@@ -36,8 +36,8 @@ export interface Slid { x: number; y: number; k: number; shown: number; at: read
 /** The pose of a part of the layout in view, by its name; null where it has none. */
 export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null; };
 
-/** LAB (step 2): one of the tab pill's two parts: the pill as `layout` rests it (`frame`: that layout's frame at its own size), its box's top middle at `x`, `y` of the window, how far across the window of this instant stands from that rest's (`dx`, half the difference of the two widths: the part keeps the window's middle), and how much of its glass and of its words is seen. */
-export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; /** LAB (the lead's ruling of Dec 10, 2026, 3:15 AM MT): a part at the foot keeps its rest's distance from the window's foot; a part at the top, 0. */ dy: number; glass: number; words: number }
+/** LAB (step 2): one of the tab pill's two parts: the pill as `layout` rests it (`frame`: that layout's frame at its own size), its box's top middle at `x`, `y` of the window, how far across the window of this instant stands from that rest's (`dx`, half the difference of the two widths: the part keeps the window's middle). */
+export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; /** LAB (the lead's ruling of Dec 10, 2026, 3:15 AM MT): a part at the foot keeps its rest's distance from the window's foot; a part at the top, 0. */ dy: number }
 
 /**
  * LAB (the lead's ruling of Dec 10, 2026, 8:27 AM MT, d): between a layout with the tab pill at the foot and one with it at the top the
@@ -117,7 +117,7 @@ const pillAt = (props: ScreenProps, rest: FrameLayout, out: number): PillRest | 
   const box = controlPlaces(rest, props.address.route, (BACK_TREE[props.address.route] ?? null) !== null).tabPill, dx = (props.frame.W - rest.W) / 2;
   if (!box || out >= 1) return null;
   const dy = box.y > rest.H / 2 ? props.frame.H - rest.H + out * (rest.H - box.y + PILL.rim) : -out * (box.y + CONTROL.pillHeight * rest.s + PILL.rim);
-  return { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y + dy, dx, dy, glass: 1, words: 1 };
+  return { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y + dy, dx, dy };
 };
 /** The two parts of one frame: `wider` says the move goes to the wider layout, `way` is its share of the change of size, `begins` where the foot's part begins to leave going wider. Going narrower the mirror. */
 const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: boolean, way: number, begins: number): { was: PillRest | null; here: PillRest | null } => {
@@ -401,8 +401,8 @@ export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: 
     if (slid.open !== undefined && /^search-(field|button):glyph$/.test(one.id)) moved.rect.x = slid.at[0] + slid.x + ((CONTROL.searchButton - GLYPH_BOX) / 2 + (FIELD_PLACES.wide.pad - (CONTROL.searchButton - GLYPH_BOX) / 2) * slid.open) * slide.sizeNow;
     return 'radius' in moved ? { ...moved, phase: one.phase * (slid.glass ?? slid.shown), radius: moved.radius * slid.k } : { ...moved, phase: one.phase * (slid.icon ?? slid.shown) };
   };
-  // LAB (step 2): the glass of the tab pill's two parts, each as its layout forms it at rest, by how much of it is seen.
-  const pill = (one: PillRest | null, prefix: string): InterfacePanel[] => (one && pillPanels ? pillPanels(one.frame, one.layout).map((panel) => ({ ...panel, id: `${prefix}${panel.id}`, rect: { ...panel.rect, x: panel.rect.x + one.dx, y: panel.rect.y + one.dy }, phase: panel.phase * one.glass })) : []);
+  // LAB (step 2): the glass of the tab pill's two parts, each as its layout forms it at rest.
+  const pill = (one: PillRest | null, prefix: string): InterfacePanel[] => (one && pillPanels ? pillPanels(one.frame, one.layout).map((panel) => ({ ...panel, id: `${prefix}${panel.id}`, rect: { ...panel.rect, x: panel.rect.x + one.dx, y: panel.rect.y + one.dy } })) : []);
   const own = slide.pills && pillPanels ? face.panels.filter((panel) => !panel.id.startsWith('tab-pill')) : face.panels;
   const leaving = slide.pills ? [...pill(slide.pills.here, ''), ...pill(slide.pills.was, 'was:')] : [];
   return { ...face, panels: [...own.map(posed), ...leaving], icons: [...face.icons.map(posed), ...left] };

@@ -466,7 +466,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           <div
             key={name}
             className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}`}
-            style={arriving({ left: pill.x, top: pill.y, height: CONTROL.pillHeight * pill.s, transform: 'translateX(-50%)', ...(pill.words < 1 ? { opacity: pill.words } : {}), ...(name === 'tab-pill' ? {} : { pointerEvents: 'none' as const }), ['--s' as string]: pill.s })}
+            style={arriving({ left: pill.x, top: pill.y, height: CONTROL.pillHeight * pill.s, transform: 'translateX(-50%)', ...(name === 'tab-pill' ? {} : { pointerEvents: 'none' as const }), ['--s' as string]: pill.s })}
             data-part={name}
             aria-hidden={name === 'tab-pill' ? undefined : 'true'}
             ref={name === 'tab-pill' ? undefined : (element) => element?.setAttribute('inert', '')}
