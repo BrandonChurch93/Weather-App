@@ -1,0 +1,8 @@
+== r353-t4: lock taken 13:06:00 MT; 3 pages planned, 140 s with the spare; free 2125443072 B
+b4 was tier null programs 112 calls 211 hours 12 efd80ec856 errors 0 in 32.0 s
+b4 seat tier null programs 112 calls 211 hours 12 ebb96c8342 errors 0 in 13.7 s
+b4 even tier null programs 112 calls 211 hours 12 0df9ebeed4 errors 0 in 13.6 s
+b4 soft tier null programs 112 calls 211 hours 12 6b9ebd1ad1 errors 0 in 13.7 s
+b4 lit tier null programs 112 calls 211 hours 12 67afb9fc4a errors 0 in 13.6 s
+b4 close tier null programs 112 calls 211 hours 12 e627143e39 errors 0 in 13.6 s
+== r353-t4: ended 13:07:54 MT, exit 0

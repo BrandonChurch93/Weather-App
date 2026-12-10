@@ -2884,3 +2884,15 @@ WRONG by my eye: at the join a gap of about 21 px between two round ends closes 
 No line across the tube at the seat at 222, 226, 229, 232, 240; the head a round end at 120, 210 to 221.
 READ (index.ts, the workshop's `next`): over KEPT_DRESSES kept, a dress not held and not drawn in the last frame is disposed: the keeper lets old meshes go.
 Free disk 2127417344 B.
+
+## 5.112 Dec 10, 2026, 13:11:36 MT (clock as read): row 353 cell B, turn 4 of 6 (lab, /tmp/wt-join at 219619aa with cell A under it; nothing in a tree)
+Rulings (the lead, 1:07 and 1:09 PM): bar (d) is held to the frame BEFORE the join (623 against 417, +206: MET on my stills; the film UNKNOWN); the touch-join not ordered; cell B GO, turns 4 to 6;
+bar (c): the mist's MIDDLE within 4 px of the ring's line at the hour's seat, and its reach no further than the hour's own bodies at rest plus 2 px. /tmp/s110/arc given back on the word (57,202,100 B; its three json kept).
+Turn 4 (r353-t4, 13:06:00 to 13:07:54, exit 0): six iPad stills, kind rain, whole ring, bead off, way B, twelve hours at twelve stages (vapour 0.2 to 1, glass 0.08 to 0.8), errors 0, 211 calls.
+Draft 1 (the mist's box middle put ON the seat at every stage): WRONG by my eye: the cloud of a rain hour stands about 4 px above its seat by its own design, so a mist held on the seat
+stands that far below the glass as the glass comes: two cloud shapes, one over the other (rows seat, even, soft, lit, close at h3 to h5). Draft 1 is dropped.
+Looks: even (no lumps, no dimming) reads as a flat white sticker; soft (outline 0.5) softer but as flat; close (over 0, shade 0 to 0.4) eats the mist to a streak: wrong, dropped.
+READ (glass/shaders.ts, not mine, by reading): the hour's bodies draw their own cover inside their outline by the vapour's share, where they stand; the grown mist is a second mesh round them.
+Draft 2 (built 13:11, not drawn): the mist GROWS ABOUT THE SEAT and is the bodies' own outline where they stand once whole; it goes about the bodies' middle as before.
+Types clean; tests/small-*: 192 passed, 1 expected fail, 20 files; bytes one run 619,822 as sent, 1,880,693 written (cell A 619,782; 219619aa 619,694).
+Free disk 2154303488 B.
