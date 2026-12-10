@@ -1384,3 +1384,15 @@ the feet's own that follows the row. Not built.
 **Pillars, measured on the mover:** day 1 is 299 mm tall, day 6 139 mm; the crown is a whole dome of the rod's radius, 50 mm (the
 stage's `round` 1). At wholeShare 0.06 day 6's top is 8 mm out and the dome meets the water at a radius of 28 mm, against the
 hollow's 60 mm (`FEET.dark.reachM`): fault 2's cause.
+
+**Fault 2's cell (lab only, on UF at 0.06, the ages' change taken out).** `feetOf` gives each foot its rim's radius standing whole
+and `r`, the radius at which its dome meets the resting water (`whole × sqrt(out × (2 − out))`, `out` the share of the dome's own
+radius that is out); the ring is born at `r` and the hollow's stamp carries what the rim lacks of standing whole as age past its
+life, by which the ring's shader narrows the hollow. The hollow keeps the base's ratio to the rim (60 mm to 50 mm) at every
+instant. Desktop, Rainbow, Now to This Week: against the base 0 px to frame 85, most 4,509 px at 96, 0 from 109 (alike once 50 mm
+of the dome is out); no step (greatest pair-to-pair ratio 1.046); way back most 3,833 px at 146, 0 at 158. Rests equal by hash on
+three sizes. Bytes: raw js 3,914,768 to 3,914,916 (+148), gzip of all js 1,241,734 to 1,241,798 (+64). By eye at true size and at
+4 times: on the base a dark oval wider than the cap on both sides from about frame 92 to 100 and 142 to 148; on the cell the dark
+is no wider than the cap. No hard rim, no flash. The foot itself still hardly reads between the break and frame 100 (the standing
+bar stays not met). `tests/water-feet` 6 of 7: the seventh reads the source's text for the old line `put(f, FEET.lifeS, 2);` and
+would be rewritten with a head. Five lock turns for five said.
