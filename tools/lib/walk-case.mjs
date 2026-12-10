@@ -23,6 +23,11 @@
 // out/work/determinism-walk-leg.json. RED on tree 36 (MEASURED Dec 10, 2026: 4,598 px on the ring's top and bottom
 // arcs): the ring's lit core keeps the tube's width in px of the first draw that asked for it. It stays red until
 // its owner mends that; the tool does not retry it and does not excuse it.
+// THE LEG'S TWO WORDS (the lead's GO of Dec 10, 2026, 2:15 AM MT): --sizes <from>,<to> walks another pair of sizes, in
+// a window as wide as the wider and as tall as the taller (iPad to iPhone: 1194 by 852, the first leg's own);
+// --steps a,b,...,n names the steps of the 24 drawn in order on the walked page, the last one judged against a fresh
+// page's first draw of it. With neither word the leg is the first leg to the byte. A leg with a word writes
+// out/work/determinism-walk-leg-<from>-<to>.json and its folder, so the first leg's record is not written over.
 //
 // THE THIRD CASE, --links (the lead's order of Dec 10, 2026, 1:35 AM MT): the programs a page links AFTER it is
 // ready, inside a walked move, by part. A program linked inside a move is a hitch in the film and a wait on a live
@@ -39,6 +44,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { openCapture, withApp } from './browser.mjs';
 import { mustBeWhole } from './build-mark.mjs';
+import { readJson } from './facts.mjs';
 import { diffWords, pngDiff } from './png-diff.mjs';
 import { WORK, recordOf, writeJson } from './record.mjs';
 
@@ -90,22 +96,33 @@ export async function linksCase({ kind = 'rain', frames = LINKS.frames, budgetS 
 }
 
 /** Runs the case and gives the exit code: 0 green (with --prove: the proof holds), 1 red. */
-export async function walkCase({ kind = 'rain', prove = false, leg = false } = {}) {
+/** The leg of a pair of sizes and a list of steps; with neither word, the first leg itself. */
+function legOf(sizes, steps) {
+  if (!sizes && !steps) return { ...LEG, sizes: ['ipad', 'iphone'], own: '' };
+  const [from, to] = sizes ?? ['ipad', 'iphone'], all = readJson('config/showcase.json').sizes, a = all[from], b = all[to], list = steps ?? [LEG.before, LEG.step];
+  if (!a || !b || from === to || list.length === 0 || list.some((step) => !Number.isInteger(step) || step < 0)) throw new Error(`determinism --walk --leg: --sizes is two different sizes of config/showcase.json and --steps is whole steps; got ${sizes} and ${steps}`);
+  const viewport = { width: Math.max(a.width, b.width), height: Math.max(a.height, b.height) };
+  return { ...LEG, format: { name: `capture, size=${from}, a window of ${viewport.width}x${viewport.height} at scale 1`, query: `size=${from}`, viewport, scale: 1 }, before: list.slice(0, -1), step: list.at(-1), sizes: [from, to], own: `-${from}-${to}` };
+}
+
+export async function walkCase({ kind = 'rain', prove = false, leg = false, sizes = null, steps = null } = {}) {
   if (leg && prove) { console.log('determinism --walk: --prove is the first case\'s proof; it is not run with --leg'); return 2; }
+  if (!leg && (sizes || steps)) { console.log('determinism --walk: --sizes and --steps are the leg\'s words; say --leg with them'); return 2; }
+  const LEG_RUN = legOf(sizes, steps), [legFrom, legTo] = LEG_RUN.sizes, legBefore = [LEG_RUN.before].flat();
   const word = kind === 'none' ? '' : `&kind=${kind}`;
-  const from = leg ? `/now?size=ipad${word}&ui=0` : `/?size=ipad&chrome=1${word}`, to = leg ? `/now?size=iphone${word}&ui=0` : `/?size=iphone&chrome=1${word}`;
+  const from = leg ? `/now?size=${legFrom}${word}&ui=0` : `/?size=ipad&chrome=1${word}`, to = leg ? `/now?size=${legTo}${word}&ui=0` : `/?size=iphone&chrome=1${word}`;
   // A step's bars and the move's start: the first case's steps are shares of a move half a bar long from bar 0; the leg's are whole steps, 48 a bar, from bar 33.
-  const startedAtBars = leg ? LEG.startedAtBars : 0, barsOf = (step) => (leg ? LEG.startedAtBars + step / LEG.stepsABar : step * MOVE_BARS);
-  const folder = join(WORK, leg ? 'determinism-walk-leg' : prove ? 'determinism-walk-proof' : 'determinism-walk');
+  const startedAtBars = leg ? LEG_RUN.startedAtBars : 0, barsOf = (step) => (leg ? LEG_RUN.startedAtBars + step / LEG_RUN.stepsABar : step * MOVE_BARS);
+  const folder = join(WORK, leg ? `determinism-walk-leg${LEG_RUN.own}` : prove ? 'determinism-walk-proof' : 'determinism-walk');
   mkdirSync(folder, { recursive: true });
   const began = Date.now();
   const result = await withApp(async ({ browser, origin, version }) => {
     const out = leg
-      ? { ok: true, case: 'ipad to iphone at iPad\'s widths (the leg), step 9 first against step 9 after step 8', kind, from, to, leg: LEG, format: LEG.format, browser: version, pages: {}, against: [] }
+      ? { ok: true, case: LEG_RUN.own ? `${legFrom} to ${legTo} in a window of ${LEG_RUN.format.viewport.width}x${LEG_RUN.format.viewport.height} (the leg), step ${LEG_RUN.step} first against step ${LEG_RUN.step} after steps ${legBefore.join(', ')}` : 'ipad to iphone at iPad\'s widths (the leg), step 9 first against step 9 after step 8', kind, from, to, leg: LEG_RUN.own ? LEG_RUN : LEG, format: LEG_RUN.format, browser: version, pages: {}, against: [] }
       : { ok: true, case: 'ipad to iphone, nine steps, step 9', kind, from, to, moveBars: MOVE_BARS, shares: SHARES, format: FORMAT, browser: version, pages: {}, against: [] };
     /** One fresh page: the draws of `before` ('rest' or a share), then `last` (a share), read and pictured. */
-    const draw = async (name, what, before, last = leg ? LEG.step : 1) => {
-      const app = leg ? await openCapture(browser, origin, LEG.format, `${kind === 'none' ? '' : `kind=${kind}&`}ui=0`, LEG.route) : await openCapture(browser, origin, FORMAT);
+    const draw = async (name, what, before, last = leg ? LEG_RUN.step : 1) => {
+      const app = leg ? await openCapture(browser, origin, LEG_RUN.format, `${kind === 'none' ? '' : `kind=${kind}&`}ui=0`, LEG_RUN.route) : await openCapture(browser, origin, FORMAT);
       const one = async (step) => {
         const t = Date.now();
         if (step === 'rest') await app.page.evaluate((address) => window.drawn.setAddress(address, null, 0), to);
@@ -142,10 +159,11 @@ export async function walkCase({ kind = 'rain', prove = false, leg = false } = {
       console.log(`${one} against ${other}: ${same ? 'SAME' : 'DIFFERENT'}: the world's pixels ${a.end.pixels === b.end.pixels ? `the same (${a.end.pixels.slice(0, 12)})` : `${a.end.pixels.slice(0, 12)} against ${b.end.pixels.slice(0, 12)}`}; the page's picture ${diffWords(picture)}; the type alone ${diffWords(type)}`);
       return same;
     };
-    await draw('fresh', 'step 9 as the first draw of a fresh page', []);
+    await draw('fresh', `step ${leg ? LEG_RUN.step : 9} as the first draw of a fresh page`, []);
     if (leg) {
-      await draw('after-8', 'step 8, then step 9: step 9 is the second draw', [LEG.before]);
-      if (!(await against('after-8', 'fresh'))) out.ok = false;
+      const walked = LEG_RUN.own ? 'walked' : 'after-8';
+      await draw(walked, LEG_RUN.own ? `steps ${legBefore.join(', ')}, then step ${LEG_RUN.step}` : 'step 8, then step 9: step 9 is the second draw', legBefore);
+      if (!(await against(walked, 'fresh'))) out.ok = false;
       return out;
     }
     if (prove) {
@@ -175,8 +193,8 @@ export async function walkCase({ kind = 'rain', prove = false, leg = false } = {
     console.log(holds ? 'determinism --walk --prove: the proof holds (step 8 against step 9 was said DIFFERENT and placed)' : 'determinism --walk --prove: THE PROOF FAILED (two instants of the move were not told apart, or not placed)');
     return holds ? 0 : 1;
   }
-  writeJson(join(WORK, leg ? 'determinism-walk-leg.json' : 'determinism-walk.json'), result);
-  console.log(`determinism --walk${leg ? ' --leg' : ''} ${kind}: ${counts}`);
+  writeJson(join(WORK, leg ? `determinism-walk-leg${LEG_RUN.own}.json` : 'determinism-walk.json'), result);
+  console.log(`determinism --walk${leg ? ' --leg' : ''}${leg && LEG_RUN.own ? ` ${legFrom} to ${legTo}, steps ${[...legBefore, LEG_RUN.step].join(',')}` : ''} ${kind}: ${counts}`);
   console.log(result.ok ? `determinism --walk${leg ? ' --leg' : ''}: pass` : `determinism --walk${leg ? ' --leg' : ''}: FAIL`);
   return result.ok ? 0 : 1;
 }
