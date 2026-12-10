@@ -31,7 +31,7 @@ import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } 
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
-import { hoursSeen, RING_PART, ringSeen } from '../scenes/ring';
+import { RING_PART, ringSeen } from '../scenes/ring';
 import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
@@ -1424,9 +1424,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             const at = pointOnFrame(one.at.position, camera, css.height);
             return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null };
           });
-          // LAB (the lead's ruling 3 of Dec 10, 2026, 2:03 AM MT): `hours` is each hour of the ring as the frame of this instant shows it, by the stage's function (`hoursSeen`).
           // LAB RIDING (the lead's order of Dec 10, 2026, 12:10 AM MT): `seen` is the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`).
-          return { handed: staged.format.ring ?? null, layout: staged.format.layout, seen: ringSeen(staged), hours: hoursSeen(staged), staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
+          return { handed: staged.format.ring ?? null, layout: staged.format.layout, seen: ringSeen(staged), staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
         }
         case 'week': {
           // LAB seam (fault 340; the lead's order of Dec 9, 2026, 12:29 PM MT): where the week row's seven plates stand on the frame, CSS px, by the
