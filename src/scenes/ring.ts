@@ -166,3 +166,49 @@ export function ringSeen(frame: WorldFrame): RingSeen | null {
   if (!top || !foot) return null;
   return { x: (top.xPx + foot.xPx) / 2, y: (top.yPx + foot.yPx) / 2, radiusPx: Math.hypot(top.xPx - foot.xPx, top.yPx - foot.yPx) / 2 };
 }
+
+/** One hour of the ring as it is SEEN on a frame, CSS px of the frame. */
+export interface HourSeen {
+  /** Its clock position, 0 (twelve o'clock) to 11, and the hour of the list it shows (`hour[k]` of the values). */
+  hour: number;
+  k: number;
+  /** The middle of its box. */
+  x: number;
+  y: number;
+  /** The width of its box as the frame's camera shows it. */
+  widthPx: number;
+  /**
+   * How much of it is here, 0 to 1, by its own arrival (`WorldArrival`): whole (1) where it has none or changes under vapour; the
+   * share of its way done while it arrives by `form`; what is left of its way while it leaves by `unform`; its opacity in a fade.
+   */
+  seen: number;
+}
+
+/**
+ * The hours of the ring as they are seen on a frame, in clock order from twelve o'clock, by the frame's OWN camera and its OWN
+ * objects (kit/spec/MOTION.md, Size to size: "the first six hour sculptures lift off the ring, travel to the hours list and settle
+ * there at list size ...; the rest and the ring leave by `unform`"): each hour is read where the mover has it at that instant and
+ * as much as its arrival says, so an hour that travels is followed and an hour that leaves is known as it thins. An entry is null
+ * where that hour is behind the camera; the whole is null where the frame has no hour of the ring (Desktop at rest, every screen
+ * but Now). Pure. It reads the hours alone: the ring's circle is `ringSeen`.
+ */
+export function hoursSeen(frame: WorldFrame): readonly (HourSeen | null)[] | null {
+  const hours = frame.objects.filter((object) => object.part === RING_PART && typeof object.values.hour === 'number');
+  if (hours.length === 0) return null;
+  return [...hours]
+    .sort((a, b) => (a.values.hour as number) - (b.values.hour as number))
+    .map((object) => {
+      const at = pointOnFrame(object.at.position, frame.camera, frame.format.height);
+      if (!at) return null;
+      const arrival = object.arrival;
+      const seen = !arrival || arrival.way === 'cloud' ? 1 : arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.opacity;
+      return {
+        hour: object.values.hour as number,
+        k: typeof object.values.k === 'number' ? object.values.k : (object.values.hour as number),
+        x: at.xPx,
+        y: at.yPx,
+        widthPx: (frame.camera.focalPx * object.box[0] * object.at.scale[0]) / at.depthM,
+        seen: Math.min(Math.max(seen, 0), 1),
+      };
+    });
+}
