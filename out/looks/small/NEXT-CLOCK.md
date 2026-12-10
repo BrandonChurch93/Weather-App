@@ -1928,3 +1928,40 @@ THE RING'S LAST EIGHTH (the lead's 4:50, 3: by reading, nothing built):
 - FORM O, dearer, named only: the glass's own opacity (`arrival(1, 1, share)`) takes the whole body out truly, but
   the tube, core, drops and marks would each have to name `arrival`, and a body that blends is drawn by a program
   of its own in `glass` and in the mirror: programs added, count UNKNOWN, and the door must make them.
+
+## 5.76 Form M drawn in the lab (the ring's last eighth); the tint on the list's I06 by night (clock read 05:13:02 MT, Dec 10)
+
+Both are LAB forms in no tree (/tmp/s110/lab-formM-on-157d2c69.patch, lab-deadline-sum2-tint-on-157d2c69.patch).
+
+WRONG FIRST, form M:
+- By eye the ring still goes in about two frames. It stands near whole through 58 (a little dimmer at 57 and 58),
+  is a pale ghost of itself at 59, and is gone at 60. The count falls over four frames; the eye sees 58, 59, 60.
+- At 59 and at 61 the ticks and the core's lines are thin white lines on a ghost of a tube: the lines outlast the body.
+- On the way back the step 61 to 62 takes 443 px, 42 in 100 of the count at 55 (1,064): over the 40 by 17 px.
+  Going out the largest step (58 to 59) is 412, 39 in 100: inside the bar by 14 px.
+- The cost is +185 B as sent, over the +100 to +160 I stated.
+- In the lab only the ring's tube, core, mark and hours thin so; ice and the night bodies keep the old stop.
+- Programs are compared by COUNT at each frame, not by name. The band's luma is my Rec. 709 on the 8-bit still; the
+  tools' own script is not in my tree. Now to This Week and back only; iPhone, other moves, dusk: not drawn.
+MEASURED (one worktree /tmp/t36 on 157d2c69, one build, one run: 601,893 B as sent, 1,828,489 written, +185 over
+601,708; tree 36 is /tmp/s110/dist-36; the tools' iPad case, capture, 1408 by 852, rain; turns 05:05:31 to 05:07:12,
+05:07:25 to 05:09:06, 05:09:25 to 05:11:55):
+- Rests: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8: EQUAL by hash, programs 99 / 99 / 86.
+- Programs linked, ready then frames 55 to 60: 99, 102, 103, 103, 103, 104, 104 on form M AND on tree 36; none more
+  through This Week to Now 60 to 66 on either.
+- Bright px in the band (luma 200 or over, 180 to 235 px from (597, 370), above y 300), Now to This Week 55 to 60:
+  tree 36: 1,064, 1,073, 1,062, 1,097, 0, 0. Form M: 1,064, 1,073, 883, 627, 215, 0.
+  This Week to Now 60 to 66: tree 36: 0, 0, 1,109, 1,085, 1,102, 1,077, 1,520. Form M: 0, 210, 653, 904, 1,102, 1,077, 1,520.
+  Frames 55, 56, 60, 64, 65, 66 are equal by hash on both; form M changes 57 to 59 and 61 to 63 only.
+- Sheets ring-last-eighth-ipad-rain-*.png (1 to 1, the same box of both), the clip ring-last-eighth-clip-*.mp4
+  (13 frames at 4 a second, 2x, tree 36 over form M: the two ways joined, far slower than the move).
+STATED: the fall is short because the stage's own vapour falls from 1 of 8 to nothing inside frames 56 to 60; form M
+follows that number and adds none of its own.
+
+WRONG FIRST, the tint:
+- With 1.8, 1.05, 0.55 the list's I06 line by night is pale pink-lilac, not the cut's warm cream: mean of the lit px
+  (126, 112, 115) for the sum's (110, 113, 133). Still 1 px, still even on both limbs, still 0 px over 200 (most 186).
+MEASURED (Desktop clear_night rest, frame 600, box x 2236 to 2310, y 296 to 372; lit = over the ground by 80; this
+count's ground is the box's left strip, so its 375 is not the 365 of record 5.75): the sum 74dd789bf4: over 150: 29,
+lit 375, most 184. The sum with the tint 96b7ecab92: over 150: 30, lit 377, most 186; 1,930 px differ from the sum,
+most 32 levels. Programs 102 as the tree. As sent 601,834 B: +24 over the sum, +126 over 157d2c69.
