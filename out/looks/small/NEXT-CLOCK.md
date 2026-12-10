@@ -1013,3 +1013,27 @@ UNKNOWN: whether `low` and `reach` give the picture's fall; the ladder outside t
 
 The lead's cell of 10:45 PM (taken): ticks and arcs ride the arrival's glass as the tube does; an hour's gap in the
 foot arc closes by that hour's own share. Not drawn yet.
+
+## 5.42 The lead's cell of 10:45 PM: ticks and arcs ride the glass (clock READ 23:07:31 MT, Dec 9): the tree's own behaviour, before the draw
+
+Tool lab-scene-move.mjs (capture's setMove between two screens; my frame / 240 = the move's share; the stage's move
+frame = mine / 2). Drawn on /tmp/t36's dist (157d2c69 + the bead lab: ring's tube, ticks, arcs, hours untouched).
+
+WRONG, by eye:
+- lab-arc40, iPhone /week to /: the whole ring (tube, ticks, bright lines, crisp moons, suns as pale balls) pops in
+  at my frame 124 (stage 62) over the pillars; it does not change from 124 to 154.
+- lab-arc41, iPad / to /week: at my frames 110 to 116 (stage 55 to 58, the hours' last eighth) the tube, ticks and
+  hours stand in front of the pillars, suns as dark balls with an orange glow; at 106 and 108 the ring is hidden
+  behind the pillars; at 118 nothing of the ring is in the list.
+
+MEASURED (one run each): way back, 13 ring parts with arrival form: vapour 0.033 glass 0 at share 0.508; 0.067 at
+0.517; 0.5 at 0.625; 1 at 0.75; glass 0.267 at 0.817. Now to This Week, unform: glass 0.5 at 0.125; glass 0 vapour
+0.733 at 0.317; vapour 0.4 at 0.4; 0.2 at 0.45; 0.033 at 0.492; none at 0.5. All hours the same numbers.
+
+STATED: gradeOf steps `here` = round(vapour x opacity x 8); the tube takes the fullest hour's grade; arrivalDress
+keeps a body's own milk at glass 0 and takes only its rim; edgeCoverPx thins by the faces' turn, never a tube's
+middle. So `here` 1 of 8 reads whole.
+
+THE CELL, said to the lead 11:06:51 PM before its draw: R1 ticks' length and their points' size by the ring's
+glass share, none at 0; R2 the core's draw not at glass 0, its milk's cover times the glass share; R3 (the foot's
+gaps) not yet: cause of the last eighth in front of the pillars UNKNOWN.
