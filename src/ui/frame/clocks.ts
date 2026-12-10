@@ -52,17 +52,6 @@ export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
  */
 export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
 
-/**
- * LAB road (iv) BY THE GAP (the lead's ruling of Dec 10, 2026, 3:15 AM MT: "no table of written instants anywhere: the share comes from the
- * measured gap between the hour word's box and the hero's last line's box, each frame"): between iPhone and iPad an hour word gives way to
- * the hero's block by where the two boxes stand in the frame being drawn, and by nothing else (slide.ts, `yields`). Px of the window:
- * `near`, the clear distance at or under which none of the word is seen; `rest`, how far under its own rest's distance a word that rests
- * nearer than that begins to be 0; `down` and `across`, the clear distance over `near`, down and across, at which the word is whole again
- * (down the boxes close at up to 6 px an instant of the film's road, across at up to 9: six instants each). A word that rests nearer
- * than that is whole at its rest. The share is handed to the screen as `Reflow.seen`: its letters and their near shadow take it in the type's file.
- */
-export const YIELD = { near: 8, rest: 2.5, down: 36, across: 54 } as const;
-
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** One block's clocks: `travel` 0 at the place of the layout left, 1 arrived; `arrange` 0 the arrangement left, 1 the one arrived at. */

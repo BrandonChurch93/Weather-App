@@ -494,11 +494,12 @@ function start(): void {
     }
     const way = staged ? partsPlace(moving!) : slideWay;
     // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
-    const marks = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[] }).staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
+    const read = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[]; seen: { x: number; y: number; radiusPx: number } | null }) : null;
+    const marks = read ? read.staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
     const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
     const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
     // LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (the readout `ring`, `seen`): the seat the hour words ride between iPhone and iPad.
-    const seen = runtime ? (runtime.drawn.readout('ring', 0) as { seen: { x: number; y: number; radiusPx: number } | null }).seen : null;
+    const seen = read ? read.seen : null;
     const seat = seen ? { x: seen.x, y: seen.y, r: seen.radiusPx } : null;
     // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
     const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
