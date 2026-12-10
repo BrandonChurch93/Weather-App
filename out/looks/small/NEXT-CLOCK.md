@@ -425,8 +425,9 @@ draw take one mist round the group; at no share the body darker than its mist.
   `lab-arc14-wayB-cell3-hour-forming-beside-tree-11-frames-ipad2x.png` (11 of its frames at 200 px a cell).
   WRONG by my eye: way B's mist is a flat mauve cut-out of the hour, putty and not vapour, lighter than the night
   behind the stars; on the stars the tree's road reads better than way B (thin stars that fatten). The tree's road
-  on the cloud: a dark cloud, darker than the dusk, for half the move. MEASURED: the tree's road gives 15 pictures in
-  30 frames (frames come in equal pairs by their hashes); way B gives 30.
+  on the cloud: a dark cloud, darker than the dusk, for half the move. MEASURED: the tree's road gives 17 pictures in
+  30 frames (frames come in equal pairs by their hashes). CORRECTED 6:19 PM MT: this line first said 15, and said way B
+  gives 30; way B's count was not taken (its last three frames are three pictures, no more is MEASURED).
 - THE LAB STRIPPED of the roads that are not carried (A, (i) with its pass, (ii), iif, the dusk knob, the seats'
   numbers): `__labRoad` is 'B' or unset. Bytes as sent, one tree, one run each, lab knobs in: arc33 614,335;
   arc34 (stripped, the joined bodies' mist added) 613,930; arc35 (a lean of the mist's normals) 614,088; arc36
@@ -443,3 +444,29 @@ draw take one mist round the group; at no share the body darker than its mist.
   `lab-arc15-wayB-cell3-mist-lit-from-behind-5-trials-ipad2x.png`: with the family's own numbers lit tenth 151,
   darker half 105 (188 degrees); with fill 0.5 and sun 2: 170 and 115; fill 0.3 and sun 3.5: 191 and 143 (tan).
 - Patch: `lab-arc15-tip6-wayB3-stripped.patch` (the whole lab at arc37 on tree 35 at 3407463b; replaces lab-arc14).
+
+### 5.26 The lead's rulings of 6:22 and 6:26 PM MT; the mark's smooth numbers FIRST (written 6:35 PM MT, clock as read)
+
+- WRONG FIRST. The fog still (MEASURED, drawn 6:19:32 to 6:21:35 PM MT, `lab-arc16-fog-joined-mist-ipad2x.png`): the
+  mist over the fog's cloud reads as soft white vapour, but the three fog bars get NO mist and pop in as hard white bars
+  at glass 0.2. That is not "one mist round the group". The mist cell (arc38, normals by the key's way) at 188 degrees
+  reads as a tan biscuit with a paler rim on the key's side, not a lit side and a shaded side: p90 177, darker half 120,
+  15% of its pixels under level 110 (bars: 160 or more, 95 or less, a third or more). NOT passed. A trial of 6:28 PM MT
+  (shares of the way across between which it turns, `shadeTo`, `litFrom`) drew NO mist at all (calls 142, five equal
+  pictures): its cause is not found; it waits behind the mark.
+- The lead's ruling of 6:22 PM MT: GO on the mist's normals by the key's way as a lab cell; bars at 188 degrees and one
+  hour by night; colour fit to the scene's vapour within 20 a channel (MEASURED aim: lit 177,150,149, shade 84,76,98);
+  the vapour seat names no lit or shade colour (its word of 6:24 PM MT), so the aim stays MEASURED; STARS: way B does
+  not dress stars (done in the lab: `I07` forms by the tree's road); the stepping on the tree's road is 17 pictures in 30
+  frames because an arrival is drawn in `ARRIVAL.levels` = 8 levels each of vapour and of glass (STATED from the text).
+- The lead's order of 6:26 PM MT, FIRST: the NOW mark takes the stage's opacity and a radius as smooth numbers. The
+  stage MEASURED on its base: peaks over the sky 6, 7, 39, 107 at frames 66 to 69; a grey bead in the cross. Cause in
+  `arrival.ts`: 8 levels and `thinPx` reaches the ball's radius at 4 of 8, so only levels 5 to 8 are seen.
+  LAB (in `lab-arc17-mark-smooth.patch`): the mark's dress names the glass's `arrival`; its glass, vapour and opacity
+  go to the dress as numbers each frame (no levels, no dress made for a move); its ball is scaled by `values.radius` on
+  the mark (none: 1), never under `RING_MARK.leastPx` = 1.5 CSS px wide; its light into light() by the same numbers.
+  In drawing at 6:34 PM MT; NOT MEASURED yet.
+- BYTES as sent, tree `/tmp/main-wt`, one run each (MEASURED): tree 35 611,499; the head candidate with every lab knob
+  and the counter out (arc37's content) 613,879 (+2,380; 521 under the line 614,400); arc38 614,280; arc39 614,335; the
+  lab with the mark's cell on top 614,455 (a lab build, over the line by 55: no tree).
+- GIVEN BACK 6:23 PM MT on the lead's word: `/tmp/s110/seat`, 131,710,976 B.
