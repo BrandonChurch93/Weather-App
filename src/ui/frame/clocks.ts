@@ -51,11 +51,6 @@ export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
  * from `gone` to the search's end (slide.ts, `SEARCH.long`); the hours come back from `back` to the move's end. NOW's word stands.
  */
 export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
-/** How much of an hour word of the ring is seen between iPhone and iPad at `share`: `out` on its way out, `into` on its way back. */
-export function hoursAway(share: number): { out: number; into: number } {
-  const smooth = (x: number): number => { const c = clamp(x); return c * c * (3 - 2 * c); };
-  return { out: 1 - smooth(share / HOURS_AWAY.gone), into: smooth((share - HOURS_AWAY.back) / (1 - HOURS_AWAY.back)) };
-}
 
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 

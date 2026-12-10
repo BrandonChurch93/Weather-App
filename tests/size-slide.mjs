@@ -324,9 +324,13 @@ for (const name of asked) {
 // LAB `capture-ring` (the lead's ruling of Dec 9, 2026, 1:17 PM MT): the same slide on CAPTURE's road, the film's. Desktop to
 // iPad on Now by `window.drawn.setMove`, 13 instants of the move's 7 beats (every 14th of 168ths of it and both ends),
 // drawn first to last on one page and last to first on another:
-//   - AN INSTANT IS ITS OWN: the pixels, the readout `room` and every part's box and opacity are the same in both orders.
-//   - THE SLIDE RUNS THERE: inside the move `room.made` is a yes or a no, never null; no before the room's share of the
-//     move (`RING_STEPS.room`, src/scenes/now/settings.ts) and yes from it on.
+//   - AN INSTANT IS ITS OWN: the pixels and every part's box, drawn scale and opacity are the same in both orders.
+//   - THE SLIDE RUNS THERE: inside the move the room is made or it is not, never null; not before the room's share of the
+//     move (`RING_STEPS.room`, src/scenes/now/settings.ts) and made from it on. THE ROOM IS READ FROM THE DRAWN BOXES
+//     (`roomOf` below; the build carries no readout for it): `rows` the parts seen that the address arrived at does not
+//     have, and the hours seen nearer their row in the address left than their seat in the one arrived at; `px` the farthest any other part seen stands from its box in the
+//     address arrived at alone, with its drawn scale's share of 100 px; made where `px` is 1 or less and `rows` is 0;
+//     null where the page holds no part that only the address arrived at has (no slide runs there).
 //   - NO HOUR OF THE RING IS SEEN BEFORE THE RING IS WHOLE (`RING_STEPS.whole`), and every one is by the move's end.
 //   - THE ENDS ARE THE TWO ADDRESSES: before the move's first instant and at its last the parts stand as the address drawn alone has them.
 if (asked.includes(CAPTURE_RING)) {
@@ -340,13 +344,25 @@ if (asked.includes(CAPTURE_RING)) {
       const box = element.getBoundingClientRect();
       let opacity = 1;
       for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
-      parts[element.getAttribute('data-part')] = { x: box.left, y: box.top, w: box.width, h: box.height, opacity };
+      parts[element.getAttribute('data-part')] = { x: box.left, y: box.top, w: box.width, h: box.height, opacity, k: new DOMMatrix(getComputedStyle(element).transform).a };
     }
     return parts;
   };
   const instant = async (page, i) => {
-    const at = await page.evaluate(async ([m, t]) => { await window.drawn.setMove(m, null, t); return { hash: await window.drawn.pixelHash(), room: window.drawn.readout('room', t) }; }, [move, STARTED + (i / N) * (BEATS / 4)]);
-    return { i, ...at, parts: await page.evaluate(boxes) };
+    const at = await page.evaluate(async ([m, t]) => { await window.drawn.setMove(m, null, t); return { hash: await window.drawn.pixelHash() }; }, [move, STARTED + (i / N) * (BEATS / 4)]);
+    return { i, share: i / N, ...at, parts: await page.evaluate(boxes) };
+  };
+  const roomOf = (one, ends) => {
+    const names = Object.keys(one.parts), seen = (part) => one.parts[part].opacity > 0, HOUR = /^hour:\d+$/, RING = /^own:(now-mark|ring)$/;
+    if (!Object.keys(ends.to).some((part) => !(part in ends.from) && part in one.parts)) return { made: null, px: null, part: null, rows: null };
+    const rows = names.filter((part) => seen(part) && (!(part in ends.to) || (HOUR.test(part) && far(one.parts[part], ends.from[part]) < far(one.parts[part], ends.to[part])))).length;
+    let px = 0, part = null;
+    for (const name of names) {
+      if (!seen(name) || HOUR.test(name) || RING.test(name) || !(name in ends.to)) continue;
+      const off = far(one.parts[name], ends.to[name]) + 100 * Math.abs(one.parts[name].k - ends.to[name].k);
+      if (off > px) { px = off; part = name; }
+    }
+    return { made: px <= 1 && rows === 0, px, part, rows };
   };
   const alone = async (page, address) => { await page.evaluate(async ([a, t]) => { await window.drawn.setAddress(a, null, t); }, [address, STARTED]); return page.evaluate(boxes); };
   try {
@@ -361,18 +377,20 @@ if (asked.includes(CAPTURE_RING)) {
       const back = [];
       for (const i of [...order].reverse()) back.unshift(await instant(second.page, i));
       await second.close();
+      for (const one of [...there, ...back]) one.room = roomOf(one, ends);
+      console.log(`${name}: the room by the drawn boxes, instant: rows, px (part): ${there.map((one) => `${one.i}: ${one.room.rows}, ${one.room.px === null ? 'null' : one.room.px.toFixed(1)} (${one.room.part})`).join('; ')} (LOGGED)`);
       for (const i of order) {
         const a = there[i], b = back[i];
         say(a.hash === b.hash, `instant ${i} of ${N} draws the same pixels first to last and last to first (${a.hash.slice(0, 12)})`);
-        say(JSON.stringify(a.room) === JSON.stringify(b.room) && JSON.stringify(a.parts) === JSON.stringify(b.parts), `instant ${i}: the same readout room and the same boxes in both orders`);
+        say(JSON.stringify(a.room) === JSON.stringify(b.room) && JSON.stringify(a.parts) === JSON.stringify(b.parts), `instant ${i}: the same room and the same boxes and drawn scales in both orders`);
       }
-      const inside = there.filter((one) => one.room.share !== null && one.room.share > 0);
+      const inside = there.filter((one) => one.share > 0);
       say(inside.length >= N - 2 && inside.every((one) => one.room.made !== null), `inside the move the slide runs: room.made is never null (${inside.length} instants)`);
-      say(inside.filter((one) => one.room.share < ROOM - 1e-9).every((one) => one.room.made === false), 'the room is not made before its share of the move');
-      say(inside.filter((one) => one.room.share >= ROOM + 0.01).every((one) => one.room.made === true), 'the room is made from its share of the move on');
+      say(inside.filter((one) => one.share < ROOM - 1e-9).every((one) => one.room.made === false), 'the room is not made before its share of the move');
+      say(inside.filter((one) => one.share >= ROOM + 0.01).every((one) => one.room.made === true), 'the room is made from its share of the move on');
       const hours = (one) => Object.keys(one.parts).filter((part) => /^hour:\d+$/.test(part) && one.parts[part].opacity > 0);
       const stack = (one) => Object.keys(one.parts).filter((part) => /^(hour:\d+|own:now-mark)$/.test(part) && one.parts[part].opacity > 0);
-      const early = inside.filter((one) => one.room.share > 0.1 && one.room.share <= WHOLE);
+      const early = inside.filter((one) => one.share > 0.1 && one.share <= WHOLE);
       say(early.length > 0 && early.every((one) => stack(one).length === 0), `no hour of the ring is seen before the ring is whole (${early.map((one) => stack(one).length).join(' ')})`);
       const last = there[N];
       say(Object.keys(ends.to).every((part) => far(last.parts[part], ends.to[part]) <= REST_WITHIN && Math.abs((last.parts[part]?.opacity ?? 0) - ends.to[part].opacity) <= SEEN_WITHIN), 'the move over, every part stands as the address arrived at has it alone');

@@ -584,11 +584,11 @@ function start(): void {
     const stated = source.values(at, instant.worldMs);
     const values = taken ? stated : valuesBefore(stated);
     const other = otherSide(instant.move, at, instant.worldMs);
-    const { panels, icons, room } = faceWith(frame, at, under, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other);
+    const { panels, icons } = faceWith(frame, at, under, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other);
     // The type blocks ride beside the panels and the icons (the lead's order of 5:49 AM MT, Dec 6, 2026): the stage
     // reads `Face.shadeBlocks` and makes the shade from it (`shadeWithBlocks`, src/capture/drawn.ts).
     const shadeBlocks = shadeFor(frame, at, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other, panels);
-    return { panels: panelsForCanvas(panels), icons, shadeBlocks, ...(room ? { room } : {}) };
+    return { panels: panelsForCanvas(panels), icons, shadeBlocks };
   };
   /**
    * The cells of Places for the stage on a frame staged (`WorldFormat.places`, D256 i 2; the seam agreed with the

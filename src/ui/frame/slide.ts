@@ -35,15 +35,7 @@ export interface SlideNow { from: LayoutName; way: number; share: number; ring?:
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number | undefined; /** LAB (step 2): how much of the part's GLASS is seen where that is not `shown` (the tab pill's body stands while its words go, and forms before they come). */ glass?: number | undefined; /** LAB (step 2): the search control between the round button (0) and the field (1). */ open?: number | undefined }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
-export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null; room: () => Room };
-
-/**
- * LAB R: whether the room is made, that is, whether the frame's blocks stand at the spacing of the ring's layout (the capture's
- * readout `room`): `px` the farthest any block that travels stands from its place there (its shift, and its scale's share of 100 px),
- * `part` that block's name, `rows` how many of the list's rows are seen at all, `made` true where `px` is 1 or less and `rows` is 0.
- * The ring is drawn and undrawn, and an hour comes or goes, only in a frame where `made` is true.
- */
-export interface Room { made: boolean; px: number; part: string | null; rows: number }
+export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: ScreenProps | null; /** The layout left: its parts and its frame at this size. */ before: { parts: ScreenPart[]; frame: FrameLayout }; /** LAB (step 2): the tab pill in a change of size where one layout has it at the foot and the other at the top: two parts, each at its layout's own REST place and size, or null where the pill is the layout's own part. */ pills: { was: PillRest | null; here: PillRest | null } | null; /** LAB (step 2): the scale a part that does not wear its own sizes is drawn at in this frame. */ sizeNow: number; was: (name: string) => Shift | null };
 
 /** LAB (step 2): one of the tab pill's two parts: the pill as `layout` rests it (`frame`: that layout's frame at its own size), its box's top middle at `x`, `y` of the window, and how much of its glass and of its words is seen. */
 export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; glass: number; words: number }
@@ -81,16 +73,6 @@ const CONTROLS = [['tabPill', 'tab-pill'], ['searchField', 'search-field'], ['se
 const clamp = (n: number): number => Math.min(1, Math.max(0, n));
 /** LAB RIDING: the ring's travel from its iPhone place to its iPad place over which the six words only iPad has are seen: from `from` over `span`, each word over `each` of it. */
 const RIDE = { from: 0.8, span: 0.2, each: 0.1 } as const;
-/**
- * LAB RIDING, road (ii) (the lead's ruling of Dec 10, 2026, 1:06 AM MT): between iPhone and iPad the hero makes room for the ring. The ring's
- * top left word ('11 PM') rises through the row of the hero's last line before it has slid past the line's right end (drawn Dec 10: over it
- * at instants 17 to 20 of 61). So the hero is smaller by `deep` of itself, about its own anchor, while the word passes: from `from` of the
- * way to iPad it shrinks, is least from `low` to `hold`, and is whole again by `out`; the same on the way back, counted from iPad's end.
- * Counted on the drawn records: with the hero's anchor held, the bars (8 px from every hour word) allow at most 0.89 of the frame's own
- * size at instant 19, so no road that only grows meets them (the lead's question of 1:16 AM MT).
- */
-const HERO_ROOM = { from: 0.05, low: 0.3, hold: 0.325, out: 0.6, deep: 0.14 } as const;
-
 /** LAB R: how far inside its seat, reference px toward the ring's middle, an hour's type begins its way in (and ends its way out). */
 const RING_RISE = 14;
 /** A plate's own point as the stage reads it out stands this far under the row of its top face, px of the layout's reference frame (MEASURED at rest, Dec 9, 2026). */
@@ -158,7 +140,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
     return { x: middle + (week[Number(day[1])] - middle) / (layout === 'ipad' ? 1 : PLATE_SPREAD[layout]) - across / 2 - corner[0], y: run.weekY + (rise - (PLATE_UNDER[layout] ?? 0)) * frame.s - corner[1], k: 1, shown: 1, at: corner };
   };
   // What a slide holds beside its poses where no slide runs under this one.
-  const bare = { pills: null, sizeNow: frame.s, olds: [] as Old[], left: null, before: { parts, frame }, was: (): Shift | null => null, room: (): Room => ({ made: true, px: 0, part: null, rows: 0 }) };
+  const bare = { pills: null, sizeNow: frame.s, olds: [] as Old[], left: null, before: { parts, frame }, was: (): Shift | null => null };
   // LAB (G4 on the pair laid by the window): the tab pill's two parts over the room's step alone (the window changes size in it and nowhere else),
   // in the shares the pill has between iPhone and iPad (`PILL`, `pillThin`): the same count of instants, the same steps. Outside the step the layout's own pill stands.
   const step = clamp(run.up ? (run.share - (1 - STEPS.room)) / STEPS.room : run.share / STEPS.room);
@@ -318,9 +300,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     if (a && b && before && (name === 'place' || (column && name === 'hero'))) {
       // The hero waits until the ring's hours are gone (clocks.ts, `HOURS_AWAY`) and is home with the search.
       const t = name === 'hero' ? swell(clamp((now.share - HOURS_AWAY.gone) / (SEARCH.long - HOURS_AWAY.gone))) : swell(clamp(now.share / SEARCH.long));
-      const up = toPad ? now.share : 1 - now.share;
-      const room = name === 'hero' ? 1 - HERO_ROOM.deep * soft(clamp((up - HERO_ROOM.from) / (HERO_ROOM.low - HERO_ROOM.from))) * (1 - soft(clamp((up - HERO_ROOM.hold) / (HERO_ROOM.out - HERO_ROOM.hold)))) : 1;
-      return { x: a[0] + (b[0] - a[0]) * t - at[0], y: a[1] + (b[1] - a[1]) * t - at[1], k: (sized.has(name) ? 1 : k) * room, shown: 1, at, from: { at: before, left: 1 - t } };
+      return { x: a[0] + (b[0] - a[0]) * t - at[0], y: a[1] + (b[1] - a[1]) * t - at[1], k: sized.has(name) ? 1 : k, shown: 1, at, from: { at: before, left: 1 - t } };
     }
     if (a && b && before && column && name.startsWith('reading:') && sized.has(name)) {
       const { travel, across = travel, arrange } = clock(name);
@@ -385,24 +365,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
     if (row) return { x: at[0] + slid.x - (before[0] + HOUR_ROW.hang * (down ? from.frame.s : -frame.s)), y: at[1] + slid.y - before[1], shown: travel === 0 ? seen : 0 };
     return name.startsWith('reading:') ? { x: at[0] + slid.x - before[0], y: at[1] + slid.y - before[1], shown: clamp(1 - 2 * travel) } : null;
   };
-  const room = (): Room => {
-    let px = 0, part: string | null = null, rows = olds.filter((old) => down && old.slid.shown > 0).length;
-    if (pair) for (const [name, at] of here) {
-      const slid = pose(name), before = was.get(name);
-      if (!slid || slid.shown <= 0) continue;
-      // Of the list: a row in its row's form, and on the way up the list's own furniture.
-      if (rowOf(name, listed) !== null ? clock(name).travel === (up ? 1 : 0) : up && LIST.test(name)) { rows += 1; continue; }
-      if (RING.test(name) || (up && !before)) continue;
-      // From its place in the ring's layout: the layout in view on the way to it, the layout left on the way from it.
-      // A day's words are carried by their middle (the two layouts' boxes differ in width), and their place in the ring's layout is under its plates, the gap in px of the size left.
-      const day = /^day:\d$/.test(name), mid = day ? ((wideWas.get(name) ?? 0) - (wideHere.get(name) ?? 0)) / 2 : 0;
-      const far = up && before ? Math.max(Math.abs(at[0] + slid.x - before[0] - mid), Math.abs(at[1] + slid.y - (day && underPlate !== null ? now.weekY! + gapWas! : before[1]))) : Math.max(Math.abs(slid.x), Math.abs(slid.y));
-      const off = far + 100 * Math.abs(slid.k - (down || sized.has(name) ? 1 : name.startsWith('reading:') ? small : begins));
-      if (off > px) { px = off; part = name; }
-    }
-    return { made: px <= 1 && rows === 0, px, part, rows };
-  };
-  return Object.assign(pose, { pills, sizeNow, olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt, room });
+  return Object.assign(pose, { pills, sizeNow, olds, left: down ? from : null, before: { parts: left0, frame: from.frame }, was: wasAt });
 }
 
 /** A part's style in its pose: the shift and the scale go before its own hang, about its top left. */
@@ -448,5 +411,5 @@ export function slidFace(face: InterfacePanels, slide: Slide, iconsOf?: (props: 
   const pill = (one: PillRest | null, prefix: string): InterfacePanel[] => (one && pillPanels ? pillPanels(one.frame, one.layout).map((panel) => ({ ...panel, id: `${prefix}${panel.id}`, phase: panel.phase * one.glass })) : []);
   const own = slide.pills && pillPanels ? face.panels.filter((panel) => !panel.id.startsWith('tab-pill')) : face.panels;
   const leaving = slide.pills ? [...pill(slide.pills.here, ''), ...pill(slide.pills.was, 'was:')] : [];
-  return { ...face, panels: [...own.map(posed), ...leaving], icons: [...face.icons.map(posed), ...left], room: slide.room() };
+  return { ...face, panels: [...own.map(posed), ...leaving], icons: [...face.icons.map(posed), ...left] };
 }
