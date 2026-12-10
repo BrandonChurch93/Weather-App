@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
 import { HELD_LAYOUTS, heldArgs, heldKept, heldLayoutLine } from './lib/held-layouts.mjs';
+import { notLongLine } from './lib/long-forms.mjs';
 import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
 import { GATE_BASE_REF, gateCountLine, owedGateLines, owedLine, owedNow } from './lib/owed.mjs';
@@ -305,7 +306,7 @@ async function phaseTwo() {
     if (long) {
       const world = built ? timed(() => heavy('tests/every-address.mjs', '--world')) : null;
       say(world && world.status === 0 ? 'PASS' : 'FAIL', 'every address opens over the world, one frame each (node tests/every-address.mjs --world)', world ? `${lastLine(world.text)}, ${world.seconds}` : 'not run: npm run build failed');
-    }
+    } else say(...notLongLine('world'));
   }
 
   // 4. Every one of the 25 kinds by `?kind=` and every move of section 9, without a stop in the weather (law M11).
@@ -362,7 +363,7 @@ async function phaseTwo() {
   for (const line of owedLines(built, 'npm run build failed')) say(...line);
   // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
   // must end 0. The line quotes each part's own count line and their sum (tools/lib/move-parts.mjs).
-  if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
+  if (!long) say(...notLongLine('move'));
   else {
     const file = 'tests/motion-move.mjs';
     const what = `the pixel proof of a move, the long form in its two parts (node ${file} --part 1, then --part 2)`;
