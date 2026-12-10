@@ -52,10 +52,18 @@ export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
  */
 export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
 
+/**
+ * LAB road (iv) by the clock (the lead's ruling of Dec 10, 2026, 2:15 AM MT): between iPhone and iPad the one hour whose words the hero's
+ * last line passes gives way and comes back, the hero keeping its size. Shares of the move's time on the way to iPad, the way down their
+ * mirror: whole until `from`, gone from `gone` to `back`, whole again from `whole` (instants 14, 20, 24 and 30 of 60). The share is the
+ * hour's `seen` (`BlockClock.seen`, handed to the screen as `Reflow.seen`): its letters and their near shadow take it in the type's file.
+ */
+export const HOUR_YIELDS = { part: 'hour:12', from: 14 / 60, gone: 20 / 60, back: 24 / 60, whole: 30 / 60 } as const;
+
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** One block's clocks: `travel` 0 at the place of the layout left, 1 arrived; `arrange` 0 the arrangement left, 1 the one arrived at. */
-export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number }
+export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen, and between iPhone and iPad how much of the hour that gives way (`HOUR_YIELDS`); left out, the block is whole. */ seen?: number }
 
 /** The row an hour's name stands in in Desktop's list (`listed`: the hours the list holds, the first row first), or null where the list has none. */
 export function rowOf(name: string, listed: readonly number[]): number | null {
@@ -150,6 +158,10 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
     // The right pair's 6 px across go with their value's own way across (reflow.tsx, `turned`: the first half of the turn), so the value is never nearer the window's edge than the column's 20 px.
     const across = leftPair ? smooth(second) : clamp(2 * arrange);
     return to === 'iphone' ? { travel, across, arrange } : { travel: 1 - travel, across: 1 - across, arrange: 1 - arrange };
+  }
+  if (name === HOUR_YIELDS.part && gridAndColumn(from, to)) {
+    const at = to === 'iphone' ? 1 - share : share, y = HOUR_YIELDS;
+    return { travel: way, arrange: way, seen: Math.max(clamp((y.gone - at) / (y.gone - y.from)), clamp((at - y.back) / (y.whole - y.back))) };
   }
   return { travel: way, arrange: way };
 }
