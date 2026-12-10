@@ -24,6 +24,26 @@ import { TYPE_ROLES, type TypeLayout } from '../../type/roles';
 import type { FrameLayout, Value } from '../contract';
 import { comes, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { T } from '../shared/Type';
+import { RING_NEAR_SHADOW, TYPE_SHADOW } from '../../type/settings';
+import { SHADE_GAIN_VARIABLE, shadeGain } from '../../type/wordFade';
+
+// LAB, scratch ("near shadow carried"): the shadow of every word of the ring (hour, degrees, chance of rain, NOW): the type's one soft shadow and the near one over it.
+// The ring's stack wears it at rest (ring.tsx) and inside a move between two layouts (`HourStackWords`): the stack stands on the open scene in both.
+const SHADE = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `;
+// The lengths of the shadow: the layout's scale, and inside a move the share the type's sizes are eased by (src/ui/type/ease.ts).
+const SCALE = 'var(--type-s) * var(--type-shade, 1)';
+// The share of each layer: the table's, times the gain a fading word's shadow wears (src/ui/type/wordFade.ts); at rest 1.
+const GAIN = 'var(--type-shade-gain, 1)';
+/** The ring's shadow with its near layers at `share` of their rest (1: as at rest on the ring; 0: the type's one shadow alone). */
+export function ringNear(share: number): CSSProperties {
+  return {
+    textShadow: [
+      `0 calc(${TYPE_SHADOW.downPx}px * ${SCALE}) calc(${TYPE_SHADOW.blurPx}px * ${SCALE}) ${SHADE}calc(${TYPE_SHADOW.share} * ${GAIN}))`,
+      ...Array.from({ length: RING_NEAR_SHADOW.times }, () => `0 0 calc(${RING_NEAR_SHADOW.blurPx}px * ${SCALE}) ${SHADE}calc(${RING_NEAR_SHADOW.share * Math.min(Math.max(share, 0), 1)} * ${GAIN}))`),
+    ].join(', '),
+  };
+}
+export const RING_NEAR: CSSProperties = ringNear(1);
 
 /** The gap between two lines of an hour's stack on the ring, reference px of its layout. MEASURED on iPad 01 and iPhone 01 (ipad.tsx, phone.tsx). */
 export const HOUR_GAP = { ipad: 5.5, iphone: 3.5 } as const;
@@ -190,19 +210,21 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
   // A seat of the stack, written in the reference px of the layout left so that `Seated` puts it at these px of the frame.
   const hung = (piece: HourPiece): Seat => ({ x: (HOUR_ROW.hang * flow.s) / flow.was, y: tops[piece] / flow.was, align: 'centre' });
   const closed = flow.arrange < 0.5;
+  // LAB, scratch ("near shadow carried"): a word still hung at the ring's seat stands on the open scene and wears the ring's shadow; the temperature loses the near layers as it rides to the row.
+  const fromRing = ring(flow.from);
   // The ring's chance of rain leaves the stack on the move's own clock, not the row's: `goes` of this flow is 1 - size / CHANCE_ON_RING.
   const leaving: Flow = { ...flow, arrange: clamp(flow.size / (2 * CHANCE_ON_RING)) };
   return (
     <>
       {closed
-        ? <Seated frame={frame} flow={flow} was={hung('label')} here={null}><T role="label">{label.text}</T></Seated>
+        ? <Seated frame={frame} flow={flow} was={hung('label')} here={null}><T role="label" style={fromRing ? RING_NEAR : undefined}>{label.text}</T></Seated>
         : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.label}><T role="label" lit={lit}>{label.text}</T></Seated>}
       {chance
         ? closed
-          ? <Seated frame={frame} flow={leaving} was={hung('chance')} here={null}><T role="chanceOfRain">{chance.text}</T></Seated>
+          ? <Seated frame={frame} flow={leaving} was={hung('chance')} here={null}><T role="chanceOfRain" style={fromRing ? RING_NEAR : undefined}>{chance.text}</T></Seated>
           : <Seated frame={frame} flow={flow} was={null} here={HOUR_ROW.chance}><T role="chanceOfRain">{chance.text}</T></Seated>
         : null}
-      <Seated frame={frame} flow={flow} was={hung('value')} here={HOUR_ROW.value}><T role="value">{value.text}</T></Seated>
+      <Seated frame={frame} flow={flow} was={hung('value')} here={HOUR_ROW.value}><T role="value" style={fromRing ? ringNear(1 - flow.arrange) : undefined}>{value.text}</T></Seated>
     </>
   );
 }
@@ -217,7 +239,7 @@ export function HourRowWords({ frame, flow, label, value, chance, lit }: { frame
  * dots (where across each row) and which row this hour was; its dot, its rule and its piece of the line: they are the list's, so they stand where the row had
  * them while the row is open and go out with its label, and the list drops nothing at the flip.
  */
-export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; marks?: { dots: readonly (number | null)[]; row: number; under?: number } | null }) {
+export function HourStackWords({ flow, label, value, chance, restGap, listed, lit, marks, seen: shown = 1 }: { flow: Flow; label: Value; value: Value; chance?: Value; restGap: number; listed: boolean; lit: boolean; /** How much of the hour is seen where it gives way inside the move (`Reflow.seen`, src/ui/frame/clocks.ts `HOUR_YIELDS`); left out, whole. */ seen?: number; marks?: { dots: readonly (number | null)[]; row: number; under?: number } | null }) {
   const gap = stackGap(flow, restGap);
   const left = 1 - flow.arrange;
   const fromRow = flow.from === 'desktop' && listed;
@@ -243,9 +265,12 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
     if (!fromRow) return undefined;
     return open ? { ...shift(piece, 1), ...seen(goes(flow)) } : seen(coming);
   };
+  // LAB (the lead's ruling of 2:15 AM MT, Dec 10, 2026, road (iv)): an hour that gives way to a word passing over it fades where it stands, its letters by the
+  // frame's share and their shadow by the type's curve (src/ui/type/wordFade.ts): the letters times 1.25, capped at 1, so no shadow stands with no letters.
+  const yielded: CSSProperties | undefined = shown < 1 ? { opacity: shown, [SHADE_GAIN_VARIABLE as string]: Math.round(shadeGain(shown) * 10000) / 10000 } : undefined;
   return (
     <Sized flow={flow}>
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined }}>
+      <span data-seen={shown < 1 ? shown.toFixed(3) : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined, ...yielded }}>
         {open && marks ? (
           <span data-goes="" style={{ position: 'absolute', left: '50%', top: 0, ...seen(goes(flow)) }}>
             {/* The row's piece of the line runs on to the next row's dot: under the row's foot it is seen as much as the next row is (`under`), so it ends at the foot of the last row still seen. */}
@@ -260,9 +285,9 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
             {marks.row < marks.dots.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: old(-HOUR_ROW.hang), top: old(HOUR_LIST.step), width: old(HOUR_LIST.width), height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
           </span>
         ) : null}
-        <T role="label" lit={open && lit} style={crossed('label', comes(flow))}>{label.text}</T>
-        <T role="value" style={shift('value', left)}>{value.text}</T>
-        {chance ? <T role="chanceOfRain" style={crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING))}>{chance.text}</T> : null}
+        <T role="label" lit={open && lit} style={{ ...RING_NEAR, ...crossed('label', comes(flow)) }}>{label.text}</T>
+        <T role="value" style={{ ...RING_NEAR, ...shift('value', left) }}>{value.text}</T>
+        {chance ? <T role="chanceOfRain" style={{ ...RING_NEAR, ...crossed('chance', clamp((flow.size - (1 - CHANCE_ON_RING)) / CHANCE_ON_RING)) }}>{chance.text}</T> : null}
       </span>
     </Sized>
   );

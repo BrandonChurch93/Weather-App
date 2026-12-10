@@ -12,6 +12,7 @@
 
 .desktop {
   --type-s: var(--s, 1);
+  --type-shade: 1;
   --type-hero-numeral: 188;
   --type-reading: 60;
   --type-reading-unit: 28;
@@ -37,6 +38,7 @@
 
 .ipad {
   --type-s: var(--s, 1);
+  --type-shade: 1;
   --type-hero-numeral: 164;
   --type-reading: 60;
   --type-reading-unit: 28;
@@ -62,6 +64,7 @@
 
 .iphone {
   --type-s: max(1, var(--s, 1));
+  --type-shade: 1;
   --type-hero-numeral: 112;
   --type-reading: 46;
   --type-reading-unit: 22;
@@ -96,7 +99,7 @@
   font-optical-sizing: auto;
   font-variant-numeric: tabular-nums;
   font-kerning: normal;
-  text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);
+  text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;

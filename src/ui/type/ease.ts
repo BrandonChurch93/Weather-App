@@ -20,6 +20,9 @@ export function typeScale(layout: TypeLayout, s: number): number {
   return layout === 'iphone' ? Math.max(1, s) : s;
 }
 
+/** What the lengths of a word's shadow are multiplied by inside a move between two layouts; left out, 1 (the layout at rest). */
+export const SHADE_SCALE_PROPERTY = '--type-shade';
+
 /** One side of the move: a layout and the scale the frame of the instant has under it. */
 export interface TypeSide { layout: TypeLayout; s: number }
 
@@ -47,6 +50,10 @@ export function easedType(left: TypeSide, arrived: TypeSide, share: number): Rec
     if (role.unitSize) out[`${sizeProperty(name)}-unit`] = ease(role.unitSize[left.layout], role.unitSize[arrived.layout]);
     if (role.lineHeight) out[`${sizeProperty(name)}-line`] = ease(role.lineHeight[left.layout], role.lineHeight[arrived.layout]);
   }
+  // LAB, scratch ("shadow's width eased"): the type's shadow is written in px times `--type-s`, the scale of the layout
+  // drawn; a block that wears its own eased sizes kept its letters' px and lost its shadow's (iPad's layout at 0.33 of
+  // its frame draws the 14 px shadow at 4.6 px). The shadow's lengths go on the same share as the sizes.
+  out[SHADE_SCALE_PROPERTY] = ease(1, 1);
   out['--type-unit-gap'] = ease(UNIT_GAP_PX[left.layout], UNIT_GAP_PX[arrived.layout]);
   out['--type-reading-unit-gap'] = ease(READING_UNIT_GAP_PX[left.layout], READING_UNIT_GAP_PX[arrived.layout]);
   out['--type-reading-percent-gap'] = ease(READING_PERCENT_GAP_PX[left.layout], READING_PERCENT_GAP_PX[arrived.layout]);

@@ -2,19 +2,18 @@
 // temperature outside each hour sculpture, and the word NOW by the lit mark.
 // The ring and its sculptures are the world's. The ring's band is a control
 // here (SCREENS.md, R50): a drag on it turns the hours, a tap opens Tonight.
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
-import { HOUR_ROW, HourStackWords, dotPlaces } from './hourWords';
+import { HOUR_ROW, HourStackWords, RING_NEAR, dotPlaces } from './hourWords';
 import { hoursShown } from './hoursFrom';
 import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
-import { RING_NEAR_SHADOW, TYPE_SHADOW } from '../../type/settings';
 
 export interface Ring {
   /** Centre and the reach of the type's centres, px of the frame. */
@@ -71,15 +70,6 @@ export interface RingFit {
 }
 
 /** How far out, at most, an hour's type is moved to stand clear, and the step it is tried in, px of the frame. */
-/** The shadow of every word of the ring (hour, degrees, chance of rain, NOW): the type's one soft shadow and the near one over it. */
-const SHADE = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `;
-const RING_NEAR: CSSProperties = {
-  textShadow: [
-    `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${TYPE_SHADOW.share})`,
-    ...Array.from({ length: RING_NEAR_SHADOW.times }, () => `0 0 calc(${RING_NEAR_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${RING_NEAR_SHADOW.share})`),
-  ].join(', '),
-};
-
 const FIT_MOST = 48;
 const FIT_STEP = 0.25;
 
@@ -402,7 +392,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: flow ? (
-        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
+        <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
