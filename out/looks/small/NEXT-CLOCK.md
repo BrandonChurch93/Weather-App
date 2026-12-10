@@ -2300,3 +2300,26 @@ Free disk 2508939264 B.
   dist-formPk 24,112,396 B; Pa to Pe 16,617,785 B; /tmp/s115/clip 21,773,935 B: 131,710,984 B in all.
 
 Free disk 2507165696 B.
+
+## 5.87 (Dec 10, 07:52 MT as read) Row 417's first half: form P as a head on tree 37, under way (NOT pushed yet)
+
+On the lead's 07:35 ruling. Branch agent/small-ring-out in /tmp/wt-join on tree 37's tip 939550c6, form P laid on it, knob out; not committed yet.
+WRONG FIRST: this heartbeat is late (the last push was 07:29:06; this one is past the 20 minutes). The head's largest 60-a-second step coming is
++428 (62 to 62.5), over the 424 of its going. The coming steps fall on the half frames (61.5, 62.5, 63.5), the going steps on whole frames.
+The tree's own steps stand in both columns: -438 at 54 to 54.5 going, +449 at 65.5 to 66 coming. A ghost of 88 to 94 px of 150 or over stays at
+59 and 59.5 going, 60.5 and 61 coming. main is not merged into the head (main is not in tree 37).
+MEASURED (iPad 1194 by 834 rain, the band of band.py: 180 to 235 px from (597, 370), y under 300; px of luma 200 or over / 150 or over; tree 37 | head):
+- going: equal by hash through 56.5 and from 60. 57: 1,062 | 744 / 3,194. 57.5: 1,101 | 785 / 3,208. 58: 1,097 | 361 / 2,642.
+  58.5: 0 / 4 | 365 / 2,696. 59: 0 / 6 | 0 / 94. 59.5: 0 / 3 | 0 / 88. 60: 0 / 1,751 both.
+  The tree goes out in one 60th (-1,097 at 58 to 58.5); the head's steps are -305, +41, -424, +4, -365.
+- coming: equal by hash at 59, 59.5, 60 and from 63.5. 60.5: 0 / 5 | 0 / 91. 61: 0 / 10 | 0 / 94. 61.5: 0 / 13 | 368 / 2,728.
+  62: 1,109 / 4,332 | 363 / 2,669. 62.5: 1,095 / 4,287 | 791 / 3,259. 63: 1,085 / 4,256 | 741 / 3,222. 63.5: 1,093 / 4,265 both.
+  The tree comes in one 60th (+1,109 at 61.5 to 62); the head's steps are +368, -5, +428, -50, +352.
+- Price, one worktree (/tmp/wt-join), one run each: tree 37 603,402 B as sent, 1,834,371 written; the head 603,499 as sent, 1,834,631 written: +97.
+- tsc passes on the head. The small tests whole on the head: 19 files, 184 pass, 1 expected fail, 0 red (31 s). One case ADDED to
+  tests/small-arrival.test.ts, none changed. The tests were NOT run on tree 37 (no red line on the head to compare).
+- Clip made: 520 by 1084, 60 a second, 120 frames, 2.0 s, real then half speed, tree 37 above the head, 1,544,865 B (not yet looked at as a strip).
+UNKNOWN: the iPhone (its turns are running now); Desktop; the clip in motion.
+Could be given back when the head is sent (nothing taken out without the lead's word): see the mail with the head.
+
+Free disk 2297925632 B.
