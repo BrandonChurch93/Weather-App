@@ -1599,3 +1599,34 @@ FORM, two lab cells, no head:
 DRAW ASKED, one turn under a minute, Desktop, dist-157, frame 600, two stills: `kind=partly_cloudy_night` (the
 fault's view) and `view=now&kind=full_moon&time=23:00` (the view MOON_LINE.list was measured on Dec 8: 32 px over
 200 of 255 in the moon's box at 72; nought there now would bear out the dead line).
+
+## Record 5.66 (Dec 10, 03:47 MT as read): the rim's head 68789156 on agent/small-rim, and its gate
+
+WRONG FIRST, by my eye at 4x beside the cut: on iPhone (3 device px a page px) the head's outline of the Now hour's
+cloud is a soft pale band about 4 device px wide all round, the crisp line gone; R7's hard white bar under the foot
+and its white lower left corner are gone with it. On iPad (2 device px a page px) the head's line is an even pale
+band of 2 to 3 device px; R7's is thin and bright, broken into dashes along the foot. Both stand far from the cut
+(clear glass, a dark middle, each lobe outlined, brighter on the upper left). Cause STATED: the head's one px is a
+px of the PAGE (the folder is told no device ratio); the ruling says a px of the screen.
+
+MEASURED (one worktree /tmp/t36, one run each):
+- Head: 9da5e519 (R7's patch) + 68789156 (the cure). 602,111 B as sent (+69 over R7's 602,042; cap +150),
+  1,829,142 B as written. tsc clean; tests/small-*: 20 files pass.
+- Rests, frame 600, device scale, iPad drawn first: Desktop 8b056d6ed8 EQUAL to R7's by hash; iPad fa500d1da8
+  (R7 f9bfab7f9f), 15,950 px differ, most 97, 944 by 16 or more, all in x 716 to 1042, y 761 to 1041 (the Now
+  hour's cloud); iPhone 1ddfb9e3b3 (R7 31fc1c7c0e), 16,803 px differ, most 95, 2,388 by 16 or more, x 161 to 369,
+  y 1444 to 1621. Programs 101/101/86 and calls 138/121/119, equal to R7's.
+- Rest pairs' box, px over 200 / over 230 / most: iPad cut 839/470/255, R7 636/373/250, head 733/341/242;
+  iPhone cut 528/253/255, R7 1009/345/253, head 978/250/245.
+- The bar, iPhone's way back, frames 99 to 119: head 7 px, R7 61. All 7 lie 11 to 17 px under their hour's middle
+  (hours 4: 2 at f118; 5, 7, 6, 8, 11: one each at f114, f115, f117, f119, f119). Five of the seven have a px over
+  170 within 3 rows above in the frame before and none over 110 within 3 rows below in the frame after, or the like:
+  falling drops (STATED from that; the two at hours 6 and 11 sit on drops that stay lit, 177 to 193 either side).
+- The foot row of hour 6, px over 200 / most: f105 R7 12/235, head 0/187; f111 R7 12/217, head 12/218 (the pulse,
+  a row of mine, cause UNKNOWN); f112 R7 12/244, head 0/186; f120 0/177 both.
+- Head against the lab's 0.63 with 0.75 at f120: 5,837 px differ, most 29, 4 by 16 or more (the head reckons 0.70
+  with 0.91 on iPhone's 32 px hours at rest where the lab typed 0.63 with 0.75).
+- Clip: clips/ring-rim-head-68789156-beside-R7-iphone-way-back-f84-120-2x-real-then-half.mp4 (3.7 s, R7 left,
+  head right) and its strip (every fourth frame, R7 over head).
+
+UNKNOWN: the joined ring clouds (a sun with a cloud) keep their own rim; the Desktop's way back; the line by night.
