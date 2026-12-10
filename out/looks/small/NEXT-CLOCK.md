@@ -573,3 +573,27 @@ draw take one mist round the group; at no share the body darker than its mist.
 - STATED: a mark that goes from share 1 to 0.99 moves by less than a pixel as it steps nearer the eye (with and without
   the step, mark at 0.6 over the sky: 23 pixels differ by over 3 levels, the most 32). Lab build "mark5" 614,768 B as
   sent (a lab, over the line, no tree). (Appended 7:25 PM MT, clock as read.)
+
+### 5.30 The bead by the picture: two draws (written 7:47 PM MT, clock as read)
+
+- THE LEAD 7:16 PM MT, RULED: where the bead bars and the picture differ, the picture's. To the stage 7:25 PM MT:
+  `small-mark-before-on-9e40448d.patch` (57,662 B, sha1 6ba4d4b187); it stands there as markBase7 a45c7da4.
+- WRONG FIRST (best trial F1 beside the picture, the mark at rest on the tube, rings of 1 px): ours 252 to radius 7,
+  249, 238, 220, 221, 204, 177 at 13, 151, 144, 140, 136, 132, 128, 124 at 20. The picture 254 to 8, 245, 227, 212,
+  202, 191 at 13, 171, 164, 156, 152, 148, 143, 136 at 20. The core is 252, not 254, and a pixel small; the ring falls
+  too fast at its edge; the glow beyond is wider than the picture's (over the ground at radius 20: ours 29, the
+  picture's 12); in a move the ring's outline shows as a thin grey line; the core is cream by 6 levels of blue.
+- MEASURED 7:28 to 7:45 PM MT (lab builds mark6 to mark10, iPad 2x, frame 600, tool `/tmp/s110/radial.py`):
+  - one light, five trials (light 12 to 40, the bell's reach 0.45 to 0.6, its least 0.015 to 0.05): the ball stays white
+    to radius 10 and falls in its last 2 px. The glass's bell cannot make a core with a paler ring. `bodyShare` 0.63
+    does not bound the light (white to radius 11).
+  - two draws: a core ball (0.65 to 0.78 of the radius, light 22 to 60) and the ball once more as a shell at its whole
+    radius with a faint light, set 1.1 radii behind the core along the sight. Programs linked 110 both ways; draw calls
+    144 from 142. Drawn after the core the shell left a dark line at the core's outline (225 at radius 9 between 245
+    and 240); drawn BEFORE it the line is gone.
+  - the tone curve, from these: light 2.1 reads 202, 2.6 207, 5.7 229, 10 241, 22 248, 40 252, 60 254.
+- STATED: the lab's numbers are a knob (`__labBead`), in no settings file; they go there when the cell passes.
+- Sheets: `lab-arc19-bead-trials-C-beside-ipad01-4x.png`, `lab-arc19-bead-trials-F-beside-ipad01-4x.png` (the picture
+  first; every cell a box of 88 px about the mark's middle, 4 times; the last three of each over the bare sky in a move).
+- GIVEN BACK 7:43 PM MT (the lead: "clear idle frames of your own before you draw"): 270,088,649 B of my own stills
+  in `/tmp/s110/seat`. Free after: 5,079,867,392 B.
