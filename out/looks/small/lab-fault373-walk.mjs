@@ -10,7 +10,8 @@ const out = '/tmp/s110/walk'; mkdirSync(out, { recursive: true });
 const config = readJson('config/showcase.json');
 const keep = new Set((process.env.KEEP ?? '986,1000,1020,1040,1060,1080,1086').split(',').map(Number));
 const big = [from, to].map((s) => formatFor(config, s)).sort((a, b) => b.viewport.width - a.viewport.width)[0];
-const format = { ...formatFor(config, to), viewport: big.viewport, scale: 0.5 };
+const view = process.env.VIEW ? { width: Number(process.env.VIEW.split('x')[0]), height: Number(process.env.VIEW.split('x')[1]) } : big.viewport; // VIEW=1194x852: the world's road's viewport
+const format = { ...formatFor(config, to), viewport: view, scale: 0.5 };
 await withApp(async ({ browser, origin }) => {
   const rows = [];
   if (process.env.ALONE !== '0') {

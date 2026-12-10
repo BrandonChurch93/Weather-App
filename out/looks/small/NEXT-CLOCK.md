@@ -896,3 +896,53 @@ Added at 10:05 PM MT (read after the line of 10:01): iPad to Desktop, rainbow, m
 green of 20, 185 cases passed, 1 expected fail; tests/stand-ins.test.ts line 28 red on hour-ring's row ("relabelled
 without a change"), as ruled: the row is restamped when the patch becomes a head, not before. This heartbeat is 6
 minutes late (due 21:59:33): my slip.
+
+## 5.39 Fault 373's mend is a head offered for tree 37; the mist has a side at three shares by number, and is still clay by eye; the coming's map on the stage's seat (10:19 PM MT, Dec 9)
+
+WRONG FIRST, by my eye:
+- The mist is still smooth clay with a soft dark side: the lead's "putty" is not cured. The numbers below pass and
+  the eye does not.
+- At glass 0.12 the tube's line is seen through the body inside the hour's outline on hours 9, 8 and 7 (sheet
+  lab-arc35, right column): the mist has thinned before the glass covers.
+- The lump is fitted for this one key way; fog bars get no mist; no star hour drawn.
+- The lab build is 616,061 B as sent, over the 614,400 line: nothing here is a head.
+- K6 is a sum, not a read on the stage's frames.
+
+MEASURED:
+- HEAD OFFERED (the lead's GO of 10:08 PM): branch `agent/small-f373`, commit 157d2c69, one commit on d9feae16,
+  pushed 22:13:58: `src/world/small/index.ts` (the ring's core key always ends with the tube's px) and
+  `parts/PARTS.json` (rows hour-ring and icon-codes-not-made restamped). Gate through the lock: tsc exit 0; 20
+  test files green, 186 passed, 1 expected fail; 601,708 B as sent, 1,828,000 B written (tree 36: 601,697 and
+  1,828,004), built twice. Not merged with main; the lead merges.
+- Sunny at its own test time, tree 36 without the mend, iPhone to iPad: 6,014 and 5,812 px against the address
+  alone at 1080 and 1086, greatest 12 and 13; with the mend 2,506 and 2,435 px, greatest 1.
+- The mist, lump about the standing bodies' middle (`mid`), M5 (lead 0.8, ox 0.45, oy 0.2), hours 9 | 8 | 7:
+  - whole share [glass 0, vapour 1]: under 110: 0.54 | 0.40 | 0.47; darker half 81 | 94 | 89; lit 171,140,136 |
+    177,146,143 | 174,144,140; shade 67,63,86 | 85,70,86 | 80,67,85.
+  - without `follow`, share 0.7: darker half 81 | 101 | 92 (hour 8 over 95); share 0.4: under 110 0.21 | 0.07 |
+    0.33 (no side).
+  - with `follow` (the lump shrinks with the growing mist, in twelfths), share 0.4: under 110 0.46 | 0.41 | 0.53;
+    darker half 95 | 92 | 85; lit 190,162,157 | 176,146,143 | 170,143,139; shade 89,77,94 | 84,68,84 | 71,63,85.
+    Share 0.7: under 110 0.60 | 0.40 | 0.49; darker half 79 | 93 | 88; shade 63,62,86 | 84,69,85 | 79,66,85
+    (hour 9's shade red 63 against the aim's 84: 21, one over the 20).
+  - glass 0.12, vapour 1: under 110 0.30 | 0.13 | 0.41; darker half 96 | 112 | 98: the glass body stands over
+    the mist and the count is no longer the mist's alone.
+  - N4 (least 0.2, soft 0.6): the far side breaks raggedly and the tube shows across hour 9: dropped. M8 (lead
+    0.9): shade 59,49,65, too dark: dropped.
+- K6 (`bead-K6-stage-seat.json`, 30 knots; the heart on the stage's seat = 120 x (0.6 t + 0.4 swell(t))), by sum
+  on the stage's seat pairs: the cross's largest fall 11.6, the way back's largest rise 11.2, the coming's
+  largest rise 9.6, first seen 5.4. On my seat the coming's peaks: 3 17 36 59 85 101 114 124 137 147 154 161 167
+  173 178, largest step 26. The same sum gives K2 20.0 and 19.2 (the stage read 20 and 18) and K4 16.0 and 16.3
+  (the stage read 15 and 17).
+
+STATED: the world (10:16 PM) drew sunny at noon, iPhone to iPad, on its own road with the mend: 1080 and 1086
+EQUAL to the address alone, 0 px. Its viewport is 1194x852; my copy's was 1194x834 (the larger size by width
+only, so the iPhone's 852 px of height did not fit the page). A walk of mine at 1194x852 runs as this is written.
+
+UNKNOWN: K6 on the stage's frames; what reads as mist and not clay; the mist on other key ways.
+
+Sheets: lab-arc32 and lab-arc33 (the lump about the hour's middle, M1 to M8); lab-arc34 (M5's three shares
+without `follow`, and the soft edge N4); lab-arc35 (M5 with `follow` at shares 0.4, 0.7 and at glass 0.12).
+
+Slips: one tsc outside the lock at 21:52; the mail to the stage of 21:41 stamped 9:44 by reckoning; the heartbeat
+of 22:05 six minutes late.

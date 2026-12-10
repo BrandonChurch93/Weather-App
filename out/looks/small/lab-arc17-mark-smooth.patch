@@ -175,7 +175,7 @@ index aaee626b..89d37316 100644
 +  return { ...mesh, positions, normals };
 +}
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..f56bd11d 100644
+index f5967caf..0562c885 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -281,7 +281,7 @@ index f5967caf..f56bd11d 100644
 +        const mx = (to[0]! + to[1]!) / 2, my = (to[2]! + to[3]!) / 2, g = Math.min(1, form[1] * look.grow), grown = g * g * (3 - 2 * g), gone = Math.min(1, Math.max(0, (form[0] - look.stay) / (look.gone - look.stay))), left = 1 - gone * gone * (3 - 2 * gone), size = grown * (look.ends + (1 - look.ends) * left);
 +        if (grown > 0 && form[0] < look.gone) mistOf = { mx, my, size, left, over: look.over, least: look.least, shadeTo: look.shadeTo, litFrom: look.litFrom };
 +        if (grown > 0 && form[0] < look.gone) alone.forEach((piece, n) => {
-+          const pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => movedBack(mistMesh(worn[n]!.mesh(), look.over * spanM, keyWay, look.least, look.shadeTo, look.litFrom, oneSide(n), labProbe()), lumpIn(aloneSeats[n])), () => ({ ...worn[n]!.dress(), ...mistDress(spanM / 2) }));
++          /* LAB `follow`: the lump shrinks with the growing mist (in twelfths), so the side stands at every size. */ const zs = (LAB_PUFF() as { follow?: number } | undefined)?.follow ? Math.max(1, Math.round(size * 12)) / 12 : 1, pose = piece.lanes ? null : piece.pose(moment), mist = pose && wear(`mist|${sized}|${worn[n]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}|z${zs}`, () => movedBack(mistMesh(worn[n]!.mesh(), look.over * spanM, keyWay, look.least, look.shadeTo, look.litFrom, oneSide(n), labProbe()), lumpIn(aloneSeats[n])), () => ({ ...worn[n]!.dress(), ...mistDress((spanM / 2) * zs) }));
 +          if (!pose || !mist) return;
 +          stand(local, pose);
 +          mist.dress.arrival(0, 1, form[2] * left);
@@ -317,7 +317,7 @@ index f5967caf..f56bd11d 100644
          poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
 +        // WAY B (LAB, cell 3; the lead's bar of Dec 9, 2026, 5:58 PM MT): bodies that are one draw have ONE mist round the group: the joined mesh once more as its mist, the falling pieces left out (a place of no size), drawn before the group.
 +        if (form && out > 0 && mistOf && mistOf.size > 0) {
-+          const mist = wear(`mist|${sized}|${worn[alone.length]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => mistMesh(worn[alone.length]!.mesh(), mistOf.over * spanM, keyWay, mistOf.least, mistOf.shadeTo, mistOf.litFrom, oneSide(alone.length), labProbe()), () => ({ ...worn[alone.length]!.dress(), ...mistDress(spanM / 2) }));
++          const zs = (LAB_PUFF() as { follow?: number } | undefined)?.follow ? Math.max(1, Math.round(mistOf.size * 12)) / 12 : 1, mist = wear(`mist|${sized}|${worn[alone.length]!.key}|${keyWay}|${JSON.stringify(LAB_PUFF() ?? 0)}|z${zs}`, () => mistMesh(worn[alone.length]!.mesh(), mistOf.over * spanM, keyWay, mistOf.least, mistOf.shadeTo, mistOf.litFrom, oneSide(alone.length), labProbe()), () => ({ ...worn[alone.length]!.dress(), ...mistDress((spanM / 2) * zs) }));
 +          if (mist) {
 +            let at = 0; const still = places.map((place) => place.clone());
 +            for (const piece of pieces) if (piece.join) { const count = piece.lanes ? piece.lanes(moment).length : 1; if (piece.lanes) for (let k = 0; k < count; k++) still[at + k]!.makeScale(0, 0, 0); at += count; }
