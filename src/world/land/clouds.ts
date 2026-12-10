@@ -16,7 +16,10 @@ import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
-import { createBolt } from '../light/bolt';
+import { boltShare, createBolt } from '../light/bolt';
+import { LIGHTNING, strokesOf } from '../light/lightning';
+import { lightningTimetable } from '../../motion/clock';
+import { BEATS_PER_BAR } from '../../core/settings';
 import { burstHour } from './burst';
 import { drawnSize, warmScene } from './door';
 
@@ -191,8 +194,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             one.dress.milkLight(mix(from.bright, rest.bright, light), mix(from.cover, rest.cover, light), mix(from.sun, rest.sun, light), mix(from.shade, rest.shade, light), [mix(from.fill[0], rest.fill[0], light), mix(from.fill[1], rest.fill[1], light), mix(from.fill[2], rest.fill[2], light)]);
           }
           if (kind === 'cell') {
-            const I = MAP_CLOUDS.cell.inner;
-            one.dress.inner([{ at: [I.at[0] * widthM, I.at[1] * widthM, I.at[2] * widthM], radiusM: I.radiusShare * widthM, amount: I.amount * come.glow }]);
+            const I = MAP_CLOUDS.cell.inner, T = I.at, up = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object)).swell;
+            one.dress.inner([{ at: [mix(I.at[0], T[0], up) * widthM, mix(I.at[1], T[1], up) * widthM, mix(I.at[2], T[2], up) * widthM], radiusM: mix(I.radiusShare, CELL_STRIKE.innerRadius, up) * widthM, amount: mix(I.amount, CELL_STRIKE.innerTop, up) * come.glow }]);
           }
           // Where the stage hangs it and as the stage turns it. The body stands on the foot of its box (the stage's hang is
           // the clear way under it) and leans back about that foot, the land's own lean, so its side faces the pitched view.
@@ -210,7 +213,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             const B = MAP_CLOUDS.cell.bolt!, sunUp = pass.shared?.light?.sunDirection[1];
             at.set(B.topAt[0] * widthM, B.topAt[1] * widthM, B.topAt[2] * widthM).applyMatrix4(model);
             // Its light by the hour as the burst's (`burstHour`), so it reads after the exposure as it was fitted.
-            strike(object, widthM, [at.x, at.y, at.z], B.share * come.glow * come.opacity * burstHour(sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI));
+            const now = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object));
+            strike(object, widthM, [at.x, at.y, at.z], (1 + (CELL_STRIKE.stroke - 1) * now.share) * B.share * come.glow * come.opacity * burstHour(sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI));
             if (bolt.lit) { bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
           }
         }
@@ -241,12 +245,44 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
  * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
  * to u and v, 0 to 1).
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow[] {
+/** The schedule's length in beats (kit/spec/MOTION.md 2.1: 8 bars). */
+const SCHEDULE_BEATS = 8 * BEATS_PER_BAR;
+/** The cell's light between strikes (1: as it stands) and in a stroke (`stroke` times it); the inner light's amount and its radius (a share of the cell's width) in a stroke, at the belly; a stroke's afterglow (`tail` of the stroke, gone in `tailBeats`); the beats a strike is looked for; the swell's steps; with reduced motion the light's swell (`calm` of full, over `calmBeats`). */
+export const CELL_STRIKE = { rest: 1, stroke: 2, innerTop: 2.5, innerRadius: 0.10, tail: 0.35, tailBeats: 0.25, overBeats: 1, steps: 40, perSchedule: 4, screen: 'map', calm: 0.09, calmBeats: 2 } as const;
+export interface CellStrike { light: number; swell: number; share: number; grown: number; shape: number }
+const tables = new Map<string, number[]>();
+/**
+ * The cell's strike at this frame: the screen's one timetable (`lightningTimetable`), strike n to the cell whose index
+ * is n by the count of cells. `light`: the cell's own light, `rest` between strikes, up to `stroke` with a stroke and down
+ * again over `overBeats`; `swell`: how far of that way, 0 to 1. `share`, `grown`, `shape`: the channel's.
+ */
+export function cellStrike(seed: number, beatS: number, motionBars: number, reducedMotion: boolean, index = 0, of = 1): CellStrike {
+  const key = `${seed} ${beatS}`;
+  let table = tables.get(key);
+  if (!table) { table = lightningTimetable(seed, CELL_STRIKE.screen, CELL_STRIKE.perSchedule, beatS); tables.set(key, table); }
+  const beat = (((motionBars * BEATS_PER_BAR) % SCHEDULE_BEATS) + SCHEDULE_BEATS) % SCHEDULE_BEATS;
+  for (let n = 0; n < table.length; n++) {
+    const since = beat - table[n]!;
+    if (n % Math.max(1, of) !== index % Math.max(1, of) || since < 0 || since >= (reducedMotion ? CELL_STRIKE.calmBeats : CELL_STRIKE.overBeats)) continue;
+    // Reduced motion (kit/spec/MOTION.md 441): no stroke and no bolt; the light swells and fades over `calmBeats` by `calm` of full.
+    if (reducedMotion) return { light: CELL_STRIKE.rest + CELL_STRIKE.calm * Math.sin((Math.PI * since) / CELL_STRIKE.calmBeats), swell: 0, share: 0, grown: 0, shape: 0 };
+    const sinceS = since * beatS, strokes = strokesOf(seed, LIGHTNING.strike, table[n]! / BEATS_PER_BAR), share = boltShare(strokes, sinceS);
+    let most = 0;
+    // The cloud's light is the strokes' own: each falls in the channel's time (`LIGHTNING.fadeS`) to a short afterglow.
+    for (const stroke of strokes) { const d = sinceS - stroke.atS; if (d >= 0) most = Math.max(most, stroke.share * Math.max(1 - d / LIGHTNING.fadeS, CELL_STRIKE.tail * (1 - d / (CELL_STRIKE.tailBeats * beatS)))); }
+    const swell = Math.round(most * CELL_STRIKE.steps) / CELL_STRIKE.steps;
+    return { light: CELL_STRIKE.rest + (CELL_STRIKE.stroke - CELL_STRIKE.rest) * swell, swell, share, grown: 0, shape: 0 };
+  }
+  return { light: CELL_STRIKE.rest, swell: 0, share: 0, grown: 0, shape: 0 };
+}
+const indexOf = (object: WorldObject): [number, number] => [typeof object.values.index === 'number' ? object.values.index : 0, typeof object.values.of === 'number' ? object.values.of : 1];
+
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
     if (!kind) continue;
-    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow;
+    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow * (kind === 'cell' && strikeOf ? strikeOf(...indexOf(object)).light : 1);
     if (there <= 0) continue;
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.

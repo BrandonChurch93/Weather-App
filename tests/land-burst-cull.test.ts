@@ -44,7 +44,7 @@ describe('the burst under a cell off the frame', () => {
       layingOf: () => ({ key: 'one', lay, fields: { grid: fields.grid, rectangle }, wallM: 0.07 }),
       underSun: () => ({ latDeg: 10, lonDeg: -100 }),
     };
-    const drawer = landPart(given)({ renderer: null } as never);
+    const drawer = landPart(given)({ renderer: null, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
     expect((drawer as unknown as Door).warmBuffers(null, 'none')).toBe('wait');
     await drawer.settled!();
     // The door with the frame named makes what lies under the cell, behind the cover.
