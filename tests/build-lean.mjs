@@ -2,6 +2,13 @@
 // the product built with the shaders' text as written and built lean draw the same. Not part of `npm run test`
 // (two builds and a browser). Run alone with
 //   node tests/build-lean.mjs               (`--text-only` leaves out 3, the part with a browser, and proves nothing of the pictures)
+// Part 3 is twelve stills, more than one turn of this machine holds (the lead's GO of Dec 10, 2026, 10:05 AM MT):
+//   node tests/build-lean.mjs --stills=plain   (or `--stills=lean`; `--bound=<seconds>`, 110 where not said)
+// draws the stills of ONE build that stands from a run before (out/work/build-lean/plain, or dist/), builds nothing,
+// starts no still after its bound and says how many it drew, reused and left (exit 0 none left, 3 some left). A
+// still is reused only where its record names the same build by the hash of all the build's files and the picture
+// on the disk is still the one recorded. The run without `--stills` builds again, reuses by the same rule, draws
+// what is missing, compares, and its last line says how many of the twelve were reused.
 // It builds three times (BUILD_LEAN=0 into out/work/build-lean/plain; BUILD_LEAN=shaders, the shaders' step alone,
 // for its number; then the product's own build with both steps into dist/, which is left standing) and reads:
 //   1. the host check on the lean build: its exit and its line of the program's size (npm run hostcheck);
@@ -70,11 +77,29 @@ const PINS = {
   stubs: { count: 38, hash: '0f2ee9170b76a96b' },
 };
 const pinOf = (texts) => ({ count: texts.length, hash: sha(JSON.stringify(texts)).slice(0, 16) });
-const shots = process.argv.find((one) => one.startsWith('--shots='))?.slice('--shots='.length) ?? null;
+const argOf = (name) => process.argv.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
+const shots = argOf('shots');
+/** A build by the hash of all its files: each file's path under the folder and its own hash, in order. */
+const buildHash = (folder) => {
+  const under = (at) => readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((one) => (one.isDirectory() ? under(join(at, one.name)) : [join(at, one.name)]));
+  return sha(JSON.stringify(under(folder).map((file) => [relative(folder, file).replace(/\\/g, '/'), sha(readFileSync(file))]))).slice(0, 16);
+};
 
 if (shots) {
-  // One build's stills and shader texts (the build WEATHER_DIST names, or dist/). Run by this file itself.
-  const { formatFor, openCapture, withApp } = await import('../tools/lib/browser.mjs');
+  // One build's stills and shader texts (the build WEATHER_DIST names, or dist/). Run by this file itself. A still
+  // whose record names this build and whose picture is still the one recorded is not drawn again; no still is
+  // begun after `--bound` seconds. The record is written after every still.
+  const { DIST, formatFor, openCapture, withApp } = await import('../tools/lib/browser.mjs');
+  const build = buildHash(DIST);
+  const bound = argOf('bound') === null ? null : Number(argOf('bound')) * 1000;
+  const began = Date.now();
+  const recordFile = join(shots, 'shots.json');
+  const before = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')) : null;
+  const kept = before && !Array.isArray(before) && before.build === build
+    ? before.shots.filter((one) => STILLS.some(([name]) => name === one.name) && existsSync(join(shots, `${one.name}.png`)) && sha(readFileSync(join(shots, `${one.name}.png`))) === one.still)
+    : [];
+  const todo = STILLS.filter(([name]) => !kept.some((one) => one.name === name));
+  let left = 0;
   const config = readJson('config/showcase.json');
   const format = formatFor(config, 'desktop');
   const probe = () => {
@@ -85,9 +110,14 @@ if (shots) {
       return original.call(this, shader, source);
     };
   };
-  const record = [];
-  await withApp(async ({ browser, origin }) => {
-    for (const [name, query, route] of STILLS) {
+  const record = kept.map((one) => ({ ...one, reused: true }));
+  const write = () => writeFileSync(recordFile, JSON.stringify({ build, shots: record }));
+  write();
+  const late = () => bound !== null && Date.now() - began >= bound;
+  if (late()) left = todo.length; // no browser is opened for nothing: `--bound=0` reads the record and draws none
+  else if (todo.length > 0) await withApp(async ({ browser, origin }) => {
+    for (const [name, query, route] of todo) {
+      if (late()) { left += 1; continue; }
       const app = await openCapture(browser, origin, format, query, route, probe);
       try {
         await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
@@ -95,22 +125,37 @@ if (shots) {
         await app.page.screenshot({ path: file });
         const texts = await app.page.evaluate(() => window.__shaderTexts);
         const address = await app.page.evaluate(() => window.location.href.replace(window.location.origin, ''));
-        record.push({ name, address, still: sha(readFileSync(file)), texts, errors: app.errors, outside: app.outside });
+        record.push({ name, address, still: sha(readFileSync(file)), texts, errors: app.errors, outside: app.outside, reused: false });
+        write();
       } finally {
         await app.close();
       }
     }
   });
-  writeFileSync(join(shots, 'shots.json'), JSON.stringify(record));
-  process.exit(0);
+  console.log(`build-lean stills of the build ${build}: drawn ${record.length - kept.length}, reused ${kept.length}, left ${left} of ${STILLS.length}; ${((Date.now() - began) / 1000).toFixed(0)} s`);
+  process.exit(left > 0 ? 3 : 0);
 }
 
 const failures = [];
 const lines = [];
-rmSync(OUT, { recursive: true, force: true });
+const node = (args, env = {}) => spawnSync(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const STILLS_OF = { plain: [join(OUT, 'plain-stills'), join(OUT, 'plain')], lean: [join(OUT, 'lean-stills'), join(ROOT, 'dist')] };
+const stillsOf = argOf('stills');
+if (stillsOf !== null) {
+  // One turn of part 3: the stills of one build that stands, nothing built, nothing compared.
+  if (!STILLS_OF[stillsOf]) { console.error(`build-lean: --stills names "plain" or "lean", not "${stillsOf}"`); process.exit(2); }
+  const [folder, dist] = STILLS_OF[stillsOf];
+  if (!existsSync(join(dist, 'index.html'))) { console.error(`build-lean: no build stands in ${relative(ROOT, dist)}; run the file once (with --text-only) first`); process.exit(2); }
+  mkdirSync(folder, { recursive: true });
+  const run = node(['tests/build-lean.mjs', `--shots=${folder}`, `--bound=${argOf('bound') ?? '110'}`], { WEATHER_DIST: dist });
+  process.stdout.write(run.stdout);
+  process.stderr.write(run.stderr.slice(-2000));
+  process.exit(run.status ?? 1);
+}
+// The stills of runs before stay, for the rule of reuse; everything else of the folder is made again.
+for (const name of existsSync(OUT) ? readdirSync(OUT) : []) if (name !== 'plain-stills' && name !== 'lean-stills') rmSync(join(OUT, name), { recursive: true, force: true });
 mkdirSync(join(OUT, 'plain-stills'), { recursive: true });
 mkdirSync(join(OUT, 'lean-stills'), { recursive: true });
-const node = (args, env = {}) => spawnSync(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 // The two builds.
 const partsFile = join(ROOT, 'parts', 'PARTS.json');
@@ -275,11 +320,12 @@ lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both;
 const shoot = (folder, dist) => {
   const run = node(['tests/build-lean.mjs', `--shots=${folder}`], dist ? { WEATHER_DIST: dist } : {});
   if (run.status !== 0 || !existsSync(join(folder, 'shots.json'))) { failures.push(`the stills of ${relative(ROOT, folder)} ended ${run.status}: ${(run.stderr || run.stdout).slice(-400)}`); return null; }
-  return JSON.parse(readFileSync(join(folder, 'shots.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(folder, 'shots.json'), 'utf8')).shots;
 };
 const textOnly = process.argv.includes('--text-only');
-const plainShots = textOnly ? null : shoot(join(OUT, 'plain-stills'), join(OUT, 'plain'));
-const leanShots = textOnly ? null : shoot(join(OUT, 'lean-stills'), null);
+const plainShots = textOnly ? null : shoot(...STILLS_OF.plain);
+const leanShots = textOnly ? null : shoot(STILLS_OF.lean[0], null);
+const reused = [plainShots, leanShots].reduce((sum, all) => sum + (all ?? []).filter((one) => one.reused).length, 0);
 if (textOnly) lines.push('3. NOT RUN (--text-only): the stills and the shader texts handed to the graphics card');
 // Made lean the same way, and then with every space and tab out: the second step of the shaders' text (the spaces
 // beside marks, the lead's ruling of Dec 6, 2026, 10:37 PM MT) leaves the spaces next to a `${...}` standing, so a
@@ -306,7 +352,7 @@ if (plainShots && leanShots) {
     const size = (texts) => texts.reduce((sum, text) => sum + text.length, 0);
     stills.push({ name, address: b.address, still: b.still, same: a.still === b.still, texts: { plain: a.texts.length, lean: b.texts.length, different: at.length, charsPlain: size(a.texts), charsLean: size(b.texts) } });
   }
-  lines.push(`3. stills at frame ${FRAME} on Desktop: ${stills.map((one) => `${one.name} ${one.same ? 'the same bytes' : 'DIFFERS'} (${one.still.slice(0, 12)}; ${one.texts.lean} shader texts, ${one.texts.different} different ones the same from both, ${(one.texts.charsPlain / 1024).toFixed(0)} kB as written and ${(one.texts.charsLean / 1024).toFixed(0)} kB lean)`).join('; ')}`);
+  lines.push(`3. stills at frame ${FRAME} on Desktop: ${stills.map((one) => `${one.name} ${one.same ? 'the same bytes' : 'DIFFERS'} (${one.still.slice(0, 12)}; ${one.texts.lean} shader texts, ${one.texts.different} different ones the same from both, ${(one.texts.charsPlain / 1024).toFixed(0)} kB as written and ${(one.texts.charsLean / 1024).toFixed(0)} kB lean)`).join('; ')}; ${reused} of the ${2 * STILLS.length} stills reused from runs before`);
 }
 
 // 4. The strict check on the lean text of every file.
@@ -365,4 +411,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');
+console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : `build-lean: the lean build draws the same; ${reused} of the ${2 * STILLS.length} stills were reused from runs before, each by its build's hash`);
