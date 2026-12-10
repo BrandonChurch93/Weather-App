@@ -2389,3 +2389,24 @@ UNKNOWN: why the line is blue at dusk (my guess, not tested: the line is the tin
 than the night's, so half of 300 is too much there and the wrong hue).
 
 Free disk 2213990400 B.
+
+## Record 5.90, Dec 10, 2026, 08:21:58 MT (clock as read): the ring's head, the mend's first two drafts FAIL the lead's bar
+
+NOT committed on agent/small-ring-out, not pushed there; this is a record of two lab drafts on /tmp/wt-join (5f9336ad plus uncommitted lines).
+WRONG FIRST. The lead's bar (8:02): no frame where an icon stands stronger than its ring's share. Both drafts fail it.
+MEASURED, iPad rain going by half frames, each frame against its own ground (the same frame with diag=small-off; the twelve hour discs of 30 px
+on a circle of 219 px about (597, 385) fitted to the ring's bright px; the band 35 px either side outside the discs; the sum of |frame - ground|
+over r, g, b; share of frame 56's; /tmp/s110/share.py):
+- draft 1 (the ring's line by form P's tables read straight; any other ring thing widens its outline's fade by 1 over the part; 603,546 B as sent):
+  icons 1, 0.875, 0.762, 0.724, 0.674, 0.593, 0.476, 0.433, 0; band 1, 0.916, 0.812, 0.76, 0.729, 0.596, 0.385, 0.347, 0 (frames 56 to 60).
+- draft 2 (as 1, and every ring thing's vapour takes the line's cover; 603,548 B as sent):
+  icons 1, 0.869, 0.751, 0.712, 0.662, 0.583, 0.468, 0.429, 0; band as draft 1 to the third place.
+- Bright px of the lead's band (200+), draft 1: 1,073, 902, 744, 595, 361, 0, 0, 0, 0; largest step 361.
+What the eye finds (the sheet beside this record: rows draft 1, draft 2, ground; the hours at the foot, the top and the right; frames 56, 58, 59,
+59.5; 3x halved): the foot's cloud stands whole and blue at 59.5 in both drafts and is gone at 60. The vapour's cover does not reach it. The disc
+circle is a poor fit at the right (the ring's line there is some 18 px inside 219), so the per-icon shares are rough; the sum over all discs stands.
+UNKNOWN: what holds the body when its vapour's cover is near nothing (read next: the joined body's own looks, the clear glass under the vapour).
+The ground's frame 60 is the head's frame 60 by hash (33e84851b3): at 60 nothing of the ring is drawn.
+OWN ERROR: 5f9336ad's fine steps also reach the night bodies at sculpture size (night.ts 133) and the ice (ice.ts 124); the drafts keep them the ring's.
+
+Free disk 2230120448 B.
