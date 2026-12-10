@@ -1161,3 +1161,23 @@ Prices: R6 squared 601,997 / 1,828,720; R6 plain 601,998 / 1,828,717.
 CHOSEN by eye: the plain share (small-ride-r6-plain-on-157d2c69.patch). The lead's GO for R6 came 12:15 AM.
 R7 named to the lead 12:29 AM: a. hours' milk on the smooth glass share by milkLight; b. inner lights on the same
 share; c. tube line's amount by the square. Not drawn at this stamp.
+
+## Record 5.49, Dec 10 MT (clock as read 00:39)
+
+Slip to own: record 5.48 was stamped "00:31" by reckoning; its push fb53a37e went at 00:30:45 as read.
+
+WRONG FIRST: on R7 the hours' clouds stay a dull blue and the tube a dull band until lit outlines come at about
+frames 104 to 108 (lab-arc60: tree 36 | R6 plain | R7, frames 88 to 108, upper right arc). Smooth, but not glass
+from 62 to 100. Rim, tube line, ticks and glints still go in 8 levels.
+
+R7 (on R6 plain, src/world/small/ alone, no new shader text): a. the hours' milk at the frame's own glass share
+(Worn.milkAt, told by milkLight in wear); b. inner lights times the same share; c. tube line's amount times
+max(glass squared, lineLeast). Patch small-ride-r7-on-157d2c69.patch.
+MEASURED (one run, iPhone way back, the stage's road, 1408 x 852 at scale 1, kind rain):
+ring band step at 92 3.3 (91: 3.1, 93: 3.3); greatest pair 118>119 3.50 = 1.19 times 2.94 (60>61 7.28 is not the
+ring, the same on every build). Split 86 to 120 (lab-split.py; boxes of 40 x 44 px at each hour, 16,822 px; off them
+7,330 px): hours' boxes greatest 119 3.94 = 1.22 times 3.23, 89 3.51 = 1.20 times; off the hours 119 2.50 = 1.09
+times. R6 plain on the same split: boxes 92 4.85 = 1.58 times; tree 36: boxes 92 13.38 = 2.05 times.
+Rests R7: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8: EQUAL to tree 36. Programs at rest 101, 101, 86.
+Price R1 R2 R4 R5abc R6plain R7 in /tmp/t36: 602,042 B as sent, 1,828,849 written (+334 as sent on 157d2c69).
+UNKNOWN at this stamp: R7's iPad way; the programs' count across the move (run under way).

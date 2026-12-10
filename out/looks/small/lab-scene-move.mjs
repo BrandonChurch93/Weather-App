@@ -19,12 +19,12 @@ await withApp(async ({ browser, origin }) => {
       window.drawn.setCues?.([]);
       await window.drawn.setMove({ from, to, startedAtBars: at }, null, bars);
       const objects = window.drawn.readout('objects', bars);
-      return { hash: await window.drawn.pixelHash(), objects, move: window.drawn.info().move };
+      return { hash: await window.drawn.pixelHash(), objects, move: window.drawn.info().move, links: globalThis.__links?.programs ?? -1 };
     }, { bars, from, to, at: stage ?? 0 });
     const crop = process.env.CROP ? process.env.CROP.split(',').map(Number) : null;
     await app.page.screenshot({ path: join(out, `${name}-f${f}.png`), type: 'png', ...(crop ? { clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : {}) });
     rows.push({ frame: f, bars, ...read });
-    console.log(`${name} frame ${f} share ${read.move?.share} pixels ${String(read.hash).slice(0, 12)} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    console.log(`${name} frame ${f} share ${read.move?.share} pixels ${String(read.hash).slice(0, 12)} programs ${read.links} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   }
   writeFileSync(join(out, `${name}.json`), JSON.stringify(rows));
 });
