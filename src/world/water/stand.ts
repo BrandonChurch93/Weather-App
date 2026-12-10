@@ -4,7 +4,7 @@ export const STAND = {
   plateParts: ['platforms', 'dome-plates'], // the parts whose objects are plates lying at the water
   bodyPart: 'glass', // the part of the large sculpture
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
-  fallBeats: 1.25, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
+  fallBeats: 1.875, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
 };
 
 /**

@@ -84,7 +84,12 @@ const leanSky = lean && leanRows ? await (async () => {
   }
   return leanAstro();
 })() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : [])] } : {}) });
+// three's animation classes, which no file of the app names, are let go by the bundler (the lead's ruling of Dec 9,
+// 2026, 12:36 PM MT; tools/lib/three-unreached.mjs): the writes three makes on them at its file's top level, the one
+// thing that holds them in the product, are taken out of its text. Under the same switch as the step that drops
+// three's unread shader texts: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
+const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnreached() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');

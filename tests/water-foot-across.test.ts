@@ -34,8 +34,8 @@ describe('water-foot-across', () => {
   it('is written once, on the fine set\'s reads alone', () => {
     const src = backgroundFrag(WATER.trains);
     const once = (text: string) => expect(src.split(text).length - 1).toBe(1);
-    once(`vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${WATER.footAcross.toFixed(2)});`);
-    once(' + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;');
+    once(`vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${WATER.footAcross.toFixed(2)}) * (1.0 - uTapFold);`);
+    once('(mix((float(j) + 0.5) / float(FOOTB) - 0.5, (float(j * 2 / FOOTB) + 0.5) / 2.0 - 0.5, uTapFold) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;');
     expect(src.split('zig').length - 1).toBe(2);
     // A layout of two reads keeps the old read, text for text: both forms stand under one switch on the count.
     const from = src.indexOf('#if FOOTB > 2\n'), other = src.indexOf('#else\n', from), end = src.indexOf('#endif\n', other);

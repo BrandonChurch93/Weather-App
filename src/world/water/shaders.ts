@@ -71,6 +71,7 @@ uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radi
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
+uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
@@ -112,12 +113,21 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
+#if FOOTA > 2
+    // Row 340: in a change of size to or from a layout of two reads, this layout's reads fold in pairs onto
+    // the two reads' places and level by uTapFold (0 at rest, 1 where the layout's word turns), so both sides of the
+    // turn read the sea the same way. At rest uTapFold is 0 and every place and level is the layout's own.
+    tapA = mix(tapA, clamp(log2(max(reach / 2.0 / uTile.z, 1.0)), 0.0, top), uTapFold);
+    for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTA) - 0.5, (float(j * 2 / FOOTA) + 0.5) / 2.0 - 0.5, uTapFold) * reach)) * uTile.x, tapA).rg - 0.5;
+#else
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
+#endif
     // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
     // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
 #if FOOTB > 2
-    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)});
-    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)}) * (1.0 - uTapFold); // row 340: the reads to either side of the line come onto it as the reads fold
+    tapB = mix(tapB, clamp(log2(max(reach / 2.0 / uTile.w, 1.0)), 0.0, top), uTapFold);
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTB) - 0.5, (float(j * 2 / FOOTB) + 0.5) / 2.0 - 0.5, uTapFold) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
 #else
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
 #endif

@@ -497,6 +497,13 @@ export const WATER = {
   // D162: Desktop's chop now lies in the long set too (gain 2.7), so it takes two reads of each set where it took
   // one of the long and three of the fine: the same four reads a pixel.
   footTaps: { desktop: [2, 2], ipad: [2, 2], iphone: [4, 4] },
+  // Row 340, the sea in a change of size (./reflow.ts). `hold`: the relay's place is the share of the way toward the
+  // larger layout raised to this, so the smaller layout's sea is held longer (MEASURED on tree 36, iPhone to iPad, Rain:
+  // at 1 the sea's fine contrast was under 0.75 of the tree's for 15 frames before the layout's word turns, at 2 for 7).
+  // `dip`: the share of the relay's way over which one long wave sinks to nothing, and as much again for its heir to rise.
+  // `fold`: the share of the move, before the turn for the layout that leaves with four reads and after it for the one
+  // that arrives with four, over which its reads fold onto two reads' places. AUTHORED, fitted by count and by eye.
+  reflow: { hold: 2, dip: 0.05, fold: 0.2 },
   // Fault 153: with four reads the fine set's inner two and outer two stand this many texels of the level read
   // apart across the view. The level's own grid showed as a lattice of dots in the mid sea of iPhone (fog at noon
   // most plainly): the waves that are left near a level's limit, softened along the view and not across it. With

@@ -589,7 +589,7 @@ vec3 skyGlow(vec3 d){
   // farther: past endFrom of its reach the distance along the horizon counts by its root, so the light has no end one
   // can point at (D190). The measure is unbroken at the foot and at endFrom.
   float ra = abs(az) / max(reach, 1e-2);
-  ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
+  ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * clamp((uLowGlowHide.z - 1.0) / ${f(Math.max(...Object.values(LOW_GLOW.byLayout).map((row) => row.leftReach - 1), 1e-3))}, 0.0, 1.0) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
   float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.

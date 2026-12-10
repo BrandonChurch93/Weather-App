@@ -80,7 +80,8 @@ describe('the births of the rain', () => {
     expect(rainBirths(rain({ born: 0, rateMmH: RAIN.rate.listMmH }), at)).toEqual(BIRTHS_WHOLE);
     expect(rainBirths(rain({ born: 0, bornStoppedBeats: 99 }), at).stoppedS).toBe(99 * beatS);
     expect(rainBirths(rain({ born: 0 }, { way: 'form', share: 0.3, weatherBorn: false }), at).startedS).toBe(0);
-    expect(rainBirths(rain({ born: 1 }, { way: 'form', share: 0.75, weatherBorn: true }), at).startedS).toBeCloseTo(0.25 * RAIN.births.formBeats * beatS, 9);
+    expect(rainBirths(rain({ born: 1 }, { way: 'form', share: 0.75, weatherBorn: true }), at).startedS).toBeCloseTo(0.5 * RAIN.births.airShownS, 9);
+    expect(rainBirths(rain({ born: 1 }, { way: 'form', share: 1, weatherBorn: true }), at).startedS).toBeCloseTo(RAIN.births.airShownS, 9);
     expect(rainBirths(rain({ born: 1, bornStartedBeats: 3 }), at).startedS).toBeCloseTo(3 * beatS, 9);
     // the drops in the air keep their count while the mover holds born at 0
     expect(rainBirths(rain({ born: 0, rateMmH: RAIN.rate.listMmH }, { way: 'unform', share: 0.1, weatherBorn: false }), at).countK).toBe(1);
