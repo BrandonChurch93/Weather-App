@@ -1131,3 +1131,51 @@ r24s14 laid on tree 36). Whole diffs in out/looks/water/patches/. All numbers ME
 - r24s8 laid on tree 36: applies clean; as sent 602,239 against 601,697 (+542).
 - sizeBy closed at 0.5 (lead, 8:20 PM). The strip's bar is 0.51 on the written box. Reach cell r24s15 named by the
   lead: about 0.22 m at 2816, one system 1.3 to 2.0 of the sun's width.
+
+## Row 340 on the sky's table, the wave lists, the count, r24s14 on tree 36 (9 December, 9:00 to 9:55 PM MT)
+
+Lab only; no source in a tree. All numbers MEASURED unless said. Patches in out/looks/water/patches/.
+
+- The bar (lead, 8:46 and 9:37 PM): at the turn no more than twice the move's own neighbours, on four moves, read on
+  the open sea alone and on the whole still; the three rests equal tree 36 by hash; bytes by the one pair. And the
+  eye first: a swell that fades in place while another grows is two seas, not a pass even where the number holds.
+- The moves (the sky's tool, Sunny noon, stills at pixel ratio 0.5): iPad to Desktop 1016 to 1040 at 1408 x 834, turn
+  1028>1029; Desktop to iPad 1016 to 1042, turn 1029>1030; iPhone to iPad 1022 to 1052 at 1194 x 852, turn 1036>1037;
+  iPad to iPhone 996 to 1022, turn 1008>1009. Open-sea rectangles (rows, columns of the still): iPad to Desktop
+  240-282 x 0-704, 282-370 x 0-55, 282-370 x 585-704; Desktop to iPad 250-285 x 0-170, 250-285 x 430-590, 285-400 x
+  0-50, 285-400 x 560-590; iPhone to iPad 205-265 x 0-150, 205-265 x 320-440, 355-415 x 0-440; iPad to iPhone 205-265
+  x 0-140, 205-265 x 340-410, 355-410 x 0-410.
+- Open sea, the turn (neighbour before, after):
+
+  | Move | tree 36 | lab on X4 | lab on X5 | xw (X5 + both wave lists) |
+  |---|---|---|---|---|
+  | iPad to Desktop | 38.62 (5.54, 1.54) | 2.27 (2.48, 2.48) | not drawn | 1.89 (2.42, 2.38) |
+  | Desktop to iPad | 21.83 (1.02, 6.81) | 2.23 (1.46, 1.57) | not drawn | 1.78 (1.41, 1.53) |
+  | iPhone to iPad | 6.73 (1.57, 0.84) | 4.27 (1.39, 1.15) fails | 2.55 (0.86, 0.84) fails | 0.96 (0.77, 0.84) |
+  | iPad to iPhone | 5.79 (0.81, 1.47) | 4.10 (0.96, 1.28) fails | 2.51 (0.81, 0.79) fails | 0.81 (0.81, 0.69) |
+
+  Whole still, xw: 3.44 (2.33, 3.00); 4.38 (3.74, 3.31); 3.40 (3.28, 2.81); 3.07 (2.95, 2.88). Tree 36: 18.18, 14.96,
+  10.96, 8.79. xw, iPad to Desktop, every frame 954 to 1086: most 2.50.
+- xw (x340w-on-d9feae16.patch: pipeline.ts and water/shaders.ts; uniforms uSeaA2, uSeaB2, uSeaPhA2, uSeaPhB2,
+  uSeaMix): in a change of size both layouts' wave lists are summed in the sea's tile and mixed by the turn's weight,
+  the sky's REFLOW_TURN (at, half 0.1, lean -1 on iPhone to iPad and 1 on iPad to iPhone) in one expression for the
+  sea's numbers and its lists. Against tree 36, whole still: iPhone to iPad differs from 1022 to 1036 and is 0.00
+  from 1037; iPad to iPhone is 0.00 through 1008 and differs from 1009 past 1022.
+- xw is two seas by its build. The lists themselves (tests wind 0.6 rad, loop 8 s, seed 7): the fine set is the same
+  32 waves on the three layouts; the long set shares 1 wave of 32 between iPhone and iPad and 1 of 32 between iPad
+  and Desktop (`swellM` 2.4, 0.9, 0.4 m). The eye on frames at 1 to 1: the iPhone's streaks go flat where they stand
+  from 1022 to 1036 (and rise in place the other way); at Sunny noon no second pattern shows, the iPad's long set
+  being near smooth; in Rain the iPhone's broad bands and the iPad's fine ripples stand together, faint, at 1033 to
+  1036. Not judged at true speed. NOT PASSED.
+- Rests by hash, Sunny noon, xw against tree 36: iPhone, iPad, Desktop equal. Rain's three owed.
+- Bytes as sent: tree 36 601,697; lab on X4 602,280; lab on X5 602,320; xw 602,570 (+873).
+- Rain and Rainbow, iPad to Desktop, lab on X4 (rain's drops lie over the open sea): Rain 2.70 (2.21, 2.39) against
+  tree 36's 16.45; Rainbow 3.60 (2.04, 2.36) against 14.35.
+- Outside the cross: on the two Desktop moves the lab differs from tree 36 before and after the cross (7.25 levels on
+  the whole still at 1016; 1.98 at 1042). Tree 36 raises a long swell and a tall glint while the camera is between
+  the stands; the lab measures nearness against the nearer stand (`standM`, the world's) and does not.
+- The count in Rain (tests/lab-count.mjs, iPad to Desktop, the list's log, not what is in view): at 1028>1029 all
+  4,933 rings and all 86 crowns alive have no parent in the frame after; 3,792 rings and 58 crowns appear new.
+  Ordinary pairs: 15 to 34 rings and 2 to 5 crowns end a frame, at their own ends.
+- r24s14 on tree 36 with `stripWind` [4.1, 7.9]: Rain against r24s8 0 px of 516,901 at frames 212, 248, 340; Fog
+  against the strip off 0 px at 212 and 340. As sent 602,412 (r24s8 602,239; strip off 602,235).

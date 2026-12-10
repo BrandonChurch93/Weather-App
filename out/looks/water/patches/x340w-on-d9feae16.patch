@@ -1,0 +1,180 @@
+diff --git a/src/world/pipeline.ts b/src/world/pipeline.ts
+index 01dbb88d..07a9d957 100644
+--- a/src/world/pipeline.ts
++++ b/src/world/pipeline.ts
+@@ -64,6 +64,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
+ import type { WorldFrame, WorldObject, WorldSkyEnd } from '../core/frame';
+ import { exposureOf, registerSkyParts, setSky, setSkyCross, setSkyShade, skyGive, skyRestDeg, skyUniforms, type SkyCross } from './sky';
+ import { createPanorama, mixBy, PANORAMA_DOOR_SCENES } from './sky/panorama';
++import { REFLOW_TURN } from './sky/constants'; // LAB X4
+ import { fireShare, registerFamilyParts, sunLights } from './family';
+ import { towerPieces } from './stage/tower';
+ import { rideM } from './land';
+@@ -440,14 +441,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+   // Sky and sea.
+   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
+   const crestSide = Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1; // the water's: the side the short crests turn to is the waves' own, the side on which a face's turn across the view adds to its turn along it (./water/settings.ts, crestAcross)
+-  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
++  const trainsOf = (l: Layout) => waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[l], [WATER.swellM[l], ...WATER.longestM.slice(1)]), trains = trainsOf(layout);
+   // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
+   const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
+   const rtSea = new THREE.WebGLRenderTarget(WATER.tilePx, WATER.tilePx, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });
+-  const seaSet = (set: number) => trains.filter((t) => t.set === set);
++  // LAB (row 340): the sea's waves are a layout's own list. In a change of size both layouts' lists are summed in the tile and mixed by the turn's weight, so the waves themselves do not jump where the layout's word turns.
++  const seaLists = new Map<Layout, { a: THREE.Vector4[]; pa: number[]; b: THREE.Vector4[]; pb: number[] }>();
++  const seaList = (l: Layout) => { let own = seaLists.get(l); if (!own) { const of = l === layout ? trains : trainsOf(l), set = (n: number) => of.filter((t) => t.set === n); own = { a: set(0).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)), pa: set(0).map((t) => t.phase), b: set(1).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)), pb: set(1).map((t) => t.phase) }; seaLists.set(l, own); } return own; };
++  const seaOwn = seaList(layout);
+   const seaMat = mat({
+     vertexShader: FULLSCREEN_VERT, fragmentShader: seaTileFrag(perSet), depthTest: false, depthWrite: false,
+-    uniforms: { uSeaLoop: envU.uLoop, uSeaA: { value: seaSet(0).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)) }, uSeaPhA: { value: seaSet(0).map((t) => t.phase) }, uSeaB: { value: seaSet(1).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)) }, uSeaPhB: { value: seaSet(1).map((t) => t.phase) } },
++    uniforms: { uSeaLoop: envU.uLoop, uSeaA: { value: seaOwn.a }, uSeaPhA: { value: seaOwn.pa }, uSeaB: { value: seaOwn.b }, uSeaPhB: { value: seaOwn.pb }, uSeaA2: { value: seaOwn.a }, uSeaPhA2: { value: seaOwn.pa }, uSeaB2: { value: seaOwn.b }, uSeaPhB2: { value: seaOwn.pb }, uSeaMix: { value: 0 } },
+   });
+   const sSea = single(new THREE.Mesh(quad, seaMat));
+   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
+@@ -1147,12 +1151,27 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+     { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; const field = bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0); if (fall) slushSizes(frame.shade, field, cam, frame.format.width, frame.format.height, bgMat.uniforms.uPadSize.value); } // the sizes: each pad gives up its size where the frame's type stands at its own middle (./water/slush.ts, slushSizes)
+     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here as glass: the pans go and come with the crystal's clouding over and clearing; all 0 in every kind but `cold`; see ./water/pans.ts).
+     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * glassHere(crystal) : 0); }
+-    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift, skyLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; bgMat.uniforms.uSkyLift.value = skyLift; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= Math.max(farLift, 0); } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
+-    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = WATER.steepFall[layout][0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
++    // LAB (row 340, the sea that steps in a change of size; the water's rows with the world's scratch f5b1b274). In a change of size (the frame's `reflow`) every number of the sea that is the layout's own is the two layouts' mixed by the move's share, so the frame where the layout's word turns holds the same numbers on both sides; at rest it is the layout's own, to the bit.
++    const reflow = frame.format.reflow ?? null, standM = reflow ? Math.min(config.camera.now[reflow.from].distanceM, config.camera.now[reflow.to].distanceM) : camCfg.distanceM; // the world's: the stand the nearness is measured against, the nearer of the two
++    const turnAt = reflow ? REFLOW_TURN.at[`${reflow.from}>${reflow.to}`] : undefined, turnT = !reflow ? 0 : turnAt === undefined ? reflow.share : Math.min(1, Math.max(0, (reflow.share - turnAt) / (2 * REFLOW_TURN.half) + 0.5 - 0.5 * (REFLOW_TURN.lean[`${reflow.from}>${reflow.to}`] ?? 0))), turnW = turnAt === undefined ? turnT : turnT * turnT * (3 - 2 * turnT);
++    { const mixed = !!reflow && reflow.from !== reflow.to, from = seaList(mixed ? reflow!.from : layout), to = mixed ? seaList(reflow!.to) : from, u = seaMat.uniforms; u.uSeaA.value = from.a; u.uSeaPhA.value = from.pa; u.uSeaB.value = from.b; u.uSeaPhB.value = from.pb; u.uSeaA2.value = to.a; u.uSeaPhA2.value = to.pa; u.uSeaB2.value = to.b; u.uSeaPhB2.value = to.pb; u.uSeaMix.value = mixed ? turnW : 0; } // LAB (row 340): the waves' lists
++    const byLayout = (of: (l: Layout) => readonly number[]): number[] => { if (!reflow || reflow.from === reflow.to) return [...of(layout)]; const to = of(reflow.to); return of(reflow.from).map((from, i) => from + (to[i] - from) * turnW); }; // LAB X5: the sky's own weight, its lean with it (./sky REFLOW_TURN), a short soft step round the frame where the layout's word turns
++    (bgMat.uniforms.uClose.value as THREE.Vector3).x = standM; (crownMat.uniforms.uClose.value as THREE.Vector3).x = standM;
++    if (reflow) {
++      const u = bgMat.uniforms, one = (of: (l: Layout) => number) => byLayout((l) => [of(l)])[0];
++      u.uCrest.value = one((l) => WATER.crestAcross[l]) * crestSide; (u.uChop.value as THREE.Vector2).fromArray(byLayout((l) => WATER.chop[l]));
++      (u.uSteepCam.value as THREE.Vector4).fromArray(byLayout((l) => [...WATER.steepCam.relief[l], WATER.steepCam.crossBy[l]]));
++      { const light = byLayout((l) => WATER.steepCam.light[l]), v = u.uSteepLight.value as THREE.Vector4; light.forEach((x, i) => v.setComponent(i, x)); }
++      u.uSteepShape.value = one((l) => WATER.steepShape[l]); u.uHorizonSoft.value = one((l) => WATER.horizonSoft[l]); u.uHorizonCurve.value = one((l) => WATER.horizonCurve[l]); u.uSkySpan.value = one((l) => WATER.skySpan[l]);
++      { const row = byLayout((l) => WATER.horizonRow[l]), v = u.uHorizonRow.value as THREE.Vector3; v.x = row[0]; v.y = row[1]; }
++      u.uFootBy.value = one((l) => WATER.footSoftBy[l]); u.uColumnDim.value = one((l) => WATER.columnDim[l]);
++    }
++    { const close = closeOf(cam.position.x, cam.position.z, standM), [skyLow, fallOver, farLift, skyLift] = acrossKinds(frame.air, (kind) => byLayout((l) => { const read = curtainsRead(kind, l, close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; })); bgMat.uniforms.uSkyLow.value = skyLow; bgMat.uniforms.uSkyLift.value = skyLift; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= Math.max(farLift, 0); } // the water's: the curtains' image on the sea with the camera close, and no dark band under the line under the curtains (see WATER.curtainsImage)
++    { const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
+     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
+-    { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
++    { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+     { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
+-      const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
++      const close = closeOf(cam.position.x, cam.position.z, standM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
+       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
+       (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
+       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
+diff --git a/src/world/sky/constants.ts b/src/world/sky/constants.ts
+index 1c3534d2..f42acd8d 100644
+--- a/src/world/sky/constants.ts
++++ b/src/world/sky/constants.ts
+@@ -636,6 +636,24 @@ export const FILL = {
+   seaAlbedo: 0.06,
+ };
+ 
++// A change of size (the frame's seam WorldFormat.reflow, whose share is the move's eased place, the part of the way
++// the frame's width has gone): `at`, the share at which the layout of the instant changes its name, by the two
++// layouts. From the layout's own rule (src/ui/layout/layout.ts LAYOUT_RULES: Desktop from 1300 px, iPad from 931 px,
++// 24 px of give past the boundary) and the three frames' widths (config sizes: 393, 1194, 1408): up at 955 and 1324
++// px, down at 1276 and 907 px. MEASURED to agree on tree 36's capture: iPhone to iPad flips between 949.9 and 959.2
++// px, iPad to Desktop between 1322.3 and 1324.9, Desktop to iPad between 1279.7 and 1274.5, iPad to iPhone between
++// 912.0 and 892.7. `half`: the cross's reach each side of it, in the same share; AUTHORED, about 8 frames of the
++// move's 120 there, and short enough that the sky is each layout's own at the move's half, where the type is judged.
++// A pair with no row mixes by the share alone. `lean`: the cross's centre stands `lean` halves from the flip, so -1
++// ends it at the flip and 1 begins it there. The two iPhone moves lean wholly to the iPhone's side: MEASURED by the
++// type's judge, the iPad's hours need the iPad's sky whole (runs over the limit rose by 2 to 3 under a part iPhone
++// sky), and the iPhone's type does not mind a part iPad sky (6 became 5 and 4 at an even mix).
++export const REFLOW_TURN = {
++  at: { 'iphone>ipad': 0.7016, 'ipad>desktop': 0.6075, 'desktop>ipad': 0.6168, 'ipad>iphone': 0.3583 } as Readonly<Record<string, number>>,
++  lean: { 'iphone>ipad': -1, 'ipad>iphone': 1 } as Readonly<Record<string, number>>,
++  half: 0.1,
++};
++
+ // The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
+ // pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter
+ // is. MEASURED on the approved Showcase Sunny against the air alone at the same exposure, left sky, top of the frame:
+diff --git a/src/world/sky/index.ts b/src/world/sky/index.ts
+index 94b278ef..efb11858 100644
+--- a/src/world/sky/index.ts
++++ b/src/world/sky/index.ts
+@@ -1,7 +1,7 @@
+ // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
+ import { SHOWCASE_PLACE } from '../light/settings';
+ import { auroraGain, breakOf, ownGlow, dayTurn, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+-import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
++import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, LOW_GLOW, NEAR_SUN, NIGHT, NIGHT_BROKEN, REFLOW_TURN, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+ import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
+ import type { WorldCamera, WorldShade } from '../../core/frame';
+ import { mixDeg } from '../../motion/stageMove';
+@@ -33,6 +33,8 @@ export interface SkyState {
+   aurora?: number | null;
+   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
+   layout?: string | null;
++  /** A change of size (WorldFormat.reflow; faults 327 and 340): every set kept by a layout's name is mixed between the layout left and the one arrived at by `share`; null or absent at rest. */
++  reflow?: { from: string; to: string; share: number } | null;
+   /** The whole sky's turn, degrees (fault 180): the camera's heading less the frame's rest heading (skyRestDeg); 0 where none is given. */
+   turnDeg?: number | null;
+ }
+@@ -62,6 +64,23 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
+ 
+ /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
+ export function setSky(u: SkyUniforms, state: SkyState): void {
++  // In a change of size: each end's holders whole, by its own layout's name, then mixed by the move's share (exactly
++  // the layout left at 0 and the one arrived at at 1), so nothing of the sky steps where the layout of the instant flips.
++  const flow = state.reflow;
++  if (flow) {
++    setSky(u, { ...state, layout: flow.from, reflow: null }); const from = skyKeep(u);
++    setSky(u, { ...state, layout: flow.to, reflow: null }); const to = skyKeep(u);
++    // A number the two layouts share stays that number to the bit; share 0 is the layout left, share 1 the one arrived at.
++    // Each layout's sets are kept for its own type, so the cross is short and stands round the place where the name flips (REFLOW_TURN):
++    // before it the layout left, whole; after it the one arrived at, whole; between, a soft step with no corner.
++    const pair = `${flow.from}>${flow.to}`, turn = REFLOW_TURN.at[pair];
++    const t = turn === undefined ? flow.share : Math.min(1, Math.max(0, (flow.share - turn) / (2 * REFLOW_TURN.half) + 0.5 - 0.5 * (REFLOW_TURN.lean[pair] ?? 0)));
++    const w = turn === undefined ? t : t * t * (3 - 2 * t);
++    const at = (x: number, y: number) => (w < 1 ? x + (y - x) * w : y);
++    for (const name in to) { const a = from[name]!, b = to[name]!; to[name] = typeof b === 'number' ? at(a as number, b) : b.map((v, i) => at((a as number[])[i]!, v)); }
++    skyGive(u, to);
++    return;
++  }
+   // The sky's turn (fault 180) and the sun in the sky's rest frame, turned as the shader turns it (skyTurn): the
+   // break and a kind's own glow are laid out by it. With no turn it is the stage's sun, the same numbers.
+   const turn = ((state.turnDeg ?? 0) * Math.PI) / 180, tc = Math.cos(turn), ts = Math.sin(turn), [sx, sy, sz] = state.sunDirection;
+diff --git a/src/world/sky/shaders.ts b/src/world/sky/shaders.ts
+index 7e84fe79..6241dd25 100644
+--- a/src/world/sky/shaders.ts
++++ b/src/world/sky/shaders.ts
+@@ -589,7 +589,7 @@ vec3 skyGlow(vec3 d){
+   // farther: past endFrom of its reach the distance along the horizon counts by its root, so the light has no end one
+   // can point at (D190). The measure is unbroken at the foot and at endFrom.
+   float ra = abs(az) / max(reach, 1e-2);
+-  ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
++  ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * clamp((uLowGlowHide.z - 1.0) / ${f(Math.max(...Object.values(LOW_GLOW.byLayout).map((row) => row.leftReach - 1), 1e-3))}, 0.0, 1.0) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
+   float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
+   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
+   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
+diff --git a/src/world/water/shaders.ts b/src/world/water/shaders.ts
+index 1d390880..f3f68929 100644
+--- a/src/world/water/shaders.ts
++++ b/src/world/water/shaders.ts
+@@ -16,15 +16,16 @@ export function seaTileFrag(per: number): string { return /* glsl */ `
+ #define NS ${per}
+ ${GUARD}
+ varying vec2 vUv;
+-uniform vec4 uSeaA[NS], uSeaB[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop
+-uniform float uSeaPhA[NS], uSeaPhB[NS]; uniform float uSeaLoop;
++uniform vec4 uSeaA[NS], uSeaB[NS], uSeaA2[NS], uSeaB2[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop; A2 and B2: the lists of the layout arrived at in a change of size (LAB row 340)
++uniform float uSeaPhA[NS], uSeaPhB[NS], uSeaPhA2[NS], uSeaPhB2[NS]; uniform float uSeaLoop, uSeaMix;
++vec2 seaWave(vec4 t, float ph){ return safeNormalize2(t.xy) * t.z * sin(6.28318530718 * (dot(t.xy, vUv) - t.w * uSeaLoop) + ph); }
+ void main(){
+-  vec2 a = vec2(0.0), b = vec2(0.0);
++  vec4 ab = vec4(0.0), ab2 = vec4(0.0);
+   for(int i = 0; i < NS; i++){
+-    a += safeNormalize2(uSeaA[i].xy) * uSeaA[i].z * sin(6.28318530718 * (dot(uSeaA[i].xy, vUv) - uSeaA[i].w * uSeaLoop) + uSeaPhA[i]);
+-    b += safeNormalize2(uSeaB[i].xy) * uSeaB[i].z * sin(6.28318530718 * (dot(uSeaB[i].xy, vUv) - uSeaB[i].w * uSeaLoop) + uSeaPhB[i]);
++    ab += vec4(seaWave(uSeaA[i], uSeaPhA[i]), seaWave(uSeaB[i], uSeaPhB[i]));
++    if(uSeaMix > 0.0) ab2 += vec4(seaWave(uSeaA2[i], uSeaPhA2[i]), seaWave(uSeaB2[i], uSeaPhB2[i]));
+   }
+-  gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
++  gl_FragColor = mix(ab, ab2, uSeaMix) * ${f(WATER.tileGain, 2)} + 0.5;
+ }`; }
+ 
+ export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
