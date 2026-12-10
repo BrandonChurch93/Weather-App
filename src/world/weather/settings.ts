@@ -27,13 +27,13 @@ export const RAIN = {
   areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
   // The births (MOTION 9.1, 9.2, law M11; ./births.ts). Where the stage does not say in beats when the births
-  // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
-  // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
+  // stopped or began, an arrival's share is read as time: `unformBeats` is the beats of motion time
+  // the stage plays an unform over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // weather starts, and from there to the form's end the air fills (./births.ts, road 2). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
+  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
