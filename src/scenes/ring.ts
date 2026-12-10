@@ -11,6 +11,7 @@ import type { Vec3, WorldFormat, WorldFrame } from '../core/frame';
 import type { WorldInstantMs } from '../core/time';
 import { MINUTES_PER_DAY } from '../core/settings';
 import { minutesOfLocalDay } from '../core/time';
+import { pointOnFrame } from '../motion/touch';
 import { ringOnFrame } from './camera';
 import { RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TICKS, RING_TUBE_SHARE } from './now/settings';
 
@@ -134,4 +135,80 @@ export function ringStaged(frame: WorldFrame): RingStaged | null {
     hourIds: byHour.map((object) => object.id),
     markId: frame.objects.some((object) => object.id === RING_MARK_ID) ? RING_MARK_ID : null,
   };
+}
+
+/** The ring as it is SEEN on a frame: the circle of its band's centre line, CSS px of the frame. */
+export interface RingSeen {
+  /** The middle of the circle. */
+  x: number;
+  y: number;
+  /** The radius of the circle as the frame's camera shows it. */
+  radiusPx: number;
+}
+
+/**
+ * Where the ring of a frame is seen, by the frame's OWN camera and its OWN twelve hours (kit/spec/MOTION.md, Size to size: the ring is
+ * "one rigid whole" and "slides and rises as a whole"): the hour at twelve and the hour at six, each put on the frame by the world's
+ * projection, stand at the ends of the circle's upright diameter. At rest it is the circle the frame handed (`format.ring`); in a
+ * move it is the circle of that instant, whatever the move, the leg and the way, because the frame of the instant carries the
+ * camera and the hours as the mover has them. Null where the frame has no ring (Desktop, every screen but Now) or the ring is
+ * behind the camera. Pure.
+ * It is the HOURS' circle (the middles of the twelve hours; the hours' words belong to it). The ring's glass is seen a little inside
+ * it: its brightest line lies at 0.962 to 0.964 of this radius (MEASURED on drawn frames, Dec 10, 2026: 4.5 px inside at radius 120,
+ * 6.5 px inside at 183, at rest and through a change of size).
+ */
+export function ringSeen(frame: WorldFrame): RingSeen | null {
+  const ring = ringStaged(frame);
+  if (!ring) return null;
+  const [cx, cy, cz] = ring.centre;
+  const top = pointOnFrame([cx, cy + ring.radiusM, cz], frame.camera, frame.format.height);
+  const foot = pointOnFrame([cx, cy - ring.radiusM, cz], frame.camera, frame.format.height);
+  if (!top || !foot) return null;
+  return { x: (top.xPx + foot.xPx) / 2, y: (top.yPx + foot.yPx) / 2, radiusPx: Math.hypot(top.xPx - foot.xPx, top.yPx - foot.yPx) / 2 };
+}
+
+/** One hour of the ring as it is SEEN on a frame, CSS px of the frame. */
+export interface HourSeen {
+  /** Its clock position, 0 (twelve o'clock) to 11, and the hour of the list it shows (`hour[k]` of the values). */
+  hour: number;
+  k: number;
+  /** The middle of its box. */
+  x: number;
+  y: number;
+  /** The width of its box as the frame's camera shows it. */
+  widthPx: number;
+  /**
+   * How much of it is here, 0 to 1, by its own arrival (`WorldArrival`): whole (1) where it has none or changes under vapour; the
+   * share of its way done while it arrives by `form`; what is left of its way while it leaves by `unform`; its opacity in a fade.
+   */
+  seen: number;
+}
+
+/**
+ * The hours of the ring as they are seen on a frame, in clock order from twelve o'clock, by the frame's OWN camera and its OWN
+ * objects (kit/spec/MOTION.md, Size to size: "the first six hour sculptures lift off the ring, travel to the hours list and settle
+ * there at list size ...; the rest and the ring leave by `unform`"): each hour is read where the mover has it at that instant and
+ * as much as its arrival says, so an hour that travels is followed and an hour that leaves is known as it thins. An entry is null
+ * where that hour is behind the camera; the whole is null where the frame has no hour of the ring (Desktop at rest, every screen
+ * but Now). Pure. It reads the hours alone: the ring's circle is `ringSeen`.
+ */
+export function hoursSeen(frame: WorldFrame): readonly (HourSeen | null)[] | null {
+  const hours = frame.objects.filter((object) => object.part === RING_PART && typeof object.values.hour === 'number');
+  if (hours.length === 0) return null;
+  return [...hours]
+    .sort((a, b) => (a.values.hour as number) - (b.values.hour as number))
+    .map((object) => {
+      const at = pointOnFrame(object.at.position, frame.camera, frame.format.height);
+      if (!at) return null;
+      const arrival = object.arrival;
+      const seen = !arrival || arrival.way === 'cloud' ? 1 : arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : arrival.opacity;
+      return {
+        hour: object.values.hour as number,
+        k: typeof object.values.k === 'number' ? object.values.k : (object.values.hour as number),
+        x: at.xPx,
+        y: at.yPx,
+        widthPx: (frame.camera.focalPx * object.box[0] * object.at.scale[0]) / at.depthM,
+        seen: Math.min(Math.max(seen, 0), 1),
+      };
+    });
 }

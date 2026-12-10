@@ -3,12 +3,22 @@
 // is measured but the plates' middles and the icon's two. They go when the built parts bring their own shapes.
 
 import type { Layout } from '../../core/config';
+import { SIZE_RING } from '../../motion/settings';
 
 /** The sculpture's depth as a share of its width. */
 export const SCULPTURE_DEPTH_SHARE = 0.5;
 
 /** The hours marked on the ring, one box each, at their clock positions. */
 export const RING_HOURS = 12;
+/**
+ * LAB, the ring's entrance (Brandon's words of Dec 9, 2026, 12:41 PM MT; the lead's order of 12:46 PM MT), in beats of the move that
+ * brings the ring (the move that takes it away reads the same clock backward). `ringFrom`, `ringBeats`: the tube arrives once the
+ * room is made (src/motion/settings.ts, `SIZE_RING.room`). `seatsFrom`: the first hour takes its seat once the tube is whole;
+ * `seatApart`: the beats from one seat's start to the next, in the ring's order from NOW; `seatBeats`: one seat's `form`.
+ */
+export const RING_ENTRANCE = { ringFrom: 2, ringBeats: 2, seatsFrom: 4, seatApart: 1 / 6, seatBeats: 1 } as const;
+/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */
+export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: RING_ENTRANCE.seatsFrom / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: RING_ENTRANCE.seatBeats / SIZE_RING.beats } as const;
 /**
  * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
  * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the
@@ -52,6 +62,9 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
   ipad: [188.8, 326.8, 463.0, 600.2, 736.2, 874.0, 1014.2],
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
+/** The part of the week row's plates on Now (`now.plate.N`): named here so a readout of where they stand reads the stage's own word. */
+export const PLATE_PART = 'platforms';
+
 /**
  * How far apart the plates stand, as a share of how far apart their days' words stand (fault 273, the lead's ruling of Dec 8, 2026,
  * 4:57 PM MT). The pictures' plates are a little wider apart than the words over them: the row is spread about the middle of the
