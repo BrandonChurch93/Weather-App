@@ -597,3 +597,40 @@ draw take one mist round the group; at no share the body darker than its mist.
   first; every cell a box of 88 px about the mark's middle, 4 times; the last three of each over the bare sky in a move).
 - GIVEN BACK 7:43 PM MT (the lead: "clear idle frames of your own before you draw"): 270,088,649 B of my own stills
   in `/tmp/s110/seat`. Free after: 5,079,867,392 B.
+
+### 5.31 The bead nearer the picture; the light's map; the stage's frames of the cut's mend (written 8:00 PM MT, clock as read)
+
+- WRONG FIRST (trial L2 beside iPad 01 Now, the mark at rest on the tube, sheet `lab-arc20-bead-J-L-beside-ipad01-4x.png`):
+  a dotted dark line of single pixels stands on the core's lower outline (seven pixels of 153 to 173 at radius 10,
+  between 30 and 157 degrees); two trials did not cure it (the shell 1.8 radii behind; the core's edge 2.5 px); cause
+  UNKNOWN. A grey haze reaches to radius 30 round ours; the picture has none past radius 20 (the world's glow, not
+  mine). The picture's ring is warm to radius 20 (186,169,154 at 15; 156,137,126 at 20); ours is grey-violet there
+  (169,162,158; 133,126,127). The core is 253, the picture's 254. My earlier "core 0.63 of the ball" was taken about a
+  middle 0.3 px off; by the picture's own middle (908.6, 966.6) its core's radius by area is 9.87 px at 250 or over.
+- MEASURED 7:50 to 7:58 PM MT (lab build mark11, 614,988 B as sent, written 1,876,818, tree /tmp/main-wt, one run; a
+  lab, over the line; iPad 2x, frame 600; tool `/tmp/s110/core.py`, rings of 1 px about the middle found from the
+  pixels of 250 or over):
+  - the picture, rings 9 to 20: 248, 230, 217, 206, 197, 185, 170, 158, 153, 150, 146, 140; core's radius 9.87.
+  - L2 (core 0.8 of the radius, light 40; shell light 12, reach 0.5, least 0.1, 1.3 radii behind, edge 3 px, size
+    1.25, tint 1, 0.8, 0.5): 248, 232, 216, 213, 204, 182, 163, 148, 140, 136, 132, 129; core's radius 8.90. The
+    largest difference 14 (radius 17 to 19, where our ground is 20 darker than the picture's). Colour at 11: ours
+    225,218,206, the picture 223,217,211; at 13: 212,205,195 against 207,197,187.
+  - J2 (shell light 10, reach 0.6, size 1.1): 248, 232, 222, 218, 199, 173, 152, 146, 141, 136, 132, 129.
+  - the bead J1 over the whole tube against the same frame without the mark, shares 0.3, 0.5, 0.8, 1: most over
+    31, 80, 175, 187; darkest against -6, -8, -4, 0; width 7, 14, 50, 102 px. At rest the darkest is 0: the dark
+    bead of rest (-14 on the tree) is not there with the shell.
+  - the bead over a forming hour on way B (the mark staged at hour 9): hour glass 0, vapour 1, mark 0.6: most over
+    106, darkest 0, 17 px wide; hour glass 0.3, mark 0.4: 46, -7, 11 px.
+  - the light's map `markSeen(o) = (r^o - 1)/(r - 1)`, r 600, behind the bead's knob (run m7, over the bare sky,
+    tenths): peak 11, 36, 72, 103, 129, 151, 168, 179, 186, 191; width at 8 levels 2, 4, 8, 11, 14, 17, 32, 52, 81,
+    105 px at 2x. The halo comes over four tenths; its growth a tenth is 1.9, 1.6, 1.56, 1.3 from the sixth: the bar
+    of 1.5 a tenth is NOT met at 2x.
+- THE STAGE 7:57 PM MT, MEASURED on its markBase7 a45c7da4 (my patch of 7:25 PM, true size, way B): the core by frame
+  171 to 190: 124, 124, 123, 123, 120, 115, 108, 102, 94, 81, 74, 65, 53, 39, 23, 15 …; back 199 to 211: 24, 40, 55,
+  67, 76, 83, 93, 102, 109, 116, 121, 124, 125; largest step 16 a frame: the one-frame cut is gone. Gather 71 to 81:
+  27, 45, 68, 88, 100, 108, 116, 122, 126, 127, 128; largest rise 23; first seen 27 (the bar of 20 FAILS by 7); frames
+  66 to 70 and 314 to 318 show nothing while the share moves. Halo widths coming 2, 4, 6, 6, 8, 10, 12, 14, 19, 22;
+  leaving the same backwards; largest step 5 px a frame.
+- To the stage: `small-bead-on-9e40448d.patch` (59,844 B, sha1 d6811dc383; applies on its base) and the knob
+  `globalThis.__labBead`, in no settings file.
+- LATE: the push 20902935 (7:47:08 PM) came 22 minutes after a97e2e02, two minutes over the 20.
