@@ -1109,3 +1109,19 @@ iPad Now to This Week (every second frame 2 to 64, band 165 to 203 px from 598, 
 (x 450 to 750, y 480 to 620): tree 36 greatest ratio 1.04, R4 1.02 (the pillars' rise fills that crop).
 
 UNKNOWN at this stamp: R5 on the iPad way, R5's three rests.
+
+## Record 5.46, 12:00 AM MT Dec 10 (clock as read 00:00:23)
+
+WRONG FIRST: at iPhone move frame 92 the tube still turns from a soft grey band to a hollow tube of two fine lines
+in one frame, and the hours' clouds from flat blue to glassy (lab-arc52). The cause said in 5.45's trials (the core
+hides the tube's band) is NOT borne out: core covers by the glass share squared, cubed, to the fourth move the 92
+step 6.27, 6.05, 5.62, 5.58 only. Cause UNKNOWN at this stamp. iPad frames 30 to 36: a broad pale band stands on
+the tube at glass 0 (lab-arc51). The clearing still goes in 8 steps (4.5 to 5.1 at 96, 100, 104, 107, 111).
+
+MEASURED (one run each): R5 on the iPad way, even frames 2 to 64: 28>30 7.67 (1.38 times 5.55); 58>60 9.41 (the
+stage's hero cloud and sky by the difference picture). Foot crop greatest ratio 1.03 (tree 1.04; the pillars' rise
+fills the crop, so the bar hardly sees the gaps). R5's rests at Now, frame 600: iPhone 31fc1c7c0e, iPad f9bfab7f9f,
+Desktop 8b056d6ed8: all three EQUAL to tree 36.
+
+STATED: the 8 steps are mine (ARRIVAL.levels, gradeOf); nothing drawn on a smooth share.
+Line to the lead at 11:59 PM with both pair clips. Next: the 92 cause in the level 0 to level 1 dress.
