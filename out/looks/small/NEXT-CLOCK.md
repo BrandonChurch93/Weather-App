@@ -2959,3 +2959,13 @@ The body's inside at the side hour (2,190 px of the 2x still, the rim out), R G 
 At the top hour the inside goes 141 156 173 at vapour 1 to 186 190 195 at glass 0.1 (+45.5 red in 0.64 of a frame): the pop of size, read as level.
 By eye the body's hand-over from white to glass (glass 0.4 to rest) is even, no pop between the stages drawn.
 Free disk 2060206080 B.
+
+## 5.118 ROW 353, DRAFT 4, TURN 1 of 8 (lab, knobs on draft 3's build; clock read 14:14:54 MT, Dec 10)
+The lead's ruling of 2:01:10 PM MT: draft 3 CLOSED NOT PASSED; the line gives; draft 4 GO, lab only, 8 lock turns. Both sets of twelve stills given back (45,244,034 B and 44,575,191 B).
+Turn 1 (r353-d1): all twelve hours at vapour 1, glass 0, the mist about the bodies' own middle (seat 0, hold 0), six fades. Sheet lab-353-draft4-turn1-sheet.png (four hours, the same 112 px box of each, at 3 times), numbers lab-353-draft4-turn1-edge.txt.
+WRONG FIRST: none of the six is a mist by my own bar (no fall of more than a third of the middle's cover inside 1 CSS px). The fade by the face's turn alone leaves an outline at the cloud's two ends: MEASURED the largest fall inside 1 CSS px, as a share
+of the middle's cover, hours at 90, 0, -90, 150 degrees: fade 0.35 (draft 3's) 0.87 0.90 0.92 0.90; fade 0.7 0.60 0.59 0.61 0.59; fade 1.0 0.46 0.45 0.51 0.43. My first two readings of this number were wrong (a px where the tube's lit line has the mist's
+own colour cannot be read; first it was counted as no cover, then as nothing at all); the third fills such a px from its nearest read neighbour (17 to 31 % of a box).
+MEASURED: the tube's line read through the middle third, of 90 levels: fade 0.35 and 0.7 under 1; fade 1.0 1.3 to 3.0; with lumps 0.3 7.0 to 12.3 (over my 8). Width of the cover over half the middle's: 51.5, 50.5, 49.5 px at fade 0.35, 0.7, 1.0.
+STATED: the next cell names the glass's own radial measure for the mist (arrival.radiusM, text that stands, no new shader text), so the cover falls from the middle outward and not only at the outline.
+Free disk 2122670080 B.
