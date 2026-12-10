@@ -2410,3 +2410,29 @@ The ground's frame 60 is the head's frame 60 by hash (33e84851b3): at 60 nothing
 OWN ERROR: 5f9336ad's fine steps also reach the night bodies at sculpture size (night.ts 133) and the ice (ice.ts 124); the drafts keep them the ring's.
 
 Free disk 2230120448 B.
+
+## Record 5.91, Dec 10, 2026, 08:35:12 MT (clock as read): the ring-out mend, fit 2 (the lead's GO of 8:25): opacity for bodies whose dress names the glass's arrival
+
+NOT committed on agent/small-ring-out. Lab draft on /tmp/wt-join; 603,573 B as sent (+171 over tree 37's 603,402; +74 over 5f9336ad).
+WRONG FIRST (three sheets beside this record; crops name their boxes in the file names; all of the 1408 by 852 iPad window):
+1. Rain, the foot's large hours: the cloud thins by sixtieths from 56.5, but its DROPS stand whole and dark to 59.5 and go at 60 (their dress names no
+   arrival and their faces are flat). A body standing whole beside one that thins: a fail by the lead's own word.
+2. Rain, the ring's line at the foot at 3x: at 59 and 59.5 the tube still stands as a broad smooth band and goes at 60 (form P's tables, as ruled).
+3. Rain, the upper hours: at one eighth the tree's icons are already only gaps in the tube (the widened fade shows the picture behind, which holds no
+   tube); under one eighth the gaps close as the tube thins. So in the hour discs the count below is mostly the LINE under the icon, not the icon.
+4. Clear night: the whole ring is dim slate blue on near black; the crescent and the stars thin with the line and none stands whole to 60.
+MEASURED (share.py; ground = same frame with diag=small-off; hours within 90 degrees of the top only, since the foot holds the arriving view's own
+small things; frames 56 to 60 by halves; shares of frame 56):
+- rain, discs: 1, 1.056, 0.997, 1.005, 0.959, 0.713, 0.243, 0.124, 0; largest step 0.470 (58.5 to 59): OVER the bar of 0.40.
+- rain, band: 1, 0.898, 0.769, 0.715, 0.643, 0.463, 0.161, 0.073, 0; largest step 0.302.
+- clear night, discs: 1, 0.884, 0.720, 0.644, 0.544, 0.341, 0.082, 0.033, 0; largest step 0.259. Band: 1, 0.877, 0.722, 0.656, 0.570, 0.363, 0.086,
+  0.032, 0; largest 0.277.
+- all twelve discs, rain: 1, 0.948, 0.874, 0.875, 0.851, 0.705, 0.461, 0.390, 0 (the foot's arriving things are in it).
+- programs: rain 100 ready, 103 at frame 56, 104 from 59 (the same in drafts 1 and 2 and with the ground 104 from 56); clear night 115 ready and 119
+  in the move on tree 37 and on fit 2 alike. Tree 37's frame 56 and 60 equal fit 2's by hash by night (a610b4a274, 4573320450); tree 37's 58.5, 59,
+  59.5 by night are the ground's by hash (nothing of the ring drawn).
+UNKNOWN: the icons' own share apart from the line under them (no ground holds the line without the icons; a lab build would).
+Given back at 8:28 on the lead's word: dist-37P 24,118,750 B and the 50 stills of 5f9336ad (H-, Hi-) 69,549,100 B. KEPT, said: dist-37 and tree 37's
+50 stills (69,315,153 B), which the clip (tree 37 above the head) and the hash bars still read.
+
+Free disk 2282590208 B.
