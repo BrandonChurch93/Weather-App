@@ -1,0 +1,35 @@
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index f5967caf..e0828e16 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -157,7 +157,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number,
+   // The ring's whole sun (settings: RING_SUN): the family's sun at the picture's size for the ring, in a dress fitted to the ring's picture.
+   // Its rays are the twelve of its pictures (approved iPhone 01 and iPad 01: twelve on each of the ring's suns, counted Dec 8, 2026; the lead's ruling of 10:59 PM MT), the family's own count for a kind's sun (`SUN.kindRays`, read), and it turns by the same count so the loop closes.
+   const ringSun = where === 'ring' && code === 'I01' ? RING_SUN[scale === 'small' ? 'small' : 'medium'] : null;
+-  const pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one', joined && RING_LOW.cloudOf.includes(code) ? RING_LOW.cloudDetail : undefined, undefined, ringSun ? { rays: SUN.kindRays, ...(rays !== 1 ? { rayToShare: SUN.rayToShare * rays } : {}) } : undefined);
++  const pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one', joined && RING_LOW.cloudOf.includes(code) ? RING_LOW.cloudDetail : undefined, undefined, ringSun ? { rays: SUN.kindRays, ...(rays !== 1 ? { rayToShare: SUN.rayToShare * rays } : {}), ...(ringSun.foot ? { rayFootShare: ringSun.foot } : {}) } : undefined);
+   const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
+   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
+   const tear = scale === 'small', pale = tear && where === 'box';
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..b93f61f5 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -1304,7 +1304,7 @@ export const ICE = {
+ } as const;
+ 
+ /** One row of the ring's whole sun (below): multipliers of the family's own dress, never its numbers typed again. */
+-export interface RingSunLook { readonly size: number; readonly amber: readonly [number, number, number]; readonly glow: number; readonly ballRim: number; readonly ballRimThin: number; readonly rim: number; readonly rimThin: number; readonly tint: readonly [number, number, number]; readonly beads: number; readonly skinTimes?: number; /** The rays' middle line (the glass's own `fire.rayLine`), where a row names it. */ readonly rayLine?: { readonly amount: number; readonly thin: number } }
++export interface RingSunLook { readonly size: number; readonly amber: readonly [number, number, number]; readonly glow: number; readonly ballRim: number; readonly ballRimThin: number; readonly rim: number; readonly rimThin: number; readonly tint: readonly [number, number, number]; readonly beads: number; readonly skinTimes?: number; /** The rays' middle line (the glass's own `fire.rayLine`), where a row names it. */ readonly rayLine?: { readonly amount: number; readonly thin: number }; /** A ray's foot, the radius the family's mesh takes as its own `rayFootShare`, where a row names it (LAB, Dec 10, 2026: cell r5). */ readonly foot?: number }
+ /**
+  * The ring's whole sun (I01 on the hour ring), fitted to the ring's pictures by cut and by eye (the lead's order of Dec 7, 2026, 6:44 AM MT: a look at the pairs' size beside the picture). The mesh and the dress are the family's; a row here names what the ring changes of that dress, each a multiplier or one of the glass's own numbers, lit by light() alone:
+  * `size` times the family's span (the picture's ball is wider than ours was on iPhone); `amber` times the family's amber depth, a colour at a time (the amber is what colours the ball: at 0 it is a white pearl, all three at 0.4 lemon yellow; the inner light's tint barely moves the hue); `glow` times the inner light held for the hour; `ballRim`, `ballRimThin` the ball's own line and `rim`, `rimThin` the rays' lines, `tint` their colour (the glass's `rimTint`: gold where light()'s lines are white; `ballRim` over about 20 goes white again); `beads` times the family's seed beads' whole amount (0: none seen; the tree drew three white beads at 32 px where the picture has none); `skinTimes` the body's skin where named.
+@@ -1320,7 +1320,7 @@ export interface RingSunLook { readonly size: number; readonly amber: readonly [
+  */
+ export const RING_SUN: { readonly small: RingSunLook; readonly medium: RingSunLook } = {
+   small: { size: 1.15, amber: [0.12, 1, 0.045], glow: 0.7, ballRim: 14, ballRimThin: 1.5, rim: 16, rimThin: 1, tint: [1, 0.5, 0.1], beads: 0, skinTimes: 2 },
+-  medium: { size: 1, amber: [1, 1, 1], glow: 0.3, ballRim: 14, ballRimThin: 2, rim: 8, rimThin: 1, tint: [1, 0.5, 0.1], beads: 0, rayLine: { amount: 4, thin: 6 } },
++  medium: { size: 1, amber: [1, 1, 0.04], glow: 0.12, ballRim: 14, ballRimThin: 2, rim: 8, rimThin: 1, tint: [1, 0.85, 0.8], beads: 0, rayLine: { amount: 1.5, thin: 6 }, foot: 0.044 },
+ };
+ /**
+  * How far the rays of the ring's whole sun reach on iPhone, times the family's own far end (`SUN.rayToShare`): a number of the layout, not of the size, since iPad draws at the small size too at its two lower levels and its picture's rays are the longer ones (the lead's order of Dec 8, 2026, 9:51 PM MT: iPhone only).
