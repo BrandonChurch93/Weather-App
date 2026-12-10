@@ -626,7 +626,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
-  const bowLift = hasRing ? BOW.ring.liftM : BOW.noRing.liftM;
   const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.reachBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
@@ -757,7 +756,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }, SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];
   const sunOne = new THREE.Vector3(); let altTo = 0, altFrom = 0;
   const byAlt = (of: (altitudeDeg: number) => number): number => (skyCross ? of(altFrom) * skyCross.fromPart + of(altTo) * (1 - skyCross.fromPart) : of(sunAt.altitudeDeg));
-  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg, reflow: WorldFrame['format']['reflow'] = null) {
+  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg, reflow: WorldFrame['format']['reflow'] = null, ringed = false) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uVLoop.value = envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -809,14 +808,20 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     cloudMesh.matrix.copy(model); cloudMesh.matrixWorldNeedsUpdate = true;
     // The bow is lit along its fixed circle as `run` says: from the frame's events (bow.shoot, MOTION 3.6) where a
     // frame is drawn, from the test clip's own opening where only motion time is handed.
-    const cy = bowLift - (bowR * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
-    const aEnd = hasRing ? Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowR)) : Math.PI / 2) : Math.acos(Math.max(-1, Math.min(1, -cy / bowR)));
-    bowU.uBow.value.set(0, cy, bowR, -BOW.planeBehindM);
-    bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, hasRing ? 1 : 0);
+    // Through a move between two sizes the bow keeps its form with the ring while the ring's bodies stand in the frame (`ringed`), and eases to or from its form
+    // without the ring over the half of the move the ring is not in (MOTION 9.3: "the bow of `rainbow` eases to its size without the ring"): `ringWay` 1 with the ring, 0 without.
+    const eased = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
+    const ringWay = reflow ? Math.max(ringed ? 1 : 0, reflow.from !== 'desktop' ? (reflow.to !== 'desktop' ? 1 : 1 - eased(2 * reflow.share - 1)) : reflow.to !== 'desktop' ? eased(2 * reflow.share) : 0) : hasRing ? 1 : 0;
+    const bowRn = BOW.noRing.radiusShare * W * (1 - ringWay) + BOW.ring.radiusM * ringWay, bowLiftN = BOW.noRing.liftM * (1 - ringWay) + BOW.ring.liftM * ringWay;
+    const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
+    // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
+    const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
+    bowU.uBow.value.set(0, cy, bowRn, -BOW.planeBehindM);
+    bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
     if (run.lit < 1) {
-      const side = sunDir.x < 0 ? 1 : -1, middleR = bowR * (1 - BOW.bandShare / 2);
+      const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
         bowPoint.set(side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
@@ -826,7 +831,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
-    const foot = bowFootOf(cy, bowR, BOW.bandShare, bowU.uBowState.value.w);
+    const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
     bowFoot.x = foot.x; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
@@ -1137,7 +1142,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow);
+    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
