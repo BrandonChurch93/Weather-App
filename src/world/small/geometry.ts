@@ -154,11 +154,11 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
  * away from the sun rose to 193 only, where the picture's rises to 244. Where the tube runs along the light the lean
  * turns over and the strips' change falls with it, so the band is a plain thread there.
  */
-export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
+export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number): FamilyMesh {
   const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length;
   for (let i = 0; i < steps; i++) {
     const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
-    const wide = halfM * (thin + (1 - thin) * across), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
+    const wide = halfM * (thin + (1 - thin) * across) * (shown ? shown(t) : 1), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
     for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
     for (let j = 0; j <= n; j++) {
       // The strips are counted from the side toward the tube's middle: that is the ring's inner side where the band leans outward, and its outer side where it leans inward.
@@ -211,28 +211,39 @@ export interface EdgeLine {
  * MEASURED on iPad's top arc, column 1090: single pixels 13 to 23 over a haze of 3 to 7). Within a strip the cover falls
  * outward by the same law as the band's (the strip's width over twice `fadeM`), so the last strip is a haze that thins.
  */
-export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
-  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = line.widths.length, none: boolean[] = [];
+export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number, end?: { readonly at: number; readonly part: number; readonly rings: number }): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = line.widths.length, none: boolean[] = [], cut: boolean[] = [];
   const total = line.widths.reduce((sum, w) => sum + w, 0) * tubeM, ramp = (from: number, to: number, x: number) => Math.min(1, Math.max(0, (x - from) / (to - from)));
-  for (let i = 0; i < steps; i++) {
-    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), toSun = ox * sunny.x + oy * sunny.y, across = far ? Math.max(0, toSun) : Math.abs(toSun);
+  // One ring of the line's rows at the angle `t`, `part` of its width. Round an end (`end`): `m` and `s`, the cosine and the sine of how far round the cap the ring stands: the rows' places across the tube times `m`, and `s` of their own reach from the tube's middle on along the circle (a half ball's outline), the way the arc is drawn.
+  const rows = (t: number, part: number, m = 1, s = 0): void => {
+    const ox = Math.cos(t), oy = Math.sin(t), toSun = ox * sunny.x + oy * sunny.y, across = far ? Math.max(0, toSun) : Math.abs(toSun);
     // Which way is out of the tube here: out of the ring on the arc toward the sun for the near line, into the ring for the far one.
     const out = (toSun >= 0 ? 1 : -1) * (far ? -1 : 1), on = ramp(line.clear, line.whole, across), grade = Math.pow(ramp(line.gone, line.whole, across), line.fall);
-    none.push(across <= line.gone);
-    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1);
+    none.push(across <= line.gone); cut.push(part <= 0);
+    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1) * part;
     for (let k = 0; k < n; k++) facing[k + 1] = Math.max(facing[k] / (1 + wide(k) / (2 * fadeM * cover(k))), low);
     // Its inner side: `inside` within the tube's edge where it is whole, `beyond` outside it (the wall's line clear of it) from `clear` on.
     const rs: number[] = [radiusM + out * tubeM * (1 - line.inside * on + line.beyond * (1 - on))];
     for (let k = 0; k < n; k++) rs.push(rs[k] + out * wide(k));
     for (let j = 0; j <= n; j++) {
       // The rows run from the ring's inner side outward, as the band's do, whichever way the line is counted.
-      const q = out > 0 ? j : n - j, f = facing[q], lie = Math.sqrt(1 - f * f), r = rs[q], sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
+      const q = out > 0 ? j : n - j, f = facing[q], lie = Math.sqrt(1 - f * f), r = m < 1 ? radiusM + (rs[q] - radiusM) * m : rs[q], a = Math.abs(rs[q] - radiusM) * s, x = ox * r + oy * a, y = oy * r - ox * a, sx = eye.x - x, sy = eye.y - y, sl = Math.hypot(sx, sy);
       const lx = sl > 1e-9 ? -sy / sl : -oy, ly = sl > 1e-9 ? sx / sl : ox, turn = lx * -oy + ly * ox < 0 ? -1 : 1;
-      P.push(ox * r, oy * r, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(total / 2);
+      P.push(x, y, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(total / 2);
+    }
+  };
+  for (let i = 0; i < steps; i++) { const t = (TURN * i) / steps; rows(t, shown ? shown(t) : 1); }
+  const at = (i: number, j: number) => i * (n + 1) + j, quad = (a: number, b: number): void => { for (let j = 0; j < n; j++) I.push(at(a, j), at(a, j + 1), at(b, j), at(a, j + 1), at(b, j + 1), at(b, j)); };
+  for (let i = 0; i < steps; i++) { const i1 = (i + 1) % steps; if (!(none[i] && none[i1]) && !cut[i] && !cut[i1]) quad(i, i1); }
+  // THE LINE ROUND THE END OF THE ROD (the lead's ruling of Dec 9, 2026, 3:40 PM MT): from the tube's end (`end.at`, an exact ring of its own) the line runs a quarter round the cap to its foremost point, where the tube's other line meets it.
+  if (end && end.part > 0) {
+    const behind = Math.ceil(end.at / (TURN / steps) - 1e-9) % steps;
+    rows(end.at, 1);
+    if (!none[steps]) {
+      if (!cut[behind]) quad(steps, behind);
+      for (let k = 1; k <= end.rings; k++) { const turn = (Math.PI / 2) * (k / end.rings); rows(end.at, end.part, Math.cos(turn), Math.sin(turn)); quad(steps + k, steps + k - 1); }
     }
   }
-  const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
-  for (let i = 0; i < steps; i++) if (!(none[i] && none[(i + 1) % steps])) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
 }
 /** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
@@ -458,11 +469,43 @@ export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): Fa
   }
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(halfM), along: new Float32Array(P.length / 3) };
 }
+/**
+ * A LENGTH OF THE HOUR RING'S TUBE (the ring drawn round its circle, Brandon's words of Dec 9, 2026, 12:41 PM MT; the lead's order of 12:46 PM MT): the
+ * family's ring (`ringMesh`: the same circle, the same sides, rings at the same whole steps of the turn) from the angle `fromRad` on by `sweepRad`
+ * (either way round), with one ring more at each exact end, so a length ends where it is asked to and not at a step. `caps`: a half ball of the tube's
+ * own radius closes the end at `fromRad` and the end at `fromRad + sweepRad`; an end with none is open, for the next length to stand against.
+ */
+export function arcTubeMesh(radiusM: number, tubeM: number, steps: number, sides: number, fromRad: number, sweepRad: number, caps: readonly [boolean, boolean], capRings = 4): FamilyMesh {
+  const lo = Math.min(fromRad, fromRad + sweepRad), hi = Math.max(fromRad, fromRad + sweepRad), step = TURN / steps, P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [];
+  // A ring of the body: at the angle `a`, `out` of the tube's radius wide, `off` of it along the circle past the end (a cap's rings; 0 on the tube).
+  const ring = (a: number, out: number, off: number): void => {
+    const c = Math.cos(a), q = Math.sin(a);
+    for (let j = 0; j < sides; j++) {
+      const b = (TURN * j) / sides, cb = Math.cos(b) * out, sb = Math.sin(b) * out;
+      N.push(cb * c - off * q, cb * q + off * c, sb);
+      P.push((radiusM + tubeM * cb) * c - tubeM * off * q, (radiusM + tubeM * cb) * q + tubeM * off * c, tubeM * sb);
+      R.push(tubeM);
+    }
+  };
+  // THE END OF A GLASS ROD (the lead's ruling of Dec 9, 2026, 3:40 PM MT): each capped end is a half ball of the tube's own radius: the round end of a glass rod.
+  const cap = (a: number, way: number, k: number): void => { const t = (Math.PI / 2) * (k / capRings); ring(a, Math.cos(t), way * Math.sin(t)); };
+  const low = sweepRad >= 0 ? caps[0] : caps[1], high = sweepRad >= 0 ? caps[1] : caps[0];
+  if (low) for (let k = capRings; k >= 1; k--) cap(lo, -1, k);
+  ring(lo, 1, 0);
+  for (let i = Math.floor(lo / step + 1e-9) + 1; i * step < hi - 1e-9; i++) ring(i * step, 1, 0);
+  ring(hi, 1, 0);
+  if (high) for (let k = 1; k <= capRings; k++) cap(hi, 1, k);
+  for (let i = 0; i + 1 < P.length / 3 / sides; i++) for (let j = 0; j < sides; j++) { const j1 = (j + 1) % sides; I.push(i * sides + j, (i + 1) * sides + j, i * sides + j1, (i + 1) * sides + j, (i + 1) * sides + j1, i * sides + j1); }
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+}
 /** The glints at the ticks' inner ends (the picture's ticks each end in a small bright point where the tube takes the sun): one small ball at each tick's end, drawn with the tube's wall (settings: RING.glint). `sizeM`: a ball's radius. */
-export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number, face?: { readonly x: number; readonly y: number; readonly toEye: number }): FamilyMesh {
+export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number, face?: { readonly x: number; readonly y: number; readonly toEye: number }, grown?: (t: number) => number): FamilyMesh {
   const parts: FamilyMesh[] = [];
   for (let k = 0; k < ticks.count; k++) {
-    const t = (TURN * k) / ticks.count, to = radiusM * (k % ticks.every === 0 ? ticks.hourTo : ticks.to), bead = ball(sizeM, steps, rings), positions = new Float32Array(bead.positions);
+    // `grown`: as the ticks' (ringTicksMesh): the point is at its tick's end as far as the tick has grown, and as large as that share.
+    const g = grown ? grown((TURN * k) / ticks.count) : 1;
+    if (g <= 0) continue;
+    const t = (TURN * k) / ticks.count, full = k % ticks.every === 0 ? ticks.hourTo : ticks.to, to = radiusM * (grown ? ticks.from + (full - ticks.from) * g : full), bead = ball(grown ? sizeM * g : sizeM, steps, rings), positions = new Float32Array(bead.positions);
     for (let n = 0; n < positions.length; n += 3) { positions[n] += Math.cos(t) * to; positions[n + 1] += Math.sin(t) * to; }
     // `face` (none: a ball's own faces, as before): every face of a point is turned one way, toward the sun in the ring's plane and by `toEye` toward the eye, so the glass's bright line, which stands where a face turns from the eye and looks to the sun, covers the whole point and its edge fade (the change of that facing over a pixel) finds none.
     const normals = new Float32Array(bead.normals);
@@ -472,12 +515,48 @@ export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number;
   }
   return merge(parts);
 }
-export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number; readonly tube: number; readonly leanDeg?: number }): FamilyMesh {
+export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number; readonly tube: number; readonly leanDeg?: number }, grown?: (t: number) => number): FamilyMesh {
   const parts: FamilyMesh[] = [];
   for (let k = 0; k < ticks.count; k++) {
-    const t = (TURN * k) / ticks.count, c = Math.cos(t), q = Math.sin(t), to = k % ticks.every === 0 ? ticks.hourTo : ticks.to;
+    // `grown` (the ring drawn round its circle, RING_ARC): how much of the tick at an angle stands, from the tube outward; none: no tick there.
+    const g = grown ? grown((TURN * k) / ticks.count) : 1;
+    if (g <= 0) continue;
+    const t = (TURN * k) / ticks.count, c = Math.cos(t), q = Math.sin(t), full = k % ticks.every === 0 ? ticks.hourTo : ticks.to, to = grown ? ticks.from + (full - ticks.from) * g : full;
     const from: Point = [c * radiusM * ticks.from, q * radiusM * ticks.from], end: Point = [c * radiusM * to, q * radiusM * to];
     parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
   }
   return merge(parts);
+}
+
+/**
+ * WAY B (LAB; the lead's rulings of Dec 9, 2026, 5:26 and 6:22 PM MT, cell 3): a body's mesh as its mist. Every vertex at one place takes the mean of the
+ * normals there, and stands `outM` out along it, so the mist is the body's own outline a little larger all round (a scale would move a mesh of several
+ * bodies apart, not out).
+ * A LIT SIDE BY THE KEY'S WAY (`key`: the way to the scene's key in the mesh's own frame, the eye along +z; `least`: the least of a normal along the
+ * eye's line): a body of the ring is a plate that faces the eye, so every face of it took the sun alike and its mist was one even colour. The glass's
+ * cover takes the sun by the normal's turn to it, so the mist's normals are set by where a place lies across the mist along the key's way on the screen:
+ * turned to the key on the key's side (lit), square to it on the far side (shade), eased between, each normal as near the eye's line as that turn
+ * allows (toward the eye or away from it, whichever the key is on: the cover reads the turn either way) and no further from it than `least`, so the
+ * cover stays whole. `shadeTo`, `litFrom`: the shares of the way across between which it turns (below the first all shade, past the second all lit). At the outline the body's own turn stands, so the mist's edge is soft as before. No key: the body's own normals.
+ */
+export function mistMesh(mesh: FamilyMesh, outM: number, key: readonly [number, number, number] | null = null, least = 0.6, shadeTo = 0, litFrom = 1): FamilyMesh {
+  const at = new Map<string, [number, number, number]>(), place = (v: number): string => `${Math.round(mesh.positions[v]! * 1e5)},${Math.round(mesh.positions[v + 1]! * 1e5)},${Math.round(mesh.positions[v + 2]! * 1e5)}`;
+  for (let v = 0; v < mesh.positions.length; v += 3) { const sum = at.get(place(v)) ?? [0, 0, 0]; for (let k = 0; k < 3; k++) sum[k] += mesh.normals[v + k]!; at.set(place(v), sum); }
+  const positions = mesh.positions.slice(), normals = mesh.normals.slice();
+  for (let v = 0; v < positions.length; v += 3) { const sum = at.get(place(v))!, long = Math.hypot(sum[0], sum[1], sum[2]) || 1; for (let k = 0; k < 3; k++) { normals[v + k] = sum[k]! / long; positions[v + k] += (sum[k]! / long) * outM; } }
+  const long = key ? Math.hypot(key[0], key[1], key[2]) : 0;
+  if (key && long > 0) {
+    const s = [key[0] / long, key[1] / long, key[2] / long], flat = Math.hypot(s[0]!, s[1]!), ux = flat > 1e-6 ? s[0]! / flat : 0, uy = flat > 1e-6 ? s[1]! / flat : 1;
+    const axis = s[2]! < 0 ? -1 : 1, along = Math.abs(s[2]!), phi = Math.acos(Math.min(1, along)), reach = Math.acos(least);
+    // e: square to the key in the plane of the key and the eye's line, on the eye's line's side
+    const e = flat > 1e-6 ? [-ux * along, -uy * along, axis * flat] : [1, 0, 0];
+    let low = Infinity, high = -Infinity;
+    for (let v = 0; v < positions.length; v += 3) { const d = positions[v]! * ux + positions[v + 1]! * uy; low = Math.min(low, d); high = Math.max(high, d); }
+    for (let v = 0; v < positions.length; v += 3) {
+      const t = Math.min(1, Math.max(0, ((positions[v]! * ux + positions[v + 1]! * uy - low) / (high - low || 1) - shadeTo) / (litFrom - shadeTo))), lit = t * t * (3 - 2 * t), turn = Math.min(Math.max(Math.acos(lit), phi - reach, 0), phi + reach), c = Math.cos(turn), q = Math.sin(turn), face = Math.abs(normals[v + 2]!);
+      const x = normals[v]! + face * (s[0]! * c + e[0]! * q), y = normals[v + 1]! + face * (s[1]! * c + e[1]! * q), z = face * (s[2]! * c + e[2]! * q), n = Math.hypot(x, y, z) || 1;
+      normals[v] = x / n; normals[v + 1] = y / n; normals[v + 2] = z / n;
+    }
+  }
+  return { ...mesh, positions, normals };
 }

@@ -16,8 +16,8 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_ENTRANCE } from './settings';
-import { form } from '../../motion/ease';
+import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_CLOSE_SHARE, RING_ENTRANCE } from './settings';
+import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
@@ -153,9 +153,10 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const ringValues = input.ring ? input.ring.values : input.values;
     // LAB, the ring's entrance: in a change of size whose other layout holds no ring, the ring stands rigid at this layout's rest and
     // comes on its own clock (settings.ts, `RING_ENTRANCE`): nothing of it while the room is made, then the tube by `form`, then the
-    // hours one after another from NOW, each by `form` with the mark on the first. Leaving reads the same clock backward. STAND-IN
-    // (blocking): the tube is whole round the circle and takes its grade from the hours' objects, which carry no icon's code until
-    // their own seat begins, so no sculpture stands before the ring is whole.
+    // hours one after another from NOW, each by `form`; the mark, where the arc starts, comes with the arc's first step. Leaving reads the same clock backward. The tube
+    // is drawn round by the one number `values.drawn` on the mark (0 nothing, 1 the whole ring; the small sculptures' part cuts the
+    // arc from the mark's place); the twelve hours stand staged at their rest places all the while, their arrival saying that
+    // nothing stands until their own seat begins.
     const reflow = format.reflow ?? null;
     const other = reflow === null ? null : layout === reflow.from ? reflow.to : reflow.from;
     const clock = reflow === null || other === null || camera.ring[other].seen || reflow.beat === undefined || reflow.beats === undefined ? null : layout === reflow.to ? reflow.beat : reflow.beats - reflow.beat;
@@ -167,8 +168,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const seatOf = (hoursAhead: number): number => RING_ENTRANCE.seatsFrom + (hoursAhead - 1) * RING_ENTRANCE.seatApart;
     const entering = (object: WorldObject, hoursAhead: number): WorldObject => {
       if (clock === null) return object;
-      const seated = clock > seatOf(hoursAhead);
-      return { ...object, values: seated ? object.values : { ...object.values, code: null }, arrival: seated ? cameOf(seatOf(hoursAhead), RING_ENTRANCE.seatBeats) : cameOf(RING_ENTRANCE.ringFrom, RING_ENTRANCE.ringBeats) };
+      return { ...object, arrival: cameOf(seatOf(hoursAhead), RING_ENTRANCE.seatBeats) };
     };
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
@@ -185,7 +185,24 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
     const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
-    objects.push(clock === null ? mark : { ...mark, arrival: cameOf(seatOf(1), RING_ENTRANCE.seatBeats) });
+    // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
+    // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close, before the first seat.
+    // LAB CELL, NO LIGHT AT NOW (settings.ts, `RING_CAP`): the first bead alone comes first, in the light's part of the clock arriving and in its own short part leaving: the arc is held at its first step while the bead's own share (`cap`) runs; the head leads on from it.
+    const capped = clock === null ? 1 : way === 'form' ? easeOverBeats('swell', clock - RING_ENTRANCE.ringFrom, RING_ENTRANCE.markFormBeats) : easeOverBeats('swell', clock - (RING_ENTRANCE.tubeFrom - RING_CAP.capOutBeats), RING_CAP.capOutBeats);
+    const beadStands = capped > RING_CAP.near;
+    const drawn = clock === null ? 1 : (beadStands ? RING_CAP.stepShare : 0) + (RING_CLOSE_SHARE - RING_CAP.stepShare) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
+    // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour; how much of it is seen is one smooth share, handed both as its opacity
+    // and as its radius' share (the small sculptures draw both without levels), so it dims and shrinks together and stays round. It
+    // gathers over the mark's whole part and leaves over it, and gives way as the hour at its own seat forms (a cross, no cut).
+    const lightOf = (): NonNullable<WorldObject['arrival']> => {
+      const gathered = easeOverBeats('swell', clock! - RING_ENTRANCE.ringFrom, way === 'form' ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
+      // Only a light that stands under a seat gives way: between two seats nothing covers it at rest, and it stays.
+      const seat = Math.round(hourOfDay), under = Math.abs(hourOfDay - seat) * (WHOLE_TURN_DEG / RING_HOURS) <= RING_ENTRANCE.markUnderDeg;
+      const given = under ? easeOverBeats('swell', clock! - seatOf(ringHourAt(ringMs, ringOffset, seat).hoursAhead), RING_ENTRANCE.seatBeats) : 0;
+      return { way, share: gathered * RING_CAP.light, vapour: 1, glass: 1, opacity: gathered * (1 - given) * RING_CAP.light, weatherBorn: false, own: true };
+    };
+    const light = clock === null ? null : lightOf();
+    objects.push(light === null ? mark : { ...mark, values: { ...mark.values, drawn, cap: beadStands ? RING_CAP.capFrom + (1 - RING_CAP.capFrom) * capped : 0, radius: light.opacity }, arrival: light });
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
