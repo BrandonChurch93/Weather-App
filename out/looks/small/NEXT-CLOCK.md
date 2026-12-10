@@ -1504,3 +1504,33 @@ rim 30; with the cloud 29 px wide its width to half is about 0.05 px, under the 
 THE FORM (the lead's, 2:47 AM): never thinner than one px; where its true width is under one px, one px wide and its
 light cut. In this folder alone: the ring cloud's rimThin by its width on the screen, its rim cut with it.
 Lab for it: small-lab-rim-knobs-on-r7.patch (R7 plus two knobs, rimx and rimthin; 602,096 B as sent; never for a tree).
+
+## 5.63 The rim's cure in the lead's form, in the lab, priced (clock as read 03:11:00 MT, Dec 10)
+
+Lab: R7 plus two knobs (small-lab-rim-knobs-on-r7.patch; 602,096 B as sent, R7 602,042); its no-knob frames 105, 111,
+112 equal R7's own PNGs to the bit. iPhone, the way back. Tool: lab-bar-flash.py (the bar of 2:47 AM as written:
+per hour, px within 17 px of its middle over 200 in one frame and under 150 in the frame before and after).
+
+WRONG, by eye at 6x and 4x:
+1. With the cure the foot's line still swells once: frame 111, most 214 on 11 px, between 179 and 178 either side
+   (the foot's two rows mean 131/146, 146/187, 154/148 at 105, 111, 112). A pulse, not a flash; it is there.
+2. The rest moves on every hour, as said before the draw: the cloud's outline goes from broken bright dots to one
+   even pale line. Beside the picture's cloud (iPhone 01, hour 8) that is nearer; at rim 4.7 it is a white stroke
+   bolder than the picture's; and the picture's outline is brighter on its upper left lobes, ours even all round.
+3. In the rest sheet our hour 8 is larger than the picture's and cut by the box (it is the Now hour); the box is
+   the same 44 by 34 px of both, the picture's 3 px meaned to 1.
+4. The line comes in between frames 100 and 104 with the arrival's glass share.
+
+MEASURED:
+- The bar, frames 99 to 119: R7 61 px (hour 4: 15, hour 5: 14, hour 6: 13, hour 7: 12, hour 8: 5, hours 10, 11: 1
+  each). Lab (thinning power 0.63, rim 0.75): 7 px, the same seven R7 has, each 11 to 17 px under its hour's
+  middle; the one looked at by numbers (hour 6, frame 117, px (199, 591)) is a falling drop, three px, a px a frame.
+- Hour 6's body mean over frames 104 to 119: R7 127.9, lab 130.2. Brightest px of the body: R7 158 to 244, lab 161
+  to 214.
+- Frames 105 / 111 / 112, px over 200 and the most: R7 12/235, 12/216, 12/244; rim 0.75: 0/179, 11/214, 0/178;
+  rim 1.8: 5/209, 14/235, 5/208; rim 4.7: 12/234, 29/249, 30/233.
+- The rest (frame 120): 17,849 px differ from R7's, the most 116, 2,011 by 16 levels or more; the hours' figures
+  +39 +44 +43 +30 +47 +51 +33 +45 +45 +21 +34 +42 (R7 +38 +43 +42 +29 +46 +48 +30 +43 +44 +20 +33 +40).
+- Programs: 103 and 103 at frames 105 to 112 on equal roads; 101 at the rest (R7's rest 101).
+STATED: the cut that holds the seen light is the square of (width over one px), because the family's cover lies as
+a ramp over the line; the cut once (rim 4.7) leaves a line brighter than the flash's mean.
