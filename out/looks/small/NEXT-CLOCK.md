@@ -2510,3 +2510,21 @@ A FAULT FOR THE LEAD'S LIST, not chased: iPad clear night, tree 37's own frame 5
 57.5: 3c09c37e89 and 01b49eae5d; 58: 7bd322e76d and 539afbaadc; 58.5, 59, 59.5 the same either way. About 1,450 px of the moon at sculpture size, at most 3 of 765.
 UNKNOWN: whether tree 37 links the one program at rain's frame 59 (not drawn); why the tube is a broad band inside the rain's column (not drawn).
 Given back: the 9 ground stills (9,152,687 B) after the measure. Free disk 2152542208 B.
+
+## Record 5.95, Dec 10, 2026, 09:45:19 MT (clock as read): d2f28b2b pushed; the LAB patch for the stage's cap (the lead's 9:10; row 353), drawn
+
+d2f28b2b909738a45d1dece1e2d6ce538ccea051 pushed on agent/small-ring-out at 9:31 on the lead's word; not joined.
+THE CAP PATCH, LAB ONLY, never in a tree: /tmp/s110/cap-lab.patch (13,464 B, sha256 d5ed21e82afe162a), on lab/markBase10 at b5a1d6b4, one file (src/world/small/index.ts, 11 lines in, 4 out).
+What it does: at the arc's first step of 240 the bead is drawn at the share the frame hands as `values.cap` on the thing that carries `drawn` (0 nothing, 1 whole; none handed: 1), its length and
+its width alike, about its seat on the circle, its lines with it. One matrix; no mesh, no draw, no program, no shader text more. A page may name the share (`__labCap`).
+WRONG FIRST (two sheets beside this record, iPad capture 2388 by 1668, 8x, box x 867-947, y 938-998):
+1. With the NOW mark drawn whole the bead is not seen under it at all: shares 2/6 and 4/6 are one picture by hash (fd966fb1dd); only the whole bead shows a blue edge past the mark.
+2. At share 1/6 the bead is a faint dark speck of about 4 px; from 2/6 it reads as a ring, since its rim line is one px at every size: a ring that widens, not glass that fills.
+3. From the whole bead to step 2 the round bead becomes a capsule in one frame, and at step 3 the blue core line stands whole in one frame. The arc's own steps; not touched.
+MEASURED:
+- price on the lab base: 619,566 B as sent, 1,879,770 written; with the patch 619,705 and 1,880,054: +139 B as sent (I had stated 60 to 120). The lab base is over the line of 614,400 by itself.
+- the bead's box across at shares 2/6, 3/6, 4/6, 5/6, 1: 11, 16, 20, 26, 31 px of the capture (px differing from share 1/6: 82, 186, 327, 514, 635).
+- rests equal to the lab base by hash (frame 600, no share named): iPad ba4fa95381, iPhone 54d0fb6274, desktop 35fc43e604. Step 1 with no share handed equals the base: iPad 92776b3ae4, iPhone
+  c8326471e3. Step 2 equal (08846e5729). Draw calls 136 with it and without it on iPad, 120 on iPhone.
+- tsc passes on the patch. No test run on it (lab).
+Free disk 2192605184 B.
