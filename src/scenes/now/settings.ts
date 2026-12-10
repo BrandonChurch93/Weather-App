@@ -39,22 +39,13 @@ export const RING_HOURS = 12;
  * frames before the room's rest; MEASURED on lab340j's frames 61 to 65: the page's own width has 4, 3, 2, 1 and 0 px left), it grows
  * on every frame of its `markFormBeats` and the head leaves it on the frame after it is whole. (b) The run is what is left: the head's
  * clock starts as the room comes to rest (`tubeFrom` is the room) and runs `ringBeats` in one swell, slow out of the bead and slowing
- * into the close, read on the dress's own grid (`RING_RUN`). (c) THE CLOSE: the head no longer eases to a stop on the seat, its round
+ * into the close, handed as a real number of the turn (the lead's ruling of Dec 10, 2026, 1:33 PM MT: the dress draws the head where it is
+ * told, so no table of whole paces stands between the swell and the glass). (c) THE CLOSE: the head no longer eases to a stop on the seat, its round
  * end pressed on the tail's round end: the one swell carries it through home to the arc's whole share, so it passes the tail's end
  * at pace and comes to rest inside the closed tube while the last ticks grow. `headBeats`, `ticksBeats` and `RING_CLOSE_SHARE` are
  * not read by the stage in this cell (they stand for the tests' sake, which name what the cell changed).
  */
 export const RING_ENTRANCE = { ringFrom: 28 / 15, markBeats: 0.5, markFormBeats: 0.2, tubeFrom: 2, ringBeats: 115 / 60, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
-/**
- * LAB CELL, THE RUN ON THE DRESS'S GRID (the lead's term 1 of Dec 10, 2026, 12:46 PM MT): the dress draws the arc in whole steps (the
- * share it is handed, rounded to one of `1 / RING_CAP.stepShare`; 5.1 px a step on iPad), so a smooth swell rounded there gives a
- * head whose steps a frame wobble by one (a fall in the run up, a rise in the slow down). The stage therefore hands the swell by its
- * PACE: over each of `perBeat` parts of a beat the head goes a whole number of steps, the swell's own way over that part rounded, so
- * the pace never falls before the swell's middle and never rises after it, on frames that fall on that grid (a frame of the film at
- * 30 to the beat, a frame of a 60 Hz screen at a beat a second). `RING_ENTRANCE.ringBeats` is 115 of those parts: the longest run
- * under 2 beats whose whole paces sum to the arc's steps after the bead (239) with no fitted number.
- */
-export const RING_RUN = { perBeat: 60 } as const;
 /**
  * LAB CELL, NO LIGHT AT NOW (the lead's cell of Dec 10, 2026, 9:00 AM MT, row 353; no head): the light at NOW's seat is not drawn
  * (`light` 0: its opacity and its radius' share are handed 0), and the tube's round cap alone starts at NOW's seat in the light's own

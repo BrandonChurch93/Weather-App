@@ -1,40 +1,49 @@
-// LAB CELL, the run on the dress's grid (the lead's term 1 of Dec 10, 2026, 12:46 PM MT, row 353): the head's steps a frame, by the sum on
-// the dress's own steps, never fall in the run up and never rise in the slow down into the close; the bead is whole before the head
-// leaves it and the head leaves it on the next frame of the film; the arc is whole before the first seat begins.
+// LAB CELL, the run round as a plain swell (the lead's ruling of Dec 10, 2026, 1:33 PM MT, row 353): the stage hands the head's place
+// as a real number of the turn, the swell itself, with no table of whole paces. By the sum on the film's frames: the head's way a frame
+// never falls in the run up and never rises in the slow down into the close, it changes between two neighbouring frames by no more than
+// the lead's bar on iPad, the bead stands before the head leaves it, and the arc is whole before the first seat begins.
 import { describe, expect, it } from 'vitest';
-import { RING_CAP, RING_ENTRANCE, RING_RUN } from '../src/scenes/now/settings';
-import { RING_RUN_PACES, ringRunShare } from '../src/scenes/now/stage';
+import { easeOverBeats } from '../src/motion/ease';
+import { RING_CAP, RING_CLOSE, RING_ENTRANCE } from '../src/scenes/now/settings';
 import { RING_ARC } from '../src/world/small/settings';
+import { readJson } from './helpers';
+import type { AppConfig } from '../src/core/config';
 
-/** The film's frames to the beat, and the two ways its frames can fall on the run's grid of 60. */
+const config = readJson<AppConfig>('config/showcase.json');
+/** The film's frames to the beat. */
 const FILM_PER_BEAT = 30;
-const stepAt = (beat: number): number => Math.round((RING_CAP.stepShare + (1 - RING_CAP.stepShare) * ringRunShare(beat - RING_ENTRANCE.tubeFrom)) * RING_ARC.steps);
-const falls = (paces: readonly number[]): number[] => paces.flatMap((pace, n) => (n > 0 && n <= paces.indexOf(Math.max(...paces)) && pace < paces[n - 1]! ? [n] : []));
-const rises = (paces: readonly number[]): number[] => paces.flatMap((pace, n) => (n > paces.lastIndexOf(Math.max(...paces)) && pace > paces[n - 1]! ? [n] : []));
+/** The lead's bar 1 of 1:33 PM MT: the most the head's travel may change from one frame to the next, CSS px on iPad. */
+const PACE_CHANGE_MOST_PX = 2.5;
+/** The head's way along the circle for one of the dress's steps, CSS px on iPad: the ring's radius, the head's whole turn, the steps. */
+const PX_A_STEP = (config.camera.ring.ipad.seen!.radiusPx * RING_CLOSE.headTurnDeg * (Math.PI / 180)) / RING_ARC.steps;
+/** The head's place in the dress's steps, a real number, as the stage hands it (src/scenes/now/stage.ts, `drawn`) once the bead stands. */
+const stepAt = (beat: number): number => (RING_CAP.stepShare + (1 - RING_CAP.stepShare) * easeOverBeats('swell', beat - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.ringBeats)) * RING_ARC.steps;
+const NEAR = 1e-9;
+const falls = (paces: readonly number[]): number[] => paces.flatMap((pace, n) => (n > 0 && n <= paces.indexOf(Math.max(...paces)) && pace < paces[n - 1]! - NEAR ? [n] : []));
+const rises = (paces: readonly number[]): number[] => paces.flatMap((pace, n) => (n > paces.lastIndexOf(Math.max(...paces)) && pace > paces[n - 1]! + NEAR ? [n] : []));
 
-describe('the run round on the dress\'s grid', () => {
-  it('the paces are whole steps, sum to the arc after the bead, and never fall before the middle nor rise after it', () => {
+describe('the run round as a plain swell', () => {
+  it('a step of the dress is the bead\'s share of the arc, and the dress keeps the head\'s place finer than a step', () => {
     expect(Math.round(1 / RING_CAP.stepShare)).toBe(RING_ARC.steps);
-    expect(RING_RUN_PACES.length).toBe(Math.round(RING_ENTRANCE.ringBeats * RING_RUN.perBeat));
-    expect(RING_RUN_PACES.every((pace) => Number.isInteger(pace) && pace >= 0)).toBe(true);
-    expect(RING_RUN_PACES.reduce((sum, pace) => sum + pace, 0)).toBe(RING_ARC.steps - 1);
-    expect(falls(RING_RUN_PACES)).toEqual([]);
-    expect(rises(RING_RUN_PACES)).toEqual([]);
+    expect(RING_ARC.fine).toBeGreaterThan(1);
   });
-  it('on the film\'s frames, whichever way they fall on the grid, the head\'s steps a frame never fall in the run up and never rise in the slow down', () => {
-    for (const lag of [0, 1 / RING_RUN.perBeat]) {
+  it('on the film\'s frames, whichever way they fall on the run, the head\'s way a frame never falls in the run up, never rises in the slow down, and changes by no more than the bar', () => {
+    for (const lag of [0, 0.5 / FILM_PER_BEAT]) {
       const frames = Array.from({ length: Math.ceil(RING_ENTRANCE.ringBeats * FILM_PER_BEAT) + 2 }, (_, n) => stepAt(RING_ENTRANCE.tubeFrom + lag + n / FILM_PER_BEAT));
-      const paces = frames.slice(1).map((step, n) => step - frames[n]!);
-      expect(falls(paces), `lag ${lag}: ${paces.join(' ')}`).toEqual([]);
-      expect(rises(paces), `lag ${lag}: ${paces.join(' ')}`).toEqual([]);
-      expect(frames[frames.length - 1]).toBe(RING_ARC.steps);
+      const paces = frames.slice(1).map((step, n) => (step - frames[n]!) * PX_A_STEP);
+      expect(falls(paces), `lag ${lag}: ${paces.map((pace) => pace.toFixed(1)).join(' ')}`).toEqual([]);
+      expect(rises(paces), `lag ${lag}: ${paces.map((pace) => pace.toFixed(1)).join(' ')}`).toEqual([]);
+      const changes = paces.slice(1).map((pace, n) => Math.abs(pace - paces[n]!));
+      expect(Math.max(...changes), `lag ${lag}: ${changes.map((change) => change.toFixed(2)).join(' ')}`).toBeLessThanOrEqual(PACE_CHANGE_MOST_PX);
+      expect(frames[frames.length - 1]).toBeCloseTo(RING_ARC.steps, 9);
     }
   });
-  it('the bead is whole before the head leaves it, the head leaves it on the film\'s next frame, and the arc is whole before the first seat', () => {
+  it('the head has not left the bead by a step when the bead is whole, and the arc is whole before the first seat', () => {
     const whole = RING_ENTRANCE.ringFrom + RING_ENTRANCE.markFormBeats;
-    expect(stepAt(whole)).toBe(1);
-    expect(stepAt(whole + 1 / FILM_PER_BEAT)).toBe(2);
+    expect(stepAt(RING_ENTRANCE.tubeFrom)).toBeCloseTo(1, 9);
+    expect(stepAt(whole)).toBeLessThan(2);
+    expect(stepAt(whole + 1 / FILM_PER_BEAT)).toBeGreaterThan(2);
     expect(RING_ENTRANCE.tubeFrom + RING_ENTRANCE.ringBeats).toBeLessThanOrEqual(RING_ENTRANCE.seatsFrom);
-    expect(stepAt(RING_ENTRANCE.seatsFrom)).toBe(RING_ARC.steps);
+    expect(stepAt(RING_ENTRANCE.seatsFrom)).toBeCloseTo(RING_ARC.steps, 9);
   });
 });
