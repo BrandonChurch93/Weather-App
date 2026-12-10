@@ -1,0 +1,21 @@
+diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
+index 61dc7368..33929a9d 100644
+--- a/src/world/small/arrival.ts
++++ b/src/world/small/arrival.ts
+@@ -35,6 +35,8 @@ export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ gl
+ /** A key for the dress of a grade: the whole thing has none, so its dress at rest is the one it always had. */
+ export const gradeKey = (grade: Grade): string => (isWhole(grade) ? '' : `|a${grade.glass}.${grade.here}`);
+ 
++/** LAB (form N): the share of its vapour's cover a body keeps when `here` eighths of it stand (index: the eighths, 0 to 8). */
++const THIN_COVER: readonly number[] = [0, 0.34, 0.49, 0.58, 0.63, 0.65, 0.73, 0.85, 1];
+ /** How many px in from its outline a body `px` wide is mixed into what is behind it when `here` of it stands: 0 when whole, ever wider as it thins. */
+ export const thinPx = (here: number, px: number): number => (here >= 1 ? 0 : (ARRIVAL.thinSpans * px * (1 - here)) / Math.max(here, 1 / ARRIVAL.levels));
+ 
+@@ -60,5 +62,7 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
+   // Its own light is there as far as its glass is clear and as much of it stands.
+   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
+   if (here < 1) out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(here, px);
++  // LAB (form N, Dec 10): the vapour's cover goes with how much of the body stands, a number for each eighth (THIN_COVER), so the lowest eighth is no longer a bright middle line that leaves in one frame.
++  if (here < 1 && out.milk) out.milk = { ...out.milk, cover: out.milk.cover * THIN_COVER[grade.here] };
+   return out;
+ }

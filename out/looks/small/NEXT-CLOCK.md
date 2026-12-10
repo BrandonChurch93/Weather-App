@@ -2107,3 +2107,59 @@ Not yet run: the knob-out build's price, rests, the tree's programs at 73 to 90,
 
 Sheets of form N (LAB, in no tree) beside tree 36: `formN-sheet-nw-31-60.png`, `formN-sheet-wn-60-90.png` (the ring, tools' iPad case),
 `formN-iphone-hours-out.png`, `formN-desktop-list-out.png`, eye crops `formN-eye-iphone.png`, `formN-eye-desktop-list-4pm-4x.png`.
+
+## 5.81 (Dec 10, 06:40 MT as read) FORM N, the whole record (LAB, in no tree; `small-lab-formN-G-on-157d2c69.patch`)
+
+Form N: `src/world/small/arrival.ts` only. In `arrivalDress`, where less than the whole body stands, the vapour's cover is
+multiplied by a number of that eighth: 7 down to 1: 0.85, 0.73, 0.65, 0.63, 0.58, 0.49, 0.34 (table G). Light untouched.
+Sheets, tree 36 beside N, the same box of both at 1 to 1: `formN-sheet-nw-31-60.png`, `formN-sheet-wn-60-90.png` (the ring,
+tools' iPad case 1408 by 852, rain); `formN-small-things-out.png` (left the iPhone ring's hours, right the Desktop list's column,
+on their way out; it replaces the two files of 5.80). Clip `formN-clip-50-frames-12.5fps.mp4` (4 s, tree over N, out 36 to 60
+then back 60 to 84, the box at 2x); the two ring sheets are its strip. Eye crops `formN-eye-nw.png`, `formN-eye-wn.png`,
+`formN-eye-iphone.png`, `formN-eye-desktop-list-4pm-4x.png`. I looked at the two ring sheets whole (shown to me smaller than
+1 to 1), at the eye crops, and at the clip's frames 50, 57, 58, 59 at 2x.
+
+WRONG by my eye, first:
+1. iPhone: the cut is nearly as large as in the tree. The ring at scale 3 is only a little paler under N and still strongly
+   there at frame 57, then nothing at 59. The table was fitted to the iPad's bright-px count alone; that count does not carry
+   to the iPhone.
+2. iPad: a cut remains at the end: a pale thin ring at 58, nothing at 59 (mirrored 61 to 62). Smaller than the tree's, not gone.
+3. iPad, the two lowest eighths (51 to 58, 62 to 69): the ticks read whiter than the tubes beside them. No tick stands without
+   its body, but the ticks outweigh it.
+4. Desktop list: under N a cloud icon's body is greyer inside a rim line that keeps its light (frames 42, 49, 53): the line
+   outweighs its body a little more than in the tree. And the list's own cut is untouched: a whole cloud at 53, nothing at 57,
+   on the tree and N alike (57 is equal px for px; 54 to 56 and 59 not drawn on Desktop).
+5. From frame 32 on the ring is paler than the tree's all the way (1,724 against 2,094 at 36): N spends the thinning early.
+Right by my eye: the ring thins as one thing, body and ticks together, hours' gaps kept; no thin circle, no dark tick, no ghost
+ring under the hours' words.
+
+MEASURED (iPad, bright px by the band; tree 36 then N).
+- Going out 36 to 60, tree: 2,094, 2,146, 2,196, 2,264, 2,074, 2,087, 2,139, 2,202, 1,990, 2,022, 2,030, 1,643, 1,730, 1,742,
+  1,768, 1,355, 1,391, 1,419, 1,476, 1,064, 1,073, 1,062, 1,097, 0, 0. N: as in 5.79. N at 31, 32, 35: 2,345, 1,977, 2,084
+  (the tree's 31, 32, 35 were not drawn).
+- N's steps where the eighth changes, out (31 to 32, 35 to 36, 39 to 40, 43 to 44, 46 to 47, 50 to 51, 54 to 55, 58 to 59): 368,
+  360, 308, 377, 335, 389, 386, last 349. Bar (none over 425; the last no larger than the largest other): PASS.
+- Coming back 60 to 84, tree: 0, 0, 1,109, 1,085, 1,102, 1,077, 1,520, 1,471, 1,429, 1,409, 1,801, 1,766, 1,730, 1,687, 2,065,
+  2,039, 1,999, 2,220, 2,182, 2,138, 2,138, 2,324, 2,236, 2,239, 2,137 (85, 86, 88, 89, 90: 2,349, 2,316, 2,246, 2,442, 2,381);
+  the tree's steps 1,109, 443, 392, 378, 221, 186, then 212, 196. N's steps: 364, 387, 395, 319, 330, 316; outside the window 350
+  (84 to 85), 399 (88 to 89). Bar: PASS (largest 395; the first, the mirror of the last, 364).
+- Rests equal by hash on the knob-out build: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8. PASS.
+- Programs equal by count, tree and N: iPad 99 ready, 102 from 32, 103 at 56 to 58, 104 at 59 to 86, 106 at 88 to 90; iPhone 103
+  from 34; Desktop 86 ready, 89 at 34 to 57. PASS. Frames 59, 60, 89, 90 equal by hash on tree and N (iPad).
+- iPhone, the hours' box (x 120 to 1060, y 880 to 1290), tree against N, most difference per px at 34, 38, 42, 45, 49, 53, 57:
+  8, 15, 19, 20, 23, 30, 44; frame 59 equal.
+- Desktop, the list's box (x 2100 to 2740, y 290 to 730), px that differ by 8 or more at 34, 42, 49, 53: 4,752, 4,740, 4,658,
+  4,655 (most 31, 40, 43, 43); 57: none.
+- Price, a pair: 601,775 B as sent, 1,828,103 as written (157d2c69: 601,708 as sent): +67, under the +100. tsc passes.
+  `tests/small-arrival` 7 of 7; the rest of the suite NOT run on form N.
+STATED: the list's icons leave before the ring because their grade is the vapour's share times the row's own opacity, in whole
+eighths (arrival.ts line 19); read, not measured. The bar's count (luma 200 or over in one band of the iPad) is the only thing
+the table was fitted to.
+UNKNOWN: what N does to any other small thing on its way out (sun, moon, bolt, the rest of the kinds); the back road on iPhone
+and Desktop; Desktop frames 54 to 56 and 59.
+
+Could be given back (nothing taken out without the lead's word): the stills of tables A to F and Gc in `/tmp/s114` 91,516,352 B;
+`/tmp/s114/clip` 18,951,056 B; `/tmp/s110/dist-formN` (the knob's build) 24,112,251 B; dist-formK 24,113,014; dist-tint2
+24,112,460; `/tmp/s113` 133,555,894 B and `/tmp/s112` 31,773,772 B once looked at. Kept: dist-formNG, dist-formM, dist-deadSum,
+dist-f324, dist-157, dist-36, `/tmp/t36` (clean at 157d2c69 again).
+Free disk 2290237440 B.
