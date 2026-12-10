@@ -1,22 +1,42 @@
-// npm run kinds-sheet
+// npm run kinds-sheet -- [--kinds snow,fog] [--sizes desktop,ipad,iphone] [--only stills|sheets] [--minutes 9] [--fresh]
 // Redraws the looks of the 25 kinds' Now staging (out/looks/kinds/): each
-// kind's stand-in still on desktop beside its approved showcase picture, with
-// the stand-in's box and horizon in green and the picture's, as read, in
-// magenta; one sheet of the 25 on iPad and one on iPhone; and offsets.json,
-// stand-in minus picture in CSS px. Run `npm run build` first: it draws the
-// built app in capture.
+// kind's own still on desktop beside its approved showcase picture, with
+// ours' box and horizon in green and the picture's, as read, in magenta; one
+// sheet of the 25 on iPad and one on iPhone; and offsets.json, ours minus
+// picture in CSS px. Run `npm run build` first: it draws the built app in
+// capture. Wrap it in the heavy lock: `flock /tmp/heavy.lock npm run kinds-sheet`.
 //
-// The stand-in's box is the sculpture's box at its own plane, by the
+// The whole run is 75 stills, far over ten minutes on the software card, so it
+// works in turns (fault 320, Dec 9, 2026): each still is a file with its record
+// under out/work/kinds-sheet/stills/, drawn by tools/lib/draw.mjs and kept while
+// its record matches (the same build, flags and address); a turn stops at its
+// --minutes and ends 75 with the stills still owed counted; run it again until
+// it ends 0. Every line goes to out/work/kinds-sheet/kinds-sheet.log as well.
+// The sheets are made only when every still asked is there. A sheet's page
+// names its pictures by their own addresses (small cells under
+// out/work/kinds-sheet/cells/, made one picture at a time), never as data in
+// the page's text: handed that way the iPad sheet closed the browser.
+// Each cell's label names its frame and each sheet's own label says the
+// build's mark (code hash and commit). A run of some kinds or sizes (--kinds,
+// --sizes) writes its sheets to out/work/kinds-sheet/slice/ and leaves the
+// repo's sheets and offsets.json as they are.
+//
+// Ours' box is the sculpture's box at its own plane, by the
 // arithmetic of kit/spec/MOTION.md 12.2 from `config.camera.now`, the kind's
 // width (`SCULPTURE_WIDTH_M` in its settings.ts, else `world.sculptureWidthM`)
 // and its height share. The pictures' boxes and horizons below were read BY
 // EYE on a 100 px grid laid over each picture, good to about 12 CSS px; they
 // are not pixel counts.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { formatFor, openCapture, withApp } from './lib/browser.mjs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { launch } from './lib/browser.mjs';
 import { markLine, mustBeWhole } from './lib/build-mark.mjs';
+import { MORE_TO_DO, drawFrames } from './lib/draw.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
+import { reusable, reuseKey } from './lib/judged.mjs';
+import { FRAME, cellPx, desktopSheets, jobsOf, oneMark, sliceOf, smallSheet, stillName } from './lib/kinds-sheet.mjs';
+import { arg, flag } from './lib/record.mjs';
 
 /** Each kind's approved picture and what was read on it: the sculpture's box [x0, x1, y0, y1] and the horizon row, CSS px of 1408 by 792. */
 const PICTURES = {
@@ -46,19 +66,25 @@ const PICTURES = {
   full_moon: {"picture": "Full Moon", "box": [494, 904, 149, 554], "horizon": 643, "stands": "the sphere"},
   northern_lights: {"picture": "Northern Lights", "box": [464, 983, 109, 604], "horizon": 632, "stands": "the crescent"},
 };
-const SHEET_PX = 1200;
 const MOST_BYTES = 400000;
 const QUALITY = 85;
 const LEAST_QUALITY = 40;
-const PAIRS_ACROSS = 2;
-const KINDS_A_SHEET = 10;
-const LABEL_PX = 13;
-const ACROSS = { ipad: 5, iphone: 9 };
 
 const config = readJson('config/showcase.json');
 const kinds = Object.keys(config.kinds);
-const out = join(ROOT, 'out', 'looks', 'kinds');
-mkdirSync(out, { recursive: true });
+const slice = sliceOf({ kinds: arg('kinds'), sizes: arg('sizes') }, kinds);
+const only = arg('only');
+if (only && !['stills', 'sheets'].includes(only)) throw new Error(`--only is stills or sheets, not ${only}.`);
+const minutes = Number(arg('minutes', String(config.work.stepMinutes - 1)));
+const work = join(ROOT, 'out', 'work', 'kinds-sheet');
+// The repo's sheets are the whole run's; a slice's go beside its stills.
+const out = slice.whole ? join(ROOT, 'out', 'looks', 'kinds') : join(work, 'slice');
+for (const folder of [out, join(work, 'stills'), join(work, 'cells'), join(work, 'sheets')]) mkdirSync(folder, { recursive: true });
+const log = join(work, 'kinds-sheet.log');
+const say = (line) => {
+  console.log(line);
+  appendFileSync(log, `${line}\n`);
+};
 
 function settingOf(kind, name) {
   const file = join(ROOT, 'src', 'scenes', kind, 'settings.ts');
@@ -84,10 +110,9 @@ function pictureFile(label) {
   if (!name) throw new Error(`No approved picture for ${label}`);
   return join(folder, name);
 }
-const dataUrl = (file) => `data:image/${file.endsWith('.png') ? 'png' : 'jpeg'};base64,${readFileSync(file).toString('base64')}`;
 const round = (n) => Math.round(n);
 
-const rows = kinds.map((kind) => {
+const rows = slice.kinds.map((kind) => {
   const read = PICTURES[kind];
   const s = standInBox(kind);
   const [x0, x1, y0, y1] = read.box;
@@ -101,65 +126,98 @@ const rows = kinds.map((kind) => {
     axis: { standIn: s.axis, picture: (x0 + x1) / 2, offset: round(s.axis - (x0 + x1) / 2) },
   };
 });
-writeFileSync(join(out, 'offsets.json'), `${JSON.stringify(rows, null, 1)}\n`);
+if (slice.whole) writeFileSync(join(out, 'offsets.json'), `${JSON.stringify(rows, null, 1)}\n`);
 
-await withApp(async ({ browser, origin }) => {
-  const stills = {};
-  let errors = 0;
-  let build = null;
-  for (const size of ['desktop', 'ipad', 'iphone']) {
-    const format = formatFor(config, size);
-    for (const kind of kinds) {
-      const app = await openCapture(browser, origin, format, `kind=${kind}`);
-      await app.page.evaluate((n) => window.drawn.frame(n), 0);
-      stills[`${size} ${kind}`] = `data:image/png;base64,${(await app.page.screenshot({ type: 'png' })).toString('base64')}`;
-      errors += app.errors.length;
-      // The mark of the build each page was served (tools/lib/build-mark.mjs): the run ends by one that is not whole; the last is written to out/work/kinds-sheet-build.json (the sheets' own folder is the repo's, and a mark names this machine's folders).
-      build = mustBeWhole(await app.mark(await app.page.evaluate(() => window.drawn.info())));
-      await app.close();
-    }
-  }
-  mkdirSync(join(ROOT, 'out', 'work'), { recursive: true });
-  writeFileSync(join(ROOT, 'out', 'work', 'kinds-sheet-build.json'), `${JSON.stringify(build, null, 1)}\n`);
-  console.log(markLine(build));
-  if (errors > 0) throw new Error(`${errors} page errors while drawing the kinds`);
+// The stills: each a file with its record, kept while the record matches, drawn until the turn's minutes end.
+const jobs = jobsOf(config, slice, work);
+say(`kinds-sheet: ${slice.kinds.length} kinds on ${slice.sizes.join(', ')} at frame ${FRAME}, ${jobs.length} stills${slice.whole ? ', the whole run' : `, a slice (its sheets go to ${relative(ROOT, out)}/)`}${only ? `, only the ${only}` : ''}`);
+let left = [];
+if (only !== 'sheets') {
+  const result = await drawFrames(config, jobs, { minutes, fresh: flag('fresh'), say });
+  left = result.owed;
+  say(`kinds-sheet: ${result.drawn} stills drawn in ${Math.round(result.seconds)} s, ${result.kept} kept, ${left.length} owed${result.notDrawable.length ? `, ${result.notDrawable.length} NOT DRAWABLE` : ''}`);
+  if (result.notDrawable.length > 0) process.exit(1);
+} else {
+  // Only the sheets: every still must be there with a record that still matches this build.
+  left = jobs.filter((job) => !reusable(job.png, job.record, reuseKey(job.draw, job.frame)));
+}
+if (left.length > 0) {
+  say(`kinds-sheet: ${left.length} of ${jobs.length} stills are owed (the first: ${left[0].what}); no sheet is made until none is. ${only === 'sheets' ? 'Draw them first.' : 'Run it again.'}`);
+  process.exit(MORE_TO_DO);
+}
 
-  async function save(name, width, height, html) {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-    const page = await context.newPage();
-    await page.setContent(`<body style="margin:0;background:#000;font:10px sans-serif">${html}</body>`, { waitUntil: 'load' });
-    await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode().catch(() => null))));
-    const file = join(out, `${name}.jpg`);
+// One build drew them all (a still of another build is not kept: its record no longer matches). Its mark goes on every sheet,
+// and alone to out/work/kinds-sheet-build.json (`npm run build-mark` reads it there).
+const records = jobs.map((job) => JSON.parse(readFileSync(job.record, 'utf8')));
+const build = mustBeWhole(oneMark(records));
+writeFileSync(join(ROOT, 'out', 'work', 'kinds-sheet-build.json'), `${JSON.stringify(build, null, 1)}\n`);
+say(markLine(build));
+if (only === 'stills') process.exit(0);
+
+const { browser } = await launch();
+let cut = 0;
+try {
+  // The cells: each still, and each approved picture of a Desktop sheet, made small ONE picture at a time on a page
+  // of this folder, so no page ever holds more than one full picture.
+  const px = cellPx(config);
+  const cells = join(work, 'cells');
+  writeFileSync(join(cells, 'cell.html'), '<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><img id="one" style="display:block"></body>\n');
+  const context = await browser.newContext({ viewport: { width: px.desktop.w, height: px.desktop.h }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  await page.goto(pathToFileURL(join(cells, 'cell.html')).href, { waitUntil: 'load' });
+  const makeCell = async (name, file, { w, h }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const drawn = await page.evaluate(async ({ src, w, h }) => {
+      const one = document.getElementById('one');
+      one.style.width = `${w}px`;
+      one.style.height = `${h}px`;
+      one.src = src;
+      await one.decode();
+      return one.naturalWidth;
+    }, { src: pathToFileURL(file).href, w, h });
+    if (!(drawn > 0)) throw new Error(`The picture ${relative(ROOT, file)} did not load on the cell's page.`);
+    await page.screenshot({ path: join(cells, `${name}.png`), type: 'png' });
+  };
+  for (const job of jobs) await makeCell(stillName(job.draw.size, job.kind), job.png, px[job.draw.size]);
+  if (slice.sizes.includes('desktop')) for (const row of rows) await makeCell(`approved-${row.kind}`, pictureFile(row.picture), px.desktop);
+  await context.close();
+  say(`kinds-sheet: ${jobs.length + (slice.sizes.includes('desktop') ? rows.length : 0)} cells made, one picture a page`);
+
+  const cellOf = (name) => `../cells/${name}.png`;
+  const sheets = [
+    ...(slice.sizes.includes('desktop') ? desktopSheets(rows, { cellOf, desktop: config.sizes.desktop, mark: build }) : []),
+    ...slice.sizes.filter((size) => size !== 'desktop').map((size) => smallSheet(size, slice.kinds, { cellOf, frame: config.sizes[size], mark: build })),
+  ];
+  for (const sheet of sheets) {
+    const html = join(work, 'sheets', `${sheet.name}.html`);
+    writeFileSync(html, `${sheet.html}\n`);
+    const sheetContext = await browser.newContext({ viewport: { width: sheet.width, height: sheet.height }, deviceScaleFactor: 1 });
+    const sheetPage = await sheetContext.newPage();
+    await sheetPage.goto(pathToFileURL(html).href, { waitUntil: 'load' });
+    const read = await sheetPage.evaluate(async () => {
+      await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
+      return {
+        missing: [...document.images].filter((image) => !(image.naturalWidth > 0)).map((image) => image.getAttribute('src')),
+        cut: [...document.querySelectorAll('.label')].filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent),
+      };
+    });
+    if (read.missing.length > 0) throw new Error(`${sheet.name}: ${read.missing.length} pictures did not load on the sheet's page: ${read.missing.join(', ')}`);
+    const file = join(out, `${sheet.name}.jpg`);
     let quality = QUALITY;
     for (;;) {
-      await page.screenshot({ path: file, type: 'jpeg', quality });
+      await sheetPage.screenshot({ path: file, type: 'jpeg', quality });
       if (statSync(file).size <= MOST_BYTES || quality <= LEAST_QUALITY) break;
       quality -= 5;
     }
-    await context.close();
-    console.log(`${file} ${width}x${height} ${statSync(file).size} bytes, quality ${quality}`);
+    await sheetContext.close();
+    say(`${relative(ROOT, file)} ${sheet.width}x${sheet.height} ${statSync(file).size} bytes, quality ${quality}, page text ${sheet.html.length} characters`);
+    // A label wider than its cell is said and the run ends red: a label cut short names its frame or its mark to nobody.
+    for (const label of read.cut) say(`LABEL CUT: ${sheet.name}: "${label}" is wider than its cell`);
+    cut += read.cut.length;
   }
-
-  // Desktop: each kind's stand-in beside its approved picture.
-  const desktop = config.sizes.desktop;
-  const cellW = SHEET_PX / (2 * PAIRS_ACROSS);
-  const k = cellW / desktop.width;
-  const cellH = Math.round(desktop.height * k);
-  const rect = (b, colour) => `<div style="position:absolute;left:${b.x0 * k}px;top:${b.y0 * k}px;width:${(b.x1 - b.x0) * k}px;height:${(b.y1 - b.y0) * k}px;box-sizing:border-box;border:1px solid ${colour}"></div>`;
-  const line = (y, colour) => (y === null ? '' : `<div style="position:absolute;left:0;top:${y * k}px;width:100%;height:1px;background:${colour}"></div>`);
-  const cell = (src, row, label, colour) => `<div style="position:relative;width:${cellW}px;height:${cellH}px;overflow:hidden;float:left"><img src="${src}" style="width:${cellW}px;height:${cellH}px;display:block">${rect(row.pictureBox, '#f0f')}${line(row.horizon.picture, '#f0f')}${rect(row.standIn, '#0f0')}${line(row.horizon.standIn, '#0f0')}<div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:${colour};line-height:${LABEL_PX}px;padding-left:3px">${label}</div></div>`;
-  for (let first = 0; first < rows.length; first += KINDS_A_SHEET) {
-    const group = rows.slice(first, first + KINDS_A_SHEET);
-    const html = group.map((row) => cell(stills[`desktop ${row.kind}`], row, `${row.kind}: stand-in (green: its box, horizon)`, '#0f0') + cell(dataUrl(pictureFile(row.picture)), row, `approved: ${row.picture} (magenta: read by eye)`, '#f0f')).join('');
-    await save(`desktop-${first / KINDS_A_SHEET + 1}`, SHEET_PX, cellH * Math.ceil(group.length / PAIRS_ACROSS), html);
-  }
-
-  // iPad and iPhone: the 25 kinds a sheet.
-  for (const size of ['ipad', 'iphone']) {
-    const frame = config.sizes[size];
-    const w = Math.floor(SHEET_PX / ACROSS[size]);
-    const h = Math.round((frame.height * w) / frame.width);
-    const html = kinds.map((kind) => `<div style="position:relative;width:${w}px;height:${h}px;float:left"><img src="${stills[`${size} ${kind}`]}" style="width:${w}px;height:${h}px;display:block"><div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:#fff;line-height:${LABEL_PX}px;padding-left:3px">${kind}</div></div>`).join('');
-    await save(size, w * ACROSS[size], h * Math.ceil(kinds.length / ACROSS[size]), html);
-  }
-});
+} finally {
+  await browser.close();
+}
+const bytes = (folder) => readdirSync(folder).reduce((sum, name) => sum + statSync(join(folder, name)).size, 0);
+say(`kinds-sheet: ${jobs.length} stills, ${cut} labels cut; out/work/kinds-sheet holds ${bytes(join(work, 'stills')) + bytes(join(work, 'cells')) + bytes(join(work, 'sheets'))} B on disk (as written), safe to remove once the sheets are read; ended ${cut > 0 ? 1 : 0}`);
+process.exit(cut > 0 ? 1 : 0);
