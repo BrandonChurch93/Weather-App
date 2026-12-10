@@ -120,6 +120,34 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
     const rest = (extra: boolean) => Array.from(extra ? edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high, { x: 0, y: 0 }, () => 1) .positions : edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high).positions);
     expect(rest(true)).toEqual(rest(false));
   });
+  it('the close (row 353, cell A): once the head is within a cap of the round end at the seat the ring is whole and has no round end left; before that the lines stand on the ring\'s own steps with rows of their own at the arc\'s two ends only', () => {
+    let joined = false;
+    for (let step = 1; step < RING_ARC.steps; step++) {
+      const arc = arcAt(TOP, step);
+      // Once joined, joined to the last step; and it is joined exactly from where the two round ends would be less than a cap apart.
+      expect(arc.joined).toBe(headAt(step) >= TURN - 2 * CAP);
+      if (joined) expect(arc.joined).toBe(true);
+      joined = arc.joined;
+      // No pinch: while the arc still has its two ends, the head's foremost point is a cap or more short of the seat's round end.
+      if (!arc.joined) expect(TURN - CAP - headAt(step)).toBeGreaterThan(CAP);
+    }
+    // No line across the tube from 0.94 of the way on (the lead's bar): the tube there is the ring's own.
+    for (let step = Math.floor(0.94 * RING_ARC.steps); step < RING_ARC.steps; step++) expect(arcAt(TOP, step).joined).toBe(true);
+    expect(RING_ARC.lineSteps).toBe(1);
+    const arc = arcAt(TOP, 100), sunny = { x: 0, y: 1 }, n = RING.edge.widths.length + 1, at = (((arc.from - arc.body) % TURN) + TURN) % TURN, fade = 2 * TUBE * RING.core.fade;
+    const whole = edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, fade, RING.edge.low, RING.core.facing.high), line = edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, fade, RING.edge.low, RING.core.facing.high, { x: 0, y: 0 }, arc.lined, { at, part: arc.closes, rings: RING_ARC.capRings }, arc.rows.edge);
+    expect(line.positions.length / 3).toBe((RING.core.steps + arc.rows.edge.length + 1 + RING_ARC.capRings) * n);
+    // Every row of the closed ring's line that the arc has reached stands in the arc's line, to the bit.
+    const rows = new Set<string>(); let reached = 0; for (let v = 0; v < line.positions.length; v += 3 * n) rows.add(Array.from(line.positions.subarray(v, v + 3 * n)).join(','));
+    for (let i = 0; i < RING.core.steps; i++) if (arc.lined((TURN * i) / RING.core.steps) === 1) { reached += 1; expect(rows.has(Array.from(whole.positions.subarray(i * 3 * n, (i + 1) * 3 * n)).join(','))).toBe(true); }
+    expect(reached).toBeGreaterThan(RING.core.steps / 3);
+    // The core's own rows: its start (nothing at the seat, whole a quarter cap on) and its end (whole an eighth of a cap behind the tube's end, nothing an eighth past it).
+    expect(arc.rows.core.length).toBe(11);
+    expect(arc.shown(arc.rows.core[0])).toBeLessThan(1e-3);
+    expect(arc.shown(arc.rows.core[4])).toBeCloseTo(1, 5);
+    expect(arc.shown(arc.rows.core[5])).toBeCloseTo(1, 5);
+    expect(arc.shown(arc.rows.core[10])).toBeLessThan(1e-3);
+  });
   it('the lit core ends inside the cap, round: full an eighth of a cap behind the tube\'s end, nothing an eighth of the way into the cap, and it begins round at the seat', () => {
     const arc = arcAt(TOP, 120), back = headAt(120) - CAP;
     expect(arc.shown(TOP - 0.1)).toBe(1);
