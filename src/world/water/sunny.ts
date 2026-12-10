@@ -121,7 +121,7 @@ export const SUNNY_GLITTER = {
   // the distance's logarithm past `stepM`); the road is `wideM` to each side at the foot and wider by `wideBy` of
   // the distance; `gather`: how far they gather to the road's middle (0: even across it). None on the eye's side
   // of the foot: the close view sees none of that sea, and on Now they stood as stray flecks among the row.
-  seed: 4107, count: 2000, stepM: 0.08, farM: 120, wideM: 0.3, wideBy: 0.14, gather: 0.5,
+  seed: 4107, count: 5000, stepM: 0.08, farM: 120, wideM: 0.3, wideBy: 0.14, gather: 0.5,
   // The rule. `gain`: how many times steeper the long waves are taken (the picture's sea is short sharp crests;
   // ours is low). `level`: the level of the sea's texture the long set is read at. `wide`: the ball's disc in the
   // slope a face needs, times its true size. `key`: the hit from which and by which a spot is whole.
@@ -172,6 +172,27 @@ export const SUNNY_GLITTER = {
 
 const G = SUNNY_GLITTER;
 
+// LAB N1 (row 343): the same rule under the night's bodies. The approved night showcases have the body's light
+// on the sea under it, broken into level streaks; ours had none. By kind: the part whose box is the ball, the
+// light's colour and how far the warm colour gives way to it (0 for `sunny`: the tree's own to the bit), and how
+// tall a disc is beside its width (1 for `sunny`).
+const NIGHT = [0.3, 0.36, 0.45, 1] as const, MOON = [0.7, 0.8, 0.95, 1] as const;
+/** LAB N1: the night light's share with the camera at its stand (Now: a band on the line, not brighter than the body). */
+export const GLITTER_AWAY = 0;
+// LAB N3 m (the lead, Dec 9, 4:27 PM MT: the dabs alike and too large, the road too wide at its foot on Clear Night, thin and dim on Sunny, a hard bar
+// on the line). `by`: a dab's size against Sunny's; the share of the spots that are dropped; the road's width on the line and near the eye, times the
+// rule's own (FITTED to the pictures' roads, 174 to 222 px on Clear Night, 233 to 335 on Full Moon, 155 to 317 on Sunny at the film's size).
+// `bar`: the share of its light the band on the line keeps (its discs stay wide and soft, so they add to a soft core and not to a level bar);
+// `heart`: the power of a spot's share that gives its heart (lower: more of the dabs have a white heart).
+export const GLITTER_BALLS: Record<string, { ball: string; tint: readonly [number, number, number, number]; tall: number; by: readonly [number, number, number, number]; bar: number; heart: number }> = {
+  sunny: { ball: G.ball, tint: [1, 1, 1, 0], tall: 1, by: [1.4, 0, 4.5, 1.9], bar: 0.25, heart: 1.2 },
+  clear_night: { ball: 'clear-night-crescent', tint: NIGHT, tall: 0.25, by: [0.5, 0.7, 1.5, 0.8], bar: 0.6, heart: G.blazePow },
+  partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', tint: NIGHT, tall: 0.25, by: [0.5, 0.7, 1.5, 0.8], bar: 0.6, heart: G.blazePow },
+  full_moon: { ball: 'full-moon-sphere', tint: MOON, tall: 0.6, by: [0.7, 0, 1.9, 1.25], bar: 0.1, heart: G.blazePow },
+};
+/** LAB N3 m: the dabs' three sizes, the smallest the most: a dab's size by its own share, under `sizeAt[0]` the first, under `sizeAt[1]` the second, over it whole (the tenth with a white heart). `thinBy`: the hash that drops a spot. */
+export const GLITTER_SIZES = { size: [0.4, 0.65], sizeAt: [0.6, 0.9], thinBy: 91.7 } as const;
+
 /** The spots' own numbers, three a spot: across the road (-1 to 1), along it (0 to 1), its own share (0 to 1). From the settings' count and seed alone: the same list every time. */
 export function glitterSpots(): Float32Array {
   const next = stream(G.seed, 'sunny-glitter');
@@ -185,12 +206,14 @@ attribute vec3 aSpot;
 uniform sampler2D uSea; uniform vec4 uTile;
 uniform vec4 uGlitter;     // the direction from the eye to the ball; how far the ball is here (0: none)
 uniform vec4 uGlitterAt;   // the ball's foot on the sea, x and z; the ball's disc in slope; the ray's fall where the road ends
-uniform vec3 uGlitterPx;   // the focal length in drawn pixels; a disc's share of its size; the long set's drawn gain (the sea's own, by layout and nearness) over the texture's own
+uniform vec4 uGlitterTint; // LAB N1: the light's colour by kind, and how far the warm colour gives way to it
+uniform vec4 uGlitterBy; uniform vec2 uGlitterBar; // LAB N3 m: see GLITTER_BALLS: by; bar and heart
+uniform vec4 uGlitterPx;   // the focal length in drawn pixels; a disc's share of its size; the long set's drawn gain (the sea's own, by layout and nearness) over the texture's own; LAB N1: how tall a disc is beside its width
 varying vec4 vOff; varying vec3 vLit, vHeart;
 void main(){
   float run = ${f(G.stepM)} * (exp(aSpot.y * ${f(Math.log(1 + G.farM / G.stepM))}) - 1.0);
   vec2 way = uGlitterAt.xy - cameraPosition.xz; way /= max(length(way), 1e-5); // the road runs from the eye through the ball's foot
-  vec2 at = uGlitterAt.xy + way * run + vec2(-way.y, way.x) * ((${f(G.wideM)} + ${f(G.wideBy)} * run) * aSpot.x * mix(1.0, abs(aSpot.x), ${f(G.gather)}));
+  vec2 at = uGlitterAt.xy + way * run + vec2(-way.y, way.x) * ((${f(G.wideM)} + ${f(G.wideBy)} * run) * uGlitterBy.w * aSpot.x * mix(1.0, abs(aSpot.x), ${f(G.gather)}));
   vec3 from = vec3(at.x, 0.0, at.y) - cameraPosition; float far = max(length(from), 1e-4); vec3 d = from / far;
   vec3 gH = uGlitter.xyz - d; gH /= max(length(gH), 1e-5); // the face that sends the eye's ray to the ball
   vec2 need = -gH.xz / max(gH.y, 1e-3);
@@ -199,18 +222,20 @@ void main(){
   float across = dot(need, vec2(-along.y, along.x)), base = dot(need - (textureLod(uSea, at * uTile.x, ${f(G.level)}).rg - 0.5) * (uGlitterPx.z * ${f(G.gain)}), along);
   float band = 1.0 - smoothstep(${f(G.bandFall[0])}, ${f(G.bandFall[1])}, -d.y);
   float disc = max(uGlitterAt.z * uGlitterAt.z, 1e-7);
-  float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)}, ${f(G.sideLine)}, band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
+  float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)} / (uGlitterBy.w * uGlitterBy.w), ${f(G.sideLine)} / (uGlitterBy.z * uGlitterBy.z), band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
+  lit *= step(uGlitterBy.y, fract(abs(aSpot.x) * ${f(GLITTER_SIZES.thinBy)})) * mix(1.0, uGlitterBar.x, band);
   lit *= uGlitter.w * (1.0 - smoothstep(uGlitterAt.w * ${f(1 - G.endFade)}, uGlitterAt.w, -d.y));
-  float blaze = mix(safePow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
-  float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
+  float blaze = mix(safePow(aSpot.z, uGlitterBar.y), 1.0, band * ${f(G.bandBlaze)});
+  float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * uGlitterBy.x * mix(mix(${f(GLITTER_SIZES.size[0])}, mix(${f(GLITTER_SIZES.size[1])}, 1.0, step(${f(GLITTER_SIZES.sizeAt[1])}, aSpot.z)), step(${f(GLITTER_SIZES.sizeAt[0])}, aSpot.z)), 1.0, band) * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
   lit *= (px * px) / (drawn * drawn);
   float dim = mix(${f(G.dimLeast)}, 1.0, aSpot.z) * lit;
   vOff = vec4(position.xy, ${f(G.edge)} * (1.0 - blaze), ${f(G.cover)} * min(dim, 1.0) * (1.0 - band));
   vec3 warm = mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y));
   vLit = vec3(safePow(warm.r, ${f(G.rich)}), safePow(warm.g, ${f(G.rich)}), safePow(warm.b, ${f(G.rich)})) * (${f(G.fill)} * dim);
   vHeart = vec3(${G.heart.map((v) => f(v, 3)).join(', ')}) * (${f(G.strength)} * blaze * lit);
+  vLit = mix(vLit, uGlitterTint.rgb * dot(vLit, vec3(${f(1 / 3, 5)})), uGlitterTint.a); vHeart = mix(vHeart, uGlitterTint.rgb * dot(vHeart, vec3(${f(1 / 3, 5)})), uGlitterTint.a);
   vec4 clip = projectionMatrix * viewMatrix * vec4(at.x, 0.0, at.y, 1.0);
-  clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * clip.w;
+  clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1] * uGlitterPx.w) * clip.w;
   gl_Position = lit > 1e-4 ? clip : vec4(2.0, 2.0, 2.0, 1.0); // a spot with no light is no card
 }`;
 
@@ -229,7 +254,7 @@ void main(){
  * (closeOf).
  */
 export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number } {
-  if (kind !== SUNNY_SEA.kind || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0 };
+  if (!GLITTER_BALLS[kind ?? ''] || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0 };
   const to: Vec3 = [ball.centre[0] - eye[0], ball.centre[1] - eye[1], ball.centre[2] - eye[2]];
   const far = Math.max(Math.hypot(to[0], to[1], to[2]), 1e-6), near = Math.min(Math.max(close, 0), 1);
   // Away: by the ball's width as the eye sees it. The road ends `awayEnd` of it under the line, a disc is a share

@@ -72,6 +72,7 @@ uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
+uniform float uMirrorTall; uniform vec2 uImage; uniform mat4 uProj; // LAB N3 m: uImage is the cosine and the sine of the angle from the horizon down to the body's mirrored foot, as the eye sees them; uProj the camera's own projection. Before: LAB N3 (row 343): the rows the mirror's target holds under the frame's bottom edge, a share of the frame's height (the world's); how far the body's image is lifted to begin at the horizon, the same unit (see settings, image)
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
@@ -85,6 +86,13 @@ float standShare(float tz){
 float lostAt(float lost[NL], float lod){
   int i = int(floor(lod)); int j = i + 1 < NL ? i + 1 : NL - 1;
   return mix(lost[i], lost[j], fract(lod));
+}
+// LAB N3 m: where the body's image is read in the mirror's flat picture: the place's own ray, turned down by the angle uImage and brought back by the
+// camera's projection (the world's measure: the target is one flat picture, a plain shift down it draws a ball 1.28 times taller than wide).
+vec2 imgAt(vec2 uv, float img){
+  vec4 e = uInvProj * vec4(uv * 2.0 - 1.0, 0.0, 1.0); vec3 v = e.xyz / e.w;
+  vec4 c = uProj * vec4(v.x, v.y * uImage.x + v.z * uImage.y, v.z * uImage.x - v.y * uImage.y, 1.0);
+  return mix(uv, c.xy / max(c.w, 1e-4) * 0.5 + 0.5, img);
 }
 ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
@@ -211,15 +219,20 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // A plate's tight image is moved by less of the fine waves than the sky is (see settings, plateImageSoft): by
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
     vec2 push = mix(sl, slow, uPlateSoft);
-    vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
-    vec2 mo = vec2(0.0, uMirrorGrid.x); // see settings, mirrorGridShare: every read of the mirror is moved by it
-    vec4 m = texture2D(uMirror, muv + mo);
+    float img = close * step(1e-6, uImage.y); // LAB N3: the body's image is drawn from the horizon (see settings, image)
+    float ishare = mix(share, ${f(WATER.image.push)}, img);
+    push = mix(push, sl, img); // the image is broken by the fine waves too
+    vec2 muv = vUv + ishare * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
+    // Every read of the mirror is moved by mirrorGridShare (see settings) and mapped into the taller target: the frame is its top.
+    float mt = 1.0 + uMirrorTall; vec2 ms = vec2(1.0, 1.0 / mt); vec2 mo = vec2(0.0, (uMirrorGrid.x + uMirrorTall) / mt);
+    // LAB N3: the body's image is read lower in the mirror by uImage with the camera close, so it begins at the horizon (see settings, image).
+    vec4 m = texture2D(uMirror, imgAt(muv, img) * ms + mo);
     // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
     // fixed offsets, spread by how high it stands (the same share), and dimmed (see settings; METHOD 3).
-    float tall = max(share, ${f(WATER.columnShareLeast)}) * ${f(WATER.columnTallRad)} * uCam.x / uRes.y;
-    vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
-    vec4 soft = vec4(0.0); float sum = 0.0;
-    float blur = min(log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${f(WATER.columnSoft)}, 1.0)), uMirrorGrid.y);
+    float tall = mix(max(share, ${f(WATER.columnShareLeast)}) * ${f(WATER.columnTallRad)}, ${f(WATER.image.tallRad)}, img) * uCam.x / uRes.y;
+    vec2 cuv = vUv + ishare * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
+    vec4 soft = vec4(0.0); float sum = 0.0; vec2 mi = mo + (imgAt(cuv, img) - cuv) * ms;
+    float blur = min(log2(max(tall * float(textureSize(uMirror, 0).y) / mt / float(TAPS) * ${f(WATER.columnSoft)}, 1.0)), uMirrorGrid.y);
     float behind = smoothstep(uStand.x, uStand.x * (1.0 + ${f(WATER.columnBehind)}), tz);
     for(int j = 0; j < TAPS; j++){
       float o = (float(j) + 0.5) / float(TAPS) - 0.5;
@@ -228,7 +241,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       vec2 tuv = cuv + vec2(side * tall * ${f(WATER.columnWide)} * uRes.y / uRes.x, o * tall);
       // Water behind the plates mirrors nothing that stands at the plates' row (the rows below uRow).
       float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${f(WATER.columnRowSoft)}, uRow.x, tuv.y));
-      soft += wj * keep * textureLod(uMirror, tuv + mo, blur);
+      soft += wj * keep * textureLod(uMirror, tuv * ms + mi, blur);
       sum += wj;
     }
     // The tight image is a plate's alone (D88, D200). Fault 107, way one (the lead, Dec 6, 5:32 and 6:19 AM MT):
@@ -257,7 +270,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       // twice, half above and below, and the thing is taken where either sees it: hit is its distance, 0 with none.
       float hit = 0.0;
       for(int k = -1; k < 2; k += 2){
-        float hk = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, muv + mo + vec2(0.0, float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y))).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
+        float hk = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, muv * ms + mo + vec2(0.0, float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y))).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
         hit = max(hit, hk * step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hk - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)));
       }
       for(int i = 0; i < ${WATER.platesMost}; i++){
@@ -279,7 +292,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       vec2 buv = vUv + share * vec2(2.0 * bpush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bpush.y * uCam.x / uRes.y);
       vec4 beye = uInvProj * vec4(buv * 2.0 - 1.0, 0.0, 1.0);
       vec3 bdir = safeNormalize(mat3(uCamWorld) * (beye.xyz / beye.w));
-      float bd = texture2D(uMirrorDepth, buv + mo).r;
+      float bd = texture2D(uMirrorDepth, buv * ms + mo).r;
       float bz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - bd * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
       vec3 bq = uCamPos + bdir * (bz / max(dot(bdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4));
       bowImg = (1.0 - smoothstep(${f(WATER.bowFoot.planeM[0])}, ${f(WATER.bowFoot.planeM[1])}, abs(bq.z - uBowFoot.y)))
@@ -287,7 +300,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         * (1.0 - smoothstep(${f(WATER.bowFoot.highBands[0])} * uBowFoot.z, ${f(WATER.bowFoot.highBands[1])} * uBowFoot.z, -bq.y)) * ${f(WATER.bowFoot.share)}
         // Only water before the bow's plane, on the eye's side, and only the bow over the water (see settings, frontM).
         * smoothstep(0.0, ${f(WATER.bowFoot.frontM)}, (p.z - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)) * smoothstep(0.0, ${f(WATER.bowFoot.frontM)}, -bq.y);
-      bowM = texture2D(uMirror, buv + mo);
+      bowM = texture2D(uMirror, buv * ms + mo);
     }
     // The bolt's image (see settings, boltFoot): one tight read of the mirror, only while a strike is lit, only in
     // a box round the foot along the eye's ray and only of the mirror's brightest light. With no strike nothing is
@@ -302,7 +315,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float bfWiden = mix(${f(WATER.boltFoot.widen)}, 1.0, clamp(bfAlong / bfFar, 0.0, 1.0)); float bfReach = uBoltFoot.z * bfWiden;
       if(bfOff < bfReach * ${f(WATER.boltFoot.boxReach)}){
         vec2 bfPush = mix(sl, slow, ${f(WATER.boltFoot.soft)}) * ${f(WATER.boltFoot.pushGain)};
-        boltM = texture2D(uMirror, vUv + share * vec2(2.0 * bfPush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bfPush.y * uCam.x / uRes.y) + mo);
+        boltM = texture2D(uMirror, (vUv + share * vec2(2.0 * bfPush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bfPush.y * uCam.x / uRes.y)) * ms + mo);
         boltBlock = 1.0 - smoothstep(${f(WATER.boltFoot.wideReach[1])} * bfReach, ${f(WATER.boltFoot.boxReach)} * bfReach, bfOff);
         boltImg = smoothstep(${f(WATER.boltFoot.key[0])}, ${f(WATER.boltFoot.key[1])}, max(boltM.r, max(boltM.g, boltM.b)))
           * (1.0 - smoothstep(${f(WATER.boltFoot.wideReach[0])} * bfReach, ${f(WATER.boltFoot.wideReach[1])} * bfReach, bfOff)) * ${f(WATER.boltFoot.share)} * step(bfAlong, bfFar);
@@ -316,8 +329,13 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // from behind as dark dashes over the bodies).
     // The tight image is near black with its glints (see settings, plateImageDim): its light is dimmed, its cover is
     // kept, and a glint keeps the whole of its light.
-    m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
-    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    m.rgb *= mix(uPlateDim.x, 1.0, max(img, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b)))));
+    vec4 softN = soft / max(sum, 1e-4);
+    // LAB N3: the body's image is never a filled copy. It is what the tight read holds over its own soft column (a rim, a
+    // bright point), shown only where the fine waves face the eye, and it covers nothing: light alone on dark sea.
+    vec3 over = m.rgb - softN.rgb; // white, from its brightest channel over a floor: no blue smear, no fringe of colour
+    vec4 imgM = vec4(vec3(max(max(over.r, max(over.g, over.b)) - ${f(WATER.image.floor)}, 0.0) * (${f(WATER.image.gain)} * smoothstep(0.0, ${f(WATER.image.breakBy)}, sl.y))), 0.0);
+    m = mix(mix(m, softN * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind)), imgM, img);
     // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
     // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell
     // and not a soft column. The mirror is read a few times more above the place, each moved up by the wave's own
@@ -327,7 +345,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     if(streak > 0.0){
       vec3 st = vec3(0.0);
       for(int j = 0; j < ${WATER.streak.taps}; j++){
-        vec3 t = texture2D(uMirror, vUv + vec2(share * 2.0 * sl.x * (-d.y) * uCam.x / uRes.x, abs(sl.y) * ${f(WATER.streak.reach)} * (float(j) + 0.5) / float(${WATER.streak.taps}) * uCam.x / uRes.y) + mo).rgb;
+        vec3 t = texture2D(uMirror, (vUv + vec2(share * 2.0 * sl.x * (-d.y) * uCam.x / uRes.x, abs(sl.y) * ${f(WATER.streak.reach)} * (float(j) + 0.5) / float(${WATER.streak.taps}) * uCam.x / uRes.y)) * ms + mo).rgb;
         st = max(st, t * smoothstep(${f(WATER.streak.from[0])}, ${f(WATER.streak.from[1])}, max(t.r, max(t.g, t.b))));
       }
       m.rgb += st * streak;
@@ -335,7 +353,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     if(uBoltFoot.w > 0.0) m = mix(m * (1.0 - ${f(WATER.boltFoot.blockDim)} * boltBlock), boltM, boltImg); // the bolt's image, and the column's block put out behind it
     m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
-    m *= 1.0 - (1.0 - bowImg) * smoothstep(uStand.y + ${f(WATER.mirrorPastM[0])}, uStand.y + ${f(WATER.mirrorPastM[1])}, tz);
+    m *= 1.0 - (1.0 - bowImg) * (1.0 - img) * smoothstep(uStand.y + ${f(WATER.mirrorPastM[0])}, uStand.y + ${f(WATER.mirrorPastM[1])}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.

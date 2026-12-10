@@ -665,6 +665,15 @@ export const WATER = {
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
   mirrorPastM: [0.15, 0.5],
+  // LAB N3 (row 343, the lead's ruling of 2:26 PM MT, Dec 9, 2026): the large body's image in the close sea. The body hovers near the eye, so its true
+  // image stands wholly under the frame's bottom edge; in the approved Clear Night, Full Moon and Sunny it begins at the horizon under the body and runs
+  // to the bottom edge. With the camera close the image is read lower in the mirror by the way from the horizon to the body's mirrored foot (worked from
+  // the frame's own body, ./stand.ts), times `lift`. `horizonM`: how far along the view the water point taken for the horizon lies.
+  // `push`: the share of the waves' push the image is broken by (the whole of it is a far body's glitter, with no shape left); `tallRad`: the column's
+  // spread for the image, rad; `tight`: the share of the image that is the tight read, the rest the soft column.
+  // `key`: the image is the body's light alone: what the mirror holds no lighter than the sky the sea gives back there gives nothing, and what is this
+  // much lighter the whole (the dark glass of the Hot and Smoke suns stood in the sea as a dark blot).
+  image: { horizonM: 1e5, push: 0.8, tallRad: 0.012, gain: 12, breakBy: 0.004, floor: 0.04 },
   // METHOD 3: the sea is darker close under a platform, because the platform hides the sky from it. The sky's share
   // of the mirror falls by `underDark` at a plate's rim and recovers over `underReachM` away from it. FITTED by eye
   // to approved Desktop 01 Now (each plate meets the water in a dark line); not yet measured by the ruler.

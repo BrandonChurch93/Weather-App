@@ -3,6 +3,11 @@
 export const STAND = {
   plateParts: ['platforms', 'dome-plates'], // the parts whose objects are plates lying at the water
   bodyPart: 'glass', // the part of the large sculpture
+  bodyId: 'now.sculpture', // and its name, whatever its part (the moons, the suns, the star: src/scenes/plates.ts, SCULPTURE_ID)
+  // LAB N3: the bodies that give light, by the ends of their parts' names. Their image is drawn in the close sea from the horizon (the approved Clear
+  // Night, Full Moon, Partly Cloudy Night, Northern Lights, Stars, Sunny, Hot, Smoke, Haze); a cloud's, a wind's and the crystal's is not (no approved
+  // close view shows one).
+  lit: /-(crescent|sphere)$/,
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
   fallBeats: 1.25, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
 };
@@ -24,7 +29,15 @@ export function slushLies(values: Readonly<Record<string, unknown>>): number {
   return typeof stopped === 'number' ? Math.max(0, 1 - stopped / STAND.fallBeats) : typeof begun === 'number' ? Math.min(1, begun / STAND.fallBeats) : 1;
 }
 
-export interface StoodObject { part: string; at: { position: readonly [number, number, number] }; box?: readonly [number, number, number] }
+export interface StoodObject { id?: string; part: string; at: { position: readonly [number, number, number]; scale?: readonly [number, number, number] }; box?: readonly [number, number, number] }
+
+const isBody = (o: StoodObject): boolean => o.part === STAND.bodyPart || o.id === STAND.bodyId;
+
+/** A lit body's lowest point as the water mirrors it: x, y (under the water) and z in m. Null with none (see STAND.lit). */
+export function bodyFootMirrored(objects: readonly StoodObject[]): [number, number, number] | null {
+  const body = objects.find((o) => o.id === STAND.bodyId && STAND.lit.test(o.part));
+  return body ? [body.at.position[0], ((body.box?.[1] ?? 0) * (body.at.scale?.[1] ?? 1)) / 2 - body.at.position[1], body.at.position[2]] : null;
+}
 
 /**
  * The depth, along the level line of the view, of the nearest plate's middle and of the sculpture, in m.
@@ -34,8 +47,8 @@ export interface StoodObject { part: string; at: { position: readonly [number, n
 export function standDepths(objects: readonly StoodObject[], eye: readonly [number, number], axis: readonly [number, number]): { nearM: number; farM: number } {
   const len = Math.hypot(axis[0], axis[1]) || 1;
   const depth = (o: StoodObject) => ((o.at.position[0] - eye[0]) * axis[0] + (o.at.position[2] - eye[1]) * axis[1]) / len;
-  const ahead = (part: (p: string) => boolean) => objects.filter((o) => part(o.part)).map(depth).filter((v) => v > STAND.noneM);
-  const plates = ahead((p) => STAND.plateParts.includes(p)), bodies = ahead((p) => p === STAND.bodyPart);
+  const ahead = (is: (o: StoodObject) => boolean) => objects.filter(is).map(depth).filter((v) => v > STAND.noneM);
+  const plates = ahead((o) => STAND.plateParts.includes(o.part)), bodies = ahead(isBody);
   if (plates.length === 0 && bodies.length === 0) return { nearM: STAND.noneM, farM: STAND.noneM };
   const farM = bodies.length > 0 ? Math.min(...bodies) : Math.max(...plates);
   const nearM = plates.length > 0 ? Math.min(...plates) : farM;
