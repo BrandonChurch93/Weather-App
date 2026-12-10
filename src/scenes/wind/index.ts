@@ -22,11 +22,11 @@ export default defineScene({
     const layout = format.layout;
     const ring = cameraConfig(config).heroes.instrumentRing;
     const place = instrumentPlace(config, layout, UNIT);
-    const seen = screenRest(config, UNIT, layout).seen;
+    const rest = screenRest(config, UNIT, layout), seen = rest.seen;
     // The hover is that of the lowest point, the pointed mark under the ring; the ring's own glass ends that much higher.
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
-    const asideM = ringAsideM(ring.widthM, ring.heightM, screenRest(config, UNIT, layout).distanceM);
+    const asideM = ringAsideM(ring.widthM, ring.heightM, rest.distanceM);
     objects.push(box(UNIT, 'wind.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point, asideM }));
     // The arrow that points where the wind is going (SCREENS section 4), drawn by the stage's rods (src/world/stage): a shaft through the
     // ring's middle in the ring's plane, north up and east to the right, turned to `towardDeg` (the bearing the wind comes from, `wind.deg`,
