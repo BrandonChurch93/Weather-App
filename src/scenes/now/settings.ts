@@ -25,8 +25,15 @@ export const RING_HOURS = 12;
  * of the tube; then the hours. The way out reads it backward: the mark unforms last.
  * THE BASE (the lead's ruling of 5:08 PM MT): room 2, the mark's part half a beat with its `form` done in the first quarter
  * (`markFormBeats`: a whole white ball by a quarter of a beat, no dead wait after the room), the glass 1.5, the hours 2: 6 beats.
+ * THE LIGHT'S WAYS (the lead's rulings of 5:54 and 5:58 PM MT): the NOW light is handed no vapour: it gathers and leaves by its
+ * opacity alone, so it dims and shrinks together and is round on every frame (src/world/small/arrival.ts: a body with clear glass
+ * thins from its outline inward and its light goes with it). It gathers over `markFormBeats`, leaves over the whole of `markBeats`,
+ * and gives way to the hour that stands at its own seat over that seat's `seatBeats`, a cross and no cut: at rest that hour's
+ * sculpture covers it. `markUnderDeg`: how far from a seat's middle on the circle the light may stand and still be under it (STATED,
+ * not measured: half an hour's box seen from the centre, 7.8 degrees, less the ball's own 2.2); further off it stays. `seatWordsAfter`: the
+ * share of a seat's `seatBeats` after which its words begin, so no word stands before its sculpture is seen; they are whole with it.
  */
-export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.25, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.25, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
 /**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,
@@ -40,8 +47,8 @@ export const RING_CLOSE = { headTurnDeg: 360 + 18 + 3 * (7 / 183) * (180 / Math.
 export const RING_CLOSE_SHARE = (360 + RING_CLOSE.pastHomeDeg) / RING_CLOSE.headTurnDeg;
 /** LAB: the most seats that form at one instant: a seat's length in starts. */
 export const RING_SEATS_AT_ONCE = 3;
-/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */
-export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: RING_ENTRANCE.seatsFrom / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: RING_ENTRANCE.seatBeats / SIZE_RING.beats } as const;
+/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). `whole`: where the first seat's words begin, `seatWordsAfter` of a seat after the ring is whole; `long`: the rest of a seat. */
+export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: (RING_ENTRANCE.seatsFrom + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats) / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: ((1 - RING_ENTRANCE.seatWordsAfter) * RING_ENTRANCE.seatBeats) / SIZE_RING.beats } as const;
 /**
  * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
  * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the

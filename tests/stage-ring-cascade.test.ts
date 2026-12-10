@@ -8,7 +8,7 @@ import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
-import { RING_CLOSE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { RING_CLOSE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE, RING_STEPS } from '../src/scenes/now/settings';
 import { RING, RING_ARC } from '../src/world/small/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
@@ -131,5 +131,35 @@ describe('the arc\'s birth', () => {
         if (drawnOf(mark) > 0) expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
       }
     }
+  });
+
+  it('the light is round all the way: no vapour, whole by a quarter beat coming and half a beat going, and it gives way to the hour at its own seat', () => {
+    const opacityOf = (one: WorldObject): number => one.arrival?.opacity ?? 1;
+    for (const arrives of [true, false]) {
+      const word = arrives ? 'in' : 'out';
+      for (const beat of INSTANTS) {
+        const { mark, hours } = ringAt(arrives, beat);
+        const clock = arrives ? beat : SIZE_RING.beats - beat;
+        const own = hours.find((one) => Math.hypot(one.at.position[0] - mark.at.position[0], one.at.position[1] - mark.at.position[1]) < 1e-6);
+        expect(own, 'at the showcase instant the light stands under a seat').toBeDefined();
+        // Handed no vapour: its glass is clear whenever any of it stands, so it thins from its outline and never clouds.
+        expect(mark.arrival?.vapour, `${word} at ${beat}`).toBe(1);
+        expect(mark.arrival?.glass, `${word} at ${beat}`).toBe(1);
+        const whole = RING_ENTRANCE.ringFrom + (arrives ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
+        if (clock <= RING_ENTRANCE.ringFrom) expect(opacityOf(mark), `${word} at ${beat}`).toBe(0);
+        else if (clock < whole - NEAR) { expect(opacityOf(mark), `${word} at ${beat}`).toBeGreaterThan(0); expect(opacityOf(mark), `${word} at ${beat}`).toBeLessThan(1); }
+        else if (shareOf(own!) <= NEAR) expect(opacityOf(mark), `${word} at ${beat}`).toBe(1);
+        // The cross: as its own hour forms the light goes, and it is gone when that hour is whole.
+        if (shareOf(own!) >= 1 - NEAR) expect(opacityOf(mark), `${word} at ${beat}`).toBeLessThan(NEAR);
+        if (forming(own!)) { expect(opacityOf(mark), `${word} at ${beat}`).toBeGreaterThan(0); expect(opacityOf(mark), `${word} at ${beat}`).toBeLessThan(1); }
+      }
+    }
+  });
+
+  it('a seat\'s words begin after its sculpture and are whole with it', () => {
+    expect(RING_STEPS.whole * SIZE_RING.beats).toBeCloseTo(RING_ENTRANCE.seatsFrom + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats, 9);
+    expect((RING_STEPS.whole + RING_STEPS.long) * SIZE_RING.beats).toBeCloseTo(RING_ENTRANCE.seatsFrom + RING_ENTRANCE.seatBeats, 9);
+    expect(RING_ENTRANCE.seatWordsAfter).toBeGreaterThan(0);
+    expect(RING_ENTRANCE.seatWordsAfter).toBeLessThan(1);
   });
 });
