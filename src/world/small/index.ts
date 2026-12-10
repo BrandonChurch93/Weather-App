@@ -22,7 +22,7 @@ import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
 import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
-import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
+import { WHOLE, arrivalDress, gradeKey, gradeOf, clearOf, gradeOfPhase, isWhole, sharesOf, standsOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
@@ -641,13 +641,14 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 /** The mirrored glyph is the Moon page's title glyph: its masses change sides with it. Its own fuller shape and silver white light are `MOON_SHAPES.title` and `RIM_LIGHT.title`. */
 
 /** What one thing wears, piece by piece: the mesh and the dress of each of its draws, made when asked. The drawer's own make and the door's (./door.ts) are this one. */
-interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
+interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean; /** Its milk at a glass share (./arrival.ts: arrivalDress), smooth where its grade goes in steps: told at each draw of a move. */ milkAt: (clear: number) => GlassDressOptions['milk'] }
 function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number): Worn[] {
-  const fit = (worn: GlassDressOptions): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held);
+  const fit = (worn: GlassDressOptions, at = grade): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, at, spanM, held);
+  const both = (worn: () => GlassDressOptions): Pick<Worn, 'dress' | 'milkAt'> => ({ dress: () => fit(worn()), milkAt: (clear) => fit(worn(), { glass: clear * ARRIVAL.levels, here: grade.here }).milk });
   const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
   // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
-  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
-  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
+  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), ...both(() => heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, ...both(() => heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
 /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
 export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false): Wear[] | null {
@@ -665,7 +666,7 @@ const nothing = new Matrix4().makeScale(0, 0, 0), nowhere = new Camera();
 
 function workshop(context: PartContext) {
   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
-  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean }>();
+  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean; milk: GlassDressOptions['milk'] }>();
   const recipes = new Map<string, Piece[] | null>();
   const model = new Matrix4(), local = new Matrix4(), turn = new Matrix4(), lanes = new Map<number, Matrix4[]>();
   let frameNo = 0;
@@ -694,15 +695,18 @@ function workshop(context: PartContext) {
     return true;
   };
   /** The dress of `key`, made where there is none. In a walk for the door: null where the walk's room is spent, and nothing is to be drawn. */
-  const wear = (key: string, mesh: () => FamilyMesh, dress: () => GlassDressOptions) => {
+  const wear = (key: string, mesh: () => FamilyMesh, dress: () => GlassDressOptions, stands?: number, milkNow?: () => GlassDressOptions['milk']) => {
     let one = kept.get(key);
     if (!one) {
       if (dry) { if (dry.room === 0) return null; dry.room -= 1; }
       const made = mesh(), opts = dress();
-      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined };
+      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined, milk: opts.milk };
       kept.set(key, one);
     }
     if (dry) one.held = true; else one.drawn = frameNo;
+    // A body in a move gathers (./arrival.ts, standsOf): its vapour's cover is as far as its vapour stands, told for each draw; at rest nothing is told.
+    // And its cover and brightness are its milk's at the frame's own glass share (`milkNow`), not at the grade's step.
+    const milk = stands !== undefined && milkNow ? milkNow() : one.milk; if (!dry && stands !== undefined && milk?.fill) one.dress.milkLight(milk.bright, milk.cover * stands, milk.sun, milk.shade ?? 0, milk.fill);
     return dry ? null : one;
   };
   return {
@@ -751,7 +755,7 @@ function workshop(context: PartContext) {
     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, arrival?: WorldObject['arrival']): Readout {
       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
@@ -761,10 +765,10 @@ function workshop(context: PartContext) {
       const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${joined ? '|j' : ''}${rays !== 1 ? `|r${rays}` : ''}`, side = mirrored ? -1 : 1;
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays));
       const pieces = recipes.get(sized);
-      const shares = sharesOf(grade);
+      const shares = sharesOf(grade), clear = arrival ? clearOf(arrival) : shares.glass; // the inner lights go with the frame's own glass share where there is one
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
-      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
+      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress, isWhole(grade) ? undefined : standsOf(arrival), arrival && (() => one.milkAt(clearOf(arrival)))));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
@@ -781,7 +785,7 @@ function workshop(context: PartContext) {
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
         if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
-        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
+        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * clear })); one.dress.inner(sided(lights)); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
           const poses = piece.lanes(moment);
@@ -811,7 +815,7 @@ function workshop(context: PartContext) {
           if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
         }
-        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
+        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * clear }))));
         let places = lanes.get(poses.length), out = 0;
         if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
         poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
@@ -819,8 +823,9 @@ function workshop(context: PartContext) {
       }
       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
     },
-    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4): void {
-      wear(key, make, () => dress)?.dress.draw(pass, at);
+    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4, stands?: number, see?: number): void {
+      const one = wear(key, make, () => dress, stands); if (one && see !== undefined) one.dress.arrival(1, 1, see); // `see`: how far a dress that names `arrival` is seen through, told at each draw
+      one?.dress.draw(pass, at);
     },
     dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
   };
@@ -949,14 +954,18 @@ const shareOf = (frame: WorldFrame) => RING_SHARE[frame.format.layout === 'iphon
 /** The dress of the ring's tube and ticks (settings: RING.tube, RING.tubeBody): the wall's body is the mass toward the sun and one wide mass about the ring's middle, so the tube is a pale glass all the way round (RING.tubeBody.evenTimes). The drawer's and the door's (./door.ts) are this one. */
 function tubeDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
   const wall = milky(radius * RING.tubeBody.massTimes, RING.tubeBody, [[sunny.x * radius * RING.tubeBody.at, sunny.y * radius * RING.tubeBody.at]]);
-  return arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade } }, at, 2 * radius * RING.tubeShare, tubePx);
+  const milk = { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade };
+  // In a move the tube keeps its own milk (not the clouded body's, which stood it as a bold white hoop): it gathers by its vapour's share (the shop's `wear`) and its rim comes with its glass.
+  return { ...arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk }, at, 2 * radius * RING.tubeShare, tubePx), milk };
 }
 /** The dress of the tube's lit core (settings: RING.core): two soft masses, toward the sun and away from it, and the two that stand off the arcs they light (RING.core.body.along). The drawer's and the door's are this one. */
 function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
   const front = radius * RING.core.body.at, back = radius * RING.core.body.back;
   const thread = milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]);
   const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
-  return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
+  // In a move the arcs come in over the tube with the ring's glass. The core's glass reads what is behind the ring and paints it over the tube, so a core drawn at all, however small its covers, wiped the tube's own band in one frame (MEASURED Dec 10, 2026: the step at the glass's first eighth). So it wears its rest's milk and rim, named to be seen through (the glass's `arrival`), and the drawer tells it the frame's glass share at each draw.
+  const rest: GlassDressOptions = { ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, made = arrivalDress(rest, at, 2 * radius * RING.tubeShare, tubePx);
+  return isWhole(at) ? made : { ...made, milk: rest.milk, rim: rest.rim, arrival: { plain: true } };
 }
 /** The dress of the NOW mark at a level of its swell (settings: RING.mark). */
 const markWear = (r: number, level: number, at: Grade, markPx: number): GlassDressOptions => arrivalDress(markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, markPx);
@@ -1008,14 +1017,16 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
         // The tube takes the sun by where it faces (settings: RING.tubeBody, RING.core.body): its body is one soft mass toward the sun, so the arc that looks to the sun is cream and the arcs that run along the light are clear; the ticks are of the wall's own glass.
         const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay);
-        if (ownHere) shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks), ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })]), tubeDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx, cy, cz));
+        // In a move the ticks ride the ring's glass (the lead's cell of Dec 9, 2026, 10:45 PM MT): their length from the tube's wall inward and their points' size are its clear share of their rest's, and at glass 0 there is none. At rest: the mesh it always was.
+        const clear = sharesOf(ringGrade).glass, gathers = isWhole(ringGrade) ? undefined : Math.max(...shown.map((one) => standsOf(one.object.arrival))), ticks = clear < 1 ? { ...RING.ticks, to: RING.ticks.from + (RING.ticks.to - RING.ticks.from) * clear, hourTo: RING.ticks.from + (RING.ticks.hourTo - RING.ticks.from) * clear } : RING.ticks;
+        if (ownHere) shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ...(clear > 0 ? [ringTicksMesh(radius, ticks), ringGlintsMesh(radius, ticks, radius * RING.glint.size * clear, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })] : [])]), tubeDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx, cy, cz), gathers);
         // The tube's lit core, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there, and it is there as far as the tube runs across the light: two soft masses, toward the sun and away from it, none where the tube runs along the light.
-        const side = coreSide(lightWay);
+        const side = coreSide(lightWay), see = isWhole(ringGrade) ? undefined : Math.max(...shown.map((one) => clearOf(one.object.arrival))); // in a move the core is seen through by the frame's glass share, smooth where a grade goes in steps (coreDress)
         const near = (tubeM * RING.core.frontTubes) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[1] - cy, frame.camera.position[2] - cz) || 1);
         // The split of the one light (the lead's ruling 2 of Dec 6, 2026, 5:59 AM MT; settings: RING.core.body.along): the glass gives a milk the sun on the side of its masses the sun stands on and the sky's fill everywhere. So each mass stands off the arc it lights: the two above toward the ring's middle and past the far arc, so both arcs across the light lie on their masses' sunward side and take the sun's cream; and one mass by each arc that runs along the light, set toward the sun from it, so that arc lies on its mass's side away from the sun and keeps the zenith's blue alone. No draw, no light added.
         // Where the eye stands before the ring, across its plane, in steps of the ring's radius (settings: RING.core.eyeSteps): the band's faces lean square to the sight, and the mesh is one per step.
         const eyeStep = { x: Math.round(((frame.camera.position[0] - cx) / radius) * RING.core.eyeSteps), y: Math.round(((frame.camera.position[1] - cy) / radius) * RING.core.eyeSteps) };
-        if (ownHere) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}|p${tubePx}` /* fault 373: the core's dress reads the tube's px at rest too (its edge's cover, coreDress), so that px stands in its key always, not in a move alone: a ring come whole from another size no longer wears that size's edge */, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
+        if (ownHere && see !== 0) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${see === undefined ? '' : gradeKey({ glass: 0, here: ringGrade.here })}|p${tubePx}` /* fault 373: the core's dress reads the tube's px at rest too (its edge's cover, coreDress), so that px stands in its key always, not in a move alone: a ring come whole from another size no longer wears that size's edge */, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near)), undefined, see); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
       }
       for (const { object: hour, grade: at } of hoursHere ? shown : []) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
@@ -1024,7 +1035,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = (spanM * frame.camera.focalPx) / far;
-        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1));
+        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, hour.arrival));
       }
       for (const { object: mark, grade: at } of ownHere ? marks : []) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;

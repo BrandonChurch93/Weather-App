@@ -258,7 +258,7 @@ export const CROSSING = { from: 0.8, grow: 1 } as const;
  * by NIGHT_LINE's ramp: nought from the horizon up, whole from `NIGHT_LINE.fullDeg` down; told to the dress for each draw
  * (the glass's `milkLight`), light() alone, no lamp. A look of the eye on the lab's cell, not a measure's.
  */
-export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
+export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5, /** The least share of its tube line's amount a clouded body keeps (./arrival.ts): the glass draws a line of amount 0 as a solid body. */ lineLeast: 0.001 } as const;
 /**
  * A small thing's own light against the hour (./ownlight.ts): `fitSunDeg` the sun's height of the picture its light was
  * fit on (MEASURED Dec 5, 2026: 7.54 degrees at the app's default Now, the instant of Desktop 01 Now), `levels` the

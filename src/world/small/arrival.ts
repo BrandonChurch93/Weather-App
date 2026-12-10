@@ -29,6 +29,10 @@ export function gradeOfPhase(phase: number): Grade | null {
   const level = Math.round(unit(phase) * ARRIVAL.levels);
   return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here: level };
 }
+/** How far a thing's vapour stands as the frame carries it, smooth where a `Grade` goes in steps; 1 at rest. A gathering body's vapour takes this share of its cover (the shop's `wear`), so nothing stands whole at the vapour's first step. */
+export const standsOf = (arrival: WorldArrival | undefined): number => (arrival ? unit(arrival.vapour) * unit(arrival.opacity) : 1);
+/** How far a thing's glass is clear as the frame carries it, smooth where a `Grade` goes in steps; 1 at rest. */
+export const clearOf = (arrival: WorldArrival | undefined): number => (arrival ? unit(arrival.glass) : 1);
 export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
 /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
 export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
@@ -54,8 +58,8 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
     out.milk = own
       ? { ...own, bright: mix(own.bright, look.bright), cover: mix(own.cover, Math.max(own.cover, look.cover)) }
       : { lobes: [[0, 0, 0, massM]], sigmaPerM: look.depthAcross / (Math.sqrt(Math.PI) * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover * clouded, sun: look.sun, fill: look.fill };
-    if (dress.rim !== undefined) out.rim = dress.rim * glass;
-    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * glass };
+    if (dress.rim !== undefined) out.rim = dress.rim * glass * glass; // by the square: the first eighth of the glass lights 1/64 of the rim, not an eighth of it at once
+    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * Math.max(glass * glass, ARRIVAL.lineLeast) }; // by the square, as the rim: it has no setter, so its first step is a 64th; // never exactly 0: the glass draws a tube whose line's amount is 0 as a solid body, so an hour flipped from one body to another at the glass's first step
   }
   // Its own light is there as far as its glass is clear and as much of it stands.
   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
