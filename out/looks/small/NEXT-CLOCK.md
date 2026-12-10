@@ -2597,3 +2597,41 @@ BARS, MEASURED:
 NOT RUN: any test (lab); d on iPhone and desktop; no clip (stills of steps, frame 600).
 STATED: each sixth walked is a mesh and a dress of its own, as each whole step is today; UNKNOWN what a walk of 42 sixths costs a frame on a phone.
 Free disk 1802682368 B.
+
+## Record 5.100, Dec 10, 2026, 10:45:53 MT (clock as read): rows 415 and 441, the far-side colour (LAB, in no tree); the steps cell, draft d ruled the lab's form (the lead, 10:38 AM)
+
+ROWS 415 AND 441. Lab on tree 37 (939550c6), my two files, a page knob (__lab415); one build: 603,690 B as sent / 1,835,002 written (tree 37: 603,402 as sent; +288 with the knob in it).
+One lock turn, Desktop, clear_night, frame 600. Sheet beside this record at 1 to 1 (the cut, then 20:48 and 22:00, each as the cell stood and with the far colour):
+lab-415-far-colour-desktop-1to1-x2180-2360-y270-960.png.
+WRONG FIRST:
+- the far-side colour does NOT act at 22:00 nor at 20:48: the line stays the sky's hue, and with the tint taken off it is bluer than the cell that stood. Expected wrong (a), and it happened.
+- the stars with a line (thin 1, 43.2 times at 22:00) read as wire: a white-blue outline round five dim bodies. Expected wrong (d).
+- the cell as it stood is cream at 22:00 only; at 20:48 its three moons are blue-lilac, as the lead saw.
+MEASURED (px of luma 150 or over in the row's box x 2236 to 2310; mean; red over green, blue over green). The cut's crescent: 125 px (199, 179, 170) 1.114, 0.950.
+- 22:00, as stood (tint 1.9, 1.05, 0.4): 123 px (194, 176, 168) 1.105, 0.953. PASS by the measure (both within 0.05).
+- 22:00, far colour (1.3, 0.98, 0.75), no tint: 120 px (169, 179, 206) 0.946, 1.152. FAIL.
+- 20:48, as stood, rows 1 to 3: (168, 172, 217) 0.976, 1.260; (168, 172, 217); (172, 174, 216) 0.986, 1.238. FAIL.
+- 20:48, far colour: (153, 180, 244) 0.849, 1.354; (154, 181, 244); (158, 182, 242). FAIL, further off.
+- the stars, 22:00: as stood 0 px of 150 (most 80); with the line 2 to 8 px (146, 157, 184) 0.93, 1.17. The cut's stars in the same screen (rows y 584 and 656): 96 and 104 px
+  (170, 164, 167) 1.037, 1.017 and (171, 165, 168) 1.035, 1.021, most 204. The star's own picture (Free stars 512, alpha 128 or over): (255, 236, 225) 1.082, 0.953.
+- programs 103 and calls 95 with the knob named and without it (both hours). Hashes: 22:00 123d2421d1 (as stood), 229d9aa19c (far); 20:48 6d1a00a5f0, 37f03d1761.
+WHY, by reading (STATED): the glass's line 1375 of shaders.ts fades the far colour out where light()'s sun is under 0.05 (uLineHueDark, one number for all glass) and on faces turned
+to that sun (uLineHue's facing); by night light()'s sun is the moon, dark. Not my text.
+NOT DRAWN: 20:58; the picture's hour with a day level; any other size.
+
+THE STEPS CELL, d. The lead's bars of 10:38 AM: (1) every rest equal to the base, three sizes, mark on and off; (2) step 1, the cream line within 2 levels; (3) the fringe whole by a named
+step; (4) by sixths 1 3/6 to 4 no part of the core in one sixth; (5) programs and draws as the base's.
+- Desktop, one lock turn (10:40:30, d's build): the turn TIMED OUT at 170 s after seven stills (a frame cost 20 s, not the 7.5 I reckoned; its printed lines were lost in a pipe, my
+  fault; the tool now prints by line). The seven stills (the rest mark on, the rest mark off, steps 1 3/6, 2, 2 1/6, 2 2/6, 2 3/6) are ONE picture by file (md5 22c23a30c0), and it is
+  draft b's Desktop rest's file (bNd-none.png, same md5), whose page hash 35fc43e604 equals the base's (record 5.99). So Desktop draws no arc at any step: it has no hour ring (the hours
+  are a list there). Bars (1) and (4) hold on Desktop for want of a ring. MEASURED by file; the page's own hash of d on Desktop NOT read (lost with the lines).
+- bar (2) on iPad, from stills in hand (base against d at step 1, the bead's box): mark on: 49 cream px (the base's px with red 8 over blue and luma 120 or over), none differs. PASS.
+  Mark off: 163 cream px, 11 differ, 1 over 2 levels (5 levels, where the cream meets the fringe). FAIL by one px. Blue px: 225 of 2,242 over 2 levels (most 54) mark off, 171 of
+  1,769 (most 34) mark on: the fringe, as ruled. Neither cream nor blue: 7 px over 2 levels (most 11) mark off, 6 (most 6) mark on.
+- bar (3) by the formula (STATED, not drawn): the core's level and width are whole when the tube is six of its widths long: step 9.6, so the first whole step is 10 (0.81 at step 8,
+  0.93 at 9). Between steps 1.37 and 8 a sixth adds 0.02 of the level.
+- the pair by px on iPad (base against d, px differing / most): step 1 280 / 34 mark on, 322 / 54 off; 2: 399 / 37, 442 / 50; 3: 566 / 62, 660 / 86; 4: 796 / 76, 933 / 91; 5: 854 /
+  77, 1,017 / 92; 6: 920 / 76, 1,091 / 92; 7: 888 / 69 (mark on); 8: 822 / 36 (mark on). The base's core is whole at three widths, d's at six, so they differ to step 10.
+GIVEN BACK on the lead's word: /tmp/s110/dist-step (24,164,204 B) and /tmp/s110/dist-stepc (24,164,252 B).
+HOLD (the lead, 10:42 AM): no new lock turn before 11:00.
+Free disk 1804816384 B.
