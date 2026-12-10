@@ -937,8 +937,8 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
 
 /** The NOW mark's dress: a clear ball that holds the glass's own inner light (`RING.mark`), `glow` its light at this instant. */
 export function markDress(radiusM: number, glow: number): GlassDressOptions {
-  const lab = (globalThis as { __labBead?: Partial<typeof RING.mark> & { edgePx?: number } }).__labBead, m = { ...RING.mark, ...lab }; // LAB: the bead's trial numbers
-  if (lab) { const made = markDress0(radiusM, (glow * m.glow) / RING.mark.glow, m); return lab.edgePx === undefined ? made : { ...made, edgeCoverPx: lab.edgePx }; }
+  const lab = (globalThis as { __labBead?: Partial<typeof RING.mark> & { edgePx?: number; tint?: readonly [number, number, number]; skinTimes?: number } }).__labBead, m = { ...RING.mark, ...lab } as { -readonly [K in keyof typeof RING.mark]: number }; // LAB: the bead's trial numbers
+  if (lab) { const g = (glow * m.glow) / RING.mark.glow, made = markDress0(radiusM, g, m), t = lab.tint ?? [1, 1, 1], more = { ...made, fire: { ...made.fire!, rgb: [g * t[0], g * t[1], g * t[2]] as const, skinTimes: lab.skinTimes ?? 1 } }; return lab.edgePx === undefined ? more : { ...more, edgeCoverPx: lab.edgePx }; }
   return markDress0(radiusM, glow, m);
 }
 function markDress0(radiusM: number, glow: number, m: { -readonly [K in keyof typeof RING.mark]: number }): GlassDressOptions {
@@ -1002,11 +1002,17 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
   return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
 }
 /** The dress of the NOW mark at a level of its swell (settings: RING.mark). It names the glass's `arrival`, so the grades of a move reach it as smooth numbers and no dress is made for a move (LAB cell of Dec 9, 2026, on the lead's order of 6:26 PM MT: in 8 levels with its outline thinned it was seen at levels 5 to 8 alone, and popped in and out). */
+/** LAB (the bead of the picture, the lead's ruling of Dec 9, 2026, 7:16 PM MT): the paler ring round the white core, the ball once more at its whole radius with a faint warm light of its own, soft at its outline. */
+type Shell = { glow: number; coreReach: number; coreLeast: number; back: number; edgePx: number; tint: readonly [number, number, number]; mirror?: number; rim?: number; size?: number };
+const LAB_BEAD = (): { core?: number; shell?: Shell } | undefined => (globalThis as { __labBead?: { core?: number; shell?: Shell } }).__labBead;
+const shellWear = (r: number, s: Shell): GlassDressOptions => { const made = markDress0(r, s.glow, { ...RING.mark, coreReach: s.coreReach, coreLeast: s.coreLeast, mirror: s.mirror ?? RING.mark.mirror, rim: s.rim ?? RING.mark.rim }); return { ...made, fire: { ...made.fire!, rgb: [s.glow * s.tint[0], s.glow * s.tint[1], s.glow * s.tint[2]] }, edgeCoverPx: s.edgePx, arrival: {} }; };
 const markWear = (r: number, level: number): GlassDressOptions => ({ ...markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), arrival: {} });
 /** The glass's opacity for the mark at a seen share `o` (settings: RING_MARK.even): the peak rises evenly to the knee, then the glow comes in. */
 const markSeen = (o: number): number => {
   const lab = LAB_MARK(), e = RING_MARK.even, q = lab?.[2] ?? e.q, power = lab?.[3] ?? e.power, knee = lab?.[4] ?? e.knee, top = lab?.[5] ?? e.top, fit = (u: number): number => (q * u ** power) / (1 + q - u), low = fit(top), t = (o - knee) / (1 - knee);
-  return o < knee ? fit((o * top) / knee) : low + (1 - low) * t * t;
+  // LAB: with the bead's brighter core the glass's opacity runs as a power of a base `r` instead (each tenth of the share about the same times the last: even steps of the peak low down, the glow coming in with the ball's size); 0 or none: the fit above.
+  const r = (LAB_BEAD() as { r?: number } | undefined)?.r ?? 0;
+  return r > 1 ? (r ** o - 1) / (r - 1) : o < knee ? fit((o * top) / knee) : low + (1 - low) * t * t;
 };
 /** LAB: the mark's opacity and its radius' share in place of the stage's, [opacity, radius], and the fit's four numbers after them, [.., q, power, knee, top]. */
 const LAB_MARK = (): readonly number[] | undefined => (globalThis as { __labMark?: readonly number[] }).__labMark;
@@ -1142,7 +1148,10 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         // Its ball by its radius' share, never narrower than `leastPx` while it is seen: round on every frame.
         const markPx = (2 * r * frame.camera.focalPx) / far, size = Math.max(radius, Math.min(1, RING_MARK.leastPx / markPx)) * held0;
         // The door's walk asks every level of the swell, so the bar's first beat makes nothing (the lead's ruling of Dec 7, 2026, 12:22 AM MT, (c)).
-        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${JSON.stringify((globalThis as { __labBead?: unknown }).__labBead ?? '')}`, () => ball(r, 16, 8), markWear(r, level), base.makeScale(size, size, size).setPosition(x + dx * front, y + dy * front, z + dz * front), [glass, vapour, markSeen(opacity)]);
+        const bead = LAB_BEAD(), rc = r * (bead?.core ?? 1);
+        // The paler ring: behind the core along the sight (so the core covers it) and larger by as much, drawn before it, so the core's soft outline lies over it.
+        if (bead?.shell) { const f2 = front - (bead.shell.back * r) / all, s2 = ((bead.shell.size ?? 1) * size * (1 - f2)) / (1 - front); shop.plain(pass, `markshell|${Math.round(r * MICRO)}|${JSON.stringify(bead.shell)}`, () => ball(r, 16, 8), shellWear(r, bead.shell), base.makeScale(s2, s2, s2).setPosition(x + dx * f2, y + dy * f2, z + dz * f2), [glass, vapour, markSeen(opacity)]); }
+        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${JSON.stringify((globalThis as { __labBead?: unknown }).__labBead ?? '')}`, () => ball(rc, 16, 8), markWear(rc, level), base.makeScale(size, size, size).setPosition(x + dx * front, y + dy * front, z + dz * front), [glass, vapour, markSeen(opacity)]);
       }
       if (!rest && pass.name === 'glass') last = readout;
   };

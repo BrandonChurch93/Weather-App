@@ -21,11 +21,11 @@ export default defineScene({
     const layout = format.layout;
     const ring = cameraConfig(config).heroes.instrumentRing;
     const place = instrumentPlace(config, layout, UNIT);
-    const seen = screenRest(config, UNIT, layout).seen;
+    const rest = screenRest(config, UNIT, layout), seen = rest.seen;
     // The hover is that of the lowest point, the pointed mark under the ring; the ring's own glass ends that much higher.
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
-    const asideM = ringAsideM(ring.widthM, ring.heightM, screenRest(config, UNIT, layout).distanceM);
+    const asideM = ringAsideM(ring.widthM, ring.heightM, rest.distanceM);
     objects.push(box(UNIT, 'pressure.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point, asideM }));
     // The ring's marks (../instruments.ts, `ringMarks`: the same set as Wind's) and the needle (SCREENS section 4, R20), in the ring's
     // plane about its middle: the needle from the middle outward at R20's angle from straight up (to the right for higher); with no
