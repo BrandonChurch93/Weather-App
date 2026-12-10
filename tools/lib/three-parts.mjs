@@ -32,6 +32,7 @@
 // server, the tests, the lab's pages and the looks' builds never meet it.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { parseAst } from 'rolldown/parseAst';
 import { leanPieces } from './lean.mjs';
 import { THREE_FILE, THREE_PINNED } from './three-chunks.mjs';
 
@@ -44,7 +45,10 @@ const READS_THREE = /from\s+['"]three['"]/;
  * three's text asks the part for a name, and `answers`, the names the stub answers (its own, and for the WebXR
  * manager the two it has from EventDispatcher); `words`, what a file of the app may not name while the step runs
  * (`wordsWithThree`: nor these, in a file that reads three); `built`, a word of the part that may not be left in
- * what is built.
+ * what is built; `behind`, the declarations of three that nothing names once the stub stands and that the bundler
+ * then leaves out (`module`: at the top of three.module.js; `core`: at the top of three.core.js), as read on the
+ * build of tree 37 (939550c6). `partsTexts` hands out the very text of each, for the proof that reads the build
+ * (tests/build-lean.mjs): a word of three that is missing from the product may be missing by these and no other.
  */
 export const PARTS = Object.freeze([
   {
@@ -58,6 +62,7 @@ export const PARTS = Object.freeze([
     words: /\benvMap\w*|\.environment\b|\benvironment(?:Intensity|Rotation)\b|\bscene\.background\b|\bbackground(?:Blurriness|Intensity|Rotation)\b|\bPMREMGenerator\b|\bCubeTexture(?:Loader)?\b|\bWebGLCubeRenderTarget\b|\bCubeCamera\b/,
     wordsWithThree: /\.background\b/,
     built: /fromEquirectangular|_blurMaterial/,
+    behind: { module: ['WebGLCubeRenderTarget', 'MIN_SIZE', 'LOD_MIN', 'BLUR_SAMPLES', 'GGX_SAMPLES', 'INTEGRATION_SIZE', 'INTEGRATION_LEVELS', '_origin', '_clearColor', 'PMREMGenerator', '_createRenderTarget', '_getMaterial', '_getGGXMaterial', '_getIntegrationMaterial', '_getBlurMaterial', '_getEquirectMaterial', '_getCubemapMaterial'], core: ['CubeCamera'] },
   },
   {
     name: 'WebXR manager',
@@ -70,6 +75,7 @@ export const PARTS = Object.freeze([
     words: /\.xr\b|\bWebXR\w*|\bXR[A-Z]\w+/,
     wordsWithThree: null,
     built: /XRWebGLLayer|requestReferenceSpace/,
+    behind: { module: ['_occlusion_vertex', '_occlusion_fragment', 'WebXRDepthSensing'], core: ['WebXRController', '_moveEvent', 'Group'] },
   },
   {
     name: 'shadow map pass',
@@ -82,6 +88,7 @@ export const PARTS = Object.freeze([
     words: /\.shadowMap\b|\b(?:cast|receive)Shadow\b|\b(?:Basic|PCF|PCFSoft|VSM)ShadowMap\b|\bShadowMaterial\b/,
     wordsWithThree: null,
     built: null,
+    behind: { module: ['vertex', 'fragment', '_cubeDirections', '_cubeUps', '_lightPositionWorld', '_lookTarget'], core: ['MeshDepthMaterial', 'MeshDistanceMaterial'] },
   },
   {
     name: 'DFG table',
@@ -94,6 +101,7 @@ export const PARTS = Object.freeze([
     words: /\bMesh(?:Standard|Physical)Material\b|\bdfgLUT\b/,
     wordsWithThree: null,
     built: null,
+    behind: { module: [], core: [] },
   },
   {
     name: 'uniforms groups',
@@ -106,6 +114,7 @@ export const PARTS = Object.freeze([
     words: /\buniformsGroups\b|\bUniformsGroup\b/,
     wordsWithThree: null,
     built: null,
+    behind: { module: [], core: [] },
   },
   {
     name: 'morph targets',
@@ -118,6 +127,7 @@ export const PARTS = Object.freeze([
     words: /\bmorphAttributes\b|\bmorphTarget\w*|\bupdateMorphTargets\b/,
     wordsWithThree: null,
     built: null,
+    behind: { module: [], core: [] },
   },
 ]);
 
@@ -152,6 +162,41 @@ export function stubParts(text) {
     out = out.slice(0, from) + put + out.slice(to);
   }
   return { text: out, cut };
+}
+
+/** The declarations at the top of a file of three, by name: `{ name: [text, ...] }` (a name declared twice has two texts). */
+function declared(text) {
+  const found = new Map();
+  for (const node of parseAst(text, { lang: 'js' }).body) {
+    const inner = node.declaration ?? node;
+    const names = inner.id ? [inner.id.name] : (inner.declarations ?? []).map((one) => one.id.name);
+    for (const name of names) found.set(name, [...(found.get(name) ?? []), text.slice(node.start, node.end)]);
+  }
+  return found;
+}
+
+/**
+ * The very text that leaves three with the six parts: `[{ part, name, file, text }]`, for each part what its cut
+ * takes out (`name` 'the cut') and each declaration behind it (`behind`). `moduleText`: three.module.js as it stands
+ * in the library; `coreText`: three.core.js. Throws where a declaration is not found once at the top of its file.
+ */
+export function partsTexts(moduleText, coreText) {
+  const out = [];
+  const tops = { module: declared(moduleText), core: declared(coreText) };
+  for (const part of PARTS) {
+    const from = moduleText.indexOf(part.from);
+    const to = moduleText.indexOf(part.to, from + part.from.length);
+    if (from < 0 || to < 0) throw new Error(`three: the ${part.name} is not found`);
+    out.push({ part: part.name, name: 'the cut', file: 'module', text: moduleText.slice(from, to) });
+    for (const file of ['module', 'core']) {
+      for (const name of part.behind[file]) {
+        const texts = tops[file].get(name) ?? [];
+        if (texts.length !== 1) throw new Error(`three: ${name}, behind the ${part.name}, is declared ${texts.length} times at the top of three.${file}.js`);
+        out.push({ part: part.name, name, file, text: texts[0] });
+      }
+    }
+  }
+  return out;
 }
 
 /** three's text with each shader text above its table made lean: `{ text, texts, chars }`. `options` as `leanPieces` takes them. */

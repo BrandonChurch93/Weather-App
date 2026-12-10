@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { THREE_FILE, THREE_PINNED } from '../tools/lib/three-chunks.mjs';
-import { CHUNK_TEXTS, PARTS, TEXT_WORDS, leanChunkTexts, namedIn, stubParts, threeParts } from '../tools/lib/three-parts.mjs';
+import { CHUNK_TEXTS, PARTS, TEXT_WORDS, leanChunkTexts, namedIn, partsTexts, stubParts, threeParts } from '../tools/lib/three-parts.mjs';
 
 const three = readFileSync(join(ROOT, 'node_modules', THREE_FILE), 'utf8');
 const made = stubParts(three);
@@ -213,4 +213,84 @@ test('the product\'s build hands three to the step beside the other lean steps, 
   const build = readFileSync(join(ROOT, 'tools/build.mjs'), 'utf8');
   assert.ok(build.includes("const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts("));
   assert.ok(build.includes('{ plugins: [...(leanRenderer ? [leanRenderer] : []), lean, '));
+});
+
+// What leaves three BEHIND each stub (`behind`, `partsTexts`): the list the proof of the build reads the missing
+// words of three by (tests/build-lean.mjs, the lead's ruling of Dec 10, 2026, 9:18 AM MT). A list wider than the
+// truth would let a word go missing unseen, so each name on it is held here to two things by reading: it is one
+// declaration at the top of its file, and nothing of three.module.js as the step leaves it names it any more.
+const core = readFileSync(join(ROOT, 'node_modules', THREE_FILE.replace('three.module.js', 'three.core.js')), 'utf8');
+
+/** The declarations and statements at the top of a text, each with every name it reads or writes as a name of its own: not a field after a dot, not a key, not a list of imports or exports. `[{ text, used }]`. */
+function topsOf(text) {
+  const walk = (one, parent, key, used) => {
+    if (!one || typeof one !== 'object') return;
+    if (Array.isArray(one)) { for (const each of one) walk(each, parent, key, used); return; }
+    if (one.type === 'ImportDeclaration' || (one.type === 'ExportNamedDeclaration' && !one.declaration)) return;
+    if (one.type === 'Identifier') {
+      const field = parent && ((parent.type === 'MemberExpression' && key === 'property' && !parent.computed)
+        || ((parent.type === 'Property' || parent.type === 'MethodDefinition' || parent.type === 'PropertyDefinition') && key === 'key' && !parent.computed && !parent.shorthand));
+      if (!field) used.add(one.name);
+      return;
+    }
+    for (const name of Object.keys(one)) if (name !== 'type') walk(one[name], one, name, used);
+  };
+  return parseAst(text, { lang: 'js' }).body.map((node) => {
+    const used = new Set();
+    walk(node, null, null, used);
+    return { text: text.slice(node.start, node.end), used };
+  });
+}
+
+test('what leaves three behind each stub: each name is one declaration at the top of its file, and the cuts are the parts\' own', () => {
+  const texts = partsTexts(three, core);
+  const behind = PARTS.flatMap((one) => [...one.behind.module.map((name) => ['module', name]), ...one.behind.core.map((name) => ['core', name])]);
+  assert.equal(texts.length, PARTS.length + behind.length);
+  assert.deepEqual([PARTS.length, behind.filter(([file]) => file === 'module').length, behind.filter(([file]) => file === 'core').length], [6, 26, 6]);
+  assert.equal(new Set(behind.map(([file, name]) => `${file} ${name}`)).size, behind.length, 'a name stands twice on the list');
+  for (const one of PARTS) {
+    const cut = texts.find((text) => text.part === one.name && text.name === 'the cut');
+    assert.equal(cut.text, cutOf(one), one.name);
+    assert.equal(cut.text.length, one.chars + one.put.length + 2, one.name);
+  }
+  for (const [file, name] of behind) {
+    const found = texts.filter((text) => text.file === file && text.name === name);
+    assert.equal(found.length, 1, name);
+    assert.match(found[0].text, new RegExp(`^(?:class|function|const|let|var) ${name.replace(/\$/g, '\\$')}\\b`), name);
+    assert.ok((file === 'module' ? three : core).includes(found[0].text), name);
+  }
+  // A list that names what three does not hold stops the build's proof by its name.
+  assert.throws(() => partsTexts(three.replace('class PMREMGenerator {', 'class PMREMGeneratorElse {'), core), /PMREMGenerator, behind the environment maps, is declared 0 times/);
+  assert.throws(() => partsTexts(three, core.replace('class CubeCamera extends', 'class CubeCameraElse extends')), /CubeCamera, behind the environment maps, is declared 0 times/);
+});
+
+test('nothing of three.module.js as the step leaves it names a declaration that is said to leave behind a stub, and something named each before', () => {
+  const names = PARTS.flatMap((one) => [...one.behind.module, ...one.behind.core]);
+  const behindTexts = new Set(partsTexts(three, core).filter((text) => text.name !== 'the cut').map((text) => text.text));
+  // What is left: three's text with the stubs in, less the declarations behind them that stand in this file.
+  const left = topsOf(made.text).filter((top) => !behindTexts.has(top.text));
+  assert.equal(topsOf(made.text).length - left.length, PARTS.reduce((sum, one) => sum + one.behind.module.length, 0));
+  const used = new Set(left.flatMap((top) => [...top.used]));
+  assert.deepEqual(names.filter((name) => used.has(name)), []);
+  // Before the stubs each was named by something of three other than itself: the list holds nothing the bundler
+  // left out of every build anyway.
+  const whole = [...topsOf(three), ...topsOf(core)];
+  const own = (name) => new RegExp(`^(?:class|function|const|let|var) ${name.replace(/\$/g, '\\$')}\\b`);
+  assert.deepEqual(names.filter((name) => !whole.some((top) => top.used.has(name) && !(behindTexts.has(top.text) && own(name).test(top.text)))), []);
+  // Each is named, before the stubs, from inside a cut or from another declaration behind one, and so on up to a cut.
+  const cuts = PARTS.map((one) => cutOf(one));
+  const reached = new Set();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const name of names) {
+      if (reached.has(name)) continue;
+      const by = whole.filter((top) => top.used.has(name) && !own(name).test(top.text));
+      if (by.some((top) => cuts.some((cut) => cut.includes(top.text)) || [...reached].some((other) => behindTexts.has(top.text) && own(other).test(top.text)))) { reached.add(name); grew = true; }
+    }
+  }
+  assert.deepEqual(names.filter((name) => !reached.has(name)), []);
+  // The reading tells a name from a field and from a word in quotes.
+  const usedIn = (text) => [...new Set(topsOf(text).flatMap((top) => [...top.used]))].sort();
+  assert.deepEqual(usedIn("const a = b.vertex + c['fragment'] + { vertex: 1 }.vertex + 'fragment';"), ['a', 'b', 'c']);
+  assert.deepEqual(usedIn('const a = { vertex }; f(fragment);'), ['a', 'f', 'fragment', 'vertex']);
 });
