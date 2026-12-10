@@ -143,3 +143,42 @@ A CORRECTION of a clip of this seat (sent to the lead 10:54):
 - STATED from the shares at 0.1 s a stop: the jump from iPhone to iPad lasts 2.45 s on both builds; the turn back 2.65 s on tree 37, 7.65 s on Z3. The part over the 2 and the 7 beats reads as the move running on to the next beat; the mover was not read for it: UNKNOWN.
 - The capture road's clips (60 instants over 2 beats, 30 a second, the beat 1 s) are at real speed. MEASURED from the config and the count line.
 - From here a live window clip plays its stops 10 a second and says so.
+
+## 10:55 to 11:26 AM MT, Dec 10, 2026 (the turn back's clip, e's run, rain k060, the lead's ruling of 11:19)
+
+A CORRECTION of this seat's report of 10:41: it said tree 37 shows no ring on the turn back. It does.
+- MEASURED from the pictures of stops 5 to 24 on /tmp/dist-t37: a ring with its glass, its ticks and dim bodies stands whole from stop 14 to stop 21 (0.8 s, shares 0.19 to 0.45 of its move), none at stop 13, none at stop 22.
+- So a ring standing whole in one frame on a turn back is not the lab's alone. On Z3 the bodies stand whole and bright from stop 9, none at stop 8.
+
+The turn back, tree 37 (939550c6) beside lab Z3 (44f97888), LIVE WINDOW, drag 1408 to 1260 then back at stop 8, stops 5 to 24 pictured:
+- Tree 37: from stop 9 the hours' list stands whole at once; "5 PM" and "6 PM" lie on the readings (by eye at stops 9 to 16; the lab copy's reading at 9 to 19). At stop 8 the hours stand as a narrow stack and touch the WIND reading.
+- Z3: at stop 9 the ring's bodies whole; a moon on the "82°"; bodies on the day row at stops 9 and 10; the ring bare of hours (the lab's mend).
+- Both: where the ring is behind the tab pill, the pill goes pale. Mean luma of a patch of the pill: tree 37 83 to 89 at rest, 125 to 153 at stops 14 to 21; Z3 101, 173, 140 at stops 11, 12, 13, 91 from 14. Not mended. Whose cure: UNKNOWN.
+- Lengths at 0.1 s a stop: 2.65 s on tree 37, 7.65 s on Z3. The clip shows the first 1.6 s.
+- The clip: turn-back-live-window-tree37-beside-lab-Z3-true-size-real-then-half-2.mp4, 922,299 B, 2824 x 868, 4.0 s, stops 5 to 24 at 10 a second, then stops 7 to 16 at 5 a second. Sent 11:23 with a strip and three stills.
+
+Turns (one at a time on the queue; none over 166 s):
+- 11:08:07, 105 s, size test copy 5 on /tmp/dist-t37: 9 ok, 3 FAIL (two the move's end lines, red by the cut of the read at stop 24; one the copy's reading of words over words).
+- 11:09:52, 108 s, the same on /tmp/dist-Z3: 10 ok, 2 FAIL (both by the cut).
+- 11:11:40, 6 s, tsc 0 errors and tests/frame-turn-back.test.ts 7 of 7 (no build).
+- 11:13:31, 6 s, encode 1 (915,427 B, superseded). 11:14:42, 1 s, a look at 3 frames. 11:20:52, 7 s, encode 2 (922,299 B).
+- 11:14:48, 133 s, frame-checks lab copy e, part g1 on /tmp/dist-Z3: ends 0.
+- 11:17:01, 126 s, part g2 on /tmp/dist-Z3: ends 0.
+- 11:19:07, 59 s, part g3 on /tmp/dist-Z3: ends 1, "device bars at share 0.5 of ipad to iphone: the home bar lies on tab-pill".
+- 11:20:06, 46 s, rain k058 to k060, capture road, on /tmp/dist-t37: 3 of 3 drawn.
+- 11:23:49, 58 s, part g3 on /tmp/dist-t37: ends 0.
+
+e's run (the lines of d7936be1 on a lab copy of frame-checks; the gate's file is not changed):
+- g1 and g2 end 0 on Z3; both ended 1 on the old lines.
+- g3 is red on Z3 and green on tree 37, so the red is the lab's. At share 0.5 the home bar begins 2.0 px over the bottom in a band of 11 px on both builds; on Z3 one part named tab-pill has a box crossing it, on tree 37 none. Cause not read: UNKNOWN. g3's line is not one e changed.
+
+Rain k060 (iPhone to iPad, the rain kind, capture road), tree 37 against tree 36, MEASURED:
+- k058, k059, k060: the same size (1191, 1193, 1194 wide by 834), layout ipad on both, the hashes differ.
+- k060: 10,193 px more than 8 levels apart (largest 103), all inside x 470 to 741, y 364 to 540, the rain under the hero cloud; 4,037 px 3 to 8 levels apart inside x 444 to 770, y 333 to 548; 37,949 px 1 or 2 levels apart over the lower frame. k058 and k059 alike (9,322 and 9,314 px over 8 levels of grey).
+- By eye at true size: the same picture, the drops in other places. Why the drops differ at one instant: UNKNOWN.
+
+Dec 9's live window clips of the change of size (the lead's question of 10:57): none was made of the size test's stops. Each was drawn by the sweep tool (the page's clock stood still and stepped 2 ticks of 1/60 s a frame), every 2nd frame of 60 a second played 30 a second: real speed. MEASURED from the count lines and draw logs that stand; the clips are gone from disk. One capture clip, size-C-desktop-ipad-capture, ran 3.00 of real speed, said so in its foot and was replaced by ...-capture-30.
+
+Rulings (the lead, 11:19): give back dist-D1 and dist-G1 (done 11:20); the tools seat built Z3 with its cut 484896b9 once at 600,663 B as sent (its measure, nothing drawn, no test), so no turn is spent cutting bytes out of the move; the stage stands its ring entrance on Z3 in one lab branch and this seat reads its files in that join before it builds; then a leaning for row 340's next cell before any draw.
+
+Pushed: lab340h to origin at 11:12 (d08df9d1). Kept: dist-t36, dist-t37, dist-Z3. No test line changed. Nothing merged.
