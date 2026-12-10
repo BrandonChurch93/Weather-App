@@ -40,7 +40,9 @@ const stop = (name) => `throw Error( 'three: ${name}${LEFT_OUT}' )`;
  * - xr: the renderer reads `xr.enabled`, `xr.isPresenting` and `xr.hasDepthSensing()` each frame, hands its loop to
  *   `xr.setAnimationLoop`, listens for `sessionstart` and `sessionend`, and calls `xr.dispose()`; a material with
  *   transmission asks `getEnvironmentBlendMode()`. With `enabled` false none of the rest (`getCamera`,
- *   `updateCamera`, `getDepthSensingMesh`) is reached.
+ *   `updateCamera`, `getDepthSensingMesh`) is reached. EVERY member the stand-in does not carry stops by name, the
+ *   three above and the ones a page would start a session by (`setSession`, `getController` and the like): it is a
+ *   Proxy whose one trap reads a name it holds and stops at any other, so none is a bare "is not a function".
  * - environments: `get( texture )` gives null for no texture, as three's does; three's gives a texture back as it
  *   is when its mapping is the plain UV one (300, `UVMapping`), and makes a cube or a PMREM target for the others.
  *   The stand-in stops for the others.
@@ -53,7 +55,7 @@ export const THREE_LEFT_OUT = Object.freeze([
   {
     name: 'xr',
     line: 'const xr = new WebXRManager( _this, _gl );',
-    standIn: `const xr = { enabled: false, isPresenting: false, cameraAutoUpdate: true, dispose() {}, addEventListener() {}, removeEventListener() {}, setAnimationLoop() {}, getEnvironmentBlendMode() {}, hasDepthSensing() { return false; }, getCamera() { ${stop('xr')}; }, updateCamera() { ${stop('xr')}; }, getDepthSensingMesh() { ${stop('xr')}; } };`,
+    standIn: `const xr = new Proxy( { enabled: false, isPresenting: false, cameraAutoUpdate: true, dispose() {}, addEventListener() {}, removeEventListener() {}, setAnimationLoop() {}, getEnvironmentBlendMode() {}, hasDepthSensing() { return false; }, getCamera() { ${stop('xr')}; }, updateCamera() { ${stop('xr')}; }, getDepthSensingMesh() { ${stop('xr')}; } }, { get( rest, name ) { if ( name in rest || typeof name !== 'string' ) return rest[ name ]; ${stop('xr')}; } } );`,
     words: /\.xr\b|WebXR/,
     built: /WebXRManager/,
   },

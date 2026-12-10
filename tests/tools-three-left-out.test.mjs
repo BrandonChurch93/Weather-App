@@ -114,6 +114,13 @@ test('in use a stand-in stops by the part\'s name', () => {
   const stops = (name) => new RegExp(`^three: ${name}\\${LEFT_OUT}$`);
   assert.equal(LEFT_OUT, '.left_out');
   for (const call of [() => xr.getCamera(), () => xr.updateCamera({}), () => xr.getDepthSensingMesh()]) assert.throws(call, { message: stops('xr') });
+  // A member a page would start a session by is no bare "is not a function": every name the stand-in does not carry stops by name.
+  for (const call of [() => xr.setSession(null), () => xr.getSession(), () => xr.getController(0), () => xr.setReferenceSpaceType('local'), () => xr.anyOther]) assert.throws(call, { message: stops('xr') });
+  // What the renderer reads at rest is still read, a write is kept, and a symbol asked of it (a print, a spread) does not stop.
+  xr.enabled = false;
+  assert.equal(xr.enabled, false);
+  assert.equal(xr[Symbol.toPrimitive], undefined);
+  assert.deepEqual(Object.keys(xr).slice(0, 3), ['enabled', 'isPresenting', 'cameraAutoUpdate']);
   for (const mapping of [301, 302, 303, 304, 306]) assert.throws(() => environments.get({ isTexture: true, mapping }), { message: stops('environments') });
   shadowMap.enabled = true;
   assert.throws(() => shadowMap.render([{}], {}, {}), { message: stops('shadowMap') });
