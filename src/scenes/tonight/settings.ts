@@ -31,13 +31,14 @@ export const TOP_UNDER_LABEL_PX: Readonly<Record<Layout, number>> = { desktop: 4
  * 17 px thick on Desktop, iPad and iPhone; it dips under 3 AM and 5 AM and climbs to the right edge. A stand-in for the curve of the
  * hours' temperatures (MOTION 7.3), which this line is on the showcase night. LAB (cell ribbon, turn 3, Dec 10, 2026): Desktop's row is
  * measured again on the picture at its own 2816 px, a column of five px at each point, the tube's upper and lower edge read off the
- * brightness, about 1 px either way (it was left 475, under 491, 518, 540, 554, 565, 568, 537, 470, 410, right 382). iPad and iPhone
- * are still Dec 5's.
+ * brightness, about 1 px either way (it was left 475, under 491, 518, 540, 554, 565, 568, 537, 470, 410, right 382). Turn 6: iPad's
+ * and iPhone's the same way on their pictures at 2388 and 1179 px (they were left 461, under 476, 497, 516, 529, 537, 541, 515, 452,
+ * 401, right 385, and left 515, under 531, 552, 562, 554, 498, right 462; iPhone's last two points are sure to about 2 px only).
  */
 export const TUBE_ROWS: Readonly<Record<Layout, { left: number; right: number; under: readonly number[] }>> = {
   desktop: { left: 475, under: [495.5, 523, 539, 551.5, 563.5, 565, 530.5, 475, 419], right: 389 },
-  ipad: { left: 461, under: [476, 497, 516, 529, 537, 541, 515, 452, 401], right: 385 },
-  iphone: { left: 515, under: [531, 552, 562, 554, 498], right: 462 },
+  ipad: { left: 461.75, under: [480.5, 502.75, 517.5, 526.75, 537, 540, 511.5, 463.5, 415.5], right: 389.25 },
+  iphone: { left: 516.75, under: [534.5, 552.5, 560.5, 555.75, 497.25], right: 465 },
 };
 
 /**
