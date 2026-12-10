@@ -441,6 +441,9 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
+  let scaleDrawn: number | null = null;
+  let slideScale: number | null = null;
   /**
    * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
    * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
@@ -449,20 +452,44 @@ function start(): void {
   let slideWay = 0;
   let slideLeft = 1;
   let slideOld: unknown = null;
+  /**
+   * LAB (capture's road): the layout a move between two layouts arrives at, while that move stands and no live step
+   * began a slide. There (`setMove`: capture, the film) the frame is laid in that layout from the move's first instant
+   * and the slide is the move's and the instant's alone: nothing a frame before left is read.
+   */
+  const arrives = (moving: MoveNow | null): LayoutName | undefined => (slideFrom === null && moving !== null && moving.move.name === 'size-to-size' ? (moving.move.to as LayoutName) : undefined);
+  /** The word the parts travel by (LAB R): the mover's `parts` traveller where the move has one (the room's step of a move that brings or takes the ring). */
+  const partsPlace = (moving: MoveNow): number => moving.state.travels.find((one) => one.name === 'parts')?.place ?? moving.state.place;
   const slideNow = (moving: MoveNow | null): SlideNow | null => {
-    if (slideFrom === null) return null;
-    const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
-    if (!runs && slideBegun) return null;
-    slideBegun = runs;
-    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
-    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+    const staged = arrives(moving) !== undefined;
+    if (slideFrom === null && !staged) return null;
+    const runs = moving !== null && moving.move.name === 'size-to-size' && (staged || moving.move !== slideOld);
+    if (!staged) {
+      if (!runs && slideBegun) return null;
+      slideBegun = runs;
+      slideWay = 1 - slideLeft * (runs ? 1 - partsPlace(moving) : 1);
+    }
+    const way = staged ? partsPlace(moving!) : slideWay;
+    // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
+    const marks = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[] }).staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
+    const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
+    const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
+    // LAB W: the week row's plates as the world stages them in this frame: their middles across, CSS px (the stage's readout `week`).
+    const plates = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null; yPx: number | null }[] }).staged : [];
+    const week = plates.map((plate) => plate.xPx), rows = plates.map((plate) => plate.yPx).filter((y): y is number => y !== null);
+    const weekY = rows.length === 7 ? rows.reduce((sum, y) => sum + y, 0) / 7 : null;
+    // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
+    const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
+    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
+    const rise = { desktop: platesOnReference.desktop?.rise ?? null, ipad: platesOnReference.ipad?.rise ?? null, iphone: platesOnReference.iphone?.rise ?? null };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, week, weekY, rise, scaleLeft };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
     // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
-    return slide ? slidFace(face, slide) : face;
+    return slide ? slidFace(face, slide, SCREEN_ICONS) : face;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
@@ -470,7 +497,9 @@ function start(): void {
    */
   const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
     const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
-    return shadeBlocksOf(side(facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead)), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST);
+    const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
+    // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
+    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving)));
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -502,13 +531,14 @@ function start(): void {
    */
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
-    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
+    scaleDrawn = frame.s;
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
   const shadeNow = (): ShadeBlock[] => {
     const now = shownAddress();
-    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
     return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
   };
   /**
@@ -518,7 +548,8 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
+    // LAB (capture's road): inside a move between two layouts the face is the arriving layout's, slid from the one left.
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -526,11 +557,11 @@ function start(): void {
     const stated = source.values(at, instant.worldMs);
     const values = taken ? stated : valuesBefore(stated);
     const other = otherSide(instant.move, at, instant.worldMs);
-    const { panels, icons } = faceWith(frame, at, under, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other);
+    const { panels, icons, room } = faceWith(frame, at, under, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other);
     // The type blocks ride beside the panels and the icons (the lead's order of 5:49 AM MT, Dec 6, 2026): the stage
     // reads `Face.shadeBlocks` and makes the shade from it (`shadeWithBlocks`, src/capture/drawn.ts).
     const shadeBlocks = shadeFor(frame, at, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other, panels);
-    return { panels: panelsForCanvas(panels), icons, shadeBlocks };
+    return { panels: panelsForCanvas(panels), icons, shadeBlocks, ...(room ? { room } : {}) };
   };
   /**
    * The cells of Places for the stage on a frame staged (`WorldFormat.places`, D256 i 2; the seam agreed with the
@@ -560,6 +591,7 @@ function start(): void {
             reducedMotion={reducedMotion}
             canvasGlass={canvasGlass && !skyStands}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
+            layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
@@ -762,6 +794,7 @@ function start(): void {
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
         slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
         slideOld = live.moveNow()?.move;
+        if (slideFrom === null) slideScale = scaleDrawn;
         slideFrom = was;
         slideBegun = false;
       }

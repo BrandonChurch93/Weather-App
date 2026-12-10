@@ -32,6 +32,7 @@ import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART } from '../scenes/ring';
+import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -346,7 +347,7 @@ export interface Runtime {
 }
 
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
-export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[] }
+export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[]; /** LAB R: in a change of size between the ring's layout and the list's, whether the room is made (src/ui/frame/slide.ts, `Room`). */ room?: { made: boolean; px: number; part: string | null; rows: number } }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
 export interface FaceSize { width: number; height: number; layout: LayoutName }
 /**
@@ -704,9 +705,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
-  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number } } => {
+  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
-    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.place } } : {};
+    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, beat: moving.state.beat, beats: moving.move.lengthBeats } } : {};
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
@@ -919,6 +920,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera']; place: WorldFrame['place']; air: WorldFrame['air']; worldMs: number; skyFrom: WorldFrame['skyFrom'] } | null = null;
   /** The face of the frame drawn last, as handed to the world; null when no face is given. */
   let faceDrawn: Face | null = null;
+  /** LAB R: the room of the face asked last (`Face.room`); null outside a slide. */
+  let roomDrawn: Face['room'] | null = null;
   /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
   const faceAddress = (): Address => {
     const moving = moveNow(mover, motionBars);
@@ -954,6 +957,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
+      roomDrawn = face.room ?? null;
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
       faceAsked = false;
@@ -1425,6 +1429,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           });
           return { handed: staged.format.ring ?? null, layout: staged.format.layout, staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
         }
+        case 'week': {
+          // LAB seam (fault 340; the lead's order of Dec 9, 2026, 12:29 PM MT): where the week row's seven plates stand on the frame, CSS px, by the
+          // world's own projection, on the road of `ring` above: each plate's middle and its width as seen at its depth, with the frame as staged
+          // at this instant (`staged`, through the mover in a move) and with the frame drawn last (`drawn`). It reads; it draws nothing.
+          const staged = frameNow();
+          const plates = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === PLATE_PART).map((one) => {
+            const at = pointOnFrame(one.at.position, camera, css.height);
+            return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null, widthPx: at ? (camera.focalPx * one.box[0] * one.at.scale[0]) / at.depthM : null };
+          });
+          return { layout: staged.format.layout, staged: plates(staged.objects, staged.camera), drawn: seenDrawn ? plates(objectsDrawn, seenDrawn.camera) : null };
+        }
         case 'frame':
           // The frame drawn last as handed to the world, beside its objects: the place the sun stands by, the world time, the camera and the air.
           // In a move they are the instant's own (the place and the world time glide with the sky); null before a frame is drawn.
@@ -1449,13 +1464,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // the bar, and how far the numbers have crossed over (1 beat). The interface's numbers read it; with no lateness `taken` is true and `share` 1.
           return { address: formatAddress(to), onHand: options.values ? options.values(to, worldMs) !== null : true, late: lateNumbers(lateBy.get(lateKey(moverTarget(mover))), motionBars) };
         }
+        case 'room': {
+          // LAB R: whether the frame's blocks stand at the spacing of the ring's layout (the frame's word, slide.ts `Room`), and where in the move.
+          const moving = moveNow(mover, motionBars);
+          return { layout: layout(), share: moving ? moving.state.share : null, ...(roomDrawn ?? { made: null, px: null, part: null, rows: null }) };
+        }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
           return faceDrawn;
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'room', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);

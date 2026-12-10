@@ -15,6 +15,8 @@ import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../
 import type { MoveNow } from '../../motion';
 import type { HoursHand, OpeningView, PanelScroll, Reflow, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { screenPanels } from '../screens/icons';
+import { listedHours } from '../screens/now/desktop';
+import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -58,6 +60,8 @@ export interface FrameProps {
    * two sizes, the layout the move left (D58).
    */
   layoutFrom?: LayoutName | null;
+  /** LAB (capture's road): the layout the frame is laid in whatever its size picks: the one a move between two layouts arrives at. */
+  layoutAs?: LayoutName;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
   /**
@@ -165,6 +169,8 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
         const slid = slide ? slide(part.name) : null;
         return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
+      {/* LAB A1b: the parts drawn in the form they left (slide.ts; ported by name from b8405dff). */}
+      {slide ? slide.olds.map((old) => <PartView key={old.part.name} part={old.part} frame={old.frame} stop={false} arrived={share * old.slid.shown} slid={old.slid} />) : null}
     </>
   );
 }
@@ -182,7 +188,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -200,8 +206,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const looks = useMemo(createLookBook, []);
   const { top, right, bottom, left } = insets;
   const frame: FrameLayout = useMemo(
-    () => frameLayout(W, H, { top, right, bottom, left }, layoutFrom === undefined ? before.current : layoutFrom),
-    [W, H, top, right, bottom, left, layoutFrom],
+    () => frameLayout(W, H, { top, right, bottom, left }, layoutFrom === undefined ? before.current : layoutFrom, layoutAs),
+    [W, H, top, right, bottom, left, layoutFrom, layoutAs],
   );
   before.current = frame.layout;
   // The device bars of `chrome=1`: in the insets' own bands, under a size given by its name (chrome.ts).
@@ -355,7 +361,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const fade = other ? fadeSides(moving, address) : null;
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: () => slideNow.way } : null;
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1 } : null;
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;

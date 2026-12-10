@@ -436,9 +436,10 @@ export interface OpeningView {
  * `from`: the layout left. `size`: 0 to 1 on the whole move's clock, the share on which type eases from the old
  * layout's px to the new. `arrange(part)`: 0 to 1 on the block's own clock by the part's name (`hour:3`,
  * `reading:wind`, `day:0`, `place`, `hero`): 0 the arrangement of the layout left, 1 the one arrived at; it is 1
- * when the block lands going wider and has left 0 before the block lifts off.
+ * when the block lands going wider and has left 0 before the block lifts off. `seen(part)`: how much of the part the
+ * frame shows at this instant, 0 to 1 (an hour between the list and the ring); left out, every part is whole.
  */
-export interface Reflow { from: LayoutName; size: number; arrange: (part: string) => number }
+export interface Reflow { from: LayoutName; size: number; arrange: (part: string) => number; seen?: (part: string) => number }
 
 export interface ScreenProps {
   /**
