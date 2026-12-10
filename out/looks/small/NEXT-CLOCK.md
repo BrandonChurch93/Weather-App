@@ -2676,3 +2676,18 @@ MEASURED:
 - bar (5): programs 111 on iPad and 110 on iPhone at every frame drawn; draws 136 on iPad mark off, 120 on iPhone mark off, 121 on iPhone with the mark on, on d and on the base alike.
 - frame cost: iPhone 12.5 s a frame after a first of 46 s; iPad 14.5 s after 46 s.
 Free disk 1759879168 B.
+
+## Record 5.103, Dec 10, 2026, 11:16:45 MT (clock as read): rows 415 and 441, the sky's hue by the sun's height (a READ, no draw); d's patch to the stage
+
+d's patch went to the stage (LOW, 11:13:47) on the lead's ruling of 10:38; the lab branch is origin/lab/markBase10 at b5a1d6b4d1d009a0a359a418f611e2a0362b7a47.
+THE READ (a scratch test of pure numbers in /tmp/wt-join, 1 s on the lock at 11:14:57, the file removed): the sky's fills(sun height, the showcase's height), blue over green (red over
+green), overhead | the ring of the horizon:
+- 10 deg: 3.05 (0.53) | 1.63 (0.98). 3: 5.37 (0.49) | 3.28 (1.09). 0: 9.29 (0.56) | 7.03 (0.97). -0.75, -1.5, -2.25: 9.29 (0.56) | 7.03 to 7.04 (0.96).
+- -3: 8.38 (0.89) | 7.04 (0.96). -3.75: 4.59 (0.89) | 7.04 (0.95). -4.5: 2.52 (0.89) | 7.05 (0.95). -5.25: 2.11 (0.89) | 3.97 (0.81). -6: 2.11 (0.89) | 2.18 (0.81).
+- -8, -10, -12, -18, -30, -45: 2.11 (0.89) | 1.88 (0.81), one hue.
+SO (STATED): the tint that passes at 22:00 holds from -8 deg down; between the horizon and -6 deg, where the list's line comes up today (8 steps; 20:48 is step 4, 20:58 step 6), the
+hue swings four-fold and overhead and horizon are far apart, so no tint by step holds cream there. The tint-by-step road of my 10:46 is WITHDRAWN undrawn.
+ROADS LEFT, mailed to the lead LOW at 11:15:26: (A) the world's one uniform; (B) in my settings, the list's line coming up between -6 and about -9 deg in place of 0 and -6.
+THE LAB TREE: /tmp/wt-join detached on 939550c6 with the knob (ramp added for (B), the sun's height printed for the tool), tsc clean, NOT built, uncommitted; its patch beside this
+record: lab-415-441-knob-on-939550c6.patch. Nothing drawn until the lead rules.
+Free disk 1758597120 B.
