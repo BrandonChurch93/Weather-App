@@ -919,6 +919,19 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
 - Cell l against the pictures: a wedge of alike white flecks where Clear Night has a core and one broken arc;
   blue smears and colour fringes inside the image; the core on the line too bright and the field too dim; the
   flecks blink in fixed places and do not travel with the sea; a white patch on the line on Clear Night Now.
+- Cell m (Dec 9, 5 PM MT; `origin/scratch/water-n3-m` bf7d81e5 on the world's tall target 2e3634dc), +1,045 B as
+  sent over the world's tall target, one worktree. The mirror is read by the ray's own projection (`imgAt`: the
+  ray turned by `uImage`, the angle from the horizon down to the body's mirrored foot, then `uProj`), not by a
+  shift down the screen. Per kind in `GLITTER_BALLS`: `by` = size, thin, width on the line, width near; `bar`,
+  `heart`. sunny `[1.4, 0, 4.5, 1.9]`, bar 0.25, heart 1.2; clear_night and partly_cloudy_night
+  `[0.5, 0.7, 1.5, 0.8]`, bar 0.6; full_moon `[0.7, 0, 1.9, 1.25]`, bar 0.1. Dabs of three sizes, the smallest
+  the most (`GLITTER_SIZES`); `SUNNY_GLITTER.count` 5000; `GLITTER_AWAY` 0.
+- Cell m against the pictures, width / light at rows +5, +20, +60, +80 under the line: Clear Night picture
+  174/84, 224/111, 182/184, 222/150, ours 141/76, 148/51, 139/100, 191/56; Full Moon picture 252/151, 233/140,
+  335/148, 303/147, ours 238/180, 340/103, 319/110, 382/126; Sunny picture 299/179, 155/174, 317/150, 250/164,
+  ours 309/197, 227/141, none at +60, 268/149. Still wrong: no core on Clear Night's line and no arc; a sparse
+  dim field; Full Moon's flakes crisp with no soft column; Sunny a flat pale bar with tan dabs and no white
+  hearts; the dabs blink in place (field alike 0.67, 0.44, 0.34 after 4, 8, 16 frames; no travel).
 - The rings and the eye: at Desktop Now's eye height (0.098 m) a true circle on the water where Desktop 01's
   rings stand is 10 to 21 times wider than tall; the picture's are about 3 to 1. A ring like the picture's is
   drawn 4 to 5 times taller along the view than physics.
@@ -931,6 +944,9 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   r22 (reach 0.055 m, gap 0.0155 m, 3 crests, height 0.0134 m, the fall with the radius counted in crest gaps):
   +317 B. At film size the followed drop's ring is seen from frame 200 to 224 and is no wider than the
   picture's 160 px; by frame 236 it is gone, since the crests stand at the frame's fineness (`seenRad`).
+  r23 (crest gap 0.02 m, 2.5 crests, height 0.0173 m so the slope is r22's, rings from 2.9 mm): +313 B. More
+  drops ring; the followed ring is still gone by frame 236 at film size, and the larger drops' middles are
+  black blots again.
 
 ## The pads on the swell, lab, Dec 9, 2026
 
