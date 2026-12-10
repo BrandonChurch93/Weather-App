@@ -23,16 +23,21 @@
         "hours": 12,
         "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better. [Brandon, Dec 9, 10:28 AM MT. Applied a third time at the 84-hour expiry by the lead under decision D397; no new words from him.]",
         "date": "2026-12-10"
+      },
+      {
+        "hours": 18,
+        "words": "There is no time limit just keep working until it's close as you can possibly get it bare minimum of 18 hours [Brandon, Dec 10, 2:30 PM MT, in the chat, one minute after his 2:29 PM message \"Please give me an update on where you're at? I just looked at your most recent images and they still don't look nowhere near as good as the approved images. We need to keep working on that.\" Applied by quality-bar rule 24: 18 hours added. His \"no time limit\" is logged under Notes from Brandon and in D412.]",
+        "date": "2026-12-10"
       }
     ],
-    "usedHours": 86.7171,
+    "usedHours": 88.2161,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
-    "check": "waiting"
+    "check": "answered"
   },
-  "lastTickAt": "2026-12-10T20:56:55.146Z",
-  "lastStatusAt": "2026-12-10T20:56:55.146Z",
+  "lastTickAt": "2026-12-10T22:26:51.849Z",
+  "lastStatusAt": "2026-12-10T22:26:51.849Z",
   "log": [
     {
       "event": "start",
@@ -92,9 +97,9 @@
     {
       "event": "build time",
       "phase": "3",
-      "hours": 104.6922,
+      "hours": 106.1912,
       "firstAt": "2026-12-06T12:23:32.733Z",
-      "lastAt": "2026-12-10T20:56:55.146Z"
+      "lastAt": "2026-12-10T22:26:51.849Z"
     },
     {
       "event": "start",
@@ -145,6 +150,16 @@
       "at": "2026-12-10T18:14:11.386Z",
       "hours": 12,
       "newLimit": 96
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-10T21:37:43.858Z",
+      "hours": 18,
+      "newLimit": 114
+    },
+    {
+      "event": "check answered",
+      "at": "2026-12-10T21:37:44.036Z"
     }
   ]
 }
