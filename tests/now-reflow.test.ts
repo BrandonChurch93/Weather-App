@@ -424,7 +424,7 @@ describe('Now inside a move between two layouts', () => {
     const later = of(listed[1]!, 0.75);
     expect(shifts(later)).toHaveLength(1);
     expect(shifts(later)[0]![0]).toBeCloseTo(begun[1]![0]! * 0.25, 6);
-    expect(later).toMatch(/white-space:nowrap;opacity:0\.5"/);
+    expect(later).toMatch(/white-space:nowrap;(text-shadow:[^;]*;)?opacity:0\.5"/);
     for (const [x, own, y] of shifts(of(listed[1]!, 0.9999))) {
       expect(Math.abs(x!)).toBeLessThan(0.05);
       expect(Math.abs(own!)).toBeLessThan(0.05);
@@ -554,9 +554,9 @@ describe('Now inside a move between two layouts', () => {
     const stack = (t: number, size: number) => html(named(partsOf(warned, narrower!.W, narrower!.H, 'ipad', at(t, size)('desktop'), 'atlanta-ga'), wet.name));
     const last = (markup: string) => markup.slice(markup.lastIndexOf('<span class'));
     expect(last(stack(0.25, 0.25))).toMatch(/transform:translate\([^;]*;opacity:0\.5"/);
-    expect(last(stack(0.5, 0.5))).toMatch(/nowrap;opacity:0"/);
-    expect(last(stack(1, 0.9))).toMatch(/nowrap;opacity:0"/);
-    expect(Number(/nowrap;opacity:([\d.]+)"/.exec(last(stack(1, 0.95)))![1])).toBeCloseTo(0.5, 6);
+    expect(last(stack(0.5, 0.5))).toMatch(/nowrap;(text-shadow:[^;]*;)?opacity:0"/);
+    expect(last(stack(1, 0.9))).toMatch(/nowrap;(text-shadow:[^;]*;)?opacity:0"/);
+    expect(Number(/nowrap;(?:text-shadow:[^;]*;)?opacity:([\d.]+)"/.exec(last(stack(1, 0.95)))![1])).toBeCloseTo(0.5, 6);
     expect(last(stack(1, 0.9999))).not.toContain('transform');
   });
 

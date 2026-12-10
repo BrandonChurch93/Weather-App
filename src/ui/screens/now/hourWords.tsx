@@ -269,10 +269,10 @@ export function HourStackWords({ flow, label, value, chance, restGap, listed, li
   };
   // LAB (the lead's ruling of 2:15 AM MT, Dec 10, 2026, road (iv)): an hour that gives way to a word passing over it fades where it stands, its letters by the
   // frame's share and their shadow by the type's curve (src/ui/type/wordFade.ts): the letters times 1.25, capped at 1, so no shadow stands with no letters.
-  const yielded: CSSProperties | undefined = shown < 1 ? { opacity: shown, [SHADE_GAIN_VARIABLE as string]: Math.round(shadeGain(shown) * 10000) / 10000 } : undefined;
+  const yielded: CSSProperties | undefined = shown < 1 ? { opacity: shown, [SHADE_GAIN_VARIABLE as string]: Math.floor(shadeGain(shown) * 10000 + 0.5) / 10000 } : undefined;
   return (
     <Sized flow={flow}>
-      <span data-seen={shown < 1 ? shown.toFixed(3) : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined, ...yielded }}>
+      <span data-seen={shown < 1 ? Math.floor(shown * 1000 + 0.5) / 1000 : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap, position: open && marks ? 'relative' : undefined, ...yielded }}>
         {open && marks ? (
           <span data-goes="" style={{ position: 'absolute', left: '50%', top: 0, ...seen(goes(flow)) }}>
             {/* The row's piece of the line runs on to the next row's dot: under the row's foot it is seen as much as the next row is (`under`), so it ends at the foot of the last row still seen. */}
