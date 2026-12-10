@@ -189,12 +189,17 @@ export const iceCountMost = (): number => Math.ceil((ICE.fall.count * poolK()) /
  * reader of the births): the named count at 2.5 mm/h, by the rain's count at the object's own rate, times its `born`;
  * under reduced motion the drips and the drops stay and every second pellet is left out.
  */
-export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number } {
+export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number; came: number } {
   const births = rainBirths(object, { loopSeconds: loopS });
   const some = slots.slice(0, Math.round((ICE.fall.count * births.countK) / rateK(ICE.fall.atMmH)));
   let pellets = 0;
   const list = reduced ? some.filter((slot) => !slot.pellet || (pellets++ * ICE.pellet.reduced.countK) % 1 === 0) : some;
-  return { list, stoppedS: births.stoppedS, startedS: births.startedS };
+  // The ice's arrival: under a form that says only its share the air fills in the fall's own time from where the glass clears
+  // (the share read as time as the rain reads it, by RAIN.births), and `came`, that share's run from there to the form's end, is
+  // how far what was there before has come in: -1 where no form says it.
+  const a = object.arrival, from = RAIN.births.formFromShare;
+  const came = a && a.way === 'form' && a.weatherBorn && object.values.bornStartedBeats == null ? Math.max(a.share - from, 0) / (1 - from) : -1;
+  return { list, stoppedS: births.stoppedS, startedS: came < 0 ? births.startedS : came * (1 - from) * RAIN.births.unformBeats * (loopS / (MOTION.loopBars * MOTION.beatsPerBar)), came };
 }
 
 /** The plate of ice a frame carries, as the sea's pass reads it (the object of the part `ice-plate`; its top by the water's own named thickness): no plate, a radius of 0. */
@@ -237,13 +242,18 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
-      const { list, stoppedS, startedS } = iceShown(slots, object, reduced, loopS);
+      const { list, stoppedS, startedS, came } = iceShown(slots, object, reduced, loopS);
       asked += list.length;
       for (const slot of list) {
         const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
-        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS) continue;
-        for (const body of now.bodies) put(body);
+        if (now.ageS < Math.min(stoppedS, loopS)) continue;
+        // Older than the start: under a form that says its share (`came`) the pellets and the drops still in their fall are not yet
+        // there, and what lies or bounces, with every drip of the icicles, comes in by that share, so the form's last frame holds
+        // what the rest holds.
+        const k = now.ageS > startedS ? (came < 0 || (now.stage === 'fall' && (slot.pellet || slot.rain)) ? 0 : came) : 1;
+        if (!(k > 0)) continue;
+        for (const body of now.bodies) put(k < 1 ? { ...body, grown: body.grown * k } : body);
         shown += now.bodies.length > 0 ? 1 : 0;
       }
       if (plate.r > 0) for (const bead of beads) { put(beadAt(bead, plate)); lying += 1; }

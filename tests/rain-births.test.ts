@@ -15,6 +15,10 @@ import { buildSlots } from '../src/world/weather/slots';
 import { FALL_HELD_BEATS } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { CROWN } from '../src/world/water/settings';
+import { unform } from '../src/motion/ease';
+import { FORM_BEATS } from '../src/motion/settings';
+import { cloudCome } from '../src/world/land/clouds';
+import { MAP_CLOUDS } from '../src/world/land/settings';
 
 const LOOP_S = 8;
 const at = { bars: 3, loopSeconds: LOOP_S };
@@ -85,6 +89,29 @@ describe('the births of the rain', () => {
     expect(rainBirths(rain({ born: 1, bornStartedBeats: 3 }), at).startedS).toBeCloseTo(3 * beatS, 9);
     // the drops in the air keep their count while the mover holds born at 0
     expect(rainBirths(rain({ born: 0, rateMmH: RAIN.rate.listMmH }, { way: 'unform', share: 0.1, weatherBorn: false }), at).countK).toBe(1);
+  });
+
+  it('lets a boxed fall run out with its leaving cloud: nothing new is born, the air lands at its own speed, the last by `outShare`', () => {
+    const beatS = LOOP_S / (MOTION.loopBars * MOTION.beatsPerBar), stopped = (gapM: number, share: number): number => rainBirths(rain({ born: 0, gapM }, { way: 'unform', share, weatherBorn: false }), at).stoppedS;
+    for (const gapM of [0.1147, 0.0814, 0.036]) { // the Map's box on Desktop and on iPhone, the Storm's
+      const fallS = Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S, letsS = RAIN.births.outShare * RAIN.births.unformBeats * beatS - fallS;
+      expect(letsS).toBeGreaterThan(0);
+      expect(stopped(gapM, 0)).toBe(0);
+      let was = 0;
+      for (let share = 0.01; share <= 1; share += 0.01) {
+        const now = stopped(gapM, share), clockS = share * RAIN.births.unformBeats * beatS;
+        expect(now).toBeGreaterThanOrEqual(clockS - 1e-9); // nothing new is born
+        expect(now).toBeGreaterThan(was); // no bead comes back
+        if (clockS - 0.01 * RAIN.births.unformBeats * beatS > letsS) expect(now - was).toBeCloseTo(0.01 * RAIN.births.unformBeats * beatS, 9); // what has let go falls at its own speed
+        was = now;
+      }
+      expect(stopped(gapM, RAIN.births.outShare)).toBeCloseTo(RAIN.hangShownS + fallS, 9); // the last drop to let go has landed
+    }
+    // The open rain keeps the clock's own stop.
+    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.unformBeats * beatS, 9);
+    // Tied to the cloud it hangs from (the land's `cloudCome` and `MAP_CLOUDS.arrival`, the stage's `unform`): at `outShare` the cloud's vapour still stands to the eye.
+    const glass = unform(RAIN.births.outShare * FORM_BEATS), body = cloudCome({ way: 'unform', share: RAIN.births.outShare, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false }).body;
+    expect(Math.pow(Math.min(Math.max(2 * body, 0), 1), MAP_CLOUDS.arrival.vapour.power)).toBeGreaterThan(0.05);
   });
 
   it('takes the rate from the frame by MOTION 2.2\'s table, and thins the list for a lower one by the slot\'s own rank', () => {
