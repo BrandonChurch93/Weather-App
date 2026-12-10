@@ -11,7 +11,7 @@ const config = readJson('config/showcase.json');
 await withApp(async ({ browser, origin }) => {
   // STAGE=<beats>: the stage's own road (its mail of Dec 9, 10:54 PM MT): viewport 1408 x 852 at scale 1, kind=rain, the move started at <beats> / 4 bars, a frame number is the stage's MOVE frame (share = frame / 120).
   const stage = process.env.STAGE ? Number(process.env.STAGE) / 4 : null;
-  const app = stage === null ? await openCapture(browser, origin, formatFor(config, size), process.env.QUERY ?? 'kind=partly_cloudy_night', '', '') : await openCapture(browser, origin, { name: 'walk', query: 'size=' + size, viewport: { width: 1408, height: 852 }, scale: Number(process.env.SCALE ?? 1) }, 'kind=rain', 'now');
+  const app = stage === null ? await openCapture(browser, origin, formatFor(config, size), process.env.QUERY ?? 'kind=partly_cloudy_night', '', '') : await openCapture(browser, origin, { name: 'walk', query: 'size=' + size, viewport: { width: 1408, height: 852 }, scale: Number(process.env.SCALE ?? 1) }, 'kind=rain' + (process.env.LB ? '&lb=' + encodeURIComponent(process.env.LB) : '') /* LB: lab knobs, a lab build alone reads them */, 'now');
   const rows = [];
   for (const f of frames.map(Number)) {
     const bars = stage === null ? f / 240 : stage + f / 120, started = Date.now();

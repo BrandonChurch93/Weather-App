@@ -1058,3 +1058,33 @@ R4 named to the lead 11:14 PM, before any draw: the tube's own milk and the hour
 smooth, by the dress's own setters (milkLight, rimTimes), no new program.
 
 Looks: lab-arc42 (the cell, eight frames), lab-arc43 (tree over cell). Tool: lab-scene-move.mjs as it stands.
+
+## 5.44 The ride cell on the stage's road, R4 drawn, the hours' flip found (clock read 11:32:51 PM MT, Dec 9)
+
+WRONG FIRST: the ride cell (R1, R2) alone is WORSE than tree 36 at the stage's move frame 92. With the core gone at
+glass 0 the tube stands bare as a bold white hoop from 80 to 91, and at 92 the core cuts it in one frame. R4 cures
+frame 62 (a hairline hoop that gathers) and leaves 92 as it was. The hours flip from a dark faceted body to a pale
+flat one at 92 on tree 36 too.
+
+MEASURED (one run each, the stage's road: 1408 by 852 at scale 1, kind rain, iPhone This Week back to Now, move
+frames 56 to 120, every frame; the ring's band alone, 104 to 136 px from its middle at 195, 456; mean change of a
+frame from the one before, levels of luma, lab-ringsteps.py):
+- tree 36 (d9feae16): greatest step 11.95 at frame 92, 1.69 times its greater neighbour (7.05).
+- ride cell: 16.81 at frame 92, 3.18 times (5.28).
+- ride + R4 (even frames only): 18.63 over 90 to 92 against the ride's 18.63: R4 does not touch 92.
+- the sea and the pillars moving behind the band give 4.5 to 4.9 a frame before the ring is there.
+
+R4 as drawn (small-ride-r4-on-157d2c69.patch): a body in a move takes its vapour's cover times how far its vapour
+stands, the frame's own smooth share, told at each draw by the dress's own setter; tube and hours. Price: 601,929 B
+as sent, 1,828,492 written: +221 B as sent on 157d2c69, +131 on the ride cell.
+
+THE HOURS' FLIP, cause MEASURED by trial (lab knobs, never for a tree; lab-arc45): with the tube's line amount at
+glass 0 held at 0.001 in place of 0 the hour stands pale and flat at 90 and 91 as it does at 92; with rim, inner
+light, fire to the third power, or the clouded share at 0.875, it does not. STATED: arrivalDress hands the glass a
+tube line of amount exactly 0 at glass 0, and the glass draws a body of amount 0 another way.
+
+Trials on the tube (lab): keeping its own milk in a move (cover 0.25, bright 0.22, in place of the clouded 0.9 and
+0.68) and the core's covers times the glass share: the band's step at 92 falls to 6.87 with the line's amount
+held, 1.84 times its greater neighbour (3.74).
+
+Looks: lab-arc44 (ride over R4, twelve frames), lab-arc45 (the trials), lab-arc46 (strip, tree over ride).
