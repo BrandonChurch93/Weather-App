@@ -1807,3 +1807,55 @@ MEASURED (one run, 04:36:47 to 04:39:35; I09's moon box x 2268 to 2300, y 380 to
 
 UNKNOWN: whether a fit of the number alone meets the mean without the three lines growing louder; iPhone and iPad
 lists (their rests are equal, so I09 does not stand in them at rest); any move.
+
+## 5.73 The four late programs are not this folder's; the dead line as a sum, priced; what takes the ring out at 59 (clock read 04:49:15 MT, Dec 10)
+
+WRONG FIRST:
+- My 04:36 candidates for the four late programs were wrong, and so was the search: I looked in my own makes for
+  programs that are not drawn by any drawer of this folder. Part `small-icons` (the plates' and the pillars' icons,
+  now.plate.0 to 6, week.pillar.0 to 6) is registered by src/world/family/index.ts (createIconsDrawer, line 512,
+  registered at 792). 5.59 already said "the files are the family's"; I did not carry it.
+- The sum form steps: eight dresses through dusk, each a jump of an eighth of the line. Not seen by me at dusk.
+- The sum form costs more than A or B did (+111 B as built), and tests/small-shapes.test.ts line 356 fails on it
+  (the table has two names more).
+- The sum's B draw said at 04:41 (B's fit) was NOT drawn: B is closed by the lead's 4:38.
+
+THE FOUR LATE PROGRAMS, the probe turn (the lead's GO of 4:38; a LAB build on 157d2c69 with a row written for every
+dress my workshops make or let go; the tools' case: capture, size=ipad, 1408 by 852 at scale 1, rain, Now to This
+Week from bar 2.05; frames 58 to 62 and 88 to 92; one run, 04:44:32 to 04:45:27):
+- MEASURED: programs 99 at ready; 103 at frame 58 (+4, reached in one jump from ready); 104 at 59 (+1); 104 at 60,
+  61, 62, 88, 89; 106 at 90 (+2, one of them a text seen before); 106 at 91, 92.
+- MEASURED: my workshops made 9 dresses at frame 58, all of the hour ring thinning away (the tube, the core, the
+  ring's I12 at three widths, one mark; each named as a held dress whose door is done), and NONE at 59 to 62 or 88
+  to 92. They let none go. The boxes' workshop made no dress at all in this case, at the door or after: the frame
+  has no box of mine.
+- So the +1 at 59 and the +2 at 90 fall in frames where this folder makes nothing. The +4 at 58 hold the pillars'
+  three and the one of frame 56 (5.59: 102 at 55, 103 at 56); my nine dresses of that frame are not shown apart
+  from them by this run: UNKNOWN by count, STATED none (each bears the name of a dress the door has finished).
+- By READING: the cure is not in src/world/small/. The family's drawer has the dresses; its door does not hold the
+  small scale's (never met at ready, where every icon is medium) and lets two of the medium's go at 87.
+
+THE DEAD LINE AS A SUM (the lead's 4:38: "the night line as its own sum"), by reading, then a price by build:
+- By READING: the glass's `rimTimes` is itself the product (src/world/glass/dress.ts 590 to 593: the line is the
+  dress's `rim` times the number, never under 1). It has no setter of the line. So from this folder a sum is made
+  in the options: by night the list's crescent is dressed with rim + (step / 8) x 43.2, the step in its key; no
+  `rimTimes` reaches it. Step 0 (from the horizon up) is the options, the key and the dress the tree has: the day is
+  equal by construction. 43.2 is Dec 8's line (0.6 x 72). I06 in the list and I15's `moon` draw in the list.
+- The other road is not mine: a setter of the line itself on the glass's dress (smooth through dusk, no dress made).
+- THE COLOUR, by READING: by night the sun's line is dark and the line is the sky's (shaders.ts 1369 to 1371), which
+  is blue; `rimFar` warms the far side only while light() is lit (line 1375: nothing when light() is dark). What
+  stands by night is the dress's own `rimTint` (line 1381), which the crescent behind a cloud already names
+  (RIM_LIGHT.behind.tint 1.8, 1.05, 0.55) and the list's crescent does not. A tint on the list's is a look number,
+  to be fitted by a draw; it adds no program (the name leaves it out).
+- MEASURED by build (/tmp/t36 on 157d2c69, one build, 04:48): 601,819 B as sent, 1,828,311 as written: +111 over
+  157d2c69's 601,708. tsc clean. Tests: 182 pass, 1 FAILS (small-shapes line 356: MOON_LINE has `listLine` and
+  `steps` beside the three it names), 1 expected fail. Patch /tmp/s110/lab-deadline-sum-on-157d2c69.patch, in no tree.
+- NOT DRAWN. UNKNOWN: px over 200; the day's hash (STATED equal by construction); I15 by night; dusk's steps.
+
+THE RING GONE AT 59 (the stage's iPad sheet; one line by reading, no build):
+- arrival.ts 19 to 20: a body stands at round(vapour x opacity x 8) eighths and is NOT DRAWN at 0. The move hands
+  the ring `old-rest`, unform over beats 0 to 2 (src/motion/moves.ts 139). MEASURED Dec 9 on this move: vapour 0.2
+  at share 0.45, 0.033 at 0.492, none at 0.5. Frame 59 is share 0.492: 0.033 x 8 rounds to 0, so nothing is drawn,
+  one frame before the move's own end at 60. Frame 58 (share 0.483, vapour STATED about 0.07 by a straight line)
+  rounds to 1 of 8, and at 1 of 8 the body keeps its own milk and thins only from its outline inward (thinPx), so it
+  is still a lit body. The last step is from a lit body to nothing. UNKNOWN: the stage's lab camera's part in it.
