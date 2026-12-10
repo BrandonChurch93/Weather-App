@@ -175,7 +175,7 @@ index aaee626b..89d37316 100644
 +  return { ...mesh, positions, normals };
 +}
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index f5967caf..0562c885 100644
+index f5967caf..c57e9a26 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
@@ -297,7 +297,7 @@ index f5967caf..0562c885 100644
          // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
 -        if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
 -        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
-+        if (form) one.dress.arrival(form[0], Math.min(1, form[0] * RING_FORM.inside) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
++        if (form) one.dress.arrival(form[0], Math.min(1, form[0] * LAB_INSIDE()) /* way B: inside its own outline the body's own cover takes the mist's place as the glass comes, so the tube's lines stay under a whole cover there */, form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
 +        if (piece.lights) { const lights = isWhole(grade) || form /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
          if (piece.lanes) {
            // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
@@ -307,7 +307,7 @@ index f5967caf..0562c885 100644
            const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
            for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
 -          if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
-+          if (form) one.dress.arrival(form[0], Math.min(1, form[0] * RING_FORM.inside), form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
++          if (form) one.dress.arrival(form[0], Math.min(1, form[0] * LAB_INSIDE()), form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
            if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
          }
 -        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
@@ -366,7 +366,7 @@ index f5967caf..0562c885 100644
    return { ...clearDress('small'), blur: m.blur, rim: m.rim, rimThin: m.rimThin, fire: { rgb: [glow, glow, glow], radiusM, bodyShare: m.bodyShare, skinShare: m.skinShare, skinTimes: 1, low: 0, reach: m.reach, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: m.rim, ballRimThin: m.rimThin, coreReach: m.coreReach, coreLeast: m.coreLeast, mirror: m.mirror } };
  }
  
-@@ -958,15 +1025,77 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
+@@ -958,15 +1025,78 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
    const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
    return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
  }
@@ -415,6 +415,7 @@ index f5967caf..0562c885 100644
 +const LAB_MIDDLES = new Map<string, readonly [number, number]>();
 +/** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
 +const LAB_PUFF = (): Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill' | 'one', number>> | undefined => (globalThis as { __labPuff?: Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill' | 'one', number>> }).__labPuff;
++/* LAB: how soon the body's own cover is whole inside its outline. */ const LAB_INSIDE = (): number => (LAB_PUFF() as { inside?: number } | undefined)?.inside ?? RING_FORM.inside;
 +const mistDress = (r: number): Pick<GlassDressOptions, 'noDepth' | 'arrival'> => { const look = { sun: 1, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { noDepth: true, arrival: { cover: look.cover, sun: FAMILY_ARRIVAL.sun * look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: 0, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
 +/** WAY B (LAB), the door's step: every dress a forming hour's body wears (the ones at rest with the glass's forming named) and the ball of vapour's, so their programs are made behind the preloader and none in the first forming frame. */
 +function everyRingForm(): (() => readonly Wear[] | null)[] {
@@ -448,7 +449,7 @@ index f5967caf..0562c885 100644
  }
  
  export function createHourRingDrawer(context: PartContext): PartDrawer {
-@@ -974,7 +1103,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -974,7 +1104,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
    let last: Readout[] = [];
    // THE DOOR (./door.ts): the last frame handed that staged an hour, and every dress an hour's body can ever wear.
    let handed: PartPass | null = null;
@@ -457,7 +458,7 @@ index f5967caf..0562c885 100644
    /** Draws the ring in one pass. `rest` (the door's walk, in which nothing is drawn): every staged thing as it stands when it has arrived, the mark at every level of its swell, and no light entered. */
    const walk = (pass: PartPass, rest: boolean): void => {
        const frame = pass.frame, readout: Readout[] = [], lights: NearLight[] = [];
-@@ -983,58 +1112,76 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+@@ -983,58 +1113,76 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
        // The ring's share of the frame (settings: RING_SHARE): which passes its bodies are in at this layout and level. The door's walk makes every body, whatever the pass.
        const share = shareOf(frame), ownHere = rest || share.own.includes(pass.name), hoursHere = rest || share.hours.includes(pass.name);
        // Every hour the frame stages gives the ring its place; each is drawn at the grade its arrival hands (./arrival.ts), and not at all while nothing of it stands.

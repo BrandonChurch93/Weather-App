@@ -946,3 +946,40 @@ without `follow`, and the soft edge N4); lab-arc35 (M5 with `follow` at shares 0
 
 Slips: one tsc outside the lock at 21:52; the mail to the stage of 21:41 stamped 9:44 by reckoning; the heartbeat
 of 22:05 six minutes late.
+
+## 5.40 The mist stays whole until the body's cover is whole, so the tube is not seen inside the outline; nine shares; row 373's rest is the plates'; the picture's ring is not a circle (clock read 22:34:48 MT, Dec 9)
+
+WRONG FIRST, by my eye (strip lab-arc38, nine shares on hours 9, 8, 7):
+- Vapour 0.5 to 1 is a clay body with a side, not mist.
+- The sun's rays are fat fingers in the mist and thin glints in glass; between glass 0.2 and 0.6 thin rays stand
+  inside fat ghosts.
+- The side goes as the pale cover of the body comes (glass 0.1 to 0.2): hour 8 under 110 falls 0.40, 0.32, 0.04.
+  The body's own cover has no side; I cannot give it the mist's lump without moving the body's mesh, which the
+  glass reads elsewhere (the sun's fire stands at the body's middle).
+- At vapour 0.25 the bodies are specks of 126 to 263 px and the count means little there.
+
+MEASURED (lab at 616,090 B as sent: over the line, no head):
+- `stay` 0.25 (= 1 / inside: the mist goes between glass 0.25 and 0.5, not 0 and 0.5), with M5 and `follow`: no
+  tube's line inside the outline at glass 0.06, 0.12, 0.2, 0.3 (sheet lab-arc36). With stay 0 at glass 0.12 a tube
+  line stood 29 levels over the body on hour 9 (156 against 127). `inside` 10 without `stay` leaves 4 to 9 levels
+  at glass 0.06: dropped.
+- Nine shares, hours 9 | 8 | 7 (under 110; darker half): vapour 0.5: 0.62, 0.39, 0.48; 82, 94, 87. Vapour 0.75:
+  0.58, 0.39, 0.48; 80, 93, 89. Vapour 1: 0.54, 0.40, 0.47; 81, 94, 89. Glass 0.1: 0.44, 0.32, 0.41; 93, 106, 97.
+  Glass 0.2: 0.23, 0.04, 0.31; 101, 119, 101 (the body's cover over the mist).
+- Row 373's rest: my walk with `ui=0` (the plates not drawn), sunny at noon, iPhone to iPad, tree 157d2c69: 1080
+  and 1086 EQUAL to the address alone (31da19b60999, f09f7f29c209). Without `ui=0`: 2,487 and 2,261 px, greatest 1.
+  Viewport 1194x852 against 1194x834 changes nothing. The rest is seen only with the interface's plates drawn.
+- The bead's place (3a), radial cuts about the config's ring middle (1196, 740 at 2x) between the hours, edges read
+  by hand, about 2 px sure. The tube's middle radius by clock angle 15, 45, ... 345:
+  picture 372.5 367.5 360.5 360 361.5 368 368 363.5 360 362 369 373;
+  mine    365 363 361.5 361 361 364 366 368 369 368.5 368 367.
+  So the picture's ring is taller than wide (about 741 by 721 px, middle about 1195.5, 737.5) and mine is a circle
+  about 731 px across whose middle stands about 4 px left (1192, 739.5). The tube is 25 to 28 px wide in both (21
+  in the picture near the bead). The bead rides its tube's middle in both: at clock 231.5 the picture's tube is at
+  radius 363.2 by this fit and its bead at 363.3; mine 368.0 and 368.8. The 5.5 px is the ring's, not the bead's.
+  Sheet lab-arc37: both rings unwrapped about the same middle (x the clock angle, 4 px a degree; y the radius 326
+  to 406, 4x; the green line radius 366): the picture's waves, mine runs straight.
+
+STATED: the world's road draws with `--ui 0` and found 0 px with the mend (its mail of 10:16 PM).
+UNKNOWN: which maker of the plates owns the 1-level rest; why my ring stands 4 px left of the config's middle (the
+ring's place is its hours' places, which the scene gives).
