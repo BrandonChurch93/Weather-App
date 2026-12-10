@@ -172,7 +172,11 @@ function ScreenHost({ definition, props, share = 1, land = 1, slide = null }: { 
         return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1) * (slid ? slid.shown : 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} slid={slid} />;
       })}
       {/* LAB A1b: the parts drawn in the form they left (slide.ts; ported by name from b8405dff). */}
-      {slide ? slide.olds.map((old) => <PartView key={old.part.name} part={old.part} frame={old.frame} stop={false} arrived={share * old.slid.shown} slid={old.slid} />) : null}
+      {/* LAB give-up 1: between iPad and Desktop a part of the layout left wears that layout's type at that layout's scale (as the pill's two parts do), so it leaves at the px it rested at. */}
+      {slide ? slide.olds.map((old) => {
+        const view = <PartView key={old.part.name} part={old.part} frame={old.frame} stop={false} arrived={share * old.slid.shown} slid={old.slid} />;
+        return old.frame.layout === 'iphone' || props.frame.layout === 'iphone' ? view : <div key={old.part.name} className={layoutClass(old.frame.layout === 'desktop' ? 'desktop' : 'ipad')} style={{ display: 'contents', ['--s' as string]: old.frame.s }}>{view}</div>;
+      }) : null}
     </>
   );
 }
