@@ -2482,3 +2482,31 @@ the two rests equal by hash (6abe9bf96a, 5ab6754968). Clear night and northern l
 WRONG, found in this run: on clear night at frames 57, 57.5 and 58 the moon at sculpture size is NOT equal to tree 37 by hash: 1,450 px of it differ by at most 3 of 765, the head the
 brighter. From 58.5 it is equal. Cause UNKNOWN yet; being read. Northern lights' middle (its crescent and the ice) is equal at 57 to 58.
 Given back on the lead's word at 8:48: dist-37M, the line-alone lab build, 72 stills (70,479,563 B). Free disk 2205208576 B.
+
+## Record 5.94, Dec 10, 2026, 09:26:19 MT (clock as read): the ring-out's changed head d2f28b2b (the ring's line only, confined to the ring), committed, NOT pushed, not joined
+
+d2f28b2b909738a45d1dece1e2d6ce538ccea051 on agent/small-ring-out in /tmp/wt-join, one commit over 5f9336ad (the lead's GO of 8:46; "no push before your report", 8:56).
+What it is: gradeOf takes a second argument and the hour ring alone passes it, so the parts of the last eighth are the ring's; a night body at sculpture size and the ice keep whole eighths.
+WRONG FIRST (clip and two strips beside this record; iPad rain, tree 37 beside the head at 1 to 1):
+1. The line moves on whole frames only: 57 = 57.5, 58 = 58.5, 59 = 59.5 going; and its fall from 58.5 to 59 is 0.487 of the band in one sixtieth.
+2. The hours stand as gaps in the tube to 59.5 and close in one frame at 60 (to the stage's way out under row 353, the lead's 8:46).
+3. Coming, the line is faint at 60.5 and 61 and near whole at 61.5: the larger step on that side.
+OWN ERROR of this run: at 9:08 I called the NOW mark's near light the measured cause of a difference on clear night's moon and mended it. It was the order of my own draw; the mend changed no hash
+anywhere and is out (the lead's word of 9:22).
+MEASURED:
+- price: 603,504 B as sent, 1,834,641 written; tree 37 603,402 (+102); 5f9336ad 603,499 (+5). Under 614,400.
+- small tests whole: 19 files, 184 pass, 1 expected fail (of 185). tsc passes.
+- rests equal to tree 37 by hash (Now standing: frame 0 going, frame 120 coming): iPad rain 6abe9bf96a, 5ab6754968; iPad clear night aa943dca83, 355568a667; iPhone rain 3ea0ae1600,
+  b6af14afb2; iPhone clear night 9393b70100, 8758955987; desktop rain 9d891a51a2, 02a66fd9aa; desktop clear night 30994346d2, 3de0e9e32a. iPad northern lights 125ca65a97, b6084f8c91.
+- iPad rain, 42 frames against tree 37's stills px for px: equal at every frame but going 57 to 59.5 and coming 60.5 to 63.
+- the night body at sculpture size: iPad clear night, frames 56 to 60 by halves, drawn in the same order on both: inside 135 px of the ring's middle (597, 385) no px differs at any frame; the
+  differing px lie 192 to 309 px out at 57 to 58 and 140 to 328 px out at 58.5 to 59.5. Frames 56 and 60 equal whole (a610b4a274, 4573320450).
+- the ice (and its crescent): iPad northern lights, the same frames: inside 135 px no px differs; differing px 170 to 307 px out at 57 to 58, 140 to 343 px out at 58.5 to 59.5. 56 and 60 equal
+  whole (2941d9e183, 1dfe74ac01).
+- the line's steps as they stand (band outside the hour discs, upper half, against the ground, shares of frame 56; 56 to 60 by halves): 1, 1.011, 0.765, 0.774, 0.639, 0.650, 0.163, 0.165, 0.
+  Largest step 0.487 (58.5 to 59). The discs: 1, 0.985, 0.726, 0.731, 0.619, 0.617, 0.245, 0.246, 0; the strongest single hour 0.935 at 59 and 0.939 at 59.5.
+- programs, head: iPad rain 100 ready, 102 at 51.5, 103 at 56, 104 at 59; clear night 116 at frame 0 and 119 at 56, tree 37 the same; northern lights 115, 116 at 56, 117 at 57, tree 37 the same.
+A FAULT FOR THE LEAD'S LIST, not chased: iPad clear night, tree 37's own frame 57 differs by which frame the page drew before it: after frame 0 its hash is 1ef604a774, after 56 a37f66c939;
+57.5: 3c09c37e89 and 01b49eae5d; 58: 7bd322e76d and 539afbaadc; 58.5, 59, 59.5 the same either way. About 1,450 px of the moon at sculpture size, at most 3 of 765.
+UNKNOWN: whether tree 37 links the one program at rain's frame 59 (not drawn); why the tube is a broad band inside the rain's column (not drawn).
+Given back: the 9 ground stills (9,152,687 B) after the measure. Free disk 2152542208 B.
