@@ -1555,3 +1555,47 @@ body stands, so the night-only steps should equal the lab's whole-table 64 for a
 UNKNOWN: every figure of section 1 on 157d2c69 (they were drawn on cf78f384); iPad; frame time and the count of
 dresses a move makes (a new dress for nearly every step of 64); the sea's image of the crossing.
 A head needs the lead's word on the test's blur lines: a test's case is not changed to fit.
+
+### 5.65 Fault 308 (the list's moon behind a cloud): a form, no draw, no edit (clock READ 03:21:30 MT, Dec 10)
+
+Sheet: `list-I09-moon-form-6x-cut-Desktop01-beside-157d2c69-rest-f600-same-box.png`: the SAME box of both
+(x 2228 to 2312, y 366 to 512 device px, 6x, nearest): the cut Desktop 01 Now on the left, 157d2c69's Desktop rest
+(Now, frame 600, the picture's own hour; a frame that stood, /tmp/s110/seat/rest-c157-desktop-R.png) on the right.
+
+WRONG, my eye at 6x: the cut's moon behind its cloud is one clear crescent with a bright cream streak along its inner
+limb and a bright upper horn. Ours is a blue-grey crescent of thin dim lines: two inner streaks dimmer than the
+outer line, the outer limb toothed at its upper left (its coarser cut), the upper horn dim. Ours also stands dimmer
+than its own sibling, the 10 PM moon one row down. Still wrong on that sibling: a grey patch at its lower horn, an
+even hard outer line.
+
+MEASURED (numpy on the two PNGs, luminance over the ground at the box's left; I09's moon x 2268 to 2300, y 380 to 412):
+- px over the ground by 25: cut 229, ours 227. By 80: cut 106, ours 43. By 150: cut 14, ours 0.
+- mean of the px over 25: cut (109, 101, 109), ours (77, 72, 92). Most: cut 233, ours 163.
+- px UNDER the ground by 4: cut 47, ours 0 (the cut's body has dark glass in it; ours none).
+- The 10 PM moon (I06, x 2248 to 2292, y 453 to 506): over 25 cut 665, ours 823; over 80 cut 280, ours 333; over 150
+  cut 77, ours 17; mean cut (110, 104, 115), ours (99, 89, 100); most cut 239, ours 213.
+
+READ in the code (157d2c69), STATED until a pixel says so:
+- I09's list moon is the list's crescent (RIM_LIGHT.list) at 0.68 of its size (MOON_SHAPES.box.behind), cut coarser.
+  Its lit rows' width is a share of the crescent's half width, so at 0.68 they are 0.68 as wide: under one device px.
+- RIM_LIGHT.list.rim is 0 since a63dace8 (Dec 9, 10:39 AM MT; the lab's m14). The night line (MOON_LINE: list 72) is
+  the glass's rimTimes, which multiplies the dress's rim: 72 times 0. So by night the lift of Dec 8, 7:36 AM MT
+  reaches no pixel on I06 in the list, nor on the showers' and the thunder's crescents (their dress takes the list's
+  rim; tests/small-night-rim.test.ts holds them equal). MINE if a pixel bears it out: a63dace8 was judged by day.
+- I09 has no row in MOON_LINE.behind (tests/small-shapes.test.ts holds it out), and with the rim at 0 a row would do nothing.
+
+UNKNOWN: the fault's own view by night on 157d2c69 (its cell `termb.jpg` was drawn before a63dace8); whether any
+list moon stands by night at all; iPad's and iPhone's lists.
+
+FORM, two lab cells, no head:
+1. By the picture's hour: a row of its own for the moon behind the list's cloud (the list's row, its lit rows as many
+   px wide as the whole moon's, so mass over 0.68, and its light to the cut's mean). Bars: px over 80 within a fifth
+   of the cut's 106, mean within 10 a channel of (109, 101, 109), every px outside I09's box equal, iPhone's and
+   iPad's rests equal by hash. Price STATED: +80 to +150 B as sent.
+2. By night: the list crescents' milk told its light for the draw by NIGHT_LINE's ramp (the way formingBright
+   stands in night.ts: the glass's milkLight, light() alone, no lamp), one named number. Price STATED: +100 to +200 B.
+   Only if the draw below shows the night line dead.
+
+DRAW ASKED, one turn under a minute, Desktop, dist-157, frame 600, two stills: `kind=partly_cloudy_night` (the
+fault's view) and `view=now&kind=full_moon&time=23:00` (the view MOON_LINE.list was measured on Dec 8: 32 px over
+200 of 255 in the moon's box at 72; nought there now would bear out the dead line).
