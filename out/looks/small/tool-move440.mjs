@@ -10,13 +10,15 @@ await withApp(async ({ browser, origin }) => {
   const format = formatFor(readJson('config/showcase.json'), 'desktop');
   const app = await openCapture(browser, origin, format, more.replace(/^&/, ''), 'now');
   const read = () => app.page.evaluate(() => ({ programs: window.__links?.programs ?? -1, world: Object.keys(window.drawn.info?.().world ?? {}).join(',').slice(0, 300) }));
+  if (process.env.SET) await app.page.evaluate((k) => { globalThis.__lab440 = k; }, JSON.parse(process.env.SET));
+  const way = process.env.WAY === 'wn' ? ['week', 'now', 'wn'] : ['now', 'week', 'nw'];
   let was = await read(); console.log(`${label} desktop ready in ${sec()} s: programs ${was.programs}; the readout's names: ${was.world}`);
   const q = `?size=desktop${more}`;
   for (const frame of frames.split(',').filter(Boolean).map(Number)) {
-    await app.page.evaluate(async ({ from, to, bars }) => { window.drawn.setCues?.([]); await window.drawn.setMove({ from, to, startedAtBars: 2.05 }, null, bars); }, { from: `/now${q}`, to: `/week${q}`, bars: 2.05 + frame / 120 });
-    await app.page.screenshot({ path: `${out}/${label}-nw-f${String(frame).padStart(3, '0')}.png`, type: 'png' });
+    await app.page.evaluate(async ({ from, to, bars }) => { window.drawn.setCues?.([]); await window.drawn.setMove({ from, to, startedAtBars: 2.05 }, null, bars); }, { from: `/${way[0]}${q}`, to: `/${way[1]}${q}`, bars: 2.05 + frame / 120 });
+    await app.page.screenshot({ path: `${out}/${label}-${way[2]}-f${String(frame).padStart(3, '0')}.png`, type: 'png' });
     const now = await read();
-    console.log(`${label} nw frame ${frame}: programs ${now.programs} (+${now.programs - was.programs}) at ${sec()} s errors ${app.errors.length}`);
+    console.log(`${label} ${way[2]} frame ${frame}: programs ${now.programs} (+${now.programs - was.programs}) at ${sec()} s errors ${app.errors.length}`);
     was = now;
   }
   if (app.errors.length) console.log('ERRORS', app.errors.slice(0, 3).join(' | ').slice(0, 500));

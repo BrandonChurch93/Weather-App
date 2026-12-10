@@ -2788,3 +2788,26 @@ Price: 1 turn first to end the measure (55, 56, 57, 58); 1 build; 3 turns of the
 the drop has no pale mass and may keep its bead; 8 frames to draw 4 more dresses a body under one eighth (row 288's count).
 
 Give back, on the lead's word: /tmp/s110/m440 (this turn's five stills and sheets), /tmp/wt-join/dist (may go; not taken yet), kept by ruling /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2220154880 B.
+
+## 5.107 (Dec 10, 12:12:56 MT as read): row 440, the measure ended on tree 37; the lab cell's form 1 drawn and NOT passed on bar (a)
+
+OWN MISS: this push is late. The last was 11:47; the heartbeat was owed by 12:07.
+THE MEASURE ENDED (second turn 12:01:28 to 12:03:33, exit 0; tree 37's own build, Desktop true size, Now to This Week, frames 55 to 58). MEASURED: every one of the ten boxes goes between
+frames 56 and 57 in ONE frame. Most over its ground / label over its ground, at 56 then 57: rain cloud 167 / 18 then 3 / 14; cloud and moon 169 / 15 then 3 / 11; moons 74 / 16 then 3 / 12
+and 79 / 15 then 4 / 12; stars 90 / 15 then 4 / 12 and 84 / 15 then 4 / 12; wind 72 then 6; drop 189 then 8; gauge 46 then 5; sunset 41 then 4 (the gauge's and the sunset's boxes may hold type).
+From 50 to 56 the icons are one picture while the labels fall from 42 to 18 over their ground. Sheets: row440-t37-desktop-list-2x-...-f54-55-56-57-58.png and the readings' beside it.
+UNKNOWN: the way back; any other kind or hour.
+
+THE LAB CELL, FORM 1 (the lead's ruling of 11:58; lab-440-form1-on-939550c6.patch, on tree 37 in /tmp/wt-join, in no tree): a box's pale mass, line, tube, own light and inner lights
+times its share; whole in form down to one eighth; four parts under it, eaten from the outline there. OWN ERROR said to the lead at 12:07: not arrival.ts alone; the inner lights are
+scaled at src/world/small/index.ts lines 784 and 814, which now ask arrival.ts. Build 7 s under the lock; with the page knob 1,834,925 B written, 603,572 B as sent (tree 37 603,402 in its
+own run; not one run, so not yet a price). Turn 12:07:36 to 12:09:45, exit 0, frames 46, 50, 54, 56; programs 87 at ready, 89 from 46, as tree 37; page errors 0.
+WRONG, by my eye on lab-440-form1-...-tree37-over-cell-f46-50-54-56.png (2x, the same box of both): the form holds (stars are stars, moons whole, the cloud keeps its drops) and 54 and 56
+are faint ghosts, but at 46 and 50 the icons stand far brighter than their labels: they do not fall with their numbers. Bar (a) NOT passed.
+MEASURED (tool-m440.py; most over ground at 46, 50, 54, 56; labels 58, 42, 26, 18): rain cloud 129, 108, 67, 53 (tree 167, 168, 168, 167); cloud and moon 124, 96, 68, 54; moons 147, 140, 42, 36
+and 123, 111, 41, 33; stars 106, 101, 40, 33 and 102, 98, 37, 30; wind 113, 94, 37, 15; drop 193, 177, 107, 86; gauge 104, 74, 10, 7; sunset 146, 119, 68, 35. Darkest under ground -3 to -8 (no dark shape).
+STATED, why: the bodies' own light stands many times over white before the picture's tone curve (the moon's mass has sun 5.5, the drop's line 38), so a quarter of it still draws near whole.
+Read off the two shares without eating (a quarter and an eighth) as x / (1 + x): about 10 times over for the cloud, 15 to 24 for the stars, 21 to 32 for the moon.
+FORM 2, said before its draw: the level a box's numbers are times is share / (1 + over x (1 - share)), over 15, so the DRAWN level falls evenly with the share; the rest as form 1.
+
+Give back, on the lead's word: /tmp/s110/m440 (13 stills and sheets). Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2180423680 B.

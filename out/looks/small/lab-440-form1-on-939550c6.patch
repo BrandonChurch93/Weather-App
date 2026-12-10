@@ -1,0 +1,85 @@
+diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
+index 61dc7368..d76c15be 100644
+--- a/src/world/small/arrival.ts
++++ b/src/world/small/arrival.ts
+@@ -6,7 +6,7 @@ import type { GlassDressOptions } from '../glass/dress';
+ import { ARRIVAL } from './settings';
+ 
+ /** A thing's grades in whole steps of `ARRIVAL.levels`: `glass` how far its glass is clear, `here` how much of its body stands (the vapour's share times the opacity). */
+-export interface Grade { readonly glass: number; readonly here: number }
++export interface Grade { readonly glass: number; readonly here: number; /** LAB, row 440: an icon box's grade (`gradeOfPhase`): its level falls with its share and its form is kept. */ readonly box?: true }
+ /** A thing at rest: all of it here, all of its glass clear. */
+ export const WHOLE: Grade = { glass: ARRIVAL.levels, here: ARRIVAL.levels };
+ /** The grades whose dresses differ in WHAT they name (./door.ts: a program is made by which options a dress names, never by a number): whole, clouded over, and thinning into what is behind it. A door makes the programs of these and so of every grade. */
+@@ -26,9 +26,21 @@ export function gradeOf(arrival: WorldArrival | undefined): Grade | null {
+  * It is never drawn smaller (MOTION 9.1: nothing grows from nothing). Null: nothing of it stands.
+  */
+ export function gradeOfPhase(phase: number): Grade | null {
+-  const level = Math.round(unit(phase) * ARRIVAL.levels);
+-  return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here: level };
++  // LAB, row 440: under one eighth the share is kept in BOX.steps parts of an eighth, so the last eighth leaves over its own frames.
++  const eighths = unit(phase) * ARRIVAL.levels, here = eighths < 1 ? Math.round(eighths * BOX.steps) / BOX.steps : Math.round(eighths);
++  return here === 0 ? null : here >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here, box: true };
+ }
++/**
++ * LAB, row 440 (the lead's ruling of Dec 10, 2026, 11:58 AM MT; a lab cell, in no tree): an icon box goes as its number goes. MEASURED on tree 37, Desktop, Now to This Week:
++ * the list's clouds stood at their whole level (most 182 to 187) from frame 46 to 56 while their labels fell from 72 to 32, the stars were arm tips from 46, and all ten boxes went
++ * in one frame at 57. So a box's pale mass, its line and its lights fall with its share (`pow`: the share's power), and it is eaten from its outline only under one eighth
++ * (`eat`: the share of the widest eating at each part of the last eighth, 0 to `steps`).
++ */
++const BOX = { steps: 4, pow: 1, eat: [1, 1, 0.6, 0.3, 0] } as const;
++/** LAB ONLY: a page's knob over BOX's numbers. Never in a tree. */
++const box = (): { pow: number; eat: readonly number[] } => ({ ...BOX, ...((globalThis as { __lab440?: { pow?: number; eat?: readonly number[] } }).__lab440 ?? {}) });
++/** How much of a body's own lights stands at a grade: with the glass, and for an icon box with its share. */
++export const lightShare = (grade: Grade): number => (grade.box ? Math.pow(grade.here / ARRIVAL.levels, box().pow) : grade.glass / ARRIVAL.levels);
+ export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
+ /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
+ export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
+@@ -59,6 +71,16 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
+   }
+   // Its own light is there as far as its glass is clear and as much of it stands.
+   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
++  if (grade.box) {
++    // LAB, row 440: the box's pale mass, line and tube fall with its share; its form is whole down to one eighth and is eaten under it.
++    const lab = box(), level = Math.pow(here, lab.pow), part = grade.here < 1 ? Math.round(grade.here * BOX.steps) : BOX.steps;
++    if (out.milk) out.milk = { ...out.milk, cover: out.milk.cover * level };
++    if (dress.rim !== undefined) out.rim = dress.rim * level;
++    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * level };
++    if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * level, dress.fire.rgb[1] * level, dress.fire.rgb[2] * level] };
++    out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(1 / ARRIVAL.levels, px) * (lab.eat[part] ?? 0);
++    return out;
++  }
+   if (here < 1) out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(here, px);
+   return out;
+ }
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index e9f4fe4d..0c199916 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -22,7 +22,7 @@ import { createNightDrawer, NIGHT_PARTS } from './night';
+ import { createIceDrawer } from './ice';
+ import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
+ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+-import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
++import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, lightShare, sharesOf, type Grade } from './arrival';
+ import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+ import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+ import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+@@ -781,7 +781,7 @@ function workshop(context: PartContext) {
+         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
+         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
+         if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+-        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
++        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * lightShare(grade) })); one.dress.inner(sided(lights)); }
+         if (piece.lanes) {
+           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
+           const poses = piece.lanes(moment);
+@@ -811,7 +811,7 @@ function workshop(context: PartContext) {
+           if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
+         }
+-        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
++        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * lightShare(grade) }))));
+         let places = lanes.get(poses.length), out = 0;
+         if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
+         poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
