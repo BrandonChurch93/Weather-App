@@ -1145,3 +1145,19 @@ UNKNOWN at this stamp: R6's frames, rests, door, iPad way. A pink bar on the sea
 (300, 590) page px, 80 to 110, on tree 36 the same (lab-arc55): whose is UNKNOWN.
 Slip: my 12:13 AM mail was stamped 12:14 AM by reckoning, not by a read of the clock.
 tools: /tmp/s110/rests.sh now takes the lock inside; never wrap it.
+
+## Record 5.48, 12:31 AM MT Dec 10 (clock as read 00:31)
+
+WRONG FIRST: R6 does not pass 1.3 at 92 (plain 4.31 = 1.39 times 3.11; squared 4.22 = 1.44 times 2.94). What is
+left is the hours' clouds: their milk goes an eighth of the way from clouded to their own at each level. By eye the
+tube is a dull grey band from 62 to about 100.
+
+MEASURED (one run each): the 92 step in the hours' boxes 4.70 (93: 2.91), off the hours 2.94 (2.93). Lab knobs,
+frames 91 to 93: R6 4.21; line cubed 4.09; milk held equal across level 0 and 1 3.12; milk held + line cubed + rim
+to the fourth 2.91. iPad way R6 squared: 28>30 5.83 (1.05 times); foot crop 1.03. Rests R6: 31fc1c7c0e, f9bfab7f9f,
+8b056d6ed8, EQUAL to tree 36. Programs at rest 101, 101, 86 (R5 and tree: 99, 99, 86).
+Prices: R6 squared 601,997 / 1,828,720; R6 plain 601,998 / 1,828,717.
+
+CHOSEN by eye: the plain share (small-ride-r6-plain-on-157d2c69.patch). The lead's GO for R6 came 12:15 AM.
+R7 named to the lead 12:29 AM: a. hours' milk on the smooth glass share by milkLight; b. inner lights on the same
+share; c. tube line's amount by the square. Not drawn at this stamp.
