@@ -89,7 +89,12 @@ const leanSky = lean && leanRows ? await (async () => {
 // thing that holds them in the product, are taken out of its text. Under the same switch as the step that drops
 // three's unread shader texts: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
 const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnreached() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// Five parts of three's renderer that no page of the app reaches (XR, the environment maps, the shadow map, the
+// uniform groups, the morph targets) are made by three all the same, each on one line; the step swaps each line for
+// a stand-in that is the part at rest and stops by name where a page would use it, so the bundler lets the class
+// behind it go (the lead's ruling of Dec 9, 2026, 8:03 PM MT; tools/lib/three-left-out.mjs). Under the same switch.
+const leanParts3 = leanSky ? (await import('./lib/three-left-out.mjs')).threeLeftOut() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanParts3 ? [leanParts3] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
