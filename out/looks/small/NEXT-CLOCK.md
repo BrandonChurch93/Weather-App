@@ -2871,3 +2871,16 @@ MEASURED (tool-ring-levels.py: the circle fitted on the change, most / mean leve
 Bars now (the lead, 12:48): (a) struck; (b) round head, no fork, no flat disc, no line across the tube at any share from 0.94 to 1; (c) on the mist alone; (d) at the close no more
 than 300 px of the tube's band over 12 levels in one frame beyond the frames either side (film at 1x, Denver's rain, bead off); (e) bytes as a pair. The rounding (line 1098): not in cell A.
 Turn 1's seven stills deleted on the lead's word (26,399,563 B). Free disk 2174504960 B.
+
+## 5.111 Dec 10, 2026, 13:00:46 MT (clock as read): row 353 cell A (lab patch on 219619aa, not a head, nothing in a tree)
+lab-353-cellA-on-219619aa.patch (src/world/small/geometry.ts, index.ts, settings.ts; tests/small-arc.test.ts one case added, none changed; no clock, no shader text, no option of the glass):
+(1) the arc's core and edge lines on the ring's own 64 steps (RING_ARC.lineSteps 12 to 1) with rows of their own only at the arc's two ends (ringTurns, arcAt.rows);
+(2) the close: once the head's round end is within a cap's length of the seat's round end (`joined`, head >= turn - 2 caps, step 222 of 240) the tube is the ring's own mesh and lines.
+MEASURED: types clean; tests/small-*: 192 passed, 1 expected fail, 20 files. Bytes, one run, the one worktree: 619,782 B as sent, 1,880,585 written (219619aa: 619,694 and 1,880,221).
+Turn 2 (r353-t2, 12:53:51 to 12:55:38, exit 0) and turn 3 (r353-t3, 12:57:17 to 12:59:07, exit 0): six iPad knob stills each, kind rain, bead off, hours off, frame 600, errors 0.
+Tube band (r +- 24 px of 2x), px over 12 levels: 222 to 240 74 of 2x (the last ticks' roots at the seat), 232 to 240 2, 229 to 240 35 (before the cell, 239 to 240: 5,501).
+On the stage's steps for its frames 111 to 116 (210, 214, 218, 222, 226, 229): 1,724, 1,670, 2,492 (THE JOIN, 218 to 222: about 623 at 1x), 24, 15 of 2x (row353-cellA-lines.txt).
+WRONG by my eye: at the join a gap of about 21 px between two round ends closes in one frame (623 px at 1x where the frames before are 431 and 417 and the frame after 6).
+No line across the tube at the seat at 222, 226, 229, 232, 240; the head a round end at 120, 210 to 221.
+READ (index.ts, the workshop's `next`): over KEPT_DRESSES kept, a dress not held and not drawn in the last frame is disposed: the keeper lets old meshes go.
+Free disk 2127417344 B.

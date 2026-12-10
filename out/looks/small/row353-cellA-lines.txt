@@ -1,0 +1,8 @@
+CELL A on 219619aa, iPad knob stills at 2x, kind rain, bead off, hours off, frame 600 (ground frozen: every px is the dress). Tube band r +- 24 px of 2x about the fitted circle (556.9, 530.0, r 358.5 in the box x632 y200).
+The stage frames as it gave them 12:53 (4 steps a frame to 226, then 3): 111 = step 210, 112 = 214, 113 = 218, 114 = 222, 115 = 226, 116 = 229.
+step 210 -> 214: band px over 12 levels  1724 of 2x (about  431 at 1x); whole ring box  1785 of 2x
+step 214 -> 218: band px over 12 levels  1670 of 2x (about  417 at 1x); whole ring box  1774 of 2x
+step 218 -> 222: band px over 12 levels  2492 of 2x (about  623 at 1x); whole ring box  2584 of 2x
+step 222 -> 226: band px over 12 levels    24 of 2x (about    6 at 1x); whole ring box    92 of 2x
+step 226 -> 229: band px over 12 levels    15 of 2x (about    3 at 1x); whole ring box    55 of 2x
+step 229 -> 240: band px over 12 levels    35 of 2x (about    8 at 1x); whole ring box   119 of 2x
