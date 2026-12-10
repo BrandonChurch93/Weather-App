@@ -2691,3 +2691,34 @@ ROADS LEFT, mailed to the lead LOW at 11:15:26: (A) the world's one uniform; (B)
 THE LAB TREE: /tmp/wt-join detached on 939550c6 with the knob (ramp added for (B), the sun's height printed for the tool), tsc clean, NOT built, uncommitted; its patch beside this
 record: lab-415-441-knob-on-939550c6.patch. Nothing drawn until the lead rules.
 Free disk 1758597120 B.
+
+## Record 5.104, Dec 10, 2026, 11:26:27 MT (clock as read): rows 415 and 441, road (B) drawn (LAB, in no tree): FAILS at 21:15; stopped
+
+The lead's GO of 11:19 AM: one build, one lock turn, five stills. Given back first on the lead's word: /tmp/s110/cap (437,803,670 B), dist-stepb (24,164,216), dist-stepd (24,164,250),
+dist-capbase (24,163,889), dist-cap (24,164,173); free disk after 2,297,163,776 B.
+Lab on tree 37 (939550c6) with the knob's patch (lab-415-441-knob-on-939550c6.patch, 7,162 B, sha256 48266b561dc1ac03): build 603,739 B as sent / 1,835,207 written (tree 37 603,402
+as sent). One lock turn from 11:21:07, Desktop, clear_night, frame 600. On each page tree 37's picture by the knob (the ramp out of reach) and then road (B): the list's moon's line
+(level 300, thin 1.6, tint 1.9, 1.05, 0.4) coming up between -6 and -9 deg, and ONE trial form of the list's stars (line 43.2, thin 0.5, tint 1.66, 1.05, 0.46, the same ramp).
+MY FAULT FIRST: the turn TIMED OUT at 170 s with FOUR of the five clocks drawn (22:00, 21:15, 21:30, 20:58); 20:48 was NOT drawn. A page cost about 35 s, not the 28 s I reckoned.
+Its printed lines were lost again, so this turn gave NO hash, NO count of programs or calls and NO sun's height; tree 37's own build was not drawn either. The eight stills stand.
+WRONG, by my eye (sheet beside this record: lab-415-roadB-desktop-list-4x-x2226-2320-y290-740.png: the cut, then tree 37 and road (B) at 20:58, 21:15, 21:30, 22:00, same box, 4x):
+- 21:15: the line is a thin pale grey-rose hair, not cream. EXPECTED WRONG, and it happened. Bar (2) FAILS there.
+- 21:30: the line is white-cream, paler than the cut's; the upper horn's tip is a flat grey-white slab. 22:00: warm cream, the nearest; it is the cell that stood at 22:00.
+- a cross of 3 px stands off the upper horn's tip wherever the line stands (21:15, 21:30, 22:00); it stood in the cell at 22:00 too.
+- 20:58: the moons are plain, vapour only, no rim: the known loss. Against the cut's lit glass they read as a grey smear.
+- the body under the line stays dark in every still; the cut's moon is lit through.
+- the stars' trial form: bright grey-white, but hollow: lit edges round dark middles, four broad arms. The cut's stars are eight thin rays with a bright heart. Not a body of light.
+MEASURED (px of luma 150 or over in a row's box x 2236 to 2310; mean; red over green, blue over green). The cut's crescent 125 px (199, 179, 170) 1.114, 0.950; the cut's stars
+(170, 164, 167) 1.037, 1.017, most 204.
+- 20:58: road (B) and tree 37 are one picture, px for px (0 px differ). No row holds a px of 150 (most 133 to 142 on the moons).
+- 21:15, (B): moon rows 11 px (170, 157, 161) 1.081, 1.024 and 21 px (168, 156, 157) 1.081, 1.011, most 170. Tree 37: none (most 132, 142). By the measure I named (a row of 20 px or
+  more within 0.05 of 0.950): the second row is off by 0.061. Bar (1) FAILS by 0.011 on that row, though the hue is rose-grey, not blue.
+- 21:30, (B): moon rows 123 px (188, 177, 174) 1.062, 0.981 and 130 px (188, 177, 174) 1.060, 0.982, most 218 and 220. Blue over green 0.031 from the cut's; red over green 0.052.
+- 22:00, (B): 123 px (194, 176, 168) 1.105, 0.953, most 218. Within 1 level of the cell that stood (219 px differ by 1).
+- the stars' brightest level, (B)'s trial form: 21:15 153 to 166 (tree 37: 58, 59); 21:30 203 to 216 (67 to 73); 22:00 199 to 215 (79, 80). The cut's 204. Hue at 22:00
+  (172, 162, 162) to (173, 166, 167): 1.044 to 1.064, 1.001 to 1.007.
+STATED: at 20:48 the sun is higher than at 20:58, so by the ramp no line stands there and the picture is tree 37's; not drawn. Tree 37 by the knob is tree 37 to the bit by reading
+(step 0 wears the dress it always had); not measured against tree 37's own build.
+UNKNOWN: the sun's height at each clock; programs and calls of this build (the first knob build: 103 and 95, record 5.100); the crescent behind a cloud (I15, I19); any other size.
+WHICH BAR FAILS: bar (2) at 21:15 (the first faint steps are not cream), bar (1) by my own measure at the same clock by 0.011, and 20:48 is undrawn. STOPPED, by the lead's word.
+The lab tree /tmp/wt-join is clean again on agent/small-ring-out (d2f28b2b). Free disk 2267418624 B.
