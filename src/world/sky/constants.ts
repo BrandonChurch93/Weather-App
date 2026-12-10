@@ -636,6 +636,24 @@ export const FILL = {
   seaAlbedo: 0.06,
 };
 
+// A change of size (the frame's seam WorldFormat.reflow, whose share is the move's eased place, the part of the way
+// the frame's width has gone): `at`, the share at which the layout of the instant changes its name, by the two
+// layouts. From the layout's own rule (src/ui/layout/layout.ts LAYOUT_RULES: Desktop from 1300 px, iPad from 931 px,
+// 24 px of give past the boundary) and the three frames' widths (config sizes: 393, 1194, 1408): up at 955 and 1324
+// px, down at 1276 and 907 px. MEASURED to agree on tree 36's capture: iPhone to iPad flips between 949.9 and 959.2
+// px, iPad to Desktop between 1322.3 and 1324.9, Desktop to iPad between 1279.7 and 1274.5, iPad to iPhone between
+// 912.0 and 892.7. `half`: the cross's reach each side of it, in the same share; AUTHORED, about 8 frames of the
+// move's 120 there, and short enough that the sky is each layout's own at the move's half, where the type is judged.
+// A pair with no row mixes by the share alone. `lean`: the cross's centre stands `lean` halves from the flip, so -1
+// ends it at the flip and 1 begins it there. The two iPhone moves lean wholly to the iPhone's side: MEASURED by the
+// type's judge, the iPad's hours need the iPad's sky whole (runs over the limit rose by 2 to 3 under a part iPhone
+// sky), and the iPhone's type does not mind a part iPad sky (6 became 5 and 4 at an even mix).
+export const REFLOW_TURN = {
+  at: { 'iphone>ipad': 0.7016, 'ipad>desktop': 0.6075, 'desktop>ipad': 0.6168, 'ipad>iphone': 0.3583 } as Readonly<Record<string, number>>,
+  lean: { 'iphone>ipad': -1, 'ipad>iphone': 1 } as Readonly<Record<string, number>>,
+  half: 0.1,
+};
+
 // The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
 // pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter
 // is. MEASURED on the approved Showcase Sunny against the air alone at the same exposure, left sky, top of the frame:
