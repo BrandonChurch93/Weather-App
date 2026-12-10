@@ -58,11 +58,11 @@ describe('the sea of sunny: the blue, by kind', () => {
     expect(part[1]).toBeCloseTo(1 + 0.3 * (to.swellGain - 1), 12);
     expect(part[2]).toBeCloseTo(1 + 0.3 * (to.swellLonger - 1), 12);
     for (const kind of KINDS) if (kind !== SUNNY_SEA.kind) for (const close of [0, 0.3, 1]) expect(seaCloseTimes(kind, close)).toEqual([1, 1, 1]);
-    const line = "{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = WATER.steepFall[layout][0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; }";
+    const line = "{ const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; }";
     expect(pipeline.split(line).length - 1).toBe(1);
   });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
-    const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...seaDeepFarTimes(kind, layout)]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
+    const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
     expect(pipeline.split(line).length - 1).toBe(1);
     expect(pipeline.split('bgMat.uniforms.uDeep.').length - 1).toBe(1);
     expect(pipeline.split('seaDeepTimes').length - 1).toBe(2); // the import and this line
