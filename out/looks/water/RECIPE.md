@@ -1431,3 +1431,23 @@ sampler and one vec3 more in the sea's read and a second read block beside the r
 shader, the tests that count passes and targets, and hostcheck's measure; about +0.8 kB raw and +0.3 kB gzip (ESTIMATED). Rest
 hashes are not assured equal, since This Week's rests go through a new sum. At rest the outer axes stand 1.31 m apart on Desktop
 and iPad and 0.74 m on iPhone; a 2 m square holds all but the last 24 mm of the two outer rings' reach.
+
+**Row 342, r25 fit 2b: one broad pale crest (lab only; drawn, not ruled).** Tree 37 (939550c6) with fit 2 and six numbers of
+`RINGS.bold`: crests 2 to 1, gapM 0.03 to 0.045, ridge 2.0 to 1.0, lit 0.35 to 0.55, young 1.0 to 0.5, reachM 0.075 to 0.11.
+Rain, Desktop, Now; the drop that lands at frame 208 between the sun and the thundercloud; tree 37 beside the cell at the
+film's size (959 by 539, frames 202 to 257) and at true size (1408 by 792, frames 204 to 239). All MEASURED unless marked.
+What the eye finds wrong: the ring stands 32 px wide on its first frame at the film's size (about 50 at true size) and then
+swells slowly (40 px at 211, 82 px at 257), so it reads as an oval that appears and grows, not a ring that runs out from a
+drop (fit 2's own `startM: 0.035` is on the line, not drawn at another value); the dark face under the crest is nearly as
+strong as the crest (30 to 38 levels under tree 37 against 48 to 68 over it); tree 37 shows no ring at that place at the
+film's size, so the cell is a large change of the sea under the cloud (an older ring left of the sun is about 95 px wide,
+wider than the sun icon); one ring in a ring in the frames drawn (the drop of 209 lands 0.071 m off the centre of a ring 33
+frames old; both show about 213 to 223; off centre, not cured); the rings also show in the big cloud's glass underside (45 to
+119 px by 6 levels or more, most +48). The bar: pale crest of 6 levels or more over tree 37 in every frame 209 to 257 (49 of
+49, never under 124 px); by eye at 1 to 1 an oval from about 214 to 240, a dash for the 5 frames before; at true size an
+oval from 209 to 239 where the draw ends. Rests equal by hash on three sizes with rain off (Sunny): Desktop 124c6307f684,
+iPad 2890e264579d, iPhone 74c2fe957cfa. Far third of the sea (rows 335 to 403 of 539), the band's mean, cell less tree:
+greatest +0.35 level at the film's size, +0.28 at true size; the rain lands inside that band, so single pixels stand up to
++79. No pixel under 0.4 of tree 37's at the same place. Frame to frame change, cell over tree: greatest 1.012 and 1.018.
+Bytes against tree 37: raw js +2,260 B, gzip +725 B. Type check 0 errors; tests not run. Fifteen lock turns for twelve said
+(two lost to a browser that ended at launch, cause not known; true size drew at 6.2 s a frame).
