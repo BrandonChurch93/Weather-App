@@ -368,11 +368,17 @@ function standOf(icon: WorldObject, code: string, plates: readonly WorldObject[]
   const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
   const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
   const floats = plate ? plateAt(plate, frame, plates.length) : null;
-  const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
   const [x, y0, z] = icon.at.position;
+  /* LAB ONLY (row 360, first half: the lead's GO of Dec 10, 2026, 12:41 PM MT; ONE OWNER amended in the lab only: "the height is yours on the plate and follows the stage off it"). An icon the stage has carried
+   * off its plate takes the stage's height and box: `carry` is how far its place stands from its plate's, in plate widths, 0 over the plate and 1 from one width away, and the height and the size go from the
+   * plate's to the stage's by it. Over its plate (the stage's x and z the plate's own) every number is the tree's, to the bit. A function of the frame alone. `__LAB.carry = 0`: the tree as it stands. */
+  const lab = (globalThis as { __LAB?: Record<string, any> }).__LAB ?? {}, carry = floats && lab.carry !== 0 ? Math.min(1, Math.hypot(x - floats.x, z - floats.z) / floats.widthM) : 0;
+  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, whole = own + (box - own) * carry, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
   const scale = scaleAt(frame, span, x, z);
-  const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
-  return { floats, span, scale, x, y0, y: rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion), z };
+  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, rest = onPlate + (y0 - onPlate) * carry;
+  const y = rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion);
+  if (lab.out) lab.out[icon.id] = { y, whole, span, carry, scale };
+  return { floats, carry, span, scale, x, y0, y, z };
 }
 
 /**
@@ -533,7 +539,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const code = codeOf(icon);
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
-        const { floats, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        const { floats, carry, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
         if (make !== 'built') {
           // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
@@ -580,7 +586,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
               const state = dropAt(n, loop, lanes);
               if (state.size <= 0) { lanePlaces[n].makeScale(0, 0, 0); return; }
               const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
-              const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
+              const off = y0 - span, top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) + (off - floats.topY - dx * Math.tan(floats.tipDeg * RAD)) * carry /* LAB (row 360): a carried icon's drops fall as far as a pillar's icon's, not to the plate it left */ : off;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach)), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
               out += 1;
