@@ -2289,3 +2289,14 @@ UNKNOWN: the tests on this cell (NOT run); dusk's steps; iPad and iPhone; every 
 /tmp/t36 is back clean on 157d2c69.
 
 Free disk 2508939264 B.
+
+## 5.86 (Dec 10, 07:29 MT as read) Mends of 5.85, and where things stand
+
+- Mend: 5.85 names "record 5.73" for the tree's counts in the I06 box by night; they are record 5.71's (04:30 to 04:33).
+- Mend: 5.85 files "tsc passes on the cell" under STATED; it was run on the cell before its build and gave nothing: MEASURED.
+- Mailed to the lead: form P whole at 07:17 (d410b95b); row 415 said before its draw at 07:19; a fourth turn said at 07:22; the cell at 07:28 (7a646f40).
+- Nothing is drawn further on 415, on P, or on the icon boxes' last eighth without the lead's word.
+- Could be given back (nothing taken out without the lead's word): dist-415k 24,112,563 B; the fitting stills c415-A to L 45,094,305 B;
+  dist-formPk 24,112,396 B; Pa to Pe 16,617,785 B; /tmp/s115/clip 21,773,935 B: 131,710,984 B in all.
+
+Free disk 2507165696 B.
