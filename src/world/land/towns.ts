@@ -142,7 +142,7 @@ void main() {
 export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
-  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; /** How many of the specks are drawn, a share of their number (none said: all), each at `share`; the last `keep` of the setting are all drawn, their light times this. */ number?: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
   /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
   warm(): boolean;
   /** Other specks laid into the same body (a burst that goes with its cell): the numbers alone, no buffer made; `room` specks at most. */
@@ -204,7 +204,11 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       turns.forEach((turn, i) => { const one = now[i]; if (one) turn.set(one[0], one[1]); else turn.set(-1, 0); });
       body.matrix.copy(model); body.matrixWorld.copy(model);
       warmed = true;
+      // A field that goes with its cloud thins by its grains' number, so a few grains stand before none do (fault 376).
+      const keep = (set as { keep?: number }).keep ?? 0, thin = (at.number ?? 1) < 1;
+      geometry.setDrawRange(0, (thin ? Math.ceil((count - keep) * at.number!) : count) * 6);
       renderer.render(scene, camera);
+      if (thin && keep > 0) { show.x = at.share * at.number!; geometry.setDrawRange((count - keep) * 6, keep * 6); renderer.render(scene, camera); }
     },
     warm() {
       if (!renderer || room === 0 || warmed) return false;

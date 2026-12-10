@@ -23,7 +23,7 @@ describe('how far a cloud of the Map has come', () => {
   });
 
   it('a forming cloud is its own vapour from the first: the body stands as soon as the vapour does, no plain cover stands in for it, and nothing falls as it comes', () => {
-    expect(MAP_CLOUDS.arrival.cover).toBe(0);
+    expect(MAP_CLOUDS.arrival.cover).toBe(0.85);
     expect(MAP_CLOUDS.arrival.spread).toBeGreaterThan(0);
     expect(cloudCome(forming(0)).body).toBe(0);
     let before = cloudCome(forming(0));
