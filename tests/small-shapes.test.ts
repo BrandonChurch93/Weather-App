@@ -454,7 +454,7 @@ describe('the small things: shapes', () => {
       expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
       // The ring's cloud is the family's mesh in this folder's clear dress (settings: CLEAR_CLOUD): a breath of vapour, never the family's cover; I09's keeps the family's until its moon is seen through it.
-      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(ring.dress.grade === 'light' ? CLEAR_CLOUD.ring.coverLight : CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim); expect(ring.seeThrough, code).toBeUndefined(); expect(ring.dress.milk?.billow, code).toBe(CLEAR_CLOUD.ring.billow); }
+      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(ring.dress.grade === 'light' ? CLEAR_CLOUD.ring.coverLight : CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim * (ring.dress.rimThin! / CLEAR_CLOUD.ring.rimThin) ** 2); /* the look's rim, cut by the square of its line's power where the line would be under a px (the lead's ruling of Dec 10, 2026, 3:18 AM MT; tests/small-ring-line.test.ts) */ expect(ring.seeThrough, code).toBeUndefined(); expect(ring.dress.milk?.billow, code).toBe(CLEAR_CLOUD.ring.billow); }
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {

@@ -7,6 +7,7 @@
 import { Camera, Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
+import { GLASS } from '../glass/settings';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import type { Layout } from '../../core/config';
 import type { NearLight, NearUniforms } from '../light/bodies';
@@ -25,7 +26,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, clearOf, gradeOfPhase, isWhole, sharesOf, standsOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { LINE_HALF_FOLDS, RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -130,9 +131,16 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   };
 }
 /** The ring's cloud as clear glass (settings: CLEAR_CLOUD; the lead's ruling of Dec 6, 2026, 3:00 PM MT, 2): the family's mesh and the family's dress for it, with this folder's own body over it: a breath of vapour, the outline's line and the line at each fold. */
-export function clearCloudDress(family: GlassDressOptions, spanM: number): GlassDressOptions {
-  const look = CLEAR_CLOUD.ring;
-  return { ...family, reachM: look.reachM, blur: look.blur, rim: look.rim, rimThin: look.rimThin, rimTint: look.tint, rimFar: look.far, absorbPerM: (family.grade === 'light' ? look.absorbLight : look.absorb).map((part) => part / spanM) as unknown as readonly [number, number, number], ...(family.milk ? { milk: { ...family.milk, lobes: family.milk.lobes.map((m) => [m[0], m[1], m[2], m[3] * look.shrink] as const), cover: family.grade === 'light' ? look.coverLight : look.cover, bright: look.bright, fill: family.grade === 'light' ? look.fillLight : look.fill, sun: family.grade === 'light' ? look.sunLight : look.sun, billow: look.billow, shade: look.shade, thinBright: look.thinBright } } : {}), ...(family.tube ? { tube: { ...family.tube, amount: look.line, bandShare: look.band, wideShare: look.soft, ...(family.tube.widthM ? { widthM: family.tube.widthM * look.wide } : {}), ...(family.tube.lobes ? { lobes: { ...family.tube.lobes, radiusTimes: family.tube.lobes.radiusTimes / look.shrink, joinM: family.tube.lobes.joinM * look.join } } : {}) } } : {}) };
+/** The thinning power at which the glass's lit line on a body `roundPx` px in radius is `CLEAR_CLOUD.ring.linePx` wide at half its height (settings: LINE_HALF_FOLDS' note; the glass's numbers, read). */
+export function lineThin(roundPx: number): number {
+  const edge = Math.sqrt(1 - 1 / GLASS.ior ** 2);
+  return (LINE_HALF_FOLDS * GLASS.ior ** 2 * edge * (1 - edge) * roundPx) / (GLASS.sunLine.sharp * CLEAR_CLOUD.ring.linePx);
+}
+/** The mean radius of the family's own balls of a cloud, in px at `pxPerM` (none: no round is known and the line stays the glass's). */
+export const roundPxOf = (mesh: FamilyMesh, pxPerM: number): number => { const balls = (mesh as FamilyMesh & { lobes?: readonly (readonly number[])[] }).lobes; return balls?.length ? (balls.reduce((sum, ball) => sum + ball[3], 0) / balls.length) * pxPerM : Infinity; };
+export function clearCloudDress(family: GlassDressOptions, spanM: number, roundPx = Infinity): GlassDressOptions {
+  const look = CLEAR_CLOUD.ring, thin = Math.min(look.rimThin, lineThin(roundPx)); // never thinner than a px (settings: CLEAR_CLOUD.ring.linePx)
+  return { ...family, reachM: look.reachM, blur: look.blur, rim: look.rim * (thin / look.rimThin) ** 2, rimThin: thin, rimTint: look.tint, rimFar: look.far, absorbPerM: (family.grade === 'light' ? look.absorbLight : look.absorb).map((part) => part / spanM) as unknown as readonly [number, number, number], ...(family.milk ? { milk: { ...family.milk, lobes: family.milk.lobes.map((m) => [m[0], m[1], m[2], m[3] * look.shrink] as const), cover: family.grade === 'light' ? look.coverLight : look.cover, bright: look.bright, fill: family.grade === 'light' ? look.fillLight : look.fill, sun: family.grade === 'light' ? look.sunLight : look.sun, billow: look.billow, shade: look.shade, thinBright: look.thinBright } } : {}), ...(family.tube ? { tube: { ...family.tube, amount: look.line, bandShare: look.band, wideShare: look.soft, ...(family.tube.widthM ? { widthM: family.tube.widthM * look.wide } : {}), ...(family.tube.lobes ? { lobes: { ...family.tube.lobes, radiusTimes: family.tube.lobes.radiusTimes / look.shrink, joinM: family.tube.lobes.joinM * look.join } } : {}) } } : {}) };
 }
 type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
@@ -188,7 +196,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
     }
     const p = places[piece.place];
     const listMesh = pale && piece.name === 'cloud' ? listCloudOf(piece.mesh) : piece.mesh;
-    const one: Piece = { ...(pale && piece.name === 'cloud' ? { seeThrough: CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? clearCloudDress(dressOf(piece, scale), spanM) : ringSun ? ringSunDress(dressOf(piece, scale), ringSun) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop, ringSun ? SUN.kindRays : undefined) : 0, size: 1 }) };
+    const one: Piece = { ...(pale && piece.name === 'cloud' ? { seeThrough: CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? clearCloudDress(dressOf(piece, scale), spanM, roundPxOf(piece.mesh, px / spanM)) : ringSun ? ringSunDress(dressOf(piece, scale), ringSun) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop, ringSun ? SUN.kindRays : undefined) : 0, size: 1 }) };
     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.
     if (pale && piece.name === 'cloud') return listCloudLit(one, listMesh, spanM, px, slides);
     // The ring's cloud holds the list's still lights (settings: CLEAR_CLOUD.ring.glints; the lead's ruling of Dec 6, 2026, 4:14 PM MT, 3c: glints as the list's); I03's keeps its sliding light with them.
@@ -318,7 +326,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     const fog: Piece[] = [
       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...FOG.list.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px)
-        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
+        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM, roundPxOf(cloudPiece.mesh, px / spanM)) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
       { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: where === 'box' ? fogBarsList(scale, spanM) : frostWide(scale, spanM, spanM * FOG.tube * 2, FROST), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
     ];
