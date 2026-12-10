@@ -1778,3 +1778,32 @@ THE FOUR LATE PROGRAMS, by reading and by a run of programName (no build, no dra
   them (a box is never clouded). UNKNOWN in ms.
 
 UNKNOWN: iPhone and iPad for both forms; I15's crescent; dusk; which drawer and which dress the four programs are.
+
+## 5.72 Fault 308, cell 1 (a LAB build on 157d2c69, in no tree), drawn. Clock read 04:40:55 MT, Dec 10.
+
+WRONG FIRST (my eye at 6x beside the cut, Desktop 01 Now, the 9 PM row's moon behind its cloud):
+- The lab's moon is brighter than the tree's but reads as THREE thin concentric lines (the outline, a second line, an
+  inner line) on a dark body. The picture's is one bright inner streak in a soft lit body. Nearer in light, not in form.
+- The picture's moon stands taller and wider beside its cloud than ours; the cell does not change the size.
+- By night (partly_cloudy_night) the moon behind the cloud is a dark blue ghost on all six rows in the tree AND in the
+  lab: the cell lifts it by at most 18 levels. No picture of the list by night stands beside it. This is the same
+  dead row as the list's night moon line (a63dace8), seen on I09.
+- The bar "every px outside I09's box equal" is NOT met: 59 px outside x 2228 to 2312, y 366 to 450 differ, each by
+  1 level, out to x 2181 to 2390, y 326 to 527. STATED: the frame's own bloom of the brighter rows, not a draw of mine.
+- The bar on the mean is NOT met: red 12 under, green 14 under.
+
+MEASURED (one run, 04:36:47 to 04:39:35; I09's moon box x 2268 to 2300, y 380 to 412; `listBehind.bright` 0.45, unfitted):
+- The cut: over the ground by 80: 106; by 150: 14; mean of the px over 25: (109, 101, 109); most 220.
+- 157d2c69: by 80: 43; by 150: 0; mean (77, 72, 92); most 153.
+- The lab: by 80: 95 (the bar 85 to 127: MET); by 150: 3; mean (97, 87, 101) (the bar within 10: blue met, red and
+  green not); most 179.
+- Lab against tree at rest: 662 px differ, most 103; over 1 level all inside x 2266 to 2296, y 383 to 418.
+- By night: 1,899 px differ, most 18, all inside x 2266 to 2296, y 311 to 706 (the six rows' moons).
+- Rests: iPhone 31fc1c7c0e and iPad f9bfab7f9f (equal to 157d2c69's: MET); Desktop b448fa5d2f (8b056d6ed8 on the tree).
+  Programs 86 at rest, 99 by night, 99 and 99: as the tree.
+- Price (said at 04:30): 601,772 B as sent with the lab hook, +64 over 157d2c69.
+- Sheets: list-I09-moon-fault308-cell1-lab-6x-*.png (the cut, the tree, the lab, one box) and
+  list-I09-moon-fault308-cell1-lab-3x-partly-cloudy-night-*.png (tree beside lab; no picture).
+
+UNKNOWN: whether a fit of the number alone meets the mean without the three lines growing louder; iPhone and iPad
+lists (their rests are equal, so I09 does not stand in them at rest); any move.
