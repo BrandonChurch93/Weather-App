@@ -1,0 +1,27 @@
+deg | picture: wide px, % as ground, % darker, % brighter, lines, widest line px, ground | ours: the same
+  7.5 | 81 px  17  37  46  7 lines  9 px  g  83 | 69 px  30   4  65  3 lines 20 px  g  64
+ 22.5 | 31 px   0   3  97  3 lines 13 px  g  54 | 35 px   0   0 100  2 lines 29 px  g  51
+ 37.5 | 81 px  28  43  28  8 lines  3 px  g  78 | 43 px  44   0  56  4 lines  9 px  g  47
+ 52.5 | 77 px  32  27  40  5 lines  7 px  g  49 | 75 px  48  27  25  5 lines  5 px  g  52
+ 67.5 | 35 px  20   0  80  6 lines  8 px  g  40 | 32 px  12   0  88  5 lines  6 px  g  37
+ 82.5 | 40 px  15   0  85  5 lines 15 px  g  39 | 35 px   9   0  91  4 lines  4 px  g  31
+ 97.5 | 30 px   3   3  93  3 lines 18 px  g  40 | 28 px  11   0  89  3 lines  4 px  g  31
+112.5 | 81 px  21  44  35  5 lines  4 px  g  67 | 31 px   6   0  94  3 lines  5 px  g  29
+127.5 | 29 px   7   0  93  4 lines 13 px  g  53 | 56 px   9  43  48  2 lines 11 px  g  52
+142.5 | 79 px  46  11  43  4 lines 11 px  g  72 | 57 px  11  30  60  2 lines 17 px  g  49
+157.5 | 31 px   3   0  97  3 lines 17 px  g  77 | 81 px  26  31  43  2 lines 16 px  g  72
+172.5 | 81 px  17  40  43  4 lines 17 px  g 135 | 81 px  12  47  41  2 lines 21 px  g  85
+187.5 | 29 px  41   7  52  3 lines  7 px  g 107 | 81 px  12  46  42  4 lines 16 px  g  76
+202.5 | 35 px  14  31  54  3 lines  2 px  g 134 | 57 px   4  51  46  2 lines 20 px  g  96
+217.5 | 81 px  17  37  46  2 lines 29 px  g 128 | 57 px  26   9  65  1 lines 32 px  g  74
+232.5 | 60 px  15  57  28  3 lines  8 px  g  88 | 30 px  23   0  77  2 lines 10 px  g  64
+247.5 | 80 px   4  46  50  2 lines 19 px  g  87 | 44 px  50   0  50  6 lines  5 px  g  60
+262.5 | 39 px  21  41  38  2 lines 11 px  g  67 | 66 px  55  14  32  4 lines  5 px  g  58
+277.5 | 44 px  11  16  73  5 lines  8 px  g  63 | 62 px  40   0  60  5 lines  6 px  g  56
+292.5 | 64 px  53  12  34  4 lines 11 px  g  55 | 48 px  81   0  19  2 lines  3 px  g  52
+307.5 | 81 px  17  37  46  3 lines 15 px  g  75 | 55 px  27   0  73  3 lines 10 px  g  48
+322.5 | 81 px  31  31  38  3 lines 12 px  g  74 | 30 px  30   0  70  2 lines 13 px  g  58
+337.5 | 38 px  24  26  50  4 lines  5 px  g  99 | 31 px  13   0  87  2 lines 15 px  g  89
+352.5 | 34 px   0   0 100  3 lines 16 px  g  85 | 81 px  27  32  41  3 lines 13 px  g  85
+picture over 24 cuts: medians wide 52 px, as ground 17 %, darker 27 %, brighter 48 %, lines 4, widest line 11 px; means 55.9 px, 19 %, 23 %, 58 %, 3.9, 11.6 px
+ours over 24 cuts: medians wide 56 px, as ground 25 %, darker 0 %, brighter 60 %, lines 3, widest line 10 px; means 52.7 px, 25 %, 14 %, 61 %, 3.0, 12.3 px
