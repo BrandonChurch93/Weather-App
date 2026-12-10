@@ -954,3 +954,41 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   slope 0.008 rms. The pad's own cycle is 0.6 mm. A true ride cannot be seen.
 - Cell P1: each pad's rise, lean and drift from the sea's long waves at its middle, by the sea's shape and not its
   size, summed once a frame for the 24 pads on one new uniform. +350 B as sent. Not drawn in full.
+
+## The crown as a bowl, lab cells a to g, Dec 9, 5 PM MT (tree 35 alone, no head)
+
+- What the picture has (approved Rain, close view, 2816): about 13 bowls at the foot, 40 to 100 px wide and 20 to
+  44 px tall, each a glassy rim opening outward with thick lumpy points, dark inside, bright at its edges, on a
+  dark lumpy base.
+- The lab: the two upright jets leave `CROWN_FRAG`'s loop and one bowl block is drawn on the same card: a rim
+  line leaning outward (`lean`, `curve`), cut into points (`points`, `sharp`, `low`), a lit rim (`rim`,
+  `rimLight`) and a core (`core`). Close view scale 2.2 px a mm at 2816.
+- Cells: a (150 by 100 px pale shards, fails), b to e (size, lean and points brought down), f (50 to 70 px wide,
+  30 tall), g (limbs thicker, a soft side edge, lumps along a jet).
+- Bytes as written by each build in one worktree (as sent / written): a 611,596 / 1,868,104; f 611,743 /
+  1,868,468; g 611,804 / 1,868,633. Tree 35 in the same worktree is still owed, so no price is said here.
+- Still wrong at g: flat paper grey fans where the picture's are glass (dark inside, bright edge); stair edges at
+  three times; no lumpy base; about 20 crowns where the picture has 13.
+
+## The heart of the body's image, measured on the pictures, Dec 9, 5:25 PM MT (no draw)
+
+- Clear Night (2816): body 836 px wide, line row 1219. Heart: a bar 60 to 84 px under the line, 340 to 390 px
+  wide at half its peak (0.41 to 0.46 body widths), 24 px tall (0.03), peak 250 against the body's 250. A dimmer
+  stem from the line to it (peak 165 to 190). Broken part from 114 px under the line to the frame's edge at 365
+  (0.41 body heights, cut by the frame), 300 to 700 px wide.
+- Full Moon: body 826 wide, line 1285. Heart on the line (3 to 40 px under), 530 wide at half (0.64), 36 tall
+  (0.044), peak 232 against 243. Broken part to the edge at 299 (0.36, cut), 480 to 850 wide.
+- Sunny: ball 640 wide, line 1310. Heart on the line (0 to 24 under), 370 to 450 wide at half (0.58 to 0.70),
+  24 tall (0.04), peak 250 against 250. Broken part to the edge at 274 (0.43, cut), 240 to 320 wide.
+- At film size: N3 l's Clear Night heart is 90 to 97 px wide (0.39 of our 240 px body) at rows 8 to 16 under the
+  line, peak 254 (picture: 125 px, 0.44, rows 20 to 24, 253). N3 m lost it (26 to 58 px). N3 m failed.
+
+## Noon's sea under a day sky (fault 366), measured Dec 9, 5:32 PM MT
+
+- Desktop Now, Ice, frame 240, 704 by 396, the sky's head 5e7f8f8e. Mean luminance in 30 px rows, left column.
+  Noon: over the line 114.7, 106.7, 108.1, 98.6, 92.2; under it 94.1, 72.0, 35.8, 14.4, 11.0; foot rgb 6, 13, 27.
+  7:10 AM: over 131.8, 82.7, 70.1, 66.1, 62.5; under 81.1, 45.0, 18.8, 8.2, 6.8; foot rgb 3, 8, 19.
+- Sea over sky (30 to 150 px each side): noon 0.330, 7:10 AM 0.283. Noon is 17 in 100 over.
+- Why the foot is navy at any hour: the sea is the mirrored sky times a share that falls with the steep look down
+  (`WATER.steepFall`) plus `WATER.deep` times `deepShare` (`deepLight.ts`), which is 1 for every sun over the
+  line. Only sunny, dust and smoke have their own `seaDeepTimes`.
