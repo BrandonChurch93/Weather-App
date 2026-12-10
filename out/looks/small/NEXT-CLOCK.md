@@ -2969,3 +2969,15 @@ own colour cannot be read; first it was counted as no cover, then as nothing at 
 MEASURED: the tube's line read through the middle third, of 90 levels: fade 0.35 and 0.7 under 1; fade 1.0 1.3 to 3.0; with lumps 0.3 7.0 to 12.3 (over my 8). Width of the cover over half the middle's: 51.5, 50.5, 49.5 px at fade 0.35, 0.7, 1.0.
 STATED: the next cell names the glass's own radial measure for the mist (arrival.radiusM, text that stands, no new shader text), so the cover falls from the middle outward and not only at the outline.
 Free disk 2122670080 B.
+
+## 5.119 ROW 353, DRAFT 4, TURNS 2 to 6 of 8 (lab; clock read 14:31:55 MT, Dec 10)
+The lead's ruling of 2:16:18 PM MT: the radial road GO (the glass's own measure, no new shader text); clip real pace then quarter pace, each twice; the left pane named "219619aa by the knob"; ends and top/bottom apart; no turn past eight.
+Turn 2 (r353-d2b; the first take r353-d2 died on a path of mine before any page, nothing drawn): six radial cells at vapour 1. Turn 3 (r353-d3): the hand-over two ways. Sheets lab-353-draft4-turn2-sheet.png, -turn3-sheet.png.
+WRITTEN (lab, src/world/small only; patch lab-353-cellAB-draft4-on-219619aa.patch, 46,838 B, cell A inside it): RING_FORM seat 0, hold 0, grow 1, ease 0.5 (new), radius 1.2 (new), soft 0.7, inside 0, stay 0.75, gone 1, ends 1.
+MEASURED: types clean; tests/small-* 192 passed and 1 expected fail; bytes one run in /tmp/wt-join as sent 619,969, as written 1,881,027 (draft 3 619,938 / 1,880,962; 219619aa 619,694 / 1,880,221).
+Turns 4, 5, 6 (r353-d4, -d5, -d6): the cell as built at the stage's clock frames 1 to 12, rest, the mist's fullest and four half frames. Numbers in lab-353-draft4-numbers.txt.
+WRONG FIRST: bar (2)'s twelve hours within 2 px NOT MET as read (changed piece: least to most 20.0 to 26.0 at frame 3, 34.5 to 44.0 at frame 5, 40.5 to 48.0 at frame 6; by the cover over a tenth, the -150 degree hour left out as unread: 19.5 to 23.5, 39.0 to 40.0, 44.0 to 48.0,
+47.5 to 50.0). Bar (3) NOT MET at the top hour by 0.5: 13.0 of luma in the clock frame 11 to 12 (side hour 9.0, 150 degree hour 10.7): the mist's going in the last quarter falls on the glass's coming. Bar (4) top and bottom 0.33 0.28 0.34 0.24 (bar 0.33), ends 0.23 0.22 0.25 0.19.
+Glass 0.9445 draws rest's own pixels: the last step is from glass 0.867 to whole in one frame.
+MEASURED MET: bar (5) rest equal by hash (sha256 0800a4158b0f...); the +45.5 of red is gone (vapour 1 to frame 7: -0.5 red at the top hour); the level falls one way at the three hours read; the width never falls; fastest frame 9 px against a mean of 7.8; the tube's line through the middle third -0.5 to 1.2 of 90.
+Free disk 1993744384 B.
