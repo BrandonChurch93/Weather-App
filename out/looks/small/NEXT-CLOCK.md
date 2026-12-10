@@ -2102,3 +2102,8 @@ multiplied by a number of that eighth; light untouched. Fitted by the knob in fo
   767, 720, 732, 1,127, 1,085, 1,110, 1,063, 1,382, 1,381, 1,377, 1,707, 1,663, 1,627, 1,611, 1,927, 1,884, 1,816, 1,782
   (85, 86, 88, 89, 90: 2,132, 2,120, 2,043, 2,442, 2,381). Steps 364, 387, 395, 319, 330, 316; outside the window 350, 399.
 Not yet run: the knob-out build's price, rests, the tree's programs at 73 to 90, the list's column, the iPhone's hours, the tests.
+
+## 5.80 (Dec 10, 06:38 MT as read) FORM N: the sheets (heartbeat; the whole record follows in the next push)
+
+Sheets of form N (LAB, in no tree) beside tree 36: `formN-sheet-nw-31-60.png`, `formN-sheet-wn-60-90.png` (the ring, tools' iPad case),
+`formN-iphone-hours-out.png`, `formN-desktop-list-out.png`, eye crops `formN-eye-iphone.png`, `formN-eye-desktop-list-4pm-4x.png`.
