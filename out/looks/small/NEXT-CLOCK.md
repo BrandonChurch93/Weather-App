@@ -634,3 +634,40 @@ draw take one mist round the group; at no share the body darker than its mist.
 - To the stage: `small-bead-on-9e40448d.patch` (59,844 B, sha1 d6811dc383; applies on its base) and the knob
   `globalThis.__labBead`, in no settings file.
 - LATE: the push 20902935 (7:47:08 PM) came 22 minutes after a97e2e02, two minutes over the 20.
+
+### 5.32 The lead's rulings of 8:03 PM MT; the mist's level cell; the bead's core to the picture's size (written 8:17 PM MT, clock as read)
+
+- THE LEAD 8:03 PM MT, RULED: the cut's mend taken as a LAB mend; in order (a) the light begins in the five empty
+  frames under 20, (b) the halo comes WITH the light from its first frame, its width changing by no more than 5 px a
+  frame, (c) the disc's edge soft, a glow, not a coin; the mist's level cell GO (settings only, a 4x pair beside the
+  tree); the bead by two draws GO to the picture's numbers, priced alone on tree 36 (d9feae16, 601,697 B as sent by
+  the lead's measure); nothing of the lab build is a head; hour-ring's row is restamped only when a patch becomes a head.
+- WRONG FIRST: the mist's lit p90 is 149 with the cell (the bar 160): NOT met; by sun and fill alone no pair met the
+  bars and the high-sun pairs turned the mist tan (lit 204,170,147 and warmer against the aim 177,150,149). Dark
+  blots stand in the moon's mist with the lumps at 0.8. The bead keeps five single dark pixels on its core's lower
+  outline (see below).
+- MEASURED 8:00 to 8:13 PM MT, mist's level (lab mark11, iPad 2x, frame 600, way B, hour 9 at vapour 1 and glass 0;
+  tool `/tmp/s110/mist.py`: the mist's pixels are those over 6 levels from the same frame without the hour, in the
+  box 717,636 220 x 220; the tube under them: body 93, bright line 231):
+  - as it stood (sun 1, fill 1, turn 0.3 to 0.8, lumps' lead 0.5): lit p90 154, darker half 104, share under 110
+    0.24, mean +15 over the tube; lit 188,161,157, shade 64,64,90.
+  - sun and fill alone, 12 pairs (sun 0.35 to 2, fill 0.3 to 1): the level comes to the tube's at sun 0.7, fill 0.6
+    (mean 0, p90 135, darker half 92, 0.46); with the sun up the p90 passes 160 only at sun 2 and over, where the
+    darker half is 99 to 106 and the lit colour 210,176,149.
+  - THE CELL (X6): sun 1 and fill 1 kept (the family's own numbers), the turn's shares 0.6 to 0.85 (were 0.3 to 0.8),
+    the lumps' lead 0.8 (was 0.5): lit p90 149, darker half 88, share under 110 0.50, mean 0 over the tube; lit
+    191,164,160 (within 14 of the aim), shade 64,62,86 (red 20 under the aim).
+  - sun 1.3, fill 0.8 with the same turn and lumps: 153, 89, 0.48, mean +2, lit 197,167,157.
+  - STATED (read, src/world/glass/shaders.ts line 703 and dress.ts line 448, not mine): the sun on a small arrival
+    never falls under `GLASS.smallArrival.sunFloor` 0.35 of itself on a face turned from it, so more sun lifts the
+    shade too; that floor is no option of a dress.
+  - Sheet `lab-arc21-mist-level-three-4x.png`: the tree's road, way B as it stood, the cell; each the box 717,636
+    220 x 220 of the iPad 2x frame, 4 times.
+- MEASURED 8:13 to 8:15 PM MT, bead (run d9): core 0.88 of the radius: the core's radius by area 9.97 px (the
+  picture's 9.87); rings 9 to 20: 252, 249, 231, 215, 205, 185, 168, 153, 147, 142, 139, 134 (the picture 248, 230,
+  217, 206, 197, 185, 170, 158, 153, 150, 146, 140); the largest difference 19 at radius 10 (the picture's ring is
+  not about the core's middle: it stands further out to the lower left). The dark pixels stay with the core's mirror
+  0 and with its skin's share 0.06. The picture itself has no single dark pixels there.
+- To the stage 8:15 PM MT: the patch ATTACHED (my 7:59 PM mail carried a path of my own disk only: my fault), the
+  bead's knob with core 0.88 and the mist's knob `__labPuff = {shadeTo: 0.6, litFrom: 0.85, lead: 0.8}`; it stands
+  there as markBase8 by the lead's word of 8:06 PM.
