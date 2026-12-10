@@ -53,12 +53,17 @@ export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
 export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
 
 /**
- * LAB road (iv) by the clock (the lead's ruling of Dec 10, 2026, 2:15 AM MT): between iPhone and iPad the one hour whose words the hero's
- * last line passes gives way and comes back, the hero keeping its size. Shares of the move's time on the way to iPad, the way down their
- * mirror: whole until `from`, gone from `gone` to `back`, whole again from `whole` (instants 14, 20, 24 and 30 of 60). The share is the
+ * LAB road (iv) by the clock, BY SEAT (the lead's ruling of Dec 10, 2026, 2:15 AM MT; the seats MEASURED on the draws of 2:37 to 2:44 AM):
+ * between iPhone and iPad an hour whose words the hero's last line passes gives way and comes back, the hero keeping its size. Which hour
+ * that is goes by the hour of the day: the ring seats each hour at its place on the dial, and the last line passes the seats at twelve,
+ * eleven and ten o'clock, each in its own instants. By seat (0 is twelve o'clock): the first and the last instant of 60 at which the hour
+ * is gone on the way to iPad, the way down their mirror; it goes and comes over `YIELD_FRAMES` instants each side. The share is the
  * hour's `seen` (`BlockClock.seen`, handed to the screen as `Reflow.seen`): its letters and their near shadow take it in the type's file.
+ * At sunny noon the seen hours stand at the odd seats (11 PM at eleven: under 8 px at 15 to 21); at rain's own hour, 1 PM, at the even
+ * ones (12 AM at twelve: 7.1 px at iPhone's rest itself, box on box at 8 to 12; 10 PM at ten: under 8 px at 26 to 29).
  */
-export const HOUR_YIELDS = { part: 'hour:12', from: 14 / 60, gone: 20 / 60, back: 24 / 60, whole: 30 / 60 } as const;
+export const HOUR_YIELDS: Readonly<Record<number, readonly [number, number]>> = { 0: [6, 13], 10: [26, 29], 11: [15, 21] };
+export const YIELD_FRAMES = 6;
 
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
@@ -129,7 +134,7 @@ export const gridAndColumn = (from: LayoutName, to: LayoutName): boolean => (fro
  * Between iPad and Desktop `seen` is how much of an hour is seen, and its `travel` and `arrange` are 0 or 1 and nothing between:
  * the hour is its row in the list or its stack on the ring, never on the way, and it changes its form while none of it is seen.
  */
-export function blockClock(from: LayoutName, to: LayoutName, name: string, share: number, way: number, listed: readonly number[]): BlockClock {
+export function blockClock(from: LayoutName, to: LayoutName, name: string, share: number, way: number, listed: readonly number[], hourNow = 0): BlockClock {
   if (ringAndList(from, to)) {
     const up = to === 'desktop';
     const hour = /^hour:(\d+)$/.exec(name);
@@ -159,9 +164,11 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
     const across = leftPair ? smooth(second) : clamp(2 * arrange);
     return to === 'iphone' ? { travel, across, arrange } : { travel: 1 - travel, across: 1 - across, arrange: 1 - arrange };
   }
-  if (name === HOUR_YIELDS.part && gridAndColumn(from, to)) {
-    const at = to === 'iphone' ? 1 - share : share, y = HOUR_YIELDS;
-    return { travel: way, arrange: way, seen: Math.max(clamp((y.gone - at) / (y.gone - y.from)), clamp((at - y.back) / (y.whole - y.back))) };
+  // LAB road (iv): `hourNow` is the hour of the place's day; the ring's first hour is it, and each next hour sits one seat on.
+  const riding = gridAndColumn(from, to) ? /^hour:(\d+)$/.exec(name) : null, gives = riding ? HOUR_YIELDS[(hourNow + Number(riding[1]) + 11) % 12] : undefined;
+  if (gives) {
+    const at = 60 * (to === 'iphone' ? 1 - share : share);
+    return { travel: way, arrange: way, seen: Math.max(clamp((gives[0] - at) / YIELD_FRAMES), clamp((at - gives[1]) / YIELD_FRAMES)) };
   }
   return { travel: way, arrange: way };
 }

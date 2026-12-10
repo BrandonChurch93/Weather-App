@@ -363,7 +363,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const fade = other ? fadeSides(moving, address) : null;
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1 } : null;
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values), Math.floor(worldMinutes / 60)).seen ?? 1 } : null;
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
