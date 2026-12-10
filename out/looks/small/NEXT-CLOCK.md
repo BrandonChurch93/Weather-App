@@ -338,3 +338,30 @@ at rest (not seen at 1 to 1).
   the NOW mark takes its box size and no lift to the eye; with the first step of glass it takes the tube's. Half-scale:
   7 x 7 px alone, 6 x 5 px in the first frame with glass. Owed in the lab: one size and one place for the mark while
   a ring of hours stands under it.
+
+### 5.22 The mark one size; way B cell 2 with the puff's leaving and colour (lab, no head) — written 5:22 PM MT as read
+
+- THE MARK (the stage's finding of 5:05 PM): the ring's place and the tube's radius are now read from the staged hours
+  whether or not any glass is drawn, so the NOW mark takes `tube x RING.markTubes` and its lift to the eye from its
+  first frame. MEASURED (build arc30, iPad capture 2x, with the bead and the hours, `drawn` 0, 1/240, 3/240;
+  `lab-arc13-mark-one-size-drawn-0-1-3-of-240-ipad2x.png`, box 845,928 100 x 100 at 4x): 26 x 26 px in all three,
+  512, 515 and 513 px over 200 of 255, centres within 0.06 px. `drawn` 1 with no hours is still hash 9a83120d56.
+  WRONG by my eye on the same strip: at 3/240 a blue point of the core stands inside the capsule between the seat and
+  the bead (the core's start at the seat, still a cut).
+- WAY B CELL 2, the puff (builds arc28 to arc30): mesh 32 x 24 (was 24 x 12); it goes between the hour's glass at 0.4
+  and 0.8 (`stay`, `gone`), drawing in to 0.6 of its size (`ends`), and is not drawn after; the bodies' own lights
+  are whole on this road (thinned a second time they stood darker than the ball).
+  `lab-arc13-wayB-cell2-hour188-9-cells-fill3-ipad2x.png` (knob fill x3, sun 1.2; form 0.05 to 0.9, with the line's
+  measure under each cell) and `lab-arc13-wayB-cell2-two-hours-fill18-ipad2x.png` (knob fill x1.8, sun 1.0; the hour
+  at 188 degrees and the stars' hour at 60 degrees, the same box in every cell).
+  MEASURED (hour at 188, form 0.5, a row through the ball's middle): the ball 150 to 170 of 255 where the bare line
+  is 232: the line is hidden in the ball's body. Within 13 px of its rim the line stands at 207 against the ball's
+  brightest 178 (at 0.2: 227 against 180): the soft rim is thin there and the line shows through it. The lead's term
+  (no line through the puff brighter than the puff's own brightest) is met in the body and NOT in the rim.
+  WRONG by my eye: at the stars' hour the ball is a pale mauve balloon twice the stars' area on a dark blue sky; the
+  stars at glass 0.3 are darker than the ball; at 0.8 a half-strength ball stands behind bodies that look whole, and
+  it is gone at 0.9 with no still between; the ball is even all over, with no lit side; iPhone and low unseen.
+  MEASURED bytes as sent (tree /tmp/main-wt, one run each, lab knobs and the lab's counter in all): arc28 614,121,
+  arc29 614,137, arc30 614,139 (written 1,874,956); the line 614,400. Calls 146 with two hours forming, 142 once the
+  ball has gone, programs 112.
+- Patch: `lab-arc13-tip6-mark-wayB2b.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc12).
