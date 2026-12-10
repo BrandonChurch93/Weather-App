@@ -1,0 +1,122 @@
+diff --git a/src/world/pipeline.ts b/src/world/pipeline.ts
+index 01dbb88d..1f6d4b9d 100644
+--- a/src/world/pipeline.ts
++++ b/src/world/pipeline.ts
+@@ -557,7 +557,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+   const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));
+   const sRainMirrorBy = byInUse((inUse) => inFlight(rainMirrorGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse)));
+   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
+-    uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
++    uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx }, uFootGain: { value: 0 } } });
+   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
+   // The list is the rain's own `landings`, made again only when the frame's lean changes.
+   const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, RAIN.S) * RING_STRIDE);
+diff --git a/src/world/water/feet.ts b/src/world/water/feet.ts
+index d9e2c57a..6c4357df 100644
+--- a/src/world/water/feet.ts
++++ b/src/world/water/feet.ts
+@@ -9,14 +9,19 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Me
+ import { RING_STRIDE } from './rings';
+ import { FEET, RINGS } from './settings';
+ 
+-/** A foot standing in the sea: its axis on the resting water and its rim's radius, m. */
+-export interface Foot { x: number; z: number; r: number }
++/** A foot standing in the sea: its axis on the resting water, its rim's radius, m, and `over`: how much of it stands over the resting water (FEET.wholeShare), 0 with its top under and 1 standing whole (a foot that does not say stands whole). */
++export interface Foot { x: number; z: number; r: number; over?: number }
+ type V3 = readonly [number, number, number];
+ interface Stood { part: string; at: { position: V3; scale: V3 }; box: V3 }
+ 
+ /** The feet of a frame (the stage's seam): the objects of `FEET.parts`, in the frame's order, `FEET.most` at most, each by its box's width as it stands. */
+ export const feetOf = (objects: readonly Stood[]): Foot[] =>
+-  objects.filter((o) => FEET.parts.includes(o.part)).slice(0, FEET.most).map((o) => ({ x: o.at.position[0], z: o.at.position[2], r: (o.box[0] * o.at.scale[0]) / 2 }));
++  objects.filter((o) => FEET.parts.includes(o.part)).slice(0, FEET.most).map((o) => {
++    // Its top over the resting water (y 0) as the mover poses it, against its own height: a pillar that sinks or rises
++    // (src/motion/stageMove.ts) rings by how much of it stands, so its ring neither stands whole to the last frame of a move nor goes in one.
++    const tall = o.box[1] * o.at.scale[1], top = o.at.position[1] + tall / 2;
++    return { x: o.at.position[0], z: o.at.position[2], r: (o.box[0] * o.at.scale[0]) / 2, over: tall > 0 ? Math.min(1, Math.max(0, top / (FEET.wholeShare * tall))) : 1 };
++  });
+ 
+ /** The real seconds after its birth on a rim of radius `r` at which a packet of reach `reachM` draws nothing more: its tail has passed its reach, or its life is over. */
+ export const footSpentS = (r: number, reachM: number): number => Math.min(FEET.lifeS, (reachM + FEET.crests * FEET.crestGapM - r) / RINGS.speedMS);
+@@ -26,15 +31,18 @@ export const footStampsMost = (): number => FEET.most * (FEET.perLoop + 1);
+ 
+ /**
+  * The stamps of the feet at the loop's share `loop` (0 to 1), written into `out`: the same four numbers as a landing's
+- * stamp (x, z, age in real seconds, a size: 1 a packet, 2 the hollow). A packet's age begins where its front stands
++ * stamp (x, z, age in real seconds, a size: 1 a packet, 2 the hollow, and past the whole number what the foot lacks
++ * of standing whole, which the ring's shader takes off the packet's height and the hollow's depth, `uFootGain`; a
++ * foot with its top under the water stamps nothing). A packet's age begins where its front stands
+  * on the foot's rim, so the ring leaves the glass. Each foot sends `FEET.perLoop` packets a loop, a share of a
+  * packet's period behind the foot before it, so no two feet ring in step. `reachM` is the layout's (FEET.reachM).
+  * Returns how many were written.
+  */
+ export function footStamps(feet: readonly Foot[], loop: number, loopS: number, S: number, out: Float32Array, reachM: number): number {
+   let n = 0;
+-  const put = (f: Foot, age: number, size: number) => { out.set([f.x, f.z, age, size], n++ * RING_STRIDE); };
++  const put = (f: Foot, age: number, size: number) => { out.set([f.x, f.z, age, size + Math.min(1 - (f.over ?? 1), 0.999)], n++ * RING_STRIDE); };
+   feet.forEach((f, i) => {
++    if (!((f.over ?? 1) > 0)) return; // its place in the round is kept (i), so the feet beside it do not change their step
+     put(f, FEET.lifeS, 2);
+     for (let k = 0; k < FEET.perLoop; k++) {
+       const age = ((loop + 1 - (k + i / feet.length) / FEET.perLoop) % 1) * loopS * S;
+@@ -62,14 +70,15 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
+     uReach: { value: new Vector3(reach, far, far) }, uLife: { value: new Vector3(FEET.lifeS, FEET.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(FEET.crests, train, train) },
+     uHeight: { value: new Vector4(tall, 1, 0, tall) }, uClassMm: { value: new Vector2(2, 3) }, uRingFade: { value: FEET.fadeS }, uCrestGap: { value: FEET.crestGapM },
+     uHollow: { value: new Vector4(2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) },
++    uFootGain: { value: 1 },
+   });
+   let feet: Foot[] = [], drawnAt = -1;
+   return {
+     mesh: new Mesh(geo, material),
+     stand(objects: readonly Stood[]): boolean {
+       const now = feetOf(objects);
+-      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r)) { feet = now; drawnAt = -1; }
+-      return feet.length > 0;
++      if (now.length !== feet.length || now.some((f, i) => f.x !== feet[i].x || f.z !== feet[i].z || f.r !== feet[i].r || f.over !== feet[i].over)) { feet = now; drawnAt = -1; }
++      return feet.some((f) => (f.over ?? 1) > 0);
+     },
+     at(loop: number): void {
+       if (drawnAt === loop || feet.length === 0) return;
+diff --git a/src/world/water/settings.ts b/src/world/water/settings.ts
+index 333c92ba..c7bf59dd 100644
+--- a/src/world/water/settings.ts
++++ b/src/world/water/settings.ts
+@@ -65,6 +65,11 @@ export const RINGS = {
+ export const FEET = {
+   parts: ['pillars'], most: 7, perLoop: 16, crests: 2, reachM: { desktop: 0.2, ipad: 0.2, iphone: 0.12 }, lifeS: 1.2, heightM: { desktop: 0.0055, ipad: 0.013, iphone: 0.009 }, crestGapM: 0.07, fadeS: 0.9,
+   dark: { reachM: 0.06, depth: 0.6, soft: 0.5, toward: 0.2, fillS: 1e4 },
++  // The share of a pillar's own height that must stand over the resting water for its ring and hollow to be whole;
++  // under it they go by how much stands, to none with its top under. AUTHORED (the kit gives a sinking pillar no
++  // ring): 1, so a pillar standing on the sea's level (src/scenes/week/index.ts) is whole at its rest and its ring goes
++  // evenly through the whole of its sinking or rising.
++  wholeShare: 1,
+ };
+ 
+ // D227, the hollow under a landing: the water's own, drawn in the ring's stamp from the rain's `landings` and
+diff --git a/src/world/water/shaders.ts b/src/world/water/shaders.ts
+index 1d390880..cd26aa72 100644
+--- a/src/world/water/shaders.ts
++++ b/src/world/water/shaders.ts
+@@ -394,7 +394,7 @@ export const RING_VERT = /* glsl */ `
+ ${GUARD}
+ // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
+ attribute vec4 aRing;
+-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
++uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut, uFootGain; uniform vec4 uHollow; uniform float uHollowDepth;
+ varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
+ void main(){
+   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
+@@ -410,9 +410,11 @@ void main(){
+   vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
+   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
+   float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
+-  vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
++  // A foot's stamp (./feet.ts) carries past its size's whole number what the foot lacks of standing whole: 1 for the rain (uFootGain 0) and for a foot standing whole.
++  float stands = mix(1.0, 1.0 - fract(aRing.w), uFootGain);
++  vRing = vec4(ar, reach, uCrests[cls], stands * tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
+   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
+-  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
++  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? stands * uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+   gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
+ }`;
+ 

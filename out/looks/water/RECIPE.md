@@ -1179,3 +1179,45 @@ Lab only; no source in a tree. All numbers MEASURED unless said. Patches in out/
   Ordinary pairs: 15 to 34 rings and 2 to 5 crowns end a frame, at their own ends.
 - r24s14 on tree 36 with `stripWind` [4.1, 7.9]: Rain against r24s8 0 px of 516,901 at frames 212, 248, 340; Fog
   against the strip off 0 px at 212 and 340. As sent 602,412 (r24s8 602,239; strip off 602,235).
+
+## The pair clips of xw, the count corrected, the feet's stamp (9 December, 9:55 to 10:40 PM MT)
+
+Lab only; no source in a tree. All numbers MEASURED unless said.
+
+- xw taken by the lead at 9:59 PM as the first sea cross that holds its number on all four moves; NOT PASSED (a long
+  swell fading in place while a short one grows is two seas laid over each other). The slide of the long set's tile
+  scale is not built before the lead has watched the clips. X5 enters no tree alone: it joins with the sea's cross,
+  leaning the same way over the same 16 frames, judged as a pair on one clip (lead, 9:50 PM).
+- The pair clips (/tmp/pairasm.py: tree 36 left, xw right, 1 to 1, 2396x882, 60 fps, real then half speed, iPhone to
+  iPad frames 996 to 1056, iPad to iPhone 984 to 1044, each end held half a second, 11.9 s): Sunny noon (sent 10:15
+  PM) and Rain noon (sent 10:30 PM). The join of the two halves of the Sunny clip's first draw (frames 292, 293) by
+  hash: clip pane and redraw both 77605841d2720a1e.
+- Rain, iPhone to iPad, the sea round the week row (560x280 px of the pane at 60,440), mean level change frame to
+  frame: tree 36 at the turn 25.52 against 9.48 and 8.88 (2.69 times); xw 9.61 against 8.61 and 8.88 (1.08 times). The
+  eye on the frames: at 1033 the iPhone's streaks and the iPad's broad bands stand one over the other; by 1035 to
+  1036 the streaks are nearly gone.
+- Rests by hash, xw against tree 36 (frame 950, sha256 of the pixels, first 12): Sunny iPhone 158a67b754b0, iPad
+  926e301ab171, Desktop b7dc241a8e84; Rain iPhone f339d4dda537, iPad 10c2ab35eb41, Desktop 3b9b9a6a0d8b. All six
+  EQUAL.
+- The count, corrected (it is counted by slot, not by parent): at 1028>1029 (Rain, iPad to Desktop) 1,096 of 4,933
+  rings stand in the same slot in the frame after, but 0.18 to 0.43 s younger and a median 0.75 mm aside; 3,837 have
+  no slot; carried whole, 1. Crowns: 0 of 86. Why: a landing's birth is its slot number over the list's length, and
+  the length is the layout's (10,192, 13,250, 11,211 by `RAIN.layoutCount` 1.0, 1.3, 1.1). To carry the list over a
+  flip: hold both lists through the change and gate each by its slot's birth against the flip's moment (rests stay
+  equal; ESTIMATED twice the stamps for under 3 s), or one list for all layouts (changes two rests). Not built; the
+  lead's to order.
+- x340w-on-d9feae16.patch also carries the sky's X5 files (the lab stood on them).
+- The feet's stamp (feet-over-on-d9feae16.patch, sha256 b89706aae93cee68; sent to the world 10:26 PM, who applies it
+  to the world's lab tree): `Foot.over` = clamp(top / (`FEET.wholeShare` x height), 0, 1), the top read from the
+  frame's posed objects; a stamp's size carries what the foot lacks past its whole number, and the ring's shader
+  (`uFootGain`, 0 for the rain, 1 for the feet) takes it off the packets' height and the hollow's depth; a foot with
+  its top under the water stamps nothing and keeps its place in the round. `wholeShare` 1, AUTHORED. Typecheck clean;
+  tests/water-feet.test.ts 7 of 7; stamps at rest 2, 1, 1 to the bit. The world's draw (10:33 PM, Desktop, Rainbow, px
+  over 24, whole frame): This Week to Now 938 then 1,183 at 239>240 (1.26 times; before 10,011 against 1,942); Now to
+  This Week 1,409, 799, 942 (before 10,865), the first step's excess in the icons' rows, not the water; both rests
+  EQUAL by hash to the world's lab tree before the patch. Not drawn: the frame where a top crosses the water. Bytes
+  not priced.
+- The sky's box for Rain's line (view kind=rain&level=high&diag=closeup&ui=0, Desktop 1408x792, columns 424 to 984,
+  frames 240, 300, 360, red mean over blue mean), tree 36: sea 4 to 20 px under row 612: 0.789, 0.788, 0.791; sky 0
+  to 16 px over: 0.837, 0.836, 0.835. The sea takes the low sky three ways: the join (`horizonSoft`), the row
+  (`horizonRow`, whole only where the row is warm, `horizonRowWarm` [0.8, 1.2], `horizonRowCool` 0.3) and its mirror.
