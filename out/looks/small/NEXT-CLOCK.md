@@ -2981,3 +2981,13 @@ WRONG FIRST: bar (2)'s twelve hours within 2 px NOT MET as read (changed piece: 
 Glass 0.9445 draws rest's own pixels: the last step is from glass 0.867 to whole in one frame.
 MEASURED MET: bar (5) rest equal by hash (sha256 0800a4158b0f...); the +45.5 of red is gone (vapour 1 to frame 7: -0.5 red at the top hour); the level falls one way at the three hours read; the width never falls; fastest frame 9 px against a mean of 7.8; the tube's line through the middle third -0.5 to 1.2 of 90.
 Free disk 1993744384 B.
+
+## 5.120 ROW 353, DRAFT 4, TURNS 7 and 8 of 8, the clip and the sheets (lab; clock read 14:36:37 MT, Dec 10)
+Turns 7 and 8 (r353-d7, -d8): the clip's left pane, the forming as it stands at 219619aa by the knob (the tree's road, in draft 4's build), the same twelve clock frames. All eight turns are spent; no draw more.
+Clip (1732 x 890, 60 a second, 3.50 s, 210 frames: real pace twice, quarter pace twice; the 2x still's own px 1 to 1, an 860 px box about the ring's middle, the page's labels cut by it), its strip (the hour at 0 degrees), and the 3 times sheets of four hours, frames 1 to 7 and 8 to rest: the lab-353-draft4-* files here.
+WRONG BY EYE at 3 times: (a) frames 1 and 2 the mist is a firm small white pill on the tube, not a mist (its soft edge is under 1 px at that size); (b) at frame 7 the body's faint outline stands OUTSIDE the mist at the top left lump and the two ends: a second outline outside the first, bar (1);
+(c) the side hour's tick lies as a straight bright line through the cloud's thin left end from frame 6 to frame 11, and the tube's two lines cross the 150 degree hour's cloud as bright stripes at frames 8 and 9: bar (4)'s eye half NOT MET; (d) a line of the tube stands through the side hour's body at frames 11 to 12;
+(e) the milk glass between glass 0.25 and 0.6 still stands in the body's middle (frames 8 to 10), thinning to the ends and no longer filled to the rim; (f) at the whole ring's size the twelve mists at frame 7 read as twelve white balls on the ring.
+The draft does NOT meet its bars: (1) by eye no (b); (2) twelve within 2 px no; (3) top hour 13.0 of luma a frame, no by 0.5; (4) numbers at or under the bar but for 0.34 at one hour, eye no (c); (5) yes.
+Worktree /tmp/wt-join restored clean at d2f28b2b (agent/small-ring-out); the patch is byte for byte the tree that was drawn.
+Free disk 1726996480 B.
