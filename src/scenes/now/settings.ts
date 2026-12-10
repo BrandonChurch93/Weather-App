@@ -33,8 +33,18 @@ export const RING_HOURS = 12;
  * sculpture covers it. `markUnderDeg`: how far from a seat's middle on the circle the light may stand and still be under it (STATED,
  * not measured: half an hour's box seen from the centre, 7.8 degrees, less the ball's own 2.2); further off it stays. `seatWordsAfter`: the
  * share of a seat's `seatBeats` after which its words begin, so no word stands before its sculpture is seen; they are whole with it.
+ * LAB CELL, THE FIRST GLASS IN ONE GESTURE (the lead's cell of Dec 10, 2026, 12:35 PM MT, row 353; the clocks alone, no dress; no head):
+ * (a) the first bead no longer stands alone on the sky for half a beat: it comes inside the room's last frames (`ringFrom`: the room
+ * less the bead's own `markFormBeats`, so it is whole as the room comes to rest) and grows on every frame of its 0.2 beat; the head
+ * leaves it at once (`tubeFrom`: a thirtieth of a beat inside the bead's end, so the arc's second step falls on the frame after the
+ * whole bead at 30 frames to the beat and nothing stands). (b) The half beat won is the run's: `ringBeats` is all of `tubeFrom` to
+ * `seatsFrom`, one `swell`, slow out of the bead and slowing into the close; the move's 6 beats and its room stand.
+ * (c) THE CLOSE: the head no longer eases to a stop on the seat, its round end pressed on the tail's round end (two frames of a waist
+ * with the longer run, by the sum): the one swell carries it through home to the arc's whole share, so it passes the tail's end at
+ * about half its top pace and comes to rest inside the closed tube while the last ticks grow. `headBeats`, `ticksBeats` and
+ * `RING_CLOSE_SHARE` are not read by the stage in this cell (they stand for the tests' sake, which name what the cell changed).
  */
-export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
+export const RING_ENTRANCE = { ringFrom: 1.8, markBeats: 0.5, markFormBeats: 0.2, tubeFrom: 59 / 30, ringBeats: 61 / 30, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
 /**
  * LAB CELL, NO LIGHT AT NOW (the lead's cell of Dec 10, 2026, 9:00 AM MT, row 353; no head): the light at NOW's seat is not drawn
  * (`light` 0: its opacity and its radius' share are handed 0), and the tube's round cap alone starts at NOW's seat in the light's own
