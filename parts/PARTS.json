@@ -590,7 +590,7 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/lightning.ts",
-      "sha256": "0f39fe8db381055983ceea6507583a70ad682e5490fca4f79e8824f09d0ea84a",
+      "sha256": "c4908bad6dbba9c414641ace3b00578cdca47de62a1d7ed5bf794d835d325def",
       "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. Since Dec 6, 2026, 5:04 PM MT (the lead's leave, the vapour's ask): the light's colour is `LIGHTNING.rgb` [0.116, 0.084, 0.145] (was [0.105, 0.0875, 0.14]: redder, less green, so the lit vapour reads violet and not grey) and the heart stands at `LIGHTNING.heart.at` [-0.02, -0.18, 0] (was -0.1 up: 0.68 of the glass's height under its top, the picture's 0.675, MEASURED). A first version for the look rounds, not a pass."
     },
     {
