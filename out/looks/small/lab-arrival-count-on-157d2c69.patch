@@ -1,0 +1,538 @@
+diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
+index 61dc7368..a0b27fde 100644
+--- a/src/world/small/arrival.ts
++++ b/src/world/small/arrival.ts
+@@ -29,6 +29,10 @@ export function gradeOfPhase(phase: number): Grade | null {
+   const level = Math.round(unit(phase) * ARRIVAL.levels);
+   return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here: level };
+ }
++/** How far a thing's vapour stands as the frame carries it, smooth where a `Grade` goes in steps; 1 at rest. A gathering body's vapour takes this share of its cover (the shop's `wear`), so nothing stands whole at the vapour's first step. */
++export const standsOf = (arrival: WorldArrival | undefined): number => (arrival ? unit(arrival.vapour) * unit(arrival.opacity) : 1);
++/** How far a thing's glass is clear as the frame carries it, smooth where a `Grade` goes in steps; 1 at rest. */
++export const clearOf = (arrival: WorldArrival | undefined): number => (arrival ? unit(arrival.glass) : 1);
+ export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
+ /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
+ export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
+@@ -45,17 +49,36 @@ export const thinPx = (here: number, px: number): number => (here >= 1 ? 0 : (AR
+  * body is mixed into what is behind it from its outline inward (the glass's own outline fade, widened). At rest the
+  * dress is the one given, untouched. `spanM` the thing's width in metres, `px` its width as drawn.
+  */
+-export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: number, px: number): GlassDressOptions {
++/** LAB ONLY, never for a tree: the lit vapour's numbers by the page's query `lb` (JSON). */
++export const LAB: { tube?: number; hours?: number; bright?: number; cover?: number; sun?: number; drops?: number; fall?: number; shade?: number; grow?: number; dense?: number; absorb?: number; reach?: number; rimz?: number; coverTo?: number } = JSON.parse(new URLSearchParams(globalThis.location?.search ?? '').get('lb') ?? '{}');
++type Milk = NonNullable<GlassDressOptions['milk']>;
++/**
++ * A body's own vapour as it stands while its glass is `clouded` over (MOTION 9.1, beat 1: vapour gathers into the
++ * outline): its own masses at the gathering vapour's brightness and cover (ARRIVAL.clouded) by `share` of the way, and
++ * at its sun and fill by `lit` of that, so a body whose own vapour is dark forms as lit vapour, not as a shape darker
++ * than its ground. Pure numbers of the dress: the glass's `milkLight` takes them at each draw.
++ */
++export function vapourOf(own: Milk, clouded: number, share: number, lit: number): Milk {
++  const look = ARRIVAL.clouded, t = clouded * share, to = (a: number, b: number, by: number): number => a + (b - a) * by;
++  const by = t * lit * clouded ** ((LAB.fall ?? 1) - 1);
++  return { ...own, bright: to(own.bright, LAB.bright ?? look.bright, t), cover: lit > 0 && LAB.coverTo !== undefined ? to(own.cover, LAB.coverTo, t) : to(own.cover, Math.max(own.cover, lit > 0 ? LAB.cover ?? look.cover : look.cover), t), ...(lit > 0 ? { sun: to(own.sun, LAB.sun ?? look.sun, by), ...(LAB.shade !== undefined && own.shade ? { shade: to(own.shade, 0, by * LAB.shade) } : {}), ...(own.fill ? { fill: [to(own.fill[0], look.fill[0], by), to(own.fill[1], look.fill[1], by), to(own.fill[2], look.fill[2], by)] as const } : {}) } : {}) };
++}
++export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: number, px: number, lit = 0): GlassDressOptions {
+   if (isWhole(grade)) return dress;
+   const { glass, here } = sharesOf(grade), clouded = 1 - glass, look = ARRIVAL.clouded, out: GlassDressOptions = { ...dress };
+-  const mix = (a: number, b: number): number => a + (b - a) * clouded;
+   if (clouded > 0) {
+     const own = dress.milk, massM = spanM * look.massTimes;
+     out.milk = own
+-      ? { ...own, bright: mix(own.bright, look.bright), cover: mix(own.cover, Math.max(own.cover, look.cover)) }
++      ? vapourOf(own, clouded, 1, lit)
+       : { lobes: [[0, 0, 0, massM]], sigmaPerM: look.depthAcross / (Math.sqrt(Math.PI) * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover * clouded, sun: look.sun, fill: look.fill };
+-    if (dress.rim !== undefined) out.rim = dress.rim * glass;
+-    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * glass };
++    const most = clouded ** (LAB.fall ?? 1);
++    if (lit > 0 && own && LAB.grow !== undefined) out.milk = { ...out.milk!, lobes: own.lobes.map((m) => [m[0], m[1], m[2], m[3] * (1 + (LAB.grow! - 1) * most)] as const), ...(LAB.dense !== undefined ? { sigmaPerM: own.sigmaPerM * (1 + (LAB.dense - 1) * most) } : {}) };
++    if (lit > 0 && LAB.reach !== undefined && dress.reachM !== undefined) out.reachM = dress.reachM * glass ** LAB.reach;
++    if (lit > 0 && LAB.absorb !== undefined && dress.absorbPerM) out.absorbPerM = [dress.absorbPerM[0] * glass ** LAB.absorb, dress.absorbPerM[1] * glass ** LAB.absorb, dress.absorbPerM[2] * glass ** LAB.absorb];
++    if (dress.rim !== undefined) out.rim = dress.rim * glass * glass; // by the square: the first eighth of the glass lights 1/64 of the rim, not an eighth of it at once
++    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * Math.max(glass * glass, ARRIVAL.lineLeast) }; // by the square, as the rim: it has no setter, so its first step is a 64th; // never exactly 0: the glass draws a tube whose line's amount is 0 as a solid body, so an hour flipped from one body to another at the glass's first step
++    // LAB trial 9: the clear rim zone drawn in to nought at glass 0 (the milk runs to the outline), back to its own width by the glass's share to the power `rimz`.
++    if (lit > 0 && LAB.rimz !== undefined && out.tube?.widthM && out.milk) { const z = Math.max(glass ** LAB.rimz, 0.001); out.tube = { ...out.tube, widthM: out.tube.widthM * z }; if (out.milk.rimSoft) out.milk = { ...out.milk, rimSoft: out.milk.rimSoft * z }; }
+   }
+   // Its own light is there as far as its glass is clear and as much of it stands.
+   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
+diff --git a/src/world/small/index.ts b/src/world/small/index.ts
+index e9f4fe4d..538819b4 100644
+--- a/src/world/small/index.ts
++++ b/src/world/small/index.ts
+@@ -22,7 +22,7 @@ import { createNightDrawer, NIGHT_PARTS } from './night';
+ import { createIceDrawer } from './ice';
+ import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
+ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+-import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
++import { LAB, WHOLE, arrivalDress, gradeKey, gradeOf, clearOf, gradeOfPhase, isWhole, sharesOf, standsOf, vapourOf, type Grade } from './arrival';
+ import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+ import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+ import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+@@ -641,13 +641,14 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
+ /** The mirrored glyph is the Moon page's title glyph: its masses change sides with it. Its own fuller shape and silver white light are `MOON_SHAPES.title` and `RIM_LIGHT.title`. */
+ 
+ /** What one thing wears, piece by piece: the mesh and the dress of each of its draws, made when asked. The drawer's own make and the door's (./door.ts) are this one. */
+-interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
+-function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number): Worn[] {
+-  const fit = (worn: GlassDressOptions): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held);
++interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean; /** Its milk at a glass share (./arrival.ts: arrivalDress), smooth where its grade goes in steps: told at each draw of a move. */ milkAt: (clear: number) => GlassDressOptions['milk'] }
++function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number, lit = 0): Worn[] {
++  const fit = (worn: GlassDressOptions, at = grade): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, at, spanM, held, lit);
++  const both = (worn: () => GlassDressOptions): Pick<Worn, 'dress' | 'milkAt'> => ({ dress: () => fit(worn()), milkAt: (clear) => fit(worn(), { glass: clear * ARRIVAL.levels, here: grade.here }).milk });
+   const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
+   // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
+-  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+-  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
++  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), ...both(() => heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
++  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, ...both(() => heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
+ }
+ /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
+ export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false): Wear[] | null {
+@@ -665,7 +666,7 @@ const nothing = new Matrix4().makeScale(0, 0, 0), nowhere = new Camera();
+ 
+ function workshop(context: PartContext) {
+   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
+-  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean }>();
++  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean; milk: GlassDressOptions['milk'] }>();
+   const recipes = new Map<string, Piece[] | null>();
+   const model = new Matrix4(), local = new Matrix4(), turn = new Matrix4(), lanes = new Map<number, Matrix4[]>();
+   let frameNo = 0;
+@@ -694,15 +695,18 @@ function workshop(context: PartContext) {
+     return true;
+   };
+   /** The dress of `key`, made where there is none. In a walk for the door: null where the walk's room is spent, and nothing is to be drawn. */
+-  const wear = (key: string, mesh: () => FamilyMesh, dress: () => GlassDressOptions) => {
++  const wear = (key: string, mesh: () => FamilyMesh, dress: () => GlassDressOptions, stands?: number, milkNow?: () => GlassDressOptions['milk']) => {
+     let one = kept.get(key);
+     if (!one) {
+       if (dry) { if (dry.room === 0) return null; dry.room -= 1; }
+       const made = mesh(), opts = dress();
+-      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined };
++      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined, milk: opts.milk };
+       kept.set(key, one);
+     }
+     if (dry) one.held = true; else one.drawn = frameNo;
++    // A body in a move gathers (./arrival.ts, standsOf): its vapour's cover is as far as its vapour stands, told for each draw; at rest nothing is told.
++    // And its cover and brightness are its milk's at the frame's own glass share (`milkNow`), not at the grade's step.
++    const milk = stands !== undefined && milkNow ? milkNow() : one.milk; if (!dry && stands !== undefined && milk?.fill) one.dress.milkLight(milk.bright, milk.cover * stands, milk.sun, milk.shade ?? 0, milk.fill);
+     return dry ? null : one;
+   };
+   return {
+@@ -751,7 +755,7 @@ function workshop(context: PartContext) {
+     /** What the door holds: the dresses kept for the frame at rest, and the programs' holders. */
+     doorInfo: () => ({ held: [...kept.values()].filter((one) => one.held).length, holders: holders.size, shut }),
+     /** Draws one small thing whose middle and facing are `base`. */
+-    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1): Readout {
++    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false, grade: Grade = WHOLE, joined = false, rays = 1, arrival?: WorldObject['arrival']): Readout {
+       const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
+       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
+       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
+@@ -761,16 +765,18 @@ function workshop(context: PartContext) {
+       const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${joined ? '|j' : ''}${rays !== 1 ? `|r${rays}` : ''}`, side = mirrored ? -1 : 1;
+       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels, joined, rays));
+       const pieces = recipes.get(sized);
+-      const shares = sharesOf(grade);
++      const shares = sharesOf(grade), clear = arrival ? clearOf(arrival) : shares.glass; // the inner lights go with the frame's own glass share where there is one
+       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
+       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
+-      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
++      const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held, where === 'ring' ? (LAB.hours ?? ARRIVAL.lit.own) : 0), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress, isWhole(grade) ? undefined : standsOf(arrival), arrival && (() => one.milkAt(clearOf(arrival)))));
+       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
+       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
+       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
+       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
+       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
+       let triangles = 0, draws = 0;
++      // A thing's weather starts as its glass clears (MOTION 9.1; settings: ARRIVAL.weather): in a move its pieces stand at the frame's glass share of their size, none at glass 0.
++      const falls = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (isWhole(grade) || !(ARRIVAL.weather as readonly string[]).includes(piece.key) ? poses : poses.map((pose) => { const size = pose ? pose.size * clear ** (LAB.drops ?? 1) : 0; if (arrival && !arrival.weatherBorn && size > 0) (globalThis as { __labBorn?: number }).__labBorn = ((globalThis as { __labBorn?: number }).__labBorn ?? 0) + 1; /* LAB assert (lead, 1:24 AM Dec 10): a drop's size is 0 while its weather is not born */ return pose ? { ...pose, size } : pose; }));
+       const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
+       const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
+       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
+@@ -781,10 +787,12 @@ function workshop(context: PartContext) {
+         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
+         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
+         if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+-        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
++        // LAB COUNT ONLY (lead, 1:56 AM Dec 10; never for a tree): a forming hour of the ring is seen through by the glass's own `arrival` (its opacity), which the family's dress already names on every small solid.
++        if (where === 'ring' && piece.seeThrough === undefined && one.forms && grade.glass < ARRIVAL.levels) { one.dress.arrival(1, 1, 0.6 + (0.4 * grade.glass) / ARRIVAL.levels); (globalThis as { __labSeen?: number }).__labSeen = ((globalThis as { __labSeen?: number }).__labSeen ?? 0) + 1; }
++        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * clear })); one.dress.inner(sided(lights)); }
+         if (piece.lanes) {
+           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
+-          const poses = piece.lanes(moment);
++          const poses = falls(piece, piece.lanes(moment));
+           let places = lanes.get(poses.length), out = 0;
+           if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
+           poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose); out += 1; } else places![n].makeScale(0, 0, 0); });
+@@ -806,12 +814,12 @@ function workshop(context: PartContext) {
+         const one = dressed[alone.length]!;
+         const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
+         for (const piece of pieces) if (piece.join) {
+-          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
++          const own = piece.lanes ? falls(piece, piece.lanes(moment)) : [piece.pose(moment)];
+           for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
+           if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+           if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
+         }
+-        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
++        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * clear }))));
+         let places = lanes.get(poses.length), out = 0;
+         if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
+         poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
+@@ -819,8 +827,9 @@ function workshop(context: PartContext) {
+       }
+       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
+     },
+-    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4): void {
+-      wear(key, make, () => dress)?.dress.draw(pass, at);
++    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4, stands?: number, see?: number, milkNow?: () => GlassDressOptions['milk']): void {
++      const one = wear(key, make, () => dress, stands, milkNow); if (one && see !== undefined) one.dress.arrival(1, 1, see); // `see`: how far a dress that names `arrival` is seen through, told at each draw
++      one?.dress.draw(pass, at);
+     },
+     dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
+   };
+@@ -947,16 +956,25 @@ export const joinedAt = (code: string, tier: 'final' | 'high' | 'medium' | 'low'
+ /** The ring's share of the frame at its layout and level (settings: RING_SHARE); a layout with no ring of its own is as iPad. */
+ const shareOf = (frame: WorldFrame) => RING_SHARE[frame.format.layout === 'iphone' ? 'iphone' : 'ipad'][frame.format.tier];
+ /** The dress of the ring's tube and ticks (settings: RING.tube, RING.tubeBody): the wall's body is the mass toward the sun and one wide mass about the ring's middle, so the tube is a pale glass all the way round (RING.tubeBody.evenTimes). The drawer's and the door's (./door.ts) are this one. */
+-function tubeDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
++function tubeMilk(radius: number, sunny: Sunny): NonNullable<GlassDressOptions['milk']> {
+   const wall = milky(radius * RING.tubeBody.massTimes, RING.tubeBody, [[sunny.x * radius * RING.tubeBody.at, sunny.y * radius * RING.tubeBody.at]]);
+-  return arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade } }, at, 2 * radius * RING.tubeShare, tubePx);
++  return { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven, shade: RING.tubeBody.shade };
++}
++/** The tube's vapour in a move at a glass share: its own milk, lit as gathering vapour by a part (settings: ARRIVAL.lit.tube; the whole of the clouded body's stood it as a bold white hoop, its own alone as a dull grey band). */
++const tubeVapour = (radius: number, sunny: Sunny, clear: number): GlassDressOptions['milk'] => vapourOf(tubeMilk(radius, sunny), 1 - clear, LAB.tube ?? ARRIVAL.lit.tube, 1);
++function tubeDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
++  const milk = tubeMilk(radius, sunny);
++  // In a move the tube gathers by its vapour's share (the shop's `wear`), its vapour lit and smooth by the frame's glass share (`tubeVapour`, told at each draw), and its rim comes with its glass.
++  return { ...arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk }, at, 2 * radius * RING.tubeShare, tubePx), milk: isWhole(at) ? milk : tubeVapour(radius, sunny, sharesOf(at).glass) };
+ }
+ /** The dress of the tube's lit core (settings: RING.core): two soft masses, toward the sun and away from it, and the two that stand off the arcs they light (RING.core.body.along). The drawer's and the door's are this one. */
+ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Grade, tubePx: number): GlassDressOptions {
+   const front = radius * RING.core.body.at, back = radius * RING.core.body.back;
+   const thread = milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]);
+   const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
+-  return arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, at, 2 * radius * RING.tubeShare, tubePx);
++  // In a move the arcs come in over the tube with the ring's glass. The core's glass reads what is behind the ring and paints it over the tube, so a core drawn at all, however small its covers, wiped the tube's own band in one frame (MEASURED Dec 10, 2026: the step at the glass's first eighth). So it wears its rest's milk and rim, named to be seen through (the glass's `arrival`), and the drawer tells it the frame's glass share at each draw.
++  const rest: GlassDressOptions = { ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, made = arrivalDress(rest, at, 2 * radius * RING.tubeShare, tubePx);
++  return isWhole(at) ? made : { ...made, milk: rest.milk, rim: rest.rim, arrival: { plain: true } };
+ }
+ /** The dress of the NOW mark at a level of its swell (settings: RING.mark). */
+ const markWear = (r: number, level: number, at: Grade, markPx: number): GlassDressOptions => arrivalDress(markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, markPx);
+@@ -1008,14 +1026,16 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
+         // The tube takes the sun by where it faces (settings: RING.tubeBody, RING.core.body): its body is one soft mass toward the sun, so the arc that looks to the sun is cream and the arcs that run along the light are clear; the ticks are of the wall's own glass.
+         const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay);
+-        if (ownHere) shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks), ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })]), tubeDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx, cy, cz));
++        // In a move the ticks ride the ring's glass (the lead's cell of Dec 9, 2026, 10:45 PM MT): their length from the tube's wall inward and their points' size are its clear share of their rest's, and at glass 0 there is none. At rest: the mesh it always was.
++        const clear = sharesOf(ringGrade).glass, gathers = isWhole(ringGrade) ? undefined : Math.max(...shown.map((one) => standsOf(one.object.arrival))), ticks = clear < 1 ? { ...RING.ticks, to: RING.ticks.from + (RING.ticks.to - RING.ticks.from) * clear, hourTo: RING.ticks.from + (RING.ticks.hourTo - RING.ticks.from) * clear } : RING.ticks;
++        if (ownHere) shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ...(clear > 0 ? [ringTicksMesh(radius, ticks), ringGlintsMesh(radius, ticks, radius * RING.glint.size * clear, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })] : [])]), tubeDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx, cy, cz), gathers, undefined, isWhole(ringGrade) ? undefined : () => tubeVapour(radius, sunny, Math.max(...shown.map((one) => clearOf(one.object.arrival)))));
+         // The tube's lit core, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there, and it is there as far as the tube runs across the light: two soft masses, toward the sun and away from it, none where the tube runs along the light.
+-        const side = coreSide(lightWay);
++        const side = coreSide(lightWay), see = isWhole(ringGrade) ? undefined : Math.max(...shown.map((one) => clearOf(one.object.arrival))); // in a move the core is seen through by the frame's glass share, smooth where a grade goes in steps (coreDress)
+         const near = (tubeM * RING.core.frontTubes) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[1] - cy, frame.camera.position[2] - cz) || 1);
+         // The split of the one light (the lead's ruling 2 of Dec 6, 2026, 5:59 AM MT; settings: RING.core.body.along): the glass gives a milk the sun on the side of its masses the sun stands on and the sky's fill everywhere. So each mass stands off the arc it lights: the two above toward the ring's middle and past the far arc, so both arcs across the light lie on their masses' sunward side and take the sun's cream; and one mass by each arc that runs along the light, set toward the sun from it, so that arc lies on its mass's side away from the sun and keeps the zenith's blue alone. No draw, no light added.
+         // Where the eye stands before the ring, across its plane, in steps of the ring's radius (settings: RING.core.eyeSteps): the band's faces lean square to the sight, and the mesh is one per step.
+         const eyeStep = { x: Math.round(((frame.camera.position[0] - cx) / radius) * RING.core.eyeSteps), y: Math.round(((frame.camera.position[1] - cy) / radius) * RING.core.eyeSteps) };
+-        if (ownHere) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}|p${tubePx}` /* fault 373: the core's dress reads the tube's px at rest too (its edge's cover, coreDress), so that px stands in its key always, not in a move alone: a ring come whole from another size no longer wears that size's edge */, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
++        if (ownHere && see !== 0) shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${see === undefined ? '' : gradeKey({ glass: 0, here: ringGrade.here })}|p${tubePx}` /* fault 373: the core's dress reads the tube's px at rest too (its edge's cover, coreDress), so that px stands in its key always, not in a move alone: a ring come whole from another size no longer wears that size's edge */, () => { const eye = { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }; return merge([bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, eye), /* the tube's two edge lines (settings: RING.edge, RING.edgeFar) */ edgeRingMesh(radius, tubeM, RING.edge, sunny, false, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edge.low, RING.core.facing.high, eye), edgeRingMesh(radius, tubeM, RING.edgeFar, sunny, true, RING.core.steps, 2 * tubeM * RING.core.fade, RING.edgeFar.low, RING.core.facing.high, eye)]); }, coreDress(radius, grade, sunny, ringGrade, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near)), undefined, see); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
+       }
+       for (const { object: hour, grade: at } of hoursHere ? shown : []) {
+         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
+@@ -1024,7 +1044,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
+         const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
+         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
+         const px = (spanM * frame.camera.focalPx) / far;
+-        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1));
++        readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, hour.arrival));
+       }
+       for (const { object: mark, grade: at } of ownHere ? marks : []) {
+         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
+diff --git a/src/world/small/night.ts b/src/world/small/night.ts
+index 46f23bfd..3958b8db 100644
+--- a/src/world/small/night.ts
++++ b/src/world/small/night.ts
+@@ -10,7 +10,7 @@ import { KIND_BODIES } from '../../motion/travellers';
+ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+ import { merge, type FamilyMesh } from '../family/geometry';
+-import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
++import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, standsOf, type Grade } from './arrival';
+ import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
+ import { ball, crescentMesh, starMesh, type Point } from './geometry';
+ import { milky } from './moon';
+@@ -138,7 +138,7 @@ export function createNightDrawer(part: string): PartFactory {
+         const leaves = meets(pass, object, leavesFor), one = dressOf(spanM, px, grade, leaves), milk = one.milk;
+         one.frame = frames;
+         // A body on its way in or out: its vapour's light is told for each draw, since by night it is another (formingBright); by day it is told the one it was made with.
+-        if (milk?.fill && !isWhole(grade)) one.dress.milkLight(formingBright(milk.bright, grade, pass.shared.light?.sunAltitudeDeg), milk.cover, milk.sun, milk.shade ?? 0, milk.fill);
++        if (milk?.fill && !isWhole(grade)) one.dress.milkLight(formingBright(milk.bright, grade, pass.shared.light?.sunAltitudeDeg), milk.cover * standsOf(object.arrival), milk.sun, milk.shade ?? 0, milk.fill);
+         model.makeTranslation(x + body.middle[0] * spanM, y + body.middle[1] * spanM, z).multiply(turn.makeRotationZ(object.at.rotation[2] * RAD));
+         if (leaves) {
+           // The leaving body of a crossing: mixed over the frame by its share, a crescent's inner limb softened (the glass's ball-behind thinning on its inner disc, grown as it leaves), and drawn AFTER the arriving body, by that part's drawer. To the eye it is drawn its own width nearer along the eye's line, at the same place and size in the picture, so the arriving body does not hide it; its image in the sea stays where it is.
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..ba4016a8 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -258,7 +258,7 @@ export const CROSSING = { from: 0.8, grow: 1 } as const;
+  * by NIGHT_LINE's ramp: nought from the horizon up, whole from `NIGHT_LINE.fullDeg` down; told to the dress for each draw
+  * (the glass's `milkLight`), light() alone, no lamp. A look of the eye on the lab's cell, not a measure's.
+  */
+-export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
++export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, /** How far a body's own vapour takes the gathering vapour's light while its glass is clouded over (./arrival.ts, vapourOf): `own` a body with vapour of its own, `tube` the ring's tube (the whole of it stood as a bold white hoop). `weather`: the pieces that are a thing's weather, which start as its glass clears (MOTION 9.1). */ lit: { own: 1, tube: 0.3 }, weather: ['drops', 'under', 'hail'], thinSpans: 0.5, /** The least share of its tube line's amount a clouded body keeps (./arrival.ts): the glass draws a line of amount 0 as a solid body. */ lineLeast: 0.001 } as const;
+ /**
+  * A small thing's own light against the hour (./ownlight.ts): `fitSunDeg` the sun's height of the picture its light was
+  * fit on (MEASURED Dec 5, 2026: 7.54 degrees at the app's default Now, the instant of Desktop 01 Now), `levels` the
+diff --git a/tools/lib/png-diff.mjs b/tools/lib/png-diff.mjs
+deleted file mode 100644
+index 01a14c09..00000000
+--- a/tools/lib/png-diff.mjs
++++ /dev/null
+@@ -1,59 +0,0 @@
+-// Where two pictures of one size differ: how many pixels, by how much, in which box and in which tiles of a grid.
+-// It reads two PNG files in a page of the browser a tool already holds (no package is added for it): each is decoded by
+-// the browser and its pixels are read from a 2D canvas, which gives a screenshot's bytes back as they are (a screenshot
+-// has no clear pixel, so nothing is lost to the canvas's own way of holding colour).
+-import { readFileSync } from 'node:fs';
+-
+-/**
+- * `a` and `b`: two PNG files. `cols` by `rows`: the grid the counts are given in, row by row from the top left.
+- * Gives { width, height, differ, over, most, box: [left, top, right, bottom] | null, tiles: number[][] }, or
+- * { sizes: [[w, h], [w, h]] } alone when the two are not one size. `over`: the pixels a channel of which differs
+- * by more than `level` of 255.
+- */
+-export async function pngDiff(browser, a, b, { cols = 4, rows = 6, level = 8 } = {}) {
+-  const context = await browser.newContext();
+-  try {
+-    const page = await context.newPage();
+-    return await page.evaluate(async ({ files, cols, rows, level }) => {
+-      const read = async (base64) => {
+-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+-        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+-        const pen = canvas.getContext('2d', { willReadFrequently: true });
+-        pen.drawImage(bitmap, 0, 0);
+-        return { width: bitmap.width, height: bitmap.height, data: pen.getImageData(0, 0, bitmap.width, bitmap.height).data };
+-      };
+-      const [one, two] = [await read(files[0]), await read(files[1])];
+-      if (one.width !== two.width || one.height !== two.height) return { sizes: [[one.width, one.height], [two.width, two.height]] };
+-      const { width, height } = one;
+-      const tiles = Array.from({ length: rows }, () => new Array(cols).fill(0));
+-      let differ = 0, over = 0, most = 0, left = width, top = height, right = -1, bottom = -1;
+-      for (let y = 0; y < height; y += 1) {
+-        for (let x = 0; x < width; x += 1) {
+-          const at = 4 * (y * width + x);
+-          const by = Math.max(Math.abs(one.data[at] - two.data[at]), Math.abs(one.data[at + 1] - two.data[at + 1]), Math.abs(one.data[at + 2] - two.data[at + 2]), Math.abs(one.data[at + 3] - two.data[at + 3]));
+-          if (by === 0) continue;
+-          differ += 1;
+-          if (by > level) over += 1;
+-          if (by > most) most = by;
+-          if (x < left) left = x;
+-          if (x > right) right = x;
+-          if (y < top) top = y;
+-          if (y > bottom) bottom = y;
+-          tiles[Math.min(rows - 1, Math.floor((y * rows) / height))][Math.min(cols - 1, Math.floor((x * cols) / width))] += 1;
+-        }
+-      }
+-      return { width, height, differ, over, most, level, box: differ > 0 ? [left, top, right, bottom] : null, tiles };
+-    }, { files: [readFileSync(a).toString('base64'), readFileSync(b).toString('base64')], cols, rows, level });
+-  } finally {
+-    await context.close();
+-  }
+-}
+-
+-/** The difference in words, one line: the count, the largest step, the box and the grid's rows from the top. */
+-export function diffWords(diff) {
+-  if (diff.sizes) return `not one size (${diff.sizes.map((size) => size.join('x')).join(' against ')})`;
+-  if (diff.differ === 0) return `0 px differ of ${diff.width}x${diff.height}`;
+-  return `${diff.differ} px differ of ${diff.width}x${diff.height} (${diff.over} by more than ${diff.level} of 255, the most ${diff.most}), in the box x ${diff.box[0]} to ${diff.box[2]}, y ${diff.box[1]} to ${diff.box[3]}; `
+-    + `by tiles of a ${diff.tiles[0].length} by ${diff.tiles.length} grid, rows from the top: ${diff.tiles.map((row) => row.join(' ')).join(' / ')}`;
+-}
+diff --git a/tools/lib/walk-case.mjs b/tools/lib/walk-case.mjs
+deleted file mode 100644
+index ac7da9f2..00000000
+--- a/tools/lib/walk-case.mjs
++++ /dev/null
+@@ -1,182 +0,0 @@
+-// The size-walk case of the repeatability proof: npm run determinism -- --walk [--kind rain] [--prove]
+-// (the lead's order of Dec 10, 2026, 1:09 AM MT). A frame reached by `setMove` through a size walk is the same picture
+-// as that frame drawn first on a fresh page: what a page drew at other sizes leaves nothing in it. `tools/determinism.mjs`
+-// by itself proves "B after A" only by `frame(n)` on one size; this case walks the size.
+-//
+-// THE CASE: iPad to iPhone, the nine steps of tests/frame-checks.mjs (the device bars in a move): the page stands at
+-// rest on iPhone, then the move's shares 0.5 to 1 in sixteenths of a move half a bar long; step 9 is share 1, the
+-// page's tenth draw. The pages are opened as that test opens them: capture, size=ipad, a window of 1440 by 900 at
+-// scale 1. Compared at step 9: the world's pixels (`drawn.pixelHash`), the page's whole picture (a screenshot, which
+-// holds the type too) and the type alone (the same with the canvases hidden).
+-//
+-// GREEN: the three are the same on the two pages, with no page error and no call outside the page's own files.
+-// RED: the difference is placed (tools/lib/png-diff.mjs: the count, the box, a grid of tiles), and two more pages are
+-// drawn to split it: at rest and then step 9 (does ONE earlier draw at the same size do it), and step 8 and then step
+-// 9 (does one earlier draw at another size do it). No retry: a red stays red.
+-// --prove: the proof that a difference is seen and placed. Step 9 is compared with step 8, each the first draw of a
+-// fresh page; the run must say DIFFERENT and place it. Its record goes to out/work/determinism-walk-proof.json.
+-//
+-// THE SECOND CASE, --leg (the lead's order of Dec 10, 2026, 1:20 AM MT; the rain's leg): the same move at iPad's
+-// widths, where the hour ring travels. Capture opened at size=ipad with ui=0, route now, a window of 1194 by 852 at
+-// scale 1; the move begins at bar 33 and is 2 beats long, 12 steps a beat; step 9 (share 0.375, the layout still
+-// iPad's) as a fresh page's first draw against step 9 drawn after step 8. Two pages; its record goes to
+-// out/work/determinism-walk-leg.json. RED on tree 36 (MEASURED Dec 10, 2026: 4,598 px on the ring's top and bottom
+-// arcs): the ring's lit core keeps the tube's width in px of the first draw that asked for it. It stays red until
+-// its owner mends that; the tool does not retry it and does not excuse it.
+-//
+-// THE THIRD CASE, --links (the lead's order of Dec 10, 2026, 1:35 AM MT): the programs a page links AFTER it is
+-// ready, inside a walked move, by part. A program linked inside a move is a hitch in the film and a wait on a live
+-// page; the doors are there so that none is. One capture page at size=ipad, route now, a window of 1408 by 852 at
+-// scale 1; the move Now to This Week, begun at bar 2.05, 120 frames long (frame n at bars 2.05 + n / 120); the frames
+-// asked in order on the one page (--frames, by default frame 1 and every fifth to 120). After each frame it reads
+-// the link hook's count (tools/lib/links.mjs) and `info().world.pipeline.madeByPart`, whose first number is the
+-// programs a part's draws made. GREEN: no program linked after ready. RED: each is counted at the frame it was
+-// linked by and laid to the part whose count rose there (a link no part's count answers for is said so). A walk
+-// cannot be taken up again on a new page (the new page would link afresh), so --budget (150 s) ends it: the frames
+-// not asked are said and the word is RED. Its record goes to out/work/determinism-walk-links.json.
+-// RED on tree 36 (MEASURED Dec 10, 2026): 7, pillar-wisp 1, pillars 1, pillar-bubbles 1, small-icons 4.
+-import { mkdirSync } from 'node:fs';
+-import { join } from 'node:path';
+-import { openCapture, withApp } from './browser.mjs';
+-import { mustBeWhole } from './build-mark.mjs';
+-import { diffWords, pngDiff } from './png-diff.mjs';
+-import { WORK, recordOf, writeJson } from './record.mjs';
+-
+-const MOVE_BARS = 0.5;
+-const SHARES = [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1];
+-const FORMAT = { name: 'capture, size=ipad, a window of 1440x900 at scale 1', query: 'size=ipad', viewport: { width: 1440, height: 900 }, scale: 1 };
+-const LEG = { format: { name: 'capture, size=ipad, a window of 1194x852 at scale 1', query: 'size=ipad', viewport: { width: 1194, height: 852 }, scale: 1 }, route: 'now', startedAtBars: 33, stepsABar: 48, before: 8, step: 9 };
+-const LINKS = { format: { name: 'capture, size=ipad, a window of 1408x852 at scale 1', query: 'size=ipad', viewport: { width: 1408, height: 852 }, scale: 1 }, route: 'now', startedAtBars: 2.05, framesABar: 120, frames: [1, ...Array.from({ length: 24 }, (_, n) => (n + 1) * 5)] };
+-
+-/** Runs the third case (--links) and gives the exit code: 0 no program linked after ready, 1 red. */
+-export async function linksCase({ kind = 'rain', frames = LINKS.frames, budgetS = 150 } = {}) {
+-  const word = kind === 'none' ? '' : `kind=${kind}&`;
+-  const from = `/now?${word}size=ipad`, to = `/week?${word}size=ipad`;
+-  const began = Date.now();
+-  const result = await withApp(async ({ browser, origin, version }) => {
+-    const out = { ok: true, case: 'programs linked after ready inside ipad now to this week', kind, from, to, links: LINKS, asked: frames, format: LINKS.format, browser: version, rows: [], notAsked: [] };
+-    const app = await openCapture(browser, origin, LINKS.format, word.slice(0, -1), LINKS.route);
+-    const read = () => app.page.evaluate(() => { const info = window.drawn.info(), by = info.world?.pipeline?.madeByPart ?? {}; return { links: window.__links ? window.__links.programs : null, held: info.world?.pipeline?.held ?? null, share: info.move ? info.move.share : null, parts: Object.fromEntries(Object.entries(by).map(([part, row]) => [part, row[0]])) }; });
+-    let was = await read();
+-    out.ready = was;
+-    console.log(`  ready: ${was.links} programs linked; ${((Date.now() - began) / 1000).toFixed(0)} s`);
+-    for (const frame of frames) {
+-      if (Date.now() - began > budgetS * 1000) { out.notAsked.push(frame); continue; }
+-      await app.page.evaluate(async ({ from, to, at, bars }) => { window.drawn.setCues?.([]); await window.drawn.setMove({ from, to, startedAtBars: at }, null, bars); await window.drawn.pixelHash(); }, { from, to, at: LINKS.startedAtBars, bars: LINKS.startedAtBars + frame / LINKS.framesABar });
+-      const now = await read();
+-      const linked = now.links - was.links, parts = Object.entries(now.parts).map(([part, n]) => [part, n - (was.parts[part] ?? 0)]).filter(([, n]) => n > 0), named = parts.reduce((n, [, m]) => n + m, 0);
+-      out.rows.push({ frame, share: now.share, linked, parts: Object.fromEntries(parts), unnamed: Math.max(0, linked - named), held: now.held });
+-      if (linked > 0) console.log(`  frame ${frame} (share ${now.share === null ? 'none' : now.share.toFixed(3)}): ${linked} linked: ${[...parts.map(([part, n]) => `${part} ${n}`), ...(linked > named ? [`no part's count answers for ${linked - named}`] : [])].join(', ')}`);
+-      was = now;
+-    }
+-    const info = await app.page.evaluate(() => window.drawn.info());
+-    out.build = mustBeWhole(await app.mark(info));
+-    out.pageErrors = [...app.errors]; out.outsideCalls = [...app.outside];
+-    await app.close();
+-    return out;
+-  });
+-  result.seconds = (Date.now() - began) / 1000;
+-  const total = result.rows.reduce((n, row) => n + row.linked, 0), by = new Map();
+-  for (const row of result.rows) { for (const [part, n] of Object.entries(row.parts)) by.set(part, (by.get(part) ?? 0) + Math.min(n, row.linked)); if (row.unnamed > 0) by.set('no part', (by.get('no part') ?? 0) + row.unnamed); }
+-  const faults = result.pageErrors.length + result.outsideCalls.length;
+-  result.linkedAfterReady = total; result.byPart = Object.fromEntries(by);
+-  result.ok = total === 0 && result.notAsked.length === 0 && faults === 0;
+-  for (const fault of [...result.pageErrors, ...result.outsideCalls]) console.log(`  ${fault}`);
+-  if (result.notAsked.length > 0) console.log(`  NOT ASKED (the budget of ${budgetS} s ended first): frames ${result.notAsked.join(' ')}`);
+-  writeJson(join(WORK, 'determinism-walk-links.json'), result);
+-  console.log(`determinism --walk --links ${kind}: 1 page, ${result.rows.length} of ${frames.length} frames asked, ${result.notAsked.length} not asked; ${result.ready.links} programs linked before ready, ${total} after it inside the move${total > 0 ? ` (${[...by].map(([part, n]) => `${part} ${n}`).join(', ')})` : ''}; page errors and outside calls ${faults}; ${result.seconds.toFixed(0)} s`);
+-  console.log(result.ok ? 'determinism --walk --links: pass' : 'determinism --walk --links: FAIL');
+-  return result.ok ? 0 : 1;
+-}
+-
+-/** Runs the case and gives the exit code: 0 green (with --prove: the proof holds), 1 red. */
+-export async function walkCase({ kind = 'rain', prove = false, leg = false } = {}) {
+-  if (leg && prove) { console.log('determinism --walk: --prove is the first case\'s proof; it is not run with --leg'); return 2; }
+-  const word = kind === 'none' ? '' : `&kind=${kind}`;
+-  const from = leg ? `/now?size=ipad${word}&ui=0` : `/?size=ipad&chrome=1${word}`, to = leg ? `/now?size=iphone${word}&ui=0` : `/?size=iphone&chrome=1${word}`;
+-  // A step's bars and the move's start: the first case's steps are shares of a move half a bar long from bar 0; the leg's are whole steps, 48 a bar, from bar 33.
+-  const startedAtBars = leg ? LEG.startedAtBars : 0, barsOf = (step) => (leg ? LEG.startedAtBars + step / LEG.stepsABar : step * MOVE_BARS);
+-  const folder = join(WORK, leg ? 'determinism-walk-leg' : prove ? 'determinism-walk-proof' : 'determinism-walk');
+-  mkdirSync(folder, { recursive: true });
+-  const began = Date.now();
+-  const result = await withApp(async ({ browser, origin, version }) => {
+-    const out = leg
+-      ? { ok: true, case: 'ipad to iphone at iPad\'s widths (the leg), step 9 first against step 9 after step 8', kind, from, to, leg: LEG, format: LEG.format, browser: version, pages: {}, against: [] }
+-      : { ok: true, case: 'ipad to iphone, nine steps, step 9', kind, from, to, moveBars: MOVE_BARS, shares: SHARES, format: FORMAT, browser: version, pages: {}, against: [] };
+-    /** One fresh page: the draws of `before` ('rest' or a share), then `last` (a share), read and pictured. */
+-    const draw = async (name, what, before, last = leg ? LEG.step : 1) => {
+-      const app = leg ? await openCapture(browser, origin, LEG.format, `${kind === 'none' ? '' : `kind=${kind}&`}ui=0`, LEG.route) : await openCapture(browser, origin, FORMAT);
+-      const one = async (step) => {
+-        const t = Date.now();
+-        if (step === 'rest') await app.page.evaluate((address) => window.drawn.setAddress(address, null, 0), to);
+-        else await app.page.evaluate(({ from, to, at, bars }) => window.drawn.setMove({ from, to, startedAtBars: at }, null, bars), { from, to, at: startedAtBars, bars: barsOf(step) });
+-        const seen = await app.page.evaluate(async () => {
+-          const info = window.drawn.info();
+-          return { pixels: await window.drawn.pixelHash(), width: info.format.width, height: info.format.height, layout: info.format.layout, move: info.move ? info.move.share : null };
+-        });
+-        return { step, seconds: (Date.now() - t) / 1000, ...seen };
+-      };
+-      const draws = [];
+-      for (const step of before) draws.push(await one(step));
+-      const end = await one(last);
+-      const info = await app.page.evaluate(() => window.drawn.info());
+-      const build = mustBeWhole(await app.mark(info));
+-      const picture = join(folder, `${name}.png`), type = join(folder, `${name}-type.png`);
+-      await app.page.screenshot({ path: picture, type: 'png' });
+-      // The type alone: the canvases are hidden after every read, and the page is closed next.
+-      await app.page.evaluate(() => { for (const canvas of document.querySelectorAll('canvas')) canvas.style.visibility = 'hidden'; });
+-      await app.page.screenshot({ path: type, type: 'png' });
+-      const page = { what, draws, end, picture, type, pageErrors: [...app.errors], outsideCalls: [...app.outside], pipeline: info.world?.pipeline ? { targetsResized: info.world.pipeline.targetsResized ?? null, programs: info.world.pipeline.programs ?? null, held: info.world.pipeline.held ?? null } : null, record: recordOf(info, { build }) };
+-      await app.close();
+-      out.pages[name] = page;
+-      if (page.pageErrors.length > 0 || page.outsideCalls.length > 0) out.ok = false;
+-      console.log(`  ${name}: ${what}: pixels ${end.pixels.slice(0, 12)} at ${end.width}x${end.height} ${end.layout}; ${draws.length} draws before it${draws.length > 0 ? ` (${draws.map((d) => `${d.step} ${d.width}x${d.height} ${d.layout}`).join(', ')})` : ''}; page errors ${page.pageErrors.length}, outside calls ${page.outsideCalls.length}; ${((Date.now() - began) / 1000).toFixed(0)} s`);
+-      return page;
+-    };
+-    /** Two pages' last draws against each other: the world's pixels, the page's picture, the type alone. */
+-    const against = async (one, other) => {
+-      const a = out.pages[one], b = out.pages[other];
+-      const picture = await pngDiff(browser, a.picture, b.picture), type = await pngDiff(browser, a.type, b.type);
+-      const same = a.end.pixels === b.end.pixels && picture.differ === 0 && type.differ === 0;
+-      out.against.push({ one, other, same, pixels: [a.end.pixels, b.end.pixels], picture, type });
+-      console.log(`${one} against ${other}: ${same ? 'SAME' : 'DIFFERENT'}: the world's pixels ${a.end.pixels === b.end.pixels ? `the same (${a.end.pixels.slice(0, 12)})` : `${a.end.pixels.slice(0, 12)} against ${b.end.pixels.slice(0, 12)}`}; the page's picture ${diffWords(picture)}; the type alone ${diffWords(type)}`);
+-      return same;
+-    };
+-    await draw('fresh', 'step 9 as the first draw of a fresh page', []);
+-    if (leg) {
+-      await draw('after-8', 'step 8, then step 9: step 9 is the second draw', [LEG.before]);
+-      if (!(await against('after-8', 'fresh'))) out.ok = false;
+-      return out;
+-    }
+-    if (prove) {
+-      await draw('step-8', 'step 8 (share 0.9375) as the first draw of a fresh page', [], 0.9375);
+-      const same = await against('step-8', 'fresh');
+-      out.proof = { seen: !same, placed: !same && out.against[0].picture.differ > 0 && out.against[0].picture.box !== null };
+-      return out;
+-    }
+-    await draw('walk', 'at rest on iPhone, then the nine steps; step 9 is the tenth draw', ['rest', ...SHARES.slice(0, -1)]);
+-    if (!(await against('walk', 'fresh'))) {
+-      out.ok = false;
+-      await draw('rest-then-9', 'at rest on iPhone, then step 9', ['rest']);
+-      await against('rest-then-9', 'fresh');
+-      await draw('8-then-9', 'step 8 (share 0.9375), then step 9', [0.9375]);
+-      await against('8-then-9', 'fresh');
+-    }
+-    return out;
+-  });
+-  result.seconds = (Date.now() - began) / 1000;
+-  const pages = Object.values(result.pages), faults = pages.reduce((n, page) => n + page.pageErrors.length + page.outsideCalls.length, 0);
+-  const counts = `${pages.length} pages drawn, ${result.against.length} against fresh, ${result.against.filter((row) => row.same).length} the same, ${result.against.filter((row) => !row.same).length} different; page errors and outside calls ${faults}; ${result.seconds.toFixed(0)} s`;
+-  for (const page of pages) for (const fault of [...page.pageErrors, ...page.outsideCalls]) console.log(`  ${fault}`);
+-  if (prove) {
+-    const holds = result.proof.seen && result.proof.placed && faults === 0;
+-    writeJson(join(WORK, 'determinism-walk-proof.json'), result);
+-    console.log(`determinism --walk --prove ${kind}: ${counts}`);
+-    console.log(holds ? 'determinism --walk --prove: the proof holds (step 8 against step 9 was said DIFFERENT and placed)' : 'determinism --walk --prove: THE PROOF FAILED (two instants of the move were not told apart, or not placed)');
+-    return holds ? 0 : 1;
+-  }
+-  writeJson(join(WORK, leg ? 'determinism-walk-leg.json' : 'determinism-walk.json'), result);
+-  console.log(`determinism --walk${leg ? ' --leg' : ''} ${kind}: ${counts}`);
+-  console.log(result.ok ? `determinism --walk${leg ? ' --leg' : ''}: pass` : `determinism --walk${leg ? ' --leg' : ''}: FAIL`);
+-  return result.ok ? 0 : 1;
+-}

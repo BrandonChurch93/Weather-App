@@ -1353,3 +1353,29 @@ laps: they were asked at different motion times.
 MY PARTS' LINKS (the tools' `node tools/determinism.mjs --walk --links`, lab/tools-walk ec0ead52, on the clean build
 of 157d2c69; MEASURED one run, 119 s): 99 linked before ready, 7 after it inside the move: pillar-wisp 1, pillars 1,
 pillar-bubbles 1, small-icons 4. None by hour-ring, none by icon-boxes.
+
+## 5.57 (Dec 10, clock READ 02:13:56 MT): R8 trial 10 FAILS, the milk line closes; the `arrival` count on the hours' dress
+
+Lead 1:55 and 1:56 AM: trial 10, the one drawn trial left: the forming milk's density about 24 times (growth 1.5),
+the same 19 frames, R7 then the trial on fresh pages; passes only if no stroke reads at 4x at 88 and 92 and (f) is
+no worse than trial 8's. If it fails the milk line closes and `arrival` goes forward on its price.
+
+WRONG FIRST (lab-r8-close-4x-r7-trial8-trial10-74-88-92.png): the stroke under each hour still reads at 4x at 88 and
+92 and the teal outline still stands round each hour. Down the top hour's middle at 88: body 161, 158, then 145, 126,
+then the stroke 156, then the ground 110 (trial 8: 136, 119). My formula of 5.55 was wrong: 24 times the density
+raised the two px by 9 and 7 levels, not to the body's. (f) is WORSE: 8 hours over their rest by more than 8 at 90,
+8 at 92, 8 at 94, 7 at 96 (trial 8: 8 at 90, 7 at 92, 0 at 96). My "seven hours at 90" of 5.53 was one short: by the
+unrounded figures it is 8 (hour 4 by +8.5). Trial 10 FAILS both bars. The milk line is closed.
+
+MEASURED (trial 10, one run, 19 frames; R7's 19 frames are equal by hash to its run of 01:48):
+- (a) tube's lift as trial 9 to the level (74 +19, 76 +17, 88 +29, 96 +39). (c) least from 76: +0. (d) lab assert 0.
+
+THE `arrival` COUNT ON THE HOURS' DRESS, NO LOOK DRAWN (lab-arrival-count-on-157d2c69.patch: R7 with its knobs and
+one call in the draw, a forming hour of the ring told `arrival(1, 1, 0.6 to 1)`; never for a tree):
+- READ: the family's `dressOf` names `arrival` on every small solid (family/index.ts 147 to 148), so the hours'
+  dress names it already at every grade; my shop's door already makes the blending program of a dress that names it.
+- MEASURED: rests iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8, programs 101 / 101 / 86 = R7's in hash and
+  in programs: 0 programs more at each rest. Links after ready (`--walk --links`, ec0ead52): 101 before ready, 7
+  after it (pillar-wisp 1, pillars 1, pillar-bubbles 1, small-icons 4), none by hour-ring or icon-boxes, as the base.
+  On the iPhone way back, frames 80, 88, 92: programs 104 = R7's 104; the call ran 12 times a frame.
+- bytes as sent: 602,618 with the call and its lab counter against 602,568 without: +50 B.
