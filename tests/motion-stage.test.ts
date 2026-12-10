@@ -55,6 +55,18 @@ function madeUp(state: motion.Shown, motionBars: number): Staged {
 }
 
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
+/**
+ * How many times shorter than the move its camera's own span is: the traveller named `camera` in `move.travels`, its
+ * `fromBeat` to its `toBeat` (src/motion/moves.ts). 1 where the move names no camera traveller, or one with no span, or
+ * one that spans the whole move: the bound is then the whole move's, as it was.
+ */
+const cameraSpanTimes = (move: motion.MoveSpec): number => {
+  const camera = move.travels.find((one) => one.name === 'camera');
+  const span = camera ? camera.toBeat - camera.fromBeat : 0;
+  return span > 0 && span < move.lengthBeats ? move.lengthBeats / span : 1;
+};
+/** The camera's largest step in one frame: FASTEST times its mean step over its own span, of a move of `wholeFrames` frames. */
+const cameraMost = (from: number[], to: number[], wholeFrames: number, times: number): number[] => from.map((value, i) => ((Math.abs(to[i] - value) * FASTEST) / Math.max(wholeFrames, 1)) * times + 1e-9);
 
 interface Run { frames: number; first: Staged; last: Staged; end: motion.Mover; endBars: number }
 /**
@@ -70,7 +82,8 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
   const frames = Math.ceil((endBars - start) / FRAME_BARS) + 1;
   const a = cameraNumbers(stage(from, start).camera);
   const b = cameraNumbers(stage(to, start).camera);
-  const most = a.map((value, i) => (Math.abs(b[i] - value) * FASTEST) / Math.max(frames - 1, 1) + 1e-9);
+  // The mean step is taken over the camera's own span as the move names it, not over the whole move.
+  const most = cameraMost(a, b, frames - 1, cameraSpanTimes(leg.move));
   let before = stage(from, start);
   const first = motion.moverStaged(mover, start, (state) => stage(state, start));
   expect(first.camera).toEqual(before.camera);
@@ -303,6 +316,67 @@ describe('the mover: M11 at 60 frames a second', () => {
     const film = motion.moverOfMove(shown('/now'), shown('/tonight'), 1.3);
     expect(motion.legState(film.legs[0], 9).endBars).toBeCloseTo(2.3, 12);
     expect(motion.moverOfMove(shown('/now'), shown('/now'), 1.3).legs).toHaveLength(0);
+  });
+});
+
+describe("the camera's bound: FASTEST times its mean step over its own span", () => {
+  it('a camera that travels beats 0 to 2 of 6 gets exactly 3 times the bound of the whole move, and a camera faster than that still fails', () => {
+    const from = shown('/now', 'desktop');
+    const to = shown('/now', 'ipad');
+    const START = 2;
+    const BEATS = 6;
+    // Made moves, of no table: the size move of 6 beats, and the same with its camera (and its parts) in a window of their own.
+    const whole = motion.sizeMove(BEATS);
+    const made = (fromBeat: number, toBeat: number): motion.MoveSpec => ({ ...whole, travels: whole.travels.map((one) => ({ ...one, fromBeat, toBeat })) });
+    const wholeFrames = Math.round(motion.barsOfBeats(BEATS) / FRAME_BARS);
+    const a = cameraNumbers(madeUp(from, START).camera);
+    const b = cameraNumbers(madeUp(to, START).camera);
+    const moving = a.map((value, i) => (b[i] === value ? -1 : i)).filter((i) => i >= 0);
+    expect(wholeFrames).toBe(360);
+    expect(moving.length).toBeGreaterThan(0);
+    /** The camera's largest step in one frame, row by row, through a move played as the film plays it (exactly its beats) at 60 frames a second. */
+    const fastest = (move: motion.MoveSpec): number[] => {
+      const steps = a.map(() => 0);
+      let was = a;
+      for (let f = 1; f <= wholeFrames; f += 1) {
+        const bars = START + f * FRAME_BARS;
+        const now = cameraNumbers(motion.stageMove(madeUp(from, bars), madeUp(to, bars), motion.moveState(move, START, bars, { film: true })).camera);
+        now.forEach((value, i) => { steps[i] = Math.max(steps[i], Math.abs(value - was[i])); });
+        was = now;
+      }
+      return steps;
+    };
+    /** The rows of the camera that step more than their bound. */
+    const over = (steps: number[], most: number[]) => moving.filter((i) => steps[i] > most[i]);
+
+    // The span is the camera traveller's own window; the whole move where there is none, or where it has no length.
+    expect(cameraSpanTimes(whole)).toBe(1);
+    expect(cameraSpanTimes({ ...whole, travels: whole.travels.filter((one) => one.name !== 'camera') })).toBe(1);
+    expect(cameraSpanTimes(made(0, 0))).toBe(1);
+    expect(cameraSpanTimes(made(0, 2))).toBe(3);
+    expect(cameraSpanTimes(made(4, 6))).toBe(3);
+
+    // The bound of the whole move is the one written before the span was taken, to the last digit; the bound of a third of it is 3 times that.
+    const wholeMost = cameraMost(a, b, wholeFrames, cameraSpanTimes(whole));
+    const spanMost = cameraMost(a, b, wholeFrames, cameraSpanTimes(made(0, 2)));
+    a.forEach((value, i) => {
+      const asItWas = (Math.abs(b[i] - value) * FASTEST) / Math.max(wholeFrames, 1);
+      expect(wholeMost[i]).toBe(asItWas + 1e-9);
+      expect(spanMost[i]).toBe(asItWas * 3 + 1e-9);
+    });
+
+    // A camera on the whole move keeps under the whole move's bound.
+    expect(over(fastest(whole), wholeMost)).toEqual([]);
+    // A camera in beats 0 to 2, or 4 to 6, steps more than the whole move's bound in every row that moves, with its ease unchanged, and keeps under its own.
+    for (const move of [made(0, 2), made(4, 6)]) {
+      const steps = fastest(move);
+      expect(over(steps, wholeMost)).toEqual(moving);
+      expect(over(steps, spanMost)).toEqual([]);
+    }
+    // A camera faster than that still fails: the same way gone in half a beat, against the bound of beats 0 to 2.
+    expect(over(fastest(made(0, 0.5)), spanMost)).toEqual(moving);
+    // And a camera with no window at all (a step in one frame) is held to the whole move's bound, and fails it.
+    expect(over(fastest(made(3, 3)), cameraMost(a, b, wholeFrames, cameraSpanTimes(made(3, 3))))).toEqual(moving);
   });
 });
 

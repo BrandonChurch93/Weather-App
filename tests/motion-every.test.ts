@@ -61,6 +61,18 @@ const cameraApart = (now: number, was: number, i: number): number => {
   const turn = apart % motion.motionSettings.WHOLE_TURN_DEG;
   return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
 };
+/**
+ * How many times shorter than the move its camera's own span is: the traveller named `camera` in `move.travels`, its
+ * `fromBeat` to its `toBeat` (src/motion/moves.ts). 1 where the move names no camera traveller, or one with no span, or
+ * one that spans the whole move: the bound is then the whole move's, as it was.
+ */
+const cameraSpanTimes = (move: motion.MoveSpec): number => {
+  const camera = move.travels.find((one) => one.name === 'camera');
+  const span = camera ? camera.toBeat - camera.fromBeat : 0;
+  return span > 0 && span < move.lengthBeats ? move.lengthBeats / span : 1;
+};
+/** The camera's largest step in one frame: FASTEST times its mean step over its own span, of a move of `wholeFrames` frames. */
+const cameraMost = (from: number[], to: number[], wholeFrames: number, times: number): number[] => from.map((value, i) => ((cameraApart(to[i], value, i) * FASTEST) / wholeFrames) * times + 1e-9);
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 /**
  * What travels (MOTION 9.4; src/motion/travellers.ts) comes and goes with no arrival and still never whole in one frame: a
@@ -123,7 +135,8 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const onlyB = [...inB].filter((id) => !inA.has(id) && !WORLD_FALLING.includes(id));
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
-  const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);
+  // The mean step is taken over the camera's own span as the move names it, not over the whole move.
+  const most = cameraMost(cameraNumbers(a.camera), cameraNumbers(b.camera), lengthFrames, cameraSpanTimes(leg.move));
   const scaleMost = (Math.abs(motion.timeScale(kindOf(to)) - motion.timeScale(kindOf(from))) * FASTEST) / FRAMES_PER_BAR + 1e-9;
   let before: motion.StagedMove = a;
   let phase = motion.loopPhase(START_BARS);
