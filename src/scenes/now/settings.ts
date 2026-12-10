@@ -15,10 +15,41 @@ export const RING_HOURS = 12;
  * brings the ring (the move that takes it away reads the same clock backward). `ringFrom`, `ringBeats`: the tube arrives once the
  * room is made (src/motion/settings.ts, `SIZE_RING.room`). `seatsFrom`: the first hour takes its seat once the tube is whole;
  * `seatApart`: the beats from one seat's start to the next, in the ring's order from NOW; `seatBeats`: one seat's `form`.
+ * THE CASCADE (the lead's ruling of Dec 9, 2026, 4:03 PM MT): a seat is three starts long, so at most `RING_SEATS_AT_ONCE` seats
+ * form at any instant and the tube opens under no more than that many; the hours' part lasts eleven starts and one seat, 2 beats as
+ * before (the lead's bound: 3), so the move's length and its room stand. A longer seat wants a longer room: the keeper's bound on
+ * the camera's step (tests/motion-stage.test.ts, `FASTEST` 4.2 against the swell's 1.5) holds while the whole move is no longer
+ * than 2.8 times its room, and the room is 2. THE MARK COMES FIRST (the lead's ruling of
+ * Dec 9, 2026, 4:53 PM MT): once the room is made the NOW mark forms alone on open sky (`ringFrom`, `markBeats`: its own `form`);
+ * only when it stands whole is the glass drawn out of it (`tubeFrom`), so the light is the seed of the ring and covers both ends
+ * of the tube; then the hours. The way out reads it backward: the mark unforms last.
+ * THE BASE (the lead's rulings of 5:08 and 7:13 PM MT): room 2, the mark's part half a beat and its gathering the whole of it
+ * (`markFormBeats`: half a beat, so the light rises by small steps and no frame of it pops; a quarter was too quick for the
+ * frame's bar), the glass 1.5, the hours 2: 6 beats.
+ * THE LIGHT'S WAYS (the lead's rulings of 5:54 and 5:58 PM MT): the NOW light is handed no vapour: it gathers and leaves by its
+ * opacity alone, so it dims and shrinks together and is round on every frame (src/world/small/arrival.ts: a body with clear glass
+ * thins from its outline inward and its light goes with it). It gathers over `markFormBeats`, leaves over the whole of `markBeats`,
+ * and gives way to the hour that stands at its own seat over that seat's `seatBeats`, a cross and no cut: at rest that hour's
+ * sculpture covers it. `markUnderDeg`: how far from a seat's middle on the circle the light may stand and still be under it (STATED,
+ * not measured: half an hour's box seen from the centre, 7.8 degrees, less the ball's own 2.2); further off it stays. `seatWordsAfter`: the
+ * share of a seat's `seatBeats` after which its words begin, so no word stands before its sculpture is seen; they are whole with it.
  */
-export const RING_ENTRANCE = { ringFrom: 2, ringBeats: 2, seatsFrom: 4, seatApart: 1 / 6, seatBeats: 1 } as const;
-/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). */
-export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: RING_ENTRANCE.seatsFrom / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: RING_ENTRANCE.seatBeats / SIZE_RING.beats } as const;
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
+/**
+ * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
+ * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,
+ * held to theirs by tests/stage-ring-cascade.test.ts). Over `RING_ENTRANCE.headBeats` the head eases only as far as `pastHomeDeg`
+ * past home, the NOW ball's own radius on the circle, so it is seen to slow into the ball and the easing's end is the close itself;
+ * the rest of the share, in which nothing but the last ticks behind the head grows, runs out over `RING_ENTRANCE.ticksBeats` after
+ * it, inside the glass's own `ringBeats` (the lead's ruling of 5:17 PM MT): the hours' part opens on a whole ring, ticks and all.
+ */
+export const RING_CLOSE = { headTurnDeg: 360 + 18 + 3 * (7 / 183) * (180 / Math.PI), pastHomeDeg: 0.95 * (7 / 183) * (180 / Math.PI) } as const;
+/** LAB: the drawn share at which the glass is closed: the head one ball's radius past home. */
+export const RING_CLOSE_SHARE = (360 + RING_CLOSE.pastHomeDeg) / RING_CLOSE.headTurnDeg;
+/** LAB: the most seats that form at one instant: a seat's length in starts. */
+export const RING_SEATS_AT_ONCE = 3;
+/** LAB: the same clock in shares of the move's time, for the interface's clocks (src/ui/frame/clocks.ts, `STEPS`, reads these four by name). `whole`: where the first seat's words begin, `seatWordsAfter` of a seat after the ring is whole; `long`: the rest of a seat. */
+export const RING_STEPS = { room: SIZE_RING.room / SIZE_RING.beats, whole: (RING_ENTRANCE.seatsFrom + RING_ENTRANCE.seatWordsAfter * RING_ENTRANCE.seatBeats) / SIZE_RING.beats, apart: RING_ENTRANCE.seatApart / SIZE_RING.beats, long: ((1 - RING_ENTRANCE.seatWordsAfter) * RING_ENTRANCE.seatBeats) / SIZE_RING.beats } as const;
 /**
  * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
  * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the

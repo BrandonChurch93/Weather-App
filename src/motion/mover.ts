@@ -72,7 +72,7 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
   else if (a.time !== b.time && a.time !== null && b.time !== null) move = hourMove((b.time - a.time) / MINUTES_PER_HOUR);
   else if (a.time !== b.time) move = hourMove(0);
   else if (a.layer !== b.layer) move = { ...MOVES['tab-to-tab'], from: a.layer, to: b.layer };
-  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives'), from: from.layout, to: to.layout };
+  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives'), from: from.layout, to: to.layout };
   if (!move || lengthBeats === undefined || move.name === 'size-to-size' || lengthBeats <= 0) return move;
   // A length handed in (the film's cues) stretches the move and every window in it.
   const stretch = lengthBeats / move.lengthBeats;
