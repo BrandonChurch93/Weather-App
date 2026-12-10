@@ -2838,3 +2838,19 @@ THE FORMS ARE STOPPED, as I said to the lead at 12:19. No clip. /tmp/wt-join res
 ONE PLAN, for the lead's ruling (not begun): FORM 4, two more numbers the dress already takes: the read's reach (reachM) and its blur fall with the level, so the clear glass reads
 straight through its own pixel as its lines go. Price: 1 turn (46, 50, 54, 56), then 1 turn for (c) and (d). Expected wrong: the sun's glint on the mirror has no number in the dress and may stand as a point.
 Give back, on the lead's word: /tmp/s110/m440 (96,027,772 B before this record's tidy; tree 37's 9 stills, the cell's 12, sheets). Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2131779584 B.
+
+## 5.109 (Dec 10, 12:32:52 MT as read): row 440's lab cell, form 4 drawn, bar (a) NOT passed; the cell is CLOSED NOT PASSED by the lead's ruling of 12:31; row 440 goes to the world
+
+The lead's ruling of 12:31 PM MT: form 4 GO, one turn; if it does not pass (a) the cell closes NOT PASSED with no further form and row 440 goes to the world as a level of the glass's own.
+FORM 4 (lab-440-form4-on-939550c6.patch; turn 1 of 1, 12:29:51 to 12:32:03, exit 0): form 3, and the read's reach (reachM, a slab's too) and its blur times the level, only on a
+dress already in the small bodies' branch. Programs 87 at ready, 89 from frame 46, as tree 37; page errors 0; ready canvas hash fe3178ce... as forms 2 and 3 (tree 37's not taken).
+WRONG, by my eye on lab-440-form4-desktop-list-2x-x2110-2400-y290-740-tree37-over-form4-f46-50-54-56.png: the same picture as forms 2 and 3, a little sharper: at 46 and 50 dark glass
+bodies with their lit edge (the moons a dark crescent, lit at the lower right, an orange point at the left horn; the stars dark needles with pale and orange points); ghosts at 54 and 56.
+MEASURED, most over ground at 46, 50, 54, 56 (labels 58, 42, 26, 18): rain cloud 97, 90, 22, 13; cloud and moon 80, 77, 51, 46; moons 131, 131, 51, 43 and 102, 102, 47, 39;
+stars 94, 95, 35, 32 and 91, 92, 35, 33; wind 74, 73, 19, 11; drop 142, 143, 62, 41; gauge 41, 40, 39, 27; sunset 79, 67, 43, 27. Darkest under ground to -15.
+The moons' px 40 or more over ground GREW against form 3 (193 and 175 at 46, from 123 and 97): the read came sharper, not fainter. Bar (a) NOT passed. No turn for (c), (d); no price for (e).
+STATED: my 12:24 reading of why (the bent read by reach and blur) is NOT borne out by this draw: with both near nothing the body and its lit edge stand as before.
+UNKNOWN: which term of the glass draws the dark body and the lit edge at a level of 0.02. Four forms by the dress's numbers alone have not found it.
+Lines: row440-cell-form4-lines.txt. /tmp/wt-join restored to agent/small-ring-out (d2f28b2b), clean; its dist is form 4's lab build.
+Deleted on the lead's word (12:31): forms 1 to 3's twelve stills and their sheets in /tmp/s110/m440 (sheets pushed in 9372f5d9). Kept: tree 37's nine, its four strips, form 4's four stills and sheet (59244405 B).
+Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2164785152 B.
