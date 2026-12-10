@@ -891,6 +891,7 @@ describe('40 (SCREENS 7): no string of the copy file is typed a second time in s
       'Great Lakes': 'a region of DATA 3.11, its own list: not the Map title of R22',
       California: 'a region of DATA 3.11',
       Southwest: 'a region of DATA 3.11',
+      '-': 'the separator inside the id of a seat of the rain',
     },
     'shippedTowns.ts': { Central: 'the name of a town, in the list of the shipped sets\' towns', NE: 'the postal code of Nebraska' },
     'states.ts': { California: 'the name of the state, in the list of states' },
