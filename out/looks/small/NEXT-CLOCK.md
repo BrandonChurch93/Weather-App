@@ -1965,3 +1965,55 @@ MEASURED (Desktop clear_night rest, frame 600, box x 2236 to 2310, y 296 to 372;
 count's ground is the box's left strip, so its 375 is not the 365 of record 5.75): the sum 74dd789bf4: over 150: 29,
 lit 375, most 184. The sum with the tint 96b7ecab92: over 150: 30, lit 377, most 186; 1,930 px differ from the sum,
 most 32 levels. Programs 102 as the tree. As sent 601,834 B: +24 over the sum, +126 over 157d2c69.
+
+## 5.77 By reading only: the ring's leaving on a clock of its own (form K); the cut's cream read from the picture (clock read 05:18:29 MT, Dec 10)
+
+Rows as the lead numbers them: 417 the ring out whole in one frame; 414 the hour's swell over its rest at 108 to 112;
+415 the list's dead night moon line. Nothing built, nothing drawn; dist-sumTint given back.
+
+WRONG FIRST:
+- Form M's tests were NOT run; said here because record 5.76 did not say it.
+- Form K is a reading. Whether its fall is even to the eye, and whether the eighths' own dress steps show under it, UNKNOWN.
+- The tint's three numbers are carried from two drawn points through a tone curve I did not read: STATED, not fitted.
+- A tint cannot give the cut's brightness or its fat outer limb: that is the line's amount and width.
+
+FORM K (row 417), by reading:
+- The clock: the arrival's own `share` (src/core/frame.ts 197 to 198, "the share of its way done"), which the stage
+  counts from the travel's first frame (src/motion/stageMove.ts 507 `share: leaving`; going back 309 to 310 hands
+  1 less it; at 1 the thing is no longer staged, 503). Not `vapour`.
+- One number c a body, how much of it stands: 1 until the share passes a named `from`, then an eased fall to 0 at the
+  travel's end; the way in is the same curve read backward. `from` 0.6 is the last 24 frames of this move's 60
+  (36 to 60); 0.8 is 12; 0 the whole travel. One settings number; I would draw 0.6 first.
+- The stage's eighths keep the look they give (the glass clouding, the outline thinning); the body stays drawn at
+  1 of 8 while c is over 0, and for each draw its vapour is told cover times c AND its light (bright, sun, fill)
+  times a named power of c, by the glass's `milkLight`, which takes all five. No dress, no key, no program.
+- Why the lines outlasted the body in form M, STATED by reading, not measured apart: the core's vapour is lit at
+  bright 1, sun 12 (settings.ts 1032), many times over white, so at a quarter of its cover it is still white. Cover
+  alone cannot dim it evenly; the light has to be told down with it.
+- Ticks and core on the same clock: YES by construction. The ticks and the glints are in the tube's one mesh and one
+  dress (index.ts 1011); the core, with the tube's two edge lines, is one draw (1018); the mark one (1037); each
+  hour's sculpture goes through the shop's draw (768). All four are told the same c in the same call.
+- What cannot ride it from my folder: the tube's line amount and the blur have no setter in the glass (the rim has
+  `rimTimes`, own light has `fireLight`); the ring's cloud is the family's draw and the hours' type is the
+  interface's: whether they leave on the stage's number while the ring leaves on c is UNKNOWN.
+- Lines it touches, on 157d2c69: arrival.ts 9, 17 to 21 and one new function; settings.ts 261 (two numbers);
+  index.ts 9 or the dresses' own fills, 668, one helper after it, 708, 768, 822 to 823, 982, 990, 999, 1011, 1018, 1037.
+  tests/small-arrival.test.ts: no case changed (gradeOf's default stays; lines 41 and 42 hold); new cases added.
+- Price: form M is +185 B as sent MEASURED. K over M: one function, two numbers, the light told: STATED +50 to +90,
+  so +235 to +275 over 157d2c69's 601,708; about 40 less STATED if every vapour of mine names its fill and the
+  glass's table is not imported. UNKNOWN until built.
+- Equal by construction: every rest (a whole thing is never told), the programs (nothing named anew). Not equal:
+  every frame of a move after `from`.
+
+THE CUT'S CREAM (row 415), MEASURED on Desktop 01 Now, the list's two crescents (boxes x 2240 to 2300, y 444 to 516
+and y 516 to 588; luma Rec. 709):
+- px of luma 200 or over: 29 and 29, mean (226, 209, 197) and (226, 209, 198). Most 233.
+- px of luma 150 or over: 125 and 127, mean (199, 179, 170) and (199, 179, 171).
+- px over the ground by 80: 283 and 277, mean (163, 147, 147) and (164, 149, 150). Ground (6, 27, 57), (5, 31, 67).
+- The tree at that rest (157d2c69's Desktop still of 01:4x, same boxes): 0 and 0 over 200; 44 and 33 over 150, mean
+  (188, 164, 158) and (189, 162, 154); 333 and 302 lit; most 195.
+- By night on clear_night (x 2236 to 2310, y 296 to 372), the sum's 29 px of 150 or over: the sum (155, 164, 191);
+  the same px with 1.8, 1.05, 0.55: (178, 162, 165).
+STATED, the three numbers: between those two points red to green answered the tint at about the power 0.6 and blue
+to green at about 0.47. Carried on: 1.9, 1.05, 0.4 for the cut's line mean (199, 179, 170); 1.7, 1.05, 0.38 for its
+brightest tenth (226, 209, 197). I would say 1.9, 1.05, 0.4. UNKNOWN until drawn.
