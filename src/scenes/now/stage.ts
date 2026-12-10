@@ -16,7 +16,7 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_CLOSE_SHARE, RING_ENTRANCE } from './settings';
+import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_CLOSE_SHARE, RING_ENTRANCE } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -187,7 +187,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
     // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
     // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close, before the first seat.
-    const drawn = clock === null ? 1 : RING_CLOSE_SHARE * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
+    // LAB CELL, NO LIGHT AT NOW (settings.ts, `RING_CAP`): the cap alone comes first, in the light's part of the clock arriving and in its own short part leaving; the head leads on from it.
+    const capped = clock === null ? 1 : way === 'form' ? easeOverBeats('swell', clock - RING_ENTRANCE.ringFrom, RING_ENTRANCE.markFormBeats) : easeOverBeats('swell', clock - (RING_ENTRANCE.tubeFrom - RING_CAP.capOutBeats), RING_CAP.capOutBeats);
+    const drawn = clock === null ? 1 : RING_CAP.capShare * capped + (RING_CLOSE_SHARE - RING_CAP.capShare) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
     // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour; how much of it is seen is one smooth share, handed both as its opacity
     // and as its radius' share (the small sculptures draw both without levels), so it dims and shrinks together and stays round. It
     // gathers over the mark's whole part and leaves over it, and gives way as the hour at its own seat forms (a cross, no cut).
@@ -196,7 +198,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
       // Only a light that stands under a seat gives way: between two seats nothing covers it at rest, and it stays.
       const seat = Math.round(hourOfDay), under = Math.abs(hourOfDay - seat) * (WHOLE_TURN_DEG / RING_HOURS) <= RING_ENTRANCE.markUnderDeg;
       const given = under ? easeOverBeats('swell', clock! - seatOf(ringHourAt(ringMs, ringOffset, seat).hoursAhead), RING_ENTRANCE.seatBeats) : 0;
-      return { way, share: gathered, vapour: 1, glass: 1, opacity: gathered * (1 - given), weatherBorn: false, own: true };
+      return { way, share: gathered * RING_CAP.light, vapour: 1, glass: 1, opacity: gathered * (1 - given) * RING_CAP.light, weatherBorn: false, own: true };
     };
     const light = clock === null ? null : lightOf();
     objects.push(light === null ? mark : { ...mark, values: { ...mark.values, drawn, radius: light.opacity }, arrival: light });

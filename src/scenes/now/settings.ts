@@ -36,6 +36,15 @@ export const RING_HOURS = 12;
  */
 export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
 /**
+ * LAB CELL, NO LIGHT AT NOW (the lead's order of Dec 10, 2026, 9:00 AM MT; lab only): the light is not staged in a change of size
+ * (`light` 0: its opacity and its radius' share are handed 0), and the tube's round cap alone starts at NOW's seat in the light's own
+ * part of the clock and leads the glass round. `capShare`: the drawn share at which the cap stands whole, two of the small sculptures'
+ * 240 steps of the turn (src/world/small/settings.ts, `RING_ARC.steps`; one step is 0.71 of the cap, the second the whole cap: the cap
+ * has no finer growth until the small sculptures take a share for it). Arriving the cap comes over the light's `markFormBeats`; leaving
+ * it goes out over `capOutBeats` (4 frames at 30 a beat) as soon as the tube has unwound to it, so nothing stands alone on the sky longer.
+ */
+export const RING_CAP = { light: 0, capShare: 2 / 240, capOutBeats: 4 / 30 } as const;
+/**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,
  * held to theirs by tests/stage-ring-cascade.test.ts). Over `RING_ENTRANCE.headBeats` the head eases only as far as `pastHomeDeg`
