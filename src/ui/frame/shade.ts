@@ -26,6 +26,7 @@ import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
+import { shadeShown, wordFades } from '../type/wordFade';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
 import { rectIn, type Slide } from './slide';
@@ -194,7 +195,8 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
       const slid = index === 0 && slide ? slide(part.name) : null;
       // LAB (row 358 a): in the slide the list's own box is no block; its rows are, each as much as it is seen, so the dim is never taller than the rows still seen.
       if (slid !== null && LIST_OWN.test(part.name)) continue;
-      const seen = slid === null ? 1 : part.name.startsWith('hour:') && (slide!.was(part.name)?.shown ?? 0) > 0 ? 0 : slid.shown;
+      // LAB (the type's lines for the frame, written here by the frame): the shade under a ring hour word goes with the word's near shadow (wordFade.ts).
+      const seen = slid === null ? 1 : part.name.startsWith('hour:') && (slide!.was(part.name)?.shown ?? 0) > 0 ? 0 : wordFades(part.name) ? shadeShown(slid.shown) : slid.shown;
       // A part that travels: its corner as its type's, its box from the one the layout left gave it to this one's by the way left (the two layouts state two boxes).
       const old = slid?.from ? slide!.before.parts.find((one) => one.name === part.name) : undefined, was = old ? partBlockRect(old, slide!.before.frame) : null;
       const mix = (a: number, b: number): number => a * slid!.from!.left + b * (1 - slid!.from!.left);
@@ -210,9 +212,9 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   if (slide) {
     for (const part of slide.before.parts) {
       const shift = part.name.startsWith('hour:') ? slide.was(part.name) : null, box = shift && partBlockRect(part, slide.before.frame);
-      if (shift && box) add({ ...box, x: box.x + shift.x, y: box.y + shift.y }, part, shift.shown, 0, false, true);
+      if (shift && box) add({ ...box, x: box.x + shift.x, y: box.y + shift.y }, part, shadeShown(shift.shown), 0, false, true);
     }
-    for (const old of slide.olds) { const box = LIST_OWN.test(old.part.name) ? null : partBlockRect(old.part, old.frame); if (box) add(rectIn(box, old.slid), old.part, old.slid.shown, 0); }
+    for (const old of slide.olds) { const box = LIST_OWN.test(old.part.name) ? null : partBlockRect(old.part, old.frame); if (box) add(rectIn(box, old.slid), old.part, wordFades(old.part.name) ? shadeShown(old.slid.shown) : old.slid.shown, 0); }
   }
   // THE SWITCH'S THREE WORDS (fault 165; the lead's order of Dec 6, 2026, 10:58 PM MT). The tab pill stands on glass
   // and was no block by the rule above; over the sky's lit masses its glass does not hold the words (Now read 2.68
