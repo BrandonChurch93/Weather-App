@@ -4,6 +4,7 @@
 // the lead's bar on iPad, the bead stands before the head leaves it, and the arc is whole before the first seat begins.
 import { describe, expect, it } from 'vitest';
 import { easeOverBeats } from '../src/motion/ease';
+import { cameraConfig } from '../src/scenes/camera';
 import { RING_CAP, RING_CLOSE, RING_ENTRANCE } from '../src/scenes/now/settings';
 import { RING_ARC } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -15,7 +16,7 @@ const FILM_PER_BEAT = 30;
 /** The lead's bar 1 of 1:33 PM MT: the most the head's travel may change from one frame to the next, CSS px on iPad. */
 const PACE_CHANGE_MOST_PX = 2.5;
 /** The head's way along the circle for one of the dress's steps, CSS px on iPad: the ring's radius, the head's whole turn, the steps. */
-const PX_A_STEP = (config.camera.ring.ipad.seen!.radiusPx * RING_CLOSE.headTurnDeg * (Math.PI / 180)) / RING_ARC.steps;
+const PX_A_STEP = (cameraConfig(config).ring.ipad.seen!.radiusPx * RING_CLOSE.headTurnDeg * (Math.PI / 180)) / RING_ARC.steps;
 /** The head's place in the dress's steps, a real number, as the stage hands it (src/scenes/now/stage.ts, `drawn`) once the bead stands. */
 const stepAt = (beat: number): number => (RING_CAP.stepShare + (1 - RING_CAP.stepShare) * easeOverBeats('swell', beat - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.ringBeats)) * RING_ARC.steps;
 const NEAR = 1e-9;
