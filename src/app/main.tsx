@@ -445,15 +445,14 @@ function start(): void {
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
   /**
-   * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
-   * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
-   * come until then. `slideOld` is the move that stood at the step: the slide's own is the next one.
+   * From where the parts stand: the way the slide has come (`slideWay`, its pose now). `slideOld` is the move that stood
+   * at the step: the slide's own is the next one.
+   * LAB (the lead's ruling of Dec 10, 2026, 11:37 AM MT): ONE CLOCK. A step that turns back inside a slide is mirrored by the
+   * mover alone (src/motion/mover.ts, `startLeg`: the move back starts at the mirror of the instant it turned at), so the
+   * slide reads that move's place and share as they are; it keeps no way come and no share turned at of its own.
    */
   let slideWay = 0;
-  let slideLeft = 1;
   let slideOld: unknown = null;
-  /** LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT, item 3): the share the blocks' clocks stood at when a step turned back inside a slide (slide.ts, `clockShare`); null on every other step. */
-  let slideTurn: number | null = null;
   /**
    * LAB (capture's road): the layout a move between two layouts arrives at, while that move stands and no live step
    * began a slide. There (`setMove`: capture, the film) the frame is laid in that layout from the move's first instant
@@ -492,7 +491,7 @@ function start(): void {
     if (!staged) {
       if (!runs && slideBegun) return null;
       slideBegun = runs;
-      slideWay = 1 - slideLeft * (runs ? 1 - partsPlace(moving) : 1);
+      slideWay = runs ? partsPlace(moving) : 0;
     }
     const way = staged ? partsPlace(moving!) : slideWay;
     // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
@@ -510,7 +509,7 @@ function start(): void {
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
     const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
     const scaleTo = restTo ? restTo.s : null;
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ...(slideTurn !== null && !staged ? { back: slideTurn } : {}), ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
@@ -825,11 +824,7 @@ function start(): void {
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
       // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
-        const back = slideFrom === pickLayout(width, height, was), old = live.moveNow();
-        const ran = old !== null && old.move.name === 'size-to-size' && old.move !== slideOld ? old.state.share : 0;
-        slideTurn = back ? (slideTurn === null ? ran : 1 - slideTurn * (1 - ran)) : null;
-        slideLeft = back ? slideWay : 1;
-        slideOld = old?.move;
+        slideOld = live.moveNow()?.move;
         if (slideFrom === null) slideScale = scaleDrawn;
         slideFrom = was;
         slideBegun = false;

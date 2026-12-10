@@ -340,7 +340,7 @@ for (const name of asked) {
   writeFileSync(join(out, 'size-slide.json'), JSON.stringify(record));
 }
 // LAB `capture-ring` (the lead's ruling of Dec 9, 2026, 1:17 PM MT): the same slide on CAPTURE's road, the film's. Desktop to
-// iPad on Now by `window.drawn.setMove`, 13 instants of the move's 7 beats (every 14th of 168ths of it and both ends),
+// iPad on Now by `window.drawn.setMove`, 13 instants of the move's 6 beats (every half beat of it and both ends),
 // drawn first to last on one page and last to first on another:
 //   - AN INSTANT IS ITS OWN: the pixels and every part's box, drawn scale and opacity are the same in both orders.
 //   - THE SLIDE RUNS THERE: inside the move the room is made or it is not, never null; not before the room's share of the
@@ -353,7 +353,7 @@ for (const name of asked) {
 //   - THE ENDS ARE THE TWO ADDRESSES: before the move's first instant and at its last the parts stand as the address drawn alone has them.
 if (asked.includes(CAPTURE_RING)) {
   const name = CAPTURE_RING, say = (ok, text) => check(ok, `${name}: ${text}`);
-  const ROOM = 2 / 7, WHOLE = 4 / 7, BEATS = 7, STARTED = 3, N = 12, QUERY = 'kind=sunny&time=12:00';
+  const ROOM = 2 / 6, WHOLE = 4 / 6, BEATS = 6, STARTED = 3, N = 12, QUERY = 'kind=sunny&time=12:00';
   const move = { from: `/now?${QUERY}&size=desktop`, to: `/now?${QUERY}&size=ipad`, startedAtBars: STARTED };
   const format = { name: 'desktop', query: 'size=desktop', viewport: { width: REF.desktop[0], height: REF.desktop[1] }, scale: 1 };
   const boxes = () => {

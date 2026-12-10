@@ -69,8 +69,9 @@ export function rowOf(name: string, listed: readonly number[]): number | null {
  * steps, in shares of the move's time. Desktop to iPad: ROOM, every block at iPad's spacing by `room` and no hour seen; the
  * ring's glass drawn round, whole at `whole`; then the hours round it from NOW, seat by seat, the first at `whole`, each next
  * `apart` later, each `long`. iPad to Desktop is the mirror (1 - share), but the list's rows open in their own order.
- * THE STAGE OWNS THESE FOUR NUMBERS (its mail of 12:57 PM: a move of 7 beats; the room 2, the ring whole at 4, a seat every sixth
- * of a beat, each a beat long): read by name from its settings (src/scenes/now/settings.ts, `RING_STEPS`).
+ * THE STAGE OWNS THESE FOUR NUMBERS: read by name from its settings (src/scenes/now/settings.ts, `RING_STEPS`; the lab's join of
+ * Dec 10, 2026: a move of 6 beats, the room 2, the ring whole at 4, a seat every seventh of a beat and three sevenths long; `whole` is
+ * where the first seat's WORDS begin, 0.3 of a seat after the ring is whole, and `long` the rest of a seat).
  */
 export const STEPS = RING_STEPS;
 
@@ -97,12 +98,12 @@ export function rowSeen(up: boolean, row: number, share: number): number {
 
 /**
  * How much of the WORDS of the hour in the ring's seat `seat` (0 the first after NOW) is seen: none before the ring is whole.
- * LAB (the lead's ruling 3 of Dec 10, 2026, 2:03 AM MT): the words come with the hour's body and never before it: none until the body is half
- * formed, all when it is whole; the way to Desktop is the mirror. The body's own share is the stage's (`STEPS`: its start `whole + seat * apart`,
- * its length `long`), MEASURED equal to the hour as drawn on both Desktop legs (the probe of 3:13 to 3:19 AM MT, every 5th instant of 210).
+ * LAB (the lead's rulings of Dec 10, 2026, 2:03 AM and 11:42 AM MT): the words come with the hour's body and never before it, over the span
+ * the stage states: they begin at `whole + seat * apart` (0.3 of the seat's body in) and are whole `long` later, with the body; the way to
+ * Desktop is the mirror.
  */
 export function seatSeen(up: boolean, seat: number, share: number): number {
-  return clamp((2 * ((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart)) / STEPS.long - 1);
+  return clamp(((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart) / STEPS.long);
 }
 
 /** How much of the list's own furniture (the trace, the control) is seen: it goes and comes over all of the rows' time. */
