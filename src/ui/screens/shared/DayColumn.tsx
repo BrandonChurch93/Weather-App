@@ -3,7 +3,9 @@
 import type { Ink } from '../../frame/ink';
 import type { FrameLayout, Value } from '../contract';
 import { roleSize, lineWide } from '../../frame/typeBox';
-import { easedSize } from '../../type/ease';
+import { easedSize, typeScale } from '../../type/ease';
+import { PICTURE_TRACKING_EM } from '../../type/settings';
+import { typeWidth } from '../../type/width';
 import type { TypeLayout } from '../../type/roles';
 import { fromOld, Seated, Sized, turned, type Flow, type Seat } from './reflow';
 import { Box, Put, T } from './Type';
@@ -41,23 +43,40 @@ const PAIR_GAP = 7;
 const LETTERS_LINE = (1 - (0.96875 + 0.2412)) / 2 + 0.96875;
 
 /**
+ * Where the BROWSER sets the letters' line under the top of a line set on its own height, real px at a size in real px:
+ * it rounds the font's rise and fall to whole px at the size and floors the half lead, so the line is on a whole px and
+ * not at the true share (MEASURED Dec 9, 2026: at 15 and 12 px the low's line is 3 px under the high's, the share says
+ * 2.59; at 17 and 13 px 3 px, the share says 3.455). A size is taken to the browser's 1/64 px first.
+ */
+function lettersLineDrawn(size: number): number {
+  const px = Math.round(size * 64) / 64;
+  const rise = Math.round(0.96875 * px), fall = Math.round(0.2412 * px);
+  return rise + Math.floor((px - rise - fall) / 2);
+}
+
+/**
  * The seats of a day's three pieces in an arrangement, from the column's CENTRE LINE and top, px of that layout's
  * reference frame, each piece centred on its x. In the line form the pair is centred as one: the widths are the
  * font's own advances (src/ui/type/width.ts), so a seat here is the type's to a fraction of a px.
  */
-export function daySeats(layout: TypeLayout, { form, rows }: DayArrangement, high: string | undefined, low: string | undefined, sizes?: { value: number; secondLine: number }): { name: Seat; high: Seat; low: Seat } {
+export function daySeats(layout: TypeLayout, { form, rows }: DayArrangement, high: string | undefined, low: string | undefined, sizes?: { value: number; secondLine: number; s?: number }): { name: Seat; high: Seat; low: Seat } {
   const name: Seat = { x: 0, y: rows[0], align: 'centre' };
   if (form === 'stack') return { name, high: { x: 0, y: rows[1], align: 'centre' }, low: { x: 0, y: rows[2], align: 'centre' } };
   // `sizes`: the two sizes as they are DRAWN at this instant of a move (the block wears eased sizes), where they are not the layout's own.
   const valueSize = sizes?.value ?? roleSize('value', layout);
   const secondSize = sizes?.secondLine ?? roleSize('secondLine', layout);
-  const highWide = lineWide(high, valueSize);
-  const lowWide = lineWide(low, secondSize);
+  // The pair as the browser sets it: the high in the value's own spacing (every letter, the last too), the low in its own weight.
+  const highWide = lineWide(high, valueSize) + (high ? [...high].length * PICTURE_TRACKING_EM.value * valueSize : 0);
+  const lowWide = low ? typeWidth(low, secondSize, 500) : 0;
   const gap = high && low ? PAIR_GAP : 0;
+  // `sizes.s`: the frame's scale under this layout at the instant. With it the low's line under the high's is the one the
+  // browser draws at those real sizes, in this layout's px; without it, the font's own share.
+  const real = sizes?.s === undefined ? undefined : typeScale(layout, sizes.s);
+  const drop = real === undefined || sizes?.s === undefined ? LETTERS_LINE * (valueSize - secondSize) : (lettersLineDrawn(valueSize * real) - lettersLineDrawn(secondSize * real)) / sizes.s;
   return {
     name,
     high: { x: -(gap + lowWide) / 2, y: rows[1], align: 'centre' },
-    low: { x: (highWide + gap) / 2, y: rows[1] + LETTERS_LINE * (valueSize - secondSize), align: 'centre' },
+    low: { x: (highWide + gap) / 2, y: rows[1] + drop, align: 'centre' },
   };
 }
 
@@ -80,8 +99,8 @@ function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }
   // (MEASURED Dec 9, 2026, iPhone to iPad at the first instant: each high 6.8 px left, each low 8.1 px right and 1.9 px down).
   const side = { layout: flow.from, s: flow.was }, arrived = { layout, s: flow.s };
   const worn = (role: 'value' | 'secondLine'): number => easedSize(roleSize(role, flow.from), roleSize(role, layout), side, arrived, flow.size);
-  const here = daySeats(layout, { form, rows: [rows[0], rows[1], rows[2]] }, high?.text, low?.text, { value: worn('value'), secondLine: worn('secondLine') });
-  const old = daySeats(flow.from, was, high?.text, low?.text);
+  const here = daySeats(layout, { form, rows: [rows[0], rows[1], rows[2]] }, high?.text, low?.text, { value: worn('value'), secondLine: worn('secondLine'), s: flow.s });
+  const old = daySeats(flow.from, was, high?.text, low?.text, { value: roleSize('value', flow.from), secondLine: roleSize('secondLine', flow.from), s: flow.was });
   // A seat of the old form in this layout's own px, from the column's left: the centre line is the one both share.
   const seat = (at: Seat): Seat => ({ x: at.x + (mid * flow.s) / flow.was, y: at.y, align: 'centre' });
   const put = (at: Seat): Seat => ({ x: at.x + mid, y: at.y, align: 'centre' });
