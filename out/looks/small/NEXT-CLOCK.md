@@ -2554,3 +2554,21 @@ step 1 92776b3ae4 (equal to the base); steps 1 1/6 and 1 2/6 the same picture as
 1.5 3d08dbb43f, 1 4/6 48a29cc21c, 1 5/6 fe9ca1cb2f, 2 c284770302, 2.5 be9a65c303, 3 839c186de5, 4 04ee17df20. Not looked at yet. A turn of ten frames ran out of its 172 s at the ninth
 (the lock was waited for); its stills stand, its hashes do not.
 Free disk 2174566400 B.
+
+## Record 5.98, Dec 10, 2026, 10:19:17 MT (clock as read): the arc's steps 2 and 3, three drafts of the LAB cell drawn (iPad, frame 600), none passed
+
+All LAB, in no tree, on b5a1d6b4 over the cap patch, one file. Said before each draw (LOW, 9:58, 10:08, 10:12). Sheets beside this record, 6x, box x 857-957, y 928-998 (mark on: y 918-998).
+(a) SIXTHS + WIDTH: `drawn` read to a sixth of a step between steps 1 and 8; the core's width whole at six tube's widths (was three). 619,721 B as sent.
+    WRONG: the core is blue crumbs from step 2 to 2 4/6 (one, two, three dots, a dashed hair); a clean thin line from step 3. The length is carried on evenly from step 1 3/6;
+    steps 1 1/6 and 1 2/6 are the bead's own picture. Mark on: the core is not seen under the mark before step 5; the glass comes out from behind the mark as a capsule's end.
+(b) (a) + A FLOOR: the core stands from a tenth of its width on. 619,727 B. WRONG: no crumbs, but a thin blue hair about 8 px long stands in one frame at step 3 (nothing at 2 5/6).
+    Rest ba4fa95381 and step 1 92776b3ae4 equal to the base; steps 3 and 4 equal to (a) by hash (839c186de5, 04ee17df20).
+(c), (d) (a) + THE LEVEL: the core's dress, already one of its own at every step, takes its vapour's cover by the share its width takes (c: its line's amount too; d: the cover alone).
+    619,744 and 619,738 B. Programs 111 at rest and at every step drawn; calls 136. c and d are ONE picture at every frame drawn (the line's amount does nothing on this dress).
+    By eye the best rise: nothing at step 2, a faint hair at 2 3/6, soft at 3, fuller to 6. WRONG: STEP 1 IS NOT THE BASE'S (62bebb4afc against 92776b3ae4): the blue fringe of the
+    edge lines is of the same dress and the same vapour, so it is gone at the bead and comes up with the core. The bar "step 1 equal to the base by hash" FAILS on it by construction.
+MEASURED hashes (iPad, mark off): (a) 1.5 3d08dbb43f, 2 c284770302, 2.5 be9a65c303; (b) 2 eb76990c79, 2.5 632b1da2d8, 2 5/6 eb661f8295, 3 1/6 fcdbf83df7, 3.5 6cccce9581;
+(d) 2 f4140faada, 2.5 469aa5b5a1, 3 5e6601911f, 3.5 8b1642c826, 4 f21b5929c4, 5 396a2a111a, 6 13deaaf051. Mark on, (a): 1 58ef88b151, 1.5 c6963d6b45, 2 245c22efaa, 2.5 d2f82e543a,
+3 8f77c71ec0, 4 0a42a21495, 5 14c8157b68, 6 eb1b959a1a, 8 04df3fd9fc; calls 138.
+NOT DRAWN yet: the base's steps 2 to 8 beside; mark on for (b) and (d); iPhone and desktop.
+Free disk 1963765760 B.
