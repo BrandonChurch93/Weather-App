@@ -4,10 +4,10 @@
 // have it and each hour object hovers over it under its label, not yet on the
 // night's temperatures.
 
-import { defineScene, type WorldObject } from '../contract';
+import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
+import { HOUR_ICON_PART, HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
 
 const UNIT = 'tonight';
 
@@ -17,7 +17,7 @@ const DEG_PER_RAD = 180 / Math.PI;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'ribbon', 'hour-sculptures', 'sunrise-glow'],
+  parts: ['sky', 'light', 'water', 'ribbon', HOUR_ICON_PART, 'sunrise-glow'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -90,7 +90,12 @@ export default defineScene({
     });
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
-      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));
+      // LAB, cell ribbon, turn 3 (the lead's order of Dec 10, 2026, 3:54 PM MT: "hang what the hour ring already draws at the seats
+      // as a first look; make no new icons"): the family's own icon part, by staging only, with the hour's own code. `hour[0]` is NOW,
+      // `hour[1]` the first whole hour, `hour[k]` the whole hour k - 1 after it (src/data/README.md).
+      const hoursOn = HOURS_AHEAD[layout][index];
+      const code = iconCodeOf(input.values, `hour[${index === 0 ? 0 : hoursOn + 1}].icon`);
+      objects.push(box(UNIT, `tonight.hour.${index}`, HOUR_ICON_PART, [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code }));
     }
     // The warm glow at the time of sunrise, a named stand-in on the tube. The first hour shown is the whole hour nearest the instant
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the

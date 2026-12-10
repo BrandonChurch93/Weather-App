@@ -29,10 +29,13 @@ export const TOP_UNDER_LABEL_PX: Readonly<Record<Layout, number>> = { desktop: 4
  * The tube's centre line on the approved pictures 02, reference px: its row at the frame's left edge, under each labelled hour's column
  * and at the right edge. MEASURED with a grid, about 5 px either way (the lead's second order, Dec 5, 2026): the tube is about 30, 23 and
  * 17 px thick on Desktop, iPad and iPhone; it dips under 3 AM and 5 AM and climbs to the right edge. A stand-in for the curve of the
- * hours' temperatures (MOTION 7.3), which this line is on the showcase night.
+ * hours' temperatures (MOTION 7.3), which this line is on the showcase night. LAB (cell ribbon, turn 3, Dec 10, 2026): Desktop's row is
+ * measured again on the picture at its own 2816 px, a column of five px at each point, the tube's upper and lower edge read off the
+ * brightness, about 1 px either way (it was left 475, under 491, 518, 540, 554, 565, 568, 537, 470, 410, right 382). iPad and iPhone
+ * are still Dec 5's.
  */
 export const TUBE_ROWS: Readonly<Record<Layout, { left: number; right: number; under: readonly number[] }>> = {
-  desktop: { left: 475, under: [491, 518, 540, 554, 565, 568, 537, 470, 410], right: 382 },
+  desktop: { left: 475, under: [495.5, 523, 539, 551.5, 563.5, 565, 530.5, 475, 419], right: 389 },
   ipad: { left: 461, under: [476, 497, 516, 529, 537, 541, 515, 452, 401], right: 385 },
   iphone: { left: 515, under: [531, 552, 562, 554, 498], right: 462 },
 };
@@ -66,3 +69,9 @@ export const OVERRUN_SHARE = 1.2;
  */
 export const SUNRISE_GLOW_SHARE = 0.45;
 export const SUNRISE_NO_VALUE_HOUR_SHARE = 1;
+
+/**
+ * The part that draws an hour's icon over the ribbon (LAB, cell ribbon, turn 3): the family's, as over a pillar on This week (MOTION 4.1:
+ * "above the ribbon on Tonight (Desktop 2)" at medium size). It was the stand-in `hour-sculptures`.
+ */
+export const HOUR_ICON_PART = 'small-icons';
