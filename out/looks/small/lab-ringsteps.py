@@ -2,7 +2,9 @@
 import sys, numpy as np
 from PIL import Image
 tag, a, b, st = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]); d, t = tag.rsplit('/', 1); fr = list(range(a, b + 1, st))
-yy, xx = np.mgrid[0:852, 0:1408]; r = np.hypot(xx - 195, yy - 456); m = (r >= 104) & (r <= 136)
+import os
+cx, cy, r0, r1 = (float(v) for v in os.environ.get('MID', '195,456,104,136').split(','))  # MID=598,370,165,203: the iPad's ring on the same road
+yy, xx = np.mgrid[0:852, 0:1408]; r = np.hypot(xx - cx, yy - cy); m = (r >= r0) & (r <= r1)
 L = [np.asarray(Image.open(f'{d}/{t}-f{f}.png').convert('L'), dtype=np.float32)[m] for f in fr]
 s = [float(np.abs(L[i + 1] - L[i]).mean()) for i in range(len(L) - 1)]
 worst = []

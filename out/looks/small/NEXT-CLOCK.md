@@ -1088,3 +1088,24 @@ Trials on the tube (lab): keeping its own milk in a move (cover 0.25, bright 0.2
 held, 1.84 times its greater neighbour (3.74).
 
 Looks: lab-arc44 (ride over R4, twelve frames), lab-arc45 (the trials), lab-arc46 (strip, tree over ride).
+
+## 5.45 R5 drawn on the lead's GO of 11:42 PM (clock read 11:49:54 PM MT, Dec 9)
+
+WRONG FIRST: the cell (R1, R2, R4, R5) still steps at the stage's move frame 92, 6.31 against 3.00 before and after
+it: the tube's lit arcs brighten at the glass's first eighth more than at the later eighths (4.5 to 5.1). Between 62
+and about 70 the hoop is a hairline and may read as too little. The glass clears in 8 steps. On the iPad way R4
+alone throws the bold white hoop IN at frame 30 (16.51 against the tree's 13.44).
+
+R5 (small-ride-r4-r5-on-157d2c69.patch; four files of src/world/small/): a. a clouded body keeps a least share
+(ARRIVAL.lineLeast 0.001) of its tube line's amount; b. rim by the square of the glass share; c. the ring's tube
+keeps its own milk in a move; d. the core's band and edge lines take their covers times the glass share.
+
+MEASURED (one run each, the stage's road, iPhone This Week back to Now, every frame 56 to 120, the ring's band):
+tree 36 11.95 at 92 (1.69 times its greater neighbour 7.05); ride 16.81 (3.18 times 5.28); the cell with R5 6.31
+(2.10 times 3.00); its greatest step of all is 7.28 at frame 61, the same 7.3 on every build (not the ring).
+Price of the cell: 601,989 B as sent, 1,828,643 written: +281 B as sent on 157d2c69.
+iPad Now to This Week (every second frame 2 to 64, band 165 to 203 px from 598, 370): tree 36 greatest 13.44 at 30
+(1.08 times), 58 to 60 11.20 (1.43 times); R4 16.51 at 30 (1.65 times), 58 to 60 9.41 (1.39 times). The foot crop
+(x 450 to 750, y 480 to 620): tree 36 greatest ratio 1.04, R4 1.02 (the pillars' rise fills that crop).
+
+UNKNOWN at this stamp: R5 on the iPad way, R5's three rests.
