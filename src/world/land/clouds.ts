@@ -90,7 +90,7 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
  * over the second (the draw below; fault 376: a leaving cloud thins to vapour and the vapour thins away, never one frame);
  * a body the stage carries whole with a share (the sculpture handed over to the Map's cloud: vapour 1, glass 1) is whole
  * on every frame.
- * `lines`: the share of its bright lines. `glow`: of the light it throws on the land and of the light it holds. Both by
+ * `lines`: the share of its bright lines, never over the body's (they never run ahead of the body they lie on). `glow`: of the light it throws on the land and of the light it holds. Both by
  * how far it has come, so the carried one's go by its share alone. Each over its own window (settings.ts,
  * MAP_CLOUDS.arrival). No arrival: whole.
  */
@@ -102,7 +102,8 @@ export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
   if (!arrival) return WHOLE;
   const A = MAP_CLOUDS.arrival, way = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1;
   const stands = (unit(arrival.vapour) + unit(arrival.glass)) / 2, come = Math.min(stands, unit(way));
-  return { body: unit((stands - A.body[0]) / (A.body[1] - A.body[0])), lines: over(A.lines, come), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
+  const body = unit((stands - A.body[0]) / (A.body[1] - A.body[0]));
+  return { body, lines: Math.min(body, over(A.lines, come)), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
 }
 
 /**
