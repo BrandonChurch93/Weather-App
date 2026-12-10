@@ -35,7 +35,7 @@ const frameOf = (route: string) => {
   return stageFrame({ address: parseAddress(`/${route}?size=desktop`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
 };
 /** This Week's pillars as the stage hands them on Desktop: the objects of the part the specks stand in. */
-const pillars: WorldObject[] = frameOf('week').objects.filter((object) => object.part === B.of);
+const pillars: WorldObject[] = frameOf('week').objects.filter((object) => object.part === 'pillars');
 const highOf = (object: WorldObject): number => object.box[1] * object.at.scale[1];
 /** The specks a pillar holds at a share of the loop, as the drawer reads them: its count by its height, spread over the pool. */
 const specksOf = (pillar: number, loop: number, k = 1) => {
@@ -54,7 +54,7 @@ describe("the pillars' bubbles", () => {
     // The dome the wall closes by is half the pillar's width high: the stage's top is round by its whole share.
     for (const object of pillars) expect(object.values.round).toBe(1);
     // The specks have no object of their own: the drawer and its rule of when it draws read the frame's pillars, one way.
-    expect(text).toContain('const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === BUBBLES.of);');
+    expect(text).toContain('const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === \'pillars\');');
     expect(drawer).toContain('pillarsOf(frame).forEach(');
     expect(drawer).not.toContain('pass.objects');
     expect(text).toContain("register('pillar-bubbles', createBubblesDrawer, (frame) => pillarsOf(frame).length > 0);");
@@ -170,7 +170,7 @@ describe("the pillars' bubbles", () => {
     const specks = createBubblesDrawer({ renderer, config, seed: config.seed }), told = () => specks.info!() as { part: string; shown: number; draws: number };
     const passOf = (frame: ReturnType<typeof frameOf>): PartPass => ({ name: B.pass, frame, objects: [], camera: {} as Camera }) as unknown as PartPass;
     const now = frameOf('now'), week = frameOf('week');
-    expect(now.objects.filter((object) => object.part === B.of)).toEqual([]);
+    expect(now.objects.filter((object) => object.part === 'pillars')).toEqual([]);
     // No frame being drawn yet (no light published): nothing, and nothing made.
     specks.draw(passOf(week));
     expect(asked).toEqual([]);
@@ -189,7 +189,7 @@ describe("the pillars' bubbles", () => {
     specks.draw(passOf(now));
     expect(asked).toEqual([0]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
     // Pillars that have not arrived (their glass share 0) are no pillars to the specks.
-    specks.draw(passOf({ ...week, objects: week.objects.map((object) => (object.part === B.of ? { ...object, arrival: { ...(object.arrival ?? {}), glass: 0, opacity: 1 } } : object)) } as typeof week));
+    specks.draw(passOf({ ...week, objects: week.objects.map((object) => (object.part === 'pillars' ? { ...object, arrival: { ...(object.arrival ?? {}), glass: 0, opacity: 1 } } : object)) } as typeof week));
     expect(asked).toEqual([0]); expect(told()).toMatchObject({ shown: 0, draws: 0 });
     specks.draw(passOf(week));
     expect(asked.length).toBe(2); expect(asked[1]).toBeGreaterThan(3000); expect(told().draws).toBe(1); expect(told().shown).toBe(asked[1]);
