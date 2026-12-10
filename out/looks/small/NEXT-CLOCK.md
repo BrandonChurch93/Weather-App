@@ -2017,3 +2017,14 @@ and y 516 to 588; luma Rec. 709):
 STATED, the three numbers: between those two points red to green answered the tint at about the power 0.6 and blue
 to green at about 0.47. Carried on: 1.9, 1.05, 0.4 for the cut's line mean (199, 179, 170); 1.7, 1.05, 0.38 for its
 brightest tenth (226, 209, 197). I would say 1.9, 1.05, 0.4. UNKNOWN until drawn.
+
+## 5.78 (Dec 10, 05:35 MT as read) FORM K IN LAB, the draw under way (heartbeat; the whole record follows)
+
+On the lead's 5:24. Form K built on 157d2c69 as a LAB form with knobs (in no tree; patch
+`/tmp/s110/lab-formK-knobs-on-157d2c69.patch`), `from` 0.6. With the knobs IN it is 602,078 B as sent, +370 over
+601,708: OVER the +300 cap as it stands; the price with the knobs out is not yet run.
+MEASURED so far (tools' iPad case, rain, Now to This Week, frames 36 to 60; bright px by the tools' band):
+2,094, 2,123, 2,046, 1,976, 1,680, 1,517, 1,420, 1,253, 737, 435, 112, 0 at frame 47 and 0 to 60.
+Step 43 to 44 is 516 px: over the 425 (40 in 100 of the tree's 1,064 at frame 55). Programs at ready 99, at 36: 102,
+at 56: 103, at 59: 104. The tree's own frames 36 to 54 are being drawn now; no eye yet beside the tree.
+Free disk 2,929,897,472 B.
