@@ -2353,3 +2353,39 @@ Could be given back (nothing taken out without the lead's word): dist-37 24,118,
 138,864,253 B; the clip's frames /tmp/s117/clip 72,616,410 B: 259,717,903 B in all.
 
 Free disk 2239082496 B.
+
+## 5.89 (Dec 10, 08:05 MT as read) Row 415: the cell at dusk's half and three-quarter steps (LAB, in no tree)
+
+Said before the draw at 08:01 (LOW). One lock turn, 08:01:55 to 08:03:02, two Desktop stills of the cell's build (/tmp/s110/dist-415 on 157d2c69, knob out),
+rest frame 600: kind=clear_night&time=20:48 (6d1a00a5f0) and time=20:58 (05d1549bfc). Programs 102, 95 calls, no page error.
+WRONG FIRST (my eye, row415-dusk-steps-1to1-and-4x.png, beside the picture's 10 PM crescent):
+- At dusk the cell's line is a hard BLUE-LILAC wire on both limbs, on a blue body: the picture's is a warm cream rim on clear dark glass. At 20:48 it is
+  the brightest thing in its row. It is an over-bright wire of the wrong hue; it is not a pop upward: from 20:48 to 20:58 it DIMS, then warms and
+  brightens again by 22:00.
+- At the picture's own hour (sun up, the frame the picture is of) the cell changes nothing and the moon has no px of 200 or over where the picture has 29;
+  the crescent is fatter, its lower horn a grey patch. The cell lights the line by night only; the picture's rim stands with the sun up.
+- The stars under the moons are saturated blue at dusk (row 441).
+- No list holds I06 and I15 at once (by reading, 08:01's mail); row415-I06-I15-two-frames.png sets two FRAMES beside each other: I15's moon line is
+  thinner and colder than I06's, and its cloud wears a blue-white outline.
+MEASURED (Desktop 2816 by 1584, m415.py, box 74 by 76; px 200 or over / 150 or over / most / widest run; the 150's mean):
+- the picture, 10 PM row (x 2236 to 2310, y 440 to 516): 29 / 125 / 233 / 4, (199, 179, 170).
+- the cell at the picture's hour, the same box: 0 / 44 / 195 / 2, (188, 164, 158) (equal by hash to 157d2c69's rest, record 5.85).
+- 20:48, rows 9, 10, 11 PM (y 296, 368, 440): 9 / 103 / 211 / 3; 7 / 110 / 214 / 4; 13 / 126 / 215 / 5; means (168, 172, 217) to (172, 174, 216).
+- 20:58, the same rows: 0 / 39 / 191 / 2; 0 / 44 / 192 / 2; 0 / 62 / 193 / 3; means (158, 162, 209) to (162, 164, 205).
+- 22:00 (record 5.85), 11 PM row: 17 / 123 / 218 / 4, (194, 176, 168).
+- I15's box at 23:00 showers (x 2236 to 2310, y 296 to 372, cloud and moon together): 3 / 91 / 207 / 10, (162, 165, 185).
+STATED: the steps (4 at 20:48, 6 at 20:58) from the sun's height at Denver by astronomy-engine, bent: -2.66 deg at 20:46, -3.45 at 20:51, -4.24 at 20:56,
+-5.01 at 21:01; not read in the draw. 157d2c69 at these clocks has no line at all by reading (rim 0 times any number): no tree still was drawn.
+BY READING, what it takes to give I15's moon the same line: in the cell's one wear line, the two tests `code === 'I06'` become "I06 or a piece
+MOON_LINE.behind names 'moon'" (I15 alone; I19's moon is joined to its cloud and is not reached). No shader text, no uniform, a few bytes. It replaces
+RIM_LIGHT.behind's width and tint (0.5; 1.8, 1.05, 0.55) by night with the list moon's (1.6; 1.9, 1.05, 0.4) and 43.2 with 300. UNKNOWN whether those
+numbers fit: I15's crescent is smaller (SHOWER_MOON size 0.542) and half behind its cloud; its own cut (Free showers-night) has a cream core 15 px wide
+at 512 px, about 2 px at the list's size, where I06's run is 4.
+BARS of the cell as they stand: price 601,868 B as sent on 157d2c69 (+160). Rests equal by hash: the picture's-hour rest on Desktop only (iPad, iPhone
+NOT drawn). Showers at 23:00 equal to the SUM's, not to the tree's (the sum itself changes I15's line: 43.2 as a sum). The ring's moon: by reading not
+reached (the step is taken only in a box); by pixels UNKNOWN (no tree still of a night view stands on disk). tests/small-shapes line 356 fails by
+reading; the tests were NOT run on the cell.
+UNKNOWN: why the line is blue at dusk (my guess, not tested: the line is the tint times light(), and light() at dusk is the blue sky's and far stronger
+than the night's, so half of 300 is too much there and the wrong hue).
+
+Free disk 2213990400 B.
