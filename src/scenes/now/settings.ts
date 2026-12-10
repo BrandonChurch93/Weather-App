@@ -41,10 +41,12 @@ export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, 
  * part of the clock and leads the glass round. `stepShare`: the drawn share the arc is held at while its first bead grows, one of the
  * small sculptures' 240 steps of the turn (src/world/small/settings.ts, `RING_ARC.steps`); the bead's own share of its size is handed
  * beside it as `values.cap` (the small sculptures' lab patch of 9:45 AM MT: read at the first step alone, 0 nothing, 1 the whole bead).
- * Arriving the bead grows over the light's `markFormBeats`; leaving it goes out over `capOutBeats` (4 frames at 30 a beat) as soon as
- * the tube has unwound to it, so nothing stands alone on the sky longer.
+ * Arriving the bead grows over the light's `markFormBeats`; leaving it goes out over `capOutBeats` (3 frames at 30 a beat) as soon as
+ * the tube has unwound to it, so nothing stands alone on the sky longer. `capFrom`: the bead's share of its size on its first frame
+ * and on its last (the lead's cell of 10:41 AM MT: no speck; under about 0.35 the bead is under 6 px across on iPad and not round,
+ * MEASURED on lab/markBase12's frames 69 to 72); between `capFrom` and 1 it runs by the same clock.
  */
-export const RING_CAP = { light: 0, stepShare: 1 / 240, capOutBeats: 4 / 30 } as const;
+export const RING_CAP = { light: 0, stepShare: 1 / 240, capOutBeats: 3 / 30, capFrom: 0.4 } as const;
 /**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,

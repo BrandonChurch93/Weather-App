@@ -201,7 +201,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
       return { way, share: gathered * RING_CAP.light, vapour: 1, glass: 1, opacity: gathered * (1 - given) * RING_CAP.light, weatherBorn: false, own: true };
     };
     const light = clock === null ? null : lightOf();
-    objects.push(light === null ? mark : { ...mark, values: { ...mark.values, drawn, cap: capped, radius: light.opacity }, arrival: light });
+    objects.push(light === null ? mark : { ...mark, values: { ...mark.values, drawn, cap: capped > 0 ? RING_CAP.capFrom + (1 - RING_CAP.capFrom) * capped : 0, radius: light.opacity }, arrival: light });
   }
 
   // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
