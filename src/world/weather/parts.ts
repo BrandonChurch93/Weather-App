@@ -126,6 +126,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
         asked += list.length;
         for (const flake of list) {
+          // Under a cloud that says its gap the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
+          if (flake.large && !air.driving && (num(object.values[RAIN.box.states]) ?? 0) > 0) continue;
           const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
