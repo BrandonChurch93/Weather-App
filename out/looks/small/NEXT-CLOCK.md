@@ -531,3 +531,45 @@ draw take one mist round the group; at no share the body darker than its mist.
   (rgb 219,212,204 at radius 11; 187,171,156 at 14; 153,133,121 at 20). OURS at rest (lab, share 1): 241 to radius 10,
   229, 208, then 126 at radius 13: a coin with a hard edge and a grey-violet glow (102,99,111 at 14).
 - GIVEN BACK 6:58 PM MT on the lead's word: `/tmp/s110/seat` stills, 225,390,301 B. Free after: 5,086,515,200 B.
+
+### 5.29 The mark hidden by a forming hour: cause and a lab mend; the five pictures' cause FOUND (written 7:22 PM MT, clock as read)
+
+- THE FIVE EQUAL PICTURES: MY INDEX. Hour index 1 is the STARS at box 1290,328; the cloud and moon at 188 degrees is
+  index 9. I formed index 1 and cropped index 9's box. (5.27's "cause not found" and every "index 1 (I09)" in my notes
+  were wrong.) MEASURED 7:17 PM MT: the pictures of form `{1: ...}` differ only inside 1308 to 1448, 341 to 495.
+- THE LEAD 7:15 and 7:16 PM MT: the light at NOW is cut on way B (one frame, 173 to 174; back in one, 210 to 211, the
+  stage's 57 frames at true size); bar: the light leaves over 6 frames or more, is never darker than what forms over
+  it, and shrinks as it dims. The mist is a bright even mist, whiter than the tube: say what sets its level and one
+  cell that brings it to the tube's. The halo in over at least 3 frames by the same share; the stage's
+  `RING_ENTRANCE.markFormBeats` goes 0.25 to 0.5. RULED: where the bead bars and the picture differ, the picture's: a
+  white core about 0.63 of the ball at 254, a paler ring to about 1.6 of the core's radius, a WARM glow beyond (near
+  187,171,156 at radius 14). The 245 and "half the width" are withdrawn. The dark bead over the tube at rest (-14)
+  is a fault of rest, for a row.
+- CAUSE, MEASURED 7:19 to 7:21 PM MT (lab build "mark5", iPad 2x, frame 600, the mark staged at hour 9's seat by a lab
+  knob, way B): the mark is drawn after the hours at the hours' own distance before the tube; a forming hour's bodies
+  write their depth from their first frame, so the mark fails the depth test inside them. With the hour at vapour 1,
+  glass 0 and the mark at 0.6 the mark is not in the picture at all.
+- LAB MEND (`RING_MARK.before` 0.6): a mark in a move (opacity or radius under 1) stands 0.6 of an hour's span nearer
+  the eye along the sight, and smaller by as much, so its place and size in the picture are the same; it is then drawn
+  over the forming hour and leaves by its own opacity and radius. Seen at six steps: the mark over the mist, smaller
+  and dimmer each step. NOT yet measured against the bars.
+- THE GLOW'S THRESHOLD (read, not mine): `config.look.bloom` in config/showcase.json: threshold 1.0, strength 0.15,
+  radiusShare 0.04, maxVeil 0.03; `BLOOM_CUT_FRAG` in src/world/light/bloom.ts keeps of each pixel the share of its
+  brightest channel over the threshold, after exposure.
+- THE PICTURE'S MARK AGAINST ITS GROUND, MEASURED 7:16 PM MT: lowest pixel inside radius 14 is 160; the ground's mean
+  at radius 20 to 40 is 126 to 134. At every 30 degrees the level at radius 16 (140 to 186) is over the level at
+  radius 30. No dark ring.
+- THE MEND MEASURED 7:22 to 7:24 PM MT (same build and seat; each step beside the same step with no mark; a box of
+  80 px about the seat; the mean of the channels). Hour's glass, vapour / mark's share (opacity = radius): 0, 0.05 /
+  0.99; 0, 0.4 / 0.8; 0, 1 / 0.6; 0.3, 1 / 0.4; 0.6, 1 / 0.2; 0.9, 1 / 0.05. Most over the ground: 140, 123, 115, 59,
+  6, 0. Width over 8 levels: 54 (with its glow), 24, 17, 10, 0, 0 px. Darkest against the ground: -41 (the whole ball
+  over the tube's bright line, rest's own fault), -8, -4, -11, on 4 pixels or fewer under -3 from the second step:
+  at the ball's outline. So "never darker than what forms over it" is NOT met to the pixel. It shrinks as it dims.
+  WRONG by my eye: at 0.4 the mark is a faint pale spot at the cloud's shoulder, not a light; the mist under it is a
+  flat pink-brown lump. Without the mend, hour at 0, 1 and mark at 0.6: the ball is not in the picture (most over 49,
+  its light on the mist alone). Sheet: `lab-arc18-mark-before-forming-hour-six-steps-4x.png` (4 times; upper row with
+  the mark, lower row the same step without it; a crop of 80 px about the seat, no picture beside it: the approved
+  pictures hold no hour forming at NOW).
+- STATED: a mark that goes from share 1 to 0.99 moves by less than a pixel as it steps nearer the eye (with and without
+  the step, mark at 0.6 over the sky: 23 pixels differ by over 3 levels, the most 32). Lab build "mark5" 614,768 B as
+  sent (a lab, over the line, no tree). (Appended 7:25 PM MT, clock as read.)
