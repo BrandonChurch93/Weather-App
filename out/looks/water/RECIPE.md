@@ -1311,3 +1311,30 @@ drawn frames; STATED means the code's own numbers by arithmetic; ESTIMATED means
 
 **The bow's foot.** A soft read of the mark priced +206 B bundle, +99 B gzip, NOT drawn; the mark is depth only and the water
 reads the mirror's alpha (shaders.ts 343, 367); a circle through `bowFoot` ESTIMATED +130 B on the water's side, NOT built.
+
+## s8 failed, the s7 head pushed, the young ring's lip: fits 4, 4b, 4c (10 December, 4:20 to 5:00 AM MT)
+
+As sent to the lead at 4:28, 4:35, 4:43, 4:49 and 4:57 AM MT. MEASURED unless marked.
+
+**s8 (the chop lifted through a change of size): FAILED, closed.** Both chop gains times 1.3 over a plateau of the share. Rain, iPad
+to Desktop, against the iPad rest at the same frame: 1000 0.86, 1010 0.92, 1020 0.82, 1028 0.96 (s7: 0.80, 0.89, 0.79, 0.93). The
+fine contrast rose by 1.03 to 1.07 for a chop of 1.3: in that box under Rain it is not the chop's. +131 B, +50 B gzip, for nothing.
+Kept as a patch only. A find entered in the row, no cell on it: at 1020 the rest is lopsided (left third 2.36, right 1.73) and the
+head's whole gap is on the left (1.60 and 1.66).
+
+**The s7 head: `agent/water-s7` 726fd335, one commit over the sky's X5 (99b77e34, on d9feae16), taken for tree 37.** The six rests
+(Rain and Sunny on iPhone, iPad, Desktop, frame 950) equal tree 36 by hash; the 32 water test files with sky-reflow, sky-low-glow
+and stand-ins pass (257 tests); all js 3,911,116, gzip 1,240,901. Not passed as a look: the row stays open on bar 1a.
+
+**The young ring's lip (lab over fit 2; stills only; `RINGS.bold.lip`).** Fit 2's birth is a dark dash until its own lit crest
+reads at the 5th to 7th frame: the light of a young ring lies among the beads. The lip is a pale band AHEAD of the front on the
+side nearest the eye, under the dark face and clear of the beads, fading with the ring's own age.
+- Fit 4 (strength 0.6, 0.3 of the band ahead, 0.2 wide, gone at 0.08 s): a broad pale stain, about 50 px wide and 8 rows tall, two
+  rows off the dark face, +15 to +22 of 255. Found at the first frame, not a crest. Not passed.
+- Fit 4b (1.2, 0.09, 0.05, gone at 0.033 s; settings only): a thin pale line against the dark face, +32 to +37, 43 to 50 px end to
+  end (the dash 12 to 25), gone at the 8th frame. By eye at true size it reads as a ring's near rim from the first frame. +261 B,
+  +130 B gzip over fit 2.
+- Fit 4c (the side's window 0.88 to 0.97 where 4b has 0.3 to 0.8): as wide as the dash (20 to 24 px), and by eye a fleck under the
+  dash, no longer a ring: the curve of the wider line's ends is what reads as an oval. +303 B, +104 B gzip.
+- The price was misjudged before the draw (said +60 to 90 B). Not counted for any of the three: 0 px under 0.4, the rests by hash,
+  the three levels. No ruling yet as of 4:57; fit 2 stays the base.
