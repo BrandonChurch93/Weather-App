@@ -13,7 +13,7 @@ import type { Address } from '../app/address';
 import type { Layout } from '../core/config';
 import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
-import type { Beats } from './clock';
+import { barsOfBeats, type Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SIZE_RING, SKY_CROSSES_OVER } from './settings';
 import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
@@ -97,6 +97,18 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
     if (mover.legs.length === 0) return { ...mover, shown: to, queued: null };
     const last = mover.legs[mover.legs.length - 1];
     return { ...mover, legs: [...mover.legs.slice(0, -1), { ...last, to }], queued: null };
+  }
+  // LAB (the lead's ruling of Dec 10, 2026, 11:19 AM MT, under D316; the kit is silent, MOTION 9.2): a change of size that turns
+  // back inside itself goes on from where the bodies stand. The move it turns in is taken as arrived (set back by its own written
+  // length, not lengthened), and the way back starts as far before its end as that move was past its start, by its written beats
+  // and not lengthened to a beat: every clock that reads the newest move reads the mirror of the instant it turned at, so no body
+  // goes back to its first beat and none stands whole in one frame. Under reduced motion the fade is as before.
+  const last = mover.legs[mover.legs.length - 1];
+  const ran = last && !mover.reducedMotion && last.move.name === move.name && move.name === 'size-to-size' && sameShown(last.from, to) ? legState(last, nowBars) : null;
+  if (ran?.running) {
+    const arrived: Leg = { ...last, startedAtBars: last.startedAtBars - barsOfBeats(last.move.lengthBeats), film: true };
+    const back: Leg = { from, to, move, startedAtBars: nowBars - barsOfBeats((1 - ran.share) * move.lengthBeats), film: true };
+    return { ...mover, legs: [...mover.legs.slice(0, -1), arrived, back], queued: null };
   }
   const leg: Leg = { from, to, move: mover.reducedMotion ? reducedMove(move) : move, startedAtBars: nowBars, film: false };
   return { ...mover, legs: [...mover.legs, leg], queued: null };
