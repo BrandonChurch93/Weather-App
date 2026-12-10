@@ -126,6 +126,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
         asked += list.length;
         for (const flake of list) {
+          // Under a cloud that says its gap the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
+          if (flake.large && !air.driving && (num(object.values[RAIN.box.states]) ?? 0) > 0) continue;
           const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
@@ -301,13 +303,13 @@ export function bubbleAt(slot: SlotAlone, pillar: number, loop: number, loopS: n
   return { x: box.x + r * across, y: box.top - highM + rise, z: box.z + r * deep, across, deep, wideM: mix(B.sizeM, own), light: mix(B.light, own) * smooth(u / B.ends) * smooth((1 - u) / B.ends) };
 }
 
-/** The frame's pillars: the staged objects the specks stand in (BUBBLES.of: the stage's, read and never written). */
-const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === BUBBLES.of);
+/** The frame's pillars: the staged objects the specks stand in (the part named pillars: the stage's, read and never written). */
+const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === 'pillars');
 
 /**
  * The pillars' bubbles (MOTION 7.4): every pillar's specks in ONE draw of small rounds after the glass, one program made in
  * the door behind the preloader and nothing after it. The specks have no object of their own: they read the frame's
- * pillars (BUBBLES.of, the stage's, read and never written), so a speck follows its pillar: the box and the place
+ * pillars (the part named pillars, the stage's, read and never written), so a speck follows its pillar: the box and the place
  * are the pillar's own each frame (it rises and sinks whole), its light goes by the pillar's arrival, and none stands
  * under the resting water. Not drawn in the mirror: the specks have no image in the sea.
  */
@@ -319,7 +321,7 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
   geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
   const own = new Vector4(0, B.fill, B.key, B.soft);
-  const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uFar: { value: B.key * B.far } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: own } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
   const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
   specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
   let held: object | null = null, shown = 0, made = false;

@@ -772,7 +772,7 @@ export const EMBERS = {
  * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
  * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
  * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
- * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * glass, lit by light() alone. They stand in the stage's part named pillars (the specks have no
  * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
  * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
  * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
@@ -795,7 +795,7 @@ export const EMBERS = {
 export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
-  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front',
 };
 
 /**
