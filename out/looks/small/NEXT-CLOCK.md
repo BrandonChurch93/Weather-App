@@ -2436,3 +2436,39 @@ Given back at 8:28 on the lead's word: dist-37P 24,118,750 B and the 50 stills o
 50 stills (69,315,153 B), which the clip (tree 37 above the head) and the hash bars still read.
 
 Free disk 2282590208 B.
+
+## Record 5.92, Dec 10, 2026, 08:42:35 MT (clock as read): the ring-out mend, fit 3 (the lead's GO of 8:36, the last): FAILS two of the lead's numbers
+
+NOT committed on agent/small-ring-out. Lab draft on /tmp/wt-join (5f9336ad plus uncommitted lines; the patch /tmp/s110/mend-fit3.patch, 26,499 B).
+Fit 3 = fit 2 and one line: under one eighth a code that has a joined body (I12, I27, I03) is drawn as that one body at any level.
+Price: 603,622 B as sent, 1,834,865 written: +220 over tree 37 (603,402), +123 over 5f9336ad (603,499); under the line of 614,400.
+WRONG FIRST (three sheets beside this record, their boxes in their names):
+1. Upper hours at 1 to 1: from 56 to 57.5 the ring grows MORE whole as it leaves: the gaps the icons made in the tube close and the line shows in
+   them. Then the line falls most between 58.5 and 59.
+2. The foot at 2.5x: the tube at 59 and 59.5 is a broad smooth band inside the rain's glass column, and a faint dome of the 6 PM cloud stands over it;
+   both go at 60. The band is in the line-alone build too: it is the line's, not the icons'.
+3. The drops at 6x: fit 2's dark drops stand to 59.5; fit 3's are a faint pale streak from 56.5 on. So in fit 3 the dark drop all but goes in one
+   sixtieth at 56.5 while its cloud stands at seven eighths of its eighth.
+MEASURED (iPad 1408 by 852, rain, Now to This Week, frames 56 to 60 by halves; share.py; shares of frame 56; upper half = hours within 90 degrees of
+the top; ground = the same frame with diag=small-off; line alone = a LAB build of fit 3 with the hours not drawn, never in a tree, 603,616 B):
+- THE LEAD'S BAR AS WRITTEN, discs against the ground, upper half: 1, 1.071, 1.019, 1.033, 0.986, 0.735, 0.251, 0.129, 0. Largest step 0.484
+  (58.5 to 59): OVER 0.40. FAILS.
+- band against the ground, upper half: 1, 0.900, 0.771, 0.716, 0.644, 0.463, 0.161, 0.073, 0. Largest step 0.302. Holds.
+- THE DROPS' OWN BOXES (x 564-580, y 612-624 and x 617-631, y 612-623, where fit 2 and fit 3 differ at 57), against the line alone, frames 56, 56.5,
+  57, 57.5, 58, 59, 59.5: fit 3: 1, 0.555, 0.395, 0.334, 0.288, 0.048, 0.011: step 0.445 at 56 to 56.5: OVER 0.40. FAILS. Fit 2: 1, 0.698, 0.512,
+  0.410, 0.338, 0.056, 0.013: step 0.302.
+- the icons' own share (fit 3 against the line alone), upper-half discs: 1, 0.710, 0.499, 0.375, 0.271, 0.152, 0.041, 0.011, 0. Largest step 0.290.
+  Each hour's own: strongest 0.738, 0.530, 0.430, 0.343, 0.225, 0.068, 0.022; weakest 0.676, 0.470, 0.349, 0.250, 0.130, 0.021, 0.005.
+- the line alone against the ground, upper-half discs: 1, 0.888, 0.744, 0.680, 0.597, 0.415, 0.134, 0.064, 0 (largest 0.281); band: 1, 0.895, 0.764,
+  0.708, 0.635, 0.456, 0.158, 0.072, 0 (largest 0.298). So no hour stands over its ring's line at any frame; and the 0.484 above is the line's own
+  step counted against a frame 56 in which the icons hide the line.
+- all twelve discs, icons' own: 1, 0.731, 0.539, 0.423, 0.322, 0.200, 0.090, 0.050, 0.
+- programs: 100 ready, 103 at frame 56, 104 from frame 59, in fit 1, fit 2, fit 3 and the line-alone build alike, so the hours add none. UNKNOWN whether
+  tree 37 links that one at 59 too (its log is not on disk).
+NOT DRAWN: coming, iPhone, the rests by hash, the clip. By the lead's word of 8:36 a failed fit 3 stops here.
+READING for the lead's ruling: what makes each number. (a) 0.484: form P's table between its entries 0.5 and 0.25 (cover 0.30 to 0.04) carries most of
+the line's fall in one sixtieth; the tables were judged on whole frames only. (b) 0.445: the joined drop's look is the pale tear (RING_JOIN.looks
+drops 0, 0), not the dark drop. (c) the foot's broad band: UNKNOWN; my guess, not tested: the tube's widened fade shows the picture behind the glass,
+which holds no rain column, so inside the column it is a window.
+
+Free disk 2230145024 B.
