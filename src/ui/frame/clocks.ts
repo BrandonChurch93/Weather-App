@@ -106,9 +106,14 @@ export function rowSeen(up: boolean, row: number, share: number): number {
   return 1 - clamp((fromList(up, share) - rowFrom(row)) / HOURS.opens);
 }
 
-/** How much of the hour in the ring's seat `seat` (0 the first after NOW) is seen: none before the ring is whole. */
+/**
+ * How much of the WORDS of the hour in the ring's seat `seat` (0 the first after NOW) is seen: none before the ring is whole.
+ * LAB (the lead's ruling 3 of Dec 10, 2026, 2:03 AM MT): the words come with the hour's body and never before it: none until the body is half
+ * formed, all when it is whole; the way to Desktop is the mirror. The body's own share is the stage's (`STEPS`: its start `whole + seat * apart`,
+ * its length `long`), MEASURED equal to the hour as drawn on both Desktop legs (the probe of 3:13 to 3:19 AM MT, every 5th instant of 210).
+ */
 export function seatSeen(up: boolean, seat: number, share: number): number {
-  return clamp(((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart) / STEPS.long);
+  return clamp((2 * ((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart)) / STEPS.long - 1);
 }
 
 /** How much of the list's own furniture (the trace, the control) is seen: it goes and comes over all of the rows' time. */
