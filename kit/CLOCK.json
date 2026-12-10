@@ -13,16 +13,21 @@
         "hours": 12,
         "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better.",
         "date": "2026-12-09"
+      },
+      {
+        "hours": 12,
+        "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better. [Brandon, Dec 9, 10:28 AM MT. Applied a second time at the 72-hour expiry by the lead under decision D397; no new words from him.]",
+        "date": "2026-12-09"
       }
     ],
-    "usedHours": 69.0262,
+    "usedHours": 79.2179,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
     "check": "answered"
   },
-  "lastTickAt": "2026-12-10T03:15:28.285Z",
-  "lastStatusAt": "2026-12-10T03:15:28.285Z",
+  "lastTickAt": "2026-12-10T13:26:57.994Z",
+  "lastStatusAt": "2026-12-10T13:26:57.994Z",
   "log": [
     {
       "event": "start",
@@ -82,9 +87,9 @@
     {
       "event": "build time",
       "phase": "3",
-      "hours": 87.0013,
+      "hours": 97.193,
       "firstAt": "2026-12-06T12:23:32.733Z",
-      "lastAt": "2026-12-10T03:15:28.285Z"
+      "lastAt": "2026-12-10T13:26:57.994Z"
     },
     {
       "event": "start",
@@ -119,6 +124,12 @@
       "at": "2026-12-09T17:34:43.283Z",
       "hours": 12,
       "newLimit": 72
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-10T06:22:51.897Z",
+      "hours": 12,
+      "newLimit": 84
     }
   ]
 }
