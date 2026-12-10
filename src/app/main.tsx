@@ -488,10 +488,16 @@ function start(): void {
     const staged = arrives(moving) !== undefined;
     if (slideFrom === null && !staged) return null;
     const runs = moving !== null && moving.move.name === 'size-to-size' && (staged || moving.move !== slideOld);
+    // LAB (one clock; MEASURED Dec 10, 2026, 11:46 AM MT: without this the one frame laid at a step that turns back stood at way 0 and a reading
+    // stepped 266 px for it): the step's own frame, laid before the mover's move back stands. The move that stood at the step is still the
+    // mover's; where the step turns back on it (it was running to the layout left, from the layout laid now) this frame reads it by the mover's
+    // own rule (src/motion/mover.ts, `startLeg`): 1 less its place and its share. Nothing is kept: from the mover's next frame its move is read as it is.
+    const turns = !staged && !runs && moving !== null && moving.move === slideOld && moving.move.name === 'size-to-size' && moving.state.share < 1
+      && moving.move.to === slideFrom && runtime !== null && runtime.drawn.info().format.layout === moving.move.from;
     if (!staged) {
       if (!runs && slideBegun) return null;
       slideBegun = runs;
-      slideWay = runs ? partsPlace(moving) : 0;
+      slideWay = runs ? partsPlace(moving) : turns ? 1 - partsPlace(moving!) : 0;
     }
     const way = staged ? partsPlace(moving!) : slideWay;
     // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
@@ -509,7 +515,7 @@ function start(): void {
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
     const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
     const scaleTo = restTo ? restTo.s : null;
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
