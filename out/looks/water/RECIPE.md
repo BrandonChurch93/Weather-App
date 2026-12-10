@@ -1040,7 +1040,7 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   between the icons (columns 600 to 1796, rows 1100 to 1235) is rippled over 0.87 of its sea by a rule of 6 in
   100 of the local mean; ours 0.25. The picture's ripple is the sea's own fine waves with the rings in them.
 
-## N3 n9 to n12, Dec 9, 6:28 to 6:42 PM MT (lab, no head)
+## N3 n9 to n12, Dec 9, 6:28 to 6:39 PM MT (lab, no head)
 
 - Found: one row at film size is about 0.001 of fall. The glitter's cards cannot stand higher than row 8 under
   the line (the road's far end). The light at rows 8 to 28 under Clear Night was the stem adding up, not the bar.
@@ -1050,3 +1050,27 @@ Brandon's note (row 342): the rain's drops hit the water and the water does not 
   26 (picture 253 at 22), the stem 220 to 243 where the picture's is 168 to 225. Full Moon 230 on the line (bar
   213), 173 two rows over the line (picture 95). A night card no longer stands over the line.
 - n12 in hand: stem 0.15; Full Moon keeps its road (only a body whose bar lies under the line gives it up), 0.07.
+
+## Rings r24i to r24k and the strip's ripple r24s, Dec 9, 6:39 to 7:00 PM MT (lab, no head)
+
+Worktree /tmp/wt-m2 on 3407463b, Desktop Now, Rain, film size (scale 0.6818), frames 212, 248, 340; 2816 frame 212.
+Whole diffs: /tmp/r24i.patch, /tmp/r24j.patch, /tmp/r24k.patch, /tmp/r24s5.patch.
+
+- r24i (r24h with `ringFromMm` 2.0): tone 0.29, 0.21, 0.36. FAILS (black where trains cross).
+- r24j: the stamp's fourth channel adds up each train's own steepness; the sea scales the rings' slope by
+  `RINGS.slopeMost` (0.2) over that sum where the sum is over it. Tone 0.41, 0.41, 0.39; 2816 tone 0.53, bands every
+  7 to 9.5 px, dark width 2 to 4 px. As sent 611,903, written 1,869,142.
+- r24k: r24j with `ringFromMm` 1.5 and one uniform `uRingOwn` (the size a drop rings from, the hollow's gain, counted
+  in the sum or not): the feet's copy holds (0, 1, 0), so a foot's packets all ring as on the tree. Tone 0.49, 0.54,
+  0.40. As sent 611,935. The white spray row thickens (crownBy rides on the same size): to be split.
+- The strip between the icons, share in ripples (/tmp/stripshare.py, one tool, same boxes): picture 0.78 at 2816 and
+  0.60 at film size; tree 35 0.09; r24j 0.19 to 0.24 film, 0.26 at 2816. Rings alone cannot cover it.
+- Probes for the strip (one frame each): `nearCalm.behind` [0.6, 0.9]: share 0.21, not the handle. Desktop's long
+  `chop` 4.0 alone: 0.21, not the handle (the long set has left the drawn slope by the strip). `footSoftBy` 0.33: 0.30.
+  `footSoftBy` 0.2 with long chop 2.4 (r24s4): 0.40 to 0.42 film, 0.69 at 2816, but at 2816 a combed sea of thin
+  level lines 2 px wide, stripes inside the suns: FAILS by eye.
+- r24s5: the long set alone is kept farther back (`WATER.footLong` 0.2 on its footprint; the fine set as on the
+  tree), Desktop's long `chop` 1.6 to 3.0. A formula, not numbers only. Share 0.41 film (frame 212), 0.60 at 2816;
+  bands every 7.5 to 10 px, dark width 3 to 4 px (picture 7 to 9, 3 to 4.5); ring tone 0.49 both sizes. As sent
+  611,963, written 1,869,289. By eye: the ripples are long level lines where the picture's are short broad wavelets.
+
