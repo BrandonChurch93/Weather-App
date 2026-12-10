@@ -2085,3 +2085,20 @@ Could be given back (nothing taken out without the lead's word): `/tmp/s110/dist
 `/tmp/s113` 115,667,856 B of stills once looked at; `/tmp/s112` 31,773,772 B. Kept: dist-formK 24,113,014,
 dist-formM 24,112,608, dist-deadSum, dist-f324.
 Free disk 2,806,616,064 B.
+
+## 5.79 (Dec 10, 06:18 MT as read) FORM N IN LAB, the draw under way (heartbeat, LATE: the last push was 05:48:29, 30 minutes; the whole record follows)
+
+Mend of 5.78: the tree's steps are 190 to 413 px, not "190 to 415".
+On the lead's 5:49 and 5:53 (form K closed as failed; form N GO as one lab build, arrival.ts only, a knob in the lab build alone;
+the ring's bars on the tools' iPad case). Form N: in `arrivalDress`, where less than the whole body stands, the vapour's cover is
+multiplied by a number of that eighth; light untouched. Fitted by the knob in four tables (cover by eighths 7 down to 1):
+- A (the guess said before the draw) 0.93, 0.87, 0.80, 0.73, 0.67, 0.40, 0.18; B 0.90, 0.84, 0.77, 0.70, 0.64, 0.60, 0.55: single frames, to read the answer.
+- C 0.77, 0.66, 0.49, 0.41, 0.34, 0.33, 0.28: steps of 595 and 531 px: OVER. D 0.74, 0.60, 0.56, 0.53, 0.50, 0.41, 0.31: passes
+  36 to 60 (largest 404) but 523 px at 31 to 32, outside the window.
+- E 0.85, 0.73, 0.65, 0.63, 0.58, 0.48, 0.36: largest 416 going out; 425 at 69 to 70 coming back, AT the bar (425.6).
+- G 0.85, 0.73, 0.65, 0.63, 0.58, 0.49, 0.34 (the form's numbers): MEASURED going out 36 to 60: 1,724, 1,775, 1,804, 1,864, 1,556,
+  1,562, 1,649, 1,686, 1,309, 1,382, 1,384, 1,049, 1,037, 1,098, 1,108, 719, 722, 737, 724, 338, 341, 348, 349, 0, 0 (31, 32, 35:
+  2,345, 1,977, 2,084). Steps 368, 360, 308, 377, 335, 389, 386, last 349. Coming back 60 to 84: 0, 0, 364, 359, 352, 350, 737,
+  767, 720, 732, 1,127, 1,085, 1,110, 1,063, 1,382, 1,381, 1,377, 1,707, 1,663, 1,627, 1,611, 1,927, 1,884, 1,816, 1,782
+  (85, 86, 88, 89, 90: 2,132, 2,120, 2,043, 2,442, 2,381). Steps 364, 387, 395, 319, 330, 316; outside the window 350, 399.
+Not yet run: the knob-out build's price, rests, the tree's programs at 73 to 90, the list's column, the iPhone's hours, the tests.
