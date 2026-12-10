@@ -39,15 +39,22 @@ export default defineScene({
     const rows = TUBE_ROWS[layout];
     const width = config.sizes[layout].width;
     const knots: (readonly [number, number])[] = [[0, rows.left], ...points.slice(0, count).map(([column], index) => [column, rows.under[index]] as const), [width, rows.right]];
-    const lowestRow = Math.max(...knots.map((knot) => knot[1]));
+    // THE LINE IS SMOOTH (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT: the ribbon's true body). It was straight
+    // between two knots, so it had a corner at every hour. It goes through every knot still, by a cubic whose slope at a knot is
+    // its two neighbours' (the two ends: the one neighbour's), and level past the edges.
+    const slopes = knots.map((_, at) => { const a = knots[Math.max(0, at - 1)], b = knots[Math.min(knots.length - 1, at + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); });
     const rowAt = (column: number): number => {
       const c = Math.min(width, Math.max(0, column));
       let at = 0;
       while (at < knots.length - 2 && c > knots[at + 1][0]) at += 1;
       const [fromColumn, fromRow] = knots[at];
       const [toColumn, toRow] = knots[at + 1];
-      return fromRow + ((toRow - fromRow) * (c - fromColumn)) / (toColumn - fromColumn);
+      const span = toColumn - fromColumn, t = (c - fromColumn) / span, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * fromRow + (t3 - 2 * t2 + t) * span * slopes[at] + (-2 * t3 + 3 * t2) * toRow + (t3 - t2) * span * slopes[at + 1];
     };
+    // The lowest row of the smooth line, read a px at a time: it may lie between two knots.
+    let lowestRow = knots[0][1];
+    for (let column = 0; column <= width; column += 1) lowestRow = Math.max(lowestRow, rowAt(column));
     const columnOf = (x: number) => rest.axisX + x / mPerPx;
     const tubeY = (x: number) => hover + tube / 2 + (lowestRow - rowAt(columnOf(x))) * mPerPx;
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
