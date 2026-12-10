@@ -13,6 +13,7 @@ await withApp(async ({ browser, origin }) => {
   if (process.env.SET) await app.page.evaluate((k) => { globalThis.__lab440 = k; }, JSON.parse(process.env.SET));
   const way = process.env.WAY === 'wn' ? ['week', 'now', 'wn'] : ['now', 'week', 'nw'];
   let was = await read(); console.log(`${label} desktop ready in ${sec()} s: programs ${was.programs}; the readout's names: ${was.world}`);
+  if (process.env.REST) { const hash = await app.page.evaluate(() => window.drawn.pixelHash()); await app.page.screenshot({ path: `${out}/${label}-rest.png`, type: 'png' }); console.log(`${label} rest: ${hash} at ${sec()} s`); }
   const q = `?size=desktop${more}`;
   for (const frame of frames.split(',').filter(Boolean).map(Number)) {
     await app.page.evaluate(async ({ from, to, bars }) => { window.drawn.setCues?.([]); await window.drawn.setMove({ from, to, startedAtBars: 2.05 }, null, bars); }, { from: `/${way[0]}${q}`, to: `/${way[1]}${q}`, bars: 2.05 + frame / 120 });

@@ -2811,3 +2811,30 @@ Read off the two shares without eating (a quarter and an eighth) as x / (1 + x):
 FORM 2, said before its draw: the level a box's numbers are times is share / (1 + over x (1 - share)), over 15, so the DRAWN level falls evenly with the share; the rest as form 1.
 
 Give back, on the lead's word: /tmp/s110/m440 (13 stills and sheets). Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2180423680 B.
+
+## 5.108 (Dec 10, 12:24:37 MT as read): row 440's lab cell, forms 2 and 3 drawn; bar (a) NOT passed by any of the three forms; the forms stopped; no clip
+
+WRONG FIRST, by my eye on lab-440-forms123-desktop-list-2x-x2110-2400-y290-740-tree37-form1-form2-form3-f46-50-54-56.png (2x, the same box of all four rows):
+forms 2 and 3 are one picture. At 46 and 50 every icon stands as a DARK glass body: the moons a dark crescent with a lit edge at the lower right and an orange point at the left horn,
+the stars dark needles with orange points, the clouds a dark shape with a faint line. The pale mass is gone; the glass is whole. At 54 and 56 they are faint ghosts. No icon falls with
+its label between 46 and 50. Against tree 37 the form is kept (stars are stars, the moons whole), which is the one thing the cell gains.
+FORM 2 (lab-440-form2-on-939550c6.patch; turn 12:13:41 to 12:15:54, exit 0): a box's numbers times share / (1 + 15 x (1 - share)). MEASURED, most over ground at 46, 50, 54, 56
+(labels 58, 42, 26, 18): rain cloud 81, 77, 18, 11; cloud and moon 70, 66, 43, 39; moons 131, 131, 42, 36 and 104, 104, 39, 32; stars 94, 95, 25, 21 and 91, 92, 24, 19; wind 72, 69, 11, 7;
+drop 144, 143, 62, 41; gauge 32, 30, 8, 8; sunset 104, 112, 37, 24. Darkest under ground to -11.
+FORM 3 (lab-440-form3-on-939550c6.patch; turn 12:19:44 to 12:21:53, exit 0): form 2, and the glass's rim, rimTint, sheen, glint gain times the same level, absorbPerM times the share
+(numbers the glass's dress already takes; GLASS read by import; no shader text, no new option). MEASURED: rain cloud 97, 77, 18, 12; cloud and moon 70, 66, 43, 38; moons 130, 130, 42, 36
+and 102, 102, 39, 32; stars 94, 94, 25, 21 and 90, 92, 24, 19; wind 66, 66, 11, 7; drop 142, 143, 62, 41; gauge 30, 29, 8, 8; sunset 79, 67, 43, 27. Darkest under ground to -13.
+Programs 87 at ready and 89 from frame 46 in both, as tree 37; page errors 0. Lines: row440-cell-forms23-lines.txt.
+STATED, why (read in the glass's text, not drawn): what stands is the clear glass's own bent image of what is behind it (the read at the dress's reach and blur: the dusk horizon's
+orange at a limb, the dark sky's soft copy in the body). None of the numbers of forms 1 to 3 touches it. The glass has an opacity of its own (arrival(1, 1, opacity)) only for a dress
+that names arrival; the night bodies name it, the clouds and the readings do not, and naming it compiles the forming's text (programs of new names).
+UNKNOWN: which term carries the moons' lit edge (the bent read, the sun's own glint on the mirror, or the face); the whole levels at rest on tree 37 (not drawn); the way back; other kinds and hours.
+OWN ERRORS: (1) the still I took at ready is type on black with no world in it; it is no rest picture, it is deleted, and bar (c) has no measure (the ready canvas hash of forms 2 and 3
+is one, fe3178ce...; tree 37's was not taken). (2) A chained command broke on its first link and I took a rebuild of form 2 for form 3; caught by equal bytes before any draw.
+(3) My count of turns: I priced three and said it would not grow; three are used and bars (c) and (d) are not drawn.
+BARS: (a) NOT passed (three forms). (b) not measured (comes with the clip; no clip). (c) not measured. (d) not drawn. (e) with the lab knob form 3 counts 603,734 B as sent against
+tree 37's 603,402 in its own earlier run (+332, not one run, so no price); the cap is +150: likely NOT met as written.
+THE FORMS ARE STOPPED, as I said to the lead at 12:19. No clip. /tmp/wt-join restored to agent/small-ring-out (d2f28b2b) with a clean tree; its dist is form 3's lab build.
+ONE PLAN, for the lead's ruling (not begun): FORM 4, two more numbers the dress already takes: the read's reach (reachM) and its blur fall with the level, so the clear glass reads
+straight through its own pixel as its lines go. Price: 1 turn (46, 50, 54, 56), then 1 turn for (c) and (d). Expected wrong: the sun's glint on the mirror has no number in the dress and may stand as a point.
+Give back, on the lead's word: /tmp/s110/m440 (96,027,772 B before this record's tidy; tree 37's 9 stills, the cell's 12, sheets). Kept by ruling: /tmp/s110/r415, /tmp/s110/dist-37, /tmp/s117. Free disk 2131779584 B.

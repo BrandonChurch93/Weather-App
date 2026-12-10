@@ -1,0 +1,42 @@
+== cell form 2 (label D), turn m440-cell2
+== m440-cell2: lock taken 12:13:41 MT; 1 pages planned, 70 s with the spare; free 2171056128 B
+D desktop ready in 11 s: programs 87; the readout's names: view,world,drawer,registered,warmed,warmLayout,warmReady,warmLeft,last,pipeline,parts
+D rest: fe3178ce3b2aebaf99d2064445ac8ca3ecc5eff64fab9b1983dbda06a3ed2110 at 19 s
+D nw frame 46: programs 89 (+2) at 55 s errors 0
+D nw frame 50: programs 89 (+0) at 81 s errors 0
+D nw frame 54: programs 89 (+0) at 107 s errors 0
+D nw frame 56: programs 89 (+0) at 133 s errors 0
+done
+== m440-cell2: ended 12:15:54 MT, exit 0
+== D nw: px over ground+40 / most over ground / label over its ground / darkest under ground
+rain cloud  f46   24 /    81 /  58 /   -4 | f50   14 /    77 /  42 /   -5 | f54    0 /    18 /  26 /   -2 | f56    0 /    11 /  18 /   -2
+cloud+moon  f46   50 /    70 /  49 /   -4 | f50   46 /    66 /  35 /   -6 | f54    1 /    43 /  21 /   -2 | f56    0 /    39 /  15 /   -3
+moon 10PM   f46  124 /   131 /  49 /   -8 | f50  102 /   131 /  35 /   -9 | f54    2 /    42 /  22 /   -3 | f56    0 /    36 /  16 /   -3
+moon 11PM   f46   98 /   104 /  47 /  -10 | f50   85 /   104 /  34 /  -10 | f54    0 /    39 /  22 /   -3 | f56    0 /    32 /  15 /   -4
+stars 12AM  f46   22 /    94 /  47 /   -6 | f50   19 /    95 /  35 /   -8 | f54    0 /    25 /  21 /   -3 | f56    0 /    21 /  15 /   -4
+stars 1AM   f46   22 /    91 /  46 /   -8 | f50   23 /    92 /  34 /  -11 | f54    0 /    24 /  21 /   -5 | f56    0 /    19 /  15 /   -4
+wind        f46    4 /    72 /   -5 | f50    3 /    69 /  -16 | f54    0 /    11 /   -5 | f56    0 /     7 /   -5
+drop        f46  314 /   144 /  -21 | f50  112 /   143 /  -22 | f54    8 /    62 /  -19 | f56    2 /    41 /  -17
+gauge       f46    0 /    32 /  -53 | f50    0 /    30 /  -57 | f54    0 /     8 /  -40 | f56    0 /     8 /  -40
+sunset      f46   23 /   104 /  -49 | f50   23 /   112 /  -53 | f54    0 /    37 /  -32 | f56    0 /    24 /  -27
+== cell form 3 (label E), turn m440-cell3
+== m440-cell3: lock taken 12:19:44 MT; 1 pages planned, 70 s with the spare; free 2151682048 B
+E desktop ready in 10 s: programs 87; the readout's names: view,world,drawer,registered,warmed,warmLayout,warmReady,warmLeft,last,pipeline,parts
+E rest: fe3178ce3b2aebaf99d2064445ac8ca3ecc5eff64fab9b1983dbda06a3ed2110 at 17 s
+E nw frame 46: programs 89 (+2) at 52 s errors 0
+E nw frame 50: programs 89 (+0) at 78 s errors 0
+E nw frame 54: programs 89 (+0) at 103 s errors 0
+E nw frame 56: programs 89 (+0) at 129 s errors 0
+done
+== m440-cell3: ended 12:21:53 MT, exit 0
+== E nw: px over ground+40 / most over ground / label over its ground / darkest under ground
+rain cloud  f46   21 /    97 /  58 /   -3 | f50   16 /    77 /  42 /   -5 | f54    0 /    18 /  26 /   -2 | f56    0 /    12 /  18 /   -2
+cloud+moon  f46   46 /    70 /  49 /   -5 | f50   46 /    66 /  35 /   -6 | f54    1 /    43 /  21 /   -2 | f56    0 /    38 /  15 /   -3
+moon 10PM   f46  123 /   130 /  49 /   -9 | f50  105 /   130 /  35 /   -9 | f54    3 /    42 /  22 /   -3 | f56    0 /    36 /  16 /   -3
+moon 11PM   f46   97 /   102 /  47 /  -11 | f50   82 /   102 /  34 /  -11 | f54    0 /    39 /  22 /   -4 | f56    0 /    32 /  15 /   -4
+stars 12AM  f46   21 /    94 /  47 /   -9 | f50   17 /    94 /  35 /  -10 | f54    0 /    25 /  21 /   -3 | f56    0 /    21 /  15 /   -4
+stars 1AM   f46   21 /    90 /  46 /  -11 | f50   22 /    92 /  34 /  -13 | f54    0 /    24 /  21 /   -5 | f56    0 /    19 /  15 /   -4
+wind        f46    2 /    66 /  -17 | f50    2 /    66 /  -27 | f54    0 /    11 /   -7 | f56    0 /     7 /   -5
+drop        f46  175 /   142 /  -21 | f50   76 /   143 /  -26 | f54    8 /    62 /  -20 | f56    2 /    41 /  -18
+gauge       f46    0 /    30 /  -42 | f50    0 /    29 /  -44 | f54    0 /     8 /  -41 | f56    0 /     8 /  -41
+sunset      f46   51 /    79 /  -34 | f50    8 /    67 /  -41 | f54    1 /    43 /  -26 | f56    0 /    27 /  -27
