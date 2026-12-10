@@ -686,7 +686,7 @@
       "unit": "fog",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "2df1c993f8a2886d65b71b0e85129b3c6e470f6b3cf3c153e2b7ba83672ce683",
+      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
       "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Built, a first making, by the vapour's builder on Dec 7, 2026 (the lead's orders of 10:25 and 10:40 AM MT): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Eight reckoned masses in a row inside the box the stage hands (settings.ts, VAPOUR.bodies, `bank`), drawn at half their height, the march crossing the bank through its section; its read travels left to right through it by whole lengths of its tile a loop, one at 3 mph and up to three by the wind (the row's `travel`), so the loop closes. Its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Fog: it stands under the sculpture's foot where the picture's streak crosses its lower middle (the stage's box ends there; its top is the stage's number, src/scenes/fog/settings.ts); it is a soft streak with ends, where the picture's runs out of the frame on both sides; its top fringe is paler than the air; none of it is in front of the glass (MOTION's \"through\"); reduced motion's half speed is not made (whole lengths alone close the loop)."
     },
     {
@@ -822,7 +822,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "2df1c993f8a2886d65b71b0e85129b3c6e470f6b3cf3c153e2b7ba83672ce683",
+      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
       "says": "The haze rising off the water (MOTION 3.17). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the cold's sea smoke): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Hot: it is one soft pale streak lying on the near water under the orb, seen from above, where the picture's haze stands over the far water at the horizon across the whole frame (the stage's box is on the near water, src/scenes/hot/settings.ts); nothing rises: the slow leaning columns of 3.17 are not made (the read travels across, not up); the stage hands it no wind, so the wind neither leans it nor speeds it; it is pale and cool where the picture's is warm and lit from behind (the tone is the world's). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -854,7 +854,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "2df1c993f8a2886d65b71b0e85129b3c6e470f6b3cf3c153e2b7ba83672ce683",
+      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
       "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the hot's haze): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Cold: it is one flat pale level bar with a strip of sky between its foot and the sea, where the picture's smoke stands on the sea itself, higher, soft and seen through, brightest in the middle, with tufts; nothing rises, leans or curls (the read travels across, not up; the stage hands it no wind); on iPhone it is a pale bar behind the ring and the crystal; its heaps reach past the box handed in depth (0.45 m each way of a box 1.2 m deep, src/scenes/cold/settings.ts). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -926,7 +926,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "2df1c993f8a2886d65b71b0e85129b3c6e470f6b3cf3c153e2b7ba83672ce683",
+      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {
