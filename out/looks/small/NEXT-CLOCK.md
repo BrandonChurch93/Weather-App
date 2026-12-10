@@ -1534,3 +1534,24 @@ MEASURED:
 - Programs: 103 and 103 at frames 105 to 112 on equal roads; 101 at the rest (R7's rest 101).
 STATED: the cut that holds the seen light is the square of (width over one px), because the family's cover lies as
 a ramp over the line; the cut once (rim 4.7) leaves a line brighter than the flash's mean.
+
+## 5.64 Fault 324 (the crossing of two night bodies), the lab's pick read against 157d2c69: its price, no draw (clock as read 03:16:03 MT, Dec 10)
+
+READ: the older lab cut (/tmp/s110/lab-0934.patch) does not apply to 157d2c69; next-clock-soft64.patch (section 1
+of this file) applies clean. Its pick, written out as a head would have it, with no lab read left:
+small-scratch-fault324-head-form-on-157d2c69.patch (SCRATCH, compiled and counted, never drawn, never for a tree).
+What it is: night.ts and settings.ts alone. CROSSING gains levels 64, gain 2, ease 1.5, capWidths 1. A night body's
+grade goes in 64 steps, told in ARRIVAL's own eighths as parts of a level, so ARRIVAL.levels stays 8 and the ring, the
+boxes, the ice and the door do not move. The leaving body is drawn in its own turn, in place (the LATER map and the
+pull toward the eye go), its frost cover times its share, no added blur; the arriving body is mixed by (twice its
+share, at most 1) to the power 1.5; a night body's edge thins by at most one width.
+
+MEASURED (no draw): 601,708 B as sent, 1,828,148 written; 157d2c69 alone 601,708 and 1,828,000: +0 B as sent (the
+packing's chance), +148 written. tsc clean. tests/small-*: 18 files of 19 pass, 182 cases pass, 1 fails: the
+crossing case of tests/small-night.test.ts at its blur lines (the leaving body "melting by its level": the pick has
+no added blur). With those four lines out of a scratch copy the other lines of the case pass (6 of 6).
+STATED: with the cap at one width the thinning is the same for 8 or 64 levels' floor wherever under a third of the
+body stands, so the night-only steps should equal the lab's whole-table 64 for a night body. Not drawn.
+UNKNOWN: every figure of section 1 on 157d2c69 (they were drawn on cf78f384); iPad; frame time and the count of
+dresses a move makes (a new dress for nearly every step of 64); the sea's image of the crossing.
+A head needs the lead's word on the test's blur lines: a test's case is not changed to fit.

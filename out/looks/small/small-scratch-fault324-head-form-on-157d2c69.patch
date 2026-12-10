@@ -1,0 +1,113 @@
+diff --git a/src/world/small/night.ts b/src/world/small/night.ts
+index 46f23bfd..8c22ec86 100644
+--- a/src/world/small/night.ts
++++ b/src/world/small/night.ts
+@@ -4,7 +4,7 @@
+ // (settings: NIGHT_BODIES). A body is this folder's own mesh (./geometry.ts: the two discs' crescent, the star) in
+ // the one glass (../glass/dress.ts) at the `full` grade, lit by light() alone: no lamp, no light of its own.
+ // Nothing here keeps anything from one frame to the next but its dresses, their meshes and a count of the frames it drew.
+-import { Matrix4, Vector3 } from 'three';
++import { Matrix4 } from 'three';
+ import type { WorldObject } from '../../core/frame';
+ import { KIND_BODIES } from '../../motion/travellers';
+ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+@@ -38,8 +38,7 @@ export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
+ 
+ /** The leaving body's dress in a crossing (settings: CROSSING) at its grade: whole in form, since it is mixed over the frame by its share, and what is seen through it melted by its level. */
+ export function leavingDress(body: NightBody, spanM: number, px: number, grade: Grade): GlassDressOptions {
+-  const worn = arrivalDress(nightDress(body, spanM), { glass: grade.glass, here: ARRIVAL.levels }, spanM, px);
+-  return { ...worn, blur: 1 - (1 - (worn.blur ?? 0)) * (grade.here / ARRIVAL.levels) };
++  return arrivalDress(nightDress(body, spanM), { glass: grade.glass, here: ARRIVAL.levels }, spanM, px);
+ }
+ 
+ /** A forming body's vapour by night (settings: ARRIVAL.clouded.nightBright): the light `bright` its dress was made with at a grade, lifted by how far its glass is clouded over and how far it is night (NIGHT_LINE's ramp); by day, and where no height is handed, exactly `bright`. */
+@@ -59,14 +58,12 @@ function oneWear(body: NightBody, spans: readonly number[], off: readonly (reado
+  */
+ const DOOR_WEARS: readonly Wear[] = Object.values(NIGHT_BODIES).flatMap((body): Wear[] => [...DOOR_GRADES.map((grade) => ({ opts: arrivalDress(nightDress(body), grade, 1, 1), pieced: false })), ...(body.form === 'star' && body.sizes ? [{ opts: oneWear(body, body.sizes, body.sizes.map(() => [0, 0, 0])), pieced: false }] : [])]);
+ 
+-/** The leaving body of a crossing, kept by the pass and the arriving part until that part's drawer has drawn its own (one leaving body a pair). */
+-const LATER = new Map<string, { frame: unknown; draw: () => void }>();
+ /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
+ export function createNightDrawer(part: string): PartFactory {
+   const body = NIGHT_BODIES[part];
+   // The part this one leaves for, where the stage stands both in one box (KIND_BODIES.pairs, the old part first). That part's drawer comes after this one's (NIGHT_BODIES' order; tests/small-night.test.ts holds it).
+   const leavesFor = KIND_BODIES.pairs.find(([was]) => was === part)?.[1];
+-  const meets = (pass: PartPass, object: WorldObject, other: string | undefined): boolean => !!other && !!object.arrival && pass.frame.objects.some((one) => one.part === other && !!one.arrival && gradeOf(one.arrival) !== null);
++  const meets = (pass: PartPass, object: WorldObject, other: string | undefined): boolean => !!other && !!object.arrival && pass.frame.objects.some((one) => one.part === other && !!one.arrival && one.arrival.vapour * one.arrival.opacity > 0);
+   return (context: PartContext): PartDrawer => {
+     /**
+      * A DRESS IS LET GO WHEN IT HAS NOT BEEN DRAWN FOR TWO FRAMES (`draw`). In a move a body is a new dress a frame: a new
+@@ -79,7 +76,7 @@ export function createNightDrawer(part: string): PartFactory {
+     const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, Kept & { opts: GlassDressOptions }>(), door = plainDoor(context.renderer), pins = new Set<string>();
+     const pinned = (opts: GlassDressOptions): boolean => { const name = programName({ opts, pieced: false }), first = !pins.has(name); pins.add(name); return first; };
+     let handed: PartPass | null = null, frames = 0;
+-    const model = new Matrix4(), turn = new Matrix4(), scale = new Vector3();
++    const model = new Matrix4(), turn = new Matrix4();
+     let last: { id: string; drawn: boolean; spanM: number; triangles: number }[] = [];
+     const wearOf = (spanM: number, px: number, grade: Grade): GlassDressOptions => arrivalDress(nightDress(body, spanM), grade, spanM, px);
+     // A body's dress at a width and a grade. Every dress of one width is on one mesh (the glass shares a mesh's buffers among its dresses).
+@@ -91,7 +88,9 @@ export function createNightDrawer(part: string): PartFactory {
+         let mesh: FamilyMesh | undefined;
+         for (const other of kept.values()) if (other.span === span) mesh = other.mesh;
+         mesh ??= nightMesh(body, spanM);
+-        const opts: GlassDressOptions = leaves ? leavingDress(body, spanM, px, grade) : wearOf(spanM, px, grade);
++        const worn: GlassDressOptions = leaves ? leavingDress(body, spanM, px, grade) : wearOf(spanM, px, grade);
++        // A night body's edge thins by at most a named count of its own widths (settings: CROSSING.capWidths).
++        const opts: GlassDressOptions = worn.edgeCoverPx !== undefined ? { ...worn, edgeCoverPx: Math.min(worn.edgeCoverPx, (nightDress(body, spanM).edgeCoverPx ?? 0) + CROSSING.capWidths * px) } : worn;
+         one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, milk: opts.milk, mesh, span, pin: pinned(opts) }; kept.set(key, one);
+       }
+       return one;
+@@ -130,7 +129,9 @@ export function createNightDrawer(part: string): PartFactory {
+         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
+       }
+       for (const [index, object] of objects.entries()) {
+-        const grade = gradeOf(object.arrival), spanM = nightSpanM(object, body, index);
++        // A night body's grade goes in CROSSING.levels steps, told in ARRIVAL's own (a part of a level), and it is mixed over the frame by the stage's continuous share.
++        const u = (v: number): number => Math.min(1, Math.max(0, v)), mixed = object.arrival ? u(object.arrival.vapour) * u(object.arrival.opacity) : 1, steps = CROSSING.levels / ARRIVAL.levels;
++        const grade = object.arrival ? (mixed > 0 ? { glass: Math.round(u(object.arrival.glass) * CROSSING.levels) / steps, here: Math.max(1, Math.round(mixed * CROSSING.levels)) / steps } : null) : gradeOf(object.arrival), spanM = nightSpanM(object, body, index);
+         if (!grade) { rows.push({ id: object.id, drawn: false, spanM, triangles: 0 }); continue; }
+         const [x, y, z] = object.at.position, camera = pass.frame.camera;
+         const away = Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z)), px = (spanM * camera.focalPx) / away;
+@@ -143,14 +144,15 @@ export function createNightDrawer(part: string): PartFactory {
+         if (leaves) {
+           // The leaving body of a crossing: mixed over the frame by its share, a crescent's inner limb softened (the glass's ball-behind thinning on its inner disc, grown as it leaves), and drawn AFTER the arriving body, by that part's drawer. To the eye it is drawn its own width nearer along the eye's line, at the same place and size in the picture, so the arriving body does not hide it; its image in the sea stays where it is.
+           const share = Math.min(1, Math.max(0, object.arrival!.vapour)), lune = body.form === 'crescent' ? body.shape.lune : undefined, lean = body.form === 'crescent' ? (body.shape.tiltDeg + object.at.rotation[2]) * RAD : 0;
+-          const nearer = pass.name === 'mirror' ? 1 : 1 - spanM / away, eye = camera.position, at = (v: number, axis: number): number => eye[axis]! + (v - eye[axis]!) * nearer;
+           one.dress.arrival(1, 1, share);
+-          if (lune) one.dress.disc(at(x + (body.middle[0] + lune.offset * Math.cos(lean)) * spanM, 0), at(y + (body.middle[1] + lune.offset * Math.sin(lean)) * spanM, 1), at(z, 2), lune.inner * spanM * nearer * (1 + CROSSING.grow * (1 - share)));
+-          const pulled = new Matrix4().makeTranslation(at(x + body.middle[0] * spanM, 0), at(y + body.middle[1] * spanM, 1), at(z, 2)).multiply(turn).scale(scale.set(nearer, nearer, nearer));
+-          LATER.set(`${pass.name}|${leavesFor}`, { frame: pass.frame, draw: () => { one.dress.draw(pass, pulled); } });
++          if (milk?.fill) one.dress.milkLight(formingBright(milk.bright, grade, pass.shared.light?.sunAltitudeDeg), milk.cover * share, milk.sun, milk.shade ?? 0, milk.fill);
++          if (lune) one.dress.disc(x + (body.middle[0] + lune.offset * Math.cos(lean)) * spanM, y + (body.middle[1] + lune.offset * Math.sin(lean)) * spanM, z, lune.inner * spanM * (1 + CROSSING.grow * (1 - share)));
++          one.dress.draw(pass, model);
+           rows.push({ id: object.id, drawn: true, spanM, triangles: one.triangles });
+           continue;
+         }
++        // The arriving body's mix is eased while its glass is still clouded over (settings: CROSSING.gain, CROSSING.ease).
++        one.dress.arrival(1, 1, grade.glass === 0 ? Math.min(1, mixed * CROSSING.gain) ** CROSSING.ease : mixed);
+         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
+       }
+       return rows;
+@@ -158,8 +160,7 @@ export function createNightDrawer(part: string): PartFactory {
+     return {
+       passes: GLASS_PASSES,
+       draw(pass: PartPass) {
+-        const rows = walk(pass, null), later = LATER.get(`${pass.name}|${part}`);
+-        if (later) { LATER.delete(`${pass.name}|${part}`); if (later.frame === pass.frame) later.draw(); }
++        const rows = walk(pass, null);
+         if (pass.name !== 'glass') return;
+         for (const held of [kept, group]) for (const [name, old] of held) if (!old.pin && old.frame !== undefined && old.frame < frames - 1) { old.dress.dispose(); held.delete(name); }
+         last = rows; handed = pass; frames += 1;
+diff --git a/src/world/small/settings.ts b/src/world/small/settings.ts
+index ef639116..583bb667 100644
+--- a/src/world/small/settings.ts
++++ b/src/world/small/settings.ts
+@@ -246,7 +246,7 @@ export const SILVER = { cloud: [8, 20, 0], listCloud: [85, 0, 0], thin: [0, 13,
+  * of that ball, which is the inner disc itself while the body is whole and `1 + grow` times it when the body is gone. Both
+  * numbers are a look of the eye on the lab's cell at 1 to 1 (Desktop and iPhone, frames 60 to 90), not a measure's.
+  */
+-export const CROSSING = { from: 0.8, grow: 1 } as const;
++export const CROSSING = { from: 0.8, grow: 1, levels: 64, gain: 2, ease: 1.5, capWidths: 1 } as const;
+ /**
+  * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
+  * (glass, vapour, opacity) in `levels` steps, since a dress takes its look when it is made. `clouded`: the body of vapour
