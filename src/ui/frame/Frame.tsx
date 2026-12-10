@@ -25,7 +25,7 @@ import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
-import { slideOf, slidStyle, type RingRun, type Slide, type SlideNow } from './slide';
+import { clockShare, slideOf, slidStyle, type RingRun, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
@@ -368,7 +368,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenMove = fade ? null : moving;
   // The change of size as the screen's blocks read it (contract.ts, `Reflow`): one share for every block until the blocks' own clocks stand.
   // LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT): a visitor's own step from iPhone (no rest arrived at is handed) takes tree 37's road: tree 37's screens read no change of size, so none is handed and every block is drawn as it rests.
-  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, slideNow.share, slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
+  const reflow: Reflow | null = slideNow && slideNow.from !== frame.layout ? slideNow.from === 'iphone' && typeof slideNow.scaleTo !== 'number' ? null : { from: slideNow.from, size: slideNow.way, arrange: (part) => blockClock(slideNow.from, frame.layout, part, clockShare(slideNow, frame.layout), slideNow.way, listedHours(values)).arrange, seen: (part) => (blockClock(slideNow.from, frame.layout, part, clockShare(slideNow, frame.layout), slideNow.way, listedHours(values)).seen ?? 1), rests: typeof slideNow.scaleLeft === 'number' && typeof slideNow.scaleTo === 'number' ? [slideNow.scaleLeft, slideNow.scaleTo] : undefined } : null;
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;

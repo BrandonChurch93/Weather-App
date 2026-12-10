@@ -452,6 +452,8 @@ function start(): void {
   let slideWay = 0;
   let slideLeft = 1;
   let slideOld: unknown = null;
+  /** LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT, item 3): the share the blocks' clocks stood at when a step turned back inside a slide (slide.ts, `clockShare`); null on every other step. */
+  let slideTurn: number | null = null;
   /**
    * LAB (capture's road): the layout a move between two layouts arrives at, while that move stands and no live step
    * began a slide. There (`setMove`: capture, the film) the frame is laid in that layout from the move's first instant
@@ -508,7 +510,7 @@ function start(): void {
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
     const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
     const scaleTo = restTo ? restTo.s : null;
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : 0, ...(slideTurn !== null && !staged ? { back: slideTurn } : {}), ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
@@ -527,7 +529,9 @@ function start(): void {
     const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
-    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving)));
+    // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
+    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -821,8 +825,11 @@ function start(): void {
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
       // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
-        slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
-        slideOld = live.moveNow()?.move;
+        const back = slideFrom === pickLayout(width, height, was), old = live.moveNow();
+        const ran = old !== null && old.move.name === 'size-to-size' && old.move !== slideOld ? old.state.share : 0;
+        slideTurn = back ? (slideTurn === null ? ran : 1 - slideTurn * (1 - ran)) : null;
+        slideLeft = back ? slideWay : 1;
+        slideOld = old?.move;
         if (slideFrom === null) slideScale = scaleDrawn;
         slideFrom = was;
         slideBegun = false;

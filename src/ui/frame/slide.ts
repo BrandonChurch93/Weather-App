@@ -29,9 +29,15 @@ import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
 /** The slide the frame drawn is in: the layout left, how far the move's word has come (`place`) and its share. */
-export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null; /** LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`): its middle and radius, CSS px. */ seat?: { x: number; y: number; r: number } | null; /** The middles of the week row's seven plates as the world stages them in this frame, CSS px across; null where it does not stage all seven. */ week?: readonly number[] | null; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null; /** LAB (step 2): the scale of the frame the slide arrives at, at the size it arrives at. */ scaleTo?: number | null; /** LAB (step 2): the two layouts' frames at their own sizes (capture's road), where the tab pill stands while it unforms and forms. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
+export interface SlideNow { from: LayoutName; way: number; share: number; /** LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT, item 3): on a step that turns back inside a slide, the share the blocks' clocks stood at when it turned (`clockShare`); left out on every other step. */ back?: number; ring?: { x: number; y: number; r: number } | null; /** LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`): its middle and radius, CSS px. */ seat?: { x: number; y: number; r: number } | null; /** The middles of the week row's seven plates as the world stages them in this frame, CSS px across; null where it does not stage all seven. */ week?: readonly number[] | null; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null; /** LAB (step 2): the scale of the frame the slide arrives at, at the size it arrives at. */ scaleTo?: number | null; /** LAB (step 2): the two layouts' frames at their own sizes (capture's road), where the tab pill stands while it unforms and forms. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
+/**
+ * LAB (the lead's ruling of Dec 10, 2026, 10:00 AM MT, item 3): the share the blocks' clocks read (clocks.ts). Between iPad and Desktop the clocks
+ * of the way back are the mirror of the way there, so a step that turns back inside a slide goes on from the mirror of the share it turned at
+ * (`back`) to 1: an hour never seen is not shown whole in the next frame, and a row still seen is not dropped. Every other step: the move's own share.
+ */
+export const clockShare = (now: SlideNow, to: LayoutName): number => (typeof now.back === 'number' && ringAndList(now.from, to) ? 1 - now.back * (1 - now.share) : now.share);
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number | undefined; /** LAB (step 2): how much of the part's GLASS is seen where that is not `shown` (the tab pill's body stands while its words go, and forms before they come). */ glass?: number | undefined; /** LAB (step 2): the search control between the round button (0) and the field (1). */ open?: number | undefined }
 
 /** The pose of a part of the layout in view, by its name; null where it has none. */
@@ -230,13 +236,14 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const pair = ringAndList(now.from, frame.layout);
   const up = pair && frame.layout === 'desktop', down = pair && !up;
   const listed = pair ? listedHours(props.values) : [];
-  const clock = (name: string): BlockClock => blockClock(now.from, frame.layout, name, now.share, way, listed);
+  const clockAt = clockShare(now, frame.layout);
+  const clock = (name: string): BlockClock => blockClock(now.from, frame.layout, name, clockAt, way, listed);
   const RING = /^(hour:|own:(now-mark|ring))/, LIST = /^own:(hours|trace)/;
   const seen = up ? ringSeen(from.frame) : down ? ringSeen(frame) : null;
   const ringK = seen && now.ring ? now.ring.r / seen.radiusPx : 1;
   /** A point of the ring's layout, where the ring as drawn carries it. */
   const onRing = (at: readonly [number, number]): readonly [number, number] => (seen && now.ring ? [now.ring.x + ringK * (at[0] - seen.x), now.ring.y + ringK * (at[1] - seen.y)] : at);
-  const listShown = furniture(up, now.share);
+  const listShown = furniture(up, clockAt);
   /** A point of the ring's type on its way out of the ring: `RING_RISE` px of the ring's layout nearer the ring's middle while none of it is seen, at its seat when all of it is. */
   const risen = (to: readonly [number, number], shownNow: number): readonly [number, number] => {
     const middle = now.ring ?? seen;
