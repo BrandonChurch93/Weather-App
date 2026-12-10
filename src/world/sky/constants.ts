@@ -653,6 +653,14 @@ export const REFLOW_TURN = {
   lean: { 'iphone>ipad': -1, 'ipad>iphone': 1 } as Readonly<Record<string, number>>,
   half: 0.1,
 };
+// The cross's price, held by tests/sky-reflow.test.ts and read by nothing that draws: the most any set of the sky may
+// move between two frames one apart in a change of size, as a part of the way between its two layouts. Today 0.0933
+// at the most (iPad to iPhone; the cross's soft step at its middle, 1.5 over 2 x `half`, times the move's own swell,
+// 1.5 at its middle, over the shortest move's 120 frames: 0.0938 where the two middles meet). MEASURED on what it
+// costs the picture, sunny at noon, iPhone to iPad, the low sky's band: 8.40 levels of 255 at its steepest pair two
+// frames apart, against the tree's 4.52 there, for a step of 22.89 at the flip become 3.68 beside 3.79 and 3.52.
+// AUTHORED a little over today's: a shorter cross, or a shorter move, is seen here before it is seen in the picture.
+export const REFLOW_STEEPEST = 0.1;
 
 // The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
 // pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter
