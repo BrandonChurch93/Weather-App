@@ -2572,3 +2572,28 @@ MEASURED hashes (iPad, mark off): (a) 1.5 3d08dbb43f, 2 c284770302, 2.5 be9a65c3
 3 8f77c71ec0, 4 0a42a21495, 5 14c8157b68, 6 eb1b959a1a, 8 04df3fd9fc; calls 138.
 NOT DRAWN yet: the base's steps 2 to 8 beside; mark on for (b) and (d); iPhone and desktop.
 Free disk 1963765760 B.
+
+## Record 5.99, Dec 10, 2026, 10:34:11 MT (clock as read): the arc's steps 2 and 3: drafts b and d against the bars (LAB, in no tree)
+
+Both on b5a1d6b4, one file, the cap patch inside them. Patches beside this record: lab-steps-b-floor-on-b5a1d6b4.patch (16,206 B, sha256 9212d4a922f05890) and
+lab-steps-d-level-on-b5a1d6b4.patch (20,843 B, sha256 194cbc61de1cd97c). /tmp/wt-join stands detached on b5a1d6b4 with b applied, not committed.
+WRONG FIRST (three sheets beside this record: steps 2 to 8 the base above b above d, mark off and mark on, iPad 4x; b on iPhone 8x):
+- b: a thin blue hair about 8 px long stands in one frame at step 3 (nothing at step 2, nothing at 2 5/6). It is a tenth of the line's width, not the whole line, but it comes in one frame.
+- d: the bead and the capsule's first steps have no blue fringe; it comes up with the core. Step 1 is not the base's.
+- both, mark on: the bead is hidden; by whole steps the first glass is a cream arc past the mark at step 2. By sixths it comes over the frames the stage gives it (step 1 3/6 shows a part of it).
+- both: steps 1 1/6 and 1 2/6 are the bead's own picture; the body lengthens from step 1 3/6.
+- the base, for the pair: crumbs at step 2, a whole streak at step 3, a broad streak at 4 (mark on: a broad blue streak beside the mark in one frame at step 4).
+BARS, MEASURED:
+- b, rests equal to the base by hash: iPad mark off ba4fa95381, the true rest (mark on, no knob) 12d7c8c1fe, iPhone 54d0fb6274, desktop 35fc43e604. Step 1 equal: iPad 92776b3ae4 (mark off),
+  58ef88b151 (mark on); iPhone c8326471e3. PASS. d: rests equal (ba4fa95381, 12d7c8c1fe); step 1 NOT equal (62bebb4afc mark off, 0f5ec23a56 mark on). FAIL by construction.
+- draws: iPad 136 mark off and 138 mark on, iPhone 120, desktop 119, on the base, b and d alike. Programs 111 on iPad at every frame drawn, base, b and d; iPhone 110, desktop 87 (b only).
+- bytes as sent / written: the base 619,566 / 1,879,770; the cap patch 619,705 / 1,880,054; b 619,727 / 1,880,097 (+22 over the cap patch, +161 over the base); d 619,738 / 1,880,131
+  (+33, +172). The base alone is over the line of 614,400.
+- mark on, b: steps 2, 2.5, 3, 4, 5, 6 equal by hash to draft a's (245c22efaa, d2f82e543a, 8f77c71ec0, 0a42a21495, 14c8157b68, eb1b959a1a), 7 36e4980e16; step 2 is the BASE'S picture too (245c22efaa):
+  under the mark the base's crumbs are not seen. The base, mark on: 3 650106ff6b, 4 1b692df04b, 5 1e4b05a782, 6 ee09327f6d, 7 731f38943d, 8 46297aeb28.
+  d, mark on: 2 ad9b1fe6f7, 3 0fea4755c5, 4 885d3b0384, 5 7d154c2597, 6 58364b64c2, 7 6ebff07c8b, 8 e9c65bbea4.
+- the base, mark off: 2 08846e5729, 3 403dc5d626, 4 3a72193e3c, 5 f93c8b4412, 6 e39ae68097, 7 2b9d90b944, 8 50e46d964a. b on iPhone, mark off: 2 593f8f432c, 2.5 f9ca7a5d67, 3 6c3f19e7b9, 4 408170f311.
+- the core's width by reading (shares of whole at steps 2 to 8): the base 0.06, 0.35, 0.70, 0.95, 1, 1, 1; b and d 0 (b) or 0.02 (d), 0.10, 0.24, 0.41, 0.59, 0.77, 0.90; whole at step 10.
+NOT RUN: any test (lab); d on iPhone and desktop; no clip (stills of steps, frame 600).
+STATED: each sixth walked is a mesh and a dress of its own, as each whole step is today; UNKNOWN what a walk of 42 sixths costs a frame on a phone.
+Free disk 1802682368 B.
