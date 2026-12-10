@@ -2722,3 +2722,36 @@ STATED: at 20:48 the sun is higher than at 20:58, so by the ramp no line stands 
 UNKNOWN: the sun's height at each clock; programs and calls of this build (the first knob build: 103 and 95, record 5.100); the crescent behind a cloud (I15, I19); any other size.
 WHICH BAR FAILS: bar (2) at 21:15 (the first faint steps are not cream), bar (1) by my own measure at the same clock by 0.011, and 20:48 is undrawn. STOPPED, by the lead's word.
 The lab tree /tmp/wt-join is clean again on agent/small-ring-out (d2f28b2b). Free disk 2267418624 B.
+
+## 5.105 (Dec 10, 11:36:41 MT as read): the lost lines mended; the leaning for the unit icons, before any draw
+
+Nothing drawn, nothing built. The lead's word of 11:29: road (B) closed as NOT PASSED; rows 415 and 441 wait on the world's price for road (A).
+
+THE LOST LINES (the lead's item 2). It is so from now: every lock turn of mine goes through tool-lockturn.sh (this folder; /tmp/s110/lockturn.sh).
+The command's stdout and stderr ARE the file /tmp/s110/logs/<name>.log (no pipe), so each line stands in the file as it is printed; a turn is refused
+before the lock unless (pages + 1) x 35 s fits 170 s, so at most 3 pages a turn; the command is cut at 165 s by a timeout that is the script's own child.
+MEASURED without a browser on a lock file of my own: a turn cut from outside after 3 s kept its 4 lines and its closing line, and left no process;
+a turn of 4 pages was refused (175 s). OWN ERROR found in the first draft of it: a cut from outside left the command running (pids 4320 and 4321, both mine,
+stopped by id); the script now passes the cut on.
+
+WRONG, by my eye on the sheet list-desktop-1to1-x2060-2400-y290-740-cut-t37-2200-t37-2058-rest.png (the same box of all four: approved Desktop 01 Now; tree 37 at 22:00;
+tree 37 at 20:58; a rest still of 7:26 AM with no knob set, its tree not in my record): at the picture's own hour (its list runs 8 PM to 1 AM) the stars are the icon
+least like its cut: soft lilac flakes with a flat top where the picture has crisp cream sparkles with lit ridges and dark valleys. The moons are dull bodies in a thin line
+where the picture's have a broad warm lit limb. The clouds are matte with an even line where the picture's have a gloss and sparks. At 22:00 and 20:58 the whole list is dead (rows 415, 441).
+MEASURED (one tool, numpy on the PNGs, boxes x 2226 to 2320, rows of 76 px from y 296 by 72; px of luma 150 or over, of 200 or over, the most):
+- cut: rain cloud 215, 41, 239; cloud and moon 187, 24, 232; moons 125, 29, 233 and 127, 29, 233; stars 96, 1, 204 and 104, 1, 205.
+- the rest still: 180, 9, 204; 153, 0, 197; 44, 0, 195 and 33, 0, 195; stars 11, 0, 159 and 13, 0, 159.
+- tree 37 at 22:00 (its list begins 11 PM): 0 px of 150 in every row; most 134, 80, 79, 79, 80, 80. At 20:58: 0 px; most 133, 133, 142, 60, 60, 60.
+- the stars' hue of the px of 150 or over: cut (170, 164, 167) r/g 1.037, b/g 1.017; rest still (158, 149, 167) 1.061, 1.119.
+- a star's heart against its own most: cut 108 to 130 under a most of 168 to 204 (38 to 74 below); rest still 149 to 151 under 151 to 152 (flat). Spans 16 to 19 px on both.
+- arms counted round a ring at 0.6 of the radius (a crude count): cut 7 or 8; rest still 5 or 6, though the make has eight points (settings.ts line 383).
+STATED: the stars' body is the pearl (settings.ts line 325: blur 0.6, facet 0.6, cover 0.85, rim 2, fill SILVER.star), numbers of mine alone.
+UNKNOWN: the rest still's tree; tree 37 at rest (not drawn); the ring's sparkle on iPad and iPhone beside its cuts.
+
+THE LEANING sent to the lead (one line, before any draw; lab only): the stars at the picture's own hour (row 441's icon I07; a dress cell of numbers, the pearl's blur, facet, rim, cover and fill
+on a page knob), 2 lock turns and one build. Bars: px of 150 or over 75 to 125 a row; hue r/g 1.035 and b/g 1.02 each within 0.04; most 190 to 215, none of 235 or over;
+each star's heart 30 levels or more under its own most; spans 16 to 19 px; the other four rows equal tree 37 by the crop's hash; draws and programs the tree's; bytes +0 to +60 B as sent.
+Expected wrong: ridges of 1 px crawl as the core breathes; a thinner pearl goes hollow (road (B)'s trial form did); 22:00 stays dead (row 441 by night waits on road (A)); the ring's sparkle is another make.
+Beside it, by D398's order (animations first): row 440, the list's icons leaving in a cut; 1 turn to measure on tree 37 before anything else. The lead rules.
+
+Give back, on the lead's word: /tmp/s110/r415 45,149,696 B (kept by ruling), /tmp/wt-join/dist 24,119,326 B (may go), /tmp/s110/dist-37 24,118,490 B and /tmp/s117 77,214,552 B (kept by ruling). Free disk 2265079808 B.
