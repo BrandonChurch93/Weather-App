@@ -152,7 +152,7 @@ export const OPENING_CLOUD_PART = 'glass';
  * are the ones the fall's drawer reads (`rainBirths`, src/world/weather/births.ts): `born`, the beats since the births stopped and the
  * beats since they began.
  */
-export const FALL_HELD_BEATS = 1.25;
+export const FALL_HELD_BEATS = 1.875;
 export const BORN_VALUE = 'born';
 export const BORN_STOPPED_VALUE = 'bornStoppedBeats';
 export const BORN_STARTED_VALUE = 'bornStartedBeats';

@@ -223,10 +223,10 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
 /**
  * How long a drop of a boxed rain is in the air, as a share of the loop: its hang under what it hangs from and its
  * fall through the box's height `highM` (the shaders' own fall: half of g times the square of the shown time at
- * MOTION.S), with the runs' margin (./flight.ts, fault 175).
+ * RAIN.S), with the runs' margin (./flight.ts, fault 175).
  */
 export const boxedAirShare = (highM: number, loopSeconds: number): number =>
-  (RAIN.hangShownS + Math.sqrt((2 * Math.max(highM, 0)) / MOTION.g) / MOTION.S) / loopSeconds + RAIN.flight.marginShare;
+  (RAIN.hangShownS + Math.sqrt((2 * Math.max(highM, 0)) / MOTION.g) / RAIN.S) / loopSeconds + RAIN.flight.marginShare;
 
 /** The veil's dimming a metre of the sculpture's rain, from the frame's visibility (D78): 3.912 * scale / visibility. */
 export function veilPerM(visibilityM: number | null | undefined): number {
