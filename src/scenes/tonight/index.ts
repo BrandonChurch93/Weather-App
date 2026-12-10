@@ -7,7 +7,7 @@
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_ICON_PART, HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
+import { HOUR_ICON_PART, HOUR_OVER_TUBE_PX, HOUR_POINTS, LAB_BORROWED, LAB_HOUR_WIDTHS, LAB_SUNRISE_GLOW_SEEN, LAB_TUBE_M, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
 
 const UNIT = 'tonight';
 
@@ -17,14 +17,14 @@ const DEG_PER_RAD = 180 / Math.PI;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'ribbon', HOUR_ICON_PART, 'sunrise-glow'],
+  parts: ['sky', 'light', 'water', 'ribbon', HOUR_ICON_PART, ...(LAB_SUNRISE_GLOW_SEEN ? ['sunrise-glow'] : [])],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
     const heroes = cameraConfig(config).heroes;
     const rest = screenRest(config, UNIT, layout);
     const mPerPx = metresPerPx(config, layout, rest.distanceM);
-    const tube = heroes.ribbon.tubeM;
+    const tube = LAB_TUBE_M;
     const hour = heroes.hourSculpture.widthM;
     const hover = heroes.ribbon.hoverM[layout];
     const frameWidthM = config.sizes[layout].width * mPerPx;
@@ -94,8 +94,14 @@ export default defineScene({
       // as a first look; make no new icons"): the family's own icon part, by staging only, with the hour's own code. `hour[0]` is NOW,
       // `hour[1]` the first whole hour, `hour[k]` the whole hour k - 1 after it (src/data/README.md).
       const hoursOn = HOURS_AHEAD[layout][index];
-      const code = iconCodeOf(input.values, `hour[${index === 0 ? 0 : hoursOn + 1}].icon`);
-      objects.push(box(UNIT, `tonight.hour.${index}`, HOUR_ICON_PART, [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code }));
+      const own = iconCodeOf(input.values, `hour[${index === 0 ? 0 : hoursOn + 1}].icon`);
+      // Turn 5 (the lead's rulings of Dec 10, 2026, 4:17 PM MT, (a) and (b)): a code the family does not build borrows a body that
+      // stands (`LAB_BORROWED`), and the seat's width is the picture's for its kind over what the family fills of a box
+      // (`LAB_HOUR_WIDTHS`, the family's to own); a kind the table does not hold keeps the kit's width.
+      const code = own === null ? null : (LAB_BORROWED[own] ?? own);
+      const kind = code === null ? undefined : LAB_HOUR_WIDTHS.find((row) => row.codes.includes(code));
+      const side = kind ? kind.pictureM / kind.fill : hour;
+      objects.push(box(UNIT, `tonight.hour.${index}`, HOUR_ICON_PART, [x, y, 0], [side, side, side], { index, of: count, phase: index / count, code }));
     }
     // The warm glow at the time of sunrise, a named stand-in on the tube. The first hour shown is the whole hour nearest the instant
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the
@@ -121,7 +127,7 @@ export default defineScene({
     };
     const wanted = hours === null ? centres[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)].x : columnAt(hours);
     const glowX = Math.min(end, Math.max(-end, wanted));
-    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
+    if (LAB_SUNRISE_GLOW_SEEN) objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });

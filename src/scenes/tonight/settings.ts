@@ -75,3 +75,31 @@ export const SUNRISE_NO_VALUE_HOUR_SHARE = 1;
  * "above the ribbon on Tonight (Desktop 2)" at medium size). It was the stand-in `hour-sculptures`.
  */
 export const HOUR_ICON_PART = 'small-icons';
+
+/**
+ * LAB, cell ribbon, turn 5 (the lead's rulings of Dec 10, 2026, 4:17 PM MT). None of these is a head's.
+ *
+ * `LAB_TUBE_M` (ruling d): the tube's thickness, metres, one for the three layouts (rigid glass, SP35). The pictures' tubes are 27 to 30,
+ * 22 to 24 and 15 to 17.5 px on Desktop, iPad and iPhone (read at 1 px), which at the three distances and focal lengths are 0.0356,
+ * 0.034 and 0.0368 m. It stands against MOTION line 1417 and the config's `heroes.ribbon.tubeM` (0.04 m: 31.9, 27 and 17.7 px).
+ *
+ * `LAB_BORROWED` (ruling a): the body an hour seat shows for a code the family does not build. I16 Rainbow: the picture's NOW seat is
+ * a clear rain cloud with three drops, no bow; I12 is borrowed until the family makes it.
+ *
+ * `LAB_HOUR_WIDTHS` (ruling b), THE FAMILY'S TO OWN: an hour icon's width by kind with no plate under it. `pictureM`: the width on
+ * approved Desktop 02 (128.5, 116.5, 70, 98 and 90 px, read to about 3 px) in metres at the tube's depth (1.31 m over 1046 px).
+ * `fill`: what the family's body filled of a 0.16 m box on turn 3's still, read by eye to about 4 px (the rain cloud's was not seen:
+ * 1). The box handed to the family is `pictureM / fill`, so that what is drawn is the picture's width.
+ *
+ * `LAB_SUNRISE_GLOW_SEEN` (ruling c): the named stand-in ball on the tube is left out of the lab page.
+ */
+export const LAB_TUBE_M = 0.0355;
+export const LAB_BORROWED: Readonly<Record<string, string>> = { I16: 'I12' };
+export const LAB_HOUR_WIDTHS: readonly { kind: string; codes: readonly string[]; pictureM: number; fill: number }[] = [
+  { kind: 'rain cloud', codes: ['I12'], pictureM: 0.161, fill: 1 },
+  { kind: 'cloud with moon', codes: ['I08', 'I09', 'I10'], pictureM: 0.146, fill: 1.07 },
+  { kind: 'moon', codes: ['I06'], pictureM: 0.088, fill: 0.81 },
+  { kind: 'stars', codes: ['I07'], pictureM: 0.123, fill: 0.99 },
+  { kind: 'sun', codes: ['I01'], pictureM: 0.113, fill: 0.955 },
+];
+export const LAB_SUNRISE_GLOW_SEEN = false;
