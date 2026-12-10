@@ -135,7 +135,7 @@ describe('the arc\'s birth', () => {
     }
   });
 
-  it('the light is round all the way: no vapour, whole by a quarter beat coming and half a beat going; under a seat it gives way to that seat\'s hour, between two seats it stays', () => {
+  it('the light is round all the way: no vapour, whole by half a beat coming and half a beat going; under a seat it gives way to that seat\'s hour, between two seats it stays', () => {
     const opacityOf = (one: WorldObject): number => one.arrival?.opacity ?? 1;
     // The film's road: 1:00 PM at the place, the light on a seat's middle. The app's own instant: 6:42 PM, the light between two seats.
     for (const [name, worldMs, under] of [['on the hour', Date.parse(ON_THE_HOUR), true], ['between seats', Date.parse(config.showcase.moment), false]] as const) {

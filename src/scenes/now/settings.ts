@@ -23,8 +23,9 @@ export const RING_HOURS = 12;
  * Dec 9, 2026, 4:53 PM MT): once the room is made the NOW mark forms alone on open sky (`ringFrom`, `markBeats`: its own `form`);
  * only when it stands whole is the glass drawn out of it (`tubeFrom`), so the light is the seed of the ring and covers both ends
  * of the tube; then the hours. The way out reads it backward: the mark unforms last.
- * THE BASE (the lead's ruling of 5:08 PM MT): room 2, the mark's part half a beat with its `form` done in the first quarter
- * (`markFormBeats`: a whole white ball by a quarter of a beat, no dead wait after the room), the glass 1.5, the hours 2: 6 beats.
+ * THE BASE (the lead's rulings of 5:08 and 7:13 PM MT): room 2, the mark's part half a beat and its gathering the whole of it
+ * (`markFormBeats`: half a beat, so the light rises by small steps and no frame of it pops; a quarter was too quick for the
+ * frame's bar), the glass 1.5, the hours 2: 6 beats.
  * THE LIGHT'S WAYS (the lead's rulings of 5:54 and 5:58 PM MT): the NOW light is handed no vapour: it gathers and leaves by its
  * opacity alone, so it dims and shrinks together and is round on every frame (src/world/small/arrival.ts: a body with clear glass
  * thins from its outline inward and its light goes with it). It gathers over `markFormBeats`, leaves over the whole of `markBeats`,
@@ -33,7 +34,7 @@ export const RING_HOURS = 12;
  * not measured: half an hour's box seen from the centre, 7.8 degrees, less the ball's own 2.2); further off it stays. `seatWordsAfter`: the
  * share of a seat's `seatBeats` after which its words begin, so no word stands before its sculpture is seen; they are whole with it.
  */
-export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.25, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7, seatWordsAfter: 0.3, markUnderDeg: 5 } as const;
 /**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,

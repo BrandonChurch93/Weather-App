@@ -190,7 +190,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const drawn = clock === null ? 1 : RING_CLOSE_SHARE * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
     // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour; how much of it is seen is one smooth share, handed both as its opacity
     // and as its radius' share (the small sculptures draw both without levels), so it dims and shrinks together and stays round. It
-    // gathers in a quarter beat, leaves over the mark's whole part, and gives way as the hour at its own seat forms (a cross, no cut).
+    // gathers over the mark's whole part and leaves over it, and gives way as the hour at its own seat forms (a cross, no cut).
     const lightOf = (): NonNullable<WorldObject['arrival']> => {
       const gathered = easeOverBeats('swell', clock! - RING_ENTRANCE.ringFrom, way === 'form' ? RING_ENTRANCE.markFormBeats : RING_ENTRANCE.markBeats);
       // Only a light that stands under a seat gives way: between two seats nothing covers it at rest, and it stays.
