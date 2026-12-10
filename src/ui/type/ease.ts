@@ -9,7 +9,7 @@
 // A part eased here is placed by the frame and is not scaled by it (the seam with src/ui/frame/slide.ts).
 
 import { TYPE_ROLE_NAMES, TYPE_ROLES, type TypeLayout, type TypeRoleName } from './roles';
-import { READING_PERCENT_GAP_PX, READING_UNIT_GAP_PX, UNIT_GAP_PX } from './settings';
+import { LABEL_TRACKING_IPHONE_EM, READING_PERCENT_GAP_PX, READING_UNIT_GAP_PX, UNIT_GAP_PX } from './settings';
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 /** The property a role's size is read from, as `css.ts` writes it. */
@@ -50,5 +50,12 @@ export function easedType(left: TypeSide, arrived: TypeSide, share: number): Rec
   out['--type-unit-gap'] = ease(UNIT_GAP_PX[left.layout], UNIT_GAP_PX[arrived.layout]);
   out['--type-reading-unit-gap'] = ease(READING_UNIT_GAP_PX[left.layout], READING_UNIT_GAP_PX[arrived.layout]);
   out['--type-reading-percent-gap'] = ease(READING_PERCENT_GAP_PX[left.layout], READING_PERCENT_GAP_PX[arrived.layout]);
+  // The label's letter spacing, in em of the size worn at this instant: its px go from the layout left's to the arrived one's
+  // on the same share as the size does (0.05 em of 11 px on iPhone, 0.06 em of 12 px elsewhere).
+  const label = TYPE_ROLES.label;
+  const tracking = (layout: TypeLayout): number => (layout === 'iphone' ? LABEL_TRACKING_IPHONE_EM : label.tracking ?? 0);
+  const before = label.size[left.layout] * typeScale(left.layout, left.s), after = label.size[arrived.layout] * typeScale(arrived.layout, arrived.s);
+  const at = Math.max(0, share);
+  out['--type-label-tracking'] = (tracking(left.layout) * before + (tracking(arrived.layout) * after - tracking(left.layout) * before) * at) / (before + (after - before) * at);
   return out;
 }

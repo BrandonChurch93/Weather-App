@@ -57,6 +57,7 @@ function layoutBlock(layout: TypeLayout): string {
   lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
   lines.push(`  --type-reading-percent-gap: ${READING_PERCENT_GAP_PX[layout]};`);
   lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
+  lines.push(`  --type-label-tracking: ${layout === 'iphone' ? LABEL_TRACKING_IPHONE_EM : TYPE_ROLES.label.tracking ?? 0};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -83,6 +84,9 @@ function roleBlock(name: TypeRoleName): string {
     blocks.push(`.iphone .${name} {\n  font-size: max(${HERO_FLOOR_IPHONE_PX}px, calc(var(${sizeVariable(name)}) * 1px * ${scale}${fit}));\n}`);
   }
   if (name === 'label') blocks.push(`.iphone .${name} {\n  letter-spacing: ${LABEL_TRACKING_IPHONE_EM}em;\n}`);
+  // Inside a move between two layouts a block wears the label's spacing on its way (src/ui/type/ease.ts, `--type-label-tracking`):
+  // 0.05 em on iPhone and 0.06 elsewhere are not one number, so a label stepped about 0.1 px a letter at the move's first instant.
+  if (name === 'label') blocks.push(`[data-sized] .${name} {\n  letter-spacing: calc(var(--type-label-tracking) * 1em);\n}`);
   if (role.litWeight !== undefined || role.litWhite !== undefined) {
     const lit: string[] = [];
     if (role.litWeight !== undefined) lit.push(`  font-weight: ${role.litWeight};`);

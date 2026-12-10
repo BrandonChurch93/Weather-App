@@ -33,6 +33,7 @@
   --type-reading-unit-gap: 7.5;
   --type-reading-percent-gap: 1.5;
   --type-unit-gap: 3;
+  --type-label-tracking: 0.06;
 }
 
 .ipad {
@@ -58,6 +59,7 @@
   --type-reading-unit-gap: 7.5;
   --type-reading-percent-gap: 1.5;
   --type-unit-gap: 3;
+  --type-label-tracking: 0.06;
 }
 
 .iphone {
@@ -83,6 +85,7 @@
   --type-reading-unit-gap: 5.8;
   --type-reading-percent-gap: 1.2;
   --type-unit-gap: 2;
+  --type-label-tracking: 0.05;
 }
 
 /* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */
@@ -243,6 +246,10 @@
 
 .iphone .label {
   letter-spacing: 0.05em;
+}
+
+[data-sized] .label {
+  letter-spacing: calc(var(--type-label-tracking) * 1em);
 }
 
 .label.lit {
