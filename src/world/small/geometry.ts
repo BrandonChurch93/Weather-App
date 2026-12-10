@@ -527,3 +527,36 @@ export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; 
   }
   return merge(parts);
 }
+
+/**
+ * WAY B (LAB; the lead's rulings of Dec 9, 2026, 5:26 and 6:22 PM MT, cell 3): a body's mesh as its mist. Every vertex at one place takes the mean of the
+ * normals there, and stands `outM` out along it, so the mist is the body's own outline a little larger all round (a scale would move a mesh of several
+ * bodies apart, not out).
+ * A LIT SIDE BY THE KEY'S WAY (`key`: the way to the scene's key in the mesh's own frame, the eye along +z; `least`: the least of a normal along the
+ * eye's line): a body of the ring is a plate that faces the eye, so every face of it took the sun alike and its mist was one even colour. The glass's
+ * cover takes the sun by the normal's turn to it, so the mist's normals are set by where a place lies across the mist along the key's way on the screen:
+ * turned to the key on the key's side (lit), square to it on the far side (shade), eased between, each normal as near the eye's line as that turn
+ * allows (toward the eye or away from it, whichever the key is on: the cover reads the turn either way) and no further from it than `least`, so the
+ * cover stays whole. `shadeTo`, `litFrom`: the shares of the way across between which it turns (below the first all shade, past the second all lit). At the outline the body's own turn stands, so the mist's edge is soft as before. No key: the body's own normals.
+ */
+export function mistMesh(mesh: FamilyMesh, outM: number, key: readonly [number, number, number] | null = null, least = 0.6, shadeTo = 0, litFrom = 1): FamilyMesh {
+  const at = new Map<string, [number, number, number]>(), place = (v: number): string => `${Math.round(mesh.positions[v]! * 1e5)},${Math.round(mesh.positions[v + 1]! * 1e5)},${Math.round(mesh.positions[v + 2]! * 1e5)}`;
+  for (let v = 0; v < mesh.positions.length; v += 3) { const sum = at.get(place(v)) ?? [0, 0, 0]; for (let k = 0; k < 3; k++) sum[k] += mesh.normals[v + k]!; at.set(place(v), sum); }
+  const positions = mesh.positions.slice(), normals = mesh.normals.slice();
+  for (let v = 0; v < positions.length; v += 3) { const sum = at.get(place(v))!, long = Math.hypot(sum[0], sum[1], sum[2]) || 1; for (let k = 0; k < 3; k++) { normals[v + k] = sum[k]! / long; positions[v + k] += (sum[k]! / long) * outM; } }
+  const long = key ? Math.hypot(key[0], key[1], key[2]) : 0;
+  if (key && long > 0) {
+    const s = [key[0] / long, key[1] / long, key[2] / long], flat = Math.hypot(s[0]!, s[1]!), ux = flat > 1e-6 ? s[0]! / flat : 0, uy = flat > 1e-6 ? s[1]! / flat : 1;
+    const axis = s[2]! < 0 ? -1 : 1, along = Math.abs(s[2]!), phi = Math.acos(Math.min(1, along)), reach = Math.acos(least);
+    // e: square to the key in the plane of the key and the eye's line, on the eye's line's side
+    const e = flat > 1e-6 ? [-ux * along, -uy * along, axis * flat] : [1, 0, 0];
+    let low = Infinity, high = -Infinity;
+    for (let v = 0; v < positions.length; v += 3) { const d = positions[v]! * ux + positions[v + 1]! * uy; low = Math.min(low, d); high = Math.max(high, d); }
+    for (let v = 0; v < positions.length; v += 3) {
+      const t = Math.min(1, Math.max(0, ((positions[v]! * ux + positions[v + 1]! * uy - low) / (high - low || 1) - shadeTo) / (litFrom - shadeTo))), lit = t * t * (3 - 2 * t), turn = Math.min(Math.max(Math.acos(lit), phi - reach, 0), phi + reach), c = Math.cos(turn), q = Math.sin(turn), face = Math.abs(normals[v + 2]!);
+      const x = normals[v]! + face * (s[0]! * c + e[0]! * q), y = normals[v + 1]! + face * (s[1]! * c + e[1]! * q), z = face * (s[2]! * c + e[2]! * q), n = Math.hypot(x, y, z) || 1;
+      normals[v] = x / n; normals[v + 1] = y / n; normals[v + 2] = z / n;
+    }
+  }
+  return { ...mesh, positions, normals };
+}
