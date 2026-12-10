@@ -2211,3 +2211,43 @@ SAID PLAINLY: the second number (the edge) was drawn in the FIRST fitting turn b
 their tubes; the lead's word (once, if my eye finds it) reached me while that turn ran. My eye and the count did then find it (cover alone:
 a tick's most luma over its tube's by 11, 7, 9 at 57, 58, 59; the tree's own 4 to 9).
 Sheets so far: `formP-sheet-nw-50-62.png`, `formP-sheet-wn-58-70.png`. Rests, iPhone and the clip not yet in.
+
+## 5.84 (Dec 10, 07:17 MT as read) FORM P WHOLE: LAB, in no tree, on 157d2c69, arrival.ts alone, the knob out
+
+Seven lock turns, each under its cap, the lock let go between: two fitting (56 to 59), going 45 to 62, coming 58 to 75, the rests on three
+sizes, iPhone 57 with going 36 to 44, coming 76 to 84. No eighth turn asked.
+
+WRONG FIRST, by my eye at 1 to 1 (`formP-sheet-nw-50-62.png`, `formP-sheet-wn-58-70.png`, `formP-eye-going-56-59.png`,
+`formP-eye-coming-61-64.png`, `formP-iphone-57.png`, `formP-clip-50-frames-12.5fps.mp4`):
+1. Two of the bars as written are NOT met, both by the tree's own numbers, neither moved by P: coming, the step 65 to 66 is 443 px
+   (the tree's eighth 1 to 2; the bar is 425); and a tick's most luma is over its tube's by 5 to 9 at P's frames, where the tree's own
+   at 56, 57, 58 is 4 to 9. By eye the ticks read whiter than the tubes in the tree and in P alike; they fade together.
+2. The fade is three frames and its last is a ghost: 59 going and 61 coming hold no px of 200 or over and 94 of 150 or over. It reads
+   as a quick fade and not a cut, but the ghost is faint enough that an eye may still take 58 to 59 as the leaving.
+3. The seven upper eighths are the tree's px for px, so their steps (413 at 50 to 51, 412 at 54 to 55, 443 at 65 to 66, 392 at 69 to 70)
+   stand as they stood: the ring still pales in steps above the last eighth.
+4. iPhone: frame 57 alone was drawn (paler than the tree, the ring whole). iPhone 58 and 59 and the whole Desktop move are UNKNOWN.
+5. The icon boxes' last eighth is not in P (the lead's fault row); the Desktop list's cut stands.
+6. Own error, said in 5.83: the second number was drawn in the first fitting turn, before my eye had found the ticks.
+
+MEASURED (iPad 1408 by 852, rain, band.py: px of luma 200 or over / 150 or over):
+- Going: 50 to 56 the tree's (1,768; 1,355; 1,391; 1,419; 1,476; 1,064; 1,073); 57: 744 / 3,194; 58: 361 / 2,642; 59: 0 / 94; 60: 0 / 1,751;
+  61, 62: 0 / 1,742, 0 / 1,718. The tree at 57, 58, 59: 1,062; 1,097; 0 / 6. Steps 56 to 57 329, 57 to 58 383, 58 to 59 361; the largest
+  in 50 to 62 is the tree's 413.
+- Coming: 58, 59, 60: 0 / 1,694, 1,722, 1,751; 61: 0 / 94 (tree 0 / 10); 62: 363 / 2,669 (tree 1,109); 63: 741 / 3,222 (tree 1,085); 64 to 75
+  the tree's (1,102; 1,077; 1,520; 1,471; 1,429; 1,409; 1,801; 1,766; 1,730; 1,687; 2,065; 2,039). Steps 61 to 62 363, 62 to 63 378, 63 to 64
+  361; 65 to 66 443 (the tree's).
+- The px of 150 or over at the This Week side (about 1,700) are in the tree too and are not the ring.
+- Of the clip's 50 frames (going 36 to 60, coming 60 to 84) P differs from tree 36 at six: going 57, 58, 59 and coming 61, 62, 63; the
+  other 44 are equal px for px.
+- Ticks (ptick.py, most luma, tick / tube): tree 56, 57, 58: 241 / 237, 241 / 232, 242 / 237. P going 57, 58, 59: 230 / 224, 215 / 208,
+  156 / 147; coming 61, 62, 63: 156 / 147, 215 / 208, 230 / 225.
+- Rests equal by hash on three sizes: iPhone 31fc1c7c0e, iPad f9bfab7f9f, Desktop 8b056d6ed8. Programs 99, 99, 86 at rest; iPad 102 at
+  36 to 55, 103 at 56 to 58, 104 from 59 and on the way back, as the tree.
+- iPhone 57, the hours' box (x 120 to 1060, y 880 to 1290 of the still): px of 200 or over 10,691 in the tree, 7,261 in P; of 150 or over
+  45,673 and 42,179.
+- Price, one worktree (/tmp/t36 on 157d2c69), one run: 601,841 B as sent and 1,828,260 written, against 601,708 as sent: +133.
+- tsc passes; `tests/small-arrival` 7 of 7 on P. The other tests were NOT run on P.
+/tmp/t36 is back clean on 157d2c69.
+
+Free disk 2619486208 B.
