@@ -1097,3 +1097,37 @@ Worktree /tmp/wt-m2 on 3407463b. Whole diffs: /tmp/r24s8.patch, /tmp/r24s10.patc
   change no more than twice the tree's; the lab onto tree 36 before any head.
 - N3 n13 (GLITTER_STEM 0.03 from 0.4): Clear Night stem rows 9 to 19 198 to 238, bar 245 to 248; rows 29 to 39 still
   60 to 100 under the picture. As sent 612,612. No head.
+
+## Row 340, W6a, r24s14, Dec 9, 8:03 to 8:55 PM MT (lab, no head)
+
+Worktrees on tree 36 (d9feae16): /tmp/wt-36 (row 340), /tmp/wt-36b (the world's cut + W6a), /tmp/wt-36r (r24s8 and
+r24s14 laid on tree 36). Whole diffs in out/looks/water/patches/. All numbers MEASURED unless said.
+
+- Row 340 (the sea's step at a change of size). Cell: Sunny noon, iPad to Desktop, frames 1016 to 1040, the sky's
+  tool tests/lab-sky-size.mjs (stills at pixel ratio 0.5, 704 x 417) and the sky's rule (sea box rows 240 to 369, all
+  columns, mean change of the three colours). The turn is 1028 to 1029.
+  - Tree 36: 33.98 (pairs beside 7.41, 5.21).
+  - x340 (17 lines in pipeline.ts: `byLayout` mixes by the reflow's share curtainsRead, steepFall, seaDeepFarTimes,
+    uCrest, uChop, uSteepCam, uSteepLight, uSteepShape, uHorizonSoft, uHorizonCurve, uSkySpan, uHorizonRow, uFootBy,
+    uColumnDim; the world's `standM` = the nearer of the two stands): 16.31 (3.31, 5.24). FAILS alone.
+  - x340 with the sky's X1 under it: 7.04 (3.56, 5.22): holds on this move by the bar as ruled 8:46 PM (the turning
+    pair no more than twice its greater neighbour).
+  - The box split: open sea (less rows 282 to 369 x columns 55 to 584) tree 36 38.62, lab with X1 1.45 (beside 1.57,
+    1.60), signed +0.4; the week row's icons and plates 14.25 (5.55, 9.95); their images under 7.53 (5.25, 5.36).
+    What is left at the turn is the icons and plates, not the sea.
+  - The loop's own at rest on iPad (frames 950 to 956): 0.82 to 0.87.
+  - As sent: tree 36 601,697; x340 601,996; x340 with X1 602,070.
+  - Ruled 8:46 PM: X4's weight (the sky's REFLOW_TURN, a short soft step round the turn) for the sea's rows; four
+    moves owed; no clip before the eye's read at true speed.
+- W6a (one line in pipeline.ts: a plate's disc is handed to the sea with its radius times how far its top stands
+  over the water, whole from half its thickness up). On the world's cut (sea_cut on d9feae16), Now to Week, Rainbow,
+  plates' glass off (`sealvl=1`), the world's tool lab/glass/_mv.mjs. Rest both ends 0 px from the cut alone; frame to
+  frame in the world's box (780,670 350 x 150 of 1408) 0.93 to 1.49 against the cut's 1.03 to 1.73; the warm column
+  over the row's middle at frame 104 11.4 to 3.5, at 136 7.9 to 1.3 (Week's rest 1.6). As sent 601,924 and 601,995.
+- r24s14 (r24s8 + `uStrip` = wind scale `WATER.stripWind` times the plates' presence) on tree 35: Rain at rest 1,474
+  to 1,504 px differ by one level from r24s8 (the frame's wind reads 7.997 mph); Fog 238 px; Sunny 94.9% of the
+  moved px between none and full; Now to Week presence 1, 0.96, 0.77, 0.56, 0.32, 0.07, 0 at frames 40 to 88. As sent
+  612,238. Ruled 8:46 PM: wind ends 4.1 and 7.9, redraw for 0 px.
+- r24s8 laid on tree 36: applies clean; as sent 602,239 against 601,697 (+542).
+- sizeBy closed at 0.5 (lead, 8:20 PM). The strip's bar is 0.51 on the written box. Reach cell r24s15 named by the
+  lead: about 0.22 m at 2816, one system 1.3 to 2.0 of the sun's width.

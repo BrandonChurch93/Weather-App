@@ -1,0 +1,293 @@
+diff --git a/src/world/pipeline.ts b/src/world/pipeline.ts
+index e7c97e09..f237b591 100644
+--- a/src/world/pipeline.ts
++++ b/src/world/pipeline.ts
+@@ -33,7 +33,7 @@ import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
+ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
+ import { landings, type Landing } from './weather/hits';
+ import { lostByLevel, waveTrains } from './water/trains';
+-import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
++import { STAND, glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
+ import { footRings } from './water/feet';
+ import { plateTops } from './water/plateTop';
+ import { mirrorGrid } from './water/mirrorGrid';
+@@ -457,8 +457,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+   const bowFootAt = new THREE.Vector4(0, 0, 0, 0);
+   const bowFootRead = { get value() { return bowFootAt.set(bowFoot.x, bowFoot.z, bowFoot.widthM, bowFoot.strength); } };
+   const bgMat = mat({
+-    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout], WATER.steepCam.hueBy[layout]), depthTest: false, depthWrite: false,
+-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] * crestSide }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest * crestSide }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uDeepFar: { value: v3([0, 0, 0]) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPadSize: { value: slushWhole() }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
++    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout], WATER.steepCam.hueBy[layout], WATER.strip[layout]), depthTest: false, depthWrite: false,
++    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uStrip: { value: 0 }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] * crestSide }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest * crestSide }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uDeepFar: { value: v3([0, 0, 0]) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPadSize: { value: slushWhole() }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
+   });
+   const sBg = single(new THREE.Mesh(quad, bgMat));
+   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
+@@ -557,7 +557,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+   const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));
+   const sRainMirrorBy = byInUse((inUse) => inFlight(rainMirrorGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse)));
+   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
+-    uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
++    uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uRingOwn: { value: new THREE.Vector3(RINGS.ringFromMm, RINGS.hollowBy, 1) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
+   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
+   // The list is the rain's own `landings`, made again only when the frame's lean changes.
+   const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, MOTION.S) * RING_STRIDE);
+@@ -889,6 +889,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+     const discs = plateDiscs(frame.objects, WATER.platesMost);
+     const tops = plateTops(frame, WATER.platesMost); // the water's: each plate's own top over the water, the family's (see WATER.plateTopShare)
+     discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(d[0], d[1], d[2], tops[i] ?? 0));
++    { // the water's, LAB r24s14: the strip behind the plates ripples by the kind's own wind (WATER.stripWind, none to full, even between) times the plates' own presence: each plate's glass here times how far its top stands over the water (whole from half its thickness up), the greatest of them. No step through a move (M11).
++      const plates = frame.objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, WATER.platesMost);
++      const here = plates.reduce((most, o, i) => Math.max(most, glassHere(o) * Math.min(Math.max((tops[i] ?? 0) / Math.max(0.5 * o.box[1] * o.at.scale[1], 1e-6), 0), 1)), 0);
++      bgMat.uniforms.uStrip.value = here * Math.min(Math.max(((frame.air.windMph ?? 0) - WATER.stripWind[0]) / Math.max(WATER.stripWind[1] - WATER.stripWind[0], 1e-6), 0), 1);
++      if (new URLSearchParams(globalThis.location?.search ?? '').get('striplog')) (globalThis as { stripLog?: number[] }).stripLog = [here, bgMat.uniforms.uStrip.value]; // LAB only: read by the lab's tool
++    }
+     bgMat.uniforms.uRow.value.set(0.5 + 0.5 * onFrame(cam.position.x + lookX / lookLen * stood.nearM, cam.position.z + lookZ / lookLen * stood.nearM).y, Math.max(...discs.map((d) => d[2])));
+     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
+     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
+diff --git a/src/world/water/feet.ts b/src/world/water/feet.ts
+index d9e2c57a..6364fb4b 100644
+--- a/src/world/water/feet.ts
++++ b/src/world/water/feet.ts
+@@ -61,7 +61,8 @@ export function footRings(ringMat: ShaderMaterial, ringGeo: InstancedBufferGeome
+   Object.assign(material.uniforms, ringMat.uniforms, {
+     uReach: { value: new Vector3(reach, far, far) }, uLife: { value: new Vector3(FEET.lifeS, FEET.lifeS, FEET.lifeS) }, uCrests: { value: new Vector3(FEET.crests, train, train) },
+     uHeight: { value: new Vector4(tall, 1, 0, tall) }, uClassMm: { value: new Vector2(2, 3) }, uRingFade: { value: FEET.fadeS }, uCrestGap: { value: FEET.crestGapM },
+-    uHollow: { value: new Vector4(2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uHollowShape: { value: new Vector2(D.soft, D.toward) },
++    uHollow: { value: new Vector4(2, D.reachM, D.reachM, D.fillS) }, uHollowDepth: { value: D.depth }, uRingOwn: { value: new Vector3(0, 1, 0) }, // LAB r24k: a foot's packets all ring, its hollow is its own, and its train is not counted in the rain's sum
++    uHollowShape: { value: new Vector2(D.soft, D.toward) },
+   });
+   let feet: Foot[] = [], drawnAt = -1;
+   return {
+diff --git a/src/world/water/settings.ts b/src/world/water/settings.ts
+index 333c92ba..825ff830 100644
+--- a/src/world/water/settings.ts
++++ b/src/world/water/settings.ts
+@@ -3,23 +3,23 @@
+ export const RINGS = {
+   speedMS: 0.26, // front speed, real: MOTION 2.2 (0.23 to 0.30)
+   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
+-  crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2],
++  crests: [5, 5, 5], reachM: [0.09, 0.09, 0.09], lifeS: [1, 2, 3.2], 
+   // A ring's height by its drop's size: heightAtM at a drop of heightAtMm, growing with the size to the power
+   // heightPow, and never over heightMostM. FITTED to approved Desktop 01 Now (D132: the picture's rings are a few
+   // broad soft ripples, ours were fine even circles like a target). The rain shows many more drops than MOTION 2.2's
+   // table counts, and with one height a class every one of them drew a train as clear as the next. What a drop
+   // brings to the water grows with its volume (the size cubed), so the rare large drops raise the few trains that
+   // are seen and the many small ones add up to a soft grain.
+-  heightAtM: 0.0005, heightAtMm: 2.0, heightPow: 3.0, heightMostM: 0.003,
++  heightAtM: 0.00034, heightAtMm: 3.0, heightPow: 1.0, heightMostM: 0.00045,
+   // A train is clearest as it starts and sinks into the sea's own grain as it spreads: besides the fall with the
+   // square root of the radius, its height falls by 1/e in this many real seconds. FITTED to Desktop 01: its trains
+   // are clearest out to about 0.13 m and lost by twice that, which the front reaches in a second; without it the old wide rings of every
+   // large drop stood round the whole rain as one target.
+-  fadeS: 0.9,
++  fadeS: 2.0,
+   // FITTED to approved Desktop 01 Now, and over MOTION 2.2's 1 to 2.5 cm (the picture is the look, D132: a few
+   // broad soft ripples): seen from 0.1 m over the water a crest 2.5 cm from the next stands 3 to 5 pixels from it at
+   // 2816 x 1584 and the train read as thin even lines; the picture's crests stand about 10 pixels apart.
+-  crestGapM: 0.04, squareM: 2.0, // METHOD 3: the 2 m square
++  crestGapM: 0.017, squareM: 2.0, ridge: 0.5, alongView: 4.5, crownBy: 1, hollowBy: 1.5, midCalm: 2, heightBy: 1, flat: [0.15, 0.7], sizeBy: 0.5, slopeMost: 0.2, ringFromMm: 1.5, lit: 0.8, litS: 0.5, litWide: 0.15, // METHOD 3: the 2 m square
+   // The classes' edges and the smallest drop that starts a ring, mm (MOTION 2.2's table: 0.5, 1.2 and 2 mm).
+   classMm: [1.2, 2.0], fromMm: 0.5,
+   // The stamp is no wider than the ring's front, plus this many texels of the rings' texture.
+@@ -310,7 +310,7 @@ export const WATER = {
+   // into rays; under rainbow the sun stands left and all was well, under the noon kinds it stands behind the camera
+   // and the right half was a fan. MEASURED (iPhone Now, frame 240): fog with the turn forced left, the fan gone;
+   // rainbow with it forced right, the fan there. A side taken from the sun is right under one sun only.
+-  crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
++  crestAcross: { desktop: 0.35, ipad: 0.6, iphone: 1.0 },
+   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
+   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
+   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
+@@ -418,7 +418,7 @@ export const WATER = {
+   // stroke's rise on Now falls from 12.48 to 11.13 in 100 on Desktop and from 12.72 to 8.75 on iPhone.
+   boltFoot: { boxReach: 12, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 1.0 },
+   bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
+-  skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
++  skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, stripWind: [4, 8], strip: { desktop: [0.2, 1.9, 0], ipad: [1, 1, 1], iphone: [1, 1, 1] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
+   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
+   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
+   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
+diff --git a/src/world/water/shaders.ts b/src/world/water/shaders.ts
+index 1d390880..b3bab4d6 100644
+--- a/src/world/water/shaders.ts
++++ b/src/world/water/shaders.ts
+@@ -27,7 +27,7 @@ void main(){
+   gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
+ }`; }
+ 
+-export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
++export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop, strip: readonly number[] = WATER.strip.desktop): string { return /* glsl */ `
+ #define NL ${levels}
+ #define TAPS ${WATER.columnTaps}
+ #define FOOTA ${footTaps[0]}
+@@ -74,7 +74,7 @@ uniform float uFootBy;    // this layout's share of the footprint's softening (s
+ uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
+ uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
+ uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
+-uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
++uniform float uStrip; uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
+ // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
+ float standShare(float tz){
+   float near = clamp((uStand.x - tz) / max(uStand.x, 1e-4), 0.0, 1.0);
+@@ -99,20 +99,23 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
+     // The camera come close (see settings, closeNear): 0 on every layout's own screen.
+     float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+     float footK = mix(${f(WATER.footSoft, 2)} * uFootBy, uCloseSoft, close); // see settings, closeSoft
++    // LAB r24s, the strip behind the plates (see settings, strip): how far behind them this point lies, 0 before them and with the camera close.
++    float stripAt = (1.0 - close) * smoothstep(uStand.x * ${f(WATER.nearCalm.behind[0])}, uStand.x * ${f(WATER.nearCalm.behind[1])}, dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)));
++    float footA = mix(1.0, ${f(strip[0], 2)}, (1.0 - close) * uStrip); // LAB r24s14: uStrip is the kind's wind times the plates' own presence (pipeline), 0 to 1, never a step
+     // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
+     // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
+     float top = float(NL - 1);
+-    float lodA = clamp(log2(max(foot * footK / uTile.z, 1.0)), 0.0, top);
++    float lodA = clamp(log2(max(foot * footK * footA / uTile.z, 1.0)), 0.0, top); // LAB r24s: the long set is kept farther back than the fine (see settings, footLong)
+     float lodB = clamp(log2(max(foot * footK / uTile.w, 1.0)), 0.0, top);
+     // A pixel's footprint on the water is long along the view and one pixel across it. Each set's slope is the mean
+     // of its reads along the view over the footprint's length (FOOTA for the long set, FOOTB for the fine), each
+     // from the level whose texel is the step between two reads, so a wave is softened along the view alone and its
+     // short crests keep their ends (see settings, footTaps). With one read it is the read at the footprint's level.
+-    vec2 along = safeNormalize2(d.xz); float reach = foot * footK;
+-    float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
++    vec2 along = safeNormalize2(d.xz); float reach = foot * footK, reachA = reach * footA;
++    float tapA = clamp(log2(max(reachA / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
+     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
+     vec2 slA = vec2(0.0), slB = vec2(0.0);
+-    for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
++    for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reachA)) * uTile.x, tapA).rg - 0.5;
+     // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
+     // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
+ #if FOOTB > 2
+@@ -121,7 +124,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
+ #else
+     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+ #endif
+-    vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
++    vec2 chop = mix(uChop, uCloseChop, close); chop.x *= mix(1.0, ${f(strip[1], 2)}, stripAt * uStrip); // see settings, closeChop and strip
+     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
+     // D227, the short crests (see settings, crestAcross): a face turned across the view shows as one turned away
+     // from the eye by uCrest of that turn. The wind's waves alone: the rings stay round. The side of the turn is
+@@ -137,7 +140,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
+       for(int j = 0; j < FOOTA; j++) slS += textureLod(uSea, (turn * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + uSwellAt) * (uTile.x / max(uSwell.x, 1e-4)), lodS).rg - 0.5;
+       sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${f(WATER.tileGain, 2)});
+     }
+-    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
++    sl += along * (mix(uCrest * mix(1.0, mix(${f(strip[2], 2)}, 1.0, stripAt), uStrip), uCloseCrest, close) * dot(sl, acrossV));
+     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
+     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
+     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${f(WATER.columnLevel, 2)})).rg - 0.5) * chop.x / ${f(WATER.tileGain, 2)};
+@@ -146,7 +149,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
+     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
+     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
+       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
+-      vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
++      vec4 stamp = texture2D(uRings, ruv) * e.x * e.y; vec2 ring = stamp.xy * min(1.0, ${f(RINGS.slopeMost)} / max(stamp.w, 1e-5)); // LAB r24j: where trains cross, their sum is held to one train's steepness
+       sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
+     }
+     // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
+@@ -394,11 +397,12 @@ export const RING_VERT = /* glsl */ `
+ ${GUARD}
+ // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
+ attribute vec4 aRing;
+-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
++uniform vec3 uRingRect, uCamPos, uRingOwn; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+ varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
+ void main(){
+   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
+-  float reach = uReach[cls]; float life = uLife[cls];
++  // LAB r21: the rings are counted in texels of their stamp, so every drawn size shows the same rings in pixels: gs is the stamp's texel against the picture's.
++  float gs = safePow(uRingPad * ${f(RINGS.sizePx.desktop / (RINGS.stampPadTexels * RINGS.squareM))}, ${f(RINGS.sizeBy, 2)}); float reach = uReach[cls] * gs; float life = uLife[cls];
+   float ar = aRing.z;
+   // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
+   // that the ring draws, so a young ring is a small square.
+@@ -406,46 +410,51 @@ void main(){
+   // The stamp is a flat ring (./rings.ts, ringStampShape): its inner corners on the train's tail, where the calm
+   // disc begins, its outer corners far enough out for the sides to clear the front's circle.
+   float front = ${f(RINGS.frontStartM)} + uRingSpeed * ar;
+-  float train = uCrests[cls] * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
++  float train = uCrests[cls] * uCrestGap * gs * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
+   vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
++  { vec2 vw = safeNormalize2(vC - uCamPos.xz); vP += vw * (dot(vP, vw) * ${f(RINGS.alongView - 1)}); } // LAB r16: a ring is an oval on the water, alongView times longer along the view than across it, about its own middle (the picture's rings stand taller than its view gives)
+   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
+-  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
++  float by = step(uRingOwn.x, aRing.w); // LAB r20: every drop keeps its stamp and its hollow; the larger ones alone ring
++  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w) * by * safePow(gs, ${f(RINGS.heightBy, 2)}); // LAB r24: the height grows less than the gap with the stamp's texel, or a small frame's bands stand black
+   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
+   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
+-  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
++  vHollow = vec2((aRing.w >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, uRingOwn.y, by), aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w * mix(1.0, uRingOwn.y, by), 1e-4), 0.0, 1.0) : 0.0);
+   gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
+ }`;
+ 
+ export const RING_FRAG = /* glsl */ `
+ ${GUARD}
+-uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos; uniform vec2 uHollowShape;
++uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos, uRingOwn; uniform vec2 uHollowShape;
+ varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
+ void main(){
+-  float r = length(vP); float ar = vRing.x;
++  vec2 vw = safeNormalize2(vC - uCamPos.xz), q = vP - vw * (dot(vP, vw) * ${f(1 - 1 / RINGS.alongView)}), g = q - vw * (dot(q, vw) * ${f(1 - 1 / RINGS.alongView)}); // LAB r16: the place in the ring's own round measure, and the way its height falls
++  float r = length(q); float ar = vRing.x; float turn = length(g) / max(r, 1e-5);
+   float rf = ${f(RINGS.frontStartM)} + uRingSpeed * ar;        // the front
+-  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
++  float gapM = uCrestGap * safePow(uRingPad * ${f(RINGS.sizePx.desktop / (RINGS.stampPadTexels * RINGS.squareM))}, ${f(RINGS.sizeBy, 2)}); float Lp = vRing.z * gapM * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
+   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
+   float inside = step(0.0, u) * step(u, 1.0);
+   float uu = clamp(u, 0.0, 1.0);
+   float ph = 6.2831853 * vRing.z * safePow(uu, 0.75);   // crests tightest at the leading edge
+   float dph = 6.2831853 * vRing.z * 0.75 * safePow(max(uu, 0.02), -0.25) / Lp;
+-  float envl = sin(3.14159265 * uu) * (0.75 + 0.35 * sin(ph * 0.37 + 1.3));   // unequal crests
+-  float amp = vRing.w * sqrt(0.01 / max(r, 0.01)) * smoothstep(vRing.y, 0.6 * vRing.y, r);
++  float envl = smoothstep(0.0, ${f(RINGS.flat[0])}, uu) * smoothstep(1.0, ${f(RINGS.flat[1])}, uu) * (0.75 + 0.35 * sin(ph * 0.37 + 1.3)); // LAB r24f: every band of the train as high as the next (a flat top), so none stands black beside faint ones   // unequal crests
++  float amp = vRing.w * smoothstep(vRing.y, 0.6 * vRing.y, r) * smoothstep(0.0, ${f(RINGS.midCalm, 1)} * gapM, r); // LAB r24: the middle lies calm (no blot)
+   // A crest finer than the stamp's texture can carry is faded out, softly: the turn of the wave across one texel
+   // (see settings, fineRad). Without it the tight crests at the front fell between texels and stood as speckle.
+-  float fine = 1.0 - smoothstep(${f(RINGS.fineRad[0])}, ${f(RINGS.fineRad[1])}, dph * fwidth(r));
++  float fine = 1.0 - smoothstep(${f(RINGS.fineRad[0])}, ${f(RINGS.fineRad[1])}, dph * turn * fwidth(r));
+   // And a crest finer than the frame can carry (see settings, seenRad): one pixel of the frame covers this much of
+   // the water along the view and this much across it, and the wave turns along its own radius.
+-  vec2 out2 = safeNormalize2(vP);
++  vec2 out2 = safeNormalize2(g);
+   vec2 from = vC + vP - uCamPos.xz; float far = length(from); vec2 view = from / max(far, 1e-4);
+   float alongM = (far * far + uCamPos.y * uCamPos.y) * uPix / max(abs(uCamPos.y), 1e-3), acrossM = far * uPix;
+   float c = abs(dot(out2, view));
+-  float seen = 1.0 - smoothstep(${f(RINGS.seenRad[0])}, ${f(RINGS.seenRad[1])}, dph * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
+-  float slope = amp * envl * sin(ph) * dph * inside * fine * seen;
++  float seen = 1.0 - smoothstep(${f(RINGS.seenRad[0])}, ${f(RINGS.seenRad[1])}, dph * turn * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
++  float steep = amp * envl * dph * inside * fine * seen, slope = steep * sin(ph) * exp(${f(RINGS.ridge)} * (cos(ph) - 1.0));
+   // The hollow under the landing (D227): a soft dark disc, its middle a little toward the eye, in the third channel.
+   float hr = length(vP + view * (vHollow.x * uHollowShape.y));
+   float hollow = vHollow.y * (1.0 - smoothstep(vHollow.x * (1.0 - uHollowShape.x), vHollow.x, hr));
+-  gl_FragColor = vec4(out2 * slope, hollow, 1.0);
++  // LAB r21: a young ring's front is lit, a bright line litWide of a crest gap deep, gone by litS: the hollow's channel taken under 0 lights the sea.
++  hollow -= ${f(RINGS.lit)} * step(1e-6, vRing.w) * (1.0 - smoothstep(0.0, ${f(RINGS.litS)}, ar)) * exp((r - rf) / (gapM * ${f(RINGS.litWide)})) * inside;
++  gl_FragColor = vec4(out2 * slope, hollow, steep * uRingOwn.z); // LAB r24j: the fourth channel adds up each train's own steepness (see settings, slopeMost)
+ }`;
+ 
+ export const CROWN_VERT = /* glsl */ `
+@@ -456,13 +465,13 @@ uniform vec3 uClose; // the sea's own: the camera's stand on this layout's scree
+ varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread;
+ void main(){
+   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
+-  float k = clamp(ac / uCrownLife, 0.0, 1.0);
++  float by = aSlot.w >= ${f(RINGS.ringFromMm, 3)} ? ${f(RINGS.crownBy, 1)} : 1.0; float crownS = uCrownLife * by; float k = clamp(ac / crownS, 0.0, 1.0);
+   vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
+-  float core = mix(cz.x, cz.y, aSlot2.y); float rise = mix(cz.z, cz.w, aSlot2.z);
++  float core = mix(cz.x, cz.y, aSlot2.y) * by; float rise = mix(cz.z, cz.w, aSlot2.z) * by;
+   // A crown is a burst of beads (the lead's ruling D107), each thrown its own way from the hit. It is drawn on one
+   // card that faces the eye and stands on the sea: wide enough for the farthest bead at the crown's end, tall enough
+   // for the highest. The card is the front half of the pipeline's ring of faces, laid flat.
+-  float halfW = ${f(CROWN.burst.outMS[1], 3)} * uCrownLife + ${f(1 + CROWN.burst.blobApart, 3)} * core + ${f(CROWN.burst.sizeM[1])};
++  float halfW = ${f(CROWN.burst.outMS[1], 3)} * crownS + ${f(1 + CROWN.burst.blobApart, 3)} * core + ${f(CROWN.burst.sizeM[1])};
+   float tall = rise + 2.0 * ${f(CROWN.burst.sizeM[1])} + 2.0 * ${f(CROWN.burst.blobWide[1] * CROWN.burst.blobTall[1], 3)} * core;
+   vec3 right = safeNormalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
+   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
+@@ -475,7 +484,7 @@ void main(){
+   vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
+   vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
+   vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
+-  float live = slotLive() * step(${f(CROWN.fromMm, 3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife) * (close > 0.0 ? step(abs(c.y) * close, ${f(CROWN.close.lineM)}) : 1.0);
++  float live = slotLive() * step(${f(CROWN.fromMm, 3)}, aSlot.w) * step(0.0, land) * step(ac, crownS) * (close > 0.0 ? step(abs(c.y) * close, ${f(CROWN.close.lineM)}) : 1.0);
+   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+ }`;
+ 
