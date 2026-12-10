@@ -671,3 +671,27 @@ draw take one mist round the group; at no share the body darker than its mist.
 - To the stage 8:15 PM MT: the patch ATTACHED (my 7:59 PM mail carried a path of my own disk only: my fault), the
   bead's knob with core 0.88 and the mist's knob `__labPuff = {shadeTo: 0.6, litFrom: 0.85, lead: 0.8}`; it stands
   there as markBase8 by the lead's word of 8:06 PM.
+
+### 5.33 written 8:34 PM MT, Dec 9 (clock as read)
+
+- WRONG FIRST: the bead's single dark pixels on the core's lower outline stand; no cure found in my ground. The
+  haze about the bead is 2 to 5 times the picture's. The ring is too bright by 12 to 19 levels at radius 10 to 15.
+- MEASURED 8:17 to 8:27 PM MT (runs e4, e5): the shell's back at 0.9 takes away the 14 pixels where the tube showed
+  through the shell (19 dark pixels to 5). R1 (core 0.88, light 40, shell 12, back 0.9, size 1.25) rings 9 to 20:
+  252, 249, 231, 218, 211, 200, 183, 159, 147, 143, 139, 134. The core drawn alone carries the same dark pixels as
+  the two draws (to 1 level); the shell alone reads 225 there.
+- MEASURED 8:28 to 8:31 PM MT (run e6, shell 9, back 0.9), the peak and the level over the bare sky at radius 20
+  by the core's light: 40: 254, +59; 30: 252, +48; 22: 249, +38; 16: 245, +29; tree 35's mark (light 10): 242, +25.
+  The picture: about +6 to +12. Rings 9 to 20 at light 22, shell 9: 247, 241, 221, 204, 199, 186, 167, 139, 128,
+  124, 121, 117. The dark pixels deepen as the light falls: 157 at 40, 145 at 30, 132 at 22, 120 at 16.
+- STATED (read, src/world/glass/shaders.ts lines 56 and 350 to 360, config/showcase.json look.bloom; none mine): the
+  haze is the world's bloom (threshold 1.0, strength 0.15, radius share 0.04); the fire's lit body is bounded by the
+  way through the mesh along the sight, 2 R max(dot(-N, sight), 0), so a pixel on the mesh's outline carries no
+  light and shows what stands behind it without the shell. That fits all 16 trials (not cured by the shell's back
+  0.9 to 1.8, the core's edge cover, mirror 0, skin 0, body share 1 or 1.2, rim 0.3 to 3, blur 0, the ball of light
+  1.15 or 1.3 times the mesh). It is the same thing as the tree's dark bead at rest (-14).
+- MEASURED 8:32 to 8:33 PM MT (run e7): a finer ball (32 by 16, 64 by 32 in place of 16 by 8) is NO cure: 6 and 7
+  dark pixels, 136 to 196 beside 200 to 229; with the ball of light at 1.15 the same. The dots move with the mesh
+  (now at 904,981; 905,981; 911,981; 915,979; 917,977; 896,970).
+- Lab build mark13: 615,007 B as sent, 1,876,853 written, tree 35 with the lab (a lab, over the line; no head).
+- Sheet lab-arc22-bead-R1-beside-ipad01-and-tree-6x.png: the picture, R1, tree 35, each the same box 6 times.
