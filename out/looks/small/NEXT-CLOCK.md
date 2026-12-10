@@ -788,3 +788,32 @@ stage's frames; the coming of the bead cell without the lab's map (the cell has 
 
 Seat: /tmp/t36 908,414,849 B (given back when the lead has the price); /tmp/s110/seat 229,489,183 B; lab dist
 24,161,292 B; free 3,908,984,832 B at 9:08 PM.
+
+## 5.36 Fault 373's one-line mend handed to the world; why the mist has no side (9:27 PM MT, Dec 9)
+
+WRONG first: the mist's "shade" was never a shade. By the probe (lab-arc26: hour 9's mist with ONE normal for the
+whole body, no lumps): its colour runs only from 184,153,149 (normal to the sun) to 139,123,143 (normal from the sun
+or to the eye); the aim's shade 84,76,98 is not in that reach. What read as shade in every still before was the
+cover going thin (lab-arc27, "all shade": the far half of each body is see-through, the ground showing) and the
+lumps' lead (the brown blots).
+
+MEASURED (lab, iPad 2x, way B, hours 9, 8, 7 at [glass 0, vapour 1], fill 1, sun 1, lead 0; a 16 x 16 box at the
+cloud's middle):
+- normal to the eye 139,123,143; away from the eye 177,148,147; to the sun 184,153,149; from the sun 139,122,142;
+  up and to the eye 140,126,149; down and to the eye 139,119,136. The same on hours 8 and 7 (cover whole; the
+  ground does not show).
+- fill 0.4, sun 1.6: lit 203,165,134, shade 157,121,109. fill 0.25, sun 2: 212,173,136 and 167,127,100. fill
+  0.15, sun 2.4: 219,181,140 and 176,133,96. Less fill and more sun makes the shade warmer and BRIGHTER: the
+  cover's sun has a floor of its own in the glass (GLASS.smallArrival.sunFloor, read, not mine).
+- ONE SIDE (lab knob `one`: the turn runs across the hour, each piece placed where it stands at rest): beside the
+  each-body turn the difference is slight, for the reason above.
+- Fault 373: small-fault373-core-key-on-d9feae16.patch (4,569 B; one line, the core's key always ends in the
+  tube's px). On d9feae16: type check clean, nineteen small tests green (185 cases), stand-ins line 28 red on
+  hour-ring's row (as ruled). Handed to the world attached at 9:25 PM; its proof by hash is the world's.
+
+STATED: the sun stands behind the ring and to the left (its way -0.605, 0.131, -0.785; the eye at 0, 0.136, 3). A
+shade as dark as the aim can come only from the lumps' lead; next cell: ONE lump across the hour (a low count),
+its dark half set on the far side, no eating of the cover.
+
+Seat: given back by the lead's word of 9:15 PM: /tmp/t36 dist and out/work (24 MB), 128 idle stills of
+/tmp/s110/seat (229,489,183 B to 126,644,393 B). Free 4,036,558,848 B at 9:25 PM.
