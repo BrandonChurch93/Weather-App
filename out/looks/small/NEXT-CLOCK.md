@@ -2931,3 +2931,17 @@ lab-353-cellC-NOT-DRAWN-on-cellA.patch (10,933 B) and lab-353-cellAC-NOT-DRAWN-o
 MEASURED: types clean; tests/small-*: 193 passed, 1 expected fail, 20 files; bytes as ONE run pair in /tmp/wt-join: cell A 619,782 as sent, 1,880,585 written; cell A and C 619,819 as sent, 1,880,622 written (+37, +37).
 Turns 4 to 6's eighteen stills given back at the lead's word (60,258,454 B); b5-ref and b5-rest kept.
 Free disk 2155720704 B.
+
+## 5.116 Dec 10, 2026, 13:51:17 MT (clock as read): row 353 cell C DRAWN, two lock turns (r353-c1 13:44:04 to 13:45:54, r353-c2 13:47:39 to 13:49:28), handed to the stage and the lead
+Patches renamed (drawn now): lab-353-cellC-on-cellA.patch (10,933 B), lab-353-cellAC-on-219619aa.patch (33,594 B). Sheet: lab-353-cellC-sheet.png (the same box in every row; crops named on it).
+MEASURED on iPad stills at 2x, kind rain, hours and mark off, by the knob (px of the 2x still; CSS px are half):
+the tube's end at steps 100, 100.25, 100.5, 100.75, 101 moved 0, 2.74, 5.04, 7.79, 10.15 px against 0, 2.55, 5.11, 7.66, 10.21 asked: the part steps stand within 0.20 px (0.10 CSS px) of the line between
+their whole steps (the bar is 0.5 px). The tube's end less its start reads 2.44 to 2.48 degrees more than the handed angle at whole AND part steps alike (a cap behind the seat is 2.19; the other 0.26 degrees is my
+half-level reading or cell A's, UNKNOWN which; it is the same to 0.04 degrees at all five).
+Px of the tube's band changed by over 12 levels between neighbours: 241, 233, 239, 239 per quarter step; 453 for the whole step 100 to 101.
+The bead: steps 0.25, 0.5 and 1 are the same pixels (one hash): under one step the bead's size is told by the stage's cap share alone, as it was at step 1.
+The join: it now falls at step 221.93 (the head within a cap of the round end at the seat), not at the whole step 222: 221.9375 and 222 are the same pixels (the whole ring); at 221.5 a gap of 2.2 degrees
+(14 px, 7 CSS px) stands between the two round ends, and 1,056 px of the band change over 12 levels from 221.5 to the join.
+STATED: between steps 1 and 1.37 the picture holds (the head is shorter than a cap, so the bead stays a ball), as cell A between its steps 1 and 2. At real pace nearly every frame of the run now builds a mesh of
+its own (before, a frame on the same whole step used the one built); the film's frames did so already. UNKNOWN: what a frame costs at real pace (no graphics card here).
+Free disk 2109018112 B.
