@@ -44,9 +44,11 @@ export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.5, 
  * Arriving the bead grows over the light's `markFormBeats`; leaving it goes out over `capOutBeats` (3 frames at 30 a beat) as soon as
  * the tube has unwound to it, so nothing stands alone on the sky longer. `capFrom`: the bead's share of its size on its first frame
  * and on its last (the lead's cell of 10:41 AM MT: no speck; under about 0.35 the bead is under 6 px across on iPad and not round,
- * MEASURED on lab/markBase12's frames 69 to 72); between `capFrom` and 1 it runs by the same clock.
+ * MEASURED on lab/markBase12's frames 69 to 72); between `capFrom` and 1 it runs by the same clock. `near`: the share of the bead's
+ * own clock under which the bead is not there: a hair of arithmetic is not a frame (on the page the way back's clock reads
+ * 2.4000000000000004 at the bead's end of 2.4, and the bead stood one frame more at `capFrom`; MEASURED on lab/markBase13, frame 306).
  */
-export const RING_CAP = { light: 0, stepShare: 1 / 240, capOutBeats: 3 / 30, capFrom: 0.4 } as const;
+export const RING_CAP = { light: 0, stepShare: 1 / 240, capOutBeats: 3 / 30, capFrom: 0.4, near: 1e-9 } as const;
 /**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,
