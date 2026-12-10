@@ -2528,3 +2528,18 @@ MEASURED:
   c8326471e3. Step 2 equal (08846e5729). Draw calls 136 with it and without it on iPad, 120 on iPhone.
 - tsc passes on the patch. No test run on it (lab).
 Free disk 2192605184 B.
+
+## Record 5.96, Dec 10, 2026, 09:48:02 MT (clock as read): the cap patch sent; the two lines owed under the lead's 8:46 item 6, by reading, no draw
+
+Sent: the cap patch to the stage (LOW, 9:45) and the report to the lead (HIGH, 9:46). /tmp/wt-join back clean on agent/small-ring-out at d2f28b2b.
+THE PROGRAM AT RAIN'S FRAME 59. STATED, from records 5.7x of this file: tree 36 linked one program at frame 59 of the same move on iPad (103 at 56 to 58, 104 at 59),
+on the tree and on form K alike, and tree 36 drew NOTHING of the ring at 59. Tree 37 draws nothing of the ring from 58.5 (its stills, the head's strip). The head ends at
+the same count (104 at 59). So by reading the program at 59 is not the ring's line. UNKNOWN which thing links it, and UNKNOWN on tree 37 itself: its rain log is not on
+disk, and no still was drawn for it. Not alike: tree 36's count at ready was 99, the head's 100.
+THE BROAD BAND INSIDE THE RAIN'S COLUMN. STATED, by reading src/world/glass/shaders.ts line 462 and src/world/pipeline.ts lines 172 to 177 (read, not touched): a small
+body's outline fade mixes the body into `uBehind`, the picture of the pass 'behind' (the sky and sea, the rainbow, the rain behind). No glass is in that picture. So
+where a fading small body stands over other glass, its fade paints the picture WITHOUT that glass: a window. In the last eighth the fade is at its widest
+(arrival.ts, thinPx times LAST.edge), so at 59 and 59.5 the tube is a broad smooth band of sky inside the rain's glass column. Tree 37 draws no ring there, so the tree
+has no band. It is the price of drawing the line in those frames at all. UNKNOWN by measure: nothing was drawn for it. Its mend would not be mine alone (the fade's
+text is the glass's).
+Free disk 2191593472 B.
