@@ -2197,3 +2197,17 @@ where the measured counts step, 32, 36, 40, 44, 47, 51, 55, 59 and 62, 66, 70, 7
   hold there; the Desktop list's cut (a whole cloud at 53, nothing at 57) stays.
 
 Free disk 2797080576 B.
+
+## 5.83 (Dec 10, 07:13 MT as read) FORM P IN LAB, the draw under way (heartbeat; the whole record follows)
+
+The lead's 6:59: form P GO, lab only, arrival.ts only, up to seven lock turns, the second number allowed once. `small-lab-formP-on-157d2c69.patch`.
+Form P: (i) `gradeOf`: at one eighth and over, whole eighths as before; under it the share is kept in quarters of an eighth. (ii) `arrivalDress`,
+under one eighth alone: the vapour's cover times 0.56, 0.30, 0.04 and the outline's fade's width times 0.75, 0.35, 0.25 (at 0.75, 0.5, 0.25 of an eighth).
+Fitted in two turns with a knob in the lab build alone (bright px / px of 150 or over at frames 57, 58, 59, by cover and edge):
+- frame 57: (0.68, 1) 796; (0.68, 0.75) 905; (0.56, 0.75) 744; (0.50, 0.75) 635; (0.56, 0.65) 812.
+- frame 58: (0.38, 1) 408; (0.38, 0.5) 510; (0.30, 0.5) 301; (0.24, 0.5) 173; (0.30, 0.35) 361.
+- frame 59: (0.12, 1) 0 / 859; (0.12, 0.25) 0 / 1,429; (0.06, 0.25) 0 / 531; (0.04, 0.25) 0 / 94; (0.04, 0.1) 0 / 94.
+SAID PLAINLY: the second number (the edge) was drawn in the FIRST fitting turn beside the first, before my eye had found the ticks over
+their tubes; the lead's word (once, if my eye finds it) reached me while that turn ran. My eye and the count did then find it (cover alone:
+a tick's most luma over its tube's by 11, 7, 9 at 57, 58, 59; the tree's own 4 to 9).
+Sheets so far: `formP-sheet-nw-50-62.png`, `formP-sheet-wn-58-70.png`. Rests, iPhone and the clip not yet in.

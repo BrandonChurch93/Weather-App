@@ -1,0 +1,32 @@
+diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
+index 61dc7368..a1aea0e7 100644
+--- a/src/world/small/arrival.ts
++++ b/src/world/small/arrival.ts
+@@ -13,10 +13,13 @@ export const WHOLE: Grade = { glass: ARRIVAL.levels, here: ARRIVAL.levels };
+ export const DOOR_GRADES: readonly Grade[] = [WHOLE, { glass: 0, here: ARRIVAL.levels }, { glass: ARRIVAL.levels, here: 1 }];
+ const unit = (v: number): number => Math.min(1, Math.max(0, v));
+ 
++/** LAB (form P): under one eighth a body's share is kept in `steps` parts of an eighth, and there its vapour's cover is times `cover` and its outline's fade times `edge` of that part (index: the parts, 0 to `steps`). */
++const LAST = { steps: 4, cover: [0, 0.04, 0.3, 0.56, 1], edge: [1, 0.25, 0.35, 0.75, 1] } as const;
+ /** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. */
+ export function gradeOf(arrival: WorldArrival | undefined): Grade | null {
+   if (!arrival) return WHOLE;
+-  const here = Math.round(unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels);
++  // LAB (form P, Dec 10): at one eighth and over, whole eighths as before; under it the share is kept in quarters of an eighth (LAST.steps), so the last eighth leaves and comes over its own frames and not in one.
++  const eighths = unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels, here = eighths >= 1 ? Math.round(eighths) : Math.round(eighths * LAST.steps) / LAST.steps;
+   return here === 0 ? null : { glass: Math.round(unit(arrival.glass) * ARRIVAL.levels), here };
+ }
+ /**
+@@ -59,6 +62,11 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
+   }
+   // Its own light is there as far as its glass is clear and as much of it stands.
+   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
+-  if (here < 1) out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(here, px);
++  if (here < 1) {
++    // LAB (form P): the last eighth. The outline's fade alone leaves a tube its middle line and a flat face whole, so under one eighth the vapour's cover goes too (LAST.cover), and the fade's width is LAST.edge of its widest.
++    const part = grade.here < 1 ? Math.round(grade.here * LAST.steps) : LAST.steps;
++    out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(Math.max(here, 1 / ARRIVAL.levels), px) * LAST.edge[part]!;
++    if (part < LAST.steps && out.milk) out.milk = { ...out.milk, cover: out.milk.cover * LAST.cover[part]! };
++  }
+   return out;
+ }
