@@ -699,6 +699,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const ms = ringInstantOf(mover, motionBars, worldMs, worldStartNow(), (one) => worldStartOf(one.address));
     return ms === null ? {} : { ring: { worldMs: ms, utcOffsetMinutes: offsetOf(shown.address.place, ms), values: options.values ? options.values(shown.address, ms) : null } };
   };
+  /**
+   * The change of size the frame is in (`WorldFormat.reflow`, src/core/frame.ts): the layout left, the layout arrived at and the place
+   * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
+   * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
+   */
+  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number } } => {
+    const moving = moveNow(mover, motionBars);
+    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.place } } : {};
+  };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
       ...ringOf(shown),
@@ -706,7 +715,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown) },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
@@ -819,7 +828,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
-    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
+    // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),
+    // for every set of numbers kept by a layout's name; absent in every other move, as at rest.
+    return { ...arrived, format: { ...arrived.format, layout: layout(), ...reflowNow() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and

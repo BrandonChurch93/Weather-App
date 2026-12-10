@@ -61,7 +61,10 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const { frame } = props;
   if (now === null || now.from === frame.layout) return null;
   const from: ScreenProps = { ...props, frame: frameLayout(frame.W, frame.H, frame.insets, null, now.from) };
-  const was = anchors(from, partsOf(from)), here = anchors(props, partsOf(props));
+  const parts = partsOf(props);
+  const was = anchors(from, partsOf(from)), here = anchors(props, parts);
+  // A part that wears its own eased sizes (contract.ts, `sized`) is shifted and never scaled.
+  const sized = new Set<string>(parts.filter((part) => part.sized).map((part) => part.name));
   const left = 1 - now.way;
   const begins = from.frame.s / frame.s;
   const k = begins * left + now.way;
@@ -74,7 +77,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
     const at = here.get(name);
     if (!at) return null;
     const before = was.get(name);
-    return before && fits && !held?.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
+    return before && fits && !held?.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : k, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : shown, at };
   };
 }
 
