@@ -1221,3 +1221,43 @@ Lab only; no source in a tree. All numbers MEASURED unless said.
   frames 240, 300, 360, red mean over blue mean), tree 36: sea 4 to 20 px under row 612: 0.789, 0.788, 0.791; sky 0
   to 16 px over: 0.837, 0.836, 0.835. The sea takes the low sky three ways: the join (`horizonSoft`), the row
   (`horizonRow`, whole only where the row is warm, `horizonRowWarm` [0.8, 1.2], `horizonRowCool` 0.3) and its mirror.
+
+## r24s15 closed, the slide out of focus refused, the relay s4 (9 December, 10:41 to 11:55 PM MT)
+
+Lab only; no source in a tree. All numbers MEASURED unless said.
+
+- r24s15 (rings a, b, c on tree 36), closed as FAILED on the eye (lead, 11:18 PM): no oval can be followed at film
+  size; the rings stand as one pale patch about 250 x 25 px; at 2816 b's 8 crests nest like a target; c is b by the
+  cap. The bars it met stand as measures only: width 1.5 suns at both sizes; 0 px under tone 0.4; Fog and Sunny EQUAL
+  by hash; 340>341 whole 1.09, strip a 3.926 and b 3.819 against the tree's 2.988; bytes a 602,410, b 602,412, c
+  602,412, off 602,411 against the tree's 601,697. The lever: fewer ringers (r24s16).
+- The landings (Rain, Desktop, Now, `/tmp/fl/s16-hits.hits.json`): 10,192 a loop of 480 frames; fall area x -0.23 to
+  0.35 m, z -0.1 to 0.1 m. A ring of reach 0.22 m, 5 crests, 17 mm apart is on the water 278 frames. Ringers a loop
+  by the smallest drop that rings: 1.5 mm 508 (about 300 alive at once), 2.0 mm 118, 2.5 mm 20, 3.0 mm 6, 3.1 mm 4
+  (frames 125, 143, 176, 341, three in one place and time), 3.5 mm 1.
+- r24s16, said 11:50 PM, not yet judged: of the drops of 2.5 mm and over, the largest first, a drop rings when no
+  ringer already taken lands within 1.4 shown seconds of it (`ringPick` in the lab's rings.ts). 4 ringers: frames
+  143 (3.66 mm), 237 (2.64), 341 (3.32), 452 (2.93); alive at once 2 or 3 on 99 % of frames (worked from the list).
+  The other drops of 2.5 mm and over are stamped a hair under 2.5 mm so the shader treats them as grain.
+- The slide (row 340), its history. The first build told the long set's texel LARGER, which sharpens: an owned
+  fault, no number of that build stands. s1 (the list changed out of focus; s3 is the same with the lost slope
+  mixed): no step (1028: 1.10 sea, 0.97 whole; 1036: 0.93, 0.99) but the sea goes to glass for 13 frames (1023 to
+  1035). REFUSED (lead, 11:39 PM).
+- Facts about the lists: the fine set is the same on every layout; the long set's 32 waves all differ, but wave j
+  has the same phase and the same heading's draw in every list. `reflow.share` is eased; frames 960 to 1080 are the
+  move; the layout's word turns at 1036>1037 iPhone to iPad and 1028>1029 iPad to Desktop (`REFLOW_TURN.at`).
+- s4, the relay: each long wave of the leaving list sinks to nothing, is replaced at nothing by wave j of the
+  arriving list, which rises; wave j turns at the share h + (1 - 2h)(((13j + 5) mod 32) + 0.5)/32 with h 0.05; the
+  lost tables mixed by the share; no tile slides, nothing out of focus; at rest the layout's own list. Half size,
+  Rain, iPhone to iPad, frames 958 to 1082, change of a pair over the greater of its neighbours: over 1.3 only
+  971 (1.41, tree 36's own) and 1036 (1.32 sea box; whole 1.08). Tree 36 at 1036: 7.56 sea, 2.44 whole. Fine
+  contrast against the tree never under 0.5, under 0.75 for frames 1022 to 1036; the tree steps 5.0 to 1.9 at the
+  turn, s4 goes 4.0, 3.2, 2.8 and meets the tree at 1049. NOT PASSED by 0.02.
+- The 1.32 is the reads along the view (`footTaps`: iPhone 4 and 4, iPad and Desktop 2 and 2, baked in each
+  layout's program). Diagnostic with iPhone built at 2 and 2: the pair 1036 is 1.25 against 0.91 and 1.21 (1.03).
+  s5, said 11:50 PM: the four reads fold in pairs onto the two reads' places and level by `uTapFold`, 0 at rest and
+  1 at the flip; only the program of a layout with more than two reads holds it.
+- Tree 36, iPad to Desktop, the same measure: the turn 1028 at 4.33 sea, 2.36 whole; its own other pairs 971
+  (1.47), 967 (1.36) sea; 967 (1.71), 1066 (1.54) whole.
+- Tools: /tmp/bara.py (pairs against neighbours and against the tree), /tmp/soft.py (fine contrast), /tmp/halfasm.py
+  (pair clip at half size).
