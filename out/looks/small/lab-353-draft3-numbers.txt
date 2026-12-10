@@ -1,0 +1,51 @@
+white-only reading: the changed px (over 10 levels) as white as the mist (least channel over 185), the piece closed by 4 px so the tube's lit lines do not cut it
+the hours at (degrees):      90    59    30     0   -30   -60   -90  -120  -150  -180   150   120
+== b7-v08
+ middle, box:     +2.3  +2.6  +3.0  +0.8  -2.3  -1.5  -1.8  -1.3  -2.1  +0.6  +2.7  +2.5
+ middle, weight:  +1.9  +2.1  +2.1  +0.3  -1.7  -1.2  -1.3  -1.0  -1.4  +0.3  +2.2  +2.1
+ width, CSS px:   20.0  23.0  40.5  51.0  40.5  23.5  20.0  23.5  40.5  51.5  40.5  23.5
+== b7-v1
+ middle, box:     +3.3  +3.6  +4.1  +0.8  -2.5  -3.1  -2.8  -1.5  -2.8  +0.6  +3.3  +3.0
+ middle, weight:  +2.8  +2.7  +2.6  +0.3  -2.0  -1.9  -2.0  -1.7  -2.0  +0.3  +2.5  +2.7
+ width, CSS px:   26.5  31.0  51.0  51.0  51.0  31.5  26.5  31.5  51.5  51.5  51.0  31.0
+== b7-g10
+ middle, box:     +3.8  +3.4  +2.9  +0.5  -2.1  -6.7  -6.6  -4.1  -2.5  +0.6  +1.7  +3.6
+ middle, weight:  +3.4  +2.7  +2.7  +0.2  -2.6  -3.1  -3.0  -2.5  -2.0  +0.6  +2.9  +2.8
+ width, CSS px:   48.0  42.5  50.5  50.5  50.5  45.0  48.0  46.5  51.0  50.5  50.5  42.0
+== b7-g25
+ middle, box:     +4.3  +8.2  +2.5  +0.7  -1.5  -2.5  -2.3  -3.1  -1.7  +0.3  +2.4  +3.9
+ middle, weight:  +5.8  +5.8  +2.7  -0.1  -2.6  -4.9  -4.5  -3.9  -1.8  +0.9  +3.6  +5.6
+ width, CSS px:   50.5  49.0  49.5  50.0  50.0  49.0  50.0  50.0  50.0  50.0  49.5  49.0
+== b7-g40
+ middle, box:     +5.8  +8.3  +2.7  +0.7  -1.6  -2.5  -2.1  -3.3  -2.0  +0.3  +2.2  +3.9
+ middle, weight:  +6.4  +6.3  +2.8  -0.1  -2.7  -5.1  -4.6  -4.0  -1.8  +0.9  +3.9  +6.1
+ width, CSS px:   50.5  49.5  50.0  50.0  50.0  50.0  50.0  50.0  50.5  50.0  50.0  50.0
+== b7-c05
+ middle, box:     +3.5  +3.6  +4.1  +0.5  -3.0  -3.7  -3.8  -2.5  -2.7  +0.6  +3.5  +3.1
+ middle, weight:  +2.9  +3.6  +2.6  +0.3  -2.1  -2.2  -2.3  -1.9  -1.9  +0.4  +2.7  +3.0
+ width, CSS px:   27.0  31.0  51.0  51.5  51.5  31.5  27.0  32.0  51.5  51.5  51.5  30.5
+travel of the box middle from vapour 0.8 to vapour 1 (0.2 of vapour is 1.28 frames by the stage's clock): most 1.5 px, 1.18 px a frame
+== the hour at 0 degrees: inside of 2190 px of the 2x still (the body at rest 3606 px)
+ vapour 1    R G B 194.8 198.5 203.7  luma 198.1  spread (sd of luma) 24.7
+ glass 0.1   R G B 198.1 200.8 205.1  luma 200.6  spread (sd of luma) 18.1  | from the stage before: most channel   +3.3,   5.1 levels a frame
+ glass 0.25  R G B 201.2 203.4 207.3  luma 203.2  spread (sd of luma) 15.0  | from the stage before: most channel   +3.0,   3.2 levels a frame
+ glass 0.4   R G B 195.1 198.3 203.2  luma 198.0  spread (sd of luma) 13.5  | from the stage before: most channel   -6.1,   6.3 levels a frame
+ glass 0.5   R G B 189.0 193.4 199.4  luma 192.9  spread (sd of luma) 12.8  | from the stage before: most channel   -6.0,   9.4 levels a frame
+ glass 0.6   R G B 181.4 187.4 194.9  luma 186.7  spread (sd of luma) 12.7  | from the stage before: most channel   -7.6,  11.9 levels a frame
+ glass 0.7   R G B 172.0 180.4 189.9  luma 179.3  spread (sd of luma) 13.6  | from the stage before: most channel   -9.4,  14.7 levels a frame
+ glass 0.8   R G B 161.3 172.9 184.9  luma 171.3  spread (sd of luma) 15.6  | from the stage before: most channel  -10.7,  16.7 levels a frame
+ glass 0.9   R G B 151.5 166.5 181.0  luma 164.3  spread (sd of luma) 18.0  | from the stage before: most channel   -9.8,  15.3 levels a frame
+ rest        R G B 147.0 163.7 179.4  luma 161.3  spread (sd of luma) 19.3  | from the stage before: most channel   -4.4,   6.9 levels a frame
+ largest change in one frame (0.156 of glass a frame, the stage's clock; a straight line between the stages drawn): 16.7 levels, glass 0.7 to glass 0.8
+== the hour at 90 degrees: inside of 2204 px of the 2x still (the body at rest 3539 px)
+ vapour 1    R G B 140.5 155.6 173.3  luma 153.7  spread (sd of luma) 37.9
+ glass 0.1   R G B 186.0 189.5 195.4  luma 189.2  spread (sd of luma) 15.2  | from the stage before: most channel  +45.5,  71.0 levels a frame
+ glass 0.25  R G B 204.7 205.8 208.4  luma 205.8  spread (sd of luma)  3.3  | from the stage before: most channel  +18.6,  19.4 levels a frame
+ glass 0.4   R G B 196.9 199.0 202.6  luma 198.8  spread (sd of luma)  2.7  | from the stage before: most channel   -7.8,   8.1 levels a frame
+ glass 0.5   R G B 189.4 192.6 197.2  luma 192.3  spread (sd of luma)  2.7  | from the stage before: most channel   -7.5,  11.7 levels a frame
+ glass 0.6   R G B 179.9 184.8 190.9  luma 184.2  spread (sd of luma)  3.8  | from the stage before: most channel   -9.5,  14.9 levels a frame
+ glass 0.7   R G B 167.9 175.4 183.7  luma 174.4  spread (sd of luma)  5.9  | from the stage before: most channel  -12.0,  18.7 levels a frame
+ glass 0.8   R G B 154.0 165.1 176.1  luma 163.6  spread (sd of luma)  9.0  | from the stage before: most channel  -13.9,  21.7 levels a frame
+ glass 0.9   R G B 140.8 156.0 169.9  luma 153.8  spread (sd of luma) 12.5  | from the stage before: most channel  -13.2,  20.6 levels a frame
+ rest        R G B 134.7 152.0 167.3  luma 149.4  spread (sd of luma) 14.3  | from the stage before: most channel   -6.1,   9.6 levels a frame
+ largest change in one frame (0.156 of glass a frame, the stage's clock; a straight line between the stages drawn): 71.0 levels, vapour 1 to glass 0.1

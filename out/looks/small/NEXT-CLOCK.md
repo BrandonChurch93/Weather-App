@@ -2945,3 +2945,17 @@ The join: it now falls at step 221.93 (the head within a cap of the round end at
 STATED: between steps 1 and 1.37 the picture holds (the head is shorter than a cap, so the bead stays a ball), as cell A between its steps 1 and 2. At real pace nearly every frame of the run now builds a mesh of
 its own (before, a frame on the same whole step used the one built); the film's frames did so already. UNKNOWN: what a frame costs at real pace (no graphics card here).
 Free disk 2109018112 B.
+
+## 5.117 Dec 10, 2026, 14:00:05 MT (clock as read): row 353 cell B DRAFT 3 drawn, turns 7 and 8 (r353-t7 13:52:21 to 13:54:16; r353-t8 13:57:25 to 13:59:18), the two the lead ruled and no more
+Sheets: lab-353-draft3-turn7-sheet.png, lab-353-draft3-turn8-sheet.png (the same 112 px box about each hour's own middle at rest, at 3 times; hours at 90, 0, -90, 150 degrees). Numbers: lab-353-draft3-numbers.txt.
+WRONG: at glass 0.1 a small white cloud inside a larger faint one at the top and bottom hours and the hours beside them (two shapes); the size pops (white's width at the top hour 20.0, 26.5, 48.0, 50.5 CSS px at
+vapour 0.8, vapour 1, glass 0.1, glass 0.25); the hours disagree in size at vapour 0.8 (20, 23, 40.5, 51 px by the hour's place); still a cut-out, not a mist; at cover 0.5 and 0.6 a straight bright line across the
+side hour's cloud. My slips: the sheet tool read the hours' angles as radians (first sheet showed the 30 degree hour as 150; caught, tool now refuses); the 150 degree hour's piece is CUT in two by the tube's lit
+lines, nothing joins it: turn 6's +12.4 for it is withdrawn.
+MEASURED (white-only reading, closed by 4 px; CSS px off the ring's line; hours at 90 59 30 0 -30 -60 -90 -120 -150 180 150 120): vapour 0.8 most 3.0 (bar while it grows MET on twelve); vapour 1 most 4.1;
+travel vapour 0.8 to 1 most 1.5 px in 1.28 frames (1.18 px a frame); as the glass comes the reading jumps (59 degree hour +3.6 to +8.2 in 1.6 frames): the travel half NOT MET. Reach most 1.1 px (MET).
+The body's inside at the side hour (2,190 px of the 2x still, the rim out), R G B: vapour 1 195 199 204; glass 0.1 198 201 205; 0.25 201 203 207; 0.4 195 198 203; 0.5 189 193 199; 0.6 181 187 195; 0.7 172 180 190;
+0.8 161 173 185; 0.9 152 167 181; rest 147 164 179. Largest change between stages drawn 10.7 levels (red, glass 0.7 to 0.8); STATED by the stage's clock (0.156 of glass a frame) 16.7 levels in one frame.
+At the top hour the inside goes 141 156 173 at vapour 1 to 186 190 195 at glass 0.1 (+45.5 red in 0.64 of a frame): the pop of size, read as level.
+By eye the body's hand-over from white to glass (glass 0.4 to rest) is even, no pop between the stages drawn.
+Free disk 2060206080 B.
