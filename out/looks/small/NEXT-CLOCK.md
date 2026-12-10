@@ -598,7 +598,7 @@ draw take one mist round the group; at no share the body darker than its mist.
 - GIVEN BACK 7:43 PM MT (the lead: "clear idle frames of your own before you draw"): 270,088,649 B of my own stills
   in `/tmp/s110/seat`. Free after: 5,079,867,392 B.
 
-### 5.31 The bead nearer the picture; the light's map; the stage's frames of the cut's mend (written 8:00 PM MT, clock as read)
+### 5.31 The bead nearer the picture; the light's map; the stage's frames of the cut's mend (written 7:59 PM MT, clock as read; the heading first said 8:00, reckoned, corrected 7:59 PM)
 
 - WRONG FIRST (trial L2 beside iPad 01 Now, the mark at rest on the tube, sheet `lab-arc20-bead-J-L-beside-ipad01-4x.png`):
   a dotted dark line of single pixels stands on the core's lower outline (seven pixels of 153 to 173 at radius 10,
