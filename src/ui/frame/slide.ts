@@ -40,21 +40,15 @@ export type Slide = ((name: string) => Slid | null) & { olds: Old[]; left: Scree
 export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x: number; y: number; dx: number; /** LAB (the lead's ruling of Dec 10, 2026, 3:15 AM MT): a part at the foot keeps its rest's distance from the window's foot; a part at the top, 0. */ dy: number; glass: number; words: number }
 
 /**
- * LAB (step 2; the lead's ruling of Dec 9, 2026, 8:08 PM MT, way 2): between iPhone and iPad the tab pill does not travel. The pill of
- * the layout left UNFORMS at its own place over the move's first `PILL.leaves`, the pill of the layout arrived at FORMS at its own over
- * the last `PILL.comes`, in shares of the move's time; between the two no pill is drawn. The glass is the body (a panel's `phase`: the
- * whole body thins, src/world/panels/shaders.ts); the words ride the glass's own share (the lead's ruling of Dec 9, 2026, 11:31 PM MT),
- * so no word outlasts its glass and none is seen without it. The share is `pillThin`: a cube all the way stepped the words by 36 of 255
- * in the first instant of 18 (MEASURED), so it falls in a line first (the words' even step) and as a cube at its faint end (the glass's).
- * LAB (the lead's rulings of Dec 10, 2026, 2:15 and 2:36 AM MT): each part keeps the WINDOW'S MIDDLE while it thins or forms, at its
- * layout's own height (at its rest place a part stood up to 113 px off the middle, MEASURED); and the wider layout's part begins `PILL.gap`
- * after the narrower one's begins to leave, as soon as its room at the middle is there (8 instants of 60 with no pill, MEASURED; they were 25).
- * Before this each part stood at its rest place, because a pill riding the middle changed by 165 of 255 at its letters' edges from one
- * instant to the next (MEASURED, iPhone to iPad, instant 0 to 1): that is given up by the ruling.
+ * LAB (the lead's ruling of Dec 10, 2026, 8:27 AM MT, d): between a layout with the tab pill at the foot and one with it at the top the
+ * pill is two parts, each WHOLE glass in its layout's own type and size, and neither fades: the foot's part leaves by the window's foot
+ * while the top's part comes in by the window's top, the two overlapping in time (going narrower the mirror). Each keeps the WINDOW'S
+ * MIDDLE across (the rulings of Dec 10, 2:15 and 2:36 AM MT). In shares of the move's time between iPhone and iPad: the foot's part
+ * leaves from `begins` over `leaves`; the top's part begins `gap` later (25 of 60: its room at the middle is there from then) over
+ * `comes`. On the pair laid by the window the same over the room's step, from `pair`. `rim`: px past the edge, for the glass's rim.
+ * Before this the two parts thinned and formed in place (way 2): refused by the lead's look (no pill at all for most of the move).
  */
-export const PILL = { leaves: 0.4, comes: 0.4, line: 1.7, until: 0.385, gap: 19 / 60, /** Between iPhone and iPad the narrower part begins to leave here (the top part's room is there from 25 of 60). */ begins: 0.1 } as const;
-/** The pill's share (glass and words alike) at `way` of its going, 0 whole to 1 gone: a line to `PILL.until`, a cube's faint end from there. */
-export const pillThin = (way: number): number => (way < PILL.until ? 1 - PILL.line * way : ((1 - PILL.line * PILL.until) * ((1 - way) / (1 - PILL.until)) ** 3));
+export const PILL = { leaves: 0.4, comes: 0.4, gap: 0.1, begins: 19 / 60, pair: 13 / 60, rim: 6 } as const;
 /**
  * LAB (step 2; the lead's ruling of Dec 9, 2026, 8:46 PM MT): the search control ends its travel at `long` of the move's time, on its own
  * ease over that window, so the pill that forms beside it forms beside a neighbour that has arrived ("room first, then the forming").
@@ -118,15 +112,16 @@ export interface RingRun { up: boolean; share: number; /** The week row's plates
  * seen on their seat's clock (clocks.ts, `seatSeen`: the stage's own clock for the hour's body), in whichever layout holds the ring, and
  * nothing else of that layout moves for it: a word goes with its body and comes with it.
  */
-/** One part of the tab pill at its layout's rest place, `glass` of it seen; null where that layout has no pill or none of it is seen. */
-const pillAt = (props: ScreenProps, rest: FrameLayout, glass: number): PillRest | null => {
+/** One part of the tab pill, `out` of its way out of the window by its own edge (0: at its layout's rest place; 1: wholly outside); null where that layout has no pill or the part is outside. */
+const pillAt = (props: ScreenProps, rest: FrameLayout, out: number): PillRest | null => {
   const box = controlPlaces(rest, props.address.route, (BACK_TREE[props.address.route] ?? null) !== null).tabPill, dx = (props.frame.W - rest.W) / 2;
-  const dy = box && box.y > rest.H / 2 ? props.frame.H - rest.H : 0;
-  return box && glass > 0 ? { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y + dy, dx, dy, glass, words: glass } : null;
+  if (!box || out >= 1) return null;
+  const dy = box.y > rest.H / 2 ? props.frame.H - rest.H + out * (rest.H - box.y + PILL.rim) : -out * (box.y + CONTROL.pillHeight * rest.s + PILL.rim);
+  return { layout: rest.layout, frame: rest, s: rest.s, x: box.x + dx, y: box.y + dy, dx, dy, glass: 1, words: 1 };
 };
-/** The two parts of one frame: `wider` says the move goes to the wider layout, `way` is its share of the change of size, `begins` where the narrower part begins to leave going wider. Going narrower the mirror. */
+/** The two parts of one frame: `wider` says the move goes to the wider layout, `way` is its share of the change of size, `begins` where the foot's part begins to leave going wider. Going narrower the mirror. */
 const pillsAt = (props: ScreenProps, left: FrameLayout, to: FrameLayout, wider: boolean, way: number, begins: number): { was: PillRest | null; here: PillRest | null } => {
-  const u = (wider ? way : 1 - way) - begins, narrow = pillThin(clamp(u / PILL.leaves)), wide = pillThin(1 - clamp((u - PILL.gap) / PILL.comes));
+  const u = (wider ? way : 1 - way) - begins, narrow = soft(clamp(u / PILL.leaves)), wide = 1 - soft(clamp((u - PILL.gap) / PILL.comes));
   return { was: pillAt(props, left, wider ? narrow : wide), here: pillAt(props, to, wider ? wide : narrow) };
 };
 export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => ScreenPart[], now: SlideNow | null, run: RingRun | null = null): Slide | null {
@@ -150,10 +145,10 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   // What a slide holds beside its poses where no slide runs under this one.
   const bare = { pills: null, sizeNow: frame.s, olds: [] as Old[], left: null, before: { parts, frame }, was: (): Shift | null => null };
   // LAB (G4 on the pair laid by the window): the tab pill's two parts over the room's step alone (the window changes size in it and nowhere else),
-  // in the shares the pill has between iPhone and iPad (`PILL`, `pillThin`): the same count of instants, the same steps. Outside the step the layout's own pill stands.
+  // in the shares the pill has between iPhone and iPad (`PILL`). Outside the step the layout's own pill stands.
   const step = clamp(run.up ? (run.share - (1 - STEPS.room)) / STEPS.room : run.share / STEPS.room);
   const pills = step > 0 && step < 1 && run.restLeft && run.restTo && at.has('tab-pill')
-    ? pillsAt(props, run.restLeft, run.restTo, run.up, step, 0)
+    ? pillsAt(props, run.restLeft, run.restTo, run.up, step, PILL.pair)
     : null;
   const unposed = (name: string): Slid | null => (pills && name === 'tab-pill' ? { x: 0, y: 0, k: 1, shown: 0, at: at.get(name)! } : null);
   if (frame.layout === 'desktop') return Object.assign((name: string): Slid | null => unposed(name) ?? dayOf(name) ?? (inner ? inner(name) : null), inner ?? bare, pills ? { pills } : {});
@@ -202,7 +197,6 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   // LAB P (row 340): between iPad and iPhone a reading that does (the type's block) is carried from its old corner on its own clock.
   const stands = (name: string): boolean => (now.from === 'iphone' || frame.layout === 'iphone') && name.startsWith('reading') && !(column && sized.has(name));
   // LAB (step 2, way 2): the tab pill where one layout has it at the foot and the other at the top (every leg with iPhone): two parts.
-  // LAB (G4): the glass's share ends as the cube of the way left, so its faint end steps small (`pillThin`).
   const pills = (now.from === 'iphone' || frame.layout === 'iphone') && was.has('tab-pill') && here.has('tab-pill') && now.restLeft && now.restTo
     ? pillsAt(props, now.restLeft, now.restTo, now.restTo.W > now.restLeft.W, now.share, PILL.begins)
     : null;
