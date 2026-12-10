@@ -1338,3 +1338,49 @@ side nearest the eye, under the dark face and clear of the beads, fading with th
   dash, no longer a ring: the curve of the wider line's ends is what reads as an oval. +303 B, +104 B gzip.
 - The price was misjudged before the draw (said +60 to 90 B). Not counted for any of the three: 0 px under 0.4, the rests by hash,
   the three levels. No ruling yet as of 4:57; fit 2 stays the base.
+
+## Tree 37, the feet's (b), (c), the ages' cell, the stamp's square (10 December, 7:35 to 9:35 AM MT; lab, no head)
+
+**Tree 37** is 939550c6 (`lead/tree37`, not frozen). Of the water's it holds the relay s7 (726fd335, take 232); row 340 stays open on
+bar 1a. Not in it: r25's rings (fit 2 the base, the lip 4b and 4c unruled), every feet's change below. gzip of all js, measured:
+tree 37 1,241,405; with the stage's under3c 1,241,622; with the feet's patch at wholeShare 0.06 ("UF at 0.06") 1,241,734.
+
+**Rows taken in words only.** Row 422: the reading was taken by the lead; its cure is ruled between the family, the world and the
+stage, not the water's. Row 401 (Major): Sunny's glitter cuts in one frame at the layout's turn in a change of size (726 to 297 px);
+bar 7 is the bar; no draw until f1 and row 355 are ruled.
+
+**The lab base for the feet** is UF: tree 37 + the stage's under3c (lab, their patch) + the feet's patch, drawn with the stage's switch
+`globalThis.__labPillars = { from: 1, icons: true }`. `Foot.over = clamp(top / (wholeShare x tall))` is carried as the stamp's
+fraction and taken off the packet's height and the hollow's depth (`uFootGain`); a foot with its top under stamps nothing.
+
+**(b), wholeShare 0.06 (Desktop, Rainbow, ui=0; 240 frames a move).** With the switch the crowns break the water at frame 84 and
+stand 0.06 of their height out at 96; coming back 0.06 at 144, under from 157, handed to 179. Tree's clock: break 32, 0.06 at 48;
+back 0.06 at 192, under from 209, handed to 239. No step going out or back (no pair over 1.08 times the pair before). Rests equal
+by hash. By eye the ring is weak at true size and cannot be followed: the standing bar (one ring followed for 15 frames) is NOT
+met. Taken by the lead as the feet's lab BASE, not a head. Fault 2 found here: the dark hollow is wider than the cap on the short
+pillars from frame 90.
+
+**(c), This Week to Now, three sizes, tree 37 above UF at 0.06.** The tree's end cut (238>239 / 239>240 / 240>241, px changed by
+more than 24): Desktop 6,156 / 100,742 / 4,995; iPad 3,381 / 65,328 / 2,573; iPhone 1,700 / 20,255 / 1,526. On the lab it is gone
+(Desktop 5,061 / 5,530 / 4,995; iPad 3,498 / 3,216 / 2,746; iPhone 2,018 / 1,868 / 1,631) and the lab equals the tree from 240 on.
+How much of the cut is the feet's rings and how much the pillars seen under the sea (row 425, the stage's) was not separated. No
+step at the lab's own events. By eye no ring reads on the way back on any size.
+
+**The stamp's square (measured on the stage's mover, read in the code).** The ring's stamp is a 2 m square about the sculpture's axis
+(`RINGS.squareM`), read by the sea with a soft edge over its last 0.12 m. Where the crowns break the water the row of pillars
+stands 2.13 m toward the eye on iPad, 1.71 m on iPhone, 0.74 m on Desktop. So on iPad and iPhone nothing of the feet can draw at
+the break or at the going under, in any build, tree 37 included; the row comes inside (1.2 m, then 0.8 m) at frames 115 to 144
+(iPad) and 93 to 129 (iPhone) on the tree's clock, 146 to 168 and 130 to 157 with the switch. The feet can be judged on Desktop
+only. Those frames were not looked at.
+
+**The ages' cell (FAILED, closed).** One stamp more a foot, "the break's ring", its age read from the pose (1.67 real seconds for a
+whole height, no memory), and the loop's packets drawn only if born after the break (soft 0.5 s). Rests equal by hash on three
+sizes, no step, +97 B gzip. Desktop: against the base at most 2,818 px change; by eye a dark band widens about the cap for about
+10 frames and cannot be told from the hollow; on the way back the ring is a thin dark line tightening round the cap. iPad: equal
+to the base on every frame (the square). What a ring that travels would need: a single crest strongest where it leaves the rim,
+with its own height, and the pillar's rate from the stage's mover to run outward on the way back; on iPad and iPhone a square of
+the feet's own that follows the row. Not built.
+
+**Pillars, measured on the mover:** day 1 is 299 mm tall, day 6 139 mm; the crown is a whole dome of the rod's radius, 50 mm (the
+stage's `round` 1). At wholeShare 0.06 day 6's top is 8 mm out and the dome meets the water at a radius of 28 mm, against the
+hollow's 60 mm (`FEET.dark.reachM`): fault 2's cause.
