@@ -51,7 +51,9 @@ const sha = (data) => createHash('sha256').update(data).digest('hex');
  * holds and by their hash (the lead's ruling of Dec 10, 2026, 9:26 AM MT): a cut that grows, or changes, reads red
  * in part 2 until its pin is changed here, by name, in the commit that changes the cut. The first five are of
  * `unreachedTexts` (tools/lib/three-unreached.mjs), by its `step`; `quoted` is of `quotedLean` (tools/lib/lean.mjs)
- * over the app's files, each string as written and lean under its file's path.
+ * over the app's files and is pinned by its count alone (the lead's word of Dec 10, 2026, 9:50 AM MT): the strings
+ * are the seats' own text, and a seat that changes one does not change a pin here; one more string, or one fewer,
+ * does.
  */
 const PINS = {
   writes: { count: 24, hash: 'd38e5b1666e4c971' },
@@ -59,7 +61,7 @@ const PINS = {
   raycast: { count: 9, hash: '43fd971bccdc5803' },
   behind: { count: 8, hash: 'bccb5f07b879dd9b' },
   written: { count: 1, hash: '26f447ca763e9ba8' },
-  quoted: { count: 12, hash: 'e397de18e237cb34' },
+  quoted: { count: 12 },
 };
 const pinOf = (texts) => ({ count: texts.length, hash: sha(JSON.stringify(texts)).slice(0, 16) });
 const shots = process.argv.find((one) => one.startsWith('--shots='))?.slice('--shots='.length) ?? null;
@@ -215,8 +217,8 @@ const quotedStands = (text) => {
 const ofQuoted = touched.filter((text) => !ofLists.includes(text) && quotedStands(text));
 const quotedGone = touched.filter((text) => quoted.has(text) && !quotedStands(text));
 if (quotedGone.length > 0) failures.push(`${quotedGone.length} string(s) in quotes whose notes the step takes are missing from the lean build and their own lean form does not stand there, the first: ${JSON.stringify(quotedGone[0].slice(0, 160))}`);
-const pinned = { ...Object.fromEntries(['writes', 'toJSON', 'raycast', 'behind', 'written'].map((step) => [step, pinOf(unreached.filter((one) => one.step === step).map((one) => `${one.name}\n${one.text}`))])), quoted: pinOf(quotedAll.map((one) => `${one.path}\n${one.raw}\n${one.lean}`)) };
-for (const [name, pin] of Object.entries(pinned)) if (pin.count !== PINS[name].count || pin.hash !== PINS[name].hash) failures.push(`the list "${name}" of what a step takes that is not shader text is ${pin.count} texts with the hash ${pin.hash}; its pin in this file (PINS.${name}) says ${PINS[name].count} and ${PINS[name].hash}: a cut that changes is changed there by name, in the same commit`);
+const pinned = { ...Object.fromEntries(['writes', 'toJSON', 'raycast', 'behind', 'written'].map((step) => [step, pinOf(unreached.filter((one) => one.step === step).map((one) => `${one.name}\n${one.text}`))])), quoted: { count: quotedAll.length } };
+for (const [name, pin] of Object.entries(pinned)) if (pin.count !== PINS[name].count || pin.hash !== PINS[name].hash) failures.push(`the list "${name}" of what a step takes that is not shader text is ${pin.count} texts${pin.hash ? ` with the hash ${pin.hash}` : ''}; its pin in this file (PINS.${name}) says ${PINS[name].count}${PINS[name].hash ? ` and ${PINS[name].hash}` : ''}: a cut that changes is changed there by name, in the same commit`);
 // The third step leaves out the shader texts of three that no material of the app reaches (tools/lib/three-chunks.mjs,
 // the lead's ruling of Dec 7, 2026, 11:03 AM MT): each text its list names may be missing, whole, and no other; the
 // lines of the preprocessor they hold go with them and are counted off below.
@@ -250,7 +252,7 @@ const directives = { plain: directivesOf(strings.plain), lean: directivesOf(stri
 if (directives.plain.all - directives.ofThree.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (${pinned.quoted.hash}) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (pinned by their count) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
