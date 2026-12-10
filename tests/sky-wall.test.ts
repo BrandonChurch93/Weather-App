@@ -2,6 +2,7 @@
 // 2026): air full of dust or of smoke far off, as three gains by channel on the sky of the sight line, picked by one
 // soft share of the frame's noise. Authored gains on the seen sky; the fills do not take them.
 // The low sun's air of a hot evening rides the same road as one row (the lead's ruling of 4:51 AM MT, Dec 9, 2026).
+// A blizzard's paler middle rides it as a tent: the two ends 1, 1, 1 and the middle alone lifted (7:57 AM MT, Dec 10, 2026).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DECK_RELIEF, DECK_WALL } from '../src/world/sky/constants';
@@ -10,6 +11,8 @@ import { buildNoise } from '../src/world/shared/noise';
 import showcase from '../config/showcase.json';
 
 const RAD = Math.PI / 180;
+// A tent: both ends of the share are the sky as it was, and the middle alone is lifted.
+const tent = (row: { dark: readonly number[]; light: readonly number[] }) => row.dark.every((v, i) => v === 1 && row.light[i] === 1);
 const sky = (kind: string, deg: number, layout?: string) => {
   const u = skyUniforms();
   setSky(u, { sunDirection: [0, Math.sin(deg * RAD), -Math.cos(deg * RAD)], sunAltitudeDeg: deg, loop01: 0, kind, layout });
@@ -27,22 +30,24 @@ describe('the far wall of dust and of smoke', () => {
       expect(u.uWallLean.value, kind).toEqual(row ? [...row.lean] : [0, 0, 0]);
       expect(u.uWallGrain.value, kind).toEqual(row ? [...row.grain] : [0, 0, 0]);
     }
-    expect(Object.keys(DECK_WALL.byKind).sort()).toEqual(['dust', 'hot', 'smoke']);
+    expect(Object.keys(DECK_WALL.byKind).sort()).toEqual(['blizzard', 'dust', 'hot', 'smoke']);
     for (const kind of Object.keys(DECK_WALL.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
   });
 
-  it('a row is three gains of three channels that rise from dark to light, a lean and a grain; the light gain is over 0', () => {
+  it('a row is three gains of three channels that rise from dark to light (or a tent), a lean and a grain; the light gain is over 0', () => {
     const sum = (list: readonly number[]) => list[0]! + list[1]! + list[2]!;
     for (const [kind, row] of Object.entries(DECK_WALL.byKind)) {
       for (const list of [row.dark, row.mid, row.light, row.lean, row.grain]) expect(list.length, kind).toBe(3);
       for (let i = 0; i < 3; i += 1) {
         expect(row.dark[i]!, kind).toBeGreaterThan(0);
+        // A tent lifts: its middle is over its two ends in every channel.
+        if (tent(row)) { expect(row.mid[i]!, kind).toBeGreaterThan(1); continue; }
         // Matter in the air rises in every channel; the low sun's air takes the blue out, so it rises as a whole.
         if (!row.sun) expect(row.mid[i]!, kind).toBeGreaterThan(row.dark[i]!);
         expect(row.light[i]!, kind).toBeGreaterThan(row.sun ? row.dark[i]! : row.mid[i]!);
       }
       expect(sum(row.mid), kind).toBeGreaterThan(sum(row.dark));
-      expect(sum(row.light), kind).toBeGreaterThan(sum(row.mid));
+      if (!tent(row)) expect(sum(row.light), kind).toBeGreaterThan(sum(row.mid));
       // The program knows a wall by its light gain's first channel.
       expect(row.light[0]!, kind).toBeGreaterThan(0);
       // The field is stretched along the wind: fewer turns across than up, and it moves the share.
@@ -182,6 +187,45 @@ describe('the far wall of dust and of smoke', () => {
     for (const kind of ['dust', 'smoke']) {
       expect(DECK_WALL.byKind[kind]!.sun, kind).toBeUndefined();
       for (const deg of [-30, 5, 40, 73]) expect(sky(kind, deg).uWallLight.value, kind).toEqual([...DECK_WALL.byKind[kind]!.light]);
+    }
+  });
+
+  it('blizzard is a tent across the frame: the sheet\'s own sky at both sides, a paler middle, none of it by night', () => {
+    expect(Object.keys(DECK_WALL.byKind).filter((kind) => tent(DECK_WALL.byKind[kind]!))).toEqual(['blizzard']);
+    const row = DECK_WALL.byKind.blizzard!;
+    // Where the share is held at 0 or at 1 the gain is 1, 1, 1: the sides of the frame, where Desktop's type stands.
+    expect(row.dark).toEqual([1, 1, 1]);
+    expect(row.light).toEqual([1, 1, 1]);
+    // The share leans across the frame alone: with the height it would be a level band over the line.
+    expect(row.lean[0]!).toBeGreaterThan(0);
+    expect(row.lean[1]!).toBe(0);
+    // Its middle stands at the frame's middle: the share there is the lean's last number, and the field moves it less than the tent's half.
+    expect(Math.abs(row.lean[2]! - 0.5)).toBeLessThan(0.1);
+    expect(row.grain[2]! / 2).toBeLessThan(0.5);
+    // iPad and iPhone have the type inside the tent: their own middle is under the row's and still a lift.
+    for (const layout of ['ipad', 'iphone']) {
+      const own = row.byLayout![layout]!, u = sky('blizzard', 40, layout);
+      expect(own.dark, layout).toEqual([1, 1, 1]);
+      expect(own.light, layout).toEqual([1, 1, 1]);
+      for (let i = 0; i < 3; i += 1) {
+        expect(own.mid[i]!, layout).toBeGreaterThan(1);
+        expect(own.mid[i]!, layout).toBeLessThan(row.mid[i]!);
+      }
+      expect(u.uWallMid.value, layout).toEqual([...own.mid]);
+      expect(u.uWallLean.value, layout).toEqual([...row.lean]);
+    }
+    expect(sky('blizzard', 40, 'desktop').uWallMid.value).toEqual([...row.mid]);
+    // Whole from 6 degrees of sun up at every height by day; eased to nothing as the sun goes down to the horizon; with
+    // the sun on or under it not worked, to the bit: in the twilight it was a pale blue beam in a dark blue sky.
+    expect(row.sun).toEqual([0, 6, 90, 91]);
+    for (const deg of [6, 9.6, 27, 40, 73]) expect(sky('blizzard', deg).uWallMid.value, String(deg)).toEqual([...row.mid]);
+    const low = sky('blizzard', 3);
+    for (let i = 0; i < 3; i += 1) expect((low.uWallMid.value as number[])[i]!).toBeCloseTo(1 + (row.mid[i]! - 1) / 2, 6);
+    expect(low.uWallLight.value).toEqual([1, 1, 1]);
+    for (const deg of [0, -3, -6, -18, -40]) {
+      const u = sky('blizzard', deg);
+      expect(u.uWallLight.value, String(deg)).toEqual([0, 0, 0]);
+      expect(u.uWallMid.value, String(deg)).toEqual([1, 1, 1]);
     }
   });
 
