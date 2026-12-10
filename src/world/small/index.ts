@@ -666,7 +666,7 @@ const nothing = new Matrix4().makeScale(0, 0, 0), nowhere = new Camera();
 
 function workshop(context: PartContext) {
   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
-  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean }>();
+  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; held: boolean; warm: number; name: string; forms: boolean; /** LAB (way B): the mesh's own box across, least and most x then y. */ box: readonly [number, number, number, number] }>();
   const recipes = new Map<string, Piece[] | null>();
   const model = new Matrix4(), local = new Matrix4(), turn = new Matrix4(), lanes = new Map<number, Matrix4[]>();
   let frameNo = 0;
@@ -699,8 +699,10 @@ function workshop(context: PartContext) {
     let one = kept.get(key);
     if (!one) {
       if (dry) { if (dry.room === 0) return null; dry.room -= 1; }
-      const made = mesh(), opts = dress();
-      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined };
+      const made = mesh(), opts = dress(), box: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity];
+      { const lab = globalThis as { __labMade?: string[] }; if (lab.__labMade) lab.__labMade.push(key); } // LAB: what is made in a frame, by key
+      for (let v = 0; v < made.positions.length; v += 3) { box[0] = Math.min(box[0], made.positions[v]!); box[1] = Math.max(box[1], made.positions[v]!); box[2] = Math.min(box[2], made.positions[v + 1]!); box[3] = Math.max(box[3], made.positions[v + 1]!); }
+      one = { dress: dressGlass(context.renderer, made, opts), triangles: triangleCount(made), drawn: frameNo, held: false, warm: WARM.own, name: programName({ opts, pieced: made.piece !== undefined }), forms: opts.arrival !== undefined, box };
       kept.set(key, one);
     }
     if (dry) one.held = true; else one.drawn = frameNo;
@@ -778,12 +780,21 @@ function workshop(context: PartContext) {
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
       const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
+      // WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3, and cell 2 of 4:34 PM MT): the vapour an hour forms from is a body of its own, ONE soft ball over the hour's own standing bodies (the box of their meshes where they stand; the falling things left out; the hour's box where every piece is joined), drawn before them and mixed over what stands behind it (the tube, whole). It covers from its first frame and comes by growing from a point (`grow`: whole at 1 / grow of the vapour's share), so the tube's lines are under its cover wherever it is; it stays whole until the hour's glass is `stay` of the way and goes over the rest, drawing in to `ends` of its size as it thins, so the lines are not bared between a thinning ball and a thin body. The hour's bodies inside it come by their glass alone (BODY_FORMS).
+      if (form && LAB_ROAD() === 'B') {
+        const look = { ...RING_FORM, ...LAB_PUFF() }, to = [Infinity, -Infinity, Infinity, -Infinity];
+        alone.forEach((piece, n) => { const box = dressed[n]?.box, pose = piece.lanes ? null : piece.pose(moment); if (box && pose) for (let k = 0; k < 4; k++) to[k] = (k % 2 ? Math.max : Math.min)(to[k]!, (k < 2 ? pose.x : pose.y) * spanM + box[k]! * pose.size); });
+        if (to[0]! > to[1]!) { to[0] = to[2] = -spanM / 2; to[1] = to[3] = spanM / 2; }
+        const rx = (to[1]! - to[0]!) * look.radius, ry = (to[3]! - to[2]!) * look.radius, r = Math.max(rx, ry), g = Math.min(1, form[1] * look.grow), grown = g * g * (3 - 2 * g);
+        const puff = grown > 0 && form[0] < look.gone ? wear(`puff|${Math.round(r * MICRO)}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => ball(1, RING_FORM.steps, RING_FORM.rings), () => puffDress(r)) : null;
+        if (puff) { const gone = Math.min(1, Math.max(0, (form[0] - look.stay) / (look.gone - look.stay))), left = 1 - gone * gone * (3 - 2 * gone), size = grown * (look.ends + (1 - look.ends) * left); puff.dress.arrival(0, 1, form[2] * left); puff.dress.draw(pass, model.multiplyMatrices(base, local.makeTranslation((to[0]! + to[1]!) / 2, (to[2]! + to[3]!) / 2, 0)).multiply(turn.makeScale(rx * size, ry * size, Math.min(rx, ry) * size))); draws += 1; }
+      }
       alone.forEach((piece, n) => {
         const one = dressed[n]!;
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
         if (form) one.dress.arrival(form[0], form[1], form[2] * (piece.seeThrough ?? 1)); else if (piece.seeThrough !== undefined && piece.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
-        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
+        if (piece.lights) { const lights = isWhole(grade) || (form && LAB_ROAD() === 'B') /* way B: the body comes by its glass alone, mixed over the ball, so its lights are not thinned a second time (it stood darker than the ball) */ ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(sided(lights)); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
           const poses = piece.lanes(moment);
@@ -993,7 +1004,7 @@ const BODY_FORMS: GlassDressOptions['arrival'] = { cover: 0 };
 /** WAY B (LAB; settings: RING_FORM): the dress of the ball of vapour an hour forms from: nothing of the ball's own glass is ever drawn (its glass's share is 0 in every draw), only the glass's cover of light()'s colours (and it writes no depth, so the hour's bodies inside it are drawn after it and over it), soft from its middle to its outline and broken into lumps (`grain`); lit by the family's own numbers for a small body's vapour (its `ARRIVAL`, by import). `r`: the ball's radius, metres. */
 /** LAB (way B's stills, not for a tree): other numbers for the ball of vapour, by name, over RING_FORM's. */
 const LAB_PUFF = (): Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill', number>> | undefined => (globalThis as { __labPuff?: Partial<Record<keyof typeof RING_FORM | 'sun' | 'fill', number>> }).__labPuff;
-const puffDress = (r: number): GlassDressOptions => { const look = { sun: FAMILY_ARRIVAL.sun, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { ...clearDress('small'), noDepth: true, arrival: { radiusM: r, cover: look.cover, sun: look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: look.spread, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
+const puffDress = (r: number): GlassDressOptions => { const look = { sun: FAMILY_ARRIVAL.sun, fill: 1, ...RING_FORM, ...LAB_PUFF() }; return { ...clearDress('small'), noDepth: true, arrival: { cover: look.cover, sun: look.sun, fill: [FAMILY_ARRIVAL.fill[0] * look.fill, FAMILY_ARRIVAL.fill[1] * look.fill, FAMILY_ARRIVAL.fill[2] * look.fill], spread: look.spread, grain: [look.lumps / r, look.eat, look.lead, look.soft] } }; };
 /** WAY B (LAB), the door's step: every dress a forming hour's body wears (the ones at rest with the glass's forming named) and the ball of vapour's, so their programs are made behind the preloader and none in the first forming frame. */
 function everyRingForm(): (() => readonly Wear[] | null)[] {
   return [...everyRingWear([WHOLE]).map((wears) => () => wears()?.map((wear) => ({ ...wear, opts: { ...wear.opts, arrival: BODY_FORMS } })) ?? null), () => [{ opts: puffDress(DOOR.ringM * RING.tubeShare), pieced: false }]];
@@ -1016,9 +1027,10 @@ export function arcAt(from: number, step: number): { from: number; body: number;
   return {
     from, body: share(end / TURN) * TURN, cap: end < TURN ? cap : 0, closes: share((TURN - end) / cap),
     // A tick starts a tube's width behind the cap's foot, so no stub and no point of light stands at the cap.
-    grown: (t) => swell(share((end - 2 * most - along(t)) / wave)),
-    // The lit core ends inside the cap, round, as one small glint: full a quarter of the cap's length behind the tube's end, nothing a quarter of the way into the cap (about its own half width: a round end).
-    shown: (t) => Math.sqrt(1 - share(((along(t) - end) * 2) / cap + 0.5) ** 2),
+    // NO TICK BEFORE THE ARC IS A SHARE OF THE TURN LONG (the lead's ruling of Dec 9, 2026, 4:26 PM MT; settings: RING_ARC.ticks): the ticks' front then runs out from the seat and catches the tube's end, and rides behind it; each tick comes in as the front passes, so none pops.
+    grown: (t) => swell(share(((end - 2 * most) * swell(share((step / RING_ARC.steps - RING_ARC.ticks.from) / RING_ARC.ticks.catch)) - along(t)) / wave)),
+    // The lit core ends inside the cap, round, as one small glint: full an eighth of the cap's length behind the tube's end, nothing an eighth of the way into the cap (its own half width: a round end, not a point), and it begins round the same way at the seat, which stands bare until the mark comes.
+    shown: (t) => { const a = along(t); return Math.sqrt((1 - share(((a - end) * 4) / cap + 0.5) ** 2) * (1 - share(1 - (a * 4) / cap) ** 2)); },
     lined: (t) => (along(t) <= end ? 1 : 0),
   };
 }
@@ -1045,20 +1057,19 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       // THE RING DRAWN ROUND ITS CIRCLE (settings: RING_ARC; Brandon's words of Dec 9, 2026, 12:41 PM MT): where the frame hands `values.drawn` on a thing of the ring (the stage: on the NOW mark), the tube stands by that share alone, whole glass as far as it is drawn, and no longer by its hours. None handed: by its hours, as before.
       const arcOf = rest ? undefined : pass.objects.find((object) => typeof object.values.drawn === 'number') ?? (LAB_DRAWN() === undefined ? undefined : pass.objects.find((object) => object.values.mark === true)), arcStep = arcOf ? Math.round(Math.min(1, Math.max(0, LAB_DRAWN() ?? (arcOf.values.drawn as number))) * RING_ARC.steps) : RING_ARC.steps;
       const ringGrade: Grade | null = arcOf ? (arcStep > 0 ? WHOLE : null) : byHours;
-      const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => ({ object, grade: gradeOfIt(object) })).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
+      const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => ({ object, grade: gradeOfIt(object) })).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null && (globalThis as { __labNoMark?: boolean }).__labNoMark !== true);
       // A FORMING HOUR ON THE WHOLE RING (LAB, road (i); the lead's ruling of 2:04 PM MT): while the ring stands by `drawn`, an hour that is not yet whole is drawn in the pass after the panels (`over-glass`), where the picture behind holds the scene as it stands, the tube in it; so as it thins it shows the tube and not a picture taken before the glass. The drawer is in that pass only in a frame whose `glass` pass found such an hour (as the icon boxes': no copy of the scene at rest).
       const road = LAB_ROAD(), roadOver = !rest && arcOf !== undefined && road !== 'A' && road !== 'B' && road !== 'none' && road !== 'ii' && road !== 'iif', goesOver = (grade: Grade): boolean => roadOver && !isWhole(grade);
       if (!rest && pass.name === 'glass') passes = road === 'always' || shown.some((one) => goesOver(one.grade)) ? [...GLASS_PASSES, GLASS_OVER_PASS as PassName] : GLASS_PASSES;
-      let tubeM = 0, middle: readonly [number, number] | null = null;
       const seats: (() => void)[] = [];
-      if (hours.length > 1 && ringGrade) {
+      // The ring's place is its hours', whether or not any glass of it is drawn yet: the NOW mark is one size at one place from its first frame (the stage's finding of 5:05 PM MT, Dec 9, 2026: with no tube it took its box's size and no lift to the eye, and changed with the first step of glass).
+      const n = hours.length, cx = n ? hours.reduce((s, o) => s + o.at.position[0], 0) / n : 0, cy = n ? hours.reduce((s, o) => s + o.at.position[1], 0) / n : 0, cz = n ? hours[0].at.position[2] : 0;
+      const radius = n ? Math.hypot(hours[0].at.position[0] - cx, hours[0].at.position[1] - cy) : 0;
+      const tubeM = n > 1 ? radius * RING.tubeShare : 0, middle: readonly [number, number] | null = n > 1 ? [cx, cy] : null;
+      if (n > 1 && ringGrade) {
         // The ring's own tube and ticks: one rigid body of solid glass through the hours' middles, drawn first so the sculptures stand on it.
-        const n = hours.length, cx = hours.reduce((s, o) => s + o.at.position[0], 0) / n, cy = hours.reduce((s, o) => s + o.at.position[1], 0) / n, cz = hours[0].at.position[2];
-        const radius = Math.hypot(hours[0].at.position[0] - cx, hours[0].at.position[1] - cy);
-        middle = [cx, cy];
         // METHOD part 11: `full glass` on iPad, `light glass` on iPhone; bent by the tube's own radius, under the glass's floor (the world's builder's word, Dec 5, 2026, 7:38 AM MT).
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
-        tubeM = radius * RING.tubeShare;
         // The ring's lights go into light() before anything of the ring is drawn, so its own tube receives them: the NOW mark and the light that runs round the ticks.
         const swell = markSwell(frame.motionBars, frame.reducedMotion);
         // A mark in a move lights the ring as far as its own light is there: its glass's clear share times how much of it stands.
@@ -1103,8 +1114,6 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
         base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
         const px = (spanM * frame.camera.focalPx) / far;
-        // WAY B (LAB; the lead's order of Dec 9, 2026, 3:40 PM MT, 3): the vapour an hour forms from is a body of its own, one small ball at its seat, drawn before the hour's own bodies and mixed over what stands behind it (the tube, whole); it gathers by the vapour's share and goes as the glass clears. The hour's bodies inside it come by their glass alone (BODY_FORMS).
-        if (road === 'B' && arrives && !isWhole(at)) { const r = spanM * (LAB_PUFF()?.radius ?? RING_FORM.radius); shop.plain(pass, `puff|${Math.round(r * MICRO)}|${JSON.stringify(LAB_PUFF() ?? 0)}`, () => ball(r, RING_FORM.steps, RING_FORM.rings), puffDress(r), base, [0, arrives.vapour, arrives.opacity * (1 - arrives.glass)]); }
         readout.push(shop.draw(pass, base, hour.id, code, spanM, share.small ? Math.min(px, SMALL_PX) : px, 'ring', false, at, joinedAt(code, frame.format.tier), code === 'I01' && frame.format.layout !== 'desktop' ? RING_SUN_RAYS[frame.format.layout] : 1, (road === 'ii' || road === 'iif' || road === 'B') && arrives && !isWhole(at) ? [arrives.glass, arrives.vapour, arrives.opacity] : undefined));
       }
       // THE SEATS (settings: RING_ARC.seat; the lead's order of 1:45 PM MT): the tube's own length over each forming hour, drawn after the hours.

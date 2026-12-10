@@ -75,7 +75,15 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
   });
   it('the ticks come as a wave (the lead\'s ruling of 2:35 PM MT): each grows behind the whole glass\'s end over the wave\'s length, eased, so a wave\'s length of them over a tick\'s gap are growing at once, and none stands before the whole glass', () => {
     const gap = TURN / RING.ticks.count, most = Math.ceil(WAVE / gap);
-    for (const step of [20, 60, 120, 180]) {
+    // No tick before the arc is RING_ARC.ticks.from of the turn long; the ticks' front then runs from the seat to the tube's end (never past it, never back).
+    let front = 0;
+    for (let step = 1; step < RING_ARC.steps; step++) {
+      const arc = arcAt(TOP, step), back = headAt(step) - 3 * CAP, part = step / RING_ARC.steps;
+      let grown = 0;
+      for (let k = 0; k < RING.ticks.count; k++) { const g = arc.grown(k * gap); if (part <= RING_ARC.ticks.from) expect(g).toBe(0); if (behind(k * gap) >= back) expect(g).toBe(0); grown += g; }
+      expect(grown).toBeGreaterThanOrEqual(front - 1e-9); front = grown;
+    }
+    for (const step of [60, 120, 180]) {
       const arc = arcAt(TOP, step), back = headAt(step) - 3 * CAP;
       let growing = 0;
       for (let k = 0; k < RING.ticks.count; k++) { const at = behind(k * gap), g = arc.grown(k * gap); if (at >= back) expect(g).toBe(0); if (at <= back - WAVE) expect(g).toBe(1); if (g > 0 && g < 1) growing++; }
@@ -112,10 +120,15 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
     const rest = (extra: boolean) => Array.from(extra ? edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high, { x: 0, y: 0 }, () => 1) .positions : edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high).positions);
     expect(rest(true)).toEqual(rest(false));
   });
-  it('the lit core ends inside the cap, round: full a quarter of a cap behind the tube\'s end, nothing a quarter of the way into the cap', () => {
+  it('the lit core ends inside the cap, round: full an eighth of a cap behind the tube\'s end, nothing an eighth of the way into the cap, and it begins round at the seat', () => {
     const arc = arcAt(TOP, 120), back = headAt(120) - CAP;
     expect(arc.shown(TOP - 0.1)).toBe(1);
     expect(arc.shown(TOP - (back - CAP / 4))).toBeCloseTo(1, 6);
+    expect(arc.shown(TOP - (back - CAP / 8))).toBeCloseTo(1, 6);
+    expect(arc.shown(TOP - (back + CAP / 8))).toBeCloseTo(0, 5);
+    expect(arc.shown(TOP)).toBeCloseTo(0, 5);
+    expect(arc.shown(TOP - CAP / 8)).toBeCloseTo(Math.sqrt(0.75), 6);
+    expect(arc.shown(TOP - CAP / 4)).toBeCloseTo(1, 6);
     expect(arc.shown(TOP - back)).toBeCloseTo(Math.sqrt(0.75), 6);
     expect(arc.shown(TOP - (back + CAP / 4))).toBeCloseTo(0, 5);
     expect(arc.shown(TOP - back - CAP)).toBe(0);
