@@ -9,7 +9,7 @@
 // A part eased here is placed by the frame and is not scaled by it (the seam with src/ui/frame/slide.ts).
 
 import { TYPE_ROLE_NAMES, TYPE_ROLES, type TypeLayout, type TypeRoleName } from './roles';
-import { LABEL_TRACKING_IPHONE_EM, READING_PERCENT_GAP_PX, READING_UNIT_GAP_PX, UNIT_GAP_PX } from './settings';
+import { LABEL_TRACKING_IPHONE_EM, READING_PERCENT_GAP_PX, READING_UNIT_GAP_PX, UNIT_GAP_PERCENT_PX, UNIT_GAP_PX } from './settings';
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 /** The property a role's size is read from, as `css.ts` writes it. */
@@ -48,6 +48,7 @@ export function easedType(left: TypeSide, arrived: TypeSide, share: number): Rec
     if (role.lineHeight) out[`${sizeProperty(name)}-line`] = ease(role.lineHeight[left.layout], role.lineHeight[arrived.layout]);
   }
   out['--type-unit-gap'] = ease(UNIT_GAP_PX[left.layout], UNIT_GAP_PX[arrived.layout]);
+  out['--type-unit-percent-gap'] = ease(UNIT_GAP_PERCENT_PX, UNIT_GAP_PERCENT_PX);
   out['--type-reading-unit-gap'] = ease(READING_UNIT_GAP_PX[left.layout], READING_UNIT_GAP_PX[arrived.layout]);
   out['--type-reading-percent-gap'] = ease(READING_PERCENT_GAP_PX[left.layout], READING_PERCENT_GAP_PX[arrived.layout]);
   // The label's letter spacing, in em of the size worn at this instant: its px go from the layout left's to the arrived one's

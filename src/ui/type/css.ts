@@ -58,6 +58,7 @@ function layoutBlock(layout: TypeLayout): string {
   lines.push(`  --type-reading-percent-gap: ${READING_PERCENT_GAP_PX[layout]};`);
   lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
   lines.push(`  --type-label-tracking: ${layout === 'iphone' ? LABEL_TRACKING_IPHONE_EM : TYPE_ROLES.label.tracking ?? 0};`);
+  lines.push(`  --type-unit-percent-gap: ${UNIT_GAP_PERCENT_PX};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -147,6 +148,8 @@ export function typeCss(): string {
     ...TYPE_ROLE_NAMES.map(roleBlock),
     `/* "%" sits ${UNIT_GAP_PERCENT_PX} px after a small number, and after the large value by the layout's own gap. */`,
     `.unit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
+    // Inside a move between two layouts the gap is worn on its way (ease.ts): 1 px of each layout is not one px of the frame.
+    '[data-sized] .unit.percent {\n  margin-left: calc(var(--type-unit-percent-gap) * 1px * var(--type-s));\n}',
     '.readingUnit.percent {\n  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}',
     '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
     `.white {\n  color: ${WHITE_COLOUR};\n}`,
