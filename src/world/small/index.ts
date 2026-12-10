@@ -937,7 +937,11 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
 
 /** The NOW mark's dress: a clear ball that holds the glass's own inner light (`RING.mark`), `glow` its light at this instant. */
 export function markDress(radiusM: number, glow: number): GlassDressOptions {
-  const m = RING.mark;
+  const lab = (globalThis as { __labBead?: Partial<typeof RING.mark> & { edgePx?: number } }).__labBead, m = { ...RING.mark, ...lab }; // LAB: the bead's trial numbers
+  if (lab) { const made = markDress0(radiusM, (glow * m.glow) / RING.mark.glow, m); return lab.edgePx === undefined ? made : { ...made, edgeCoverPx: lab.edgePx }; }
+  return markDress0(radiusM, glow, m);
+}
+function markDress0(radiusM: number, glow: number, m: { -readonly [K in keyof typeof RING.mark]: number }): GlassDressOptions {
   return { ...clearDress('small'), blur: m.blur, rim: m.rim, rimThin: m.rimThin, fire: { rgb: [glow, glow, glow], radiusM, bodyShare: m.bodyShare, skinShare: m.skinShare, skinTimes: 1, low: 0, reach: m.reach, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: m.rim, ballRimThin: m.rimThin, coreReach: m.coreReach, coreLeast: m.coreLeast, mirror: m.mirror } };
 }
 
@@ -999,8 +1003,13 @@ function coreDress(radius: number, grade: 'light' | 'full', sunny: Sunny, at: Gr
 }
 /** The dress of the NOW mark at a level of its swell (settings: RING.mark). It names the glass's `arrival`, so the grades of a move reach it as smooth numbers and no dress is made for a move (LAB cell of Dec 9, 2026, on the lead's order of 6:26 PM MT: in 8 levels with its outline thinned it was seen at levels 5 to 8 alone, and popped in and out). */
 const markWear = (r: number, level: number): GlassDressOptions => ({ ...markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), arrival: {} });
-/** LAB: the mark's opacity and its radius' share in place of the stage's, [opacity, radius]. */
-const LAB_MARK = (): readonly [number, number] | undefined => (globalThis as { __labMark?: readonly [number, number] }).__labMark;
+/** The glass's opacity for the mark at a seen share `o` (settings: RING_MARK.even): the peak rises evenly to the knee, then the glow comes in. */
+const markSeen = (o: number): number => {
+  const lab = LAB_MARK(), e = RING_MARK.even, q = lab?.[2] ?? e.q, power = lab?.[3] ?? e.power, knee = lab?.[4] ?? e.knee, top = lab?.[5] ?? e.top, fit = (u: number): number => (q * u ** power) / (1 + q - u), low = fit(top), t = (o - knee) / (1 - knee);
+  return o < knee ? fit((o * top) / knee) : low + (1 - low) * t * t;
+};
+/** LAB: the mark's opacity and its radius' share in place of the stage's, [opacity, radius], and the fit's four numbers after them, [.., q, power, knee, top]. */
+const LAB_MARK = (): readonly number[] | undefined => (globalThis as { __labMark?: readonly number[] }).__labMark;
 /** Every dress the ring's own bodies can ever wear (./door.ts): the tube and its core at both grades of glass (METHOD part 11: `full` on iPad, `light` on iPhone; a program is made whatever the layout in hand, the lead's ruling of Dec 7, 2026, 12:22 AM MT) and the mark, whole and clouded over. No text of theirs reads the ring's radius while the tube's bend is over the glass's floor (DOOR.ringM is, and the stage's ring is: tests/small-door.test.ts). */
 function everyRingBody(): (() => readonly Wear[] | null)[] {
   const sunny = sunWay(RING.core.sunWhenNone), px = DOOR.mediumPx, r = DOOR.ringM * RING.tubeShare * RING.markTubes;
@@ -1078,7 +1087,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       const ringGrade: Grade | null = arcOf ? (arcStep > 0 ? WHOLE : null) : byHours;
       // THE MARK IN A MOVE (settings: RING_MARK): its three grades as the frame hands them, smooth (no levels), and its radius' share where the frame hands `values.radius` on it (the stage; none: 1). Nothing of it stands at opacity 0 or radius 0.
       const unit = (v: number): number => Math.min(1, Math.max(0, v));
-      const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => { const a = rest ? undefined : object.arrival, lab = rest ? undefined : LAB_MARK(), radius = lab ? lab[1] : rest || typeof object.values.radius !== 'number' ? 1 : unit(object.values.radius); return { object, glass: a ? unit(a.glass) : 1, vapour: a ? unit(a.vapour) : 1, opacity: lab ? lab[0] : a ? unit(a.opacity) : 1, radius }; }).filter((one) => one.opacity * one.vapour > 0 && one.radius > 0 && (globalThis as { __labNoMark?: boolean }).__labNoMark !== true);
+      const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => { const a = rest ? undefined : object.arrival, lab = rest ? undefined : LAB_MARK(), radius = lab ? lab[1]! : rest || typeof object.values.radius !== 'number' ? 1 : unit(object.values.radius); return { object, glass: a ? unit(a.glass) : 1, vapour: a ? unit(a.vapour) : 1, opacity: lab ? lab[0]! : a ? unit(a.opacity) : 1, radius }; }).filter((one) => one.opacity * one.vapour > 0 && one.radius > 0 && (globalThis as { __labNoMark?: boolean }).__labNoMark !== true);
       // The ring's place is its hours', whether or not any glass of it is drawn yet: the NOW mark is one size at one place from its first frame (the stage's finding of 5:05 PM MT, Dec 9, 2026: with no tube it took its box's size and no lift to the eye, and changed with the first step of glass).
       const n = hours.length, cx = n ? hours.reduce((s, o) => s + o.at.position[0], 0) / n : 0, cy = n ? hours.reduce((s, o) => s + o.at.position[1], 0) / n : 0, cz = n ? hours[0].at.position[2] : 0;
       const radius = n ? Math.hypot(hours[0].at.position[0] - cx, hours[0].at.position[1] - cy) : 0;
@@ -1124,14 +1133,16 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       }
       for (const { object: mark, glass, vapour, opacity, radius } of ownHere ? marks : []) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
-        const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
+        const labAt = (globalThis as { __labMarkAt?: number }).__labMarkAt, [x, y, z] = labAt === undefined || !hours[labAt] ? mark.at.position : hours[labAt].at.position /* LAB: the mark staged at an hour's seat */, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, all = Math.hypot(dx, dy, dz) || 1, front0 = (tubeM * RING.frontTubes) / all;
+        // A mark in a move stands before an hour that forms at its seat (the stage's finding of Dec 9, 2026, 7:10 PM MT: the hour's bodies hid it in one frame): nearer the eye along the sight by `before` of an hour's span, and smaller by as much, so its place and size in the picture are the same.
+        const before = (globalThis as { __labMarkBefore?: number }).__labMarkBefore ?? RING_MARK.before, front = !rest && (opacity < 1 || radius < 1) && hours[0] ? front0 + (before * hours[0].box[0] * hours[0].at.scale[0]) / all : front0, held0 = (1 - front) / (1 - front0);
         // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.
         const now = Math.round(((markSwell(frame.motionBars, frame.reducedMotion) - 1) / RING.mark.swell) * RING.mark.levels);
         const far = Math.hypot(dx, dz) || 1;
         // Its ball by its radius' share, never narrower than `leastPx` while it is seen: round on every frame.
-        const markPx = (2 * r * frame.camera.focalPx) / far, size = Math.max(radius, Math.min(1, RING_MARK.leastPx / markPx));
+        const markPx = (2 * r * frame.camera.focalPx) / far, size = Math.max(radius, Math.min(1, RING_MARK.leastPx / markPx)) * held0;
         // The door's walk asks every level of the swell, so the bar's first beat makes nothing (the lead's ruling of Dec 7, 2026, 12:22 AM MT, (c)).
-        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}`, () => ball(r, 16, 8), markWear(r, level), base.makeScale(size, size, size).setPosition(x + dx * front, y + dy * front, z + dz * front), [glass, vapour, (RING_MARK.even.q * opacity ** RING_MARK.even.power) / (1 + RING_MARK.even.q - opacity) /* settings: RING_MARK.even */]);
+        for (const level of rest ? Array.from({ length: RING.mark.levels + 1 }, (_, n) => n) : [now]) shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${JSON.stringify((globalThis as { __labBead?: unknown }).__labBead ?? '')}`, () => ball(r, 16, 8), markWear(r, level), base.makeScale(size, size, size).setPosition(x + dx * front, y + dy * front, z + dz * front), [glass, vapour, markSeen(opacity)]);
       }
       if (!rest && pass.name === 'glass') last = readout;
   };

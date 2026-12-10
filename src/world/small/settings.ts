@@ -261,10 +261,13 @@ export const CROSSING = { from: 0.8, grow: 1 } as const;
 /** LAB cell of Dec 9, 2026 (the lead's order of 6:26 PM MT): the NOW mark in a move. `leastPx`: the narrowest its ball is drawn while any of it is seen, CSS px (Law M9's floor for a light that moves). */
 export const RING_MARK = {
   leastPx: 1.5,
+  /** In a move the mark stands this share of an hour's span nearer the eye than at rest, so an hour forming at its seat does not hide it (LAB, Dec 9, 2026, 7:20 PM MT). */
+  before: 0.6,
   /**
    * The mark is a light far brighter than its ground, so the glass's own opacity (a mix in linear light) shows most of it at once: MEASURED Dec 9, 2026, 6:36 to 6:41 PM MT, iPad 2x, frame 600, the mark alone over the dusk sky (level 70), its peak over the sky at opacity 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1: 8, 18, 31, 49, 63, 83, 110, 137, 155, 165, 173, 176, 179. `even`: the glass's opacity for an opacity `o` handed is q * o^power / (1 + q - o), fitted to those thirteen so the peak over the sky rises evenly with `o` (1 at 1, 0 at 0). A fit on ONE sky.
    */
-  even: { q: 0.1, power: 1.3 },
+  /** `knee`, `top` (the lead's bar of Dec 9, 2026, 6:55 PM MT: the halo's width no more than 1.5 times from one tenth to the next): the halo is the world's glow over its threshold, and came in the last tenth alone. Up to the share `knee` the fit runs to its own share `top` (the glass's opacity just under where the glow begins); from there the glass's opacity runs to 1 by the square of the way, so the glow comes over the last four tenths. */
+  even: { q: 0.1, power: 1.3, knee: 0.6, top: 0.81 },
 } as const;
 export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, nightBright: 30, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 /**
