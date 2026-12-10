@@ -71,10 +71,11 @@ export interface RingFit {
 /** The shadow of every word of the ring (hour, degrees, chance of rain, NOW): the type's one soft shadow and the near one over it. */
 const SHADE = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `;
 const RING_NEAR: CSSProperties = {
-  textShadow: [
+  // LAB (fog's dark ink, not a head): where the frame names a shadow by ink (`--type-shadow`) the ring's words take it in place of both.
+  textShadow: `var(--type-shadow, ${[
     `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${TYPE_SHADOW.share})`,
     ...Array.from({ length: RING_NEAR_SHADOW.times }, () => `0 0 calc(${RING_NEAR_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${RING_NEAR_SHADOW.share})`),
-  ].join(', '),
+  ].join(', ')})`,
 };
 
 const FIT_MOST = 48;
