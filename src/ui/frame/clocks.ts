@@ -33,24 +33,34 @@ export const READINGS = { apart: 0.1, long: 0.75 } as const;
  * FOUND on a model of the four readings fed by two drawn sweeps (Denver, Dec 9, 2026): no ink within 6 px at three instants a still,
  * none with every word a quarter wider, none with any one number a hundredth off. The old one table read both ways left 10 and 4 frames of ink on ink.
  */
-export const COLUMN: Readonly<Record<string, readonly [number, number, number, number]>> = {
-  wind: [0, 0.08, 0.31, 0.09],
-  pressure: [0.32, 0.09, 0.29, 0.17],
-  humidity: [0.04, 0.09, 0.04, 0.16],
-  sun: [0.22, 0.08, 0.28, 0.09],
-};
-/** iPhone to iPad, the same four windows counted from the move's END (1 - share): pressure has left its row before humidity comes down through it. */
-export const COLUMN_BACK: typeof COLUMN = {
-  wind: [0.11, 0.13, 0.24, 0.1],
-  pressure: [0.28, 0.08, 0.26, 0.17],
-  humidity: [0.26, 0.12, 0.22, 0.14],
-  sun: [0.36, 0.14, 0.36, 0.11],
-};
+/**
+ * LAB (step 2, Dec 9, 2026): the readings' road between iPad's grid and iPhone's column in TWO LEGS, in shares of the move counted toward
+ * iPhone (toward iPad the same road is read from the move's end). Each reading is one part from the box it rests in to the box it rests in
+ * (slide.ts), in px from the window's right edge. Leg 1, to `legs`: over the first `rows` all four go up or down to their rows in the
+ * grid's two columns and the left pair (wind, pressure) turns into the row's form where it stands (nothing is right of it yet); from
+ * `right` to `legs` the right pair turns in its place. Leg 2, the rest: the left pair, in rows, goes across over the right pair's rows,
+ * each on its own line. The turns are in the half of the move where the window is wide: there the grid's lines are not laid closer than
+ * their own words are high (DRAWN, the first cut of this road: with the right pair turned at 0.5 to 0.8, its label's box lay 0.8 px on
+ * its value's in 4 instants toward iPad, the layout's scale 0.47). On a model of the two rests as drawn: 0 instants of 241 with a word box
+ * on another reading's, least air 4.5 px (the column's own row gap), 4.3 px with every word a quarter wider.
+ */
+export const COLUMN_ROAD = { legs: 0.5, rows: 0.3, right: 0.25 } as const;
+/**
+ * LAB (step 2, the lead's ruling of Dec 9, 2026, 9:59 PM MT, road iii): between iPhone and iPad the ring's hour words LEAVE FIRST and come back
+ * after the hero is home, both ways. Shares of the move's time: every hour word is gone by `gone`; the hero goes straight between its rests
+ * from `gone` to the search's end (slide.ts, `SEARCH.long`); the hours come back from `back` to the move's end. NOW's word stands.
+ */
+export const HOURS_AWAY = { gone: 0.2, back: 0.8 } as const;
+/** How much of an hour word of the ring is seen between iPhone and iPad at `share`: `out` on its way out, `into` on its way back. */
+export function hoursAway(share: number): { out: number; into: number } {
+  const smooth = (x: number): number => { const c = clamp(x); return c * c * (3 - 2 * c); };
+  return { out: 1 - smooth(share / HOURS_AWAY.gone), into: smooth((share - HOURS_AWAY.back) / (1 - HOURS_AWAY.back)) };
+}
 
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** One block's clocks: `travel` 0 at the place of the layout left, 1 arrived; `arrange` 0 the arrangement left, 1 the one arrived at. */
-export interface BlockClock { travel: number; arrange: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number }
+export interface BlockClock { travel: number; arrange: number; /** LAB (step 2): where a block goes across on another clock than it goes up or down (the readings between grid and column), that clock; left out, `travel`. */ across?: number; /** Between iPad and Desktop, how much of an hour is seen; left out, the block is whole. */ seen?: number }
 
 /** The row an hour's name stands in in Desktop's list (`listed`: the hours the list holds, the first row first), or null where the list has none. */
 export function rowOf(name: string, listed: readonly number[]): number | null {
@@ -135,13 +145,16 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
       return up ? { travel: down, arrange: down } : { travel: 1 - down, arrange: 1 - down };
     }
   }
-  const column = gridAndColumn(from, to) && name.startsWith('reading:') ? (to === 'iphone' ? COLUMN : COLUMN_BACK)[name.slice(8)] : undefined;
+  // LAB (the give-back for the 10:41 mend's bytes): the two old tables of windows (COLUMN, COLUMN_BACK) are out; `COLUMN_ROAD` is the road.
+  const column = gridAndColumn(from, to) && name.startsWith('reading:');
   if (column) {
     const at = to === 'iphone' ? share : 1 - share;
-    // Slow to start and slow to stop, as the move's own word is.
-    const eased = (begins: number, long: number): number => { const x = clamp((at - begins) / long); return x * x * (3 - 2 * x); };
-    const travel = eased(column[0], column[1]), arrange = eased(column[2], column[3]);
-    return to === 'iphone' ? { travel, arrange } : { travel: 1 - travel, arrange: 1 - arrange };
+    const smooth = (x: number): number => { const c = clamp(x); return c * c * (3 - 2 * c); };
+    const second = (at - COLUMN_ROAD.legs) / (1 - COLUMN_ROAD.legs), leftPair = /wind|pressure/.test(name);
+    const travel = smooth(at / COLUMN_ROAD.rows), arrange = leftPair ? travel : smooth((at - COLUMN_ROAD.right) / (COLUMN_ROAD.legs - COLUMN_ROAD.right));
+    // The right pair's 6 px across go with their value's own way across (reflow.tsx, `turned`: the first half of the turn), so the value is never nearer the window's edge than the column's 20 px.
+    const across = leftPair ? smooth(second) : clamp(2 * arrange);
+    return to === 'iphone' ? { travel, across, arrange } : { travel: 1 - travel, across: 1 - across, arrange: 1 - arrange };
   }
   return { travel: way, arrange: way };
 }

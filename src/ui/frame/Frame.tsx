@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusE
 import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
-import { controlPlaces, type Box } from '../controls/places';
+import { CONTROL, controlPlaces, type Box } from '../controls/places';
 import { createLookBook, FocusShown, LookShown, LooksWorn, LookTime, nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
@@ -25,7 +25,7 @@ import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
-import { slideOf, slidStyle, type Slide, type SlideNow } from './slide';
+import { slideOf, slidStyle, type RingRun, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
@@ -73,6 +73,8 @@ export interface FrameProps {
   shown?: Readonly<Address> | null;
   /** The slide of a step of layout the frame drawn is in (src/ui/frame/slide.ts); null or left out when none runs. */
   slide?: SlideNow | null;
+  /** LAB (the lead's ruling of Dec 9, 2026, 10:41 PM MT): the ring's own run between iPhone and Desktop (slide.ts, `RingRun`); null or left out, none. */
+  ringRun?: RingRun | null;
   /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
   opening?: OpeningView | null;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
@@ -188,7 +190,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, shown = null, opening = null, slide: slideNow = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -391,7 +393,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   // A step of layout's slide (slide.ts): every part and shared control in its pose, as the canvas has its glass.
-  const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow);
+  const slide = slideOf(screenProps, (props) => definition.parts(props), slideNow, ringRun);
   const posed = <T extends { transform?: string }>(name: string, style: T): T => (slide ? slidStyle(style, slide(name)) : style);
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
@@ -454,7 +456,21 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           />
         </div>
       ) : null}
-      {places.tabPill ? (
+      {/* LAB (step 2): in a change of size between a pill at the foot and a pill at the top the pill is two parts, each in its layout's own type and size at its rest place (slide.ts, `pills`). */}
+      {slide?.pills ? (
+        ([['was:tab-pill', slide.pills.was], ['tab-pill', slide.pills.here]] as const).map(([name, pill]) => (pill ? (
+          <div
+            key={name}
+            className={`${styles.part} ${layoutClass(pill.layout === 'desktop' || pill.layout === 'ipad' ? pill.layout : 'iphone')}`}
+            style={arriving({ left: pill.x, top: pill.y, height: CONTROL.pillHeight * pill.s, transform: 'translateX(-50%)', ...(pill.words < 1 ? { opacity: pill.words } : {}), ...(name === 'tab-pill' ? {} : { pointerEvents: 'none' as const }), ['--s' as string]: pill.s })}
+            data-part={name}
+            aria-hidden={name === 'tab-pill' ? undefined : 'true'}
+            ref={name === 'tab-pill' ? undefined : (element) => element?.setAttribute('inert', '')}
+          >
+            <TabPill s={pill.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={name === 'tab-pill' ? store.openTab : () => undefined} />
+          </div>
+        ) : null))
+      ) : places.tabPill ? (
         <div key="tab-pill" className={styles.part} style={arriving(posed('tab-pill', boxStyle(places.tabPill)))} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={tab} litWord={litWord} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
@@ -463,6 +479,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchField)))} data-part="search-field">
           <SearchField
             s={frame.s}
+            open={slide?.('search-field')?.open}
             phone={frame.layout !== 'desktop' && frame.layout !== 'ipad'}
             words={copy.searchField}
             value={held.q}
@@ -493,7 +510,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       ) : null}
       {places.searchButton ? (
         <div key="search-field" className={styles.part} style={arriving(posed('search-field', boxStyle(places.searchButton)))} data-part="search-field">
-          <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
+          {/* LAB (step 2): in a change of size to or from a layout with the field, the button is the field at its least width. */}
+          {slide?.('search-field')?.open !== undefined ? (
+            <SearchField s={frame.s} open={slide('search-field')!.open} words={copy.searchField} value="" inUse={false} onOpen={() => undefined} onType={() => undefined} clearWord={controlName('clear')} onClear={() => undefined} field={field} />
+          ) : (
+            <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
+          )}
         </div>
       ) : null}
       {crossing && beforeDefinition && beforeProps ? (

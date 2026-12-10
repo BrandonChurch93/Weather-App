@@ -1,6 +1,8 @@
 // The insets of the instant inside a move between two sizes (law M11; the lead's word, Dec 6, 2026, 1:16 AM MT).
 // A pane that goes from one size to another is one pane, so its insets go with it: they are the pane's own way
-// between the two ends' insets, in whole CSS px like the pane itself. Before this the frame took the leaving
+// between the two ends' insets: each end's own whole CSS px at that end, and the straight mix between them, not rounded,
+// while the pane is on its way (the lead's word, Dec 9, 2026, 9:15 PM MT: rounded, the top went 61, 61, 61, 61, 60, 60, 59, 59
+// over a move's first frames and the hero stood and stepped by turns). Before this the frame took the leaving
 // size's insets until the move's half and the arriving size's from there (the address the words stand on, D120),
 // which was a step of 54 px at the top and 22 px at the bottom in a move to or from iPhone.
 import type { Insets } from '../ui/layout/layout';
@@ -20,10 +22,10 @@ export function paneShare(from: SizeEnd, to: SizeEnd, width: number, height: num
   return Math.min(1, Math.max(0, share));
 }
 
-/** The insets of a pane `width` by `height` on its way from `from` to `to`, in whole CSS px. */
+/** The insets of a pane `width` by `height` on its way from `from` to `to`: an end's own at that end, the straight mix between. */
 export function insetsInMove(from: SizeEnd, to: SizeEnd, width: number, height: number): Insets {
   const share = paneShare(from, to, width, height);
-  const one = (a: number, b: number) => Math.round(a + (b - a) * share);
+  const one = (a: number, b: number) => (share <= 0 ? a : share >= 1 ? b : a + (b - a) * share);
   return {
     top: one(from.insets.top, to.insets.top),
     right: one(from.insets.right, to.insets.right),

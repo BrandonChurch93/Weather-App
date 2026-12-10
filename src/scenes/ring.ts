@@ -11,6 +11,7 @@ import type { Vec3, WorldFormat, WorldFrame } from '../core/frame';
 import type { WorldInstantMs } from '../core/time';
 import { MINUTES_PER_DAY } from '../core/settings';
 import { minutesOfLocalDay } from '../core/time';
+import { pointOnFrame } from '../motion/touch';
 import { ringOnFrame } from './camera';
 import { RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TICKS, RING_TUBE_SHARE } from './now/settings';
 
@@ -134,4 +135,31 @@ export function ringStaged(frame: WorldFrame): RingStaged | null {
     hourIds: byHour.map((object) => object.id),
     markId: frame.objects.some((object) => object.id === RING_MARK_ID) ? RING_MARK_ID : null,
   };
+}
+
+/** The ring as it is SEEN on a frame: the circle of its band's centre line, CSS px of the frame. */
+export interface RingSeen {
+  /** The middle of the circle. */
+  x: number;
+  y: number;
+  /** The radius of the circle as the frame's camera shows it. */
+  radiusPx: number;
+}
+
+/**
+ * Where the ring of a frame is seen, by the frame's OWN camera and its OWN twelve hours (kit/spec/MOTION.md, Size to size: the ring is
+ * "one rigid whole" and "slides and rises as a whole"): the hour at twelve and the hour at six, each put on the frame by the world's
+ * projection, stand at the ends of the circle's upright diameter. At rest it is the circle the frame handed (`format.ring`); in a
+ * move it is the circle of that instant, whatever the move, the leg and the way, because the frame of the instant carries the
+ * camera and the hours as the mover has them. Null where the frame has no ring (Desktop, every screen but Now) or the ring is
+ * behind the camera. Pure.
+ */
+export function ringSeen(frame: WorldFrame): RingSeen | null {
+  const ring = ringStaged(frame);
+  if (!ring) return null;
+  const [cx, cy, cz] = ring.centre;
+  const top = pointOnFrame([cx, cy + ring.radiusM, cz], frame.camera, frame.format.height);
+  const foot = pointOnFrame([cx, cy - ring.radiusM, cz], frame.camera, frame.format.height);
+  if (!top || !foot) return null;
+  return { x: (top.xPx + foot.xPx) / 2, y: (top.yPx + foot.yPx) / 2, radiusPx: Math.hypot(top.xPx - foot.xPx, top.yPx - foot.yPx) / 2 };
 }
