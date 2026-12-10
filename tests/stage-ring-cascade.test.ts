@@ -8,7 +8,7 @@ import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
-import { RING_CLOSE, RING_CLOSE_SHARE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
+import { RING_CLOSE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE } from '../src/scenes/now/settings';
 import { RING, RING_ARC } from '../src/world/small/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
@@ -22,8 +22,8 @@ const INSTANTS = Array.from({ length: Math.round(SIZE_RING.beats * PER_BEAT) + 1
 /** The hours' part as the lead bounds it, and one seat's `form` as it stood before the cascade. */
 const HOURS_PART_MOST_BEATS = 3;
 const SEAT_BEATS_BEFORE = 1;
-/** The arc's largest step between two instants: the swell's fastest (1.5 times its mean) over the tube's beats. */
-const ARC_STEP_MOST = 1.5 / (RING_ENTRANCE.ringBeats * PER_BEAT) + NEAR;
+/** The arc's largest step between two instants: the swell's fastest (1.5 times its mean) over the head's beats. */
+const ARC_STEP_MOST = 1.5 / (RING_ENTRANCE.headBeats * PER_BEAT) + NEAR;
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
 
 /** The ring's layout staged at `beat` of the move that brings the ring (`arrives`) or takes it away. */
@@ -73,8 +73,7 @@ describe('the hours\' cascade round the ring', () => {
     for (const beat of INSTANTS) {
       const { mark, hours } = ringAt(true, beat);
       hours.forEach((one, k) => { if (shareOf(one) > NEAR && firstAt[k] === Infinity) firstAt[k] = beat; });
-      // The glass is closed (the head at the ball) before any hour; the last ticks behind the head may still be growing.
-      if (hours.some((one) => shareOf(one) > NEAR)) expect(drawnOf(mark), `at ${beat}`).toBeGreaterThanOrEqual(RING_CLOSE_SHARE - NEAR);
+      if (hours.some((one) => shareOf(one) > NEAR)) expect(drawnOf(mark), `at ${beat}`).toBe(1);
     }
     expect(Math.min(...firstAt)).toBeGreaterThan(RING_ENTRANCE.seatsFrom);
     for (let k = 1; k < RING_HOURS; k += 1) expect(firstAt[k], `seat ${k}`).toBeGreaterThan(firstAt[k - 1]);
@@ -98,11 +97,14 @@ describe('the close', () => {
     expect(Math.abs(RING_CLOSE.headTurnDeg - (360 + RING_ARC.waveDeg + 3 * RING.tubeShare * DEG))).toBeLessThan(NEAR);
     expect(RING_CLOSE.pastHomeDeg).toBeLessThanOrEqual(RING.markTubes * RING.tubeShare * DEG + NEAR);
     const headAt = (beat: number): number => drawnOf(ringAt(true, beat).mark) * RING_CLOSE.headTurnDeg;
-    expect(Math.abs(headAt(RING_ENTRANCE.seatsFrom) - (360 + RING_CLOSE.pastHomeDeg))).toBeLessThan(1e-6);
-    // The last frame of 30 a second before the close: the head is within the ball's width of home, and slower than a degree a frame.
+    const close = RING_ENTRANCE.tubeFrom + RING_ENTRANCE.headBeats;
+    expect(Math.abs(headAt(close) - (360 + RING_CLOSE.pastHomeDeg))).toBeLessThan(1e-6);
+    // The last frame of 30 a second before the close: slower than a degree a frame.
     const frame = 1 / 30;
-    expect(headAt(RING_ENTRANCE.seatsFrom) - headAt(RING_ENTRANCE.seatsFrom - frame)).toBeLessThan(1);
-    expect(RING_ENTRANCE.ticksBeats).toBeLessThanOrEqual(RING_ENTRANCE.seatBeats);
+    expect(headAt(close) - headAt(close - frame)).toBeLessThan(1);
+    // The ticks behind the head finish inside the glass's own beats: the hours' part opens on a whole ring.
+    expect(Math.abs(RING_ENTRANCE.headBeats + RING_ENTRANCE.ticksBeats - RING_ENTRANCE.ringBeats)).toBeLessThan(NEAR);
+    expect(drawnOf(ringAt(true, RING_ENTRANCE.seatsFrom).mark)).toBe(1);
   });
 });
 
@@ -114,8 +116,7 @@ describe('the arc\'s birth', () => {
       if (beat <= RING_ENTRANCE.tubeFrom) expect(drawn, `at ${beat}`).toBe(0);
       expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(before);
       expect(drawn - before, `at ${beat}`).toBeLessThanOrEqual(ARC_STEP_MOST);
-      if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBeGreaterThanOrEqual(RING_CLOSE_SHARE - NEAR);
-      if (beat >= RING_ENTRANCE.seatsFrom + RING_ENTRANCE.ticksBeats) expect(drawn, `at ${beat}`).toBe(1);
+      if (beat >= RING_ENTRANCE.seatsFrom) expect(drawn, `at ${beat}`).toBe(1);
       before = drawn;
     }
   });

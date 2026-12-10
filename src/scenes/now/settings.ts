@@ -26,13 +26,14 @@ export const RING_HOURS = 12;
  * THE BASE (the lead's ruling of 5:08 PM MT): room 2, the mark's part half a beat with its `form` done in the first quarter
  * (`markFormBeats`: a whole white ball by a quarter of a beat, no dead wait after the room), the glass 1.5, the hours 2: 6 beats.
  */
-export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.25, tubeFrom: 2.5, ringBeats: 1.5, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
+export const RING_ENTRANCE = { ringFrom: 2, markBeats: 0.5, markFormBeats: 0.25, tubeFrom: 2.5, ringBeats: 1.5, headBeats: 1.3, ticksBeats: 0.2, seatsFrom: 4, seatApart: 1 / 7, seatBeats: 3 / 7 } as const;
 /**
  * LAB, THE CLOSE (the lead's ruling of Dec 9, 2026, 5:08 PM MT, point 5): the arc's head stands at `headTurnDeg` times the drawn
  * share (src/world/small/index.ts, `arcAt`: one turn, three of the tube's radii and the ticks' wave; the small sculptures' numbers,
- * held to theirs by tests/stage-ring-cascade.test.ts). Over the tube's beats the head eases only as far as `pastHomeDeg` past home,
- * the NOW ball's own radius on the circle, so it is seen to slow into the ball and the easing's end is the close itself; the rest of
- * the share, in which nothing but the last ticks behind the head grows, runs out over `RING_ENTRANCE.ticksBeats` after it.
+ * held to theirs by tests/stage-ring-cascade.test.ts). Over `RING_ENTRANCE.headBeats` the head eases only as far as `pastHomeDeg`
+ * past home, the NOW ball's own radius on the circle, so it is seen to slow into the ball and the easing's end is the close itself;
+ * the rest of the share, in which nothing but the last ticks behind the head grows, runs out over `RING_ENTRANCE.ticksBeats` after
+ * it, inside the glass's own `ringBeats` (the lead's ruling of 5:17 PM MT): the hours' part opens on a whole ring, ticks and all.
  */
 export const RING_CLOSE = { headTurnDeg: 360 + 18 + 3 * (7 / 183) * (180 / Math.PI), pastHomeDeg: 0.95 * (7 / 183) * (180 / Math.PI) } as const;
 /** LAB: the drawn share at which the glass is closed: the head one ball's radius past home. */

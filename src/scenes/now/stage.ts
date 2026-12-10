@@ -186,8 +186,8 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
     const mark = place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]);
     // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
-    // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close.
-    const drawn = clock === null ? 1 : RING_CLOSE_SHARE * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.ringBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.seatsFrom, RING_ENTRANCE.ticksBeats);
+    // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close, before the first seat.
+    const drawn = clock === null ? 1 : RING_CLOSE_SHARE * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
     objects.push(clock === null ? mark : { ...mark, values: { ...mark.values, drawn }, arrival: cameOf(RING_ENTRANCE.ringFrom, RING_ENTRANCE.markFormBeats) });
   }
 
