@@ -1261,3 +1261,29 @@ MEASURED (stage's road, iPhone way back, 1408 by 852, one run each):
 - lab build with its hook 602,287 B as sent (R7 602,042).
 STATED: the stage's arrival carries weatherBorn (false to frame 89, true from 90).
 UNKNOWN: bar (a)'s "never falls" over all of 60 to 90, the clean cell's price, its rests, programs, the iPad way.
+
+## 5.53 (Dec 10, clock READ 01:35:10 MT): R8 STOPPED at the lead's cap of six trials; no cell cut
+
+Lead's bars of 1:24 AM (on lab-lit2.py, which follows the ring): (a) tube's lift never falls by more than 2 through 60
+to 90 and +22 to +40 at 88; (b) no line before 90, the pale stroke under each hour counts; (c) no forming hour darker
+than its ground by more than 3 from 74; (d) no drop before 90; (e) as before; (f) no flash: from 90 no hour or tube
+over its own rest's figure by more than 8. Six trials (V3 to V8, lab-r8-knobs6-on-157d2c69.patch, never for a tree).
+
+WRONG FIRST (lab-r8-stop-4x-r7-over-trial8-74-88-92.png, R7 over trial 8): the pale stroke under each hour still reads
+at 4x at 88 and 92 in every trial: (b) FAILS. It is the tube's own lower edge below the hour's outline: the hour's
+glass is drawn over the tube and does not show the tube through it. The hours at 88 to 92 are paler and larger than
+their clouds at rest and brighter than the tube beside them: (f) FAILS at 90 and 92 (hour 7 +65 against +43 at rest).
+A thin teal outline stands round each forming hour.
+
+MEASURED (trial 8: tube 0.2, hours' sun, fill and shade 0.75 of the gathering vapour's, falling by the sixth power of
+the clouded share; absorb and reach times the glass share; lobes 1.5 times, density 3 times; one run, nine frames):
+- (a) tube's lift 68 +7, 74 +19, 82 +23, 88 +29, 90 +32, 92 +34, 96 +39, 104 +55, 112 +51 (rest +51): met on these.
+- (c) body less ground from 74: least -2 (hour 9 at 74), hour 6 at 74 -31 (the leaving screen's shapes): met on these.
+- (d) lab assert (a drop's size over 0 while weatherBorn is false): 0 lines on trials 6, 7, 8. Met on these.
+- (f) hours at 90: +53 +54 +55 +29 +55 +48 +49 +65 +50 +13 +44 +54 against rest +38 +43 +42 +29 +46 +48 +30 +43 +44
+  +20 +33 +40: seven hours over by more than 8. From 96 none over by more than 5 but hour 6 (+17 at 112, its ground
+  moves). Tube: 104 +55 against +51: met.
+- the forming milk reads 167 to 171 in every hour's middle at 90; grounds 95 (hour 7) to 159 (hour 9).
+- the hours' own cover is 0.95 (light glass), so a lower cover by "the greater of" did nothing (trial 8 = trial 7 on
+  the hours).
+UNKNOWN: every frame of 60 to 90; (e); rests; programs; the iPad way; hours of other kinds than rain.

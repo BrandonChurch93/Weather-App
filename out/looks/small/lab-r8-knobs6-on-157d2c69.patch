@@ -1,5 +1,5 @@
 diff --git a/src/world/small/arrival.ts b/src/world/small/arrival.ts
-index 61dc7368..9abad4ee 100644
+index 61dc7368..bae91997 100644
 --- a/src/world/small/arrival.ts
 +++ b/src/world/small/arrival.ts
 @@ -29,6 +29,10 @@ export function gradeOfPhase(phase: number): Grade | null {
@@ -13,13 +13,13 @@ index 61dc7368..9abad4ee 100644
  export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
  /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
  export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
-@@ -45,17 +49,29 @@ export const thinPx = (here: number, px: number): number => (here >= 1 ? 0 : (AR
+@@ -45,17 +49,34 @@ export const thinPx = (here: number, px: number): number => (here >= 1 ? 0 : (AR
   * body is mixed into what is behind it from its outline inward (the glass's own outline fade, widened). At rest the
   * dress is the one given, untouched. `spanM` the thing's width in metres, `px` its width as drawn.
   */
 -export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: number, px: number): GlassDressOptions {
 +/** LAB ONLY, never for a tree: the lit vapour's numbers by the page's query `lb` (JSON). */
-+export const LAB: { tube?: number; hours?: number; bright?: number; cover?: number; sun?: number; drops?: number } = JSON.parse(new URLSearchParams(globalThis.location?.search ?? '').get('lb') ?? '{}');
++export const LAB: { tube?: number; hours?: number; bright?: number; cover?: number; sun?: number; drops?: number; fall?: number; shade?: number; grow?: number; dense?: number; absorb?: number; reach?: number } = JSON.parse(new URLSearchParams(globalThis.location?.search ?? '').get('lb') ?? '{}');
 +type Milk = NonNullable<GlassDressOptions['milk']>;
 +/**
 + * A body's own vapour as it stands while its glass is `clouded` over (MOTION 9.1, beat 1: vapour gathers into the
@@ -29,7 +29,8 @@ index 61dc7368..9abad4ee 100644
 + */
 +export function vapourOf(own: Milk, clouded: number, share: number, lit: number): Milk {
 +  const look = ARRIVAL.clouded, t = clouded * share, to = (a: number, b: number, by: number): number => a + (b - a) * by;
-+  return { ...own, bright: to(own.bright, LAB.bright ?? look.bright, t), cover: to(own.cover, Math.max(own.cover, LAB.cover ?? look.cover), t), ...(lit > 0 ? { sun: to(own.sun, LAB.sun ?? look.sun, t * lit), ...(own.fill ? { fill: [to(own.fill[0], look.fill[0], t * lit), to(own.fill[1], look.fill[1], t * lit), to(own.fill[2], look.fill[2], t * lit)] as const } : {}) } : {}) };
++  const by = t * lit * clouded ** ((LAB.fall ?? 1) - 1);
++  return { ...own, bright: to(own.bright, LAB.bright ?? look.bright, t), cover: to(own.cover, Math.max(own.cover, lit > 0 ? LAB.cover ?? look.cover : look.cover), t), ...(lit > 0 ? { sun: to(own.sun, LAB.sun ?? look.sun, by), ...(LAB.shade !== undefined && own.shade ? { shade: to(own.shade, 0, by * LAB.shade) } : {}), ...(own.fill ? { fill: [to(own.fill[0], look.fill[0], by), to(own.fill[1], look.fill[1], by), to(own.fill[2], look.fill[2], by)] as const } : {}) } : {}) };
 +}
 +export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: number, px: number, lit = 0): GlassDressOptions {
    if (isWhole(grade)) return dress;
@@ -43,13 +44,17 @@ index 61dc7368..9abad4ee 100644
        : { lobes: [[0, 0, 0, massM]], sigmaPerM: look.depthAcross / (Math.sqrt(Math.PI) * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover * clouded, sun: look.sun, fill: look.fill };
 -    if (dress.rim !== undefined) out.rim = dress.rim * glass;
 -    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * glass };
++    const most = clouded ** (LAB.fall ?? 1);
++    if (lit > 0 && own && LAB.grow !== undefined) out.milk = { ...out.milk!, lobes: own.lobes.map((m) => [m[0], m[1], m[2], m[3] * (1 + (LAB.grow! - 1) * most)] as const), ...(LAB.dense !== undefined ? { sigmaPerM: own.sigmaPerM * (1 + (LAB.dense - 1) * most) } : {}) };
++    if (lit > 0 && LAB.reach !== undefined && dress.reachM !== undefined) out.reachM = dress.reachM * glass ** LAB.reach;
++    if (lit > 0 && LAB.absorb !== undefined && dress.absorbPerM) out.absorbPerM = [dress.absorbPerM[0] * glass ** LAB.absorb, dress.absorbPerM[1] * glass ** LAB.absorb, dress.absorbPerM[2] * glass ** LAB.absorb];
 +    if (dress.rim !== undefined) out.rim = dress.rim * glass * glass; // by the square: the first eighth of the glass lights 1/64 of the rim, not an eighth of it at once
 +    if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * Math.max(glass * glass, ARRIVAL.lineLeast) }; // by the square, as the rim: it has no setter, so its first step is a 64th; // never exactly 0: the glass draws a tube whose line's amount is 0 as a solid body, so an hour flipped from one body to another at the glass's first step
    }
    // Its own light is there as far as its glass is clear and as much of it stands.
    if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
 diff --git a/src/world/small/index.ts b/src/world/small/index.ts
-index e9f4fe4d..9ed5b043 100644
+index e9f4fe4d..d83ea611 100644
 --- a/src/world/small/index.ts
 +++ b/src/world/small/index.ts
 @@ -22,7 +22,7 @@ import { createNightDrawer, NIGHT_PARTS } from './night';
@@ -137,7 +142,7 @@ index e9f4fe4d..9ed5b043 100644
        const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
        let triangles = 0, draws = 0;
 +      // A thing's weather starts as its glass clears (MOTION 9.1; settings: ARRIVAL.weather): in a move its pieces stand at the frame's glass share of their size, none at glass 0.
-+      const falls = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (isWhole(grade) || !(ARRIVAL.weather as readonly string[]).includes(piece.key) ? poses : poses.map((pose) => (pose ? { ...pose, size: pose.size * clear ** (LAB.drops ?? 1) } : pose)));
++      const falls = (piece: Piece, poses: (Pose | null)[]): (Pose | null)[] => (isWhole(grade) || !(ARRIVAL.weather as readonly string[]).includes(piece.key) ? poses : poses.map((pose) => { const size = pose ? pose.size * clear ** (LAB.drops ?? 1) : 0; if (arrival && !arrival.weatherBorn && size > 0) (globalThis as { __labBorn?: number }).__labBorn = ((globalThis as { __labBorn?: number }).__labBorn ?? 0) + 1; /* LAB assert (lead, 1:24 AM Dec 10): a drop's size is 0 while its weather is not born */ return pose ? { ...pose, size } : pose; }));
        const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
        const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
        const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
