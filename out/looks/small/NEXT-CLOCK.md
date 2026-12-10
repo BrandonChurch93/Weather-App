@@ -317,3 +317,24 @@ at rest (not seen at 1 to 1).
   MEASURED: calls 146 with two hours forming (142 at rest), programs 112; bytes as sent arc23 613,765, arc24 613,784,
   arc25 614,037, arc26 614,060 (the line 614,400; lab knobs are in all of them).
 - Patch: `lab-arc12-tip6-ticks-wayB2.patch` (the whole lab on tree 35 at 3407463b; replaces lab-arc11).
+
+### 5.21 Tip 6 with the ticks' rule: the pane at 30 a second; the first-use count of way B's rest frame — written 5:08 PM MT as read
+
+- CLIP (lab, no head; build arc24, no bead, no hours, wave 18): `clips/small-arc-tip6-ticks008-nobead-ipad2x-30fps.mp4`
+  and its strip (every 4th of 60 frames, 2.00 s at 30 a second, real speed; `drawn` = swell(f/59); box css 372,147
+  450 x 450 of the iPad capture at 2x). The pane before it (`...roundcap-wave36...15fps`) was drawn BEFORE the tick mend.
+  WRONG by my eye on the strip: the first 12 frames are a small capsule alone at the seat (no bead in this pane: the
+  bead is the stage's); the seat end stays an open round end until the head closes over it at frame 52.
+- THE CAP'S LINE AT 0.4 (the lead's point 4): at 6x by eye (box 1299,342 120 x 120) the cap's line is one smooth round
+  with single-pixel steps; no 8.9 px step is on the still. The step was the finder's.
+- WAY B'S DEAR REST FRAME (the lead's point 1, one line): MEASURED (run e3-B, 5:01 to 5:03 PM, live iPad low, 250 ms
+  steps): programs given their FIRST draw call: 111 in step 0 (the door's) and 0 in every later step, the first frame
+  with hours (5,284 ms) and the first frame at rest (4,305 ms) among them; buffer data 329 KB and 93 KB in those two;
+  dresses made 14 and 1. So nothing is made, linked or first called in B's rest frame. STATED, not measured: the
+  door's warm draw has an empty range, so a program's first SHADED pixel falls in a frame; way B's forming bodies wear
+  the arrival variants, so the rest programs shade first at rest. The world builds a lab warm draw to test it
+  (4:58 PM); nothing of mine is built for it. The tree's road was NOT re-run with this count.
+- THE STAGE'S FINDING (5:05 PM, in my file): at `drawn` 0 the ring's grade is null, so the tube's radius stays 0 and
+  the NOW mark takes its box size and no lift to the eye; with the first step of glass it takes the tube's. Half-scale:
+  7 x 7 px alone, 6 x 5 px in the first frame with glass. Owed in the lab: one size and one place for the mark while
+  a ring of hours stands under it.
