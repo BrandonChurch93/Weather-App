@@ -55,7 +55,7 @@ import { moonInStage, nearUniforms, setNear, type NearLight, type StageMoon } fr
 import { lightOf, type FrameLight } from './light/frame';
 import { nearBook, ringLightsAsked } from './light/near';
 import { jarLightsAsked } from './land/dome-inside';
-import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
+import { flashesOf, lightningLights, closeCut, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
 import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
@@ -1121,15 +1121,19 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The cloud's middle and its size as the frame has them: the built ones where the frame's glass is the built width.
     const heartHere = sized.share === 1 ? [heartAt.x, heartAt.y, heartAt.z] as const : toFrame([heartAt.x, heartAt.y, heartAt.z], sized.low, sized.share);
     const flashBody = { middle: heartHere, widthM: W * sized.share, heightM: cloudH * sized.share, waterY: 0 };
-    const bolts = sculptureHere ? lightningLights(flashes, flashBody, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)) : [];
+    // The stroke's lights by the nearness of the view (LIGHTNING.near; fault 318, law M10): the cloud's box as a share of the
+    // frame's area. One share for the cloud's lights, its bolt and its channel; the Storm tower's stroke below keeps its own.
+    const seenPx = frame.camera.focalPx / Math.hypot(cam.position.x - heartHere[0], cam.position.y - heartHere[1], cam.position.z - heartHere[2]); // CSS px to a metre at the cloud's middle
+    const strokeShare = lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value) * closeCut((flashBody.widthM * flashBody.heightM * seenPx * seenPx) / (frame.format.width * frame.format.height));
+    const bolts = sculptureHere ? lightningLights(flashes, flashBody, strokeShare) : [];
     // The strike's channel: from the flash's place inside the cloud to the water under it, lit by the strokes alone.
     const strike = bolts.length > 0 ? flashes.find((flash) => flash.name === LIGHTNING.strike) : undefined;
     const from = strike ? lightningLights([{ ...strike, share: 1, sources: 1 }], flashBody)[0]?.centreM : undefined; // the strike's own place, whatever else flashes
-    bolt.set(strike && from ? { seed, startBars: strike.startBars, top: [from[0], from[1], from[2]], foot: [from[0], 0, from[2]], share: boltShare(strike.strokes, strike.sinceS) * lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), grown: boltGrown(strike.sinceS), exposure: exposureOf(LIGHTNING.fitSunDeg), widthPx: rtW, heightPx: rtH } : null);
+    bolt.set(strike && from ? { seed, startBars: strike.startBars, top: [from[0], from[1], from[2]], foot: [from[0], 0, from[2]], share: boltShare(strike.strokes, strike.sinceS) * strokeShare, grown: boltGrown(strike.sinceS), exposure: exposureOf(LIGHTNING.fitSunDeg), widthPx: rtW, heightPx: rtH } : null);
     // The water's: the bolt's foot for the sea (x, z, the glare's reach in metres, and 1 while the channel is lit; all 0 otherwise, so a frame with no strike reads nothing).
     { const at = bolt.lit ? strikeFoot(flashes, flashBody) : null; bgMat.uniforms.uBoltFoot.value.set(at ? at[0] : 0, at ? at[2] : 0, at && from ? BOLT.foot.reach * Math.hypot(from[0] - at[0], from[1] - at[1], from[2] - at[2]) : 0, at ? 1 : 0); }
     // The channel's own light in light(), on its own line: with the heart's and the foot's, in the lightning's places.
-    if (strike && from) bolts.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], 0, from[2]], boltShare(strike.strokes, strike.sinceS) * lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), boltGrown(strike.sinceS)));
+    if (strike && from) bolts.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], 0, from[2]], boltShare(strike.strokes, strike.sinceS) * strokeShare, boltGrown(strike.sinceS)));
     // The Storm tower's strike (MOTION 8.3): its lights enter light() in the lightning's places, with the tower's own boxes as the body (the anvil the cloud the heart stands in, the column's under side the level its channel ends on). None in a frame with no tower.
     bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));
     boltsLit = bolts.length;
