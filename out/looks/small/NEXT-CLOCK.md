@@ -854,3 +854,45 @@ B as sent (over the line of 614,400; nothing of it is a head).
 
 UNKNOWN: whether hour 8's shade holds with `mid`; the mist at other keys; the cross on the stage's frames with K4
 or K5.
+
+## 5.38 Fault 373's gate on a clean d9feae16: rainbow ends equal, sunny at noon does not, by a rest that is not the ring's (10:02 PM MT, Dec 9)
+
+WRONG first: sunny at noon does NOT end equal with the mend on my walk. `kind=sunny&time=12:00`, iPhone to iPad,
+pixel ratio 0.5: frame 1080 differs from the iPad address alone in 2,487 px and frame 1086 in 2,261 px, greatest 1
+level (the tree: 5,388 px greatest 39, and 5,132 px greatest 26). The mend takes the ring's tube away whole; what
+stays is a speckle of single levels outside the tube: two lobes beside the ring over the horizon and the sea, and
+under the week's plates. With my hour ring and my icon boxes not drawn at all (a lab hook, never for a tree) the
+rest stands: 2,533 and 2,328 px, greatest 1. So it is not the ring's core and not my boxes; whose: UNKNOWN.
+Inside the move the eye cannot tell tree from mend (the same). My walk is a copy of the sky's road, not the road:
+its hashes of the address alone differ from the world's. Slips: a mail to the stage stamped by reckoning (9:44 for
+21:41); one type check outside the lock at 21:52; a walk that ran out of its 172 s turn and was drawn again by 3.
+
+MEASURED (clean /tmp/t36 at d9feae16; the patch as the world sent it back, sha1 bd254fa908b0; lab tool
+/tmp/s110/walk.mjs: a fresh page for the arrived address alone at frames 1080 and 1086, then a fresh page for the
+move `{from: /now?size=A&kind=K, to: /now?size=B&kind=K, startedAtBars: 4, lengthBeats: 2}` at frames 954 to 1086
+by 2, the viewport the larger of the two sizes, pixel ratio 0.5; px counted on screenshots):
+- Bytes, one worktree, one run each: tree 601,697 as sent, 1,828,004 as written; mend 601,710, 1,828,000.
+- Type check exit 0 (through the lock, 22:00).
+- Rainbow, mend: iPhone to iPad EQUAL (1080 ed2abe9bb789, 1086 0160c3ae3d26); iPad to iPhone EQUAL (65b33c170520,
+  0c03b87e21fd); Desktop to iPad EQUAL (frames 960 to 1086 by 3). The tree, iPhone to iPad: NOT EQUAL
+  (e84b41b13db2, f0eaf500d308; 2,063 and 2,073 px against the address alone, greatest 9; the world's count 2,064
+  and 2,074).
+- The mend changes 30 of the 67 frames: 986 to 996, 1022, 1028 to 1034, 1044 to 1048, 1054 to 1068, 1072 to 1086.
+  Tree against mend: 986: 1,342 px (1,259 by 1 or 2 levels, 75 by 3 to 5, 6 by 6 to 9, 2 by 10 or more, greatest
+  17); 1000, 1020, 1040 equal by hash; 1060: 2,937 px (2,385 by 1 or 2, 546 by 3 to 5, greatest 11); 1080: 2,063
+  px (2,050 by 1 or 2, greatest 9).
+- Sunny, `kind=sunny` at its own test time, mend: 2,506 and 2,435 px against the address alone, greatest 1.
+
+Sheets: lab-arc30-fault373-ring-in-move-tree-over-mend-1to1.png;
+lab-arc31-fault373-sunny-noon-end-against-alone-tree-mend-hook-1to1.png.
+
+STATED (the stage, 9:55 PM): K4 on markBase9: the cross's largest fall 15 (bar 16) passes; the way back's largest
+rise 17 at frames 206 to 207 (the heart 66 to 83) is one over 16.
+
+UNKNOWN: the owner of the 1-level rest on sunny; sunny on the world's own road with the mend.
+
+Added at 10:05 PM MT (read after the line of 10:01): iPad to Desktop, rainbow, mend: EQUAL (1080 7d547f837b1b,
+1086 bb9134fc2303; frames 960 to 1086 by 3). My tests on the clean tree with the mend, through the lock: 19 files
+green of 20, 185 cases passed, 1 expected fail; tests/stand-ins.test.ts line 28 red on hour-ring's row ("relabelled
+without a change"), as ruled: the row is restamped when the patch becomes a head, not before. This heartbeat is 6
+minutes late (due 21:59:33): my slip.
