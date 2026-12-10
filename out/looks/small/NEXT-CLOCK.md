@@ -695,3 +695,42 @@ draw take one mist round the group; at no share the body darker than its mist.
   (now at 904,981; 905,981; 911,981; 915,979; 917,977; 896,970).
 - Lab build mark13: 615,007 B as sent, 1,876,853 written, tree 35 with the lab (a lab, over the line; no head).
 - Sheet lab-arc22-bead-R1-beside-ipad01-and-tree-6x.png: the picture, R1, tree 35, each the same box 6 times.
+
+### 5.34 written 8:54 PM MT, Dec 9 (clock as read)
+
+- WRONG FIRST: a haze stands round the bead (+30 at radius 20, +8 at radius 40 with a light of 16; the picture none).
+  The disc is one flat 244 (the picture 255 to 240 across it). The ring is greyer than the picture's. markBase8's
+  knob (r 600) FAILS the coming by my own measure; I handed it to the stage: my fault.
+- The lead, 8:34 PM MT (read 8:41): the mist's 160 yields ("not whiter than the tube", the shade and the colour aim
+  hold; the cell's level is accepted as the level; the cell NOT passed: brown blots; next cell the lumps' lead 0.65
+  then 0.5, turn 0.6 to 0.85 kept, by eye on hour 9, a sun hour and a cloud hour at three shares). Bead order: haze
+  against light (no haze wins, the core may read 245), the ring see-through, the dark pixels capped at 20 minutes.
+- The stage, 8:37 PM MT (STATED by it, its stage.ts lines 194 to 202 on markBase7): values.radius IS arrival.opacity;
+  opacity = swell((f - 66) / 15) coming, 1 - swell((f - 303) / 15) leaving, swell = 3t^2 - 2t^3. Frames 67 to 81:
+  0.0127, 0.0486, 0.104, 0.1754, 0.2593, 0.352, 0.4501, 0.5499, 0.648, 0.7407, 0.8246, 0.896, 0.9514, 0.9873, 1.
+- The world, 8:42 PM MT (STATED by it from tree 36): uBehind is filled before the glass pass and holds no glass of the
+  same pass; a whole body's glass draw is unblended, only an arriving body is blended; the cover as alpha is the
+  mirror's road only; edgeCoverPx 0 on the core is the road by dress alone. 8:45 PM MT: no dress and no pass leaves a
+  body out of the glow; a pixel at or under 1.0 gives it nothing.
+- MEASURED 8:45 to 8:47 PM MT (run e8, iPad 2x, frame 600): the core with edgeCoverPx 0: no dark pixel (0 under the
+  frame without the mark by 3 or more inside radius 19, darkest +2). Haze over the frame without the mark at radius
+  20 / 30 / 40: light 16: +29 / +15 / +7 (peak 246); light 10: +19 / +9 / +4 (peak 238); the ring's light 6 or 9
+  changes none of it.
+- MEASURED 8:48 PM MT, the picture's bead anew (iPad 01, pixels of 240 or over; my 9.87 px of 7:58 PM counted only
+  250 or over on a shaded disc and was wrong): the disc's middle 910.4, 964.6, radius 11.9 px (x 899 to 922, y 953 to
+  976), one-pixel edge; shaded 255 at the lower left to 238 at the upper right; the ring 6 px wide to radius 18, 163
+  to 172 over a ground of 135 to 140, one-pixel outer edge, the tube's lines seen through it.
+- MEASURED 8:52 PM MT (run e10), lab K1 = core 0.915 of the ball, light 16, edgeCoverPx 0, coreLeast 0.9, skin 0.01,
+  tint 1, 0.85, 0.55; ring size 1.385, light 1.5, its own opacity 0.3, coreReach 3, coreLeast 1 (flat), edge 1 px,
+  back 0.9, tint 1, 0.85, 0.65: disc radius 11.79 at 244; ring 156 to 163 (row), 150 to 155 (column); ring rgb
+  165,156,149 (the picture 184,167,153). Sheet lab-arc23-bead-K-beside-ipad01-5x.png: the picture, K1, K2 (ring
+  light 2.5, opacity 0.2), K3 (1, 0.4), K5 (K1 with a core light of 10), each the box 872,932 72 x 72, 5 times.
+- MEASURED 8:39 to 8:44 PM MT, the coming at iPad 1x (1194 x 834, the ball 13 px; SIZE=1408x852 draws no ring on my
+  seat: the Desktop's layout), the stage's fifteen shares, peak over the ground by frame 67 on:
+  - markBase8's knob (r 600): 0, 0, 1, 3, 13, 29, 56, 93, 144, 159; width over 6 levels 0, 0, 0, 0, 2, 5, 6, 9, 12,
+    22; darkest -15. FAILS (nothing in 67 to 70, steps 27, 37, 51).
+  - lab h1 (size from 0.6 at the first light; core q 0.06, ring q 0.15, light 16 and 9; the old soft core edge): 1,
+    8, 18, 34, 53, 73, 93, 110, 126, 141, 154, 164, 171, 176; width 0, 3, 8, 10, 11, 12, 13, 13, 15, 16, 18, 27, 34,
+    39; darkest -14 to -20 from frame 72. A knee of 1 in the lab's map made the opacity not a number at share 1 (a
+    magenta disc on my seat's last label): my lab knob's fault, mended in the lab (share 1 returns 1).
+- Lab build mark15: 615,047 B as sent, 1,876,918 written (tree 35 with the whole lab; over the line; no head).
