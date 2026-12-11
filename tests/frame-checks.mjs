@@ -15,7 +15,7 @@
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
@@ -370,7 +370,7 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`review ${size}: ${problem}`);
     await context.close();
   }
-  // The built page asks nothing outside its own folder (O28): it declares its own icon, a data one, so the browser asks
+  // The built page asks nothing outside its own folder (O28): it declares its own icons, files of its own folder, so the browser asks
   // the host's root for no `/favicon.ico`; every address its markup names is a data one or a path under its folder; and
   // a page opened from it sends no request to another host or for a favicon.
   {
@@ -379,7 +379,10 @@ await withApp(async ({ browser, origin }) => {
     const leaves = named.filter((address) => !address.startsWith('data:') && (/^[a-z][a-z0-9+.-]*:/i.test(address) || address.startsWith('/') || address.split(/[?#]/)[0].split('/').includes('..')));
     const icons = [...html.matchAll(/<link\b[^>]*\brel="[^"]*\bicon\b[^"]*"[^>]*>/gi)].map((match) => match[0]);
     if (leaves.length > 0) failures.push(`the built page names addresses outside its own folder: ${leaves.join(', ')}`);
-    if (icons.length !== 1 || !/href="data:/.test(icons[0])) failures.push(`the built page declares ${icons.length} icon(s) (${icons.join(' ')}); one with a data address keeps the browser from asking the host's root`);
+    // Restated Dec 11, 2026 (the stand-in `page-icon` ended). Old: one icon with a data address. New: the tab's icon and the home
+    // screen's, each a file of the built page's own folder that is there; `leaves` above holds every address to the folder.
+    const iconFiles = icons.map((icon) => (/href="([^"]*)"/.exec(icon) ?? [])[1] ?? '');
+    if (icons.length !== 2 || iconFiles.some((file) => file.startsWith('data:') || !existsSync(join(ROOT, 'dist', file)))) failures.push(`the built page declares ${icons.length} icon(s) (${icons.join(' ')}); two files of its own folder keep the browser from asking the host's root`);
     const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
     const asked = [];
     page.on('request', (request) => asked.push(request.url()));

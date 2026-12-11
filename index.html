@@ -4,8 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Weather App</title>
-    <!-- The page's icon, a first form drawn here (the cloud and the bow of the film's home screen icon) until the build's own render of its glass cloud is made. A data address: a browser asks the host's root for none. src/app/pageIcon.ts. -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3ClinearGradient%20id='s'%20x2='0'%20y2='1'%3E%3Cstop%20stop-color='%2316277a'/%3E%3Cstop%20offset='.46'%20stop-color='%233a3696'/%3E%3Cstop%20offset='.8'%20stop-color='%238f5ea8'/%3E%3Cstop%20offset='1'%20stop-color='%23dc8ea2'/%3E%3C/linearGradient%3E%3CclipPath%20id='c'%3E%3Crect%20width='100'%20height='100'%20rx='24'/%3E%3C/clipPath%3E%3Cg%20clip-path='url%28%23c%29'%3E%3Crect%20width='100'%20height='100'%20fill='url%28%23s%29'/%3E%3Cg%20fill='none'%20stroke-width='2.4'%3E%3Cpath%20d='M59.2%2062.5A30%2030%200%200%201%2084%2092'%20stroke='%23ff5a5a'/%3E%3Cpath%20d='M58.8%2064.8A27.6%2027.6%200%200%201%2081.6%2092'%20stroke='%23ffa64d'/%3E%3Cpath%20d='M58.4%2067.2A25.2%2025.2%200%200%201%2079.2%2092'%20stroke='%23ffe066'/%3E%3Cpath%20d='M58.0%2069.5A22.8%2022.8%200%200%201%2076.8%2092'%20stroke='%236fdc8c'/%3E%3Cpath%20d='M57.5%2071.9A20.4%2020.4%200%200%201%2074.4%2092'%20stroke='%235ab0ff'/%3E%3Cpath%20d='M57.1%2074.3A18%2018%200%200%201%2072%2092'%20stroke='%239a7bff'/%3E%3C/g%3E%3Cpath%20d='M30%2068a12.5%2012.5%200%200%201-1.6-24.9A17.5%2017.5%200%200%201%2062.4%2039.6%2014.3%2014.3%200%200%201%2071%2068z'%20fill='%23e4ecff'%20fill-opacity='.9'%20stroke='%23fff'%20stroke-width='1.6'/%3E%3Cellipse%20cx='40'%20cy='44'%20rx='8'%20ry='4'%20fill='%23fff'%20fill-opacity='.7'%20transform='rotate%28-28%2040%2044%29'/%3E%3C/g%3E%3C/svg%3E" />
+    <!-- The installed app (kit/spec/SCREENS.md, section 11): the page's icon is a still frame of the build's own glass cloud, named from the page's own folder (with none declared a browser asks the host's root for one), and the manifest gives it in its four sizes with the app's short name. src/app/pageIcon.ts holds the list. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0b1f4a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Weather" />
   </head>
   <body>
     <!-- The preloader's cover (src/app/preloader.ts): the ground and one hairline, painted before any script of the program has loaded. The line under it sets the ground from what the device keeps (src/app/ground.ts). -->

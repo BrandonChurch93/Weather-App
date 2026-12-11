@@ -12,10 +12,10 @@
     {
       "name": "page-icon",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/pageIcon.ts",
-      "sha256": "818ae4fecbb68a9312b4e1750c9ac0668e0774c07fb29d390cef8493e771a0bb",
-      "says": "The page's own icon (O28). Stand-in, in a first form since Dec 11, 2026: the page's head declares a drawn icon in a data address (an SVG in index.html: the cloud and the bow of the film's home screen icon on the deep sky going to rose), so that a visitor's tab shows an icon and no browser asks the host's root for `/favicon.ico`. Before that day the address was the empty one (`data:,`). It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
+      "sha256": "425418e37c797744d01022a4afcbeacb86979eda417b86a05671760c4920bede",
+      "says": "The page's own icon and the installed app (O28; kit/spec/SCREENS.md, section 11; P17). Built, a first form (Dec 11, 2026): index.html names the tab's icon and the home screen's from the page's own folder (`./icons/`), so that no browser asks the host's root for `/favicon.ico`, and `public/manifest.webmanifest` gives the app's names (config/showcase.json, `app`), the start address in the page's own folder, the display mode `standalone`, the opening's blue and the icon in its four sizes: 180, 192 and 512 px, and a 512 px one with the cloud inside the centre 80%. The icon is a still frame of the build's own glass cloud, drawn by the build in capture. What it lacks: the frame is the cloud in the sky of the opening's sixth beat, not yet the cloud alone on the flat deep blue; no launch from a real home screen has been made. src/app/pageIcon.ts holds the list; tests/page-own-folder.test.ts holds the page, the manifest and the files to it."
     },
     {
       "name": "screen-now",
@@ -158,7 +158,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "402d891843adea793afbeb7ec86602d6d1fd9db59d6851ebc6e8d4e973891485",
+      "sha256": "fbb39c0b6fd2f785264cda1edb2aad47939118a27c8f8f513aee0db0aae11209",
       "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
@@ -172,26 +172,26 @@
     {
       "name": "ring-of-light",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "cc4933a2892ad64ff2cf6f33548f862b22ffd1180b68f1a10c9e9bb11516beca",
-      "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
+      "sha256": "aeb5a26ae2dd6f0a337419fcc83887d2093be833ac6bfad5452528788c62c301",
+      "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
       "name": "search-pill-on-phone",
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "9b547e4f436a22d7f72a516874e4dd3766876e9f58981b3b74153cd1e1284a67",
+      "sha256": "3721183f96326c4f9418ea21bf85f70dfcf56c13a3a34667137625141e3f955d",
       "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
     },
     {
       "name": "level-steps",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/level.ts",
-      "sha256": "121ce4682720b3c43b681071e2f297667eb8cdc344749777fae9f4d3ba24eb8a",
-      "says": "A live page does not step its level (kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it). Stand-in: the level the probe picks before the first frame stands for as long as the page does. The rule is whole in src/app/level.ts and runs only on a page whose address starts it (`level=from-high`, a builder's word), because a step today builds in its frame: the pipeline is made anew (src/world/pipeline.ts, `madeFor`), and the tower's and the rod's meshes for the new level are built (src/world/stage/tower.ts, src/world/stage/index.ts); fault 149. Struck when tests/level-probe.mjs counts nothing made across a forced step in all three places."
+      "sha256": "5d78870fc41e9ff534a32c2c95708b508a48bf9d6fc0f6a8622a3b889c675fa8",
+      "says": "A live page steps its level by the rule of kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it, from the level the probe picks before the first frame. Built, a first form (Dec 11, 2026): a step still makes the pipeline anew and builds the tower's and the rod's meshes in its frame (src/world/pipeline.ts, `madeFor`; src/world/stage/tower.ts, src/world/stage/index.ts; fault 149, open), so the frame of a step is a long one; for that reason the product's rule does not step up again to a level it stepped down from while the page stands (`LEVEL_ONCE`). A level named in the address (`level=high`) never steps; a builder's word (`level=from-high`) runs the plain rule. The step makes nothing new once tests/level-probe.mjs counts nothing made across a forced step in all three places."
     },
     {
       "name": "live-motion-clock",
