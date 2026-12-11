@@ -716,7 +716,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
-    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, beat: moving.state.beat, beats: moving.move.lengthBeats } } : {};
+    if (moving === null || moving.move.name !== 'size-to-size') return {};
+    // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
+    // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
+    // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
+    const clock = moving.state.share > 0 ? { beat: moving.state.beat, beats: moving.move.lengthBeats } : {};
+    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
