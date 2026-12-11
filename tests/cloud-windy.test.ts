@@ -52,15 +52,16 @@ describe("Windy's vapour", () => {
     expect(frameOf('clear').objects.filter((object) => object.part === NAME)).toEqual([]);
   });
 
-  it('is the sheet\'s very text on one card a stream, after the glass, WITH the depth test and writing no depth: three at high and in a capture, two at medium, none at low', () => {
+  it('is the sheet\'s very text on one card a stream and one off each curl, after the glass, WITH the depth test and writing no depth: six at high and in a capture, two at medium, none at low', () => {
     expect(W.passes).toEqual(['front']);
-    expect(W.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 });
+    expect(W.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 }); expect(W.peel.levelFrom).toEqual({ final: 0, high: 0, medium: 3, low: 3 });
     expect(STREAMS.three.length).toBe(3);
-    for (const [tier, count] of [['final', 3], ['high', 3], ['medium', 2], ['low', 0]] as const) {
+    // A card a stream, then a card off each curl: the curls' at high and in a capture alone.
+    for (const [tier, count, peel] of [['final', 3, 3], ['high', 3, 3], ['medium', 2, 0], ['low', 0, 0]] as const) {
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('windy', 'desktop', tier));
-      expect(asks.length).toBe(count);
+      expect(asks.length).toBe(count + peel);
       for (const ask of asks) {
         expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
         expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
@@ -68,7 +69,7 @@ describe("Windy's vapour", () => {
         expect(ask.near).toBeGreaterThan(0);
         expect(ask.bright).toBeGreaterThan(0); expect(ask.bright).toBeLessThanOrEqual(W.cover);
       }
-      expect(asks.map((ask) => ask.seed)).toEqual(W.seeds.slice(3 - count));
+      expect(asks.map((ask) => ask.seed)).toEqual([...W.seeds.slice(3 - count), ...W.seeds.slice(3 - peel).map((seed) => seed + W.peel.seed)]);
     }
     // The travel is a whole number of the read's lengths a loop, and half of it (whole still) under the reduced-motion word.
     expect(Number.isInteger(W.travel)).toBe(true); expect(Number.isInteger(W.travel / 2)).toBe(true);
@@ -79,12 +80,13 @@ describe("Windy's vapour", () => {
     const w = glass.box[0] * glass.at.scale[0];
     const { asks, draw } = stand();
     draw(windy);
-    asks.forEach((ask, i) => {
+    asks.slice(0, 3).forEach((ask, i) => {
       const s = STREAMS.three[i]!, long = W.over * Math.hypot(s.end[0] - s.tail[0], s.end[1] - s.tail[1]);
       // The card's long side (its second column) is the card's length, its first the card's width.
       expect(Math.hypot(ask.matrix[4]!, ask.matrix[5]!, ask.matrix[6]!)).toBeCloseTo(long * w, 6);
       expect(Math.hypot(ask.matrix[0]!, ask.matrix[1]!, ask.matrix[2]!)).toBeCloseTo(W.wide * w, 6);
     });
+    asks.slice(3).forEach((ask) => { expect(Math.hypot(ask.matrix[4]!, ask.matrix[5]!, ask.matrix[6]!)).toBeCloseTo(W.peel.long * w, 6); expect(Math.hypot(ask.matrix[0]!, ask.matrix[1]!, ask.matrix[2]!)).toBeCloseTo(W.peel.wide * w, 6); });
     const none = stand();
     none.draw(frameOf('clear'));
     expect(none.asks).toEqual([]);
