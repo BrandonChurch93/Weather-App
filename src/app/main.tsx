@@ -524,7 +524,10 @@ function start(): void {
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
     // LAB (step 2): the glass of the tab pill as a layout forms it at its own size.
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
-    return slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
+    const share = at.uiShare;
+    return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
