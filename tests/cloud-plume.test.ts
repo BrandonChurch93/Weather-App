@@ -173,8 +173,10 @@ describe("the blizzard's plume", () => {
     plain.draw(blizzard); none.draw(blizzard, arrived(0, 1)); half.draw(blizzard, arrived(0.5, 1)); fade.draw(blizzard, arrived(1, 0.25));
     plain.asks.forEach((ask, i) => {
       expect(none.asks[i]!.bright).toBe(0);
-      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5, 12);
-      expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25, 12);
+      // By the share to the row's power (third form, Dec 11, 2026: the sheet's light is many times the sky's, so by the share alone the plume read whole at a quarter of its ramp).
+      expect(P.ramp).toBe(3);
+      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
     });
   });
 
