@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "8b21c44d1b2a97fe90e3f84ba40731d8a85618625a1712b4f026eff6786a68eb",
+      "sha256": "ff09cfaf5d36d648ac9183d359f3a80b00639253c7b20270939210d97cb38dc8",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "a9a15332f01a32da51696c9b937e1db6acf601dbce5a45fb7d06e8d3ee6b1342",
+      "sha256": "efff26325986a7d6b779419abcd74f3abdcdd61df0cf94f981fb290f91a59ad7",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
