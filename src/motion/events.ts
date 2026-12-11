@@ -175,6 +175,9 @@ export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEven
   return { name: 'bow.shoot', share, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow' };
 }
 
+/** The events of arrival handed as waiting while their move still runs (see `arrivalEventsAt`). */
+const ARRIVAL_WAITS: readonly EventName[] = ['mercury.set'];
+
 /**
  * The events of arrival (`frost.grow`, `mercury.set`, `funnel.touch`: 3.0, 3.9, 3.17, 3.19): once, on the
  * move's end, which is the first beat after it, in a move that brings the kind. Not under reduced motion,
@@ -187,6 +190,9 @@ export function arrivalEventsAt(move: EventMove, motionBars: MotionBars): Runnin
     if (!line.arrival) continue;
     const share: Share = beatsOfBars(motionBars - move.endBars) / line.lengthBeats;
     if (share >= 0 && share < 1) running.push({ name: line.name, share, startBars: move.endBars, strength: 1, by: 'move', fade: false, on: move.toKind });
+    // The family's line (Dec 11, 2026): while the move that brings the kind still runs, `mercury.set` is handed as waiting, as a cue's hold hands it, so the liquid stands in the bulb while its
+    // glass forms and does not fall from its level to the bulb in one frame on the move's end.
+    else if (share < 0 && ARRIVAL_WAITS.includes(line.name) && motionBars >= move.startBars) running.push({ name: line.name, share: 0, startBars: move.endBars, strength: 1, by: 'move', fade: false, on: move.toKind, waiting: true });
   }
   return running;
 }
