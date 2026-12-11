@@ -13,6 +13,7 @@
 // THE BLIZZARD'S PLUME (the lead's ruling of 5:20 PM MT, Dec 8, 2026) is the same text and the same drawer on cards of
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
+import { HURRICANE } from '../glass/hurricane';
 import { STREAMS } from '../glass/streams';
 import { MOTION } from '../shared/motion';
 import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
@@ -119,8 +120,44 @@ export const WINDY = {
   passes: ['front'],
 } as const;
 
+/**
+ * THE HURRICANE'S CLOUD BANDS (kit/spec/MOTION.md 3.20; picture Hurricane: white bands of cloud wound along the two glass
+ * arms, round the eye). A first form (the lead's order of Dec 11, 2026, 3:05 PM MT: the hurricane has no cloud in it at
+ * all): the sheet's own text on cards laid chord by chord along each arm's middle line, a little before the glass, on
+ * Now and on the Map alike (wherever the frame holds the spiral). No march, no new text. The arms' line is the world's
+ * own (`HURRICANE`, ../glass/hurricane.ts), read and not changed, and the cards take the glass's own turn. It lacks the
+ * picture's body (the bands are flat and stand on the arms alone, not between them), its rags off the rim and the wisps
+ * in the eye.
+ */
+export const BANDS = {
+  /** The part whose objects it lies along. */
+  of: 'hurricane-spiral',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. A storm's cloud is lit by its sky. */
+  across: 3, strand: 0.3, travel: 1, skyShare: 0.8,
+  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. No turn: a card is a short chord, wider than it is long, and a strand that swayed across it stood as a tooth across the arm; the strands run straight along the run and the tile's curl alone moves them. */
+  card: [0.25, 1, 0, 0.7],
+  /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
+  cover: 0.7, thin: 0.45,
+  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. */
+  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 0 },
+  /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
+  over: 1.8, wide: 1.5, before: 0.05,
+  /** A card's seed: the first, the step a card and the step an arm. */
+  seed: [0.13, 0.17, 0.41],
+  /** The glass's own turn is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the turn is `MOTION.turnDeg`; the stage carries the rise). */
+  ride: 0.13,
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/** A point of an arm's middle line and the arm's half width there, in box widths from the box's middle: `u` 0 at its root to 1 at its tip, `way` 1 the upper arm and -1 the lower (the world's own arms: ../glass/hurricane.ts, `hurricaneMesh`). */
+export function armAt(u: number, way: 1 | -1): [number, number, number] {
+  const H = HURRICANE, far = H.root + H.out * u ** H.power, a = (H.from + (H.to - H.from) * u) * Math.PI / 180;
+  return [H.eye[0] + way * far * Math.cos(a), H.eye[1] + way * far * Math.sin(a) * (way < 0 ? H.lowTall : 1), Math.max(0, Math.min(H.half * Math.sin(Math.PI * u ** H.early) ** H.bell, far - H.clear))];
+}
+
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, W = WINDY, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -213,6 +250,27 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
     STREAMS.three.forEach((s, n) => {
       if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
+  }
+});
+
+/** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
+export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? B.travel / 2 : B.travel;
+  (u.uCard!.value as Vector4).set(...B.card);
+  const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
+  for (const o of pass.frame.objects) {
+    if (o.part !== B.of || per < 1) continue;
+    const w = o.box[0] * o.at.scale[0], k = B.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
+    ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
+    u.uNear!.value = B.before * w;
+    for (const way of [1, -1] as const) for (let n = 0; n < per; n += 1) {
+      const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
+      const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), [, , half] = armAt(um, way), long = B.over * Math.hypot(x0 - x1, y0 - y1), turn = Math.atan2(y0 - y1, x0 - x1);
+      u.uSeed!.value = B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * (1 - B.thin * um);
+      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x0 + x1) / 2 * w, (y0 + y1) / 2 * w, 0).scale(size.set(B.wide * 2 * half * w, long * w, 1)));
+      draw();
+    }
   }
 });
 
