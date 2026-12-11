@@ -136,6 +136,8 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
   return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) });
 }
 
+/** The angles a line of the hour ring has its rows at: the ring's own whole steps and, sorted in among them, `extra` ones (an arc's exact ends, ./index.ts arcAt: everywhere else the rows are the closed ring's own, so the lines do not change as the ring closes). */
+const ringTurns = (steps: number, extra?: readonly number[]): number[] => { const ts = Array.from({ length: steps }, (_, i) => (TURN * i) / steps); return extra?.length ? ts.concat(extra.map((t) => ((t % TURN) + TURN) % TURN)).sort((x, y) => x - y) : ts; };
 /**
  * The lit band of the hour ring's tube as a flat ribbon in the ring's plane (the lead's ruling 1 of Dec 6, 2026, 6:29 AM
  * MT: the band's rise is shaped before the tone curve). Its middle line leans off the tube's own by `offM`, to the
@@ -154,10 +156,10 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
  * away from the sun rose to 193 only, where the picture's rises to 244. Where the tube runs along the light the lean
  * turns over and the strips' change falls with it, so the band is a plain thread there.
  */
-export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number): FamilyMesh {
-  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length;
-  for (let i = 0; i < steps; i++) {
-    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
+export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number, extra?: readonly number[]): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length, ts = ringTurns(steps, extra), m = ts.length;
+  for (const t of ts) {
+    const ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
     const wide = halfM * (thin + (1 - thin) * across) * (shown ? shown(t) : 1), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
     for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
     for (let j = 0; j <= n; j++) {
@@ -168,8 +170,8 @@ export function bandRingMesh(radiusM: number, halfM: number, offM: number, away:
       P.push(ox * r, oy * r, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(wide);
     }
   }
-  const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
-  for (let i = 0; i < steps; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+  const at = (i: number, j: number) => (i % m) * (n + 1) + j;
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
 }
 
@@ -211,7 +213,7 @@ export interface EdgeLine {
  * MEASURED on iPad's top arc, column 1090: single pixels 13 to 23 over a haze of 3 to 7). Within a strip the cover falls
  * outward by the same law as the band's (the strip's width over twice `fadeM`), so the last strip is a haze that thins.
  */
-export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number, end?: { readonly at: number; readonly part: number; readonly rings: number }): FamilyMesh {
+export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, shown?: (t: number) => number, end?: { readonly at: number; readonly part: number; readonly rings: number; /** How far round the cap the line runs, radians from the cap's foot (none: a quarter turn, to its foremost point). */ readonly top?: number }, extra?: readonly number[]): FamilyMesh {
   const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = line.widths.length, none: boolean[] = [], cut: boolean[] = [];
   const total = line.widths.reduce((sum, w) => sum + w, 0) * tubeM, ramp = (from: number, to: number, x: number) => Math.min(1, Math.max(0, (x - from) / (to - from)));
   // One ring of the line's rows at the angle `t`, `part` of its width. Round an end (`end`): `m` and `s`, the cosine and the sine of how far round the cap the ring stands: the rows' places across the tube times `m`, and `s` of their own reach from the tube's middle on along the circle (a half ball's outline), the way the arc is drawn.
@@ -232,16 +234,17 @@ export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sun
       P.push(x, y, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(total / 2);
     }
   };
-  for (let i = 0; i < steps; i++) { const t = (TURN * i) / steps; rows(t, shown ? shown(t) : 1); }
+  const ts = ringTurns(steps, extra), m = ts.length;
+  for (const t of ts) rows(t, shown ? shown(t) : 1);
   const at = (i: number, j: number) => i * (n + 1) + j, quad = (a: number, b: number): void => { for (let j = 0; j < n; j++) I.push(at(a, j), at(a, j + 1), at(b, j), at(a, j + 1), at(b, j + 1), at(b, j)); };
-  for (let i = 0; i < steps; i++) { const i1 = (i + 1) % steps; if (!(none[i] && none[i1]) && !cut[i] && !cut[i1]) quad(i, i1); }
+  for (let i = 0; i < m; i++) { const i1 = (i + 1) % m; if (!(none[i] && none[i1]) && !cut[i] && !cut[i1]) quad(i, i1); }
   // THE LINE ROUND THE END OF THE ROD (the lead's ruling of Dec 9, 2026, 3:40 PM MT): from the tube's end (`end.at`, an exact ring of its own) the line runs a quarter round the cap to its foremost point, where the tube's other line meets it.
   if (end && end.part > 0) {
-    const behind = Math.ceil(end.at / (TURN / steps) - 1e-9) % steps;
+    const behind = Math.max(0, ts.findIndex((t) => t >= end.at - 1e-9));
     rows(end.at, 1);
-    if (!none[steps]) {
-      if (!cut[behind]) quad(steps, behind);
-      for (let k = 1; k <= end.rings; k++) { const turn = (Math.PI / 2) * (k / end.rings); rows(end.at, end.part, Math.cos(turn), Math.sin(turn)); quad(steps + k, steps + k - 1); }
+    if (!none[m]) {
+      if (!cut[behind]) quad(m, behind);
+      for (let k = 1; k <= end.rings; k++) { const turn = (end.top ?? Math.PI / 2) * (k / end.rings); rows(end.at, end.part, Math.cos(turn), Math.sin(turn)); quad(m + k, m + k - 1); }
     }
   }
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
@@ -475,7 +478,7 @@ export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): Fa
  * (either way round), with one ring more at each exact end, so a length ends where it is asked to and not at a step. `caps`: a half ball of the tube's
  * own radius closes the end at `fromRad` and the end at `fromRad + sweepRad`; an end with none is open, for the next length to stand against.
  */
-export function arcTubeMesh(radiusM: number, tubeM: number, steps: number, sides: number, fromRad: number, sweepRad: number, caps: readonly [boolean, boolean], capRings = 4): FamilyMesh {
+export function arcTubeMesh(radiusM: number, tubeM: number, steps: number, sides: number, fromRad: number, sweepRad: number, caps: readonly [boolean, boolean], capRings = 4, meet?: number): FamilyMesh {
   const lo = Math.min(fromRad, fromRad + sweepRad), hi = Math.max(fromRad, fromRad + sweepRad), step = TURN / steps, P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [];
   // A ring of the body: at the angle `a`, `out` of the tube's radius wide, `off` of it along the circle past the end (a cap's rings; 0 on the tube).
   const ring = (a: number, out: number, off: number): void => {
@@ -488,7 +491,22 @@ export function arcTubeMesh(radiusM: number, tubeM: number, steps: number, sides
     }
   };
   // THE END OF A GLASS ROD (the lead's ruling of Dec 9, 2026, 3:40 PM MT): each capped end is a half ball of the tube's own radius: the round end of a glass rod.
-  const cap = (a: number, way: number, k: number): void => { const t = (Math.PI / 2) * (k / capRings); ring(a, Math.cos(t), way * Math.sin(t)); };
+  // THE TWO ROUND ENDS AS ONE BODY (LAB, row 353, D442: the lead's ruling of Dec 10, 2026, 9:53 PM MT; `meet`, an angle, given once the two half balls
+  // reach into one another: half the angle between their middles on the circle). Two balls of one radius with their middles on one circle cross in the
+  // flat plane through the circle's axis half way between them. So each end is then cut in rings that lie in such planes (the same ball: at a ring `t`
+  // round from its foot the plane stands off the ball's middle by the ball's radius times sin t, as a ring of the plain cap does), and it stops at the
+  // plane both share, where the two last rings are one ring: nothing of either ball is left inside the other, no face lies over a face, and the body is
+  // the two balls' union. With `meet` at nothing each end is its own foot ring and the body is the closed ring.
+  const top = meet === undefined ? Math.PI / 2 : Math.asin(Math.min(1, (radiusM * Math.sin(Math.max(0, meet))) / tubeM));
+  const cap = (a: number, way: number, k: number): void => {
+    const t = top * (k / capRings);
+    if (meet === undefined) { ring(a, Math.cos(t), way * Math.sin(t)); return; }
+    const turn = Math.asin((tubeM * Math.sin(t)) / radiusM), c = Math.cos(a + way * turn), q = Math.sin(a + way * turn), mid = radiusM * Math.cos(turn), wide = tubeM * Math.cos(t);
+    for (let j = 0; j < sides; j++) {
+      const b = (TURN * j) / sides, x = (mid + wide * Math.cos(b)) * c, y = (mid + wide * Math.cos(b)) * q, z = wide * Math.sin(b);
+      N.push((x - radiusM * Math.cos(a)) / tubeM, (y - radiusM * Math.sin(a)) / tubeM, z / tubeM); P.push(x, y, z); R.push(tubeM);
+    }
+  };
   const low = sweepRad >= 0 ? caps[0] : caps[1], high = sweepRad >= 0 ? caps[1] : caps[0];
   if (low) for (let k = capRings; k >= 1; k--) cap(lo, -1, k);
   ring(lo, 1, 0);

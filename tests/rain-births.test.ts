@@ -225,7 +225,7 @@ describe('the births of the rain', () => {
 
   it('holds the same test in the shaders: the slot\'s age against the births, and the rank by the named mix', () => {
     expect(SLOT).toMatch(/uniform vec4 uBirths;/);
-    expect(SLOT).toMatch(/step\(uBirths\.x, age\) \* step\(age, uLoopSec - uBirths\.y\) \* step\(uBirths\.z \+ tier, slotRank\(\)\)/);
+    expect(SLOT).toMatch(/step\(uBirths\.x, age\) \* step\(age, uLoopSec - uBirths\.y\) \* step\(uBirths\.z - slotMore\(age\) \+ tier, slotRank\(\)\)/);
     expect(SLOT).toContain('float slotTier(){ return floor(aSlot.x); }'); // the list's own slots are tier 0: the same test as before
     for (const k of RAIN.rate.rank) expect(SLOT).toContain(String(k));
     expect(SLOT).not.toMatch(/Math\.random|Date\.now/);
