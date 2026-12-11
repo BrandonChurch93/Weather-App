@@ -179,8 +179,15 @@ export const ADDRESS_NAMES_IN_THE_APP = true;
  * frame 5897. The app's own way was run the same evening and not taken: with `opening=<beats>` from beat 4 the parts
  * arrive by `form`, but the opening holds the bow off again (it was shot on `closeups:bow`, 3 beats before) and the
  * place, the temperature and the empty pills stand at once on beat 4.
+ *
+ * Half a beat since Dec 11, 2026 (Preview 07, frames 5898 to 5930; the film seat's own decision). The app draws the
+ * glass of its controls and its small icons on the canvas, and those stand whole from the cue: over 2 beats the tab
+ * pill and the search field stood as two blank bars for about a second before their words. Over half a beat (17
+ * frames) the words are in before the eye reads the bars as empty. Tried the same day and not taken: the frame drawn
+ * twice, bare and whole, and crossed as one picture; a change of `ui` costs the app about 60 s a frame here.
+ * The whole mend is the app's: the canvas's panels and icons carrying the share (`WorldPanel.phase`).
  */
-export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 2 } as const;
+export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 0.5 } as const;
 
 /**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so

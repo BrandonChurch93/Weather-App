@@ -493,7 +493,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const glitterGeo = new THREE.InstancedBufferGeometry();
   glitterGeo.index = quad.index; glitterGeo.setAttribute('position', quad.attributes.position); glitterGeo.setAttribute('aSpot', new THREE.InstancedBufferAttribute(glitterSpots(), 3)); glitterGeo.instanceCount = SUNNY_GLITTER.count;
   const glitterMat = mat({ vertexShader: GLITTER_VERT, fragmentShader: GLITTER_FRAG, depthWrite: false, ...PREMUL,
-    uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() }, uGlitterTint: { value: new THREE.Vector3(1, 1, 1) } } });
+    uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() }, uGlitterTint: { value: new THREE.Vector3(1, 1, 1) }, uGlitterGrey: { value: 0 } } });
   const sGlitter = single(new THREE.Mesh(glitterGeo, glitterMat));
 
   // Glass: one code path, three routes of its own.
@@ -1257,7 +1257,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
       (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
-      (glitterMat.uniforms.uGlitterTint.value as THREE.Vector3).set(lit.tint[0], lit.tint[1], lit.tint[2]);
+      (glitterMat.uniforms.uGlitterTint.value as THREE.Vector3).set(lit.tint[0], lit.tint[1], lit.tint[2]); glitterMat.uniforms.uGlitterGrey.value = lit.grey;
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
@@ -1265,7 +1265,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
-    rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, reducedMotion: frame.reducedMotion === true, events: frame.events });
+    rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, kind: frame.air.kind, reducedMotion: frame.reducedMotion === true, events: frame.events });
     // The turn of layout: how long ago and from which layout, by the stage's word on the fall's object where it carries one (a frame asked
     // alone then draws its turn); where it carries none, the frame this layout arrived in is kept, once for each change of size.
     { const turn = frame.format.reflow ?? null, said = rainTurnSaid(rain, loopSec), hold = RAIN.births.airShownS + CROWN.lifeS / RAIN.S;

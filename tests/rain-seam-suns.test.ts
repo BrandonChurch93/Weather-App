@@ -15,6 +15,7 @@ import { nearUniforms, setNear, type NearLight, type NearUniforms } from '../src
 import { nearBook, ringLightsAsked, type NearBook } from '../src/world/light/near';
 import { enterNear } from '../src/world/small/index';
 import { readJson } from './helpers';
+import { withRowCodes } from './family-row';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -22,7 +23,8 @@ type Layout = (typeof LAYOUTS)[number];
 
 const frameOf = (address: string, layout: Layout, motionBars: number): WorldFrame => {
   const parsed = parseAddress(address, config);
-  return stageFrame({
+  // Restated Dec 11, 2026 (the family's builder): the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return withRowCodes(stageFrame({
     address: parsed,
     format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
     motionBars,
@@ -30,7 +32,7 @@ const frameOf = (address: string, layout: Layout, motionBars: number): WorldFram
     place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
     values: null,
     config,
-  });
+  }));
 };
 
 const HEART: NearLight = { centreM: [0, 0.4, 0], radiusM: 0.05, colour: [2.1, 1.75, 2.8] }; // a flash's light inside the cloud
