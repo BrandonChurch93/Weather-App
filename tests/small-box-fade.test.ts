@@ -4,7 +4,7 @@
 // here to be a small body's: a solid that names its blur, rim, fire or milk, or a small body's floor or slab.
 import { describe, expect, it } from 'vitest';
 import type { GlassDressOptions } from '../src/world/glass/dress';
-import { fadingDress, wearOf } from '../src/world/small';
+import { boxFade, fadingDress, wearOf } from '../src/world/small';
 import { WHOLE } from '../src/world/small/arrival';
 import { BOX_FADE, DOOR, DRAWN_CODES } from '../src/world/small/settings';
 
@@ -25,6 +25,13 @@ describe('the small things: an icon box fades as a whole in a move', () => {
     const own = { body: 'solid', rim: 1, arrival: { cover: 0.3 } } as unknown as GlassDressOptions, none = { body: 'solid', rim: 1, edgeCoverPx: 1.5 } as unknown as GlassDressOptions;
     expect(fadingDress(own).arrival).toBe(own.arrival);
     expect(fadingDress(none)).toEqual({ ...none, arrival: {} });
+  });
+  it('the share: whole at rest, nothing at none, never rising as the box goes, and no step over a twentieth between two frames of a two-beat leave', () => {
+    expect(boxFade(1)).toBe(1); expect(boxFade(1.2)).toBe(1); expect(boxFade(0)).toBe(0); expect(boxFade(-1)).toBe(0);
+    let before = 1, most = 0;
+    for (let k = 1; k <= 60; k++) { const now = boxFade(1 - k / 60); expect(now).toBeLessThanOrEqual(before); most = Math.max(most, before - now); before = now; }
+    expect(most).toBeLessThan(0.05);
+    expect(boxFade(0.5)).toBeLessThan(0.5);
   });
   it('nothing is drawn under the least share a pixel can show', () => {
     expect(BOX_FADE.least).toBeGreaterThan(0);

@@ -651,6 +651,8 @@ function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirror
   const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
   return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
+/** How much of an icon box stands at the share the interface hands it (settings: BOX_FADE): 1 at rest, 0 at none, the share to the power between. */
+export const boxFade = (phase: number): number => (phase >= 1 ? 1 : phase <= 0 ? 0 : Math.pow(phase, BOX_FADE.power));
 /** A dress that can be mixed over what is behind it by one share (the glass's `arrival(1, 1, share)`): the dress at rest, the glass's forming named. */
 export const fadingDress = (worn: GlassDressOptions): GlassDressOptions => ({ ...worn, arrival: worn.arrival ?? {} });
 /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
@@ -923,7 +925,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
         base.copy(pass.camera.matrixWorld).setPosition(at);
         // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
         // THE FADE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how much of the whole icon stands; under `least` nothing of it is drawn.
-        const fade = Math.min(1, Math.max(0, box.phase));
+        const fade = boxFade(box.phase);
         if (fade >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, fade));
       }
       last = readout;

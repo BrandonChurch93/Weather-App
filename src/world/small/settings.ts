@@ -40,9 +40,14 @@ export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: 
  * from the eye: MEASURED Dec 11, 2026, 3:36 PM MT, main 39cb20b6, Desktop, rain, Now to This Week at 120 frames a bar: the list's six clouds stood white through frame 56, their words nearly
  * gone, and at frame 57 none was drawn. A FIRST FORM: the icon is drawn in its dresses at rest and the whole of it is mixed over what is behind it by that share, unstepped (the glass's own
  * `arrival(1, 1, share)`, as the list's pale cloud is already drawn at rest), so it goes and comes with its words. `least`: under this share nothing of it is drawn (1 part in 255 of a
- * channel is the least a pixel can show). Not cured here: Tonight's hours and the jars' icons, which go by the stage's eighths.
+ * channel is the least a pixel can show). `power`: the words fade in the screen's own space (the page's opacity) and the glass mixes in linear light, where a share of a tenth still
+ * shows a white body at a third of its light; the share is raised to the screen's own power so the icon goes as its words go. MEASURED Dec 11, 2026, 4:02 PM MT at power 1, same move,
+ * 1408 px wide: the first cloud's light over the ground (mean of its box) 17.5 at frame 30, 9.9 at 50, 4.8 at 58, 1.4 at 60; the drop's brightest px 130, 116, 85, then 5: still a step
+ * at the last two frames, since a line many times white stays white until little of it is left. At power 2.2 (4:20 PM MT, same frames): the first cloud's light 11.6 at frame 30,
+ * 3.0 at 50, 2.4 at 54, 2.2 at 56 (the ground alone: 2.4); the drop's brightest px 118 at 30, 71 at 50, 59, 43, 14 at 56, 12 at 58 (the ground). No frame cuts; the icon now runs a
+ * little ahead of its words in the first half and its brightest line still falls fastest at the end. Not cured here: Tonight's hours and the jars' icons, which go by the stage's eighths.
  */
-export const BOX_FADE = { least: 1 / 255 } as const;
+export const BOX_FADE = { least: 1 / 255, power: 2.2 } as const;
 
 /** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
 export const ICON_BOX_PART = 'icon-boxes';
