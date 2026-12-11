@@ -126,9 +126,17 @@ export const SUN_ROADS: Readonly<Record<string, Road>> = {
   hot: { ball: 'hot-orb', here: 1, hereClose: 1, tint: [1, 0.85, 0.6], grey: 0 },
   smoke: { ball: 'smoke-orb', here: 0.7, hereClose: 0.7, tint: [1, 0.3, 0.15], grey: 0 },
   haze: { ball: 'haze-orb', here: 0.5, hereClose: 0.5, tint: [1, 0.8, 0.55], grey: 0 },
-  full_moon: { ball: 'full-moon-sphere', here: 0.05, hereClose: 0.25, tint: [0.78, 0.88, 1], grey: 1 },
-  clear_night: { ball: 'clear-night-crescent', here: 0.04, hereClose: 0.2, tint: [0.78, 0.88, 1], grey: 1 },
-  partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', here: 0.03, hereClose: 0.15, tint: [0.78, 0.88, 1], grey: 1 },
+  full_moon: { ball: 'full-moon-sphere', here: 0.05, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
+  clear_night: { ball: 'clear-night-crescent', here: 0.04, hereClose: 0.016, tint: [0.78, 0.88, 1], grey: 1 },
+  partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', here: 0.03, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
+  // The rest of the pictures that show a light on the sea under the sculpture (the same order, survey 5): the
+  // shoulder sun's gold of Partly Cloudy and Showers, the crystal's white of Cold, the star's glint of Clear Night
+  // Moon Down, the crescent's of Northern Lights. First forms, as the rows above.
+  partly_cloudy: { ball: 'partly-cloudy-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  showers: { ball: 'showers-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  cold: { ball: 'cold-crystal', here: 0.05, hereClose: 0.25, tint: [0.9, 0.95, 1], grey: 1 },
+  stars: { ball: 'stars-star', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
+  northern_lights: { ball: 'northern-lights-crescent', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
 };
 
 /** The road's row of a kind; null where the kind lights none. */
@@ -185,6 +193,9 @@ export const SUNNY_GLITTER = {
   // more of the hit a spot of no share needs than one of a whole share, so the road and the band thin out to
   // loose discs at their sides and ends and have no edge.
   blazePow: 2.5, bloom: 0.8, dimLeast: 0.5, bandBlaze: 1, loose: 0.15,
+  // `greyBand`: the share of its light a grey road (a moon's, a crystal's, a star's) gives up at the line, where the
+  // discs run together: under a moon the band on the line stays under white. A warm road (grey 0) keeps all of it.
+  greyBand: 0.6,
   // With the camera at its stand (Now and the screens beside it) the focus is deep and the ball far: the light is
   // a band on the line and no road (the lead, Dec 7, 3:27 and 3:53 AM MT: small discs down a road read as salt).
   // By the ball's width as the eye sees it, on every layout: the ball's disc in slope is `awayDisc` of it over the
@@ -232,6 +243,7 @@ void main(){
   float disc = max(uGlitterAt.z * uGlitterAt.z, 1e-7);
   float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)}, ${f(G.sideLine)}, band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
   lit *= uGlitter.w * (1.0 - smoothstep(uGlitterAt.w * ${f(1 - G.endFade)}, uGlitterAt.w, -d.y));
+  lit *= 1.0 - uGlitterGrey * band * ${f(G.greyBand)};
   float blaze = mix(safePow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
   float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
   lit *= (px * px) / (drawn * drawn);

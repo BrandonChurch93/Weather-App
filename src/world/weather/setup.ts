@@ -1,7 +1,7 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
-import { num, rainBirths, sheetNow, sweepNow, veilShare, type RainBirths } from './births';
+import { MORE_NONE, num, rainBirths, rainMore, sheetNow, sweepNow, veilShare, type RainBirths, type RainMore } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { leanTan, rainLean, type LeanAir } from './lean';
@@ -112,6 +112,7 @@ export function rainUniforms(o: RainSetup) {
     // The sheets (./births.ts, `sheetNow`): the event's beat, the beats a drop may be born on, the curtain's half width, the draw. A draw of 0 is no
     // sheet. Two, the earliest begun first: a schedule may run two at once.
     uSheet: { value: new THREE.Vector4(0, 1, RAIN.sheet.wide * RAIN.areaM[1], 0) }, uSheetB: { value: new THREE.Vector4(0, 1, RAIN.sheet.wide * RAIN.areaM[1], 0) },
+    uSwing: { value: new THREE.Vector2(...MORE_NONE.swing) }, uBurst: { value: new THREE.Vector4(...MORE_NONE.burst) }, // the showers' rate (./births.ts, `rainMore`): nothing added but there
     uSweep: { value: new THREE.Vector3(...sweepNow(null)) }, // the kind's sweep (./births.ts, `sweepNow`): the draw, the shaft's half width, the crossings a loop
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
@@ -217,16 +218,19 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   // A rain that states its box is the frame's rain, whichever rain object the caller found first (RAIN.box): the
   // births are its own, and boxed whole none of its drops lands at the sea.
   const held = HELD.get(u) ?? null;
+  const say = (more: RainMore | undefined): void => { u.uSwing.value.set(...(more ?? MORE_NONE).swing); u.uBurst.value.set(...(more ?? MORE_NONE).burst); };
   if (held) {
+    say(undefined); // a boxed rain keeps its own rate: no swing and no burst in a box
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds), u.uBoxOwn.value.z > 1);
     return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
   }
-  const whole = rainBirths(rain, at), births = u.uKept.value.x > 0 ? { ...whole, kept: u.uKept.value } : whole;
+  const first = rainBirths(rain, at), more = rainMore(rain, first.countK, at), whole = more ? { ...first, more } : first, births = u.uKept.value.x > 0 ? { ...whole, kept: u.uKept.value } : whole;
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
-  sayListsFalling(births.countK);
+  say(more);
+  sayListsFalling(births.countK + (more ? Math.max(more.swing[1], more.burst[2], 0) : 0)); // every list the swing's high or a burst's full may reach
   sayBoxedAir(0);
   u.uVeil.value.x *= veilShare(births);
   return RINGED.get(u) ? { ...births, atSea: false } : births;
