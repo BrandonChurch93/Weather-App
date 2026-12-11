@@ -135,7 +135,32 @@ export function sheetBornZ(z: number, ageBeats: number, sheets: readonly (readon
     const on = sheet[0] - ageBeats;
     if (!(sheet[3] > 0) || on < 0 || on > sheet[1]) continue;
     const u = z - (midZ + (on / Math.max(sheet[1], 1e-4) - 0.5) * RAIN.areaM[1]);
-    return z - sheet[3] * u * Math.exp((-0.5 * u * u) / (sheet[2] * sheet[2]));
+    return z - sheet[3] * gathered(u, sheet[2]);
   }
   return z;
+}
+
+/** How far a drop `u` metres from a line of half width `w` is drawn to it, over the draw: RAIN_VERT's `gathered`. */
+const gathered = (u: number, w: number): number => u * Math.exp((-0.5 * u * u) / (w * w));
+const fract = (v: number): number => v - Math.floor(v);
+
+/**
+ * The sweep on one frame (RAIN.sweep; MOTION 3.20), for the rain's uniform `uSweep`: how far a drop on the line is drawn
+ * to it (1 less one over the rate's multiple), the shaft's half width in metres, and the crossings a loop. A draw of 0
+ * where the frame's kind is not the sweep's: nothing moves.
+ */
+export function sweepNow(kind: string | null | undefined): readonly [number, number, number] {
+  return [kind === RAIN.sweep.kind ? 1 - 1 / RAIN.sweep.rateK : 0, RAIN.sweep.wide * RAIN.areaM[0], RAIN.sweep.turns];
+}
+
+/**
+ * Where across the width a drop is born under the sweep, in metres: the same lines as RAIN_VERT's (./shaders.ts).
+ * `x`: the slot's own place; `born`: the share of the loop at its birth (the slot's own, so its place is one for
+ * every loop and the sweep closes with the loop); `sweep`: `sweepNow`'s three; `midX`: the area's middle. No drop is
+ * drawn past the line, so none is born outside the area.
+ */
+export function sweepBornX(x: number, born: number, sweep: readonly [number, number, number], midX: number = RAIN.areaMidM[0]): number {
+  if (!(sweep[0] > 0)) return x;
+  const wide = RAIN.areaM[0], line = midX + (fract(born * sweep[2]) - 0.5) * wide;
+  return x - sweep[0] * gathered(x - line, sweep[1]);
 }
