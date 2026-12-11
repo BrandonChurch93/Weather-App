@@ -234,3 +234,63 @@ MEASURED on J2 (inside-back, 1408 to 1260, back at stop 8; one stop 0.025 bars o
 - On J1 (8599fbd8, before 219619aa) the frame laid at the step stood at way 0: reading:pressure 944.7, 409.4 to 868, 184.2 to 1040.3, 450.
 
 Priced by reading, not built: the tab pill under the home bar toward iPhone. One number, src/ui/frame/slide.ts line 52, `PILL.begins` 19/60 to 27/60. By arithmetic the least that clears is 26/60; at 27/60 the pill's foot is 4.9 px clear of the home bar at the worst share (0.409, where the bar's top enters the window).
+
+## Dec 10, 8:44 to 9:14 PM MT: the 12:01 order's draws (a), (b), (c), the knob, and the Map chip cell (D426)
+
+Lab only, no head. Builds: /tmp/dist-t37 (939550c6), /tmp/dist-J2 (219619aa), /tmp/dist-P27 (lab340p 500a5a8e), /tmp/dist-chip (lab37chip 84f42913). Lab copies under out/work/ (not committed): size-jump/frame-checks-labe3.mjs, size-jump/size-slide-lab7.mjs, clip35/capmove2.mjs; no line of judgement changed in any.
+
+| turn | start | s | result |
+| --- | --- | --- | --- |
+| N58 frame-checks lab e3, part g3, iPad to iPhone, shares 0 to 20 of 40 | 8:44:04 | 126 | /tmp/dist-J2: exit 1 |
+| N59 the same, shares 21 to 40 | 8:46:11 | 83 | /tmp/dist-J2: exit 1 |
+| N60 the mirror, 21 shares | 8:47:34 | 104 | /tmp/dist-J2: exit 0 |
+| N61 size-slide lab 7, pad-phone-back-read | 8:49:18 | 111 | /tmp/dist-J2: 11 ok, 1 FAIL |
+| N62 the same | 8:51:09 | 106 | /tmp/dist-t37: 10 ok, 2 FAIL |
+| N63 tsc, vitest on my five files | 8:52:55 | 11 | lab340p 500a5a8e: 0 errors, 80 of 80 |
+| N65 capmove2, the land's Map move, 7 instants, scale 2 | 8:53:06 | 117 | /tmp/dist-t37: exit 0 |
+| N64 build and bytes | 8:55:03 | 8 | /tmp/dist-P27: 619,692 B as sent |
+| N66 frame-checks lab e3, iPad to iPhone, shares 0 to 20 | 8:55:21 | 129 | /tmp/dist-P27: exit 1 |
+| N67 the same, shares 21 to 40 | 8:57:30 | 83 | /tmp/dist-P27: exit 0 |
+| N68 the mirror, shares 8 to 20 of 20 | 8:58:53 | 87 | /tmp/dist-P27: exit 0 |
+| N69 size-slide lab 7, phone-pad-jump, chrome=1 | 9:00:20 | 101 | /tmp/dist-J2: 36 ok, 0 FAIL |
+| N70 tsc, vitest on the five files that name the cross | 9:02:01 | 8 | lab37chip 84f42913: 0 errors; 35 ok, 3 FAIL, 1 todo |
+| N71, N72 capmove2, Map kind move, frames 56 to 126 by twos | 9:02:09 | 144 + 16 | /tmp/dist-t37: 36 of 36 |
+| N73 whole stills at frames 90, 119, 120, 121 | 9:04:49 | 27 | /tmp/dist-t37: 4 of 4 |
+| N74 frame-checks lab e3, shares 0.475 and 0.5 | 9:05:16 | 43 | /tmp/dist-J2: exit 1 |
+| N75 the same | 9:05:59 | 41 | /tmp/dist-P27: exit 0 |
+| N76 build and bytes | 9:06:40 | 8 | /tmp/dist-chip: 603,403 B as sent |
+| N77, N78 capmove2, frames 56 to 126 by twos | 9:07:08 | 144 + 19 | /tmp/dist-chip: 36 of 36 |
+| N79 whole stills at frames 90, 119, 120, 121 | 9:09:51 | 28 | /tmp/dist-chip: 4 of 4 |
+| N80 the chip clip's encode | 9:11:25 | 1 | 226,252 B, 3.6 s, 1488 by 496 |
+
+MEASURED, (a) cell P27 (`PILL.begins` 27/60, src/ui/frame/slide.ts line 52, alone on 219619aa), CAPTURE road, iPad to iPhone, 41 shares:
+- The check's line "the home bar lies on tab-pill" (tests/frame-checks.mjs line 763) is written at 6 shares on both: J2 at 0.4 to 0.525, P27 at 0.25 to 0.375. On P27 the home bar's top (841.7 to 842.4) is below the frame's foot (836.8 to 839.7) at all six. The home bar is inside the frame from share 0.45 on both.
+- Pill's foot to the home bar's top inside the frame: J2 -25.4 (0.45), -18.0 (0.475), -10.4 (0.5), -3.2 (0.525), then clear; P27 +14.2, +17.3, +18.9, +19.0, falling to 9 at rest. The line priced earlier by reading ("4.9 px clear at 27/60") is replaced by these.
+- Toward iPad (the mirror), the pill's top against its rest 44: share 0.8 J2 43.9, P27 18.1; 0.85 J2 44.0, P27 34.3; 0.9 J2 44.0, P27 42.5; 0.95 and 1 both 44.0. The pill enters the frame at 0.65 on P27, 0.5 on J2.
+- Bytes as sent 619,692 (J2 619,694): over 614,400 by 5,292, over 612,097 by 7,595. My five test files 80 of 80, tsc 0 errors.
+
+MEASURED, (b) the turn back iPad to iPhone and back at stop 8, LIVE WINDOW, J2 and tree 37 alike unless said:
+- The pair is a jump: one layout at a time, no leaving copy of any part. Only iPad has hours 3, 5, 7, 9, 11, 13; only iPhone has its readings block.
+- Stops 1 to 8 (share 0 to 0.286): place, hero, search control and tab pill seen; days, hours, readings, ring, now-mark at 0. On the stills the canvas ring and the week's icons lie over the hero's number and its "Feels like" line.
+- At the turn the iPad layout stands at once; days, readings, now-mark and ring go 0 to 1 in one stop (lab line "nothing unseen stands whole": 40 instances, both trees); the tab pill steps 742 px in one stop; the six iPad-only hours stand at 0.
+- J2: the back leg reads share 0.674 at stop 9, the six hours come over stops 11 to 15, rest at stop 16. Tree 37: the move restarts at share 0 at stop 9 and still runs at stop 36.
+
+MEASURED, (c) the mirror iPhone to iPad, the home bar:
+- CAPTURE road: none at any share over 0 (J2 20 shares; P27 shares 0.4 to 1).
+- LIVE WINDOW with chrome=1: no device bar at any of 38 stops, the iPhone rest included; the bars are drawn only under a size given by name (src/ui/frame/chrome.ts line 37).
+
+MEASURED, the Map knob (tree 37, the land's move /map kind=rain to kind=snow, Desktop, from bar 2.5, 240 frames, scale 2):
+- Frames 104 to 107: left 70px, box (603, 698, 14, 14), ring 3 px, no swell; no pixel of the knob's box changes by more than 1 level between 105 and 106.
+- The place named to me (x 616 to 619, y 702 to 704) read as still pixels changes by 39 to 41 levels at 105 to 106; it lies on the map's body. Pixels changing by 24 or more over the whole frame: 518,995 (104 to 105), 952,271 (105 to 106), 77,245 (106 to 107).
+- The swell starts between frames 120 and 121.
+
+MEASURED, the Map chip cell (lab37chip 84f42913 = 939550c6 plus 'map' in `OF_THE_PLACE`, src/ui/screens/shared/move.tsx line 14, the screens' file, by the lead's order), CAPTURE road, true size:
+- Tree 37: between frames 119 and 120 these change in one frame: the chip's words (61° Rain to 27° Snow), the date (June 18 to January 15), the headline's time (1:00 PM to 7:10 AM), the eight hour marks and the track's colours.
+- Cell: frames 62 to 118 draw every Map part twice; headline, place, layer row, legend and time bar read 0.967 down to 0.033 on the side left and the rest of 1 on the other; the chip's part reads 1 on both. Words lie on words wherever the kinds differ (date, chip, headline's time, hour marks). No cut at 60 or at 120.
+- tests/screens-move.test.ts lines 68, 86 and 121 (the screens') go red: each expects a Map part at 1 through a move. No expectation changed.
+- Bytes as sent 603,403 (tree 37: 603,402).
+- On both builds the land's look flips between two colours through frames 62 to 96 of those drawn (the land's).
+
+UNKNOWN: whether a viewer sees the plain ground kept at the step itself in (b); why the ring and icons lie over the hero on the jump; whether the film's own road shows the land's flips.
+
+Held, not built: the row's dip at the turn back (the lead's 12:01 PM ruling stands).
