@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { bareRows, builtFailLines, builtForm, scanBuilt, scanSource } from '../tools/lib/strict.mjs';
-import { THREE_ROWS, threeHolds, threeVersion } from '../tools/lib/three-rows.mjs';
+import { THREE_ROWS, THREE_ROW_FOLDERS, threeFileRows, threeHolds, threeVersion } from '../tools/lib/three-rows.mjs';
 
 const tick = '`';
 
@@ -120,11 +120,23 @@ test('net 2: EVERY ROW LET OUT IS STILL FOUND IN THREE, to the letter, holds a b
     assert.equal(builtForm(entry.row), entry.row, `not in the one form: ${entry.row}`);
     assert.deepEqual(bareRows(entry.row).map((one) => one.row), [entry.row], `holds no bare call, or is more than one row: ${entry.row}`);
     assert.equal(threeHolds(entry.row), entry.in, `three ${threeVersion()} no longer holds this row where it was found (${entry.in}); it is not three's own any more: ${entry.row}`);
-    assert.match(entry.seen, /^[A-Z][a-z]{2} \d{1,2}, \d{4}, /, `no date and address it was seen on: ${entry.row}`);
+    assert.equal(Number('seen' in entry) + Number('read' in entry), 1, `seen on an address or read from the file, one of the two: ${entry.row}`);
+    assert.match(entry.seen ?? entry.read, /^[A-Z][a-z]{2} \d{1,2}, \d{4}, /, `no date it was seen or read on: ${entry.row}`);
   }
   // The reader of three's source itself: a row of three's is found with its file, a row of ours is not.
   assert.equal(threeHolds('vec3 normal=normalize(vNormal)'), 'node_modules/three/src/renderers/shaders/ShaderChunk/normal_fragment_begin.glsl.js');
   assert.equal(threeHolds('vec3 ax=normalize(modelMatrix[0].xyz)'), null);
+});
+
+test('net 2: the table holds EVERY bare row of three\'s ShaderChunk and ShaderLib, read from the files', () => {
+  const rows = threeFileRows();
+  const table = new Set(THREE_ROWS.map((entry) => entry.row));
+  assert.equal(THREE_ROW_FOLDERS.length, 2);
+  assert.ok(rows.length > 40, `${rows.length} rows read from three's two folders`);
+  assert.deepEqual(rows.filter((one) => !table.has(one.row)).map((one) => `${one.file}: ${one.row}`), [], `three ${threeVersion()} holds bare rows the table does not`);
+  // Every row of the table that was read, and not seen, is one of the files' rows: nothing was entered by hand as "read".
+  const files = new Set(rows.map((one) => one.row));
+  assert.deepEqual(THREE_ROWS.filter((entry) => 'read' in entry && !files.has(entry.row)).map((entry) => entry.row), []);
 });
 
 test('net 2 is in the compile read: the texts are kept as handed, the rows are in the record\'s key, the line is printed', () => {
