@@ -340,3 +340,190 @@ Bytes, MEASURED: tree 37 603,402; Z3 615,506; the stage's join alone 619,761 (4,
 Line 763 of tests/frame-checks.mjs, sent as it stands with lines 743, 744 and 748. Not changed. A cross wholly outside the frame is what "inside the frame only" would stop catching: P27 and PD at share 0.3 (bar 842.1 to 847.1 under a foot at 837.9; pill 824.1 to 868.1). It would still catch J2 at 0.5 (bar 841 to 846 in a frame 843 high; pill 807.4 to 851.4).
 
 Pushed: lab340pd (5a90aeeb). No test line changed. Nothing merged. Kept: dist-t37, dist-J2, dist-P27, dist-chip, dist-PD.
+
+## After 9:51 PM MT Dec 10, to the gate of PD over the cut (Dec 11)
+
+Written by the frame's seat. Every figure below is a line the queue printed (MEASURED) unless it says STATED or UNKNOWN. Times are Mountain Time. Nothing here is in any head; nothing was merged by this seat; no test line was changed.
+
+What is wrong first, as it stands at this record:
+- A visitor who steps the window from iPad to iPhone waits about 3 s with no frame drawn (2,848 to 3,264 ms in nine of ten readings on this machine, 4,791 ms in one). No cure is tried by this seat; the cure is the world's text.
+- On the drag from Desktop to iPad the first day's plate goes 9.0 px past its rest across and is home only by stop 43; its words go 4.7 px past and are home by stop 23. From stop 17 on the plate shows a white rim and pale specks.
+- The ring cases of the size test (the tools' text 89f744d7) are red on PD over the cut: 2 FAIL each. With the lab change of kind (2) one FAIL each remains (a day's travel off by 0.023 and 0.029 of its way, bound 0.02).
+- On a move between two screens the page's day words fade where they stand while their plates leave with the camera (the family's sighting at frame 59 of Now to Places on Desktop). Read from the text only, not drawn.
+
+### The cells after PD (10 PM to midnight), by their commits and the lines printed
+
+STATED, each by its own commit subject; none is a head:
+- lab37seam cb02de0a: "in a visitor's own window cut by a jump the world stands as arrived (a measure of the cut, no head)".
+- lab340days 3e80d874: "the day words on a drag: centred on the box as it is drawn, not on its resting width (no head)".
+- lab37fade 5d094abf: "on a cut in a visitor's own window what comes in does so over the move's first quarter (no head)".
+- lab340pd fc948f75: "the device bars in a move: a failure when no pane cuts the picture at the frame's foot (no head)".
+- lab340pdcut adf42e78: "Merge lab340pd (the pane line, fc948f75) into lab340pdcut: PD over the tools' cut". This is the candidate the lead named; its build is /tmp/dist-PDcut, 604,763 B as sent (N113), 9,637 under 614,400.
+
+MEASURED, LIVE WINDOW, the lab copy of the size test:
+- pad-phone: seam 38 ok, 0 FAIL (N100); tree 37 38 ok, 0 FAIL (N101). fade 17 ok, 21 FAIL, each "is not seen before 0.75 of the move" (N133).
+- phone-pad-jump: seam 36 ok (N102); tree 37 36 ok (N103); PD 36 ok (N117); fade 36 ok (N134); days 31 ok, 5 FAIL (N116: day:0, 1, 4, 5, 6 "the most off" 0.463 to 0.477 of the way); days2 the same five (N126).
+- phone-pad: PD 46 ok (N120); days 44 ok, 2 FAIL (N119, N127: day:0 and day:6 off 0.239 and 0.240); days2 44 ok, 2 FAIL (N125: 0.218 and 0.265).
+- pad-phone-back-read: seam, PD and J2 each 11 ok, 1 FAIL, the same new line of lab copy 4 (N104, N107, N108: "reading:wind 0.00 to 1.00 at the change").
+- The device bars, CAPTURE road (frame-checks, lab copies e4 to e6, part g3): PD held on its own 9 shares and on 21 shares toward iPhone (N109, N111); J2 failed both ("at share 0.5 of ipad to iphone: the home bar lies on tab-pill", N110, N112). On PD over the cut as the tree is: held, "the pane that cuts the frame is data-frame=\"app\" (overflow hidden), its foot 0.0 px from the frame's at rest" (N121); with the pane's cut taken off, lab only: 10 lines of the added failure (N122).
+- tsc 0 errors and five test files 80 of 80 at N114 and N123; 24 named files 338 passed, 1 todo at N128.
+- Bytes as sent: PD over the cut 604,763 (N113); days 619,778 (N115); days2 619,804 (N124). days2 is a second form of the days cell; it has no branch of its own name.
+
+### The first gate of PD over the cut in parts (11:23 PM to 12:02 AM)
+
+MEASURED, on /tmp/dist-PDcut, adf42e78:
+- Plain tests in three halves: 134 pass, 0 fail (P01, 142 s); 229 pass, 0 fail (P02, 52 s); 11 pass, 0 fail (P03, 100 s, its own build of the tip).
+- The size test as the tree had it: jump 36 ok; pad-phone 36 ok; pad-phone-drag 36 ok; reduced-drag 5 ok; reduced-jump 5 ok; phone-pad 44 ok; capture-ring 32 ok; inside-same 8 ok (165 s); inside-back 8 ok (S02 to S11, W03, W04).
+- The two ring cases were red: drag cut at 160 s (S01), then 19 ok, 20 FAIL in 172 s (W01); pad-desktop 15 ok, 18 FAIL in 182 s (W02). Both run past the test's window of 36 stops ("read to stop 69").
+
+### The ring cases and their bounds (the tools' text; this seat changed no test)
+
+MEASURED, LIVE WINDOW, /tmp/dist-PDcut:
+- By the tools' 1cdfe9a0: drag 20 ok, 16 FAIL (GR1); pad-desktop 19 ok, 16 FAIL (GR2).
+- By the tools' 89f744d7: drag 34 ok, 2 FAIL (GR3): "day:6 ... its clock runs from 0.028 to 0.342 of the move; the most off 0.023 of it" and "no hour and no now-mark is seen before the ring is whole (whole at frame 49; own:now-mark at frame 45; hour:2 at frame 45; hour:3 at frame 47)". pad-desktop 33 ok, 2 FAIL (GR4): "day:0 ... its clock runs from 0.693 to 1.014 of the move; the most off 0.027 of it" and "no hour is seen after the ring is no longer whole (whole to frame 18; hour:2 at frame 21; hour:3 at frame 19)".
+
+The lead's ruling of 1:17 AM: kind (2), the hours and the now-mark against the ring, "THE BOUND STANDS, THE BUILD GIVES"; kind (1), a day's travel, "THE BOUND GIVES ... You change no test."
+
+Kind (1), on paper, as sent to the lead at 1:58 AM and to the stage at 2:01 AM:
+- STATED from the text: in the ring's run a day's words are laid by `dayOf` (src/ui/frame/slide.ts lines 142 to 147): x = m + (p - m)/S - w/2, from the stage's readout `week` (src/app/main.tsx lines 473 to 476). No clock of the frame's is in it.
+- MEASURED from GR3's and GR4's records: on the drag the row's travel (day:3) runs 0.005 to 0.337 of the move, a day's seat 0.054 to 0.061 at its start and 0.340 to 0.344 at its end, so it starts about 0.05 later. On pad-desktop the row 0.666 to 1.000, a seat 0.661 to 0.992. day:0 there is -133.7 + 104.2 px, so 0.80 px reads 0.027.
+- UNKNOWN: why the plates' pitch and the row's middle part in time. The cause lies in the plates' staging (the stage's and the world's).
+
+Kind (2), a LAB change of two places, lab340ring2 e82f28b2 (+15, -3 over adf42e78), in no head:
+- `ringOwnSeen(up, share)` in src/ui/frame/clocks.ts: 1 where `(up ? 1 - share : share) >= RING_ENTRANCE.seatsFrom / SIZE_RING.beats`, else 0. Used in `blockClock` and in `seenOf` of src/ui/frame/slide.ts.
+- The lead's word, kept: "It mends what the check reads, not what a visitor sees."
+- MEASURED: tsc 0 errors; 604,799 B as sent (RB01), 36 over PD over the cut.
+- MEASURED, LIVE WINDOW, by the tools' 89f744d7 untouched: drag 35 ok, 1 FAIL (RB04, 166 s): "no hour and no now-mark is seen before the ring is whole (whole at frame 44; )" ok; "day:6 ... the most off 0.023 of it" FAIL. pad-desktop 34 ok, 1 FAIL (RB05, 172 s): "no hour is seen after the ring is no longer whole (whole to frame 22; )" ok; "day:0 ... the most off 0.029 of it" FAIL. The stills turns RB02 and RB03 printed the same (35 ok, 1 FAIL; 34 ok, 1 FAIL).
+- Stills looked at (RB02, RB03): the glass is closed at the now-mark's first frame on the drag (stop 46) and the ring whole at stops 43 to 46; whole at pad-desktop stops 18 to 23.
+- Not ruled into any candidate at this record.
+
+### The first day's over-travel on the drag (a new wrong, entered by the lead at 2:00 AM)
+
+MEASURED, LIVE WINDOW, /tmp/dist-PDcut, Desktop 1408 to iPad laid at 1260, crops at 3 to 1; px off the rest place across, words | plate, stops 1 to 23 by twos:
++7.2 | +6.5, +6.2 | +5.0, +3.7 | +1.5, +0.6 | -2.0, -2.2 | -5.0, -4.0 | -8.0, -4.7 | -9.0, -4.2 | -9.0, -2.9 | -8.0, -1.5 | -6.0, -0.2 | -5.5, 0.0 | -4.5.
+- The plate is home by stop 43. Mid-move the words stand up to 6.3 px right of the plate's middle (1.1 px at rest). The plate is read from its pale silhouette, good to about 1 px.
+- The size test does not read it.
+- UNKNOWN: why the plate goes past; whether the readout's xPx is the drawn plate's middle mid-move; the white rim and specks from stop 17. The lead's ruling of 2:17 AM: the plate's part is the stage's body. The stage has the strip and the twelve pairs (2:19 AM), nothing asked.
+
+### Stop 00: the wait after the size arrives (a FINDING, not carried into any candidate)
+
+MEASURED, LIVE WINDOW, iPad to iPhone in one step, two passes a turn; the first frame drawn after the size's arrival:
+- tree 37 (/tmp/dist-t37): +3,170 ms after 42 ticks with no frame; +2,848 ms after 17 (U01).
+- the stop 00 cell, lab37stop0 f976a4bf (603,977 B, ST10): +3,160 and +2,968 ms (ST11); its earlier builds +3,264 and +3,171 ms (ST07). The lab copy of the size test, pad-phone: 38 ok, 0 FAIL on the cell and on tree 37 (ST12, ST04).
+- The cell does not shorten the wait. The lead's ruling of 1:40 AM: a finding, not carried. Its clip (ST13, 1,275,146 B, 11.1 s) holds stop 00 for 0.5 s and says so.
+- layout-step --steps 1 --bright on the cell: cut at 160 s with nothing read (ST09); cut again at 420 s with 13 ok, 0 FAIL (ST14). ST14 is dropped: its timings were tainted by git work in the seat's own shell while it ran.
+
+The lead's sentence, kept as ruled: every figure is this machine's software drawing; the wait on a real card is UNKNOWN; the film's road records frame by frame and does not see this wait, a visitor does.
+
+### Where the wait goes: the timing marks (lab37marks, timing only, in no head)
+
+MEASURED, LIVE WINDOW, iPad to iPhone, Now sunny at noon; ms at the step, pass 1 / pass 2 (MK02, 00992f90, 603,938 B, 85 s):
+- the seam's stand for iPhone, make: 2,056.8 / 2,067.4
+- the cloud (lobes fitted, a mesh for each rung): 938.6 / 921.4
+- the light, the panorama, the vapour's own: 688.9 / 755.0
+- the noise: 256.9 / 206.6
+- the slots: 115.9 / 119.2
+- the rain: 22.7 / 25.8
+- the door's 27 calls after the stand: 348.5 / 185.4 (the panorama's last call 269.7 / 166.6)
+- the first frame: +3,207 / +3,096 ms, after 41 / 34 ticks with no frame
+
+The fourth piece cut finer (MK04, dedb6ed4, 604,057 B, 88 s), as sent at 1:58 AM:
+- the holders, the panorama made and the two other small parts: 4.4 ms or less each. The whole of the piece is `vapourUniforms`: 811.9 / 775.8 ms.
+- the cloud 849.3 / 876.4; the noise 209.2 / 205.1; the slots 120.3 / 118.4; the making 2,056.4 / 2,041.2.
+- the first frame +3,150 ms on pass 1; +4,791 ms on pass 2. One reading, UNKNOWN why, not chased.
+
+STATED, on paper, by the text (sent to the lead and to the world's seat; no draw):
+- the vapour's two textures and `buildNoise(seed)` take the seed alone and are made again at each stand: about 1.0 s of the 2.05 s.
+- `vapourUniforms` has an argument `made` that it does not use.
+- the slots change with the layout.
+- the cloud in part: fitting the lobes does not read the layout; the stretch, the fit passes and the rungs do.
+UNKNOWN: which of the vapour's two textures holds the 0.8 s. The lead's ruling of 2:00 AM: the cure is the world's text, named by the world on paper before any draw; this seat tries none.
+
+A correction to item 4 of an earlier mail went to the lead in these hours; its words are not kept in this seat's notes and are not restated here.
+
+### The ghost day words on a move between two screens (entered by the lead at 2:23 AM as a new wrong; no mend ordered)
+
+The family's sighting (STATED by it, 2:12 AM): at frame 59 of Now to Places on Desktop the day names and numbers still stand pale at Now's own places and size, well below the far row.
+STATED from the text, not drawn by this seat:
+- On a move between two screens the page's words do not travel. The frame stands on the address left until the move's half (D120), so Now's day words are drawn at Now's places; the plates leave with the camera (src/motion/moves.ts line 82).
+- How much of them is there is `partShown` (src/ui/screens/shared/move.tsx lines 73 to 80): 1 less the share of the traveller that unforms over beats 0 to 2, a straight line. With 1 s a beat (config/showcase.json, liveBeatSeconds 1) the half is frame 120 at 60 frames a second, and frame 59 reads 0.51.
+- No row of kit/FAULTS.md on origin/main named it before (a search by words, MEASURED as a search).
+UNKNOWN: whether the family's take ran at 60 frames a second and 1 s a beat.
+
+### (d) The candidate's clip: iPad to iPhone in one step and back, tree 37 beside PD over the cut
+
+LIVE WINDOW road, stepped stop by stop by the lab copy of the size test (not a recording of the window's own frames); true size, the whole window. A stop is 0.1 s of the move's clock (0.025 bar a stop, 1 s a beat), so 10 stops a second is real speed. The clip: 5,568,933 B, 25.8 s, 2396 by 964; real then half speed; stop 00 held 0.5 s.
+
+What is wrong first, as the eye found it:
+- The clip shows no difference between the two trees. On this move, in a visitor's own window, PD over the cut is tree 37's picture.
+- Stop 00, both ways: the world is not there; a flat grey-blue field with the page's words on it.
+- Toward iPhone, stops 1 to 9: the ring's circle lies across the hero's "82°"; at stop 1 the plates' icons lie on the "Feels like" line.
+- Back toward iPad, stops 1 to 21: the day words stand off their plates; the first and last plates are cut by the window's edges mid-move.
+
+MEASURED:
+- CL01 pad-phone on the candidate 38 ok, 0 FAIL (85 s); CL02 phone-pad-jump on tree 37 36 ok, 0 FAIL (109 s); CL03 phone-pad-jump on the candidate 36 ok, 0 FAIL (117 s). Tree 37 toward iPhone: ST04's stills of 1:15 AM.
+- The two trees at the same stop: every part's box and seen value within 0.1 px at each of 28 stops both ways. Pixels more than 24 levels apart: at most 215 of 334,836 toward iPhone (stop 21); at most 1,909 of 995,796 back toward iPad (stop 20), scattered.
+- Toward iPhone, the candidate: hero at (20, 80) and tab pill at (80, 786) from stop 00 to rest. Readings, hours and day words seen 0 at stop 13, 0.087 at stop 20, 0.737 at stop 24, 0.899 at stop 25, 1 at stop 26.
+- Back toward iPad, the candidate, the words' middle less the plate's middle across, first day | seventh day: stop 1 +34.7 | +31.8; stop 5 +50.1 | +12.8; stop 9 +78.6 | -26.2; stop 11 +89.0 | -43.3; stop 13 +92.8 | -54.3; stop 17 +75.8 | -51.7; stop 21 +35.1 | -23.0; stop 24 +9.8 | -3.3; rest +5.3 | -0.3.
+- Stop 1 back toward iPad: the seventh day's box runs 1140.1 to 1250.1 px in a window of 1194.
+- At stop 00 back toward iPad the record reads the hours' and day words at 1 seen and the still shows none of them. UNKNOWN what hides them.
+
+STATED: on a step that narrows under the jump's floor nothing travels, and where the window widens the candidate's pill begins where tree 37's does; the candidate's own change is on the CAPTURE road with the device bars and on the drags, not on this road.
+
+### The gate on PD over the cut, second run (Dec 11, 2026, from 2:17 AM MT)
+
+Build /tmp/dist-PDcut of lab340pdcut adf42e78, 604,763 B (the bar is 614,400). CAPTURE road unless a line says LIVE WINDOW. All MEASURED, as printed.
+
+- determinism, 21 pages of 21 pass (desktop 1 to 7, ipad 1 to 7, iphone 1 to 7; 42 to 69 s a page), joined at 2:46 AM: "determinism: pass (joined from its three parts: 21 records)", no-outside pass.
+- frame-checks part f2 (size-move): RED, exit 1 in 12 s, 8 failures. "size move desktop to ipad: at 0.0167 bars the pane is 1407.30 wide, the interface 1407.30 wide in ipad, the world in desktop, wanted desktop" (and at 0.0333 and 0.05 bars), "size move desktop to ipad: inside the give the interface left desktop", the same four the other way ("the interface 1194 wide in desktop, the world in ipad, wanted ipad"). The expectation is tests/frame-checks.mjs lines 632 to 660 (D58: inside a size move the interface lays out by the pane's width of the instant, the same layout the world has). STATED: the candidate lays the interface in the arriving layout through the move, by the lead's ruling of Dec 10, 8:27 AM MT (e); part g of the same file was set to that ruling, f2 was not. It is the red this record holds above as "Not ruled". No line changed; it waits on the lead. UNKNOWN whether tree 37 passes f2.
+- frame-checks parts h (panels, field), l (tab-pill), g1 (insets-move ipad-iphone, 125 s): held.
+
+### What hides the hours' and day words at stop 00 (the lead's item 3, from the text, no draw)
+
+STATED: src/ui/frame/Frame.module.css lines 29 to 31. While the last frame's sky stands in the world's place, `skyOver` (src/app/main.tsx lines 816 to 824) hides the canvas, lays that sky as the pane's ground and sets `data-sky`; under `data-sky` the parts whose type names a thing the canvas draws (the hours, the word NOW, the seven days, the rods, the Map's chips) are `visibility: hidden`. The size test reads a part's opacity, not its visibility, so its record reads 1 where the still shows none. The flat field of stop 00 is that stand-in sky (the lead's ruling of Dec 8, 11:50 AM MT, cited at main.tsx lines 407 to 411).
+
+### The drag toward iPhone, tree 37 beside the candidate (the lead's ruling of 2:38 AM MT, item 1)
+
+LIVE WINDOW, stepped stop by stop by the lab copy of the size test, case pad-phone-drag (the window from 960 to 890 wide, 834 high), stills of stops 1 to 30 at true size. CL05 on /tmp/dist-t37 (939550c6): 38 ok, 0 FAIL, 105 s. CL06 on /tmp/dist-PDcut: 38 ok, 0 FAIL, 105 s. Clip of 14.1 s, 1928 x 946, 3,036,062 B, real speed (10 stops a second) then half.
+
+- My forecast before the draw was wrong. I named the tab pill (two pills at once about stops 5 to 12 on the candidate). MEASURED: the pill's box is x 328.5, y 768, 233 x 44, seen 1, from stop 00 through stop 30 on both builds; every part's box is the same at all 32 stops; the four readings are seen at most 0.020 apart at stops 20 to 25.
+- STATED after the draw, src/app/main.tsx lines 511 to 516: the pill in two parts needs both layouts' rest frames, and they are given on the capture road alone. Between iPad and iPhone the candidate's own change is on the CAPTURE road; in a live window, by step (the clip before this one) or by drag, the candidate is tree 37.
+- MEASURED: pixels more than 24 levels apart, 550 at stop 1, 10,875 of 742,260 at stop 16, 1,382 at stop 25, 177 to 375 at rest; all on the ring's and the plates' edges. The ring's middle stands up to 0.6 px apart (y 340.1 against 340.6 at stop 12). The move ends at 0.7500 of motion time on both and began at 0.1368 on tree 37 and 0.1337 on the candidate, so the same stop reads a share 0.002 to 0.005 apart: the instant of the draw, not the build.
+- UNKNOWN: the candidate beside tree 37 in motion on the capture road between iPad and iPhone, and in a live window between Desktop and iPad. Neither is drawn.
+- My wrong in the queue: five turns fed to the priority folder at once ran in a row; the gate stood 12 min 21 s.
+
+### The tools' new lines on the lab change e82f28b2 (asked by the tools' seat, 2:42 AM MT)
+
+The tools' file tests/size-slide.mjs of origin/lab/tools-size-ring ca1c9b92 (sha256 e219db6a70906762), its bytes untouched, on /tmp/dist-ring2 (lab340ring2 e82f28b2, 604,799 B, lab only). LIVE WINDOW. MEASURED.
+
+- RB06 drag: 39 ok, 12 FAIL, 172 s. The new line of the box is red: "no travelling part stands further than 1 px beyond the box between its start and its rest at any stop (day:0 4.6 px along x at frame 13)". The new line of the other axis is red for day:0 (7.2 px along x, the most off 1.129), the four readings (78.8 and 93.4 px along x, off 0.353), day:1 (0.224), day:2 (0.062), day:4 (0.028), day:5 (0.050), day:6 (0.066). day:6's own clock off 0.023, as by 89f744d7.
+- RB07 pad-desktop: 43 ok, 8 FAIL, 175 s. The line of the box holds. The line of the other axis is red for the four readings (190.0 and 220.4 px along x, off 0.352 to 0.355), day:0 (0.123), day:1 (0.057), day:2 (0.038). day:0's own clock off 0.026, as by 89f744d7.
+- STATED: between iPad and Desktop a reading goes sideways over less of its way than it goes up or down, an arc (src/ui/frame/slide.ts lines 79 and 231); the line of the other axis reads that arc as red. Not ruled.
+
+### The lead's rulings of 2:38 AM MT, Dec 11
+
+- Stop 00, the day words off their plates by up to 92.8 px on the way back to iPad, and the ghost day words are tree 37's own in a visitor's window and are entered in kit/FAULTS.md by the lead.
+- Kind (2) (e82f28b2), kind (1) and stop 00's mend wait on the lead's look at the stills with status 275. e82f28b2 stays a lab change in no head.
+
+### The gate on PD over the cut, to its end (Dec 11, 2026, 1:25 AM to 5:27 AM MT): RED
+
+Build /tmp/dist-PDcut of lab340pdcut adf42e78, 604,763 B. 73 scripts (72 of the list and one run again), 90 parts: 69 held, 14 red, 6 cut at 160 s, 1 lost to my own script (opening-tap's first, the settings handed to `timeout` as the program; run again with `env` and held). CAPTURE road unless a line says LIVE WINDOW. All MEASURED, as printed, unless marked.
+
+The reds, by whose they are:
+
+- frame-checks f2 (size-move), 8 failures: the section above. The candidate against the lead's ruling of Dec 10, 8:27 AM MT (e); tests/frame-checks.mjs lines 632 to 660 wait on the lead.
+- tests/motion-held.mjs desktop size: "FAIL desktop, size: its start is the left address drawn alone" (tests/motion-start.mjs line 28). THE CANDIDATE'S: the same case on /tmp/dist-t37 (939550c6) holds, 12 ok. Printed side by side: the move is 0.5 bars on tree 37 and 1.5 bars on the candidate; the frame follows "1408 desktop, 1301 desktop, 1194 ipad" on tree 37 and "1408 desktop, 1194 ipad, 1194 ipad" on the candidate; the world's objects at start, half and end are 19 19 32 on tree 37 and 32 32 32 on the candidate. How the first frame looks beside Desktop at rest is UNKNOWN (the test compares hashes).
+- tests/motion-held.mjs ipad size, 2 FAIL: the same line, and "FAIL ipad, size: the frame follows, 1194 ipad, 1194 ipad, 1408 desktop". Not run on tree 37: UNKNOWN there.
+- tests/no-magenta.mjs, all five groups of kinds, 2 FAIL each: "The last pass's first line was not found in the shader ..." and "The last pass's mark was not found in the shader: the check proves nothing." THE CUT'S: /tmp/dist-t37 holds the mark as "c=vec3(1.0,0.0,1.0)" and /tmp/dist-PDcut as "c=vec3(1.,0.,1.)" (both builds' files read); tests/no-magenta.mjs line 47 reads the numbers with their zeros; the pass is tools/lib/lean.mjs lines 47 to 53, "A NUMBER'S ZEROS". On the candidate the check for a not-a-number on the glass proves nothing. Not ruled: the test's line gives, or the pass holds the mark's line (6 bytes).
+- vitest shard 3, tests/stage-ring-cascade.test.ts, 4 of 9 failed (lines 88, 118, 133, 157; "expected 0.004166666666666667 to be less than 0.000001", "... to be +0", "expected +0 to be 1", "expected 0 to be greater than 0"). The test came with the stage's 2893d36f3 and is not on tree 37. STATED from the commit line of 4b9201de7 (the arc held at its first step, one of 240; "no test changed"), not checked by a run. The stage's.
+- vitest shard 12, tests/stand-ins.test.ts: "hour-ring was relabelled without a change". parts/PARTS.json line 265 holds the hash 572ee24b... of src/world/small/index.ts, which b5a1d6b4d and db9226e27 changed on this lab. Red in the first gate too.
+- tests/motion-held.mjs desktop kind: "FAIL desktop, kind: the end is the arrived address drawn alone at 4 bars, pixel for pixel". TREE 37'S OWN: the same case on /tmp/dist-t37 prints the same line, 10 ok, 1 FAIL. ipad kind and iphone kind print it too; not run on tree 37, UNKNOWN there.
+- tests/motion-held.mjs iphone screen: "FAIL iphone, screen: its start is the left address drawn alone". tests/tools-held-layouts.test.mjs lines 12 to 13 quote this line from tree 35. Not run on tree 37 by me: UNKNOWN there.
+
+The cuts at 160 s, not reds and not proven: live-move part c (opened-map, 269 s once), motion-live, motion-opening-live (14 ok at the cut), motion-touch-live (17 ok at the cut), every-address, every-address --world.
+
+Not in the 73 scripts: frame-checks parts f1 (hours-timebar) and j (map-fingers); tests/twice-same.test.ts; the node tests tests/*.test.mjs; tests/size-slide.mjs (its cases ran apart, the two ring cases 2 FAIL each by the tools' 89f744d7); tests/build-lean.mjs; the other tests/*.mjs the list does not name.
+
+What held: determinism, 21 pages and the join; frame-checks parts a, b, c, d1, d2, d3, d4, e, g1, g2, g3, h, i, k, l, m, n, o; live-move a (46 ok), b (26 ok), d (12 ok), e (12 ok); motion-held place and hour on the three layouts, screen on Desktop and iPad, size on iPhone; motion-map-live (23 ok); motion-reduced-live (13 ok); row-bar (33 ok); opening-tap on Desktop and iPhone, both sets of acts (17, 18, 17, 18 ok); vitest 10 of 12 shards (484 files, 2 failed; 5,139 tests passed, 5 failed).
+
+Nothing mended: every red is in a file that is not the frame's or waits on the lead's word.
