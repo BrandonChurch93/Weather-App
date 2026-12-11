@@ -1,0 +1,14 @@
+== rim-t1: lock taken 02:35:59 MT; 3 pages planned, 140 s with the spare; free 1756553216 B
+rim1 r30 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 29.7 s
+rim1 r15 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 14.0 s
+rim1 r6 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 14.3 s
+rim1 r2 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 14.3 s
+rim1 r0 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 14.2 s
+== rim-t1: ended 02:37:38 MT, exit 0
+== rim-t2: lock taken 02:37:55 MT; 3 pages planned, 140 s with the spare; free 1737125888 B
+rim1 r30 tier null programs 100 calls 138 hours 12 2033505575 errors 0 in 29.0 s
+rim1 r15 tier null programs 100 calls 138 hours 12 44ef59804a errors 0 in 14.3 s
+rim1 r6 tier null programs 100 calls 138 hours 12 6d051dbf33 errors 0 in 14.1 s
+rim1 r2 tier null programs 100 calls 138 hours 12 48ece7c89b errors 0 in 14.3 s
+rim1 r0 tier null programs 100 calls 138 hours 12 2fb6e4d747 errors 0 in 14.1 s
+== rim-t2: ended 02:39:33 MT, exit 0

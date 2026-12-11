@@ -1,0 +1,23 @@
+== cov-t1: lock taken 02:39:37 MT; 3 pages planned, 140 s with the spare; free 1737121792 B
+== cov-t1: ended 02:39:47 MT, exit 124 (CUT)
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+the browser's own process (pid 30971) was still running when this was thrown: a page or its context ended, not the browser, and nothing is written in out/work/browser-ended.log
+    at waitReady (/tmp/wt-join/tools/lib/browser.mjs:226:22)
+    at async openCapture (/tmp/wt-join/tools/lib/browser.mjs:161:3)
+    at async file:///tmp/s110/seat.mjs:11:15
+    at async withApp (/tmp/wt-join/tools/lib/browser.mjs:242:12)
+    at async file:///tmp/s110/seat.mjs:10:1 {
+  log: []
+}
+
+Node.js v20.20.2
+== cov-t2: lock taken 02:39:57 MT; 3 pages planned, 140 s with the spare; free 1736527872 B
+cov1 c52 tier null programs 100 calls 138 hours 12 f6bda44ab9 errors 0 in 29.9 s
+cov1 c70 tier null programs 100 calls 138 hours 12 aed4c9430a errors 0 in 14.0 s
+cov1 c85 tier null programs 100 calls 138 hours 12 bb88dc64b2 errors 0 in 14.0 s
+cov1 c100 tier null programs 100 calls 138 hours 12 8acbb731e3 errors 0 in 14.1 s
+== cov-t2: ended 02:41:22 MT, exit 0

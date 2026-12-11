@@ -1,0 +1,37 @@
+UPRIGHT CUT down through the big lobe top, luma a px (mean of 3 columns), y 866..895; the picture at x 865, ours at x 869:
+PICTURE, approved iPad 01 Now                        161 157 154 152 150 147 143 139 141 147 129  95  82 103 122 112  97 115 125 118 114 113 129 126 127 123 118 118 118 115
+rim 30 AS IT STANDS, bright 3 (tree 37 + lab knob)    68  69  71  72  82  85  93 110 151 224 162 169 126  88  91  93  97 102 108 115 120 124 128 130 134 137 139 140 141 139
+rim 15, bright 3 (tree 37 + lab knob)                 64  65  67  68  78  82  89 106 136 205 151 168 124  84  88  90  94  99 106 113 118 123 127 129 133 136 138 140 141 139
+rim 6, bright 3 (tree 37 + lab knob)                  63  64  66  66  77  80  87 104 114 177 139 169 123  83  86  89  93  98 106 112 118 122 127 129 132 136 138 140 141 139
+rim 2, bright 3 (tree 37 + lab knob)                  62  63  65  66  76  79  86  97 105 150 124 169 123  82  86  88  93  98 105 112 118 122 127 129 132 135 138 139 140 138
+rim 0, bright 3 (tree 37 + lab knob)                  62  63  65  66  76  79  85  93  98 125 123 169 123  82  86  88  93  98 105 112 117 122 127 129 132 135 138 139 140 138
+
+THE BODY, median R G B (luma): a 16 px box at the body's middle (the picture's at 871,912; ours at 876,905); a 12 px box on the upper left lobe (the picture's at 858,888; ours at 862,884); THE GROUND: 12 px boxes left at the lobe top's level (790,870), left at the body's middle (790,905), right at the body's middle (950,905). THE ORDER: each over the first ground box (the lead's marks from the picture: middle about 0.8, lobe about 1.05):
+PICTURE, approved iPad 01 Now                        middle  95  88 101 ( 90); lobe 130 121 133 (123); ground 115, 112, 133; middle/ground 0.78, lobe/ground 1.07
+rim 30 AS IT STANDS, bright 3 (tree 37 + lab knob)   middle 136 116 125 (120); lobe 136 109 109 (114); ground 89, 100, 86; middle/ground 1.36, lobe/ground 1.29
+rim 15, bright 3 (tree 37 + lab knob)                middle 136 115 125 (120); lobe 134 107 107 (112); ground 88, 100, 86; middle/ground 1.35, lobe/ground 1.27
+rim 6, bright 3 (tree 37 + lab knob)                 middle 135 115 125 (119); lobe 133 106 106 (111); ground 88, 100, 86; middle/ground 1.35, lobe/ground 1.26
+rim 2, bright 3 (tree 37 + lab knob)                 middle 135 115 125 (119); lobe 133 106 105 (111); ground 88, 100, 86; middle/ground 1.35, lobe/ground 1.26
+rim 0, bright 3 (tree 37 + lab knob)                 middle 135 115 125 (119); lobe 133 105 105 (110); ground 88, 100, 86; middle/ground 1.35, lobe/ground 1.25
+
+A LEVEL ROW through the body, luma a px (mean of 5 rows), every 4th px: the picture y 912 x 812..932; ours y 905 x 820..940:
+PICTURE, approved iPad 01 Now                        124 130 151 129 145 150 166 164 158 161 143 125 105  94  93  85  85  84  84  96 114 127 133 149 145 134 129 113 142 141 139
+rim 30 AS IT STANDS, bright 3 (tree 37 + lab knob)    99  99  99 149 154 161 142 124 122 136 146 150 135 120 109 110 139 150 115  99  94  92  89 144 125  89  89  88  87  87  87
+rim 15, bright 3 (tree 37 + lab knob)                 97  97  97 140 147 155 140 123 120 135 145 150 134 119 109 109 138 150 115  99  93  91  89 139 114  88  88  87  87  86  87
+rim 6, bright 3 (tree 37 + lab knob)                  96  96  96 131 141 149 140 122 120 135 145 150 134 119 108 108 138 149 114  98  93  91  88 134 104  88  88  87  87  86  87
+rim 2, bright 3 (tree 37 + lab knob)                  96  96  95 123 136 144 141 122 119 135 145 150 134 119 108 108 138 149 114  98  93  91  88 132  98  88  87  87  87  86  87
+rim 0, bright 3 (tree 37 + lab knob)                  96  96  95 117 133 141 141 122 119 135 145 150 134 119 108 108 138 149 114  98  93  91  88 131  94  88  87  87  87  86  87
+
+PX CHANGED (any channel by over 2), against the page as it stands (tree 37, cb1-v0) and against this turn's first frame:
+rim 30 AS IT STANDS, bright 3 (tree 37 + lab knob): the page as it stands: all 3157, in the box 3157; span x 832..915 y 878..932; mean luma change -23.2; this turn's first frame: none
+rim 15, bright 3 (tree 37 + lab knob): the page as it stands: all 5478, in the box 5478; span x 821..926 y 856..944; mean luma change -16.6; this turn's first frame: all 2378, in the box 2378; span x 823..926 y 856..944; mean luma change -6.0
+rim 6, bright 3 (tree 37 + lab knob): the page as it stands: all 6681, in the box 6681; span x 816..926 y 854..951; mean luma change -16.3; this turn's first frame: all 3944, in the box 3944; span x 816..926 y 854..951; mean luma change -8.0
+rim 2, bright 3 (tree 37 + lab knob): the page as it stands: all 7030, in the box 7030; span x 815..926 y 853..951; mean luma change -17.0; this turn's first frame: all 4367, in the box 4367; span x 815..926 y 854..951; mean luma change -9.7
+rim 0, bright 3 (tree 37 + lab knob): the page as it stands: all 7119, in the box 7119; span x 815..926 y 853..953; mean luma change -18.0; this turn's first frame: all 4488, in the box 4488; span x 815..926 y 853..953; mean luma change -11.3
+
+THE OUTLINE: over the cloud's own box (ours x 826..922, y 866..940), the px brighter than 180 luma, than 150, and the brightest:
+rim 30 AS IT STANDS, bright 3 (tree 37 + lab knob)   over 180:  363; over 150:  875; brightest 249
+rim 15, bright 3 (tree 37 + lab knob)                over 180:  270; over 150:  789; brightest 243
+rim 6, bright 3 (tree 37 + lab knob)                 over 180:  192; over 150:  671; brightest 234
+rim 2, bright 3 (tree 37 + lab knob)                 over 180:  150; over 150:  598; brightest 228
+rim 0, bright 3 (tree 37 + lab knob)                 over 180:  131; over 150:  560; brightest 222
