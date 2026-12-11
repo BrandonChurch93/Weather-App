@@ -79,7 +79,8 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   let stoppedBeats = 0, startedBeats = Infinity;
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
   else if (a && a.way === 'unform' && !a.weatherBorn) {
-    stoppedBeats = a.share * RAIN.births.unformBeats;
+    // An open fall leaves with its page (RAIN.births.leaveBeats); a boxed one with its cloud, read below by the unform's own.
+    stoppedBeats = a.share * (num(rain.values[RAIN.box.states]) != null ? RAIN.births.unformBeats : RAIN.births.leaveBeats);
     // A boxed fall hangs from its cloud and runs out with it: the drops in the air land at their own speed, the beads still hanging
     // go with the cloud, the youngest first, and the last to let go lands at `outShare` of the unform. Nothing new is born.
     const gapM = num(rain.values[RAIN.box.states]);

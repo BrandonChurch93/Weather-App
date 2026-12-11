@@ -2060,3 +2060,9 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
+
+## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
+
+The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).
+
+Wrong still, by my own eye: no bright highlights on the lip; no drips under it (the rain's); the measuring rod beside it stands as a dark bar where the picture's is clear glass with white edges; no lightning in the column on this still.

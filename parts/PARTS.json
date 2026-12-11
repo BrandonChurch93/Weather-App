@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "8b21c44d1b2a97fe90e3f84ba40731d8a85618625a1712b4f026eff6786a68eb",
+      "sha256": "ff09cfaf5d36d648ac9183d359f3a80b00639253c7b20270939210d97cb38dc8",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "a9a15332f01a32da51696c9b937e1db6acf601dbce5a45fb7d06e8d3ee6b1342",
+      "sha256": "efff26325986a7d6b779419abcd74f3abdcdd61df0cf94f981fb290f91a59ad7",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "a5ae46084cb480bc7893d5dbb1eeb76e3fd3abb803bd34da264656fc60f61646",
+      "sha256": "17aa71674e4c9b048a72bae6ebf3b45d9c8eeaae88af150c36e168e42054b35b",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "78823f471c8dd377d5df69c72ebf4aa4c56373a3f163ad7da6369f915b4d8355",
+      "sha256": "734fe98d30dd0ffc6122104c2ed59ea533ce7e692aaf7813701049d25dd73b86",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -334,7 +334,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "a7154e5e9cf092d2839e2a40dbdb42e762a91c02def4f91b685cbfc04647d21a",
+      "sha256": "85eb89466a3ea479dc72fa27dc8f78dfa78caee9318ee277e159ae16e8c8227b",
       "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24): the projection from a latitude and a longitude to CSS px of the frame, one function for the land, the fields, the dots and the cells, fitted to the approved pictures' dots. Built: it was a named stand-in (flagged STAND_IN_MAP_POINTS) until Dec 6, 2026, for two things. The land the dots stand on was not drawn: it is drawn now by the land's drawer (map-slab, src/world/land/), its lit towns with it. And the eleven anchors' points were a table until the values gave each city its place: the data now gives every other city its latitude and longitude and keeps an anchor on the stage's table by its own rule (src/data/load.ts), so the table is the stage's named setting (ANCHOR_POINTS_DEG) and stands in for nothing; a storm's point is the values' own. What it still lacks: nothing is drawn by this part (the interface draws a chip's dot and label by it); the dots are held to within 6 px of the approved pictures' dots by tests/map-cities.test.ts, not on them (kit/sheets/stage.md, section 41)."
     },
     {
@@ -758,8 +758,24 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "f62dbbd5e98ea459724e37f0983a892eed26bff3bf52171d450112d298d3df83",
-      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: grains that hop, the stream that feeds and sheds it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
+      "sha256": "e62a26d92091b24f0e3c5086c2eb3e05ef6b3d76b39f3bbec995f49a6956a25e",
+      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: a stream that visibly feeds and sheds it (the run passes behind it and the top stream's grains end in it), its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
+    },
+    {
+      "name": "dust-run",
+      "unit": "dust",
+      "state": "built",
+      "file": "src/world/dust/run.ts",
+      "sha256": "024de689fb0ce5e484e6870ef203cfe978e2f90b9b4422b3f2869f98b86649b4",
+      "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. It lacks: the dust on the glass's own face, a plume that tears and curls (it is a straight fading card), the heap fed and shed by it, its image in the water, any depth (it is flat in the box's plane); its paleness is a gain set by eye. Its events (src/world/dust/events.ts, a first form, Dec 11, 2026): in a gust it runs faster and its plumes stand half as long again; in a lull it runs slower and three quarters of it is gone from the glass; each event carries it a whole number of pattern lengths, so the frame after an event is the frame the loop gives. They lack: the cat's paw on the water (the water's), a gust in the air's own dust."
+    },
+    {
+      "name": "dust-grains",
+      "unit": "dust",
+      "state": "built",
+      "file": "src/world/dust/grains.ts",
+      "sha256": "8e81df4a3043cc50528679e3f17f1bc2737cf79659348ac5100d1c57f28fd92b",
+      "says": "The grains that hop along the glass (MOTION 3.15, Supporting; Loop: grains are slots). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): 40 slots a stream, each a round dark speck of the heap's own matter that comes from nothing at the tail, goes along the top of its stream's run in 3 to 7 hops and flies off the run's end downwind, falling and thinning; the top stream's grains end in the heap they feed. One mesh and one draw in the pass `front`, written anew every frame from the cycle alone, carried by the glass's own matrix (its hover and its turn). A grain goes a whole number of ways a loop by 6% of the wind at the sculpture (8 at most), half as fast under reduced motion. Drawn at every level. It lacks: a body (each is a flat round speck in the box's plane), grains round the curls, a shadow on the glass, the heap shed as fast as it is fed, a fewer count at the low level. Its events are the run's (src/world/dust/events.ts): faster in a gust, slower and thinner in a lull, each a whole number of ways."
     },
     {
       "name": "windy-streams",
