@@ -449,7 +449,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={canvasGlass} onLeave={store.nav.closeSearch} /> : null}
+      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={wide ? canvasGlass : canvasGlassAsked} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={fading(posed('back-pill', boxStyle(places.backPill)), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}

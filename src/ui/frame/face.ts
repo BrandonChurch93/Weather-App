@@ -127,7 +127,7 @@ export const UNDER_ID = 'under:';
 // named in `ICONS_DRAWN_OVER` are handed. Every other glass panel of a screen keeps the flag until its glyph is drawn.
 export const STAND_IN_ICONS_ON_PANELS = true;
 /** The glass panels of a screen whose icons the canvas draws over the glass: the flag above no longer holds theirs back. */
-export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit'];
+export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit', 'search-ground'];
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Whether the centre of `rect` stands inside `on`. */

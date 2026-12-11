@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { STORM, STORM_COLOUR_GLSL, STORM_SLOPE_GLSL, seaStorm } from '../src/world/water/storm';
+import { STORM, STORM_COLOUR_GLSL, STORM_SLOPE_GLSL, seaStorm, seaStormLook } from '../src/world/water/storm';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const KINDS = Object.keys(JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds as Record<string, unknown>);
@@ -56,7 +56,8 @@ describe('the storm sea: in the sea\'s own pass', () => {
 
   it('the pipeline hands the share by kind, across a change of kind', () => {
     expect(pipeline).toContain('uStorm: { value: 0 }');
-    expect(pipeline).toContain('bgMat.uniforms.uStorm.value = acrossKinds(frame.air, (kind) => [seaStorm(kind)])[0];');
+    expect(pipeline).toContain('const stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind));');
+    expect(pipeline).toContain('bgMat.uniforms.uStorm.value = stormLook[0];');
   });
 });
 
@@ -69,6 +70,35 @@ describe('the storm sea: its numbers', () => {
     expect(STORM.swell.turnDeg % 90).not.toBe(0);
     expect(STORM.foam.crest[0]).toBeLessThan(STORM.foam.crest[1]);
     expect(STORM.foam.stepM).toBeGreaterThan(0);
-    for (const c of [...STORM.foam.white, ...STORM.body.colour]) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThanOrEqual(1); }
+    for (const c of STORM.foam.white) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThanOrEqual(1); }
+  });
+});
+
+describe('the storm sea: each storm kind has its own look', () => {
+  it('every storm kind has a look, and no other kind has one', () => {
+    expect(Object.keys(STORM.looks).sort()).toEqual(Object.keys(STORM.kinds).sort());
+    for (const kind of ['hurricane', 'blizzard', 'tornado', 'dust']) expect(seaStorm(kind), kind).toBeGreaterThan(0);
+  });
+
+  it('hurricane is the whole storm; no other is more', () => {
+    expect(seaStormLook('hurricane')).toEqual([1, 0.084, 0.2, 0.34, 1]);
+    for (const kind of Object.keys(STORM.kinds).filter((k) => k !== 'hurricane')) expect(seaStorm(kind), kind).toBeLessThanOrEqual(1);
+  });
+
+  it('what is handed is the look times the share, and nothing for a kind that is no storm', () => {
+    for (const [kind, look] of Object.entries(STORM.looks)) {
+      const share = seaStorm(kind);
+      const handed = seaStormLook(kind);
+      expect(handed[0]).toBe(share);
+      look.body.forEach((c, i) => expect(handed[1 + i]).toBeCloseTo(c * share, 12));
+      expect(handed[4]).toBeCloseTo(look.foam * share, 12);
+    }
+    for (const kind of KINDS.filter((k) => !(k in STORM.kinds))) expect(seaStormLook(kind), kind).toEqual([0, 0, 0, 0, 0]);
+    expect(seaStormLook(null)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('dust has no white on its crests and a body warmer than it is blue', () => {
+    expect(STORM.looks.dust.foam).toBe(0);
+    expect(STORM.looks.dust.body[0]).toBeGreaterThan(STORM.looks.dust.body[2]);
   });
 });
