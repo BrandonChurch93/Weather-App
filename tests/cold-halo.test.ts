@@ -42,7 +42,8 @@ describe("cold's ring of light", () => {
   it('has a bright spot at its left and at its right, on the ring, brighter than the ring', () => {
     expect(HALO_FRAG).toContain(`abs(p.x) - ${HALO.radius}`);
     expect(HALO.spotLevel).toBeGreaterThan(HALO.ringLevel);
-    expect(HALO.radius + HALO.tail).toBeGreaterThan(1 - HALO.edge);
+    // The spots and their tails stand inside the card: nothing is cut at the box's edge.
+    expect(HALO.radius + HALO.tail).toBeLessThanOrEqual(1 - HALO.edge + 1e-9);
     expect(HALO.radius).toBeLessThan(1 - HALO.edge);
   });
 
