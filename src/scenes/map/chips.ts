@@ -16,7 +16,7 @@ import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
 import { PLACE_AT_VALUES } from '../settings';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_SAME_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -266,7 +266,8 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
  * place is Miami, iPhone's title said Southeast over a frame of the Mountain West, the storm out of sight. The rule, one for every
  * layout: where the opening view is narrower than the land (`REST_VIEW_WIDTH_DEG` under the slab's own width: iPhone), it is the
  * view of that width whose middle is the place in view; where the opening view holds the whole land (Desktop, iPad) the place is
- * in sight already and the seat stays, since a seat moved there would put land off the frame. The place in view: the values' own
+ * in sight already but may stand at the frame's edge (Miami under the hour bar's right end), so the seat goes `SEAT_WIDE_SHARE` of
+ * the way from Denver to the place, from the opening view's own middle: the place comes inward and the land stays on the frame. The place in view: the values' own
  * `place.lat` and `place.lon` (`PLACE_AT_VALUES`, the numbers the sky's sun is worked from); with no values, the address's place on
  * the anchors' table; a place with neither, and Denver itself (within `SEAT_SAME_DEG`), is the rest camera as it was. The text is
  * the form an address holds (`lat,lon,span`, hundredths), so the camera, the seen box, the cities' points and the hand all read it
@@ -276,13 +277,16 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
 export function mapViewAsked(address: Readonly<Pick<Address, 'view'> & Partial<Pick<Address, 'place'>>>, values: MapCityValues | null, format: MapFrame, config: AppConfig): string | null {
   if (address.view !== null && VIEW_FORM.test(address.view)) return address.view;
   const layout = mapStagingOf(format, config);
-  if (!(REST_VIEW_WIDTH_DEG[layout] < SLAB_BOX_DEG.east - SLAB_BOX_DEG.west)) return null;
+  const wide = !(REST_VIEW_WIDTH_DEG[layout] < SLAB_BOX_DEG.east - SLAB_BOX_DEG.west);
   const lat = values?.get(PLACE_AT_VALUES.lat)?.raw, lon = values?.get(PLACE_AT_VALUES.lon)?.raw;
   const anchor = address.place === undefined ? undefined : ANCHOR_POINTS_DEG[address.place];
   const at = typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : anchor;
   if (!at || (Math.abs(at.lat - DENVER_DEG.lat) < SEAT_SAME_DEG && Math.abs(at.lon - DENVER_DEG.lon) < SEAT_SAME_DEG)) return null;
   if (at.lat < SLAB_BOX_DEG.south || at.lat > SLAB_BOX_DEG.north || at.lon < SLAB_BOX_DEG.west || at.lon > SLAB_BOX_DEG.east) return null;
-  return [at.lat, at.lon, REST_VIEW_WIDTH_DEG[layout]].map((one) => (Math.round(one * VIEW_TEXT_STEPS) / VIEW_TEXT_STEPS).toString()).join(',');
+  // Where the opening view holds the whole land the seat goes part of the way only, from the opening view's own middle.
+  const open = wide ? mapRestView(config, format) : null;
+  const seat = open ? { lat: open.latDeg + (at.lat - DENVER_DEG.lat) * SEAT_WIDE_SHARE, lon: open.lonDeg + (at.lon - DENVER_DEG.lon) * SEAT_WIDE_SHARE } : at;
+  return [seat.lat, seat.lon, REST_VIEW_WIDTH_DEG[layout]].map((one) => (Math.round(one * VIEW_TEXT_STEPS) / VIEW_TEXT_STEPS).toString()).join(',');
 }
 
 /**

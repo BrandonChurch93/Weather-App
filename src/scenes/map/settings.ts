@@ -249,6 +249,12 @@ export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 
  * hundredths an address holds.
  */
 export const SEAT_SAME_DEG = 0.05;
+/**
+ * Where the opening view holds the whole land (Desktop, iPad): the share of the way from Denver to the place in view that the view's
+ * middle goes. A starting number, worked on the three sizes' frames (Dec 11, 2026): at 0.3 New York on iPad puts San Diego off the
+ * frame's left side; at 0.2 it stands 35 px inside, and Miami comes 120 px inward and 52 px up on Desktop, clear of the hour bar.
+ */
+export const SEAT_WIDE_SHARE = 0.2;
 export const VIEW_TEXT_STEPS = 100;
 
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */

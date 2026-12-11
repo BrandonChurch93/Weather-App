@@ -1,16 +1,16 @@
 // The Map's opening view sits on the place in view (Dec 11, 2026; the lead's order of 3:03 PM MT: "the camera's seat follows the
 // story's place on the three sizes"). Held here: on iPhone, whose opening view is narrower than the land, a place in view that is not
 // Denver is seen at the frame's middle, at the opening view's own width; with Denver in view, and with no place known, the camera is
-// the rest camera as it was; on Desktop and iPad, whose opening view holds the whole land, the camera does not move and the place is
-// on the frame; a written view wins over the seat; and the cities' points are projected by the same camera.
+// the rest camera as it was; on Desktop and iPad, whose opening view holds the whole land, the seat goes part of the way (`SEAT_WIDE_SHARE`):
+// the place comes inward and the land's far points stay on the frame; a written view wins over the seat; and the cities' points are projected by the same camera.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
-import { mapCityPoints, mapPointOf, mapSeenBox, mapViewAsked } from '../src/scenes/map/chips';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { mapCityPoints, mapPointOf, mapRestView, mapSeenBox, mapViewAsked } from '../src/scenes/map/chips';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT, PLACE_AT_VALUES } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -21,6 +21,8 @@ const MIAMI = ANCHOR_POINTS_DEG['miami-fl'];
 const SEAT_PX = 1;
 /** Degrees: how near each other the two halves of the frame's middle row are about the place (the row is read where the sight meets the slab). */
 const SIDES_DEG = 1;
+/** Degrees, latitude and longitude: the land's far points a seat on Desktop and iPad keeps on the frame (Cape Flattery, San Diego, Maine's north, Key Largo). */
+const LAND_FAR_DEG: readonly (readonly [number, number])[] = [[48.4, -124.7], [32.5, -117.1], [47.3, -68.3], [25.1, -80.4]];
 /** The least the row's degrees are of the opening view's own, on a seat south of Denver's (the land's map is a cone's: a degree of longitude widens southward). */
 const ROW_LEAST_SHARE = 0.75;
 
@@ -75,12 +77,27 @@ describe('the Map\'s opening view sits on the place in view', () => {
     expect(frameAt('/map?place=miami-fl', 'iphone', null).camera).not.toEqual(frameAt('/map', 'iphone', null).camera);
   });
 
-  it('Desktop and iPad: the opening view holds the whole land, the camera stays and the place is on the frame', () => {
+  it('Desktop and iPad: the opening view holds the whole land; the seat goes part of the way, the place comes inward and the land\'s corners of the picture stay on the frame', () => {
     for (const layout of ['desktop', 'ipad'] as const) {
       const format = formatOf(layout), address = parseAddress('/map', config);
-      expect(mapViewAsked(address, valuesAt(MIAMI), format, config), layout).toBeNull();
-      expect(frameAt('/map', layout, valuesAt(MIAMI)).camera, layout).toEqual(frameAt('/map', layout, null).camera);
-      expect(mapPointOf({ config, format, address }, MIAMI.lat, MIAMI.lon)!.inFrame, layout).toBe(true);
+      const open = mapRestView(config, format), view = mapViewAsked(address, valuesAt(MIAMI), format, config)!;
+      const [lat, lon, width] = view.split(',').map(Number);
+      expect(width, layout).toBe(REST_VIEW_WIDTH_DEG[layout]);
+      expect(lat, layout).toBeCloseTo(open.latDeg + (MIAMI.lat - DENVER_DEG.lat) * SEAT_WIDE_SHARE, 1);
+      expect(lon, layout).toBeCloseTo(open.lonDeg + (MIAMI.lon - DENVER_DEG.lon) * SEAT_WIDE_SHARE, 1);
+      const was = mapPointOf({ config, format, address }, MIAMI.lat, MIAMI.lon)!, now = mapPointOf({ config, format, address: { view } }, MIAMI.lat, MIAMI.lon)!;
+      expect(was.inFrame && now.inFrame, layout).toBe(true);
+      // Inward: nearer the frame's middle on both axes than under the rest camera.
+      expect(Math.abs(now.x - format.width / 2), layout).toBeLessThan(Math.abs(was.x - format.width / 2));
+      expect(Math.abs(now.y - format.height / 2), layout).toBeLessThan(Math.abs(was.y - format.height / 2));
+      // The land's far points, for Miami and for New York (the place farthest east): Cape Flattery, San Diego, Maine's north, Key Largo.
+      for (const place of [MIAMI, ANCHOR_POINTS_DEG['new-york-ny']]) {
+        const seat = mapViewAsked(address, valuesAt(place), format, config);
+        for (const [farLat, farLon] of LAND_FAR_DEG) expect(mapPointOf({ config, format, address: { view: seat } }, farLat, farLon)!.inFrame, `${layout} ${farLat},${farLon}`).toBe(true);
+      }
+      // The stage's camera is that view's, and Denver's own is the rest camera as it was.
+      expect(frameAt('/map', layout, valuesAt(MIAMI)).camera, layout).not.toEqual(frameAt('/map', layout, null).camera);
+      expect(frameAt('/map', layout, valuesAt(DENVER_DEG)).camera, layout).toEqual(frameAt('/map', layout, null).camera);
     }
   });
 
