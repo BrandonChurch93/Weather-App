@@ -494,6 +494,22 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           if (willStands) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: wasNamed ? `${next.id}${KIND_BODIES.will}` : next.id }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
           continue;
         }
+        if (moves) {
+          // EVERY OTHER change of part under one name, a first form (the world's builder, Dec 11, 2026, on the lead's order of 2:25 PM MT: on main the
+          // old body held whole through the vapour's beat and the whole hero was swapped in one frame at the half; MEASURED on f271c298, rainbow to
+          // sunny). Through the vapour's own beat the two bodies take turns, EACH IN ITS OWN BOX at its own rest (no travelling box: a sun in a
+          // cloud's box stood larger than its rest and shrank): the old one, all vapour by then, thins to its least (`KIND_BODIES.least`, its opacity) over the beat's first half and the new one
+          // gathers from that least over its second, so no frame swaps a whole body for another and no frame is empty. NOT YET the kit's one vapour
+          // moving between two outlines: at the beat's middle one thin body is changed for the other. The two do not stand together because the arriving one was not seen while the
+          // leaving one stood (MEASURED the same day; cause UNKNOWN).
+          // THE THINNING SPREAD over three beats (the same day, the lead's order of 3:12 PM MT: at 0.25-beat steps the two half-beat fades still read as
+          // pops, the largest 0.061): the old body thins to `KIND_BODIES.thin` of itself while its glass clouds over and from there to its least in its
+          // turn; the new one gathers from the least to `thin` in its turn and is whole when its glass has cleared.
+          const turn = KIND_BODIES.turn, thin = KIND_BODIES.thin, low = KIND_BODIES.least / thin, leaves = moves.share < turn;
+          const opacity = leaves ? (1 - (1 - thin) * leaving) * (1 - (1 - low) * (moves.share / turn)) : (thin + (1 - thin) * arriving) * (low + (1 - low) * ((moves.share - turn) / (1 - turn)));
+          objects.push(withArrival(leaves ? old : next, { way: 'cloud', share: state.share, vapour: 1, glass: leaves === late ? 0 : glass, opacity, weatherBorn: true }));
+          continue;
+        }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
       } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
         // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its

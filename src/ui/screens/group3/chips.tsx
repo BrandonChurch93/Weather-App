@@ -109,9 +109,12 @@ export const isTornado = (event: Value | undefined): boolean => typeof event?.ra
  * "Storms". The time is the short form of `storm.untilTime` (row 24).
  */
 export function stormNotes(values: Values): string[] {
-  const tornado = isTornado(values.get('storm.event'));
-  const long = tornado ? copy.conditionWord.tornado : copy.thunderstorms.canonical;
-  const short = tornado ? copy.conditionWord.tornado : copy.thunderstorms.short;
+  const event = values.get('storm.event');
+  const tornado = isTornado(event);
+  // A hurricane's warning (the made hurricane kind, Dec 11, 2026) is named for what it is, not as thunderstorms.
+  const hurricane = typeof event?.raw === 'string' && /hurricane/i.test(event.raw);
+  const long = tornado ? copy.conditionWord.tornado : hurricane ? copy.conditionWord.hurricane : copy.thunderstorms.canonical;
+  const short = tornado ? copy.conditionWord.tornado : hurricane ? copy.conditionWord.hurricane : copy.thunderstorms.short;
   const until = values.get('storm.untilTime');
   const time = until?.short ?? until?.text;
   return unique([time === undefined ? undefined : `${long} ${copy.until.short(time)}`, long, short]);

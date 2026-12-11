@@ -25,6 +25,8 @@
         "fields/rain/meta.json",
         "fields/sky/aurora.json",
         "fields/storms/index.json",
+        "fields/storms/kmfl-hu-1009/20260910T1654Z-levels.png",
+        "fields/storms/kmfl-hu-1009/20260910T1654Z.json",
         "forecast/miami-fl.json",
         "grid/miami-fl.json",
         "hourly/miami-fl.json",
