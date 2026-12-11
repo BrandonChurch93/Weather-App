@@ -1,0 +1,25 @@
+UPRIGHT CUT down through the big lobe top, luma a px (mean of 3 columns), y 866..895; the picture at x 865, ours at x 869:
+PICTURE, approved iPad 01 Now    161 157 154 152 150 147 143 139 141 147 129  95  82 103 122 112  97 115 125 118 114 113 129 126 127 123 118 118 118 115
+TREE 37 939550c6, as it stands    68  69  71  72  82  85  93 110 152 224 163 169 127  97 106 111 117 125 135 144 152 157 162 165 168 172 174 176 177 175
+TREE 37 + the sky's lab h1c       75  75  75  75  83  85  94 111 153 225 166 172 130  98 106 111 117 125 135 144 152 157 162 165 168 172 174 176 177 175
+
+THE GROUND beside the cloud, clear of the tube and the body: median R G B (luma) of 12 px boxes:
+left, level with the lobe top      x 790 y 870: picture 128 110 135 (115) | tree 37 105  83 102 ( 89) | + h1c 105  83 102 ( 89)
+left, level with the body middle   x 790 y 905: picture 127 107 128 (112) | tree 37 130  91 101 (100) | + h1c 130  91 101 (100)
+left, level with the foot          x 790 y 935: picture 113  94 114 ( 99) | tree 37 118  74  76 ( 83) | + h1c 118  74  76 ( 83)
+right, level with the lobe top     x 950 y 870: picture 135 120 143 (124) | tree 37  77  69  93 ( 72) | + h1c  77  69  93 ( 72)
+right, level with the body middle  x 950 y 905: picture 146 128 147 (133) | tree 37 103  80  98 ( 86) | + h1c 103  80  98 ( 86)
+above the cloud                    x 900 y 830: picture 124 118 146 (121) | tree 37  87  78 101 ( 81) | + h1c  87  79 101 ( 82)
+under the drops                    x 840 y 985: picture  83  86 113 ( 87) | tree 37  68  56  78 ( 60) | + h1c  69  60  83 ( 63)
+
+A COLUMN of ground at x 786..794, left of the clouds, luma each 8 px, y 820..1010:
+PICTURE, approved iPad 01 Now    127 111 105 113 126 127 112 106 118 119 113 106 107 105  97  84  75  75  74  73  72  73  73  75
+TREE 37 939550c6, as it stands    49  50  52  55  58  62  91  93  96  98 100 101 100  98  77  60  48  49  52  51  51  55  60  59
+TREE 37 + the sky's lab h1c       72  71  70  70  68  67  91  93  96  98 100 101 101  98  77  60  52  53  54  53  53  57  62  61
+
+THE BODY, median of a 16 px box at the body's middle (the picture's at 871,912; ours at 876,905) and of a 12 px box on the upper left lobe (the picture's at 858,888; ours at 862,884):
+PICTURE, approved iPad 01 Now    middle  95  88 101 ( 90); upper left lobe 130 121 133 (123)
+TREE 37 939550c6, as it stands   middle 164 148 157 (152); upper left lobe 161 133 129 (138)
+TREE 37 + the sky's lab h1c      middle 165 148 157 (152); upper left lobe 162 133 129 (138)
+
+PX CHANGED by h1c against tree 37 (any channel by over 2): the whole page 2625969 of 3983184; in the box 17998 of 40000; mean luma change in the box +3.1

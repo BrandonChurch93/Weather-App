@@ -1,0 +1,6 @@
+== bright-t1: lock taken 02:24:07 MT; 3 pages planned, 140 s with the spare; free 1774755840 B
+cb1 v0 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 30.6 s
+cb1 v5 tier null programs 100 calls 138 hours 12 4facb5b23a errors 0 in 14.7 s
+cb1 v3 tier null programs 100 calls 138 hours 12 2033505575 errors 0 in 14.6 s
+cb1 v1 tier null programs 100 calls 138 hours 12 f6bda44ab9 errors 0 in 14.5 s
+== bright-t1: ended 02:25:34 MT, exit 0
