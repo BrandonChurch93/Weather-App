@@ -85,6 +85,12 @@ function carried(box: Rect, pane: Rect): Rect {
   return { x: pane.x + (box.x - DESK.monitor.x) * k, y: pane.y + (box.y - DESK.monitor.y) * k, width: box.width * k, height: box.height * k };
 }
 
+/** The foot under a device's body, in the film px of the desk at rest: under the body's middle, its top just inside the body. */
+function footOf(pane: Rect, body: { bezel: number; foot: { width: number; height: number } }): Rect {
+  const width = (pane.width + 2 * body.bezel) * body.foot.width;
+  return { x: pane.x + pane.width / 2 - width / 2, y: pane.y + pane.height + body.bezel - 3, width, height: body.foot.height };
+}
+
 export function shotState(frame: number): ShotState {
   const { pane, share: dive } = divePane(frame);
   const layer = emptyLayer();
@@ -98,6 +104,8 @@ export function shotState(frame: number): ShotState {
   const colour = deskLight(frame);
   layer.desk = {
     stand: [carried(DESK_ROOM.stand.neck, pane), carried(DESK_ROOM.stand.foot, pane)],
+    feet: (['ipad', 'iphone'] as const).map((name) => carried(footOf(DESK[name], DESK_ROOM.bodies[name]), pane)),
+    scale: pane.width / DESK.monitor.width,
     pools: [pane, ...layer.devices.map((device) => device.rect)].map((screen) => ({ rect: pool(screen, layer.surface!.y), colour })),
     flash: deskFlash(frame),
   };
