@@ -241,3 +241,11 @@ export const STAR = {
   face: { lit: [0.37, 0.45], shade: [0.45, 0.41] },
   heart: { share: 0.16, lift: 0.03 },
 } as const;
+
+/**
+ * TONIGHT'S RIBBON (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 7.3 and line 1417):
+ * one round tube of clear glass through the stage's pieces, ONE mesh. `part` its part; `sides` the points round its section;
+ * `steps` how many rings stand between two pieces' joints, on a smooth line through the joints, so the tube has no corner.
+ * Its dress is the rod's, as it stands. Starting numbers.
+ */
+export const RIBBON = { part: 'ribbon', sides: 24, steps: 4 } as const;
