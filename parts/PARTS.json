@@ -855,7 +855,7 @@
       "state": "built",
       "file": "src/world/water/pans.ts",
       "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
-      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1\u00b0 and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1\u00b0 and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
@@ -1054,7 +1054,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
+      "sha256": "ec3f4d7492b45e6ccbcdb99baecb41d0d75e7eea4a48e9a9cb3325ff07cad3e6",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1142,11 +1142,10 @@
     {
       "name": "map-cloud-banks",
       "unit": "map",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 12 Map Cloud - 2816x1584.png",
-      "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer shows no bank. Hosted by the land's seat (its host would be src/world/land/clouds.ts, where map-clouds and storm-cells stand), the bodies from the vapour's seat when asked (the lead, Dec 10, 4:17 PM MT); not begun."
+      "state": "built",
+      "file": "src/world/cloud-banks/index.ts",
+      "sha256": "b4f1ceefd101be33ca1c1c7f7f8704b5fc8e2ddc28b5dda12bb3d1493aa5e5fd",
+      "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; on a live page nothing is drawn (the made day's field is the one read; the live field of the data's repository is not yet handed to the drawer); the look is not judged."
     },
     {
       "name": "wind-figure",
