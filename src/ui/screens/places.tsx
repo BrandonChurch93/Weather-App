@@ -8,10 +8,11 @@ import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { limitUnder } from '../frame/ink';
 import { roleHigh, roleWide } from '../frame/typeBox';
+import type { InterfacePanel } from '../frame/panels';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
-import { moved } from './shared/move';
+import { moved, partShown } from './shared/move';
 import { whiteAt } from '../type';
 import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
 
@@ -244,12 +245,15 @@ function EditWord({ view }: { view: EditView }) {
   );
 }
 
-/** The round remove button of a cell, drawn only in edit state (R35). */
+/**
+ * The round remove button of a cell, drawn only in edit state (R35). Its glass is the canvas's (`removePanels`); the
+ * fill here is the page's own, the named fallback, which the frame sets to nothing where the canvas draws the glass.
+ */
 function Remove({ props, id, name, size }: { props: ScreenProps; id: string; name: string; size: number }) {
   if (!props.address.editing) return null;
   const stroke = size / 22;
   return (
-    <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>
+    <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: `var(--page-glass, ${FLAT.glass})`, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px var(--page-edge, ${FLAT.edge})` }}>
       <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
         <path d="M15 22 H29" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
@@ -461,6 +465,26 @@ function parts(props: ScreenProps): ScreenPart[] {
     content: <T role="secondLine">{copy.sources}</T>,
   });
   return out;
+}
+
+/**
+ * The glass of the remove buttons, for the canvas (`screenPanels`, icons.ts): one round panel under each button of
+ * the cells in view, in edit state only, where and as large as the page draws the button (the part's own place, so
+ * one arithmetic places both). Named as its part is, so a move of the parts moves the glass with them.
+ */
+export function removePanels(props: ScreenProps): InterfacePanel[] {
+  if (!props.address.editing) return [];
+  const { frame } = props;
+  const size = REMOVE.size * frame.s;
+  const phase = partShown(props.move ?? null, props.address);
+  return parts(props)
+    .filter((part) => part.name.startsWith('own:remove:'))
+    .map((part) => {
+      const inFrame = part.at.space === 'frame';
+      const x = inFrame ? part.at.x : frame.x(part.at.x);
+      const y = inFrame ? part.at.y : frame.y(part.at.y);
+      return { id: part.name, rect: { x: x - size / 2, y: y - size / 2, width: size, height: size }, radius: size / 2, kind: 'glass' as const, brightness: 1, state: 'rest', phase };
+    });
 }
 
 const places: ScreenDefinition = {

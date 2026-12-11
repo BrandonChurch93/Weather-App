@@ -12,6 +12,7 @@ import { RIPPLE } from './street/settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
+import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -148,6 +149,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;border-radius:${px(paneCorner(layer.phone.pane))};`, 'home-screen');
           if (awake) {
             const k = layer.phone.pane.height / APP_FRAMES.iphone.height;
+            // The home screen's first form (src/film/home/draw.ts): a wallpaper, the status marks, dark glass icons with glyphs.
+            drawHomeWallpaper(screen, layer.phone.pane, k, layer.phone.wake);
             // As the app's icon swells the other icons slide away from it and fade; before that a slow sheen crosses them, one a bar.
             const grow = layer.icon ? layer.icon.swell : 0;
             const step = { x: HOME_SCREEN.iconSize + HOME_SCREEN.gapX, y: HOME_SCREEN.iconSize + HOME_SCREEN.gapY };
@@ -165,11 +168,11 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
                   width: HOME_SCREEN.iconSize * k,
                   height: HOME_SCREEN.iconSize * k,
                 };
-                const lit = layer.sheen && layer.sheen.icon === dark ? `linear-gradient(115deg,transparent ${layer.sheen.share * 140 - 40}%,rgba(255,255,255,0.16) ${layer.sheen.share * 140 - 20}%,transparent ${layer.sheen.share * 140}%),` : '';
-                box(screen, rect, `background:${lit}${HOME_SCREEN.darkIcon};border-radius:${px(rect.width * 0.22)};opacity:${layer.phone.wake * fade};`, 'icon-dark');
+                drawDarkIcon(screen, rect, dark, layer.phone.wake * fade, layer.sheen && layer.sheen.icon === dark ? layer.sheen.share : null);
                 dark += 1;
               }
             }
+            drawHomeFoot(screen, layer.phone.pane, k, layer.phone.wake * fade, grow);
           }
         }
       }
@@ -177,8 +180,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const { glint, swell, press } = layer.icon;
         // The press: the icon is smaller about its own centre for a quarter beat from the tap.
         const rect = { x: layer.icon.rect.x + (layer.icon.rect.width * (1 - press)) / 2, y: layer.icon.rect.y + (layer.icon.rect.height * (1 - press)) / 2, width: layer.icon.rect.width * press, height: layer.icon.rect.height * press };
-        const shine = glint > 0 ? `linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%),` : '';
-        box(over, rect, `background:${shine}${HOME_SCREEN.appBlue};border-radius:${px(rect.width * 0.22 * (1 - swell))};opacity:${layer.phone ? layer.phone.wake : 1};`, 'icon-app');
+        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: layer.phone ? layer.phone.wake : 1, frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0 });
         if (swell < 1) {
           const label = box(over, { x: rect.x - rect.width, y: rect.y + rect.height + 4, width: rect.width * 3, height: 24 }, `display:flex;justify-content:center;opacity:${1 - swell};`, 'icon-label');
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
