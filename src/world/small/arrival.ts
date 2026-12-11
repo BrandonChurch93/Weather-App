@@ -13,10 +13,18 @@ export const WHOLE: Grade = { glass: ARRIVAL.levels, here: ARRIVAL.levels };
 export const DOOR_GRADES: readonly Grade[] = [WHOLE, { glass: 0, here: ARRIVAL.levels }, { glass: ARRIVAL.levels, here: 1 }];
 const unit = (v: number): number => Math.min(1, Math.max(0, v));
 
-/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. */
-export function gradeOf(arrival: WorldArrival | undefined): Grade | null {
+/**
+ * The last eighth (the lead's ruling of Dec 10, 2026, 7:35 AM MT, on row 417: the hour ring went out whole in one frame and came back so). Under one eighth the share of the ring's things (`gradeOf`, `fine`) is kept in
+ * `steps` parts of an eighth, and there its vapour's cover is times `cover` and its outline's fade times `edge` of that part (index: the parts, 0 to `steps`). MEASURED on the iPad
+ * window 1408 by 852, rain, Now to This Week, px of luma 200 or over in the ring's band: 1,073 at the last whole eighth, then 744, 361 and 0 (94 px of 150 or over) where 1,062, 1,097
+ * and nothing stood; the same coming back. The eighths above are px for px what they were. Not cured: the eighths' own steps, and an icon box's last eighth (`gradeOfPhase`).
+ */
+const LAST = { steps: 4, cover: [0, 0.04, 0.3, 0.56, 1], edge: [1, 0.25, 0.35, 0.75, 1] } as const;
+/** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. `fine`: the hour ring's things alone (the lead's ruling of 8:46 AM MT; a night body at sculpture size and the ice keep whole eighths). */
+export function gradeOf(arrival: WorldArrival | undefined, fine = false): Grade | null {
   if (!arrival) return WHOLE;
-  const here = Math.round(unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels);
+  // Whole eighths; for the ring's things (`fine`) under one eighth the share is kept in parts of an eighth (LAST.steps), so the last eighth leaves and comes over its own frames and not in one.
+  const eighths = unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels, here = fine && eighths < 1 ? Math.round(eighths * LAST.steps) / LAST.steps : Math.round(eighths);
   return here === 0 ? null : { glass: Math.round(unit(arrival.glass) * ARRIVAL.levels), here };
 }
 /**
@@ -59,6 +67,11 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
   }
   // Its own light is there as far as its glass is clear and as much of it stands.
   if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
-  if (here < 1) out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(here, px);
+  if (here < 1) {
+    // The last eighth: the outline's fade alone leaves a tube its middle line and a flat face whole, so under one eighth the vapour's cover goes too (LAST.cover), and the fade's width is LAST.edge of its widest.
+    const part = grade.here < 1 ? Math.round(grade.here * LAST.steps) : LAST.steps;
+    out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(Math.max(here, 1 / ARRIVAL.levels), px) * LAST.edge[part]!;
+    if (part < LAST.steps && out.milk) out.milk = { ...out.milk, cover: out.milk.cover * LAST.cover[part]! };
+  }
   return out;
 }
