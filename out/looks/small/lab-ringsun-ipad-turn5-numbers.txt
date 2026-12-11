@@ -1,0 +1,8 @@
+picture                      middle 192 114  64; upper 111  52  25; upper left 111  61  35; lower right 220 165 119; low 157 117  93 | ray +40:  73  72  62 110  89  77 131 179 112 122 237 197  77  69  73  72  71
+a0 as it stands (main)       middle 236 168 106; upper 142  67   6; upper left 127  62   3; lower right 139  77   3; low 123  67   1 | ray +40:  73  69 111 238 107 187 243 186  94  89  70  67  67  67  66  66  66
+m0: cell r5                  middle 202 125  80; upper 101  45  28; upper left  97  49  33; lower right  99  51  28; low  86  45  28 | ray +40:  58  61 141  86  88 133 212 134  77  73 116  58  56  56  55  56  56
+m1: m0 + gold wall band      middle 202 125  77; upper 101  41  16; upper left  97  42  18; lower right  99  48  20; low  86  41  17 | ray +40:  56  59 140  84  87 132 212 134  75  71 115  55  53  53  53  53  54
+m2: m1 + pointed rays, line  middle 202 125  78; upper 101  42  18; upper left  97  44  20; lower right 100  50  23; low  89  45  21 | ray +40:  60  69  89 100 101 101 172 100  69  74 104  59  57  58  57  57  57
+m3: m2 + light low, level at middle 175  99  55; upper 113  47  20; upper left 128  58  26; lower right 158  92  50; low 158  96  55 | ray +40:  60  70  88  97  99  89 160  83  65  72 104  60  57  58  57  57  58
+m4: m2 + mirror 0.6, dome 0. middle 201 125  78; upper  99  44  23; upper left 108  57  29; lower right 100  51  24; low  90  47  23 | ray +40:  61  70  89 100 101 102 172 100  69  74 105  60  58  58  57  58  58
+m5: m2 + light low, no core, middle 160  85  44; upper  73  30  15; upper left  97  43  20; lower right 171 103  59; low 171 108  65 | ray +40:  60  70  88  97  98  87 157  80  64  72 104  60  57  58  57  58  58
