@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
+      "sha256": "556344b989de4dc5ff3e7820b5c4a4b764783e52dbf2f393ade2b641dc9d2db7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
