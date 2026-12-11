@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "23de7c6890bd1f9e9687b33232cbd5d7291e322affd37e07fe6c4db118d9c9a5",
+      "sha256": "fbec18a739a6cb8c1fc8ba551a36e59d0eb7156cfd70248d1bed24a4e10a5db4",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
