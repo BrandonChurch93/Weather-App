@@ -464,7 +464,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
         look = code ? hourLookOf({ code: code.code, day, intensity: strongest, moon: day ? null : moonAt(instantMs), tempF: t, feelsF: null }) : null;
       }
       const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
-      const low = d === 0 ? lowF : fahrenheit(nightPeriod?.temperature ?? null);
+      // After midnight the 14 periods end on the seventh day's daytime, so that day has no night period (the night kinds, at 1 AM):
+      // its low is then the grid's own for that night, read at 5 AM of the morning after, as today's is (`fiveAm`).
+      const low = d === 0 ? lowF : (fahrenheit(nightPeriod?.temperature ?? null) ?? fahrenheit(layerAt(grid, 'minTemperature', localInstant(d + 1, 5))));
       days.push({ noon: dayNoon, icon: look?.icon ?? null, highF: high, lowF: low });
       put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? copy.title.today : u.writeWeekday(dayNoon, zone));
       if (look) put(`day[${d}].icon`, look.icon, look.icon, lower(look.words), { short: look.words });
