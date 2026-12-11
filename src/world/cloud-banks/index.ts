@@ -10,7 +10,8 @@ import { BufferAttribute, BufferGeometry, Camera, ClampToEdgeWrapping, DataTextu
 import type { Layout } from '../../core/config';
 import type { WorldFrame } from '../../core/frame';
 import { type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
-import { readLayerShown } from '../../data/fieldDoor';
+import { readLayerAtStep } from '../../data/fieldDoor';
+import { stepHourMs } from '../../data/fields';
 import { SHOWCASE_DAY, shippedPictureAddress, shippedReader } from '../../data/shipped';
 import { mapStagingOf } from '../../scenes/map/chips';
 import { mapLandLay, mapShownMs, slabTopOf } from '../../scenes/map/land';
@@ -155,15 +156,16 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
 
   const fields = `${SHOWCASE_DAY}/fields/`;
   // The field of the hour shown, read once an hour; the newest few are held.
-  const fieldOf = (ms: number): Held => {
-    const hour = Math.floor(ms / HOUR_MS);
+  // THE TIME BAR: at a step it is the forecast's field of the step's hour (kit/spec/DATA.md 7.3), as the chips' values are.
+  const fieldOf = (ms: number, step = 0): Held => {
+    const hour = step > 0 ? stepHourMs(ms, step) / HOUR_MS + 0.5 : Math.floor(ms / HOUR_MS);
     let one = held.find((h) => h.hour === hour);
     // A read that gave no field (Live: the data repository late, refused or resting) is asked again after `BANKS.againMs`.
     if (one && one.again !== null && ms >= one.again) { const gone = one; held.splice(held.findIndex((h) => h === gone), 1); one = undefined; }
     if (one) return one;
     one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null, again: null };
     const mine = one;
-    mine.read = readLayerShown('cloud', ms, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
+    mine.read = readLayerAtStep('cloud', ms, step, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
       .then((got) => {
         const layer = got?.meta.layers.cloud;
         if (!got || !layer) { mine.again = ms + BANKS.againMs; return; }
@@ -192,7 +194,7 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
       if (pass.name === BANKS.passes[0]) last = { banks: pass.objects.length, draws: 0, hour: null };
       for (const object of pass.objects) {
         if (object.values.layer !== BANKS.layer) continue;
-        const one = fieldOf(mapShownMs(pass.frame, object));
+        const one = fieldOf(mapShownMs(pass.frame, object), typeof object.values.step === 'number' ? object.values.step : 0);
         // The hour's own field once it is in; until then the one last drawn, so a step of the time bar never blinks.
         const bars = pass.frame.motionBars as number, atOnce = pass.frame.format.capture;
         if (one.texture && one !== shown) {

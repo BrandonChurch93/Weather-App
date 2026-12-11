@@ -8,6 +8,7 @@ import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseF
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
+import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
@@ -179,18 +180,8 @@ export interface SetValues {
   cityPoints?: Record<string, { latitude: number; longitude: number; population: number }>;
 }
 
-/** The hours over which a chip's temperature goes from the reading of NOW to the forecast's own (the seam of the Map's time bar). */
-export const STEP_SEAM_HOURS = 6;
-/**
- * A step's temperature eased from NOW: the forecast's value at the step, plus the forecast's error at NOW (what the
- * chip shows at NOW less the forecast's own value for that hour) times the share of `STEP_SEAM_HOURS` still to run.
- * With no reading at NOW, or no forecast for the hour of NOW, it is the forecast's value as it stands.
- */
-export function easedTemp(forecastF: number, shownNow: unknown, forecastNow: number | undefined, step: number): number {
-  if (typeof shownNow !== 'number' || !Number.isFinite(shownNow) || typeof forecastNow !== 'number') return forecastF;
-  const share = Math.max(0, 1 - step / STEP_SEAM_HOURS);
-  return Math.round(forecastF + (shownNow - forecastNow) * share);
-}
+// The seam of the Map's time bar (./stepSeam.ts): one rule for the chips and for the Temperature layer's colour.
+export { STEP_SEAM_HOURS, STEP_SEAM_FRESH_MS, easedTemp } from './stepSeam';
 /** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
 const CITY_POINT: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', gust: 'wind.gust', cloud: 'air.cover', condition: 'now.condition' };
 
@@ -487,11 +478,19 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // The forecast's error at NOW (what the chip shows less the forecast's own word on that hour) is carried into the
   // steps after and let go evenly over `STEP_SEAM_HOURS`.
   const base = options.mapSteps?.[0];
+  // Only on a fresh reading: a place's own point reading that is not stale, a field of the `now` family valid within
+  // STEP_SEAM_FRESH_MS of the instant. A chip that shows the forecast's own hour at NOW has no error to carry.
+  const fieldFresh = freshField(options.mapRead?.fields?.temp, instantMs);
+  const freshAtNow = (id: string): boolean => {
+    const shown = cities[id]?.temp;
+    if (shown === undefined) return false;
+    return shown.station !== undefined ? shown.stale !== true : fieldFresh;
+  };
   for (const [step, at] of Object.entries(options.mapSteps ?? {})) {
     if (Number(step) === 0) continue;
     const cityAt: Record<string, Record<string, Written>> = {};
     for (const [id, read] of Object.entries(at)) {
-      const city = written(typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step)) } : read);
+      const city = written(typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
       const speed = city.wind?.raw;
       if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
       const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
