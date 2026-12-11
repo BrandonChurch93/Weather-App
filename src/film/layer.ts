@@ -11,7 +11,7 @@ import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
-import { paneCorner } from './phone/solid';
+import { glassShine, paneCorner } from './phone/solid';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -185,6 +185,22 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         }
       }
       if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane), plateLight(layer.street, layer.phone.pane.x + layer.phone.pane.width / 2));
+      if (layer.phone) {
+        // The shine on the phone's glass: a streak, the sky's light from the top edge and a lit rim, over the pane and whatever lies on it.
+        const pane = layer.phone.pane;
+        const shine = glassShine(pane, layer.street ? plateLight(layer.street, pane.x + pane.width / 2) : null);
+        const c = `${shine.colour.r},${shine.colour.g},${shine.colour.b}`;
+        const { at, half, strength, angleDeg } = shine.streak;
+        box(
+          over,
+          pane,
+          `border-radius:${px(paneCorner(pane))};pointer-events:none;` +
+            `background:linear-gradient(${angleDeg}deg,rgba(${c},0) ${((at - half) * 100).toFixed(2)}%,rgba(${c},${strength}) ${(at * 100).toFixed(2)}%,rgba(${c},${(strength * 0.35).toFixed(4)}) ${((at + half * 0.55) * 100).toFixed(2)}%,rgba(${c},0) ${((at + half) * 100).toFixed(2)}%),` +
+            `linear-gradient(to bottom,rgba(${c},${shine.sky.strength}) 0%,rgba(${c},0) ${(shine.sky.reach * 100).toFixed(1)}%);` +
+            `box-shadow:inset 0 0 0 ${px(shine.rim.px)} rgba(${c},${shine.rim.strength});`,
+          'phone-shine',
+        );
+      }
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
