@@ -567,7 +567,9 @@ export const MAP_LAYER_STEP_CALLS = 1 + MAP_STEPS;
 /** The rain layer's own words: its meta file and its two pictures. */
 export const MAP_RAIN_CALLS = 3;
 /** What the Map can ask in one minute (6.6): the read at NOW, each of its three layers stepped, and the rain's cells. Its list is counted with the round's. */
-export const MAP_CALLS_A_MINUTE = MAP_NOW_CALLS + MAP_STEP_LAYERS * MAP_LAYER_STEP_CALLS + MAP_RAIN_CALLS;
+/** The world's drawers on a Live Map (./fieldDoor.ts): the list, a meta file and a picture for the cloud banks and for the temperature colour, the list and a picture for the wind. */
+export const MAP_DOOR_CALLS = 3 + 3 + 2;
+export const MAP_CALLS_A_MINUTE = MAP_NOW_CALLS + MAP_STEP_LAYERS * MAP_LAYER_STEP_CALLS + MAP_RAIN_CALLS + MAP_DOOR_CALLS;
 /** What a minute asks of the data repo: the round's calls and the Map's. */
 export const REPO_CALLS_A_MINUTE = REPO_ROUND_CALLS + MAP_CALLS_A_MINUTE;
 export const NWS_HOST = new URL(NWS).host;
