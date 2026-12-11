@@ -42,6 +42,8 @@ export const RING_NEAR_SHADOW = { blurPx: 8, share: 0.8, times: 2 } as const;
 export const NEAR_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
 /** The kinds whose words wear the near ground. */
 export const NEAR_KINDS: readonly string[] = ['fog'];
+/** The screens whose words wear it in those kinds: Now alone. Under fog the reading pages and the Week stand on a dark ground already (the judge's lowest there is 10.7 to 1), and their shares of white keep their order. */
+export const NEAR_ROUTES: readonly string[] = ['now'];
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */

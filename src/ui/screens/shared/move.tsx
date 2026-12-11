@@ -117,18 +117,19 @@ function Shown({ shown, inControl, near, children }: { shown: number; inControl:
  * the screen's own names).
  */
 function kindDrawn(props: Pick<ScreenProps, 'address' | 'values'>): string | null {
-  if (props.address.kind !== null) return props.address.kind;
-  const held = (props.values as { get(name: string): { raw: unknown } | undefined }).get('now.kind')?.raw;
+  if (typeof props.address.kind === 'string') return props.address.kind;
+  const held = (props.values as { get(name: string): { raw: unknown } | undefined } | undefined)?.get('now.kind')?.raw;
   return typeof held === 'string' ? held : null;
 }
 
 /**
  * The class of the near ground for a box of words drawn at this address with these values (src/ui/type/settings.ts,
- * `NEAR_KINDS`): on a screen of the place, by the kind of the side drawn, so in a change of kind each side's words wear
- * their own and it comes and goes with them. None on every other screen and in every other kind.
+ * `NEAR_ROUTES` and `NEAR_KINDS`): by the kind of the side drawn, so in a change of kind each side's words wear their own
+ * and it comes and goes with them. None on every other screen and in every other kind.
  */
 export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>): string | undefined {
-  return OF_THE_PLACE.includes(props.address.route) ? nearClass(kindDrawn(props)) : undefined;
+  const address = props.address as ScreenProps['address'] | undefined; // a caller without an address (a part drawn alone) wears none
+  return address ? nearClass(address.route, kindDrawn({ address, values: props.values })) : undefined;
 }
 
 /** The screen's parts as the move has them. Every screen hands its list through this. */
