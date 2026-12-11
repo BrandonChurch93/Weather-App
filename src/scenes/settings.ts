@@ -113,9 +113,10 @@ export const HOVER_ID_START = 'now.';
 export const HOVER_NOT_PARTS: readonly string[] = ['hour-ring', 'platforms', 'small-icons'];
 /**
  * A part that keeps its own lines for its rise and is not moved by the stage (src/world/pipeline.ts): the world's cloud, and Windy's
- * and Dust's streams, which the world lifts and turns in their own draw (the same share, the same start).
+ * and Dust's streams, which the world lifts and turns in their own draw (the same share, the same start); and Dust's heap, which
+ * lies on the top stream and is drawn with that stream's own lift and turn (src/world/dust/index.ts, `heapModel`).
  */
-export const HOVER_OWN_PARTS: readonly string[] = ['glass', 'windy-streams', 'dust-streams'];
+export const HOVER_OWN_PARTS: readonly string[] = ['glass', 'windy-streams', 'dust-streams', 'dust-heap'];
 /**
  * Where in the loop the rise of a part at start 0 begins, in loops: the world's cloud's own start (the 0.13 written beside
  * `MOTION.hoverShare` in src/world/pipeline.ts, a number without a name there), so a hero at start 0 rises in step with a cloud.

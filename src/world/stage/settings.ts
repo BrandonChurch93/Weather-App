@@ -248,4 +248,17 @@ export const STAR = {
  * `steps` how many rings stand between two pieces' joints, on a smooth line through the joints, so the tube has no corner.
  * Its dress is the rod's, as it stands. Starting numbers.
  */
-export const RIBBON = { part: 'ribbon', sides: 24, steps: 4 } as const;
+export const RIBBON = {
+  part: 'ribbon', sides: 24, steps: 4,
+  /**
+   * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
+   * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
+   * inside the tube's own glass, by the dress's own lights (src/world/glass/dress.ts, `inner`): no body, no draw and no shader text
+   * of its own. `part`: the stage's object that says where the sunrise falls (src/scenes/tonight/index.ts, `tonight.sunrise`).
+   * `bands`: the lights, end to end from there to the tube's east end (the dress takes 8 at most). `radius`: a light's soft radius
+   * in times of the tube's. `amount`: the last band's; the first is `least` of it and the ones between rise evenly, so the gold
+   * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
+   * Starting numbers, read by eye on approved Desktop 02.
+   */
+  glow: { part: 'sunrise-glow', bands: 8, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+} as const;
