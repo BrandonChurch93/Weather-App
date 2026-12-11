@@ -34,7 +34,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
   ribbon: 0xc9a0dc,
   'hour-sculptures': 0xf2a65a,
-  drop: 0x6fb1e0,
   arch: 0xf0b070,
   'moon-ball': 0xd8d8f0,
   domes: 0xcfe8f0,
