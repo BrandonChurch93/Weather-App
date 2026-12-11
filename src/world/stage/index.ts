@@ -231,8 +231,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
-  // The Sun on the arch, a first form: one glass ball as wide as its staged box, the rod's dress with a gold light of its own at its heart.
-  register(ARCH_SUN.part, (context) => createMarksDrawer(context, (suns) => ballBody(suns[0].box[0] / 2), (suns) => ({ ...rodDress(suns[0].box[0] / 2), inner: { own: ARCH_SUN.core.rgb } }), (pass) => pass.objects.length ? [{ at: [0, 0, 0], radiusM: pass.objects[0].box[0] * ARCH_SUN.core.radius, amount: ARCH_SUN.core.amount }] : []));
+  // The Sun on the arch, a first form: one glass ball in the middle of its staged box (`ARCH_SUN.ballShare` of its width), the rod's dress with a gold light of its own at its heart.
+  register(ARCH_SUN.part, (context) => createMarksDrawer(context, (suns) => ballBody((suns[0].box[0] * ARCH_SUN.ballShare) / 2), (suns) => ({ ...rodDress((suns[0].box[0] * ARCH_SUN.ballShare) / 2), inner: { own: ARCH_SUN.core.rgb } }), (pass) => pass.objects.length ? [{ at: [0, 0, 0], radiusM: pass.objects[0].box[0] * ARCH_SUN.core.radius, amount: ARCH_SUN.core.amount }] : []));
   // LAB (cell clear, turn 1): the arch above and the drop's two bodies carry `clear` (the glass's lab switch: never darker than what stands straight behind).
   // Humidity's drop (LAB, cell humidity): the water (a solid, the rod's dress) and then the air over it (a plain shell), two bodies of one part.
   // LAB (cell humidity, turn 6): the shell whole, then the water INSIDE it (the glass's own `inside`), then the bead and the gauge marks.

@@ -278,12 +278,13 @@ export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValu
 
 /**
  * THE SUN ON THE ARCH, a first form (the lead's order of Dec 11, 2026, 1:13 PM MT: missing parts first; SCREENS section 4;
- * approved 07): one round ball of glass where the scene stages it (src/scenes/sun/index.ts, `sun.arch.sun`), as wide as its
+ * approved 07): one round ball of glass where the scene stages it (src/scenes/sun/index.ts, `sun.arch.sun`), in the middle of its
  * staged box, in the rod's dress with a light of its own at its heart (the dress's `inner`, as the Moon's star has). `part`
- * its part. `sides`: the faces round it; `steps`: the rings from pole to pole. `core`: the light: `radius` in times of the
+ * its part. `ballShare`: the ball's width as a share of the staged box's (the box is the whole sun's, rays and all: on approved
+ * Desktop 07 the ball is about half of it). `sides`: the faces round it; `steps`: the rings from pole to pole. `core`: the light: `radius` in times of the
  * ball's width, `amount` its strength, `rgb` its own colour (it glows: kit/03-METHOD.md). No rays yet. Starting numbers, by eye.
  */
-export const ARCH_SUN = { part: 'arch-sun', sides: 32, steps: 16, core: { radius: 0.55, amount: 1.6, rgb: [1, 0.55, 0.12] } } as const;
+export const ARCH_SUN = { part: 'arch-sun', ballShare: 0.52, sides: 32, steps: 16, core: { radius: 0.2, amount: 0.8, rgb: [1, 0.4, 0.05] } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
