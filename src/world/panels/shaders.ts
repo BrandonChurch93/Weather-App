@@ -57,6 +57,9 @@ uniform vec4 uRim;    // brightness, least, own colour, ceiling
 uniform vec4 uArc;    // the upper arc from, to (how far the rim faces up), the light's share, the inner glow's fall (CSS px)
 uniform vec4 uEdge;   // line, bend, reach (CSS px), lean to the eye
 uniform vec3 uShadow; // drop, soft (CSS px), dark
+uniform vec4 uRing;   // the ring of light of a press: the point touched (CSS px), its radius (CSS px), the light it adds
+uniform float uRingWide; // the band's half width, CSS px
+uniform vec3 uRingCol;
 uniform vec3 uRight, uUp, uBack, uEye;
 float roundBox(vec2 p, vec2 hs, float r){ vec2 q = abs(p) - (hs - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -82,6 +85,9 @@ void main(){
   float down = max(p.y - uRect.y, 0.0) / max(uBody.y * uScale, 1e-3);
   float glow = exp(-safePow(down, uBody.z)) + uBody.w * exp(d / max(uArc.w * uScale, 1e-3));
   vec3 body = soft * uBody.x + (uTint + uSheen * glow) / uExposure;
+  // The ring of light of a press (MOTION 9.6): a band at its radius about the point touched, on the body, under the lit line. No ring: it adds nothing.
+  float band = (length(p - uRing.xy) - uRing.z) / max(uRingWide, 1e-3);
+  body += uRingCol * (uRing.w * exp(-band * band)) / uExposure;
   // The lit line: the outermost uEdge.x CSS px, with a soft inner side. It is bright on the upper arc and faint on
   // the rest; along it, it is as bright as light() falls on a face turned as the rim is there against the upper
   // edge's, and takes a share of that light's colour.

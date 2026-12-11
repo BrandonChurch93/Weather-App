@@ -208,7 +208,9 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
     // A panel that only holds controls (the tab pill) is pressed with them and has no hover of its own.
     const worn = GLASS_CONTROLS.has(panel.id) ? shares : { hover: 0, press: shares.press };
     if (worn.hover === 0 && worn.press === 0) return panel;
-    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: worn };
+    // The ring of light of the press (MOTION 9.6), while it is on its way: from the point pressed, over this panel's glass.
+    const ring = read !== null && read.ringOfLight !== null && read.atPx !== null ? { share: read.ringOfLight, atPx: read.atPx } : null;
+    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: ring ? { ...worn, ring } : worn };
   });
 }
 

@@ -60,7 +60,7 @@ export interface PanelLook {
  * pass's curve on the build's own Desktop Now; hover and pressed are START numbers: a control is a small thing and
  * brightens only, no rise and no sink (MOTION 9.6, D24); under the pointer its rim brightens 15% (MOTION's start
  * number, the lead's ruling of Dec 5, 2026); the tint's lift and the pressed numbers are first numbers of this folder.
- * The ring of light of a press (MOTION 9.6) is not drawn yet.
+ * The ring of light of a press (MOTION 9.6) is `RING`, below.
  */
 const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0168], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1, bend: 1, reach: 1 };
 export const LOOKS: Readonly<Record<string, PanelLook>> = {
@@ -70,11 +70,15 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
 /**
- * A STAND-IN, named (D249 c): MOTION 9.6 asks, on a press, a ring of light spreading over the glass from the point
- * touched over 1 beat. It is not drawn: the pressed panel's whole glass takes `LOOKS.pressed` within the frame
- * instead. Struck when the ring is drawn from the touch's `ringOfLight` and `atPx`.
+ * The ring of light of a press (MOTION 9.6: "a ring of light spreads over the glass from the point touched, taking
+ * 1 beat"). A FIRST FORM (Dec 11, 2026), start numbers: drawn on the pressed panel's own glass, inside its outline,
+ * from the touch's `ringOfLight` and `atPx` (src/ui/frame/face.ts, `pressedPanels`); the whole glass takes
+ * `LOOKS.pressed` beside it as before. `gain`: the light the ring adds as it leaves the point, in the units of the
+ * looks above; it fades to nothing by the beat's end. `reach`: how far it has gone by then, as a share of the panel's
+ * longer side. `wide`: the band's half width as a share of that reach, never under `leastPx` (CSS px of the
+ * layout's reference frame). `colour`: its light, red, green, blue.
  */
-export const STAND_IN_RING_OF_LIGHT = true;
+export const RING = { gain: 0.25, reach: 1, wide: 0.08, leastPx: 6, colour: [0.8, 0.88, 1] } as const;
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
 
