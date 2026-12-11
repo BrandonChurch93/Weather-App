@@ -243,6 +243,19 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
  * tests/map-seen.test.ts holds the number to the frame. A view half as wide stands the camera half as far along the same line of sight.
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 23.41 };
+/**
+ * The opening view's seat (`mapViewAsked`, ./chips.ts). `SEAT_SAME_DEG`: a place this near Denver in latitude and in longitude is
+ * Denver, and the camera is the rest camera as the pictures have it. `VIEW_TEXT_STEPS`: the steps to a degree in a view's text, the
+ * hundredths an address holds.
+ */
+export const SEAT_SAME_DEG = 0.05;
+/**
+ * Where the opening view holds the whole land (Desktop, iPad): the share of the way from Denver to the place in view that the view's
+ * middle goes. A starting number, worked on the three sizes' frames (Dec 11, 2026): at 0.3 New York on iPad puts San Diego off the
+ * frame's left side; at 0.2 it stands 35 px inside, and Miami comes 120 px inward and 52 px up on Desktop, clear of the hour bar.
+ */
+export const SEAT_WIDE_SHARE = 0.2;
+export const VIEW_TEXT_STEPS = 100;
 
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */
 export const LAND_COASTS_DEG = { west: { lat: 48.16, lon: -124.73 }, east: { lat: 44.81, lon: -66.95 } } as const;
