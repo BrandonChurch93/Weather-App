@@ -270,8 +270,12 @@ function pickLayout(config: PipelineConfig, width: number, height: number): Layo
   return best;
 }
 
+/** LAB MARKS (timing only, in no head): what the seam and the pipeline's making took, read by a lab harness. */
+const LAB_MARKS: Record<string, unknown>[] = ((globalThis as unknown as { labMarks?: Record<string, unknown>[] }).labMarks ??= []);
 export function createPipeline(opts: PipelineOptions): Pipeline {
   const { renderer, config } = opts;
+  const lab0 = performance.now(), labPieces: [string, number][] = []; let labLast = lab0; // LAB MARKS (the lead's order of Dec 11, 2026, 1:40 AM MT): timing only, in no head
+  const labMark = (name: string): void => { const now = performance.now(); labPieces.push([name, now - labLast]); labLast = now; };
   let pixelRatio = opts.pixelRatio; // the page's own, as the frame hands it: changed in place by `relevel`, the pipeline kept
   let width = opts.width, height = opts.height; // the frame's size: changed in place by resize, the pipeline kept
   const seed = opts.seed ?? config.seed;
@@ -314,6 +318,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const viewProj = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
   const overWater = new THREE.Matrix4().makeScale(1, -1, 1); // the world turned over at the resting water (y = 0)
 
+  labMark('the head: sizes, cameras');
   // Targets.
   const mkRT = (w: number, h: number, depth: boolean, filter: THREE.MagnificationTextureFilter = THREE.LinearFilter) => new THREE.WebGLRenderTarget(w, h, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: depth, minFilter: filter, magFilter: filter, colorSpace: THREE.NoColorSpace });
   const rtBehind = mkRT(rtW, rtH, false), rtScene = mkRT(rtW, rtH, true), rtBack = mkRT(rtW, rtH, true, THREE.NearestFilter);
@@ -340,6 +345,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let ringPx = ringSizePx(layout, level, rtW); // follows the drawn width (D183), kept in step by resize
   const rtRings = mkRT(ringPx, ringPx, false);
 
+  labMark('targets');
   // The cloud.
   const seen = camCfg.box;
   const heightM = opts.heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W; // MOTION 12.2: the box the sculpture is seen in
@@ -376,8 +382,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
   const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, mirror: cloudBy.get(rungsAt(at)[1])!, others: cloudBy.get(rungsAt(at)[2])! });
   let meshNow = meshAt(level);
+  labMark('the cloud: lobes fitted, a mesh for each rung');
   const noise = buildNoise(seed);
 
+  labMark('the noise');
   // Slots.
   // The count at a level: how many slots the list holds for it, and how many of them are in use. A drop's birth and
   // its being in use are told by its list's own length, so a level's drops are its own list's and no other's: a page
@@ -397,6 +405,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
   const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
 
+  labMark('the slots');
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
   // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
   const sunDir = new THREE.Vector3();
@@ -439,6 +448,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const unit = new THREE.PlaneGeometry(1, 1);
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
+  labMark('the light, the panorama, the vapour\'s own');
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
   const crestSide = Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1; // the water's: the side the short crests turn to is the waves' own, the side on which a face's turn across the view adds to its turn along it (./water/settings.ts, crestAcross)
@@ -467,6 +477,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: seaOwn.lostA }, uLostB: { value: seaOwn.lostB }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] * crestSide }, uStreak: { value: 0 }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest * crestSide }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uDeepFar: { value: v3([0, 0, 0]) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uPadSize: { value: slushWhole() }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uTapFold: { value: 0 }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
+  labMark('the sky and the sea');
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
   const glitterGeo = new THREE.InstancedBufferGeometry();
   glitterGeo.index = quad.index; glitterGeo.setAttribute('position', quad.attributes.position); glitterGeo.setAttribute('aSpot', new THREE.InstancedBufferAttribute(glitterSpots(), 3)); glitterGeo.instanceCount = SUNNY_GLITTER.count;
@@ -474,6 +485,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() } } });
   const sGlitter = single(new THREE.Mesh(glitterGeo, glitterMat));
 
+  labMark('the glitter');
   // Glass: one code path, three routes of its own.
   // The touch is the large sculpture's alone here: these three stand on its own material and not in the published
   // set, so a dressed body is at rest until its own drawer hands it its own.
@@ -527,6 +539,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudMesh = new THREE.Mesh(meshNow.outline.geometry, glassMat);
   const sCloud = single(cloudMesh);
 
+  labMark('the glass: its materials and the cloud\'s mesh');
   // Rain and crowns: a count's own slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
   // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
   // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
@@ -562,6 +575,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
   const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));
   const sRainMirrorBy = byInUse((inUse) => inFlight(rainMirrorGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse)));
+  labMark('the rain');
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
@@ -590,6 +604,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, RAIN.S, ringData);
     ringAttr.needsUpdate = true;
   };
+  labMark('the rings');
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uLand: rainOwn.uLand, uCrownLife: { value: CROWN.lifeS }, uKept: rainOwn.uKept, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot } }); // seam (pipeline): the crowns read the bolt's foot; seam (rain): the span's uniform, the rain's own object
@@ -599,6 +614,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));
   const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS(inUse), RAIN.hangShownS + fallMostS(inUse) + CROWN.lifeS / RAIN.S)); // a crown lives from its drop's landing
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
+  labMark('the crowns');
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
   for (const s of [...sRainBy.values(), ...sRainMirrorBy.values()]) { const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; s.add(veil); } // in the mirror's own scene too
   // The fall in hand: the scenes of the count in use at the level in hand (`relevel` names them again).
@@ -623,6 +639,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     return { atBars, births, rain: inFlight(geo, rainM, 0, air), mirror: inFlight(mirrorGeo, rainM, 0, air), crown: inFlight(crowns, crownM, RAIN.hangShownS + fallLeastS(inUse), air + CROWN.lifeS / RAIN.S), geos: [...geo, ...mirrorGeo, ...crowns], mats: [rainM, crownM], from };
   };
 
+  labMark('the veil and the rain\'s dress');
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
@@ -644,11 +661,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowWhole = new THREE.Vector2(BOW.strength, 0);
   const bowEye = new THREE.Vector3(), bowPoint = new THREE.Vector3();
   const BOW_SEEN_POINTS = 257; // places of the middle line handed to a measure (info)
+  labMark('the bow');
   const cloudField = makeSdf(lobes, GLASS.smoothK); // the glass's own shape, in its own space, for the bow's launch
   const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
   let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
   let bowMirrored = false; // the same for the 'mirror' pass: the bow's mark follows only a bow drawn there
 
+  labMark('the cloud\'s field for the bow (makeSdf)');
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
@@ -694,6 +713,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sRaw = single(new THREE.Mesh(quad, rawMat));
   // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
   // size of the one before. No config for it, or a strength of zero, draws none of it.
+  labMark('the copy, the last pass, the soft boxes, the raw view');
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
   const glowW = glow ? bloomWidth(glow.radiusShare) : 1;
   // A copy's own width, by the bells' reach alone; and the width it is drawn at, which follows the drawing: never wider
@@ -726,6 +746,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
   }
 
+  labMark('the glow');
   const momentMin = parseInstant(kind.testTime) / 60000;
   const tmp = new THREE.Matrix4();
   let last = { triangles: 0, calls: 0 };
@@ -1089,7 +1110,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   let flashes: Flash[] = [], boltsLit = 0; // the last frame's lightning, for info()
   const flashAt = new THREE.Vector3();
+  labMark('the frame\'s own functions, nothing made');
   const bolt = createBolt(); // the strike's channel, seen
+  labMark('the bolt');
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
@@ -1402,12 +1425,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
   // given back at once: the frame's own draws find the mesh whole. The strike's channel and the glare at its foot are
   // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
+  labMark('the rest of the functions, nothing made');
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
     for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
+  labMark('the unseen draw: every geometry to the card and the copy\'s program');
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
   const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
@@ -1423,12 +1448,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (warmAt >= list.length + PANORAMA_DOOR_SCENES) return false;
     const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
     renderer.autoClear = false; warmAt += 1;
+    const labAt = performance.now();
     try {
       if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
       else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat && warmMesh.material !== softMat) renderer.setRenderTarget(warmMesh.material.uniforms.uRings ? rtBehind : rtRings); renderer.render(warmScene, cam); }
-    } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
+    } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; LAB_MARKS.push({ what: 'warm', layout, n: warmAt, chars: warmAt > list.length ? 'panorama' : ((list[warmAt - 1] as THREE.ShaderMaterial).fragmentShader ?? '').length, ms: performance.now() - labAt }); }
     return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
+  labMark('the warm draw\'s own mesh'); LAB_MARKS.push({ what: 'make', layout, capture, ms: performance.now() - lab0, pieces: labPieces });
   return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
 }
 
@@ -1485,12 +1512,20 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   const stand = (f: WorldFrame['format']): Pipeline => {
     const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
     if (!inner || made !== key) {
+      const labA = performance.now();
       drop(); inner?.dispose(false); old = inner;
+      const labB = performance.now();
       inner = make({
         renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
         layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
       });
       key = made; madeCount += 1;
+      const labC = performance.now();
+      inner.relevel(level, f.pixelRatio);
+      const labD = performance.now();
+      inner.resize(f.width, f.height);
+      LAB_MARKS.push({ what: 'stand', layout: f.layout, letGo: labB - labA, make: labC - labB, relevel: labD - labC, resize: performance.now() - labD });
+      return inner;
     }
     inner.relevel(level, f.pixelRatio);
     inner.resize(f.width, f.height);
