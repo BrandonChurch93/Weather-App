@@ -1,0 +1,4 @@
+LAB, row 353's soft mist, my half (the lead's ruling of Dec 11, 2026, 8:29 AM MT, 5). In no tree, no commit.
+Base: lab/markBase17 00496738 + the stage's cell "ii at 3 beats" (cell-ii-three-over-markBase17-00496738.patch, sha256 8f73106c087352ca), laid in /tmp/wt-join only.
+My change, src/world/small/index.ts, two places: LAB_PUFF takes a name more, `radius`; mistDress hands the glass's arrival `radiusM: r * radius` when radius > 0.
+The whole diff of the worktree (the stage's and mine): /tmp/s110/rest/lab-353-softmist-on-00496738-plus-stage-cell-ii.diff (67,131 B). Built: 1,881,776 written, 620,267 sent.
