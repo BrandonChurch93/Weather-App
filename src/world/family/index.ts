@@ -14,6 +14,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
+import { createDomeWeatherDrawer } from '../small';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
@@ -263,6 +264,8 @@ function wardrobe(context: PartContext) {
 }
 
 const size = (metres: number) => Math.round(metres * MICRO);
+/** How far an icon's glass is here (0 to 1) before a code the family has not built is drawn by the small things' make (it does not form; see `createIconsDrawer`). */
+export const GUEST_FROM = 0.5;
 /** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
 const KEPT_STAND_INS = 8;
 
@@ -523,6 +526,12 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // The door behind the preloader (`doorway`): `way.open` in the door's walk, never in a draw.
   const way = doorway(context, part === 'small-icons' ? (dress) => clothes.hold(dress) : undefined), put = way.put;
+  // A code the family has not built (I16, I20 to I36), over a plate or a pillar: the small things' own make of that code at the icon's place and span, as an hour of the ring is drawn (src/world/small/,
+  // `createDomeWeatherDrawer`, the drawer of the icons inside the jars of Places), in place of the stand-in's clear bead (bead.ts). A FIRST FORM (Brandon's order of Dec 11, 2026: the missing parts first): the
+  // right icon for the weather, at a small thing's detail and not yet a platform sculpture; it stands whole from `GUEST_FROM` of the icon's glass on (it does not form with its plate), and its programs are
+  // made at its first draw, not behind the preloader. Made when the first such code is met, so a page with none pays nothing.
+  let guest: PartDrawer | null = null;
+  const guests: WorldObject[] = [];
   const walk = (pass: PartPass): void => {
       // The frame's suns are written by the week row's drawer alone: the pipeline hands a row of no group (the Moon screen's ball) the real places of every group, and a write there falls on the ring's and the bolt's lights.
       if (!way.open) { if (pass.name === GLASS_PASSES[0]) clothes.next(); if (part === 'small-icons') writeNear(pass); if (wears.size) { wears.clear(); shapes.clear(); } }
@@ -541,6 +550,12 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
         const { floats, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        if (make === 'unbuilt-code-bead' && part === 'small-icons') {
+          // The small things' make of the code, drawn after the family's own icons of this pass (below); nothing of it in the door's walk.
+          if (!way.open && glassHere(icon) >= GUEST_FROM) guests.push({ ...icon, box: [span, span, span], at: { ...icon.at, position: [x, y, z], scale: [1, 1, 1] } });
+          readout.push({ id: icon.id, code, scale, triangles: 0, draws: way.open || glassHere(icon) < GUEST_FROM ? 0 : 1 });
+          continue;
+        }
         if (make !== 'built') {
           // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
@@ -645,6 +660,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
       }
+      if (guests.length > 0) { guest ??= createDomeWeatherDrawer(context, part); guest.draw({ ...pass, objects: guests.splice(0) }); }
       if (pass.name === 'glass' && !way.open) last = readout;
   };
   return {
@@ -652,7 +668,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
     warmBuffers: way.warm(part, walk),
     draw: walk,
     info: () => ({ family: part, icons: last }),
-    dispose: () => { moons.clear(); seats.clear(); clothes.dispose(); },
+    dispose: () => { moons.clear(); seats.clear(); clothes.dispose(); guest?.dispose(); },
   };
 }
 
