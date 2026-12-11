@@ -7,7 +7,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
-import { createWispSheetDrawer } from './sheet';
+import { createPlumeSheetDrawer, createWispSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -82,4 +82,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   // of Dec 10, 2026, 2:36 AM MT): a move to This Week from a page with no pillar links nothing of it. Where no pillar
   // stands it draws nothing (./sheet.ts).
   register('pillar-wisp', createWispSheetDrawer, () => true);
+  // The blizzard's plume: the sheet's text on the cards of its own row, in the box the stage hands.
+  register('blizzard-plume', createPlumeSheetDrawer);
 }
