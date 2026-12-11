@@ -19,8 +19,10 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const MIAMI = ANCHOR_POINTS_DEG['miami-fl'];
 /** CSS px: how near the frame's middle the place is seen (the view's text holds hundredths of a degree). */
 const SEAT_PX = 1;
-/** Degrees: how near the opening view's width the frame's middle row is, on a seat off Denver's (the row is read where the sight meets the slab). */
-const WIDTH_DEG = 0.5;
+/** Degrees: how near each other the two halves of the frame's middle row are about the place (the row is read where the sight meets the slab). */
+const SIDES_DEG = 1;
+/** The least the row's degrees are of the opening view's own, on a seat south of Denver's (the land's map is a cone's: a degree of longitude widens southward). */
+const ROW_LEAST_SHARE = 0.75;
 
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null });
 const valuesAt = (at: { lat: number; lon: number } | null): SceneValues => ({
@@ -45,7 +47,11 @@ describe('the Map\'s opening view sits on the place in view', () => {
     expect(west).toBeLessThan(MIAMI.lon);
     // The east side of the frame's middle row looks past the slab's east edge there, and is held to it.
     expect(east).toBeLessThanOrEqual(SLAB_BOX_DEG.east);
-    expect(Math.abs(MIAMI.lon - west - REST_VIEW_WIDTH_DEG.iphone / 2)).toBeLessThan(WIDTH_DEG);
+    // The camera stands as near as at rest (the view's width is the opening one's), so the frame's middle row is as wide on the slab as Denver's; a degree
+    // of longitude is wider on the land's own map at Miami's latitude than at Denver's, so the row holds fewer degrees, and Miami stands at its middle.
+    expect(Math.abs(MIAMI.lon - west - (east - MIAMI.lon))).toBeLessThan(SIDES_DEG);
+    expect(east - west).toBeLessThan(REST_VIEW_WIDTH_DEG.iphone);
+    expect(east - west).toBeGreaterThan(REST_VIEW_WIDTH_DEG.iphone * ROW_LEAST_SHARE);
   });
 
   it('iPhone: the stage\'s camera is that view\'s, and differs from Denver\'s; the slab says the box seen', () => {
