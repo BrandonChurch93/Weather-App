@@ -55,5 +55,6 @@ T-shade-chunk|typed|28|tests/shade-chunk.test.ts
 T-sky-shade-field|typed|18|tests/sky-shade-field.test.ts
 T-twice-same|typed|own:300|tests/twice-same.test.ts
 T-fall-after|typed|20|tests/fall-after.test.ts
+T-rain-rounds|typed|20|tests/rain-rounds.test.ts
 P-text-3|plain|30|tests/tools-address-parts.test.mjs tests/tools-fall-words.test.mjs tests/tools-nan-mark.test.mjs tests/tools-step-guard.test.mjs tests/tools-test-counts.test.mjs tests/tools-test-holds.test.mjs tests/tools-type-verdict.test.mjs
 P-tools-strict-nets|plain|60|tests/tools-strict-nets.test.mjs

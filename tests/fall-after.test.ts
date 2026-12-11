@@ -10,8 +10,14 @@
 // (WORLD_FALLING) are read with the rain's own settings and functions:
 //   - rain: RAIN.births.airShownS, "the longest a drop of the list is in the air on any layout", the rain's own word;
 //   - snow, falling: the longest fall of the flakes the frame shows, each by `flakeFalls` in the box the stage gives;
-//   - snow, driven (the blizzard's flecks) and the ice's fall: NOT READ. No setting of the rain's says how long one
-//     is in the air, and this file guesses no method (asked of the rain's builder Dec 10, 2026, 8:20 PM MT).
+//   - snow, driven (the blizzard's flecks): the longest round of the flecks the frame shows, each by `drivenFalls`
+//     (the rain's word of Dec 10, 2026, on the lead's D442: the crossings of the seen stream a loop, or the falls
+//     down its box), with the box, the air, the list and the box's share taken as the part itself takes them
+//     (src/world/weather/parts.ts, the snow's `place`); the open stream and the box under a cloud each on its own line;
+//   - the ice's fall: the longest age at which a slot of the list still has a body, by `iceRound().lastS` (a pellet
+//     that lands on the plate bounces, skitters, lies and melts there: after a stop the fall is not the fall at rest
+//     until that age is past), with the list by `iceShown` and the plate by `icePlateOf`, as the part takes them.
+//   - any other falling part: NOT READ, and this file guesses no method.
 // The ONE line is red where a fall that is read is longer than FALL_AFTER_BEATS, and red where a fall is NOT READ:
 // "no less than the longest fall of any kind" is not said of a kind nobody read.
 import { describe, expect, it } from 'vitest';
@@ -24,9 +30,10 @@ import { stageFrame } from '../src/scenes';
 import { WORLD_FALLING } from '../src/scenes/now/world';
 import { FALLS_ON, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { flakesShown, snowBox } from '../src/world/weather/parts';
-import { RAIN } from '../src/world/weather/settings';
-import { buildFlakes, flakeFalls, snowAir } from '../src/world/weather/snow';
+import { buildIceFall, iceRound } from '../src/world/weather/ice';
+import { drivingCount, flakesShown, iceCountMost, icePlateOf, iceShown, snowBox, snowView } from '../src/world/weather/parts';
+import { RAIN, SNOW } from '../src/world/weather/settings';
+import { buildFlakes, drivenFalls, flakeFalls, snowAir } from '../src/world/weather/snow';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -35,6 +42,8 @@ const BEAT_S = config.motion.liveBeatSeconds, LOOP_S = MOTION.loopBars * MOTION.
 const SCREENS = (Object.keys(FALLS_ON) as (keyof typeof FALLS_ON)[]).filter((screen) => FALLS_ON[screen]);
 const KINDS = Object.keys(config.kinds);
 const flakes = buildFlakes(config.seed, LOOP_S);
+const slots = buildIceFall(config.seed, iceCountMost());
+const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
 function staged(address: string, layout: Layout): WorldFrame {
   const parsed = parseAddress(address, config);
@@ -42,18 +51,39 @@ function staged(address: string, layout: Layout): WorldFrame {
   return stageFrame({ address: parsed, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
 }
 
-/** One falling part's longest fall in beats, or why it is not read. */
-function longestFall(frame: WorldFrame, object: WorldObject): { beats: number; by: string } | { notRead: string } {
-  if (object.part === 'rain') return { beats: RAIN.births.airShownS / BEAT_S, by: 'RAIN.births.airShownS' };
+type Found = { beats: number; by: string } | { notRead: string };
+
+/** One falling part's longest falls in beats (a driven snow under a cloud has two: the open stream and its box), or why one is not read. */
+function longestFalls(frame: WorldFrame, object: WorldObject, layout: Layout): Found[] {
+  if (object.part === 'rain') return [{ beats: RAIN.births.airShownS / BEAT_S, by: 'RAIN.births.airShownS' }];
   if (object.part === 'snow') {
-    const air = snowAir(frame.air, frame.camera.headingDeg, typeof object.values.windMph === 'number' ? object.values.windMph : null);
-    if (air.driving) return { notRead: 'the driven snow\'s flecks: no setting of the rain\'s says how long one is in the air' };
-    const box = snowBox(object), shown = flakesShown(flakes, object, false, false, LOOP_S).list;
-    if (shown.length === 0) return { notRead: 'the frame shows no flake of the list' };
-    const falls = Math.min(...shown.map((flake) => flakeFalls(flake, LOOP_S, box.top, air.windMph).falls));
-    return { beats: LOOP_S / falls / BEAT_S, by: `flakeFalls: ${falls} falls a loop of ${LOOP_S / BEAT_S} beats in a box ${+box.top.toFixed(4)} m high, ${shown.length} flakes shown` };
+    const box = snowBox(object);
+    const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
+    if (!air.driving) {
+      const shown = flakesShown(flakes, object, false, false, LOOP_S).list;
+      if (shown.length === 0) return [{ notRead: 'the frame shows no flake of the list' }];
+      const falls = Math.min(...shown.map((flake) => flakeFalls(flake, LOOP_S, box.top, air.windMph).falls));
+      return [{ beats: LOOP_S / falls / BEAT_S, by: `flakeFalls: ${falls} falls a loop of ${LOOP_S / BEAT_S} beats in a box ${+box.top.toFixed(4)} m high, ${shown.length} flakes shown` }];
+    }
+    // The driven snow, as the part's own `place` takes it: the open stream, the box under a cloud, or both by the box's share.
+    const boxed = num(object.values[RAIN.box.share]) ?? 0;
+    return (boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false]).map((inBox): Found => {
+      const shown = flakesShown(flakes, object, !inBox, false, LOOP_S, drivingCount(layout, 'final'), inBox ? SNOW.driving.boxed.times.high : 1).list;
+      if (shown.length === 0) return { notRead: `the frame shows no fleck of the driven snow${inBox ? ' in its box' : ''}` };
+      const falls = Math.min(...shown.map((flake) => drivenFalls(flake, LOOP_S, box, air, inBox)));
+      return { beats: LOOP_S / falls / BEAT_S, by: `drivenFalls, ${inBox ? 'the box under a cloud' : 'the open stream'}: ${falls} rounds a loop of ${LOOP_S / BEAT_S} beats, ${shown.length} flecks shown` };
+    });
   }
-  return { notRead: `the part ${object.part}: no setting of the rain's says how long its fall is in the air` };
+  if (object.part === 'ice-fall') {
+    const shown = iceShown(slots, object, false, LOOP_S).list;
+    if (shown.length === 0) return [{ notRead: 'the frame shows no slot of the ice\'s list' }];
+    const plate = icePlateOf(frame.objects), box = snowBox(object);
+    const rounds = shown.map((slot) => ({ slot, round: iceRound(slot, LOOP_S, box, plate, MOTION.S) }));
+    const last = rounds.reduce((most, one) => (one.round.lastS > most.round.lastS ? one : most));
+    const kind = last.slot.pellet ? 'a pellet' : last.slot.rain ? 'a drop' : 'a drip';
+    return [{ beats: last.round.lastS / BEAT_S, by: `iceRound().lastS, the last age with a body: ${kind}, ${plate.r > 0 ? 'a plate under the fall' : 'no plate'}; the longest round ${(Math.max(...rounds.map((one) => one.round.roundS)) / BEAT_S).toFixed(3)} beats, ${shown.length} slots shown` }];
+  }
+  return [{ notRead: `the part ${object.part}: no setting of the rain's says how long its fall is in the air` }];
 }
 
 describe('the fall past a move\'s end', () => {
@@ -65,11 +95,13 @@ describe('the fall past a move\'s end', () => {
       stagedCount += 1;
       for (const object of frame.objects.filter((one) => WORLD_FALLING.includes(one.id))) {
         falling += 1;
-        const where = `${kind} on ${screen}, ${layout}`, found = longestFall(frame, object);
-        if ('notRead' in found) notRead.set(found.notRead, [...(notRead.get(found.notRead) ?? []), where]);
-        else {
-          const key = `${object.part}: ${found.beats.toFixed(3)} beats (${found.by})`;
-          read.set(key, { beats: found.beats, where: [...(read.get(key)?.where ?? []), where] });
+        const where = `${kind} on ${screen}, ${layout}`;
+        for (const found of longestFalls(frame, object, layout)) {
+          if ('notRead' in found) notRead.set(found.notRead, [...(notRead.get(found.notRead) ?? []), where]);
+          else {
+            const key = `${object.part}: ${found.beats.toFixed(3)} beats (${found.by})`;
+            read.set(key, { beats: found.beats, where: [...(read.get(key)?.where ?? []), where] });
+          }
         }
       }
     }
