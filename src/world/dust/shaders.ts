@@ -77,7 +77,7 @@ uniform vec4 uRunBrown; // the thick dust's colour (brown), and the least share 
 uniform vec4 uRunLight; // the tan's light (the fills' share), the brown's, the sun's share, the darkest grain's share
 uniform vec4 uRunGrain; // the grains along a cell, the grains across a cell, the share of them that are dark specks, how much a speck hides
 uniform vec4 uRunPlume; // the cells across the plume at its end, the share of it over which the billows grow round, how hard the billows tear, the clump's share of brown
-uniform vec2 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length)
+uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRun;
 varying float vOff;
 varying vec3 vP;
@@ -105,7 +105,7 @@ void main(){
   // The clump: thick brown dust where the plume leaves the curl, torn by the same billows.
   float clump = uRunPlume.w * smoothstep(0.0, uRunClump.x, vOff) * (1.0 - smoothstep(uRunClump.x, uRunClump.y, vOff)) * smoothstep(0.3, 0.6, billow);
   // The grain: one value a small cell, travelling with the first billow; a few of the cells are dark specks.
-  vec2 gq = vec2(a * cx * uRunGrain.x, v * cy * uRunGrain.y + vRun.w * 3.0);
+  vec2 gq = vec2(a * cx * uRunGrain.x, v * uRunLook.y * uRunGrain.y * mix(1.0, uRunClump.z, vOff) + vRun.w * 3.0);
   float grain = runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y)));
   float speck = step(1.0 - uRunGrain.z, grain) * torn;
   float cover = uRunLook.w * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);

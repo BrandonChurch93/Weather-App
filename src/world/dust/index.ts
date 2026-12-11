@@ -9,7 +9,7 @@
 // It reads no depth (`depthTest: false`): the pass `behind` is drawn before the glass, over the sky alone.
 // THE GRAINS (MOTION 3.15, Supporting): grains that hop along the top of the three streams and fly off their ends. A first form:
 // so many slots a stream, one mesh and one draw over the glass, carried by the glass's own matrix; the top stream's feed the heap.
-import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector2, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
 import { STREAMS } from '../glass/streams';
@@ -118,7 +118,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.soft) },
       uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
       uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
-      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunClump: { value: new Vector2(R.clump.at, R.clump.to) },
+      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
     },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
