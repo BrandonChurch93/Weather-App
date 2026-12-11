@@ -67,6 +67,11 @@ describe.skipIf(!existsSync(join(SET, 'manifest.json')))('the hurricane kind tel
     expect(stormNotes(v as unknown as Values)).toEqual(['Hurricane until 11 PM EDT', 'Hurricane']);
   });
 
+  it('Places says "Hurricane over Miami." too, not "Storms over Miami."', () => {
+    const v = source.values(address('places', ''), at);
+    expect(v.get('places.headline')?.text).toBe('Hurricane over Miami.');
+  });
+
   it('nothing the warning writes holds an exclamation point or a long dash', () => {
     const v = source.values(address('map', '&layer=rain'), at);
     for (const name of ['map.headline', 'map.line', 'storm.event', 'warning.text', 'warning.hazard', 'warning.source', 'warning.impact', 'warning.path', 'warning.action']) {
