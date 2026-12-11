@@ -13,6 +13,7 @@ import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { archBody, ballBody, dropAir, dropTrim, dropWater, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, ARCH_SUN, DROP, RIBBON, RING, ROD, STAR } from './settings';
+import { hubBody } from './hub';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -223,6 +224,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('rod', createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
+  // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
+  register('pressure-hub', (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed })));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
   // inside: the gold from the sunrise on (`ribbonGlow`). The part `sunrise-glow` is that light: its object says where the sunrise
