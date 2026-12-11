@@ -161,8 +161,9 @@ describe('the family: a plate is never empty', () => {
     for (const file of ['src/data/codes.ts', 'src/data/values.ts']) for (const hit of readFileSync(join(ROOT, file), 'utf8').matchAll(/'(I\d\d)'/g)) named.add(hit[1]);
     expect(named.size).toBeGreaterThan(20);
     expect([...named].filter((code) => makeOf(code) === null)).toEqual([]);
+    // Restated Dec 11, 2026: the row was the stand-in ('stand-in'); a plate now draws the small things' make of the code, the named fallback (tests/family-bead-codes.test.ts).
     const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/bead.ts');
-    expect(rows.map((row) => [row.name, row.state])).toEqual([['unbuilt-code-bead', 'stand-in']]);
+    expect(rows.map((row) => [row.name, row.state])).toEqual([['unbuilt-code-bead', 'fallback']]);
   });
   it('the bead is a closed clear body of the family\'s small glass with no light of its own', () => {
     for (const scale of ['medium', 'small'] as const) {
