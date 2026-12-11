@@ -77,7 +77,7 @@ describe('the storm sea: its numbers', () => {
 describe('the storm sea: each storm kind has its own look', () => {
   it('every storm kind has a look, and no other kind has one', () => {
     expect(Object.keys(STORM.looks).sort()).toEqual(Object.keys(STORM.kinds).sort());
-    for (const kind of ['hurricane', 'blizzard', 'tornado', 'dust']) expect(seaStorm(kind), kind).toBeGreaterThan(0);
+    for (const kind of ['hurricane', 'blizzard', 'tornado', 'dust', 'windy']) expect(seaStorm(kind), kind).toBeGreaterThan(0);
   });
 
   it('hurricane is the whole storm; no other is more', () => {

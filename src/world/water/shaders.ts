@@ -78,6 +78,7 @@ uniform float uSkyLift;   // how much higher the sky given back is read, in the 
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
+uniform float uTight;      // 1 where the standing things' images are tight images cut by the waves (Tonight's hours; ./stand.ts, standTight), 0 where they are columns: the sea as it was
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
@@ -227,6 +228,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // A plate's tight image is moved by less of the fine waves than the sky is (see settings, plateImageSoft): by
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
     vec2 push = mix(sl, slow, uPlateSoft);
+    push = mix(push, sl, uTight); // an hour's tight image (uTight) is moved by the whole of the fine waves, so the ripples cut it
     vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
     vec2 mo = vec2(0.0, uMirrorGrid.x); // see settings, mirrorGridShare: every read of the mirror is moved by it
     vec4 m = texture2D(uMirror, muv + mo);
@@ -332,8 +334,10 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // from behind as dark dashes over the bodies).
     // The tight image is near black with its glints (see settings, plateImageDim): its light is dimmed, its cover is
     // kept, and a glint keeps the whole of its light.
+    vec4 mTight = m; // Tonight's hours (uTight): the tight image as the mirror holds it, neither dimmed as a plate's nor given to the column
     m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    m = mix(m, mTight, uTight);
     // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
     // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell
     // and not a soft column. The mirror is read a few times more above the place, each moved up by the wave's own
