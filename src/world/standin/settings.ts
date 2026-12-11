@@ -43,11 +43,9 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'arch-sun': 0xf7c948,
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
-  'blizzard-plume': 0xf4f8fc,
   'fog-bank': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
-  'windy-vapour': 0xffffff,
   'windy-high-cloud': 0xf4f4f8,
   'hot-haze': 0xe8b070,
   'cold-sea-smoke': 0xdfe8f0,
@@ -146,8 +144,6 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'cold-sea-smoke': 0.25,
   'hot-haze': 0.25,
   'fog-bank': 0.25,
-  // The blizzard's plume is blown east of the sculpture, across the hours' first column on Desktop ("2 PM" to "5 PM" at 1.09 to 1 by night).
-  'blizzard-plume': 0.25,
   // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.
 };
 
