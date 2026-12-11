@@ -32,6 +32,7 @@ import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createIconsDrawer, createPlatesDrawer } from '../src/world/family/index';
 import { PLATE, ROW_COST } from '../src/world/family/settings';
 import { lightOf } from '../src/world/light/frame';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -41,7 +42,8 @@ type Tier = 'final' | 'low' | 'medium' | 'high';
 function staged(layout: Layout, tier: Tier) {
   const address = parseAddress(tier === 'final' ? '/?mode=capture' : '/', config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier, capture: tier === 'final', diagnostic: null };
-  return stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return withRowCodes(stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config }));
 }
 const drawer = () => createPlatesDrawer({ renderer } as unknown as Parameters<typeof createPlatesDrawer>[0]);
 /** One frame's passes of the plates, as the pipeline hands them: the glass's three, in order. */
