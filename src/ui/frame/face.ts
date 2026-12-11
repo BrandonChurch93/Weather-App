@@ -127,7 +127,7 @@ export const UNDER_ID = 'under:';
 // named in `ICONS_DRAWN_OVER` are handed. Every other glass panel of a screen keeps the flag until its glyph is drawn.
 export const STAND_IN_ICONS_ON_PANELS = true;
 /** The glass panels of a screen whose icons the canvas draws over the glass: the flag above no longer holds theirs back. */
-export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit'];
+export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit', 'search-ground'];
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Whether the centre of `rect` stands inside `on`. */
@@ -210,7 +210,9 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
     // A panel that only holds controls (the tab pill) is pressed with them and has no hover of its own.
     const worn = glassControl(panel.id) ? shares : { hover: 0, press: shares.press };
     if (worn.hover === 0 && worn.press === 0) return panel;
-    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: worn };
+    // The ring of light of the press (MOTION 9.6), while it is on its way: from the point pressed, over this panel's glass.
+    const ring = read !== null && read.ringOfLight !== null && read.atPx !== null ? { share: read.ringOfLight, atPx: read.atPx } : null;
+    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: ring ? { ...worn, ring } : worn };
   });
 }
 

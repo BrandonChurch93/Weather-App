@@ -19,5 +19,7 @@ export const SCULPTURE_WIDTH_M = 0.381;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.08 };
 export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
-export const BILLOWS: FarBox = { bearingDeg: 0, lowDeg: 2, highDeg: 8, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+// The billows' box (src/world/smoke/): the cards of smoke stand in it, from the horizon up past the frame's top on every
+// layout and wider than the frame, so no card's edge is in the frame at rest. Starting numbers.
+export const BILLOWS: FarBox = { bearingDeg: 0, lowDeg: 0, highDeg: 40, widthDeg: 110, distanceM: 60, depthShare: 0.02 };
 export const EMBERS: AirShare = { x: 0, z: -1, w: 3, d: 1, top: 0.3 };
