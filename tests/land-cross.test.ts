@@ -38,4 +38,12 @@ describe('a layer never changes hands in one frame', () => {
     expect(last).toBe(1);
     expect(most).toBeLessThan(0.1);
   });
+  it('a share of the stage\'s own is followed at the cross\'s pace, and is the share itself on a capture page', () => {
+    const cross = crossOf(0.5);
+    expect(cross(0, 0, false)).toBe(0);
+    expect(cross(1, 0.125, false)).toBeCloseTo(0.15625, 12); // a number that stepped: still a quarter of the way a frame at most
+    expect(cross(0.25, 0.25, false)).toBeCloseTo(0.15625, 12); // already past it: it stands at the number
+    expect(cross(0.5, 9, true)).toBeCloseTo(0.5, 12);
+    expect(cross(2, 9, true)).toBe(1);
+  });
 });
