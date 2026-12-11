@@ -77,6 +77,7 @@ import { towerPieces } from './stage/tower';
 import { rideM } from './land';
 import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
 import { SLAB_PART } from '../scenes/map/settings';
+import { worldShownMs } from '../scenes/map/shown';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -1186,7 +1187,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
+    // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
+    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;

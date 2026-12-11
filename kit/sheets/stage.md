@@ -2031,6 +2031,14 @@ What my own eye finds wrong first, on the stills of the page as it opens (Tonigh
 4. THE SUNRISE STAYS A NAMED STAND-IN (`tonight.sunrise`, part `sunrise-glow`), so `tests/stage.test.ts` 718 and 767 stand as written. No expectation is changed by this head. Its true body is the stage's next job.
 5. THE PARTS' LIST, by hand with its words: `ribbon` ends as a stand-in (state `built`, file `src/world/stage/index.ts`). Seven rows of `src/world/stage/index.ts` restamped by `node parts/restamp.mjs` (pillars, instrument-ring, rod, wind-arrow, pressure-needle, pressure-ticks, moon-stars): their file changed, their states did not. The row `hour-sculptures` is main's, untouched.
 
+## The whole world follows the hour the Map's time bar shows (Dec 11, 2026, first form; the lead's order of 4:17 PM MT)
+
+The kit, `kit/spec/MOTION.md` 8.1: "The time shown (the knob on the time bar) decides where clouds, rain, storms, colours and the edge of night are." The land followed the bar (the land's head, the slab's number `values.hours`); the sky and the sea stayed at NOW, so at 8 AM the land stood in morning light on a dusk sea.
+
+Now: `worldShownMs(frame)` of `src/scenes/map/shown.ts` is the frame's instant with the slab's hours added, and the pipeline's one call of `state` takes it (`src/world/pipeline.ts`: the frame's file, the stage's two lines in it). So the sun, the moon, the stars, the sky's colours and the sea's light stand at the hour shown, and glide through a step with the number. The frame's own `worldMs` is not moved: the land's reader (`mapShownMs`) adds the hours itself.
+
+Not yet: the rain's own light on the Map (`lightOf(frame)` in `src/world/weather/parts.ts`, the rain's), the two ends of a move whose sky crosses over while the bar is off NOW, and leaving the Map with the bar off NOW (the slab's number goes with the slab).
+
 ## 60. The gold at Tonight's sunrise end, a first form (Dec 11, 2026, 1:50 PM MT; the lead's order of 1:13 PM MT: missing parts first, each as a first form that runs)
 
 What my own eye finds wrong first, on the stills of the page as it opens (Tonight, frame 0, three sizes). The lit part of the tube is a flat tan with pale beads along it: the lights show as a row of blots and not as one even gold, and where they stand the glass loses its dark body and its bright rim, so the tube reads as paint there and not as lit glass. The picture's gold is deeper, redder at the turn and nearly white at the east end. Nothing of it reaches the sea yet (the water's seat does the tube's colours on the water).
