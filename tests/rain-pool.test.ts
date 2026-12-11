@@ -90,7 +90,7 @@ describe('the pool of slots: the count by the rate', () => {
 
   it('holds the same test in the shader: a further list falls whole while the rate passes it, the last in part by the rank', () => {
     expect(SLOT).toContain('float slotTier(){ return floor(aSlot.x); }');
-    expect(SLOT).toContain('step(uBirths.z + tier, slotRank())');
+    expect(SLOT).toContain('step(uBirths.z - slotMore(age) + tier, slotRank())');
     expect(SLOT).toContain('max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier))');
     // every other reader of the birth takes its fraction
     for (const line of SLOT.split('\n').filter((l) => l.includes('aSlot.x') && !l.includes('slotTier'))) expect(line).toMatch(/fract\([^)]*aSlot\.x/);

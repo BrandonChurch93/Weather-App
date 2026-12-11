@@ -10,7 +10,7 @@ import { crescentBody, crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
 import { MOTION } from '../src/world/shared/motion';
-import { FOG, FROST, HAZE, RIM_LIGHT, BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FINEST_PX, STILL_PIN_PX, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { FOG, FROST, HAZE, RIM_LIGHT, BOX_FILL, CLOUDY, DRAWN_CODES, FALL_SHARE, FINEST_PX, STILL_PIN_PX, FLAKE, UNDER, NIGHT_LINE, MOON_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -83,8 +83,17 @@ describe('the small things: shapes', () => {
       expect(drawsOf(piecesOf(code, SPAN, scale, px, 'ring')!), `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
     }
   });
-  it('the icon boxes over 1 draw flag themselves, and the flag names the truth: the one-look icons are 1 draw, the two-look ones 2', () => {
-    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
+  it('the icon boxes\' draws are a table that names the truth for every code (restated Dec 11, 2026; before: the flag ICON_BOX_DRAWS true): 1 draw, but the codes of `two` and of `three`; a piece is a draw, pieces joined are one together', () => {
+    const over = [...ICON_BOX_DRAWS.two, ...ICON_BOX_DRAWS.three] as readonly string[];
+    expect(new Set(over).size).toBe(over.length);
+    for (const code of over) expect(DRAWN_CODES as readonly string[], code).toContain(code);
+    for (const [scale, px] of [['medium', 96], ['small', 30]] as const) for (const code of DRAWN_CODES as readonly string[]) {
+      const table = (ICON_BOX_DRAWS.three as readonly string[]).includes(code) ? 3 : (ICON_BOX_DRAWS.two as readonly string[]).includes(code) ? 2 : ICON_BOX_DRAWS.each;
+      expect(drawsOf(piecesOf(code, SPAN, scale, px)!), `box ${scale} ${code}`).toBe(table);
+    }
+    // The showcase's Desktop Now (the hours list and the readings; MEASURED Dec 11, 2026) is inside the table's draws for one screen's small things.
+    const now = ['I12', 'I09', 'I06', 'I06', 'I07', 'I07', 'wind', 'drop', 'gauge', 'sunset'];
+    expect(now.reduce((sum, code) => sum + drawsOf(piecesOf(code, SPAN, 'small', 30)!), 0)).toBeLessThanOrEqual(ICON_BOX_DRAWS.screen.desktop * ICON_BOX_DRAWS.each);
     const draws = (code: string): number => piecesOf(code, SPAN, 'small', 30)!.length;
     for (const code of ['I01', 'I06', 'I07', 'clear-night', 'wind', 'I25', 'drop']) expect(draws(code), code).toBe(1);
     for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'sunset', 'sunrise']) expect(draws(code), code).toBe(2);

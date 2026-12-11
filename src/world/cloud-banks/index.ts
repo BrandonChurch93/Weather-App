@@ -147,7 +147,7 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
     const hour = Math.floor(ms / HOUR_MS);
     let one = held.find((h) => h.hour === hour);
     // A read that gave no field (Live: the data repository late, refused or resting) is asked again after `BANKS.againMs`.
-    if (one && one.again !== null && ms >= one.again) { held.splice(held.indexOf(one), 1); one = undefined; }
+    if (one && one.again !== null && ms >= one.again) { const gone = one; held.splice(held.findIndex((h) => h === gone), 1); one = undefined; }
     if (one) return one;
     one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null, again: null };
     const mine = one;
