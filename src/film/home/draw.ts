@@ -1,0 +1,152 @@
+// The home screen's first form (kit/spec/MOTION.md, 10, The home screen): on the phone's pane a dusk
+// wallpaper, dark glass icons each with a plain glyph of our own (no company's mark), the status marks,
+// and the app's icon the one in colour: a glass cloud with a bow on the deep sky, vapour drifting in it.
+// A first form, well below the bar: the app's icon is drawn here, not yet the build's own render of its
+// glass cloud. No approved picture exists for the home screen; the working picture is
+// `references/drafts/pictures/Weather App - Home Screen iPhone - 1179x2556.png`, not a target.
+// Drawn whole from what it is handed; it keeps nothing between frames and puts no word on the page.
+
+import type { Rect } from '../shots/common';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
+
+/** The colours of the first form. Chosen by eye from the working picture; none is ruled. */
+export const HOME_LOOK = {
+  /** The wallpaper, top to bottom: night blue down to the dusk's rose. */
+  wallpaper: 'linear-gradient(180deg,#0a0f24 0%,#121a3c 42%,#241f4a 68%,#4a3156 88%,#5e3f5c 100%)',
+  /** A dark icon's glass: light from the upper left, dark at the foot. */
+  glass: 'linear-gradient(155deg,rgba(255,255,255,0.17) 0%,rgba(255,255,255,0.05) 38%,rgba(0,0,0,0.22) 100%),rgba(30,37,56,0.78)',
+  rim: 'rgba(255,255,255,0.2)',
+  glyph: '#a9b0bd',
+  marks: '#e8ebf2',
+  /** The app's icon at rest: the deep sky going to rose. Under it stands the blue the swell fills the pane with. */
+  sky: 'linear-gradient(180deg,#16277a 0%,#3a3696 46%,#8f5ea8 80%,#dc8ea2 100%)',
+  bow: ['#ff5a5a', '#ffa64d', '#ffe066', '#6fdc8c', '#5ab0ff', '#9a7bff'],
+  /** The cloud and the sky of the icon are gone by this share of the swell: the pane is then the one blue. */
+  cloudGone: 0.7,
+  /** The vapour in the cloud drifts this far each way (of the icon's 100 units), once in this many frames. */
+  drift: 3,
+  driftFrames: 548,
+} as const;
+
+/** The dark icons' glyphs, counted along the rows: plain shapes on a 24 by 24 field. `ring`: a toothed ring (the gear), `globe`: lines. */
+export const GLYPHS: readonly string[] = [
+  'M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 5v8h12v-8zM7 3h2v3H7zM15 3h2v3h-2zM8 12h2v2H8zM11 12h2v2h-2zM14 12h2v2h-2zM8 15h2v2H8zM11 15h2v2h-2z',
+  'M3 7.5l9 6.5 9-6.5V18H3zM3.5 6h17L12 12z',
+  'M9 5l10-2v12.5a2.5 2.5 0 1 1-2-2.45V6.4L11 7.6v9.9a2.5 2.5 0 1 1-2-2.45z',
+  'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-.8 4h1.6v4.6l3.4 2-.8 1.4-4.2-2.5z',
+  'ring',
+  'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z',
+  'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2-2.5zM8 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  'M3 5c3-1 6-1 8.2.8V20C9 18.4 6 18.4 3 19.2zM21 5c-3-1-6-1-8.2.8V20c2.2-1.6 5.2-1.6 8.2-.8z',
+  'M4 6h14a2 2 0 0 1 2 2v1h-5a3 3 0 0 0 0 6h5v1a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm11 5h6v2h-6a1 1 0 0 1 0-2z',
+  'M12 20S4 14.5 4 9a4.2 4.2 0 0 1 8-1.8A4.2 4.2 0 0 1 20 9c0 5.5-8 11-8 11z',
+  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm4 5l-2.2 5.8L8 16l2.2-5.8z',
+  'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1.5 2.5v4h9v-4zM7.5 12h2v2h-2zM11 12h2v2h-2zM14.5 12h2v2h-2zM7.5 15.5h2v2h-2zM11 15.5h2v2h-2zM14.5 15.5h2v2h-2z',
+  'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6.5 11H8a4 4 0 0 0 8 0h1.5a5.5 5.5 0 0 1-4.75 5.45V19H15v1.5H9V19h2.25v-2.55A5.5 5.5 0 0 1 6.5 11z',
+  'M8 5l11 7-11 7z',
+  'M5 8h14l1 12H4zM9 8V7a3 3 0 0 1 6 0v1h-1.5V7a1.5 1.5 0 0 0-3 0v1z',
+  'M12 3l9 8h-2.5v9H14v-6h-4v6H5.5v-9H3z',
+  'M6 4h3a3 3 0 0 1 6 0h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm2 6v1.5h8V10zm0 3.5V15h8v-1.5zM8 17v1.5h5V17z',
+  'globe',
+  'M12 3a6 6 0 0 1 6 6v4l2 3.5H4L6 13V9a6 6 0 0 1 6-6zM10 18.5h4a2 2 0 0 1-4 0z',
+  'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z',
+];
+
+function div(parent: Element, rect: Rect, css: string, name: string): HTMLDivElement {
+  const element = document.createElement('div');
+  element.dataset.film = name;
+  element.style.cssText = `position:absolute;left:${px(rect.x)};top:${px(rect.y)};width:${px(rect.width)};height:${px(rect.height)};box-sizing:border-box;${css}`;
+  parent.appendChild(element);
+  return element;
+}
+
+function shape(parent: Element, tag: string, attributes: Record<string, string | number>): SVGElement {
+  const element = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+  parent.appendChild(element);
+  return element;
+}
+
+function picture(parent: Element, viewBox: string, css: string): SVGElement {
+  const element = shape(parent, 'svg', { viewBox, preserveAspectRatio: 'xMidYMid meet' });
+  element.setAttribute('style', `position:absolute;${css}`);
+  return element;
+}
+
+/** The wallpaper and the status marks, on the pane's own box. `k`: film px to a CSS px of the iPhone frame. */
+export function drawHomeWallpaper(screen: HTMLElement, pane: Rect, k: number, wake: number): void {
+  div(screen, { x: 0, y: 0, width: pane.width, height: pane.height }, `background:${HOME_LOOK.wallpaper};opacity:${wake};`, 'home-wallpaper');
+  // The status marks, with no word and no clock: four bars of signal and a battery, at the upper right.
+  const marks = div(screen, { x: pane.width - 96 * k, y: 20 * k, width: 72 * k, height: 14 * k }, `opacity:${wake};`, 'home-marks');
+  const art = picture(marks, '0 0 72 14', 'left:0;top:0;width:100%;height:100%;');
+  [0, 1, 2, 3].forEach((i) => shape(art, 'rect', { x: 2 + i * 5.5, y: 10 - i * 2.6, width: 3.6, height: 3 + i * 2.6, rx: 1, fill: HOME_LOOK.marks }));
+  shape(art, 'rect', { x: 36, y: 1.5, width: 26, height: 11.5, rx: 3.6, fill: 'none', stroke: HOME_LOOK.marks, 'stroke-width': 1.2, opacity: 0.6 });
+  shape(art, 'rect', { x: 38, y: 3.5, width: 19, height: 7.5, rx: 2, fill: HOME_LOOK.marks });
+  shape(art, 'rect', { x: 63.4, y: 5, width: 2, height: 4.5, rx: 1, fill: HOME_LOOK.marks, opacity: 0.6 });
+}
+
+/** One dark glass icon: `index` counts the dark icons along the rows; `sheen` is how far the slow sheen is across it, or null. */
+export function drawDarkIcon(screen: HTMLElement, rect: Rect, index: number, opacity: number, sheen: number | null): void {
+  const lit = sheen === null ? '' : `linear-gradient(115deg,transparent ${sheen * 140 - 40}%,rgba(255,255,255,0.22) ${sheen * 140 - 20}%,transparent ${sheen * 140}%),`;
+  const edge = Math.max(rect.width / 64, 0.5);
+  const tile = div(
+    screen,
+    rect,
+    `background:${lit}${HOME_LOOK.glass};border:${px(edge)} solid ${HOME_LOOK.rim};border-radius:${px(rect.width * 0.24)};` +
+      `box-shadow:inset 0 ${px(edge * 1.5)} 0 rgba(255,255,255,0.22),inset 0 ${px(-edge * 8)} ${px(edge * 12)} rgba(0,0,0,0.3),0 ${px(edge * 5)} ${px(edge * 12)} rgba(0,0,0,0.35);opacity:${opacity};`,
+    'icon-dark',
+  );
+  const art = picture(tile, '0 0 24 24', 'left:22%;top:22%;width:56%;height:56%;');
+  const glyph = GLYPHS[index % GLYPHS.length];
+  if (glyph === 'ring') {
+    shape(art, 'circle', { cx: 12, cy: 12, r: 8.5, fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 3, 'stroke-dasharray': '3.3 3.376' });
+    shape(art, 'circle', { cx: 12, cy: 12, r: 5, fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 3.2 });
+  } else if (glyph === 'globe') {
+    for (const rx of [8.4, 3.6]) shape(art, 'ellipse', { cx: 12, cy: 12, rx, ry: 8.4, fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 1.7 });
+    shape(art, 'path', { d: 'M3.6 12h16.8M5 7.6h14M5 16.4h14', fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 1.5 });
+  } else shape(art, 'path', { d: glyph, fill: HOME_LOOK.glyph, 'fill-rule': 'evenodd' });
+}
+
+/** The cloud's outline on the icon's 100 by 100 field: three lobes on a flat foot. */
+const CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
+
+/**
+ * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
+ * (0: none); `swell` 0 at rest to 1 where it is the pane; `frame` drifts the vapour. The label is the layer's.
+ */
+export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number }): void {
+  const { blue, glint, swell, opacity, frame } = look;
+  const icon = div(parent, rect, `background:${blue};border-radius:${px(rect.width * 0.24 * (1 - swell))};overflow:hidden;opacity:${opacity};`, 'icon-app');
+  const whole = { x: 0, y: 0, width: rect.width, height: rect.height };
+  const shown = Math.max(0, 1 - swell / HOME_LOOK.cloudGone);
+  if (shown > 0) {
+    div(icon, whole, `background:${HOME_LOOK.sky};opacity:${shown};`, 'icon-sky');
+    const art = picture(icon, '0 0 100 100', `left:0;top:0;width:100%;height:100%;opacity:${shown};`);
+    const defs = shape(art, 'defs', {});
+    const glass = shape(defs, 'radialGradient', { id: 'home-cloud-glass', cx: 0.34, cy: 0.26, r: 0.9 });
+    shape(glass, 'stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.95 });
+    shape(glass, 'stop', { offset: 0.5, 'stop-color': '#d5e2ff', 'stop-opacity': 0.62 });
+    shape(glass, 'stop', { offset: 1, 'stop-color': '#8ea6e6', 'stop-opacity': 0.4 });
+    shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: CLOUD });
+    // The bow, behind the cloud: six bands falling from under its right lobe.
+    HOME_LOOK.bow.forEach((colour, i) => {
+      const r = 28 - i * 1.6;
+      const from = { x: 54 + r * Math.cos((80 * Math.PI) / 180), y: 92 - r * Math.sin((80 * Math.PI) / 180) };
+      shape(art, 'path', { d: `M${from.x.toFixed(2)} ${from.y.toFixed(2)}A${r} ${r} 0 0 1 ${54 + r} 92`, fill: 'none', stroke: colour, 'stroke-width': 1.7, opacity: 0.9 });
+    });
+    shape(art, 'path', { d: CLOUD, fill: 'url(#home-cloud-glass)' });
+    // The vapour inside: two soft bodies that drift, one each way, and never leave the glass.
+    const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
+    const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
+    shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 });
+    shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 });
+    shape(inside, 'ellipse', { cx: 40, cy: 44, rx: 8, ry: 4, fill: '#ffffff', opacity: 0.55, transform: 'rotate(-28 40 44)' });
+    shape(art, 'path', { d: CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
+  }
+  if (glint > 0) div(icon, whole, `background:linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%);`, 'icon-glint');
+}
