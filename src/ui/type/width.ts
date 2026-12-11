@@ -24,3 +24,36 @@ export function typeWidth(text: string, size: number, weight: MeasuredWeight): n
   }
   return (sum * size) / PER_EM;
 }
+
+/**
+ * The title's own advances at the font's largest optical size (32), at the title's weight (560), in the order of
+ * `CHARS`, read from the same file the same way. A browser sets type over 14 px at the optical size of its px, up to
+ * 32, and the font goes straight between its two ends, so a title's advance at any size lies on that line.
+ */
+const TITLE_32: readonly number[] = [231, 234, 440, 613, 635, 894, 629, 263, 316, 316, 504, 642, 233, 438, 233, 346, 645, 645, 645, 645, 645, 645, 645, 645, 645, 645, 233, 235, 642, 642, 642, 547, 991, 685, 642, 724, 696, 595, 569, 733, 713, 247, 549, 662, 547, 877, 718, 748, 622, 748, 642, 635, 624, 704, 681, 975, 673, 668, 625, 316, 346, 316, 451, 465, 270, 537, 583, 540, 583, 550, 341, 583, 567, 227, 228, 530, 227, 863, 567, 566, 583, 583, 349, 499, 342, 567, 534, 788, 523, 534, 502, 414, 323, 414, 642, 430, 209, 550, 567];
+/** The font's two optical sizes, px. */
+const OPTICAL = [14, 32] as const;
+/** The title's weight between the table's two: 560 is this far from 500 toward 600. */
+const TITLE_WEIGHT_SHARE = 0.6;
+
+/**
+ * The width of a line of the title's type, px, at `px` of the page with its letters spaced by `trackingEm`: what
+ * the page draws to under 1 px (no kerning, as above). The "Add" pill beside a place name is placed by it, on the
+ * page as on the canvas (src/ui/screens/now/desktop.tsx).
+ */
+export function titleWidth(text: string, px: number, trackingEm = 0): number {
+  const far = Math.min(1, Math.max(0, (px - OPTICAL[0]) / (OPTICAL[1] - OPTICAL[0])));
+  let sum = 0;
+  let count = 0;
+  for (const char of text) {
+    const at = CHARS.indexOf(char);
+    count += 1;
+    if (at < 0) {
+      sum += MEAN;
+      continue;
+    }
+    const near = ADVANCE[500][at]! + (ADVANCE[600][at]! - ADVANCE[500][at]!) * TITLE_WEIGHT_SHARE;
+    sum += near + (TITLE_32[at]! - near) * far;
+  }
+  return (sum / PER_EM + count * trackingEm) * px;
+}

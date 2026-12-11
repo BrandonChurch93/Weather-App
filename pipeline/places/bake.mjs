@@ -50,6 +50,15 @@ const ALIASES = {
 };
 // Names that hold "County" as a word of their own and are right as they stand.
 const PLAIN = ['AL|County Line town', 'VA|County Center CDP'];
+// 9.1: hand-made points, by state and gazetteer name, where the gazetteer's own point is no point of the city. The
+// gazetteer's point is the middle of a place's whole area, land and water. San Francisco's area holds the Farallon
+// Islands, so its point (37.7272, -123.0322) is in the Pacific, 54 km west of the city: a forecast asked for there is
+// the islands' forecast, and the Map reads its fields there. MEASURED Dec 11, 2026 against the states' outer lines
+// (pipeline/showcase/states.json): of the places of 5,000 people or more in the 48 states, San Francisco alone stands
+// more than 5 km outside its state's line (29.7 km; the next is Hull, Massachusetts, 4.2 km).
+export const POINTS = {
+  'CA|San Francisco city': [37.7749, -122.4194],
+};
 
 async function source(s) {
   mkdirSync(CACHE, { recursive: true });
@@ -93,7 +102,8 @@ export async function bake() {
     const key = `${r.USPS}|${r.NAME}`;
     let name = displayName(r.NAME);
     if (ALIASES[key]) { name = ALIASES[key]; count.aliases += 1; } else if (NEEDS_ALIAS.test(name) && population >= ALIAS_FROM_PEOPLE && !PLAIN.includes(key)) throw new Error(`${key} has ${population} people and needs an alias (9.1)`);
-    rows.push({ geoid: r.GEOID, name, state: r.USPS, latitude: Number(Number(r.INTPTLAT).toFixed(4)), longitude: Number(Number(r.INTPTLONG).toFixed(4)), population, landSqMi: Number(r.ALAND_SQMI) });
+    const [latitude, longitude] = POINTS[key] ?? [Number(Number(r.INTPTLAT).toFixed(4)), Number(Number(r.INTPTLONG).toFixed(4))];
+    rows.push({ geoid: r.GEOID, name, state: r.USPS, latitude, longitude, population, landSqMi: Number(r.ALAND_SQMI) });
   }
   // 9.2 order: larger population first, then larger land area, then name, then state code.
   rows.sort((a, b) => b.population - a.population || b.landSqMi - a.landSqMi || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.state < b.state ? -1 : 1));
