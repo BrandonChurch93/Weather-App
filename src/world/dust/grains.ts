@@ -94,11 +94,11 @@ export function grainAt(run: GrainRun, slot: GrainSlot, cycle: number, laps: num
   return into;
 }
 
-/** Every grain as a square of two triangles in the box's plane: positions (4 corners a grain) and, a corner, its place in the square (-1 to 1), how much of it is here and its shade. */
-export function grainsInto(runs: GrainRun[], slots: GrainSlot[], cycle: number, laps: number[], widthM: number, positions: Float32Array, look: Float32Array): void {
+/** Every grain as a square of two triangles in the box's plane: positions (4 corners a grain) and, a corner, its place in the square (-1 to 1), how much of it is here and its shade. The cycle is one number, or one a stream (an event carries each stream's grains ahead by its own whole ways). */
+export function grainsInto(runs: GrainRun[], slots: GrainSlot[], cycle: number | readonly number[], laps: number[], widthM: number, positions: Float32Array, look: Float32Array): void {
   const grain: Grain = { x: 0, y: 0, z: 0, size: 0, alpha: 0, shade: 1 };
   slots.forEach((slot, n) => {
-    grainAt(runs[slot.stream], slot, cycle, laps[slot.stream], widthM, grain);
+    grainAt(runs[slot.stream], slot, typeof cycle === 'number' ? cycle : cycle[slot.stream], laps[slot.stream], widthM, grain);
     const half = 0.5 * grain.size;
     for (let c = 0; c < 4; c++) {
       const cx = c % 2 === 0 ? -1 : 1, cy = c < 2 ? -1 : 1, p = 12 * n + 3 * c, l = 16 * n + 4 * c;

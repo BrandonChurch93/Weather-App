@@ -16,6 +16,7 @@ import { STREAMS } from '../glass/streams';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { hashName } from '../shared/seed';
+import { dustEvents } from './events';
 import { grainIndices, grainLaps, grainRuns, grainSlots, grainsInto, type GrainRun } from './grains';
 import { heapMesh } from './heap';
 import { runMesh, runPatterns } from './run';
@@ -112,7 +113,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
   const R = RUN, loopSeconds = loopSecondsOf(context);
   const move = new Vector4(0, 1, R.pattern, 1);
   const material = new ShaderMaterial({
-    uniforms: { uRunMove: { value: move }, uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.key * R.gain, R.dark, 0) } },
+    uniforms: { uRunGust: { value: 0 }, uRunMove: { value: move }, uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.key * R.gain, R.dark, 0) } },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
   material.toneMapped = false;
@@ -125,6 +126,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
     const mesh = runMesh(wide, windMph);
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('aRun', new BufferAttribute(mesh.run, 4));
+    geometry.setAttribute('aPlume', new BufferAttribute(mesh.plume, 2));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; windM = windMph; triangles = mesh.indices.length / 3;
   };
@@ -145,7 +147,10 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       const wide = glass.box[0] * glass.at.scale[0], wind = windOf(run);
       fit(wide, wind);
       // The stream travels a whole number of pattern lengths a cycle (MOTION 3.15, Loop), so the loop closes; the cycle is the heap's (half as fast under reduced motion).
-      move.x = heapCycle(pass.frame); move.y = runPatterns(wind, wide, loopSeconds); move.w = Math.min(here, 1);
+      // An event carries it whole patterns ahead or behind over its length, lengthens the plume (gust) or thins the dust (lull): src/world/dust/events.ts.
+      const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), patterns = runPatterns(wind, wide, loopSeconds);
+      move.x = heapCycle(pass.frame) + events.ahead(patterns) / patterns; move.y = patterns; move.w = Math.min(here, 1) * (1 - events.clear);
+      material.uniforms.uRunGust!.value = events.plume;
       heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
       context.renderer.render(scene, pass.camera); made = true;
       last = { shown: 1, triangles, draws: 1, patterns: move.y };
@@ -198,8 +203,9 @@ export function createGrainsDrawer(context: PartContext): PartDrawer {
       fit(wide);
       // Each stream's grains go a whole number of ways a cycle (MOTION 3.15, Loop); the cycle is the heap's (half as fast under reduced motion).
       const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.feeds ? 1 : G.onGlass), loopSeconds));
-      grainsInto(runs, slots, heapCycle(pass.frame), laps, wide, positions.array as Float32Array, look.array as Float32Array);
-      positions.needsUpdate = true; look.needsUpdate = true; matter.w = Math.min(here, 1);
+      const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), cycle = heapCycle(pass.frame);
+      grainsInto(runs, slots, laps.map((ways) => cycle + events.ahead(ways) / ways), laps, wide, positions.array as Float32Array, look.array as Float32Array);
+      positions.needsUpdate = true; look.needsUpdate = true; matter.w = Math.min(here, 1) * (1 - events.clear);
       heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
       context.renderer.render(scene, pass.camera); made = true;
       last = { shown: slots.length, triangles: 2 * slots.length, draws: 1, laps: laps[0] };

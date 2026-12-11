@@ -129,3 +129,12 @@ export const GRAINS = {
   fill: 1,
   key: 1,
 } as const;
+
+// Named settings of Dust's two events (MOTION 3.15, Events; the lines of src/motion/eventLines.ts fire them). The speeds and
+// the beats are the kit's own words; the rest are starting numbers of a first form.
+export const DUST_EVENTS = {
+  /** `gust` ("x 1.5 for 3 beats, the plume lengthens"): the stream's speed against its own, the beats it lasts, the share of it the speed rises over and falls over, and how much longer the plume stands at its fullest (a share of its length). */
+  gust: { name: 'gust', speed: 1.5, beats: 3, ease: 0.25, plume: 0.5 },
+  /** `lull` ("x 0.5 for 4 beats, the glass shows clear"): the same, and the share of the dust on the glass that is gone at its clearest. */
+  lull: { name: 'lull', speed: 0.5, beats: 4, ease: 0.25, clear: 0.75 },
+} as const;

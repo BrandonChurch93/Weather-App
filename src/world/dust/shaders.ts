@@ -49,10 +49,12 @@ void main(){
 // The run's two texts: a veil of lit dust whose streaks travel along the glass, a whole number of patterns a cycle.
 export const RUN_VERT = /* glsl */ `
 attribute vec4 aRun; // the way gone from the tail in widths, across the veil (-1 to 1), how much dust is here, the veil's row
+attribute vec2 aPlume; // a plume's point: how far it lies from where the plume leaves the curl (metres); nothing on a veil
+uniform float uRunGust; // how much longer the plume stands in a gust, as a share of its length
 varying vec4 vRun;
 varying vec3 vP;
 void main(){
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 world = modelMatrix * vec4(position + vec3(aPlume * uRunGust, 0.0), 1.0);
   vP = world.xyz;
   vRun = aRun;
   gl_Position = projectionMatrix * viewMatrix * world;
