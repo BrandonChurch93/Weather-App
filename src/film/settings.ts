@@ -234,13 +234,41 @@ export const HOME_MOTION = {
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
 export const DESK_ROOM = {
   /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
-  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 466 }, radius: 760 },
+  // Dec 11, 2026: the key's glow lies low and wide behind the devices, on the line where the desk begins, bluer at
+  // its heart (`core`); it was one round light of 760 px about the monitor's middle. The rise and fall are unchanged.
+  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 700 }, radius: { x: 1150, y: 620 }, core: { colour: '98,104,232', strength: 0.36, centre: { x: 1068, y: 840 }, radius: { x: 780, y: 300 } } },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
   /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
-  stand: { neck: { x: 1033, y: 702, width: 70, height: 183 }, foot: { x: 908, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  // Dec 11, 2026 (order 277: the film's flat parts first): the neck is the key's broad slab, a quarter of the
+  // monitor's width (it was a stick of 70 px), and the foot a plate a little wider than it. `colour` is the slab's
+  // middle; `side` its two sides, turned from the glow behind it; `top` the plate's lit upper edge.
+  stand: { neck: { x: 964, y: 702, width: 208, height: 183 }, foot: { x: 946, y: 872, width: 244, height: 20 }, colour: '#171a22', side: '#0a0c10', top: '#2b3040' },
+  /**
+   * The devices' bodies round their panes, in the film px of the desk at rest (`references/approved/film/Weather App -
+   * Desk Scene - 2816x1584.png`: a monitor with a thin dark bezel, an iPad and an iPhone with rounded bodies, each on
+   * a small foot). `bezel`: the body's width round the pane. `corner`: the body's. `pane`: the pane's own corner.
+   * `foot`: the foot under the body, as a share of the body's width, and its height. Drawn by the film's layer; the
+   * panes keep their places and sizes.
+   */
+  bodies: {
+    colour: '#06070a',
+    /** The thin line of light on a body's edge, from the room. */
+    edge: 'rgba(170,176,214,0.16)',
+    /** The body's shadow on the desk and the wall behind it. */
+    shadow: 'rgba(0,0,0,0.55)',
+    monitor: { bezel: 9, corner: 9, pane: 0, foot: null },
+    ipad: { bezel: 15, corner: 24, pane: 9, foot: { width: 0.34, height: 15 } },
+    iphone: { bezel: 8, corner: 34, pane: 26, foot: { width: 0.62, height: 15 } },
+  },
+  /**
+   * The desk's top lit by the glow behind the devices: a pool from its far edge toward the camera, `reach` film px
+   * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
+   * far edge itself a line of the same light.
+   */
+  top: { colour: '96,92,212', strength: 0.42, reach: 190, spread: 1150, edge: 0.55 },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
