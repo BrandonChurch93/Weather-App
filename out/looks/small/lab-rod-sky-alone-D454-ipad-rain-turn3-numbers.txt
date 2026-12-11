@@ -1,0 +1,52 @@
+picture                                  255 deg: ground  56  70  95 luma  68 | 7 points less ground:  +29  +76  +55  -15  -36  -15  +33 | colours: 77 102 132, 124 149 177, 112 126 148, 42 55 71, 22 34 50, 47 54 71, 90 103 128
+    whole cut r 383..350, outer to inner, less ground: +2 -3 -11 +29 +39 +36 +39 +76 +83 +75 +61 +54 +55 +27 +3 -6 -10 -15 -22 -27 -32 -36 -37 -41 -37 -15 -18 -42 -42 +0 +33 +14 +3 +7
+q1: level table (turn 2, MAIN)           255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79  +49  +49  +46   +0  +20  +71 | colours: 127 129 125, 71 101 157, 70 101 156, 69 98 152, 42 48 79, 65 70 83, 123 120 117
+    whole cut r 382..349, outer to inner, less ground: +7 +9 +10 +79 +106 +49 +49 +48 +49 +49 +49 +49 +49 +49 +49 +49 +46 +5 +2 +4 +0 +0 -6 -3 -8 -7 +20 +51 +104 +118 +71 +18 +17 +16
+s1: THE CELL (tree 37)                   255 deg: ground  45  48  76 luma  49 | 7 points less ground:  +79 +128 +127 +121   +1  +21  +73 | colours: 128 129 125, 169 178 207, 168 176 206, 162 171 202, 43 50 81, 67 71 84, 125 122 119
+    whole cut r 382..349, outer to inner, less ground: +8 +10 +11 +79 +112 +128 +127 +127 +128 +127 +128 +127 +127 +128 +127 +127 +121 +9 +3 +6 +1 +1 -4 -1 -7 -5 +21 +51 +103 +117 +73 +24 +24 +23
+s2: the cell, GLOW OFF (tree 37)         255 deg: ground  40  45  76 luma  46 | 7 points less ground:  +80 +130 +129 +123   +0  +21  +74 | colours: 127 128 124, 169 177 207, 167 176 206, 161 170 202, 36 46 79, 62 69 83, 124 121 118
+    whole cut r 382..349, outer to inner, less ground: +8 +10 +11 +80 +114 +130 +130 +129 +130 +130 +130 +129 +129 +130 +130 +130 +123 +8 +3 +4 +0 +0 -6 -3 -9 -7 +21 +52 +106 +120 +74 +25 +25 +23
+s3: turn 2's q2, GLOW OFF (tree 37)      255 deg: ground  40  45  76 luma  46 | 7 points less ground:  +80 +141 +140 +136   +0  +21  +74 | colours: 127 128 124, 190 186 206, 189 185 205, 185 181 202, 36 46 79, 62 69 83, 124 121 118
+    whole cut r 382..349, outer to inner, less ground: +8 +10 +11 +80 +137 +141 +140 +140 +141 +140 +140 +140 +140 +141 +140 +140 +136 +9 +3 +4 +0 +0 -6 -3 -9 -7 +21 +52 +106 +120 +74 +25 +25 +23
+
+picture                                  285 deg: ground  31  55  83 luma  52 | 7 points less ground:  +46  +57  +58   -7  -19   +0  +46 | colours: 85 101 126, 91 112 141, 98 112 136, 36 45 66, 26 33 51, 46 53 71, 86 100 121
+    whole cut r 386..354, outer to inner, less ground: +3 +3 +12 +46 +94 +76 +28 +57 +98 +99 +71 +58 +58 +46 +9 +3 -7 +2 -2 -16 -19 -14 -25 -26 -18 +0 +7 -9 -9 +46 +24 +6 +5
+q1: level table (turn 2, MAIN)           285 deg: ground  37  50  83 luma  49 | 7 points less ground:  +91   +0   +0   +3   +0  +23  +87 | colours: 139 142 137, 33 50 89, 35 51 91, 41 53 89, 37 49 82, 67 74 89, 142 136 137
+    whole cut r 382..349, outer to inner, less ground: +3 +2 +2 +91 +100 +1 +1 +0 +0 +0 +0 +0 +0 +1 +2 +1 +3 +6 -2 -1 -3 +0 -5 -9 -7 -3 +23 +54 +85 +118 +87 +12 +13 +13
+s1: THE CELL (tree 37)                   285 deg: ground  38  50  83 luma  49 | 7 points less ground:  +90  +46  +47   +5   +0  +24  +86 | colours: 138 141 135, 87 96 131, 88 97 132, 49 54 83, 38 50 82, 67 75 89, 141 135 137
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +90 +99 +56 +46 +45 +46 +47 +47 +47 +47 +48 +48 +5 +5 -1 -2 -1 -3 +0 -4 -8 -6 -2 +24 +54 +85 +117 +86 +8 +9 +10
+s2: the cell, GLOW OFF (tree 37)         285 deg: ground  36  49  83 luma  49 | 7 points less ground:  +90  +47  +48   +4   +0  +24  +87 | colours: 138 141 135, 86 96 131, 87 97 132, 47 53 82, 36 49 82, 65 74 89, 141 135 137
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +90 +100 +56 +46 +46 +47 +47 +48 +48 +48 +48 +49 +4 +4 -3 -3 -2 -3 +0 -4 -9 -7 -3 +24 +54 +86 +118 +87 +8 +8 +9
+s3: turn 2's q2, GLOW OFF (tree 37)      285 deg: ground  36  49  83 luma  49 | 7 points less ground:  +90  +47  +48  +39   +0  +24  +87 | colours: 138 141 135, 86 96 131, 87 97 132, 79 88 123, 36 49 82, 65 74 89, 141 135 137
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +90 +100 +47 +46 +46 +47 +47 +48 +47 +48 +48 +49 +49 +39 +6 -3 -2 -3 +0 -4 -9 -7 -3 +24 +54 +86 +118 +87 +11 +10 +11
+
+picture                                   75 deg: ground  10  42  76 luma  38 | 7 points less ground:  +38  +26  +32  +22  +45  +36  +38 | colours: 56 79 107, 55 66 82, 50 73 106, 26 67 102, 47 90 126, 52 78 111, 57 79 108
+    whole cut r 390..357, outer to inner, less ground: +1 -5 +9 +38 +13 -21 -5 +7 +26 +47 +42 +32 +32 +28 +25 +22 +22 +20 +19 +22 +27 +45 +64 +58 +33 +13 +36 +73 +107 +86 +38 +4 -3 +0
+q1: level table (turn 2, MAIN)            75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12  +58  +58  +58 +103 | colours: 66 75 89, 19 40 79, 24 42 83, 58 91 147, 58 91 147, 57 91 147, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +45 +20 +12 +10 +9 +9 +10 +10 +12 +12 +11 +0 +52 +58 +58 +58 +58 +58 +58 +58 +58 +58 +58 +58 +86 +103 +1 +1 +1
+s1: THE CELL (tree 37)                    75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12 +105 +107 +106 +103 | colours: 66 75 89, 19 40 79, 25 42 83, 123 135 171, 125 136 172, 124 135 171, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +45 +20 +12 +10 +9 +9 +10 +10 +12 +12 +11 +1 +73 +105 +103 +106 +104 +107 +103 +106 +102 +106 +106 +106 +86 +103 +1 +1 +1
+s2: the cell, GLOW OFF (tree 37)          75 deg: ground   9  30  68 luma  28 | 7 points less ground:  +45   +8  +12 +106 +107 +106 +103 | colours: 65 75 89, 17 39 79, 23 42 82, 123 135 171, 125 136 172, 124 135 171, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: -1 +5 +16 +45 +20 +12 +10 +8 +9 +9 +10 +12 +12 +11 +0 +73 +106 +104 +106 +104 +107 +103 +106 +102 +106 +106 +106 +86 +103 +0 +1 +1
+s3: turn 2's q2, GLOW OFF (tree 37)       75 deg: ground   9  30  68 luma  28 | 7 points less ground:  +45   +8  +12 +140 +140 +141 +103 | colours: 65 75 89, 17 39 79, 23 42 82, 165 168 197, 165 168 197, 166 169 196, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: -1 +5 +16 +45 +20 +12 +10 +8 +9 +9 +10 +12 +12 +11 +1 +132 +140 +140 +140 +140 +140 +140 +141 +140 +141 +140 +141 +86 +103 +0 +1 +1
+
+picture                                  105 deg: ground  13  47  83 luma  42 | 7 points less ground:  +27  -15  +36  +24  +37  +33  +81 | colours: 52 72 102, 17 29 43, 61 81 112, 31 74 108, 47 86 125, 51 80 114, 107 127 154
+    whole cut r 389..356, outer to inner, less ground: +2 -1 +0 +27 +37 -15 -17 -15 +15 +47 +35 +32 +36 +33 +29 +24 +21 +24 +28 +21 +27 +37 +51 +59 +71 +33 +5 +36 +87 +105 +81 +22 +3 +0
+q1: level table (turn 2, MAIN)           105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +49  +13  +16  +83  +82  +81  +96 | colours: 72 79 91, 25 43 82, 30 46 86, 80 116 173, 79 115 173, 78 114 172, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +16 +1 +62 +83 +83 +82 +81 +82 +82 +81 +82 +81 +82 +82 +93 +96 +0 +0 +1
+s1: THE CELL (tree 37)                   105 deg: ground  10  31  69 luma  29 | 7 points less ground:  +49  +14  +16 +123 +152 +149  +95 | colours: 72 80 92, 27 45 84, 32 47 87, 144 153 185, 174 182 210, 172 179 208, 122 127 123
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +14 +14 +14 +15 +16 +16 +16 +17 +7 +123 +152 +147 +146 +152 +152 +150 +152 +149 +153 +49 +93 +95 +2 +2 +2
+s2: the cell, GLOW OFF (tree 37)         105 deg: ground   9  30  68 luma  28 | 7 points less ground:  +49  +13  +16 +124 +152 +150  +96 | colours: 72 79 91, 25 43 82, 29 46 86, 143 153 185, 174 181 209, 171 179 208, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +15 +16 +5 +124 +153 +148 +147 +152 +152 +151 +153 +150 +153 +48 +93 +96 +0 +0 +1
+s3: turn 2's q2, GLOW OFF (tree 37)      105 deg: ground   9  30  68 luma  28 | 7 points less ground:  +49  +13  +16 +200 +200 +199  +96 | colours: 72 79 91, 25 43 82, 29 46 86, 238 227 229, 238 226 228, 237 225 227, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +16 +20 +185 +200 +200 +199 +199 +200 +200 +199 +200 +199 +200 +200 +93 +96 +0 +0 +1
+
+CHANGED PIXELS (any channel by more than 2); the tube is r 347..383 from (1192.1, 739.1); all three pages on tree 37
+s2 -> s3 (the cell against q2, BOTH GLOW OFF: what a band of another brightness changes outside the tube without the glow): all 31757 | r 0..200: 0 px, max 0 | r 200..300: 0 px, max 0 | r 300..347: 93 px, max 72 | r 347..383: 30709 px, max 233 | r 383..420: 955 px, max 100 | r 420..500: 0 px, max 0 | r 500..3000: 0 px, max 0
+   outside the tube by 30 degree sector from 0: 0 7 15 327 184 5 173 306 30 1 0 0
+   mean rgb change outside the tube where changed: [25.6, 14.8, 7.6]
+s2 -> s1 (the cell, glow off against glow on: what the glow adds with the cell): all 504978 | r 0..200: 2730 px, max 60 | r 200..300: 33659 px, max 112 | r 300..347: 76691 px, max 71 | r 347..383: 54403 px, max 78 | r 383..420: 75285 px, max 74 | r 420..500: 45942 px, max 32 | r 500..3000: 216268 px, max 107
+   outside the tube by 30 degree sector from 0: 22346 16153 14109 10465 32139 30718 17019 92401 64078 54919 74620 21608
+   mean rgb change outside the tube where changed: [10.5, 4.9, 1.4]
+the glow's luma (s1 less s2) in the belts beside the tube, mean by 30 degree sector from 0: +8.0 +4.1 +3.4 +1.9 +4.5 +10.3 +4.2 +8.7 +7.2 +4.9 +5.4 +9.4
