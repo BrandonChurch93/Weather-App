@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ringMesh, triangleCount } from '../src/world/family/geometry';
 import { arcTubeMesh, edgeRingMesh, ringTicksMesh } from '../src/world/small/geometry';
-import { arcAt } from '../src/world/small/index';
+import { arcAt, arcStepOf } from '../src/world/small/index';
 import { RING, RING_ARC } from '../src/world/small/settings';
 
 // LAB (the lead's order of Dec 9, 2026, 12:46 PM MT): the ring's tube drawn round its circle as one arc from the NOW seat, by the share `drawn`.
@@ -120,6 +120,67 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
     const rest = (extra: boolean) => Array.from(extra ? edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high, { x: 0, y: 0 }, () => 1) .positions : edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, 2 * TUBE * RING.core.fade, RING.edge.low, RING.core.facing.high).positions);
     expect(rest(true)).toEqual(rest(false));
   });
+  it('the close (row 353, D442, in cell A\'s place): the two round ends run on into one another as ONE body, their union, and come down to one place; the tube is the ring\'s own only from there; the lines stand on the ring\'s own steps with rows of their own at the arc\'s two ends only', () => {
+    const TOUCH = 2 * Math.asin(CAP);
+    let joined = false, met = false;
+    for (let step = 1; step < RING_ARC.steps; step += 1 / RING_ARC.fine) {
+      const arc = arcAt(TOP, step), end = headAt(step) - Math.min(CAP, headAt(step)), apart = TURN - end;
+      // NO SWITCH AT ANY GAP: the tube is the ring's own exactly from where the two ends' middles are one place, and stays so.
+      expect(arc.joined).toBe(end >= TURN);
+      if (joined) expect(arc.joined).toBe(true);
+      joined = arc.joined;
+      // One body from the first touch of the two half balls to the close, by half the angle between their middles; before it, and after, none.
+      if (apart > 0 && apart < TOUCH) { expect(arc.meet).toBeCloseTo(apart / 2, 12); expect(arc.cap).toBeGreaterThan(0); met = true; } else expect(arc.meet).toBeUndefined();
+    }
+    expect(joined).toBe(true); expect(met).toBe(true);
+    // THE UNION, at seven places from the touch to the close: every corner of each end lies on its own ball and none inside the other ball; the two ends' last rings are one ring; the tube between is untouched.
+    const sides = RING.sides, rings = RING_ARC.capRings, corner = (mesh: { positions: Float32Array }, ring: number, j: number): number[] => Array.from(mesh.positions.slice((ring * sides + j) * 3, (ring * sides + j) * 3 + 3));
+    const far = (p: number[], angle: number): number => Math.hypot(p[0]! - R * Math.cos(angle), p[1]! - R * Math.sin(angle), p[2]!);
+    for (const share of [0.999, 0.9, 0.7, 0.5, 0.3, 0.1, 0.001]) {
+      const meet = (TOUCH / 2) * share, body = TURN - 2 * meet, one = arcTubeMesh(R, TUBE, RING.steps, sides, TOP, -body, [true, true], rings, meet), plain = arcTubeMesh(R, TUBE, RING.steps, sides, TOP, -body, [true, true], rings);
+      const count = one.positions.length / 3 / sides;
+      expect(one.positions.length).toBe(plain.positions.length); expect(Array.from(one.indices)).toEqual(Array.from(plain.indices));
+      for (let ring = 0; ring < count; ring++) for (let j = 0; j < sides; j++) {
+        const p = corner(one, ring, j), head = ring < rings, seat = ring >= count - rings;
+        if (!head && !seat) { expect(p).toEqual(corner(plain, ring, j)); continue; }
+        // Its own ball's middle: the head's at the tube's end, the seat's at the top; the other's is the other end's.
+        expect(far(p, head ? TOP - body : TOP)).toBeCloseTo(TUBE, 6);
+        expect(far(p, head ? TOP - body - TURN : TOP)).toBeCloseTo(TUBE, 6);
+        expect(far(p, head ? TOP : TOP - body)).toBeGreaterThan(TUBE - 1e-6);
+      }
+      for (let j = 0; j < sides; j++) { const a = corner(one, 0, j), b = corner(one, count - 1, j); for (let k = 0; k < 3; k++) expect(a[k]).toBeCloseTo(b[k]!, 6); }
+      // The waist where the two meet: the root of the tube's radius squared less the half distance squared, as two balls cross.
+      expect(Math.hypot(corner(one, 0, 0)[0]!, corner(one, 0, 0)[1]!) - R * Math.cos(meet)).toBeCloseTo(Math.sqrt(TUBE * TUBE - (R * Math.sin(meet)) ** 2), 6);
+    }
+    // AT THE FIRST TOUCH the body is the two plain ends it was the frame before, to under 0.05 of the tube's radius at any corner (MEASURED here 0.038: the same balls, each corner still on its ball, cut in planes up to 2.2 degrees off).
+    { const meet = (TOUCH / 2) * (1 - 1e-9), body = TURN - 2 * meet, one = arcTubeMesh(R, TUBE, RING.steps, sides, TOP, -body, [true, true], rings, meet), plain = arcTubeMesh(R, TUBE, RING.steps, sides, TOP, -body, [true, true], rings); let most = 0; for (let v = 0; v < one.positions.length; v += 3) most = Math.max(most, Math.hypot(one.positions[v]! - plain.positions[v]!, one.positions[v + 1]! - plain.positions[v + 1]!, one.positions[v + 2]! - plain.positions[v + 2]!)); expect(most).toBeLessThan(0.05 * TUBE); }
+    // AT THE CLOSE each end is its own foot ring: every corner of the body lies on the closed ring's own surface, a tube's radius from the circle.
+    { const one = arcTubeMesh(R, TUBE, RING.steps, sides, TOP, -(TURN - 2e-9), [true, true], rings, 1e-9); for (let v = 0; v < one.positions.length; v += 3) expect(Math.hypot(Math.hypot(one.positions[v]!, one.positions[v + 1]!) - R, one.positions[v + 2]!)).toBeCloseTo(TUBE, 6); }
+    // THE CORE THROUGH THE JOIN: nothing of it between the ends while they are apart; from the touch on as wide as the waist leaves room for (never over it), whole at the close, and one width on both sides of the seat.
+    for (let step = 216; step < RING_ARC.steps; step += 1 / RING_ARC.fine) {
+      const arc = arcAt(TOP, step), end = headAt(step) - CAP, apart = TURN - end;
+      if (arc.joined) break;
+      const mid = arc.shown(TOP - end - apart / 2), near = Math.min(1, apart / (2 * CAP)), waist = Math.sqrt(1 - near * near);
+      if (apart >= 2 * CAP) { if (apart > CAP / 2 + 2 * CAP) expect(mid).toBe(0); continue; }
+      if (apart > CAP / 4) { expect(mid).toBeCloseTo(Math.min(1, Math.max(0, (waist - RING.core.off) / RING.core.radius)), 9); if (mid > 0) expect(RING.core.off + RING.core.radius * mid).toBeLessThanOrEqual(waist + 1e-9); }
+      if (apart > CAP / 4) expect(arc.shown(TOP + 1e-5) ** 2).toBeCloseTo(arc.shown(TOP - 1e-5) ** 2, 2); // the squares: the round start rises as a root
+      if (apart < CAP / 100) { expect(arc.shown(TOP - 1e-5)).toBeGreaterThan(0.999); expect(arc.shown(TOP + 1e-5)).toBeGreaterThan(0.99); expect(mid).toBeGreaterThan(0.999); }
+    }
+    expect(RING_ARC.lineSteps).toBe(1);
+    const arc = arcAt(TOP, 100), sunny = { x: 0, y: 1 }, n = RING.edge.widths.length + 1, at = (((arc.from - arc.body) % TURN) + TURN) % TURN, fade = 2 * TUBE * RING.core.fade;
+    const whole = edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, fade, RING.edge.low, RING.core.facing.high), line = edgeRingMesh(R, TUBE, RING.edge, sunny, false, RING.core.steps, fade, RING.edge.low, RING.core.facing.high, { x: 0, y: 0 }, arc.lined, { at, part: arc.closes, rings: RING_ARC.capRings }, arc.rows.edge);
+    expect(line.positions.length / 3).toBe((RING.core.steps + arc.rows.edge.length + 1 + RING_ARC.capRings) * n);
+    // Every row of the closed ring's line that the arc has reached stands in the arc's line, to the bit.
+    const rows = new Set<string>(); let reached = 0; for (let v = 0; v < line.positions.length; v += 3 * n) rows.add(Array.from(line.positions.subarray(v, v + 3 * n)).join(','));
+    for (let i = 0; i < RING.core.steps; i++) if (arc.lined((TURN * i) / RING.core.steps) === 1) { reached += 1; expect(rows.has(Array.from(whole.positions.subarray(i * 3 * n, (i + 1) * 3 * n)).join(','))).toBe(true); }
+    expect(reached).toBeGreaterThan(RING.core.steps / 3);
+    // The core's own rows: its start (nothing at the seat, whole a quarter cap on) and its end (whole an eighth of a cap behind the tube's end, nothing an eighth past it).
+    expect(arc.rows.core.length).toBe(11);
+    expect(arc.shown(arc.rows.core[0])).toBeLessThan(1e-3);
+    expect(arc.shown(arc.rows.core[4])).toBeCloseTo(1, 5);
+    expect(arc.shown(arc.rows.core[5])).toBeCloseTo(1, 5);
+    expect(arc.shown(arc.rows.core[10])).toBeLessThan(1e-3);
+  });
   it('the lit core ends inside the cap, round: full an eighth of a cap behind the tube\'s end, nothing an eighth of the way into the cap, and it begins round at the seat', () => {
     const arc = arcAt(TOP, 120), back = headAt(120) - CAP;
     expect(arc.shown(TOP - 0.1)).toBe(1);
@@ -133,5 +194,23 @@ describe('the ring drawn round its circle (lab: RING_ARC)', () => {
     expect(arc.shown(TOP - (back + CAP / 4))).toBeCloseTo(0, 5);
     expect(arc.shown(TOP - back - CAP)).toBe(0);
     expect(arc.shown(TOP + 0.2)).toBe(0);
+  });
+  it('the head stands at the handed share to a sixteenth of a step, not on the nearest whole step (lab, row 353, cell C: the lead\'s ruling of Dec 10, 2026, 1:37 PM MT)', () => {
+    expect(RING_ARC.fine).toBe(16);
+    // The handed share to the step: never further than half a `fine`th of a step from where the stage's clock puts it, the ends exact.
+    expect(arcStepOf(0)).toBe(0); expect(arcStepOf(1)).toBe(RING_ARC.steps); expect(arcStepOf(-1)).toBe(0); expect(arcStepOf(2)).toBe(RING_ARC.steps); expect(arcStepOf(1 / RING_ARC.steps)).toBe(1);
+    for (let k = 0; k <= 1000; k++) { const drawn = k / 1000; expect(Math.abs(arcStepOf(drawn) - drawn * RING_ARC.steps)).toBeLessThanOrEqual(0.5 / RING_ARC.fine + 1e-9); }
+    // The tube's end at a part step stands between its whole steps' places, by the part: the head's angle is the handed one.
+    let last = -1;
+    for (let step = 1; step < RING_ARC.steps - 1; step += 0.3125) {
+      const arc = arcAt(TOP, step), head = headAt(step);
+      expect(arc.body).toBeCloseTo(Math.min(TURN, Math.max(0, head - Math.min(CAP, head))), 9);
+      if (head - CAP < TURN) expect(arc.body + arc.cap).toBeCloseTo(head, 9);
+      expect(arc.body).toBeGreaterThanOrEqual(last);
+      last = arc.body;
+      expect(arc.joined).toBe(head - Math.min(CAP, head) >= TURN); // D442: joined where the two ends are one place (before, cell A: within a cap of one another)
+    }
+    // The first bead is told by "no more than one step": below it the bead is the head's own length, never longer than what is drawn.
+    for (const step of [0.25, 0.5, 1]) { const arc = arcAt(TOP, step); expect(arc.body).toBe(0); expect(arc.cap).toBeCloseTo(headAt(step), 12); }
   });
 });

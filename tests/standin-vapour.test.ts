@@ -55,7 +55,7 @@ describe("the stand-in's vapour state", () => {
     }
   });
 
-  it('in a change of kind the hero is seen on every frame, and at its least it is the vapour', () => {
+  it('in a change of kind the hero is seen on every frame, and at its least it is the vapour at the least of its turn', () => {
     const kind = motion.MOVES['kind-to-kind'];
     const frames = Math.round(kind.lengthBeats * FRAMES_PER_BEAT);
     for (const [from, to] of [['rainbow', 'sunny'], ['sunny', 'thunderstorm'], ['fog', 'snow']] as const) {
@@ -69,7 +69,9 @@ describe("the stand-in's vapour state", () => {
         expect(seen, `${from} to ${to}, frame ${f}`).toBeGreaterThan(0);
         least = Math.min(least, seen);
       }
-      expect(least, `${from} to ${to}`).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
+      // Restated Dec 11, 2026 (the change of kind by turns, src/motion/stageMove.ts): the hero's least was the whole vapour while the old body held
+      // whole to the half and was swapped there; by turns it is the vapour times `KIND_BODIES.least`, and still no frame is empty.
+      expect(least, `${from} to ${to}`).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE * motion.KIND_BODIES.least - 1e-9);
     }
   });
 

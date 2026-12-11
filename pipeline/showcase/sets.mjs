@@ -172,6 +172,34 @@ const DENVER_TORNADO = {
   instruction: 'TAKE COVER NOW! Move to a basement or an interior room on the lowest\nfloor of a sturdy building. Avoid windows.',
 };
 
+// The hurricane kind (the land's ask of Dec 11, 2026, order 278): one Hurricane Warning whose polygon holds Miami
+// (25.7617, -80.1918), so the kind tells a storm with its place. Authored: DATA.md 10.10 gives this kind no warning,
+// and a real Hurricane Warning is sent for zones, with no polygon and no end time. First form.
+const MIAMI_HURRICANE = {
+  ring: [[-80.62, 25.42], [-80.6, 25.97], [-80.11, 25.97], [-80.13, 25.42], [-80.62, 25.42]],
+  event: 'Hurricane Warning', severity: 'Extreme',
+  sent: '2026-09-10T12:45:00-04:00', ends: '2026-09-10T23:00:00-04:00',
+  senderName: 'NWS Miami FL', areaDesc: 'Miami-Dade, FL',
+  same: ['012086'], ugc: ['FLC086'],
+  awips: 'TCVMFL', wmo: 'WTUS82 KMFL 101645', eventSame: 'HUW', eventNws: 'HUW',
+  vtec: '/O.NEW.KMFL.HU.W.1009.260910T1645Z-260911T0300Z/',
+  motion: '2026-09-10T16:45:00-00:00...storm...180DEG...13KT...25.86,-80.28',
+  parameters: { maxWindGust: ['100 MPH'] },
+  headline: 'Hurricane Warning issued September 10 at 12:45PM EDT until September 10 at 11:00PM EDT by NWS Miami FL',
+  description: [
+    'TCVMFL', '',
+    'THE NATIONAL WEATHER SERVICE IN MIAMI HAS ISSUED A', '',
+    '* HURRICANE WARNING FOR...', 'MIAMI-DADE COUNTY IN SOUTHEASTERN FLORIDA...', '',
+    '* UNTIL 1100 PM EDT.', '',
+    '* AT 12:45 PM EDT, THE EYE OF THE HURRICANE WAS LOCATED NEAR HIALEAH,', 'MOVING NORTH AT 15 MPH.', '',
+    'HAZARD...HURRICANE FORCE WIND, FLOODING RAIN AND STORM SURGE.', '',
+    'SOURCE...NATIONAL HURRICANE CENTER.', '',
+    'IMPACT...ROOFS AND WALLS WILL BE DAMAGED. TREES AND POWER LINES WILL', 'COME DOWN. ROADS NEAR THE SHORE WILL FLOOD.', '',
+    '* LOCATIONS IMPACTED INCLUDE MIAMI, HIALEAH, MIAMI BEACH, CORAL GABLES', 'AND HOMESTEAD.',
+  ].join('\n'),
+  instruction: 'Stay inside a sturdy building, away from windows. Do not go out in\nthe calm of the eye.',
+};
+
 // 10.10, northern_lights: 60 at latitude 41 to 44 north, fading to the south of it.
 const AURORA_NORTH_OF = 41;
 const AURORA_VALUE = 60;
@@ -221,7 +249,7 @@ export function KINDS(config) {
     out[key] = {
       name: key,
       instant: c.testTime,
-      alerts: key === 'tornado' ? [DENVER_TORNADO] : [],
+      alerts: key === 'tornado' ? [DENVER_TORNADO] : key === 'hurricane' ? [MIAMI_HURRICANE] : [],
       aurora: key === 'northern_lights' ? aurora : undefined,
       places: [{
         id: row.place ?? 'denver-co',

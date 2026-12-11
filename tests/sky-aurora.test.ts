@@ -56,6 +56,12 @@ describe('the northern lights', () => {
     expect(SKY).toContain('texture(uAuroraMap, vec2(across, up.y)).rgb');
     expect(AURORA_CURTAINS.split('skyCurtain(h, y / run, -h.y,').length - 1).toBe(AURORA.farKm.length);
     expect(AURORA.leanBy.length).toBe(AURORA.farKm.length);
+    // Each sheet has its share of the purple top, 0 to 1 (the far sheet's is small: its top stands low over the line).
+    expect(AURORA.topShare.length).toBe(AURORA.farKm.length);
+    for (const share of AURORA.topShare) { expect(share).toBeGreaterThanOrEqual(0); expect(share).toBeLessThanOrEqual(1); }
+    // The farthest sheet's lower edge stands under one degree: no dark block between the curtains and the line.
+    const far = AURORA.farKm[AURORA.farKm.length - 1]!;
+    expect((Math.atan((AURORA.baseKm - (far * far) / (2 * AURORA.earthKm)) / far) * 180) / Math.PI).toBeLessThan(1);
     const body = AURORA_CURTAINS.slice(AURORA_CURTAINS.indexOf('vec3 skyCurtain('), AURORA_CURTAINS.indexOf('void main(){'));
     // Time enters as the loop's share alone: one whole turn of the folds and one whole tile of the rays a loop.
     expect(body).toContain('float turn = 6.28318530718 * uLoop');

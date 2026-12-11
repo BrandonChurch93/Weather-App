@@ -26,6 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
+import { crossOf } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -140,7 +141,7 @@ function rainField(burst: NonNullable<Built['burst']>, body: WorldObject, id: st
 }
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; /** The country's own body: the numbers of its top's two pictures, laid into the storage kept for them when it stands (`stand`). */ pictures?: readonly Uint8Array[]; /** The top of the coast this body was built to, metres over the stage's level 0. */ wallM: number; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell (by its name) of a width at a place (./burst.ts), made when the cell first stands and laid again where it has moved: where the towns are, else none. */ burst: ((cell: string, x: number, z: number, widthM: number, set?: BurstSet, most?: BurstSet) => TownsDrawn) | null; bursts: Map<string, { at: string; drawn: TownsDrawn }>; /** The wind's flow marks (./flow.ts) through one hour's picture over this body, and the ones last made. */ flowOf(wind: Picture): FlowDrawn; flow?: { of: Picture; drawn: FlowDrawn }; /** THE SLAB BY THE LEVEL: the same body on a wider lattice (texels a node), under the same pictures, as far as they are made; and the making of one, in slices. */ lighter: Map<number, Lighter>; lighterSteps(stepTexels: number): Steps<Lighter> }
+interface Built { fine: boolean; /** The country's own body: the numbers of its top's two pictures, laid into the storage kept for them when it stands (`stand`). */ pictures?: readonly Uint8Array[]; /** The top of the coast this body was built to, metres over the stage's level 0. */ wallM: number; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell (by its name) of a width at a place (./burst.ts), made when the cell first stands and laid again where it has moved: where the towns are, else none. */ burst: ((cell: string, x: number, z: number, widthM: number, set?: BurstSet, most?: BurstSet) => TownsDrawn) | null; bursts: Map<string, { at: string; drawn: TownsDrawn }>; /** The wind's flow marks (./flow.ts) through one hour's picture over this body, and the ones last made. */ flowOf(wind: Picture): FlowDrawn; flow?: { of: Picture; drawn: FlowDrawn }; /** The hour before's marks, held while the new hour's cross in (./cross.ts). */ flowWas?: { of: Picture; drawn: FlowDrawn }; /** THE SLAB BY THE LEVEL: the same body on a wider lattice (texels a node), under the same pictures, as far as they are made; and the making of one, in slices. */ lighter: Map<number, Lighter>; lighterSteps(stepTexels: number): Steps<Lighter> }
 
 /** A lighter body of the same land: its mesh and its two sides dressed as the first's are. */
 interface Lighter { land: LandMesh; front: GlassDress; under: GlassDress }
@@ -243,7 +244,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       }
       return oneDoor(held);
     };
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const light of one.lighter.values()) { light.front.dispose(); light.under.dispose(); } one.towns?.dispose(); one.flow?.drawn.dispose(); for (const burst of one.bursts.values()) burst.drawn.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const light of one.lighter.values()) { light.front.dispose(); light.under.dispose(); } one.towns?.dispose(); one.flow?.drawn.dispose(); one.flowWas?.drawn.dispose(); for (const burst of one.bursts.values()) burst.drawn.dispose(); for (const picture of one.top) picture.dispose(); };
     let draws = 0, drawn = 0;
     // The work ahead: the reading of the ground, as far as it has been walked, and whole once it is.
     let ahead: Steps<LandSamplers> | null = null, samplers: LandSamplers | null = null;
@@ -272,6 +273,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const shown: (Built | null)[] = [];
     // The field's and the wind's reads last met and the one promise of them and the land's own (`settled`).
     let tempMet: Promise<void> | null = null, windMet: Promise<void> | null = null, both: Promise<void> | null = null;
+    // The layers' crosses (./cross.ts): the Temperature's colour, the Wind's marks, and one hour's marks to the next's.
+    const tempCross = crossOf(FIELD.cross.bars), windCross = crossOf(FIELD.cross.bars), hourCross = crossOf(FIELD.cross.bars);
+    let tempHeld: NonNullable<ReturnType<NonNullable<LandGiven['temp']>>> | null = null;
     // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
     // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
     let stepNow: number = MESH_STEP_TEXELS;
@@ -478,7 +482,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.temp) { const temp = baked ? given.temp(pass.frame, object) : null, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set(FIELD.temp.glow / FIELD.temp.gain[0], FIELD.temp.glow / FIELD.temp.gain[1], FIELD.temp.glow / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
+          if (one.night && given.temp) { const now = baked ? given.temp(pass.frame, object) : null, far = tempCross(now !== null, pass.frame.motionBars, pass.frame.format.capture); if (now) tempHeld = now; else if (!(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
           if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), held, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
@@ -500,9 +504,17 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
           // The wind's flow marks ride over the top: in the eye's pass, through the picture of the hour the stage hands.
           const wind = pass.name === FRONT_PASS ? given.wind?.(pass.frame, object) : null;
-          if (wind) {
-            if (one.flow?.of !== wind) { one.flow?.drawn.dispose(); one.flow = { of: wind, drawn: one.flowOf(wind) }; }
-            one.flow.drawn.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), beats: pass.frame.motionBars * BEATS_PER_BAR, reducedMotion: pass.frame.reducedMotion, perPixel: format.pixelRatio });
+          // Never in one frame (./cross.ts): the marks come and go by the layer's cross, and an hour's marks give way to the next
+          // hour's by a cross of their own (the hour before is held, `flowWas`, until the new one is whole).
+          if (pass.name === FRONT_PASS && given.wind) {
+            const bars = pass.frame.motionBars, atOnce = pass.frame.format.capture, far = windCross(wind !== null, bars, atOnce);
+            if (wind && one.flow?.of !== wind) { one.flowWas?.drawn.dispose(); one.flowWas = one.flow; one.flow = { of: wind, drawn: one.flowOf(wind) }; hourCross(false, bars, true); }
+            const hour = one.flow ? hourCross(true, bars, atOnce || !one.flowWas) : 1, shown = grow * grow * (3 - 2 * grow) * far;
+            if (one.flowWas && !(hour < 1)) { one.flowWas.drawn.dispose(); delete one.flowWas; }
+            if (!(far > 0) && !wind && one.flow) { one.flow.drawn.dispose(); one.flowWas?.drawn.dispose(); delete one.flow; delete one.flowWas; }
+            const as = { beats: bars * BEATS_PER_BAR, reducedMotion: pass.frame.reducedMotion, perPixel: format.pixelRatio };
+            if (one.flowWas && shown * (1 - hour) > 0) one.flowWas.drawn.draw(pass.camera, model, { ...as, share: shown * (1 - hour) });
+            if (one.flow && shown * hour > 0) one.flow.drawn.draw(pass.camera, model, { ...as, share: shown * hour });
           }
           // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
           // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
