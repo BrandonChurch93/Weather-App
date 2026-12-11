@@ -1183,8 +1183,13 @@ export const NEAR_SUN = { afterAir: false };
  * where the purple top begins, where it is whole, the height in which it falls; AUTHORED by eye beside the picture,
  * whose purple stands low over the green, lower than the red line's own height).
  * AUTHORED, fitted by eye beside the picture, no measurement behind them: farKm (how far north each sheet stands
- * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11 and 5
- * degrees up), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
+ * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11, 5 and 0.3
+ * degrees up. The fourth, 1100 km off, is a FIRST FORM of Dec 11, 2026 (the lead's line of 3:03 PM MT: the black
+ * skyline block): with three sheets nothing stood between the third's lower edge and the line, and the rag of
+ * that edge over the plain dark read as a skyline over a black block 5 degrees high. A sheet that far has its
+ * lower edge at the earth's curve, so its green rises from the line itself, as the picture's does), topShare (how
+ * much of its purple top each sheet has: the far sheet's top stands 3 to 7 degrees up, where the picture is green;
+ * at its whole top the low sky was magenta columns, drawn Dec 11, 2026), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
  * higher on one side, as the picture's do), edgeGain and edgeGlowKm (the lower edge is the brightest: how many
  * times, and the height in which that falls), topPatch (the noise levels between which a length has a purple top
  * at all), bendKm and bendOverKm
@@ -1202,7 +1207,7 @@ export const NEAR_SUN = { afterAir: false };
 export const AURORA = {
   kind: 'northern_lights',
   earthKm: 6371, baseKm: 100, edgeKm: 8, greenKm: 45, topKm: [60, 140, 90] as const,
-  farKm: [260, 420, 640] as const, leanBy: [-0.5, 0.45, -0.2] as const,
+  farKm: [260, 420, 640, 1100] as const, leanBy: [-0.5, 0.45, -0.2, 0.15] as const, topShare: [1, 1, 1, 0.2] as const,
   bendKm: 45, bendOverKm: 110, foldKm: 3, rayTileKm: 72, fineTileKm: 18, fineShare: 0.45, patchTileKm: 520, liftKm: 24, ragKm: 10,
   rayLeast: 0.25, patch: [0.3, 0.75] as const, topPatch: [0.35, 0.65] as const, slantMost: 2.5,
   edgeGain: 3, edgeGlowKm: 20,
