@@ -129,6 +129,14 @@ export const SUN_ROADS: Readonly<Record<string, Road>> = {
   full_moon: { ball: 'full-moon-sphere', here: 0.05, hereClose: 0.25, tint: [0.78, 0.88, 1], grey: 1 },
   clear_night: { ball: 'clear-night-crescent', here: 0.04, hereClose: 0.2, tint: [0.78, 0.88, 1], grey: 1 },
   partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', here: 0.03, hereClose: 0.15, tint: [0.78, 0.88, 1], grey: 1 },
+  // The rest of the pictures that show a light on the sea under the sculpture (the same order, survey 5): the
+  // shoulder sun's gold of Partly Cloudy and Showers, the crystal's white of Cold, the star's glint of Clear Night
+  // Moon Down, the crescent's of Northern Lights. First forms, as the rows above.
+  partly_cloudy: { ball: 'partly-cloudy-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  showers: { ball: 'showers-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  cold: { ball: 'cold-crystal', here: 0.05, hereClose: 0.25, tint: [0.9, 0.95, 1], grey: 1 },
+  stars: { ball: 'stars-star', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
+  northern_lights: { ball: 'northern-lights-crescent', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
 };
 
 /** The road's row of a kind; null where the kind lights none. */
