@@ -90,6 +90,8 @@ export function slabTopOf(slab: { position: readonly [number, number, number]; b
 export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
+  /** The leaving end of a cross-over of the sky and its part of the land's light (`mapLeftMs`); null outside one and once the arriving end stands alone. */
+  underSunLeft(frame: WorldFrame): { point: SubsolarPoint; part: number } | null;
   /**
    * THE LAND'S LINE BEHIND THE PRELOADER (the land's ask of Dec 6, 2026, 10:24 PM MT; the lead's order of 10:23 PM MT,
    * point 5 i): what a frame of a layout would hand the land's drawer, with no frame at hand. `key` and `lay` are what
@@ -150,13 +152,29 @@ export function frameAtRest(frame: WorldFrame): boolean {
  * instant the Map's time line is written from: one clock, so the light on the land and the hour in the type cannot part.
  * The knob's own rate (1 hour per beat in a play, 4 hours per beat on the way back and after a drag: MOTION 9.5,
  * `SKY_HOURS_PER_BEAT` of src/motion/settings.ts) is therefore the light's, and no second limit is kept here.
- * ONE CASE APART: a slab that is LEAVING in a move whose sky crosses over. There the frame's `worldMs` is the arriving
- * end's from the move's first frame (src/core/frame.ts, `WorldSkyFrom`), which may stand hours from the Map's; the slab
- * keeps the instant it left with (`skyFrom.worldMs`), so its light does not jump while it goes.
+ * TWO CASES APART, both in a move whose sky crosses over (kind to kind, place to place). The frame's own `worldMs` glides
+ * there from one end's instant to the other's, through every day between them, and the type does not follow it: the words
+ * are the leaving set's until the move's half and the arriving set's from there (src/app/settings.ts, `MOVE_HALF`). So:
+ *   - with the two ends handed (`skyEnds`), the land shows the ARRIVING end's instant, and beside it the leaving end's
+ *     with its part (`mapLeftMs`): the leaving sky's own share, so land, water and sky cross in step;
+ *   - a slab that is LEAVING where the leaving end alone is handed (`skyFrom`) keeps the instant it left with.
  */
 export function mapShownMs(frame: WorldFrame, object: WorldObject): number {
+  if (frame.skyEnds) return frame.skyEnds.to.worldMs;
   const leaving = object.arrival?.way === 'unform' || frame.unit !== object.unit;
   return leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs;
+}
+
+/**
+ * THE LEAVING END'S INSTANT AND ITS PART of the land's light in a move whose sky crosses over: the part is the leaving
+ * sky's own share, so the land goes from one end's light to the other's in step with the sky and the water round it,
+ * over the whole move. Null outside such a move and where the part is 0.
+ */
+export function mapLeftMs(frame: WorldFrame): { ms: number; part: number } | null {
+  const ends = frame.skyEnds;
+  if (!ends) return null;
+  const part = Math.min(1, Math.max(0, ends.share));
+  return part > 0 ? { ms: ends.from.worldMs, part } : null;
 }
 
 /** What the stage gives the land's drawer (see the head of this file). One for a world: it holds the grid once read. */
@@ -269,6 +287,10 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       const stepMs = Math.floor(mapShownMs(frame, object) / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS;
       if (!sunAt || sunAt.stepMs !== stepMs) sunAt = { stepMs, point: subsolarPoint(stepMs) };
       return sunAt.point;
+    },
+    underSunLeft(frame) {
+      const left = mapLeftMs(frame);
+      return left && { point: subsolarPoint(Math.floor(left.ms / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS), part: left.part };
     },
     laying(frame: WorldFrame) {
       // `fields` is in before the drawer asks for a laying (it draws nothing until both are read).

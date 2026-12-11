@@ -11,6 +11,7 @@ import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
@@ -869,8 +870,12 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
 
 export interface ScreenValues {
   get(name: string): { text: string; spoken: string; raw: string | number | boolean | null; short?: string } | undefined;
-  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
-  ids(of: 'city' | 'place' | 'storm'): string[];
+  /**
+   * `rain`: the seats of the rain under the view (fault 375). `result` (the rows of Search) is the source's own, which wraps
+   * this slot and answers it (src/data/source.ts); it is named here so that the slot stays the screens' `Values` as it is.
+   */
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'rain' | 'result'): number;
+  ids(of: 'city' | 'place' | 'storm' | 'rain' | 'result'): string[];
   /** A recorded day plays in Showcase mode (1.2, D51). */
   mode: 'live' | 'showcase';
   state: string | null;
@@ -878,6 +883,8 @@ export interface ScreenValues {
   of(placeId: string): ScreenValues | undefined;
 }
 const STORM_NAME = /^storm\[([^\]]+)\]\.(.+)$/;
+/** A seat of the rain by its id and one of its four parts: `rain[southeast].lat`. */
+const RAIN_NAME = /^rain\[([^\]]+)\]\.(lat|lon|cells|region)$/;
 /** A place of the set by its id: `place[denver-co].now.icon`. */
 const PLACE_NAME = /^place\[([^\]]+)\]\.(.+)$/;
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
@@ -916,6 +923,23 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const made = { words, named };
   kept.set(key, made);
   return made;
+}
+
+/**
+ * The seats of the rain under a view (fault 375): where it rains now, for the clouds of the Map's rain layer. None until the
+ * rain's cells are read, which is when the Map's rain layer is in view (6.6). No view, or a view with no box, is the whole
+ * country. A view is asked for with every frame, so the last view's seats are kept by the set.
+ */
+const VIEW_SEATS = new WeakMap<SetValues, { key: string; seats: RainSeat[] }>();
+function seatsUnder(set: SetValues, view: MapSeen | null): RainSeat[] {
+  const key = viewKey(view);
+  let kept = VIEW_SEATS.get(set);
+  if (kept?.key !== key) {
+    const box = boxOf(view);
+    kept = { key, seats: rainSeatsOf(set.mapParts?.read.rain?.cells, (latitude, longitude) => inBox(box, latitude, longitude)) };
+    VIEW_SEATS.set(set, kept);
+  }
+  return kept.seats;
 }
 
 /** The name of a city's note (3.12, `city.condition`) and the layers it is written by. */
@@ -977,6 +1001,14 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
       const one = STORM_NAME.exec(name);
       if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
+      // A seat of the rain by its id: `rain[southeast].lat`, `.lon`, `.cells` and `.region`, of the view asked for.
+      const rain = RAIN_NAME.exec(name);
+      if (rain) {
+        const seat = seatsUnder(set, view).find((each) => each.id === rain[1]);
+        const raw = seat?.[rain[2] as 'lat' | 'lon' | 'cells' | 'region'];
+        const text = String(raw);
+        return raw === undefined ? undefined : { text, spoken: text, raw };
+      }
       // A place by its id: `place[denver-co].now.icon` is that place's own `now.icon`, whichever place is in view (the domes of Places).
       const there = PLACE_NAME.exec(name);
       if (there) return pick(set.places.find((each) => each.id === there[1])?.values[there[2]!]);
@@ -995,11 +1027,13 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (of === 'hour') return place?.hourCount ?? 0;
       if (of === 'day') return place?.dayCount ?? 0;
       if (of === 'storm') return set.storms.length;
+      if (of === 'rain') return seatsUnder(set, view).length;
       if (of === 'city') return chipCities().length;
       return set.saved.length;
     },
     ids(of) {
       if (of === 'storm') return set.storms.map((s) => s.id);
+      if (of === 'rain') return seatsUnder(set, view).map((seat) => seat.id);
       if (of === 'city') return chipCities();
       // The saved places as Places shows them: the current place first (R33), the rest in saved order.
       const current = set.currentPlace;

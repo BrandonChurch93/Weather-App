@@ -1,6 +1,7 @@
 // Restamps the sha256 of rows of parts/PARTS.json that are no longer stand-ins, after their file was edited.
 // Use: node parts/restamp.mjs <part name> [<part name> ...]   or   node parts/restamp.mjs --all
 // It never changes a state and never touches a stand-in row: ending a stand-in is done by hand, with its words.
+// A row in the state not-made holds no file and no sha256 (it names the approved picture that shows the thing): it is skipped too.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,6 +19,7 @@ let changed = 0;
 for (const part of register.parts) {
   if (!all && !names.includes(part.name)) continue;
   if (part.state === 'stand-in') { if (!all) { console.error(`restamp: ${part.name} is a stand-in; its row is not restamped`); process.exit(2); } continue; }
+  if (part.state === 'not-made') { if (!all) { console.error(`restamp: ${part.name} is not made; its row holds no file to stamp`); process.exit(2); } continue; }
   const now = createHash('sha256').update(readFileSync(join(ROOT, part.file))).digest('hex');
   if (now !== part.sha256) { console.log(`restamp: ${part.name} ${part.sha256.slice(0, 8)} to ${now.slice(0, 8)} (${part.file})`); part.sha256 = now; changed += 1; }
 }

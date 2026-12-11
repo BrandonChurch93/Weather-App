@@ -16,8 +16,9 @@
 //
 // Whose it is: a case with a failing word is drawn again in the stand-ins' flagged view (`diag=standins` in the address, every stand-in in one
 // flag colour). A pixel that changes by more than `FLAG_STEP` levels between the two draws is a stand-in's; a failing word is ON A
-// STAND-IN when more than `LOW_SHARE` of its box is. Only those fail this proof: a word lost on the sky, the water or a built
-// part is printed as "not on a stand-in" and is its owner's.
+// STAND-IN when more than `LOW_SHARE` of its box is. EVERY word under the floor fails its case (the lead's ruling D433, Dec 10,
+// 2026: until then a word not on a stand-in was named on a line that began `ok` and the run ended PASSED, exit 0). The two kinds
+// stay named apart: a word lost on the sky, the water or a built part is printed as "not on a stand-in" and is its owner's.
 //
 // Run alone, after a build:  npm run -s build && node tests/standin-type.mjs
 // One page a layout, 141 cases (25 kinds by day and by night on three layouts, less the three night kinds by day on each,
@@ -25,7 +26,7 @@
 // read as a picture of the page: 1735.0 s for the 141 cases, none lost on a stand-in (11 cases with a word under 3 that is not
 // on a stand-in), on a machine that draws in software and with other work beside it for some minutes; 672.8 s for the ten
 // routes' 60 cases (`TYPE_ROUTES=all`). While the canvas alone was read: 798 s. Limit 40 minutes.
-// Exit 0: no word is lost on a stand-in; 1: one is.
+// Exit 0: no word under the floor is named; 1: one is, on a stand-in or not (the last line counts the cases of each kind).
 // TYPE_OUT names a folder: the words of every case as `words.json`, and a picture of each failing case.
 // TYPE_KINDS and TYPE_SIZES narrow the run (comma lists); TYPE_CASES narrows it to named cases (`ipad fog night;iphone ice day`).
 // A word that does not read carries its two colours in `words.json`: `ink` (red, green, blue, alpha) and `behind` (the ground's mean
@@ -35,6 +36,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { caseLine, caseVerdict, lastLine, tally } from '../tools/lib/type-verdict.mjs';
 
 const LIMIT_MINUTES = 40;
 /** The least contrast a word is read at: the floor the web's own guideline gives large type and marks. */
@@ -69,8 +71,8 @@ const GROUND_STYLE_ID = 'type-proof-ground';
 const GROUND_STYLE = '*, *::before, *::after { -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-decoration-color: transparent !important; transition: none !important; }';
 
 /**
- * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned, would be named here,
- * printed, and would not fail the proof. None is left: the ring's NOW label on the thunderstorm's box (iPad, 10 PM) and at the foot
+ * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned, would be named here
+ * and printed on a line of its own; since D433 it fails its case as every word under the floor does. None is left: the ring's NOW label on the thunderstorm's box (iPad, 10 PM) and at the foot
  * of the ice's icicles (iPhone) was lost while the night's light turned a pale box white; a stand-in's body is now held to a grey
  * at night (`BODY_LIFT`, src/world/standin/settings.ts), and both read (MEASURED Dec 6, 2026).
  */
@@ -203,7 +205,7 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView, gro
   return { words, unread };
 };
 
-let failed = 0;
+const verdicts = [];
 const all = {};
 await withApp(async ({ browser, origin }) => {
   for (const size of sizes) {
@@ -225,8 +227,9 @@ await withApp(async ({ browser, origin }) => {
         if (left.length) console.log(`left ${size} ${kind} ${when}: ${left.map((one) => `"${one.text}" ${one.low}`).join('; ')} on the kind's own sculpture`);
         const others = read.words.filter((one) => !one.reads && !(one.standIn > LOW_SHARE));
         all[`${size} ${kind} ${when}`] = read;
-        if (lost.length) failed += 1;
-        console.log(`${lost.length === 0 ? 'ok  ' : 'FAIL'} ${size} ${kind} ${when}: ${read.words.length} runs of type, ${lost.length} lost on a stand-in${lost.length ? `: ${lost.map((one) => `"${one.text}" ${one.low}`).join('; ')}` : ''}; ${others.length} under ${READ_FLOOR} to 1 not on a stand-in${others.length ? `: ${others.map((one) => `"${one.text}" ${one.low}`).join('; ')}` : ''}${read.unread.length ? `; colour not read: ${read.unread.join(', ')}` : ''}; page errors ${app.errors.length} [${since()}]`);
+        // A case fails where ANY word is under the floor, on a stand-in or not (the lead's ruling D433, Dec 10, 2026; tools/lib/type-verdict.mjs).
+        verdicts.push(caseVerdict({ lost, left, others }));
+        console.log(caseLine({ size, kind, when, runs: read.words.length, lost, left, others, unread: read.unread, pageErrors: app.errors.length, since: since(), floor: READ_FLOOR }));
         if (OUT && (lost.length || others.length)) await app.page.screenshot({ path: `${OUT}/${size}-${kind}-${when}.jpg`, type: 'jpeg', quality: JPEG_QUALITY });
       }
     }
@@ -235,5 +238,6 @@ await withApp(async ({ browser, origin }) => {
 });
 if (OUT) writeFileSync(`${OUT}/words.json`, JSON.stringify(all));
 clearTimeout(limit);
-console.log(failed === 0 ? `PASSED in ${since()}` : `${failed} cases with a word lost on a stand-in, in ${since()}`);
-process.exit(failed === 0 ? 0 : 1);
+const end = lastLine(tally(verdicts), READ_FLOOR, since());
+console.log(end.line);
+process.exit(end.exit);

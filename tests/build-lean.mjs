@@ -38,15 +38,20 @@
 //      is the same bytes after the builds as before;
 //   6. the library's notice (fault 167, the lead's ruling of Dec 6, 2026, 11:15 PM MT): both builds hold
 //      `licences/astronomy-engine.txt` with the library's own head comment letter for letter under our one line
-//      (which says "a changed copy" in the lean build alone), and no script of either holds the notice's words.
+//      (which says "a changed copy" in the lean build alone), and no script of either holds the notice's words;
+//   7. the last pass's mark for a not-a-number (the lead's ruling of Dec 10, 2026, 7:55 PM MT): the two patterns
+//      tests/no-magenta.mjs looks for in the shader's text (tools/lib/nan-mark.mjs) each find a string of both
+//      builds. On Dec 10 the step `zeros` wrote the mark `vec3(1.,0.,1.)` and that test, which asked for `1.0`,
+//      no longer found it; a step that hides the mark from the test shows here, where no browser opens.
 // The stills of 3 are of the build as written against the build with BOTH steps on.
-// It exits 0 when all six hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
+// It exits 0 when all seven hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { nanMarkIn } from '../tools/lib/nan-mark.mjs';
 import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
@@ -403,6 +408,16 @@ lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${str
   lines.push(`6. notice: ${ASTRO_NOTICE_FILE} in both builds, the library's head comment letter for letter, ${held} B in the lean build, in no script; its first line there: "${heads[1]}"`);
 }
 
+// 7. The last pass's mark for a not-a-number, as tests/no-magenta.mjs looks for it, in the strings of both builds.
+{
+  const mark = { plain: nanMarkIn([...strings.plain.keys()]), lean: nanMarkIn([...strings.lean.keys()]) };
+  for (const [name, one] of [['as written', mark.plain], ['lean', mark.lean]]) {
+    if (one.marks < 1) failures.push(`the build ${name}: the last pass's mark for a not-a-number is in no string of it as tests/no-magenta.mjs looks for it (tools/lib/nan-mark.mjs, NAN_MARK_SOURCE): that test would find no mark and prove nothing`);
+    if (one.firsts < 1) failures.push(`the build ${name}: the last pass's first line is in no string of it as tests/no-magenta.mjs looks for it (tools/lib/nan-mark.mjs, NAN_FIRST_SOURCE): that test could not put its own not-a-number in`);
+  }
+  lines.push(`7. the not-a-number mark: in ${mark.lean.marks} string(s) of the lean build, its pass's first line in ${mark.lean.firsts} (as written: ${mark.plain.marks} and ${mark.plain.firsts}); as it reads lean: "${mark.lean.reads}"; as written: "${mark.plain.reads}"`);
+}
+
 writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, ofThree: ofThree.length, ofParts: ofParts.length, threeStops: threeStops.length, directives, stills, strict, searched, failures }, null, 1));
 if (leanLine) console.log(leanLine);
 for (const line of lines) console.log(line);
@@ -411,4 +426,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : `build-lean: the lean build draws the same; ${reused} of the ${2 * STILLS.length} stills were reused from runs before, each by its build's hash`);
+console.log(textOnly ? 'build-lean: 1, 2, 4, 5, 6 and 7 hold; the pictures were not compared' : `build-lean: the lean build draws the same; ${reused} of the ${2 * STILLS.length} stills were reused from runs before, each by its build's hash`);

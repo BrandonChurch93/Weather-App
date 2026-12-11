@@ -69,7 +69,16 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   const stopSaid = num(rain.values.bornStoppedBeats), startSaid = num(rain.values.bornStartedBeats);
   let stoppedBeats = 0, startedBeats = Infinity;
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
-  else if (a && a.way === 'unform' && !a.weatherBorn) stoppedBeats = a.share * RAIN.births.unformBeats;
+  else if (a && a.way === 'unform' && !a.weatherBorn) {
+    stoppedBeats = a.share * RAIN.births.unformBeats;
+    // A boxed fall hangs from its cloud and runs out with it: the drops in the air land at their own speed, the beads still hanging
+    // go with the cloud, the youngest first, and the last to let go lands at `outShare` of the unform. Nothing new is born.
+    const gapM = num(rain.values[RAIN.box.states]);
+    if (gapM != null) {
+      const hang = RAIN.hangShownS / beatS, lets = Math.max(RAIN.births.outShare * RAIN.births.unformBeats - Math.sqrt((2 * gapM) / MOTION.g) / RAIN.S / beatS, 0);
+      stoppedBeats = stoppedBeats < lets ? (stoppedBeats * hang) / lets : hang + stoppedBeats - lets;
+    }
+  }
   if (startSaid != null) startedBeats = Math.max(startSaid, 0);
   else if (a && a.way === 'form') startedBeats = a.weatherBorn ? (Math.max(a.share - RAIN.births.formFromShare, 0) / (1 - RAIN.births.formFromShare)) * (RAIN.births.airShownS / beatS) : 0;
   const k = rateK(num(rain.values.rateMmH));
