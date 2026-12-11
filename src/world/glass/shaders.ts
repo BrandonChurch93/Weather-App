@@ -542,6 +542,9 @@ const SLAB_TOP_NORMAL = /* glsl */ `
     slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
   }
 `;
+// LAB (cell clear): the soft greater of two colours (the world's lab function `labSoftMax`, carried by hand) and its softness.
+const LAB_CLEAR_SOFT = 0.25;
+const LAB_CLEAR_MAX = 'vec3 labSoftMax(vec3 a, vec3 b, float k){ vec3 e = b * k + 1e-4; return 0.5 * (a + b + sqrt((a - b) * (a - b) + e * e)); }\n';
 // A body cut at the water's level (./dress.ts, `waterCut`; the Map's land as it rises out of the sea). The sea is a picture
 // and hides nothing, so a body that stands partly under the resting water is cut there: a point under the level
 // (uWaterCut.x, the stage's metres) is not drawn, and the cut's edge is soft over uWaterCut.y pixels of the frame (the
@@ -560,11 +563,30 @@ const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in th
 // and the same alpha is the sun's share of the place: the sun of light() on the body falls by it before the body's
 // glint and its lit sides are made (SLAB_TOP_SUN, the land's seam), so no glint stands on the night's side.
 // Compiled only for a dress that names it.
-const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n';
+const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost; uniform vec3 uSlabTopGlow; vec3 stMirrorWas = vec3(0.0); vec3 stFillWas = vec3(0.0); float stClear = 0.0;\n';
+// LAB (the land's layers' cell): what the top mirrors, kept apart before the covers, so the light picture can leave it clear (SLAB_TOP_LIGHT). The flat top only (no drops on it: slabWet is 1).
+const LAB_KNOCK = 0 as number; // the plain state of every switch below
+const SLAB_TOP_CLEAR = (LAB_KNOCK & 2 ? '  col -= lines * exp(-uAbsorb * path) * (1.0 - F);\n' : '') + (LAB_KNOCK & 16 ? '  col -= face;\n' : '') + (LAB_KNOCK & 32 ? '  col -= mix(trans, refl2, min(F2, 1.0)) * exp(-uAbsorb * path) * (1.0 - F);\n' : '') + (LAB_KNOCK & 1 ? '  col -= (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * uSlabFill.w * F) * (isSlab ? 1.0 : 0.0);\n' : '') + '  stClear = 1.0 * step(1e-6, uSlabTopGlow.x + uSlabTopGlow.y + uSlabTopGlow.z) * (isSlab ? smoothstep(0.0, 0.5, N.y) : 0.0); stMirrorWas = refl * F; stFillWas = (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * uSlabFill.w * F);\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
-const SLAB_TOP_LIGHT = '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  gl_FragColor.rgb *= stLight.rgb * uSlabTopLightMost.x; // the light of its place\n';
+const LAB_HIGH = [1, 0, 2, 3][(LAB_KNOCK >> 12) & 3]!;
+const LAB_HUE_SHARE = ['0.6', '', '0.3', '1.0'][(LAB_KNOCK >> 21) & 3]!; // LAB (R4): how far the top's mirror takes the hue of its place
+const LAB_HUE = LAB_HUE_SHARE ? ' * mix(vec3(1.0), stLight.rgb / max(max(stLight.r, max(stLight.g, stLight.b)), 1e-4), stTopAt * ' + LAB_HUE_SHARE + ')' : ''; // LAB reading: the height of the light the slope is read against
+const LAB_LIT = ['1.6', '1.0', '1.3', '2.0'][(LAB_KNOCK >> 19) & 3]!; // LAB (R7): how far over level ground a lit side may go
+const LAB_FLOOR = ['vec3(0.075, 0.135, 0.20)', 'vec3(0.0)', 'vec3(0.10, 0.18, 0.31)', 'vec3(0.05, 0.09, 0.155)'][(LAB_KNOCK >> 23) & 3]!; // LAB (R6): what a side turned from the light keeps of the light of its place
+const LAB_SUN_Y = LAB_HIGH ? ['', '0.5', '0.7071', '0.8660'][LAB_HIGH]! : 'L.sunDir.y';
+const LAB_SUN = LAB_HIGH ? '(safeNormalize(vec3(L.sunDir.x, 0.0, L.sunDir.z)) * ' + ['', '0.8660', '0.7071', '0.5'][LAB_HIGH]! + ' + vec3(0.0, ' + LAB_SUN_Y + ', 0.0))' : 'L.sunDir';
+const SLAB_TOP_LIGHT = (!(LAB_KNOCK & 2048) ? '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  float stTopAt = smoothstep(0.3, 0.7, safeNormalize(vN).y); float stLitRaw = L.sunDir.y > 0.0 ? clamp(dot(N, ' + LAB_SUN + ') / max(' + LAB_SUN_Y + ', 1e-3), 0.0, ' + LAB_LIT + ') : 1.0; vec3 stLit = mix(' + LAB_FLOOR + ', vec3(1.0), stLitRaw);\n  gl_FragColor.rgb = (gl_FragColor.rgb - stMirrorWas) * (stLight.rgb * uSlabTopLightMost.x) * mix(vec3(1.0), stLit, stTopAt) + (stMirrorWas - stClear * stFillWas) * mix((stLight.rgb * uSlabTopLightMost.x), vec3(1.0), stClear)' + LAB_HUE + ' + stLight.rgb * uSlabTopLightMost.x * uSlabTopGlow * (uSlabTopWhite.x * (1.0 - min(F, 1.0)) * mix(1.0, 2.0, 1.0 - smoothstep(0.3, 0.7, safeNormalize(vN).y)) * mix(vec3(1.0 - 0.8 * (1.0 - smoothstep(-0.3, 0.5, dot(N, L.sunDir)))), stLit, stTopAt)); // LAB candidate: the light of its place by the slope of the land against the sun\n' : '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  gl_FragColor.rgb = gl_FragColor.rgb * (stLight.rgb * uSlabTopLightMost.x) + ((stMirrorWas - stClear * stFillWas) * mix(stLight.rgb * uSlabTopLightMost.x, vec3(1.0), stClear) - stMirrorWas * (stLight.rgb * uSlabTopLightMost.x)) + stLight.rgb * uSlabTopLightMost.x * uSlabTopGlow * (uSlabTopWhite.x * (1.0 - min(F, 1.0)) * mix(1.0, 2.0, 1.0 - smoothstep(0.3, 0.7, safeNormalize(vN).y)) * (1.0 - 0.8 * (1.0 - smoothstep(-0.3, 0.5, dot(N, L.sunDir))))); // the light of its place, and the light inside it\n') + (LAB_KNOCK & 1024 ? '  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(N, L.sunDir) * 0.5 + 0.5, 0.5, N.y) * uSlabTopWhite.x, smoothstep(0.3, 0.7, safeNormalize(vN).y)); // LAB reading: the slope against the sun\n' : '');
 const SLAB_TOP_LINE_LIT = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a)), slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a light of their own, as much of it as their place keeps\n';
 export interface GlassOwn {
+  /**
+   * LAB (cell clear, turn 1; the lead's order of Dec 10, 2026, 5:31 PM MT, D413 and D418; never in a head): clear glass is never darker
+   * than what stands straight behind it. In the eye's pass (ROUTE 0, where the world's lab line stands; the pass of what faces away is
+   * left whole) the body's finished pixel is the soft greater (`LAB_CLEAR_MAX`, the world's lab function carried by hand) of itself and
+   * what is drawn straight behind it (TURN 2, the lead's ruling A1 of 6:00 PM MT: the frame behind at the pixel's own place, the
+   * world's second way; turn 1 took the sky along the sight by its own function, which under the horizon is a mirrored sea that is
+   * not behind the body), `LAB_CLEAR_SOFT` its softness. Left out: the text is as before.
+   */
+  clear?: boolean;
   /** A card (./tornado.ts): a face that shows nothing of its own, so it mirrors nothing. */
   card?: boolean;
   /** The body's masses have a colour of their own (`milk.tint`, ./dress.ts). */
@@ -763,7 +785,7 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
-vec3 bodyLight(Light L){ return L.sun; }
+${own.clear && route === 0 ? LAB_CLEAR_MAX : ''}vec3 bodyLight(Light L){ return L.sun; }
 // sunLine's lobe, a closed form and not a traced path: the wall turns the ray outward by a named share of the face's
 // own direction; the line is bright where that turned ray points at the sun, so the body's side toward the sun is the bright one.
 float lineLobe(vec3 V, vec3 N, vec3 S){ return safePow(max(dot(safeNormalize(V + N * uSunLine.z), S), 0.0), uSunLine.y); }
@@ -1394,7 +1416,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
