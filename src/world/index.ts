@@ -29,6 +29,7 @@ import { registerDustParts } from './dust';
 import { registerVapourParts } from './vapour/parts';
 import { registerSmokeParts } from './smoke';
 import { registerHazeParts } from './haze';
+import { registerBankParts } from './cloud-banks';
 import { registerStageParts } from './stage';
 import { domesPart } from './land/domes';
 import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
@@ -450,6 +451,7 @@ registerWorldParts(registerPart);
 registerVapourParts(registerPart);
 registerSmokeParts(registerPart);   // src/world/smoke/: the smoke's billows
 registerHazeParts(registerPart); // src/world/haze/: the haze's band, behind the glass and after the sky
+registerBankParts(registerPart);    // src/world/cloud-banks/: the Map's cloud banks, on its Cloud layer
 registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's built parts (the snow), after the world's
 registerDustParts(registerPart); // src/world/dust/: the dust's heap on the wind sculpture's top stream (the kinds' stager's, the lead's order of Dec 11, 2026), over the glass it lies on
 // THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
