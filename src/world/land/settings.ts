@@ -268,6 +268,27 @@ export const TOWNS = {
 } as const;
 
 /**
+ * THE WIND'S FLOW MARKS (./flow.ts; kit/spec/MOTION.md 8.2, the row Wind layer, and 8.1, the map's clock). The kit's own:
+ * `milesWide` (the slab's width for motion), `lengthBeats` (a streak's length, beats of travel: a start), `lifeBeats`,
+ * `fadeBeats`, `loopBeats` (law M5's loop), and of `gust` its `ratio`, `beats` and `scheduleBeats` (2 a schedule: `at`, the
+ * beats they begin). No config key holds the rest; STARTS of Dec 9, 2026: `streaks` and `gust.streaks` seeded births, `tries`
+ * seeded points a birth, none in a wind under `leastMph`; `steps` pieces a way; `heights` over the highest ground under a
+ * streak, shares of the land's width; `halfPx` half a streak's width in the page's pixels; `light` by `gain`, the dimmest
+ * streak `share` of the brightest; `head` and `taper`, the streak's shape along its length; `bytes`, what is added to the
+ * picture's east, north and gust bytes for mph (the data's meta); `gust.overMph`, the gust over `ratio` times the wind at
+ * which every seeded point bears a gust's streak; `band`, under reduced motion the band's gain and its width in lengths.
+ */
+export const FLOW = {
+  milesWide: 2800, gapMiles: 0, pathBeats: 40, ends: 0.18, headTimes: 3, rest: 0.22, tail: 0.45, passes: [2, 4, 8], passMph: [7, 18], core: [9, 1.2], lengthBeats: 3, lifeBeats: [4, 8], fadeBeats: 1, loopBeats: 8,
+  streaks: 220, tries: 8, leastMph: 3, steps: 48,
+  heights: [0.001, 0.003, 0.005],
+  halfPx: 1.3, light: [0.75, 0.9, 1], gain: 1, share: 0.6, head: 0.08, taper: 1.5,
+  bytes: [-127, -127, 0],
+  gust: { ratio: 1.5, beats: 2, scheduleBeats: 32, at: [6, 22], streaks: 0, overMph: 40 },
+  band: [1.5, 0.15],
+} as const;
+
+/**
  * THE STORM'S PIECE OF THE LAND (kit/spec/MOTION.md 8.3: "a wet glass map slab"; 12.8: "a piece of the map ... cut by both
  * side edges"; ./piece.ts, ./storm.ts). No config key holds any of these; STARTS of Dec 6, 2026.
  * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that

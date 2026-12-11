@@ -414,7 +414,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "44d361334490389ce530df28bf2eb4c7fc7e98533b70628c8330b35956a13898",
+      "sha256": "6e0e35e162b15b18334b003337323c1433db8914413564d6693e9711db28ebfd",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse. BY THE LEVEL (SLAB_STEP in src/world/land/settings.ts, Dec 6, 2026): the same land on a wider lattice where the budget table binds: a lattice of 8 texels on Desktop at every level and on iPad and iPhone at `high`, 12 on iPad `low` and iPhone `medium`, 24 on iPhone `low`, where the Map's frame is 71,204 triangles in 64 calls against 150,000 and 90 (counted in a page at frame 600). Behind the preloader the door (`warmBuffers`) makes the body of every level of the layout, its pictures, the towns and the dresses' programs where the stage tells the layout's laying (`layingOf`, not filled yet), so a step of level makes nothing; tests/land-levels.test.ts, tests/land-door.test.ts."
     },
     {
@@ -863,7 +863,7 @@
       "state": "built",
       "file": "src/world/water/pans.ts",
       "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
-      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1\u00b0 and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1\u00b0 and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
@@ -1140,11 +1140,10 @@
     {
       "name": "map-wind-marks",
       "unit": "map",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 11 Map Wind - 2816x1584.png",
-      "says": "The Map's wind layer: the streaks of the wind over the land, as approved 11 has them (kit/spec/SCREENS.md, the Map: \"Glass wind streaks flow over the slab, thicker and faster where the wind is stronger\"). NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer draws no streak. The land's by the record (kit/FAULTS.md row 341), parked by the lead on Dec 10 at 4:17 PM MT; by that seat's word no file on any tree makes it."
+      "state": "built",
+      "file": "src/world/land/flow.ts",
+      "sha256": "5512ce57f90e90fe81b7598ad199528d83b7aa1e5ff03a6c9c88ef3de3b56cbe",
+      "says": "The Map's wind layer: marks along the wind's own flow over the land, as approved 11 has it (screens/desktop/Weather App - Desktop 11 Map Wind - 2816x1584.png). Built Dec 11, 2026 as a first form by the land's seat: the Wind layer's picture of the hour shown (east, north and gust, mph) is handed by the stage (MapLandGiven.wind in src/scenes/map/land.ts), paths are laid along it from seeds on the land (flowPaths of src/world/land/flow.ts), and each is drawn as a still thin mark with a band of light that passes along it, 2, 4 or 8 passes a loop by the wind's speed (drawFlow). The field is used as served. Not in this form: the gusts' streaks, and marks that themselves travel; the look against approved 11 is not judged."
     },
     {
       "name": "map-cloud-banks",
