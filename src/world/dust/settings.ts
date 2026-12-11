@@ -93,3 +93,39 @@ export const RUN = {
   fill: 1,
   key: 0.7,
 } as const;
+
+// Named settings of the grains that hop along the glass (MOTION 3.15, Supporting; the row `dust-grains` of parts/PARTS.json).
+// Starting numbers of a first form, read by eye on the approved picture Showcase Dust: dark specks of grit stand over the upper
+// faces of the three streams and fly off their ends. None is measured to a pixel.
+export const GRAINS = {
+  /** The part this folder draws, and the glass it hops along (the three of `STREAMS.three`). */
+  part: 'dust-grains',
+  on: 'dust-streams',
+  /** The pass it is drawn in: over the glass, as the heap is. */
+  pass: 'front',
+  /** The slots (MOTION 3.15, Loop: grains are slots) on each stream. */
+  each: 40,
+  /** The most whole ways a grain goes in a loop (a stronger wind is drawn no faster). */
+  mostLaps: 8,
+  /** The share of a grain's way that is on the glass; the rest is its flight off the run's end. */
+  onGlass: 0.78,
+  /** The share of the run over which a grain comes from nothing at the tail, and the share of its flight over which it is seen whole before it thins. */
+  tailIn: 0.18,
+  flyWhole: 0.25,
+  /** The hops a grain makes along a run (whole numbers, from and to), and a hop's greatest height as a share of the box's width; a hop keeps at least `hopLeast` of it. */
+  hops: [3, 7],
+  tall: 0.02,
+  hopLeast: 0.35,
+  /** The flight off the end: its length downwind and its fall, as shares of the box's width. */
+  fly: 0.16,
+  fall: 0.05,
+  /** A grain's size from and to, as shares of the box's width (its whole width). */
+  size: [0.0026, 0.0058],
+  /** How far to the eye's side or away a grain rides, as a share of the tube's radius. */
+  deep: 0.5,
+  /** Its matter: the dust's own colour (the heap's), how dark its darkest grain is against its palest, and the light on it (the fills' share, the sun's share). */
+  albedo: [0.46, 0.27, 0.13],
+  dark: 0.5,
+  fill: 1,
+  key: 1,
+} as const;

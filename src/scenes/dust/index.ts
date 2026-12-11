@@ -13,7 +13,7 @@ const UNIT = 'dust';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'dust-streams', 'dust-heap', 'dust-run'],
+  parts: [...SHARED_PARTS, 'dust-streams', 'dust-heap', 'dust-run', 'dust-grains'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -23,6 +23,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'dust-streams', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.heap', 'dust-heap', HEAP, { phase: 0 }),
           inSculpture(ctx, 'now.run', 'dust-run', SCULPTURE, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inSculpture(ctx, 'now.grains', 'dust-grains', SCULPTURE, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

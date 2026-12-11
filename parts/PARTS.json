@@ -758,7 +758,7 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "aff26844bcf2943a6237701616f1493f77bccf6149861717e7f567acc35a6f4c",
+      "sha256": "5a6013e10c7f51b99401282494c65f6bc0fe4e1f2fbf259f0b2475b223f573ff",
       "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: grains that hop, the stream that feeds and sheds it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
@@ -768,6 +768,14 @@
       "file": "src/world/dust/run.ts",
       "sha256": "dbf101b63a47f7594754f5ef1ce214b3e12e05ef1c054962964b4215539599fd",
       "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. It lacks: grains that hop, the dust on the glass's own face, a plume that tears and curls (it is a straight fading card), the heap fed and shed by it, its image in the water, the events gust and lull, any depth (it is flat in the box's plane); its paleness is a gain set by eye."
+    },
+    {
+      "name": "dust-grains",
+      "unit": "dust",
+      "state": "built",
+      "file": "src/world/dust/grains.ts",
+      "sha256": "a16437409988859f80702600a79f45beb61c468add6846d7e5257c363c3b13fc",
+      "says": "The grains that hop along the glass (MOTION 3.15, Supporting; Loop: grains are slots). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): 40 slots a stream, each a round dark speck of the heap's own matter that comes from nothing at the tail, goes along the top of its stream's run in 3 to 7 hops and flies off the run's end downwind, falling and thinning; the top stream's grains end in the heap they feed. One mesh and one draw in the pass `front`, written anew every frame from the cycle alone, carried by the glass's own matrix (its hover and its turn). A grain goes a whole number of ways a loop by 6% of the wind at the sculpture (8 at most), half as fast under reduced motion. Drawn at every level. It lacks: a body (each is a flat round speck in the box's plane), grains round the curls, a shadow on the glass, the heap shed as fast as it is fed, a fewer count at the low level, the events gust and lull."
     },
     {
       "name": "windy-streams",

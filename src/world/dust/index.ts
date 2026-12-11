@@ -6,6 +6,9 @@
 // What it lacks is said in its row of parts/PARTS.json.
 // THE RUN (MOTION 3.15, Leading): the dust that runs along the three streams, round their curls and off them downwind. A first
 // form: one veil a stream and one plume a curl, one mesh and one draw, behind the glass and carried by the glass's own matrix.
+// It reads no depth (`depthTest: false`): the pass `behind` is drawn before the glass, over the sky alone.
+// THE GRAINS (MOTION 3.15, Supporting): grains that hop along the top of the three streams and fly off their ends. A first form:
+// so many slots a stream, one mesh and one draw over the glass, carried by the glass's own matrix; the top stream's feed the heap.
 import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
@@ -13,10 +16,11 @@ import { STREAMS } from '../glass/streams';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { hashName } from '../shared/seed';
+import { grainIndices, grainLaps, grainRuns, grainSlots, grainsInto, type GrainRun } from './grains';
 import { heapMesh } from './heap';
 import { runMesh, runPatterns } from './run';
-import { HEAP, RUN } from './settings';
-import { HEAP_FRAG, HEAP_VERT, RUN_FRAG, RUN_VERT } from './shaders';
+import { GRAINS, HEAP, RUN } from './settings';
+import { GRAIN_FRAG, GRAIN_VERT, HEAP_FRAG, HEAP_VERT, RUN_FRAG, RUN_VERT } from './shaders';
 
 const RAD = Math.PI / 180;
 
@@ -161,8 +165,61 @@ export function createRunDrawer(context: PartContext): PartDrawer {
   };
 }
 
+export function createGrainsDrawer(context: PartContext): PartDrawer {
+  const G = GRAINS, loopSeconds = loopSecondsOf(context), slots = grainSlots(hashName(context.seed, G.part));
+  const matter = new Vector4(G.albedo[0], G.albedo[1], G.albedo[2], 1);
+  const material = new ShaderMaterial({
+    uniforms: { uGrainMatter: { value: matter }, uGrainLight: { value: new Vector4(G.fill, G.key, 0, 0) } },
+    vertexShader: GRAIN_VERT, fragmentShader: GRAIN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: true, depthWrite: false, side: DoubleSide,
+  });
+  material.toneMapped = false;
+  // The grains' places are written anew every frame: four corners a grain.
+  const positions = new BufferAttribute(new Float32Array(12 * slots.length), 3), look = new BufferAttribute(new Float32Array(16 * slots.length), 4);
+  const geometry = new BufferGeometry(), body = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
+  geometry.setAttribute('position', positions); geometry.setAttribute('aGrain', look); geometry.setIndex(new BufferAttribute(grainIndices(slots.length), 1));
+  body.frustumCulled = false; body.matrixAutoUpdate = false; scene.add(body);
+  let wideM = 0, runs: GrainRun[] = [], held: object | null = null, made = false, last = { shown: 0, triangles: 0, draws: 0, laps: 0 };
+  const fit = (wide: number): void => { if (wide !== wideM) { runs = grainRuns(wide); wideM = wide; } };
+  const lit = (): boolean => {
+    const frame = glassOfFrame(context.renderer);
+    if (frame && frame !== held) { Object.assign(material.uniforms, frame); material.needsUpdate = true; held = frame; }
+    return !!frame;
+  };
+  const windOf = (object: WorldObject | undefined): number => (typeof object?.values.windMph === 'number' ? object.values.windMph : 0);
+  return {
+    passes: [G.pass] as PartDrawer['passes'],
+    draw(pass: PartPass) {
+      last = { shown: 0, triangles: 0, draws: 0, laps: 0 };
+      const grains = pass.objects[0], glass = heapGlass(pass.frame);
+      if (!grains || !glass || !lit()) return;
+      const here = grains.arrival ? grains.arrival.glass * grains.arrival.opacity : 1;
+      if (!(here > 0)) return;
+      const wide = glass.box[0] * glass.at.scale[0], wind = windOf(grains);
+      fit(wide);
+      // Each stream's grains go a whole number of ways a cycle (MOTION 3.15, Loop); the cycle is the heap's (half as fast under reduced motion).
+      const laps = runs.map((run) => grainLaps(wind, run.lengthM / (run.feeds ? 1 : G.onGlass), loopSeconds));
+      grainsInto(runs, slots, heapCycle(pass.frame), laps, wide, positions.array as Float32Array, look.array as Float32Array);
+      positions.needsUpdate = true; look.needsUpdate = true; matter.w = Math.min(here, 1);
+      heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
+      context.renderer.render(scene, pass.camera); made = true;
+      last = { shown: slots.length, triangles: 2 * slots.length, draws: 1, laps: laps[0] };
+    },
+    info: () => ({ part: G.part, ...last }),
+    warmBuffers(renderer, _layout, _frame, step) {
+      if (step === 'fill' || made) return false;
+      if (!lit()) return true;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}
+
 /** The dust's built parts, registered with the world (one line in src/world/index.ts). */
 export function registerDustParts(register: (name: string, factory: PartFactory) => void): void {
   register(HEAP.part, createHeapDrawer);
   register(RUN.part, createRunDrawer);
+  register(GRAINS.part, createGrainsDrawer);
 }

@@ -86,3 +86,23 @@ void main(){
   vec3 lit = lightFill(n) * uRunLight.x + uSunCol * uSunShare * (uRunLight.y * max(dot(n, uSunDir), 0.0));
   gl_FragColor = vec4(uRunMatter.rgb * mix(uRunLight.z, 1.0, fine) * lit * cover, cover);
 }`;
+
+// The grains' two texts: each a round speck of the dust's own matter under the fills and the sun.
+export const GRAIN_VERT = /* glsl */ `
+attribute vec4 aGrain; // its place in its square (-1 to 1, twice), how much of it is here, its shade
+varying vec4 vGrain;
+void main(){
+  vGrain = aGrain;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+}`;
+
+export const GRAIN_FRAG = /* glsl */ `${GUARD}${ENV_PANO}
+uniform vec4 uGrainMatter; // the dust's colour, and how far the part is here (0 to 1)
+uniform vec4 uGrainLight; // the fills' share, the sun's share
+varying vec4 vGrain;
+void main(){
+  float cover = (1.0 - smoothstep(0.55, 1.0, length(vGrain.xy))) * vGrain.z * uGrainMatter.a;
+  vec3 n = safeNormalize(vec3(0.0, 0.7, 0.7));
+  vec3 lit = lightFill(n) * uGrainLight.x + uSunCol * uSunShare * (uGrainLight.y * max(dot(n, uSunDir), 0.0));
+  gl_FragColor = vec4(uGrainMatter.rgb * vGrain.w * lit * cover, cover);
+}`;
