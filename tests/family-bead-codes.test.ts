@@ -14,7 +14,7 @@ describe('family-bead-codes: a plate of a code the family has not built shows th
   it('the codes are I16 and I20 to I36, and the small things have a make of every one of them', () => {
     expect(GUESTS).toEqual(['I16', ...Array.from({ length: 17 }, (_, n) => `I${20 + n}`)]);
     for (const code of GUESTS) {
-      const pieces = piecesOf(code, 0.1, 'small', 96, 'ring');
+      const pieces = piecesOf(code, 0.1, 'small', 96, 'ring') ?? [];
       expect(pieces.length, code).toBeGreaterThan(0);
       for (const piece of pieces) expect(piece.mesh().indices.length, `${code} ${piece.key}`).toBeGreaterThan(0);
     }
