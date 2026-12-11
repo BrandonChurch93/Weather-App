@@ -3,6 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
+import { NEAR_KINDS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -17,6 +18,14 @@ export { typeFontReady, TYPE_WEIGHTS, fontRequest } from './font';
  */
 export function layoutClass(layout: TypeLayout): string {
   return styles[layout]!;
+}
+
+/**
+ * The class of a box whose words wear the near ground (settings.ts, `NEAR_SHADOW`), where the kind in view is one of
+ * `NEAR_KINDS`; none in every other kind.
+ */
+export function nearClass(kind: string | null | undefined): string | undefined {
+  return kind != null && NEAR_KINDS.includes(kind) ? styles.near : undefined;
 }
 
 export interface TypeOptions {

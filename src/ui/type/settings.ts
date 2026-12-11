@@ -31,6 +31,18 @@ export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 
  */
 export const RING_NEAR_SHADOW = { blurPx: 8, share: 0.8, times: 2 } as const;
 
+/**
+ * The near ground of a word (kit/spec/SCREENS.md 8, the third of the three means, the type's own; faults 121, 125 and
+ * 378): in a kind whose whole sky is pale behind the type, where the scene's shade at its depth still leaves the words
+ * under 3 to 1, every word of the screens of the place wears, over its one soft shadow, a wide shadow by its own size
+ * (`wide`, of an em, so the large numeral is held as a small word is) and a close one (`close`, px of the layout), no
+ * offset; and every share of white is read as white. MEASURED on fog at noon, Desktop: with these no word stands
+ * under 3 to 1 (the lowest 3.31), where 35 of 57 did.
+ */
+export const NEAR_SHADOW = { wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } } as const;
+/** The kinds whose words wear the near ground. */
+export const NEAR_KINDS: readonly string[] = ['fog'];
+
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
 /** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
 export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
