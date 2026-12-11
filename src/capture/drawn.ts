@@ -31,7 +31,8 @@ import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } 
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
-import { RING_PART } from '../scenes/ring';
+import { RING_PART, ringSeen } from '../scenes/ring';
+import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -318,6 +319,23 @@ export interface Runtime {
   /** The Map's hand: the same object as on `drawn`. */
   map: MapHand;
   resize(width: number, height: number, devicePixelRatio: number): void;
+  /**
+   * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): where the frame drawn last lies in a frame of
+   * `width` by `height` as the first frame of the step of layout to that size will have the world: the camera of the
+   * state shown, staged at the size held and at the size asked with the step's own word at share 0. A level camera's
+   * picture differs between the two by one scale about the axis column and the horizon's row. `x` and `y`: the old
+   * frame's corner in CSS px of the new one. Null where no step of layout is in it, a move is in hand, motion is
+   * reduced, no frame was drawn or the view has no horizon (the Map). Nothing is drawn and nothing is kept.
+   */
+  layOf(width: number, height: number): { scale: number; x: number; y: number } | null;
+  /**
+   * LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows the
+   * world over the whole window"; of 10:15 AM MT: "a TRUE frame like stop 1 was meant"): after `resize` past a boundary,
+   * the size move's own first frame, drawn at once at the size held: the move is followed for this one frame as the next
+   * tick will follow it and the mover is put back. No clock is read: motion time stands at the frame last drawn. False,
+   * and nothing drawn, where no clock or world stands, nothing is drawn yet, motion is reduced or a move is staged.
+   */
+  drawStand(): boolean;
   /**
    * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
    * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
@@ -704,9 +722,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
-  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number } } => {
+  /**
+   * LAB (stop 00): while `drawStand` draws, the layout left. The frame it draws is the size move's first frame with its work sized by
+   * the layout the world stands made for, so that no pipeline is made anew in that turn (src/world/pipeline.ts, `madeFor`: a pipeline is
+   * made for a layout). MEASURED Dec 11, 2026, 10:39 AM MT on software GL: that turn took 3,195 ms with the layout arrived at; the state
+   * left drawn alone took 178 ms. That the pipeline is the cost is read from the text, not measured. Null at every other frame.
+   */
+  let standLeft: Layout | null = null;
+  const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
-    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.place } } : {};
+    if (moving === null || moving.move.name !== 'size-to-size') return {};
+    // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
+    // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
+    // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
+    const clock = moving.state.share > 0 ? { beat: moving.state.beat, beats: moving.move.lengthBeats } : {};
+    return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
@@ -830,7 +860,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),
     // for every set of numbers kept by a layout's name; absent in every other move, as at rest.
-    return { ...arrived, format: { ...arrived.format, layout: layout(), ...reflowNow() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
+    return { ...arrived, format: { ...arrived.format, layout: standLeft ?? layout(), ...reflowNow() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and
@@ -952,7 +982,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const worldMinutes = held ? minutesOfLocalDay(worldMs, offsetOf(held.place, worldMs)) : localMinutes(worldMs);
     faceAsked = true;
     try {
-      const size = { width: css.width, height: css.height, layout: frame.format.layout };
+      // LAB (stop 00): the face of the frame drawn at a step is the face of the layout arrived at, as the move's first frame has it; the
+      // layout left is handed to the world alone (`standLeft`).
+      const size = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
@@ -1423,7 +1455,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             const at = pointOnFrame(one.at.position, camera, css.height);
             return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null };
           });
-          return { handed: staged.format.ring ?? null, layout: staged.format.layout, staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
+          // LAB RIDING (the lead's order of Dec 10, 2026, 12:10 AM MT): `seen` is the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`).
+          return { handed: staged.format.ring ?? null, layout: staged.format.layout, seen: ringSeen(staged), staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
+        }
+        case 'week': {
+          // LAB seam (fault 340; the lead's order of Dec 9, 2026, 12:29 PM MT): where the week row's seven plates stand on the frame, CSS px, by the
+          // world's own projection, on the road of `ring` above: each plate's middle and its width as seen at its depth, with the frame as staged
+          // at this instant (`staged`, through the mover in a move) and with the frame drawn last (`drawn`). It reads; it draws nothing.
+          const staged = frameNow();
+          const plates = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === PLATE_PART).map((one) => {
+            const at = pointOnFrame(one.at.position, camera, css.height);
+            return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null, widthPx: at ? (camera.focalPx * one.box[0] * one.at.scale[0]) / at.depthM : null };
+          });
+          return { layout: staged.format.layout, staged: plates(staged.objects, staged.camera), drawn: seenDrawn ? plates(objectsDrawn, seenDrawn.camera) : null };
         }
         case 'frame':
           // The frame drawn last as handed to the world, beside its objects: the place the sun stands by, the world time, the camera and the air.
@@ -1455,7 +1499,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'week', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
@@ -1535,6 +1579,43 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     hours,
     timeBar,
     map: drawn.map,
+    layOf(width, height) {
+      if (seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return null;
+      const to = stagingFor(width, height, config, frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height)));
+      if (to === mover.shown.layout) return null;
+      const old = stageFrame(inputOf(mover.shown)).camera;
+      // The state shown as the step's first frame stages it: the layout left on the size asked, the interface's own
+      // places (the ring, the week row) by the frame's arithmetic at that size (`seamsOf` reads the size held).
+      const held = css;
+      css = { width, height };
+      let asked: Parameters<typeof stageFrame>[0];
+      try {
+        asked = inputOf(mover.shown);
+      } finally {
+        css = held;
+      }
+      const next = stageFrame({ ...asked, format: { ...asked.format, reflow: { from: mover.shown.layout, to, share: 0 } } }).camera;
+      if (old.horizonY === null || next.horizonY === null) return null;
+      const scale = next.focalPx / old.focalPx;
+      return { scale, x: next.axisX - old.axisX * scale, y: next.horizonY - old.horizonY * scale };
+    },
+    drawStand() {
+      if (!clock || !world || seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return false;
+      if (layout() === mover.shown.layout) return false;
+      // The frame is the size move's own first frame: the move is followed as the next tick will follow it (`drawLive`), at the motion
+      // time of the frame last drawn (no clock is read), drawn, and the mover is put back, so the move itself starts at the first tick
+      // after the walk, at that tick's motion time, as it does without this frame.
+      const kept = mover;
+      mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
+      standLeft = kept.shown.layout;
+      try {
+        draw();
+      } finally {
+        mover = kept;
+        standLeft = null;
+      }
+      return true;
+    },
     resize(width, height, ratio) {
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));

@@ -52,7 +52,7 @@ export interface WorldFormat {
    * two ends by `share`, so nothing steps in the frame where `layout`, the layout of the instant, changes. Null or absent at rest and
    * in every other move: the layout's own numbers, whole. The runtime fills it (src/capture/drawn.ts).
    */
-  reflow?: { from: Layout; to: Layout; share: number } | null;
+  reflow?: { from: Layout; to: Layout; share: number; /** LAB (the ring's entrance): the beats of the move done, and its whole length in beats. */ beat?: number; beats?: number } | null;
   /**
    * True where the frame's own layout is Glance (kit/spec/SCREENS.md line 58: smaller than any phone, the showcase, the temperature
    * and the condition, nothing else; line 59: its fallback for a frame that would get Short). Now's stage then places the showcase
@@ -204,6 +204,8 @@ export interface WorldArrival {
   opacity: number;
   /** Whether the object's own weather is being born. What is in the air finishes its fall. */
   weatherBorn: boolean;
+  /** LAB (the ring's entrance): the staging's own word for this move; the mover hands the object on as staged. */
+  own?: boolean;
 }
 
 /** One thing the world draws. */

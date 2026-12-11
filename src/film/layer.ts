@@ -11,7 +11,8 @@ import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
-import { paneCorner } from './phone/solid';
+import { glassShine, paneCorner } from './phone/solid';
+import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -67,22 +68,61 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       if (layer.frost !== null && layer.frost > 0) box(under, WHOLE, `background:${STAGE.frost};opacity:${layer.frost};`, 'frost-over-street');
       if (layer.glow !== null) {
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
-        const { colour, strength, centre, radius } = DESK_ROOM.glow;
-        box(under, WHOLE, `background:radial-gradient(circle ${radius}px at ${centre.x}px ${centre.y}px,rgba(${colour},${(strength * layer.glow).toFixed(4)}) 0%,rgba(${colour},0) 100%);`, 'violet-glow');
+        // It lies low and wide on the line where the desk begins, with a bluer heart (the approved desk scene).
+        const { colour, strength, centre, radius, core } = DESK_ROOM.glow;
+        const round = (one: { colour: string; strength: number; centre: { x: number; y: number }; radius: { x: number; y: number } }) =>
+          `radial-gradient(ellipse ${one.radius.x}px ${one.radius.y}px at ${one.centre.x}px ${one.centre.y}px,rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
+        box(under, WHOLE, `background:${round(core)},${round({ colour, strength, centre, radius })};`, 'violet-glow');
       }
-      if (layer.surface) box(under, layer.surface, `background:${DESK_ROOM.surfaceColour};border-top:2px solid ${DESK_ROOM.edgeColour};`, 'desk-surface');
+      if (layer.surface) {
+        // The desk's top takes the glow: a band of its light from the far edge toward the camera, and the edge a line of it.
+        const { colour, strength, reach, spread, edge } = DESK_ROOM.top;
+        const k = layer.desk ? layer.desk.scale : 1;
+        const lit = strength * (layer.glow ?? 0);
+        box(
+          under,
+          layer.surface,
+          // The light is widest under the glow's heart and gone toward the desk's two ends; the far edge is a line of it, fading the same way.
+          `background:radial-gradient(ellipse ${px(spread * k)} ${px(reach * k)} at ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x) * k)} 0px,rgba(${colour},${lit.toFixed(4)}) 0%,rgba(${colour},${(lit * 0.5).toFixed(4)}) 40%,rgba(${colour},0) 100%),${DESK_ROOM.surfaceColour};border-top:${px(Math.max(1, 1.5 * k))} solid;border-image:linear-gradient(to right,rgba(${colour},0) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x - spread) * k)},rgba(${colour},${(edge * (layer.glow ?? 0)).toFixed(4)}) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x) * k)},rgba(${colour},0) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x + spread) * k)}) 1;`,
+          'desk-surface',
+        );
+      }
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
         const { flash, pools, stand } = DESK_ROOM;
         if (layer.desk.flash > 0) box(under, WHOLE, `background:radial-gradient(circle 1500px at 960px 400px,rgba(${flash.colour},${(flash.strength * layer.desk.flash).toFixed(4)}) 0%,rgba(${flash.colour},${(flash.strength * layer.desk.flash * 0.35).toFixed(4)}) 100%);`, 'room-flash');
-        for (const part of layer.desk.stand) box(under, part, `background:${stand.colour};border-radius:4px;`, 'monitor-stand');
+        // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
+        const k = layer.desk.scale;
+        layer.desk.stand.forEach((part, i) =>
+          box(
+            under,
+            part,
+            i === 0
+              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);`
+              : `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
+            'monitor-stand',
+          ),
+        );
+        for (const part of layer.desk.feet) box(under, part, `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
         for (const one of layer.desk.pools) {
           const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
           box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
         }
       }
+      if (layer.desk && state.camera.pane) {
+        // The devices' bodies, behind their panes: a dark body with a thin line of the room's light on its edge. The
+        // monitor's pane is the app's own frame, laid over its body by the page; the other two panes are the boxes below.
+        const { bodies } = DESK_ROOM;
+        const k = layer.desk.scale;
+        for (const [name, pane] of [['monitor', state.camera.pane], ...layer.devices.map((device) => [device.name, device.rect] as const)] as const) {
+          const { bezel, corner } = bodies[name];
+          const rect = { x: pane.x - bezel * k, y: pane.y - bezel * k, width: pane.width + 2 * bezel * k, height: pane.height + 2 * bezel * k };
+          box(under, rect, `background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
+        }
+      }
       for (const device of layer.devices) {
-        const element = box(under, device.rect, 'background:#12151b;border:2px solid #2b303a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;', `device-${device.name}`);
+        const corner = layer.desk ? DESK_ROOM.bodies[device.name].pane * layer.desk.scale : 10;
+        const element = box(under, device.rect, `background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
         const picture = panes[device.name];
         if (picture) {
           // The pane's own pass, laid by frame number: the app's frame at the pane's size, fitted to the box.
@@ -109,6 +149,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;border-radius:${px(paneCorner(layer.phone.pane))};`, 'home-screen');
           if (awake) {
             const k = layer.phone.pane.height / APP_FRAMES.iphone.height;
+            // The home screen's first form (src/film/home/draw.ts): a wallpaper, the status marks, dark glass icons with glyphs.
+            drawHomeWallpaper(screen, layer.phone.pane, k, layer.phone.wake);
             // As the app's icon swells the other icons slide away from it and fade; before that a slow sheen crosses them, one a bar.
             const grow = layer.icon ? layer.icon.swell : 0;
             const step = { x: HOME_SCREEN.iconSize + HOME_SCREEN.gapX, y: HOME_SCREEN.iconSize + HOME_SCREEN.gapY };
@@ -126,11 +168,11 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
                   width: HOME_SCREEN.iconSize * k,
                   height: HOME_SCREEN.iconSize * k,
                 };
-                const lit = layer.sheen && layer.sheen.icon === dark ? `linear-gradient(115deg,transparent ${layer.sheen.share * 140 - 40}%,rgba(255,255,255,0.16) ${layer.sheen.share * 140 - 20}%,transparent ${layer.sheen.share * 140}%),` : '';
-                box(screen, rect, `background:${lit}${HOME_SCREEN.darkIcon};border-radius:${px(rect.width * 0.22)};opacity:${layer.phone.wake * fade};`, 'icon-dark');
+                drawDarkIcon(screen, rect, dark, layer.phone.wake * fade, layer.sheen && layer.sheen.icon === dark ? layer.sheen.share : null);
                 dark += 1;
               }
             }
+            drawHomeFoot(screen, layer.phone.pane, k, layer.phone.wake * fade, grow);
           }
         }
       }
@@ -138,14 +180,29 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         const { glint, swell, press } = layer.icon;
         // The press: the icon is smaller about its own centre for a quarter beat from the tap.
         const rect = { x: layer.icon.rect.x + (layer.icon.rect.width * (1 - press)) / 2, y: layer.icon.rect.y + (layer.icon.rect.height * (1 - press)) / 2, width: layer.icon.rect.width * press, height: layer.icon.rect.height * press };
-        const shine = glint > 0 ? `linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%),` : '';
-        box(over, rect, `background:${shine}${HOME_SCREEN.appBlue};border-radius:${px(rect.width * 0.22 * (1 - swell))};opacity:${layer.phone ? layer.phone.wake : 1};`, 'icon-app');
+        drawAppIcon(over, rect, { blue: HOME_SCREEN.appBlue, glint, swell, opacity: layer.phone ? layer.phone.wake : 1, frame: state.frame, corner: layer.phone ? paneCorner(layer.phone.pane) : 0 });
         if (swell < 1) {
           const label = box(over, { x: rect.x - rect.width, y: rect.y + rect.height + 4, width: rect.width * 3, height: 24 }, `display:flex;justify-content:center;opacity:${1 - swell};`, 'icon-label');
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
         }
       }
       if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane), plateLight(layer.street, layer.phone.pane.x + layer.phone.pane.width / 2));
+      if (layer.phone) {
+        // The shine on the phone's glass: a streak, the sky's light from the top edge and a lit rim, over the pane and whatever lies on it.
+        const pane = layer.phone.pane;
+        const shine = glassShine(pane, layer.street ? plateLight(layer.street, pane.x + pane.width / 2) : null);
+        const c = `${shine.colour.r},${shine.colour.g},${shine.colour.b}`;
+        const { at, half, strength, angleDeg } = shine.streak;
+        box(
+          over,
+          pane,
+          `border-radius:${px(paneCorner(pane))};pointer-events:none;` +
+            `background:linear-gradient(${angleDeg}deg,rgba(${c},0) ${((at - half) * 100).toFixed(2)}%,rgba(${c},${strength}) ${(at * 100).toFixed(2)}%,rgba(${c},${(strength * 0.35).toFixed(4)}) ${((at + half * 0.55) * 100).toFixed(2)}%,rgba(${c},0) ${((at + half) * 100).toFixed(2)}%),` +
+            `linear-gradient(to bottom,rgba(${c},${shine.sky.strength}) 0%,rgba(${c},0) ${(shine.sky.reach * 100).toFixed(1)}%);` +
+            `box-shadow:inset 0 0 0 ${px(shine.rim.px)} rgba(${c},${shine.rim.strength});`,
+          'phone-shine',
+        );
+      }
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

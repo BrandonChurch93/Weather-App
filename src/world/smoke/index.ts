@@ -1,0 +1,211 @@
+// THE SMOKE'S BILLOWS (`smoke-billows`; kit/spec/MOTION.md 3.14: "brown and black billows of smoke", "Billows roll as
+// they travel, turning over on themselves, in at least 4 depth layers, some passing in front of the orb"; approved
+// Showcase Smoke). A FIRST FORM, well under the picture: not a march through a body. Upright cards in the box the stage
+// hands, one behind another as the eye sees them, and one thin card on the eye's side of the sculpture. Each card reads
+// the frame's own noise tile (the vapour's, read and never written) as a field of smoke that travels across with the
+// wind and turns over in the tile's depth, each layer at its own speed, the near ones faster. Brown where the smoke is
+// thin and lit, black where it is thick; the light climbs each billow (the field read again a step toward the light).
+// THE LOOP CLOSES BY TWO READS: the field as it stands this far into the loop and the field as it stood one whole loop
+// earlier, mixed by the loop's share, so the last frame of a loop is its first and every speed is free of the tile's
+// length. Both reads travel and roll at the layer's speed all the while: the smoke is a stream and never thins in place.
+// No lamp of its own: the frame's sky light (the fill at the horizon and overhead) on the smoke's own two colours.
+import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
+import { glassOfFrame } from '../glass/dress';
+import { MOTION } from '../shared/motion';
+
+/** One layer of smoke: a card and its read of the tile. */
+export interface BillowLayer {
+  /** Where the card stands between the eye and the box, as a share of the box's distance (1: at the box). Absent on the card before the sculpture. */
+  at: number;
+  /** The tile's lengths across the card. */
+  across: number;
+  /** How far the field travels a loop, in the card's widths, at the wind of `windMph`. */
+  travel: number;
+  /** How far it turns over a loop, in the tile's depths. */
+  roll: number;
+  /** Its cover where the smoke is whole. */
+  cover: number;
+  /** Where in the tile it reads. */
+  seed: number;
+  /** How far its thick smoke goes from brown to black (1: to black). The far layers stay brown: the air between pales them. */
+  dark: number;
+}
+
+/** The billows' numbers. Starting numbers, read by eye on stills beside the approved picture; none is exact. */
+export const BILLOWS = {
+  part: 'smoke-billows',
+  /**
+   * The layers behind the sculpture, far to near. MOTION 3.14's starting numbers: "near smoke 4% of the frame's width per
+   * beat, far smoke 1.5%", and a loop is 8 beats: the card is about two frames wide, so 0.06 and 0.16 of the card a loop.
+   * "a billow turns over once in 6 to 10 beats": the tile holds four of its largest lumps a depth, so a quarter of a
+   * depth a loop is one lump every 8 beats.
+   */
+  layers: [
+    { at: 1, across: 1.1, travel: 0.06, roll: 0.25, cover: 0.92, seed: 0.13, dark: 0.3 },
+    { at: 0.8, across: 0.95, travel: 0.09, roll: 0.25, cover: 0.85, seed: 0.37, dark: 0.55 },
+    { at: 0.62, across: 0.8, travel: 0.12, roll: 0.3, cover: 0.8, seed: 0.61, dark: 0.8 },
+    { at: 0.46, across: 0.7, travel: 0.16, roll: 0.3, cover: 0.75, seed: 0.83, dark: 1 },
+  ] as readonly BillowLayer[],
+  /** How many of them a level draws (far ones first to go); a capture draws all. */
+  count: { high: 4, medium: 3, low: 2 },
+  /** The card before the sculpture ("some passing in front of the orb"): thin, so the orb dims and is never hidden. It stands at this share of the eye's distance to the sculpture's axis. */
+  front: { at: 0.5, across: 0.55, travel: 0.2, roll: 0.3, cover: 0.3, seed: 0.29, dark: 0.6 } as BillowLayer,
+  /** The wind the travel is written for; the travel goes with the wind over it, held between these two shares. A frame with no wind: the written travel, to the right. */
+  windMph: 9, windK: [0.5, 2],
+  /** MOTION 3.14, Reduced motion: "smoke at half speed". */
+  reducedK: 0.5,
+  /** The field: the tile's body, puffs and threads, by these shares; its middle level (measured on the tile: 0.58, a tenth of it under 0.45 and a tenth over 0.69); how far the place is bent by a second read (tiles); how far the field rises a loop (tiles). */
+  mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
+  /** The finer read over the first: how many times finer, and its share of the field. */
+  fine: [2.3, 0.34],
+  /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
+  top: 0.08, foot: 0.06, footV: 0.15, left: 0.1,
+  /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
+  edge: [0.5, 0.6], core: [0.58, 0.68], thin: [0.5, 0.58],
+  /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. */
+  step: 0.035, toLight: [0.35, 0.94], gain: 9, shade: 0.3,
+  /**
+   * The smoke's three colours (what it gives back of the light on it: thin and pale, brown, black at the core), the
+   * shares of the sky's fill at the horizon and overhead whose hue lights it, and the light's level. The fill gives its
+   * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
+   */
+  pale: [0.8, 0.62, 0.47], brown: [0.4, 0.26, 0.16], black: [0.04, 0.032, 0.028], horizon: 0.55, zenith: 0.45, level: 2.4,
+  /** The card's edges: the share of its width each side fades over, of its height the top, of its height the foot. */
+  side: 0.12, topFade: 0.2, footFade: 0.06,
+  /** The passes: the cards behind stand in the sea's image and behind the glass; the thin card before the sculpture after the glass. */
+  passes: ['mirror', 'behind', 'front'] as readonly PassName[],
+} as const;
+
+const B = BILLOWS;
+const RAD = Math.PI / 180;
+const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(', ')})`;
+
+export const BILLOWS_VERT = /* glsl */ `varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+// uLayer: the tile's lengths across and up the card, the seed, the cover. uFlow: the travel a loop (tiles, signed),
+// the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black.
+export const BILLOWS_FRAG = /* glsl */ `precision highp float;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark;
+vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
+float field(vec2 q, float t){
+  vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
+  vec4 w = texture(uVapourNoise, p * 0.5 + vec3(0.37, 0.11, 0.53));
+  p.xy += ${f(B.warp)} * (w.rg - 0.5);
+  vec4 n = texture(uVapourNoise, p), m = texture(uVapourNoise, p * ${f(B.fine[0])} + vec3(0.19, 0.71, 0.43));
+  float a = ${f(B.fine[1])};
+  return ${f(B.mean)} + (dot(mix(n.rgb, m.rgb, a), ${v3(B.mix)}) - ${f(B.mean)}) / sqrt(a * a + (1.0 - a) * (1.0 - a));
+}
+// The loop's two reads: this far into the loop, and one whole loop earlier; their mix keeps the field's spread.
+float smoke(vec2 q){
+  float l = uFlow.z, m = mix(field(q, l), field(q, l - 1.0), l);
+  return (m - ${f(B.mean)}) / sqrt(l * l + (1.0 - l) * (1.0 - l)) + ${f(B.mean)};
+}
+void main(){
+  float u = vUv.x, v = vUv.y;
+  vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
+  float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
+  float d = smoke(q), x = d + stands;
+  float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
+  vec3 light = ${f(B.level)} * topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight));
+  vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
+  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit);
+  float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
+  gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
+}`;
+
+/** The loop's share of a frame, 0 to 1. */
+export const loopOf = (frame: WorldFrame): number => (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1;
+
+/** The travel's share and side by the frame's wind: across the eye's view, to the right for a wind from the left; the written travel where the frame has no wind. */
+export function billowWind(air: { windFromDeg: number | null; windMph: number | null }, headingDeg: number | null): number {
+  if (air.windMph === null || air.windFromDeg === null || headingDeg === null) return 1;
+  const across = -Math.sin((air.windFromDeg - headingDeg) * RAD);
+  return (across < 0 ? -1 : 1) * Math.min(B.windK[1], Math.max(B.windK[0], air.windMph / B.windMph));
+}
+
+/** How many of the layers behind a level draws. */
+export function billowLayers(tier: 'final' | keyof typeof BILLOWS.count): number {
+  return B.count[tier === 'final' ? 'high' : tier];
+}
+
+/**
+ * A card's model: the box's own frame (its middle, its turn), drawn nearer the eye by `share` of the way and smaller by
+ * the same share, so every card fills the same part of the view from where the eye stands and they part only as it moves.
+ */
+export function cardModel(object: WorldObject, eye: readonly [number, number, number], share: number, into = new Matrix4()): Matrix4 {
+  const [rx, ry, rz] = object.at.rotation, [px, py, pz] = object.at.position;
+  const w = object.box[0] * object.at.scale[0] * share, h = object.box[1] * object.at.scale[1] * share;
+  const at = new Vector3(eye[0] + (px - eye[0]) * share, eye[1] + (py - eye[1]) * share, eye[2] + (pz - eye[2]) * share);
+  return into.compose(at, new Quaternion().setFromEuler(new Euler(rx * RAD, ry * RAD, rz * RAD, 'XYZ')), new Vector3(w, h, 1));
+}
+
+/** The drawer: the cards of every object of the part. */
+export function createBillowsDrawer(context: PartContext): PartDrawer {
+  const { renderer } = context;
+  const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 } } });
+  const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  const scene = new Scene(); scene.add(mesh);
+  const door = new Camera();
+  let made = false, cards = 0;
+  // The frame's own light and noise: the glass's very uniforms, read and never written (glassOfFrame).
+  const lit = (): boolean => {
+    const frame = glassOfFrame(renderer), u = material.uniforms;
+    if (!frame?.uHorizonLight || !frame.uZenithLight || !frame.uVapourNoise) return false;
+    u.uHorizonLight = frame.uHorizonLight; u.uZenithLight = frame.uZenithLight; u.uVapourNoise = frame.uVapourNoise;
+    return true;
+  };
+  const card = (pass: PartPass, object: WorldObject, layer: BillowLayer, share: number, flow: number, slow: number, loop: number, show: number): void => {
+    const u = material.uniforms, w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
+    (u.uLayer!.value as Vector4).set(layer.across, layer.across * h / w, layer.seed, layer.cover);
+    (u.uFlow!.value as Vector4).set(layer.travel * layer.across * flow * slow, layer.roll * slow, loop, show);
+    u.uDark!.value = layer.dark;
+    cardModel(object, pass.frame.camera.position, share, mesh.matrix);
+    renderer.render(scene, pass.camera); made = true; cards += 1;
+  };
+  return {
+    passes: B.passes,
+    draw(pass: PartPass) {
+      if (pass.name === 'mirror') cards = 0;
+      if (pass.objects.length === 0 || !lit()) return;
+      const frame = pass.frame, loop = loopOf(frame);
+      const flow = billowWind(frame.air, frame.camera.headingDeg), slow = frame.reducedMotion === true ? B.reducedK : 1;
+      for (const object of pass.objects) {
+        const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
+        if (!(w > 0) || !(h > 0)) continue;
+        const show = object.arrival ? object.arrival.vapour * object.arrival.opacity : 1;
+        if (!(show > 0)) continue;
+        if (pass.name === 'front') {
+          // The thin card before the sculpture: at a share of the eye's distance to the sculpture's axis, as a share of the eye's distance to the box.
+          const eye = frame.camera.position, [px, py, pz] = object.at.position;
+          const toBox = Math.hypot(px - eye[0], py - eye[1], pz - eye[2]), toAxis = Math.hypot(eye[0], eye[2]);
+          if (toBox > 0 && toAxis > 0) card(pass, object, B.front, B.front.at * toAxis / toBox, flow, slow, loop, show);
+          continue;
+        }
+        const layers = B.layers.slice(B.layers.length - billowLayers(frame.format.tier));
+        for (const layer of layers) card(pass, object, layer, layer.at, flow, slow, loop, show);
+      }
+    },
+    info: () => ({ part: B.part, cards }),
+    // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
+    // drawn: the program and the card's buffers are made here, and none on the frame where the smoke arrives.
+    warmBuffers(_renderer: WebGLRenderer, _layout, _frame, step) {
+      if (step === 'fill' || made) return false;
+      if (!lit()) return true;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false; mesh.matrix.makeScale(0, 0, 0);
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    dispose() { material.dispose(); mesh.geometry.dispose(); },
+  };
+}
+
+/** Gives the smoke's built parts their drawers. */
+export function registerSmokeParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
+  register(B.part, createBillowsDrawer);
+}

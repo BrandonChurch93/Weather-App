@@ -14,11 +14,11 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
-import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -58,7 +58,7 @@ export interface IconPiece {
  * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
- * `sunShape`: the sun's own shape where a caller has one (the drawer hands `SUN.rowSmall`, the longer rays, to a small icon that stands over a plate, Now's row, and to no other, and `SUN.rowAlone`, its layout's, to the lone sun there; the lead's rule of Dec 8, 2026, 8:18 PM MT); left out, the icon's, as before. */
+ * `sunShape`: the sun's own shape where a caller has one (the drawer hands a shape to an icon that stands over a plate, Now's row, and to no other: `SUN.rowAlone`, its layout's, to the lone sun, and to a sun behind a cloud the row's spike, `SUN.rowBehind`, over `SUN.rowSmall`, the longer rays, where the icon is small; the lead's rules of Dec 8, 2026, 8:18 PM MT and of Dec 10, 2026, 11:05 and 11:38 PM MT, D450 (4) and D452); left out, the icon's, as before. */
 export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
@@ -169,8 +169,11 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
-  return { ...dress, rimTint: R.rimTint, bubbles: undefined, absorbPerM: [takes[0], takes[1] * R.green, takes[2]], fire: { ...fire, ...R.fire, rgb: [fire.rgb[0] * R.glow, fire.rgb[1] * R.glow, fire.rgb[2] * R.glow] } };
+  return { ...dress, rimTint: R.rimTint, rimThin: R.rayRimThin, bubbles: undefined, absorbPerM: [takes[0], takes[1] * R.green, takes[2]], fire: { ...fire, ...R.fire, rgb: [fire.rgb[0] * R.glow, fire.rgb[1] * R.glow, fire.rgb[2] * R.glow], root: fire.root * R.rayLight } };
 };
+
+/** The shape of a sun behind a cloud over a plate (the drawer's `floats`), by the icon's scale: `SUN.rowBehind` over what such a sun had (`SUN.rowSmall` where it is small, else the icon's own shape). */
+const ROW_BEHIND = { small: { ...SUN.rowSmall, ...SUN.rowBehind }, medium: SUN.rowBehind } as const;
 
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
@@ -555,7 +558,10 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE KEEP (the lead's ruling of Dec 7, 2026, 6:07 PM MT): `iconPieces` builds an icon's meshes anew on every call, and the walk asked it for every icon in every pass of every frame (the Moon
         // screen's crescent 16.5 ms a call, three calls a frame; a row's icon 0.1 to 0.4 ms), though a dress, once made, never reads its mesh again. An icon's seat keeps its pieces by the dress's own
         // key (code, scale, size), each cut of the layout's levels once: a new key lets the seat's old pieces go and its old dresses loose (`wardrobe`: disposed once no seat asks for them), so the list is one entry a seat.
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? SUN.rowSmall : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
+        // THE ROW'S SUN (the lead's D450 (4) and D452, Dec 10, 2026, 11:05 and 11:38 PM MT): a sun over a plate of Now's row wears the row's shape: the lone sun its layout's (`SUN.rowAlone`), a sun behind a
+        // cloud the row's spike (`SUN.rowBehind`) over the shape it had (`SUN.rowSmall`'s far end where it is small, else the icon's own). An icon over a pillar of This Week does not ride: the week's suns stay
+        // as they were, ball, rays and size (the lab's K1, the same sun on both screens, was ruled OUT: it brought the week's rays nearer their picture and took the week's ball further from it).
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
@@ -812,6 +818,44 @@ export function createCrystalDrawer(): PartFactory {
   };
 }
 
+/** `ice`'s icicles for the stage's box: the one body (`iciclesMesh`) and its dress, clear glass with nothing in it and no light of its own (`ICICLES.glass`). */
+export function iciclesDress(widthM: number, heightM: number, depthM: number): { piece: IconPiece; dress: GlassDressOptions } {
+  const G = ICICLES.glass;
+  const piece: IconPiece = { name: 'icicles', place: 'cloud', body: 'solid', tint: null, mesh: iciclesMesh(widthM, heightM, depthM), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
+  const dress = dressOf(piece, 'medium');
+  dress.glint = G.glint;
+  return { piece, dress };
+}
+
+/** `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass; still (the film of water down each is not built yet). */
+export function createIciclesDrawer(): PartFactory {
+  return (context) => {
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4();
+    let last = { triangles: 0, draws: 0, widthM: 0 };
+    const walk = (pass: PartPass): void => {
+        if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
+        for (const object of pass.objects) {
+          if (!here(object)) continue;
+          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1], depthM = object.box[2] * object.at.scale[2];
+          const one = clothes.get(`icicles|${size(widthM)}|${size(heightM)}|${size(depthM)}`, () => iciclesDress(widthM, heightM, depthM));
+          const [glass, vapour, opacity] = arrivalOf(object);
+          if (one.arrives) one.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity); else if (!way.open && glassHere(object) <= 0) continue;
+          const [x, y, z] = object.at.position;
+          model.makeTranslation(x, y, z);
+          const drawn = way.put(one.dress, pass, model) ? 1 : 0;
+          if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
+        }
+    };
+    return {
+      passes: GLASS_PASSES,
+      warmBuffers: way.warm(ICICLES.row, walk),
+      draw: walk,
+      info: () => ({ family: 'kind-icicles', kind: 'ice', ...last }),
+      dispose: () => clothes.dispose(),
+    };
+  };
+}
+
 /** Gives the registry the family's drawers. Called once, inside `registerWorldParts` (src/world/pipeline.ts). */
 export function registerFamilyParts(register: (name: string, factory: PartFactory) => void): void {
   register('platforms', createPlatesDrawer);
@@ -824,4 +868,6 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   for (const kind of Object.keys(KIND_THERMOMETERS) as (keyof typeof KIND_THERMOMETERS)[]) register(KIND_THERMOMETERS[kind].row, createThermometerDrawer(kind));
   // `cold`'s crystal (the lead's D300, item 3).
   register(CRYSTAL.row, createCrystalDrawer());
+  // `ice`'s icicles (a first form in place of the stand-in's box).
+  register(ICICLES.row, createIciclesDrawer());
 }

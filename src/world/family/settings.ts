@@ -516,8 +516,9 @@ export const ICON = {
 // to bright yellow): glow 8.0 to 11.0, coreReach 0.3 to 0.24, coreLeast 0.2 to 0.1, so the core is bright and the body's edge falls to
 // a tenth of it. NOT made here: the fire off centre toward the sun's side and the swirl arms (both need a line in the glass).
 // Item 4 (the rays' middle toward 1.51 over the sea and 1.39 edge over middle): rayLight 0.06 to 0.14, rim 3.0 to 1.8. MEASURED in the report.
-/** The week row's lone sun's ray (`SUN.rowAlone`, below): a spike, fattest at the ball. */
-const ROW_SPIKE = { rayNeck: 1, rayBelly: 0.05, rayTipShare: 0.42 } as const;
+/** The week row's lone sun's ray (`SUN.rowAlone`, below): a spike, fattest at the ball. Its round end 0.42 to 0.385 of the foot, and the top ray no longer than the others' middle (`reach` 0: `SUN.reach`'s 1
+ * to 0.95): the rays' build cell (the lead's D449 item 4 and D450 (3), Dec 10, 2026, 11:02 PM MT), numbers with `SUN.rowAlone`. */
+const ROW_SPIKE = { rayNeck: 1, rayBelly: 0.05, rayTipShare: 0.385, reach: { 0: 0.95 } } as const;
 export const SUN = {
   // The lead's order of Dec 5, 2026, 9:43 PM MT: counted again on approved Desktop 01 Now, FRI's and SUN's suns at 3 times: 12 rays each, one every 30 degrees, one straight up,
   // all near one length (the top one a little the longest), straight. The row's picture is the one followed (icons/platform I01, the single sculpture, was read as 14).
@@ -606,7 +607,19 @@ export const SUN = {
   // 7.8, 6.8, 6.8, 5.5 on iPhone: a leaf off the ball. So, for I01 over a plate alone (`ROW_SPIKE`): it leaves the ball at its widest (`rayNeck` 1), the fall begins there (`rayBelly` 0.05), and
   // the foot is the picture's by layout (`rayFootShare`). The end by the eye at 3x and NOT by the cut at 0.8 (the lead's ruling of 6:39 AM MT): at 0.3 of the widest the rays read as thorns, at
   // 0.42 as spikes with a round end, though the cut reads our end wider than the picture's. Every other sun, Sunny's and the row's suns behind a cloud, keeps the club.
-  rowAlone: { desktop: { rayToShare: 0.537, ...ROW_SPIKE, rayFootShare: 0.043 }, ipad: { rayToShare: 0.529, ...ROW_SPIKE, rayFootShare: 0.048 }, iphone: { rayToShare: 0.552, rings: 12, ...ROW_SPIKE, rayFootShare: 0.047 } },
+  // THE RAYS' BUILD (the lead's D449 item 4, D450 (3) and (4), Dec 10, 2026, 10:50 to 11:05 PM MT; cells R2 on Desktop, P_now on iPad, F_now on iPhone, lab over tree 37). Read ACROSS the ray at 3, 7, 11,
+  // 15, 19, 23 px from the ball's outline (the edge at 45 levels summed off the sea, median of the clean rays, FRI), picture | this: Desktop 16.2 16.0 14.0 12.5 11.2 10.0 | 15.6 15.0 14.2 13.8 13.4 12.0,
+  // tips 92.0 | 90.5 px from the middle (the top ray 93 | 91; it stood 97); iPad 14.6 13.4 13.0 10.5 9.8 7.6 (SUN's sun 11.2 11.5 10.9 10.1 8.4 7.4) | 13.0 12.2 11.2 10.2 9.0 7.5, tips 69 and 67 | 69;
+  // iPhone, to 19 px, 11.2 9.8 9.0 6.5 5.8 (SUN's 12.2 10.6 8.9 6.9 6.8) | 11.1 9.9 8.4 7.1 5.5, tips 53 and 54 | 53.5 (the tree's stood 9.5 8.9 7.8 6.8 5.0 and 55.5). So: the far end one share on the
+  // three layouts (`rayToShare` 0.537, 0.529, 0.552 to 0.53), the foot Desktop's 0.043 to 0.047, iPad's 0.048 to 0.047, iPhone's 0.047 to 0.056. KNOWN DIFFERENCE CARRIED: the outer half of Desktop's ray
+  // stands 1.3 to 2.2 px fat (the fall's power, `rayRound`, is every sun's and is not moved here).
+  rowAlone: { desktop: { rayToShare: 0.53, ...ROW_SPIKE, rayFootShare: 0.047 }, ipad: { rayToShare: 0.53, ...ROW_SPIKE, rayFootShare: 0.047 }, iphone: { rayToShare: 0.53, rings: 12, ...ROW_SPIKE, rayFootShare: 0.056 } },
+  /** THE ROW'S SUN BEHIND A CLOUD IS A SPIKE TOO (the same cell, R2; the lead's D450 (3): "SAT's club under Y3 goes to wires: yes, that is part of the rays' build"): the club at this size, under the row's
+   * dress, stood as wire leaves off the ball (7.0 px at the foot for the picture's 15 to 18). Laid by the drawer over the shape such a sun has (`rowSmall`'s far end where it is small, else the icon's own):
+   * it leaves the ball at its widest, the fall begins there, a fatter foot and a smaller round end. MEASURED on Desktop, SAT, two clean rays, at 3 and 11 px from the ball: 18 px or more and 11.5 (the
+   * picture's 15 to 18 and 15.8). DRAWN on I03 alone (SAT and WED of the staged week). UNKNOWN, NOT DRAWN: the other codes whose body behind is a sun take it by this rule over a plate: I02 and I04 (`PAIRS`), I14 and I18 (`TRIOS`).
+   * Over a plate alone: This Week's suns over their pillars keep the shape they had (the lead's D452, Dec 10, 2026, 11:38 PM MT). */
+  rowBehind: { rayNeck: 1, rayBelly: 0.05, rayFootShare: 0.06, rayTipShare: 0.34 },
   /** THE WEEK ROW'S SUN ALONE: the dress of a sun that stands over a plate (I01 and the suns of I02 and I03 on Now's row), laid over the icon's by the plates' drawer (index.ts, `rowSunDress`). The lead's
    * rulings of Dec 8, 2026, 10:30, 10:49 and 10:58 PM MT: ONE sun takes it; Sunny's and Hot's heroes, the Sun page's sun, the SUNSET icons and every small icon's sun keep the numbers above (MEASURED on the
    * suns' sheet of 10:45 PM: the dress moves each of them away from its picture). The world's two forms carry it (src/world/glass, `fire.gold` and `fire.coreDeep`; agent/world-suns 0ab81475).
@@ -620,8 +633,13 @@ export const SUN = {
    * KNOWN DIFFERENCES CARRIED (the lead's word of 10:58 PM MT): the upper band's blue stands 0.7 of the picture's; the south-west is a cream blob of the wide core where the picture's is a dark orange;
    * the olive line at the body's edge is 37 px long (the tree 35; without the tint 112). The picture's heart is a small streaked flame at a quarter of the radius and its wall has two edges: form, not
    * numbers, not built. The core stands off the ball's middle, so it stands UNTURNED while the rays turn (`coreUnturned`, the glass's own name, agent/world-suns 523b2830; the lead's ruling of Dec 9, 2026, 12:04 AM MT:
-   * no head goes with the swing; the lab's cell stood unturned by a hook). */
-  row: { glow: 0.8, green: 0.5, rimTint: [1, 0.55, 0.3], fire: { gold: [0.084, 0.4, 2], coreDeep: 20, coreReach: 0.4, coreLeast: 0.05, coreAt: [0.2, -0.24, 0], coreUnturned: 1, reach: 0.45, under: 0, glint: 0, swirl: undefined } },
+   * no head goes with the swing; the lab's cell stood unturned by a hook).
+   * THE RAYS UNDER IT (the lab's base Y3, the lead's D449 item 1, Dec 10, 2026, 10:50 PM MT; Y5 on FRI, SAT and SUN of Desktop 01): `rayRimThin`, the power that thins the rays' lit lines to their edges (the icon's 1.0 to
+   * 0.4: wider lines; the ball's own line is not touched); `rayLight`, the inner light led into the clear glass, times the icon's (5: 0.03 to 0.15); `fire.rootEdge` 1, that light gathered at a ray's edges and tip; `fire.raySide` 0.3, the bright line on
+   * both edges of a ray. By eye beside approved Desktop 01, iPad 01 and iPhone 01: the tree's rays stood as flat olive or grey blades, these as clear rays with pale edges. KNOWN DIFFERENCE CARRIED: they are
+   * outlines still, colder than the picture's rose glass lit across its whole width (the glass's, the world's). THE FIRST WRONG OF EVERY SUN IS NOT IN THIS: the ball stands as an opaque lamp where the
+   * picture's is clear amber glass that turns the horizon over (the lead's D452, item 8). */
+  row: { glow: 0.8, green: 0.5, rimTint: [1, 0.55, 0.3], rayRimThin: 0.4, rayLight: 5, fire: { gold: [0.084, 0.4, 2], coreDeep: 20, coreReach: 0.4, coreLeast: 0.05, coreAt: [0.2, -0.24, 0], coreUnturned: 1, reach: 0.45, under: 0, glint: 0, swirl: undefined, rootEdge: 1, raySide: 0.3 } },
   /** The core's glow breathes this share either way, one cycle a loop (kit/spec/MOTION.md 3.1, Ambient: 4%): Sunny's sun alone, by the level told to its fire. */
   breath: 0.04,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
@@ -1154,6 +1172,32 @@ export const PLACES = {
   I10: { moon: [0.26, 0.2, -0.12], cloud: [-0.03, -0.06, 0.1] },
   // I37, I38, I39: the ball over the plate's middle, as the three pictures have it (`MOON_BALL.at`).
   I37: { moon: MOON_BALL_AT }, I38: { moon: MOON_BALL_AT }, I39: { moon: MOON_BALL_AT },
+} as const;
+
+/**
+ * `ice`'s icicles (kit/spec/MOTION.md 3.11: "about 16 icicles on its underside"; Brandon's order of Dec 11, 2026, by the lead at 1:13 PM MT: the missing parts first, each as a first form that runs).
+ * A FIRST FORM, in place of the stand-in's one grey box: sixteen tapered rods of clear glass in one mesh and one draw, hung from the top of the stage's box (`now.icicles`), which is the cloud's underside.
+ * Read by eye on the approved picture `Showcase Freezing Rain and Sleet`. NOT YET: the film of water running down each (the kit's leading motion), the bead at a tip, the glaze over the cloud.
+ */
+export const ICICLES = {
+  /** The row of `parts/PARTS.json` this body is. */
+  row: 'ice-icicles',
+  /** Each icicle: [its place across the box, -0.5 to 0.5; its length; its root's radius; its place in depth, -0.5 to 0.5]. Length and radius are shares of the box's WIDTH (the picture's longest is half the row's width; ours a little less, 0.45, so its point stays off the plate of ice on the close view). */
+  list: [
+    [-0.5, 0.12, 0.026, 0.1], [-0.415, 0.3, 0.034, -0.2], [-0.32, 0.36, 0.04, 0.25], [-0.24, 0.2, 0.028, -0.3], [-0.195, 0.21, 0.03, 0.35], [-0.14, 0.06, 0.02, -0.1],
+    [-0.09, 0.11, 0.028, 0.2], [0.01, 0.45, 0.07, 0], [0.075, 0.22, 0.034, -0.3], [0.165, 0.26, 0.034, 0.3], [0.23, 0.19, 0.028, -0.15], [0.27, 0.07, 0.02, 0.4],
+    [0.305, 0.12, 0.026, -0.35], [0.345, 0.33, 0.038, 0.15], [0.4, 0.05, 0.02, -0.2], [0.49, 0.27, 0.036, 0.05],
+  ],
+  /** How far each root stands above the box's top, a share of the box's width, so no icicle hangs free of the cloud where its underside is not level. */
+  buryShare: 0.09,
+  /** The power the radius falls by toward the tip (1: a straight cone; under 1 a fuller rod with a quick point) and the tip's own radius as a share of the root's. */
+  taper: 0.8, tipShare: 0.12,
+  /** The ridges ice grows in: this many to a box width of length, each this share of the radius. */
+  ridges: { perWidth: 28, amount: 0.14 },
+  /** Rings along one and steps round one. */
+  rings: 14, steps: 10,
+  /** The glass: `cold`'s crystal's to begin with (clear, bright on its rim, the sky seen through it, the sun mirrored down each ridge). */
+  glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
 } as const;
 
 /**

@@ -186,7 +186,9 @@ export function touchShares(id: string, touch: ObjectTouch | null): PanelTouch |
 }
 
 /** The glass panels that are controls themselves: under the pointer their glass brightens (D24: a glass control "brightens only"). */
-const GLASS_CONTROLS: ReadonlySet<string> = new Set(['back-pill', 'search-field', 'search-button']);
+const GLASS_CONTROLS: ReadonlySet<string> = new Set(['back-pill', 'search-field', 'search-button', 'place:add']);
+/** And a screen's own round button that is a glass panel by its part's name: Places' remove buttons (`removePanels`, src/ui/screens/places.tsx). `place:add` is Now's "Add" pill, named to the pointer by `data-glass-of`. */
+const glassControl = (id: string): boolean => GLASS_CONTROLS.has(id) || id.startsWith('own:remove:');
 
 /**
  * The touched look on the canvas's glass (D24; SCREENS.md 4: "from the app's own state"): a glass panel at rest
@@ -206,7 +208,7 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
     const shares = touchShares(part, read);
     if (shares === null) return panel;
     // A panel that only holds controls (the tab pill) is pressed with them and has no hover of its own.
-    const worn = GLASS_CONTROLS.has(panel.id) ? shares : { hover: 0, press: shares.press };
+    const worn = glassControl(panel.id) ? shares : { hover: 0, press: shares.press };
     if (worn.hover === 0 && worn.press === 0) return panel;
     return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: worn };
   });

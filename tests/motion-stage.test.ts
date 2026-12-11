@@ -3,6 +3,7 @@
 // object is in every frame, its motion phase runs on with motion time, the
 // camera never steps, and a move ends on the arrived screen's own staging.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress, ROUTES, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
@@ -67,9 +68,12 @@ const cameraSpanTimes = (move: motion.MoveSpec): number => {
 };
 /** The camera's largest step in one frame: FASTEST times its mean step over its own span, of a move of `wholeFrames` frames. */
 const cameraMost = (from: number[], to: number[], wholeFrames: number, times: number): number[] => from.map((value, i) => ((Math.abs(to[i] - value) * FASTEST) / Math.max(wholeFrames, 1)) * times + 1e-9);
-/** Where a live move stands in its own written beats at a motion time: the share of its time gone (it ends on a beat, `moveEndBars`) times its length. */
-const moveBeatAt = (move: motion.MoveSpec, startBars: number, bars: number): number => {
-  const length = motion.moveEndBars(move, startBars) - startBars;
+/**
+ * Where a move stands in its own written beats at a motion time: the share of its time gone times its length. Live it ends on a
+ * beat (`moveEndBars`); a film leg ends where it is written to, and hands its end in.
+ */
+const moveBeatAt = (move: motion.MoveSpec, startBars: number, bars: number, endBars: number = motion.moveEndBars(move, startBars)): number => {
+  const length = endBars - startBars;
   return length <= 0 ? move.lengthBeats : Math.min(Math.max((bars - startBars) / length, 0), 1) * move.lengthBeats;
 };
 /**
@@ -83,20 +87,38 @@ const inCameraWindow = (move: motion.MoveSpec, beatWas: number, beat: number): b
   return camera !== undefined && cameraSpanTimes(move) !== 1 && beat > camera.fromBeat + motion.NEAR_A_BEAT && beatWas < camera.toBeat - motion.NEAR_A_BEAT;
 };
 
-interface Run { frames: number; first: Staged; last: Staged; end: motion.Mover; endBars: number }
+interface Run { frames: number; first: Staged; last: Staged; end: motion.Mover; endBars: number; move: motion.MoveSpec }
+/** A film leg (`moverOfMove`, as src/capture/drawn.ts makes it): the length handed in, if any, and the motion bars of each frame after the start. */
+interface FilmLeg { lengthBeats?: number; barsAt: (frame: number) => number }
 /**
  * Runs one move through the mover at 60 frames a second, from the frame it
  * starts on to the frame after it ends, and asserts M11 on every frame.
+ * With `film` the leg is the film's: one move on the bar it is told, exactly
+ * as long as written, walked on the film's own frames.
  */
-function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, bars: number) => Staged, weatherId: string, options: { reducedMotion?: boolean; start?: number; move?: motion.MoveSpec } = {}): Run {
+function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, bars: number) => Staged, weatherId: string, options: { reducedMotion?: boolean; start?: number; move?: motion.MoveSpec; film?: FilmLeg } = {}): Run {
   const start = options.start ?? 1.3;
-  let mover = motion.moverFollow(motion.moverAt(from, options.reducedMotion ?? false), to, start);
+  const film = options.film;
+  let mover = film
+    ? motion.moverOfMove(from, to, start, { lengthBeats: film.lengthBeats, reducedMotion: options.reducedMotion ?? false })
+    : motion.moverFollow(motion.moverAt(from, options.reducedMotion ?? false), to, start);
   expect(mover.legs, 'a move starts').toHaveLength(1);
   // A made move in the place of the table's (the camera's own window, below): the mover runs it as it runs its own.
   if (options.move) mover = { ...mover, legs: [{ ...mover.legs[0], move: options.move }] };
   const leg = mover.legs[0];
-  const endBars = motion.moveEndBars(leg.move, start);
-  const frames = Math.ceil((endBars - start) / FRAME_BARS) + 1;
+  expect(leg.film === true, 'the leg is a film leg only when asked').toBe(film !== undefined);
+  // The film's move is exactly as long as written; live it ends on a beat.
+  const endBars = film ? start + motion.barsOfBeats(leg.move.lengthBeats) : motion.moveEndBars(leg.move, start);
+  expect(motion.legState(leg, endBars + 9).endBars).toBe(endBars);
+  const barsAt = film ? film.barsAt : (f: number) => start + f * FRAME_BARS;
+  let frames = Math.ceil((endBars - start) / FRAME_BARS) + 1;
+  if (film) {
+    // The film's frames are the cut list's, not 60 to a beat: the first frame at or after the end, and one more.
+    let n = 0;
+    while (barsAt(n) < endBars) n += 1;
+    frames = n + 1;
+  }
+  let doneAt = -1;
   const a = cameraNumbers(stage(from, start).camera);
   const b = cameraNumbers(stage(to, start).camera);
   // The mean step is taken over the whole move, and inside the camera's own window over the camera's own span as the move names it.
@@ -111,10 +133,11 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
   const wrong: string[] = [];
   const label = `${leg.move.name} ${leg.move.from} to ${leg.move.to}`;
   for (let f = 0; f <= frames; f += 1) {
-    const bars = start + f * FRAME_BARS;
-    const beat = moveBeatAt(leg.move, start, bars);
+    const bars = barsAt(f);
+    const beat = moveBeatAt(leg.move, start, bars, endBars);
     const most = inCameraWindow(leg.move, beatWas, beat) ? windowMost : wholeMost;
     mover = motion.moverSettle(mover, bars);
+    if (doneAt < 0 && mover.legs.length === 0) doneAt = f;
     const staged = motion.moverStaged(mover, bars, (state) => stage(state, bars));
     // The weather's object is in every frame, whole, and its phase is the motion time's.
     const weather = staged.objects.filter((one) => one.id === weatherId);
@@ -139,11 +162,13 @@ function run(from: motion.Shown, to: motion.Shown, stage: (state: motion.Shown, 
   }
   expect(wrong).toEqual([]);
   // The move ends on the arrived screen's own staging, object for object.
-  const endAt = start + frames * FRAME_BARS;
+  const endAt = barsAt(frames);
   expect(mover.legs).toHaveLength(0);
+  // A film leg is dropped on the first frame at or after its written end, never a frame sooner and never held to a beat.
+  if (film) expect(doneAt).toBe(frames - 1);
   expect(motion.sameShown(mover.shown, to)).toBe(true);
   expect(last).toEqual(stage(to, endAt));
-  return { frames, first, last, end: mover, endBars };
+  return { frames, first, last, end: mover, endBars, move: leg.move };
 }
 
 describe('stageMove: one staging from two and a move', () => {
@@ -453,6 +478,105 @@ describe("the camera's bound: FASTEST times its mean step over its own span", ()
     expect(Math.max(...beats)).toBeLessThan(5);
     // Before the window as well: the camera named 4 to 6, the stray step in beats 1 to 3.
     expect(() => run(from, to, stray(1, 3), WEATHER, { move: made(4, 6) })).toThrow();
+  });
+});
+
+describe('a film leg (moverOfMove): the move the film hands the app, on the film\'s own frames', () => {
+  // The film's bar is the music's, 137 or 138 frames of 60 a second (cut/CUTLIST.json); a made-up leg is walked on 137.
+  const FILM_FRAME_BARS = 1 / 137;
+  const START = 15.25;
+  const even = (start: number) => (f: number) => start + f * FILM_FRAME_BARS;
+  /**
+   * The film's moves as the cut list and the motion table have them today, by cue; a new cut or a new table restates these lines.
+   * `tour:play` (the Map's step) has no move in the motion table: the app is at the new address at once.
+   * KNOWN DIFFERENCE, Dec 11, 2026: on Now a step between iPad and Desktop is the ring's move, never under `SIZE_RING.beats`
+   * (6), and the film writes 2 beats for `sizes:ipad` and `closeups:desktop` (the beats between their cues, src/film/moves.ts):
+   * the app's move is 4 beats longer than the film's count and runs on past the next cue. Whose number gives way is not this
+   * test's to say; the line names both until one does.
+   */
+  const WALKED = [
+    'sizes:phone: size-to-size 2 beats',
+    'sizes:ipad: size-to-size 6 beats, the film writes 2',
+    'tour:play: no leg',
+    'desk:lights: kind-to-kind 4 beats',
+    'desk:gather: kind-to-kind 4 beats',
+    'closeups:desktop: size-to-size 6 beats, the film writes 2',
+    'closeups:ipad: size-to-size 2 beats',
+  ];
+  /** One of each move of the table, as the mover names it. */
+  const EACH: [string, motion.Shown, motion.Shown][] = [
+    ['screen-to-screen', shown('/now'), shown('/tonight')],
+    ['tab-to-tab', shown('/wind'), shown('/moon')],
+    ['kind-to-kind', shown('/now?kind=northern_lights'), shown('/now?kind=thunderstorm')],
+    ['place-to-place', shown('/now?place=denver-co'), shown('/now?place=boise-id')],
+    ['hour-to-hour', shown('/now?time=06:00'), shown('/now?time=18:00')],
+    ['tab-to-tab', shown('/map?layer=rain'), shown('/map?layer=wind')],
+    ['size-to-size', shown('/now', 'iphone'), shown('/now', 'ipad')],
+  ];
+  it('one of each move, the table\'s own length: exact to the beat fraction, bounded frame by frame, ending on the arrived staging', () => {
+    for (const [name, from, to] of EACH) {
+      const written = motion.moveBetween(from, to) as motion.MoveSpec;
+      const done = run(from, to, madeUp, WEATHER, { start: START, film: { barsAt: even(START) } });
+      expect(done.move.name).toBe(name);
+      expect(done.move).toEqual(written);
+      expect(done.endBars).toBe(START + written.lengthBeats / 4);
+      // Not held to a beat: 15.25 bars is on a beat, so a start a third of a beat later shows it.
+      const late = START + 1 / 12;
+      expect(run(from, to, madeUp, WEATHER, { start: late, film: { barsAt: even(late) } }).endBars).toBe(late + written.lengthBeats / 4);
+    }
+  });
+  it('a length handed in stretches the move and every window in it; a size step is never under 2 beats', () => {
+    for (const [name, from, to] of EACH) for (const beats of [1, 2, 7, 8]) {
+      const written = motion.moveBetween(from, to) as motion.MoveSpec;
+      const done = run(from, to, madeUp, WEATHER, { start: START, film: { lengthBeats: beats, barsAt: even(START) } });
+      const size = name === 'size-to-size';
+      const length = size ? Math.max(2, beats) : beats;
+      expect(done.move.lengthBeats).toBe(length);
+      expect(done.endBars).toBe(START + length / 4);
+      if (size) expect(done.move.travels.map((one) => [one.fromBeat, one.toBeat])).toEqual(done.move.travels.map(() => [0, length]));
+      else {
+        const stretch = beats / written.lengthBeats;
+        expect(done.move.travels.map((one) => [one.name, one.fromBeat, one.toBeat])).toEqual(written.travels.map((one) => [one.name, one.fromBeat * stretch, one.toBeat * stretch]));
+        // The camera's own span stays the same share of the move: the bound's `times` is the table's.
+        expect(cameraSpanTimes(done.move)).toBeCloseTo(cameraSpanTimes(written), 9);
+      }
+    }
+  });
+  it('the film\'s own moves (src/film/moves.ts), each on the cut list\'s bars from its cue, at the film\'s 60 frames a second and the preview\'s 30', async () => {
+    const g = globalThis as Record<string, unknown>;
+    g.__FILM_BLOCK__ = JSON.parse(readFileSync('config/showcase.json', 'utf8')).film;
+    g.__FILM_RECORDED__ = ['20261205T0639Z'];
+    const moves = await import('../src/film/moves');
+    const timeline = await import('../src/film/timeline');
+    const seen = new Map<string, import('../src/film/moves').FilmMove>();
+    for (let frame = 0; frame < timeline.FILM_FRAMES; frame += 1) {
+      const one = moves.moveAt(frame);
+      if (one && !seen.has(one.cue)) seen.set(one.cue, one);
+    }
+    const sized = (path: string): motion.Shown => {
+      const one = address(path);
+      return { address: one, layout: (one.size.name ?? 'desktop') as Layout };
+    };
+    const walked: string[] = [];
+    for (const one of seen.values()) {
+      const from = sized(one.from);
+      const to = sized(one.to);
+      // An address the motion table has no move for is no leg: the app is at the new address at once (src/capture/drawn.ts).
+      if (!motion.moveBetween(from, to)) {
+        expect(motion.moverOfMove(from, to, one.startedAtBars).legs).toHaveLength(0);
+        walked.push(`${one.cue}: no leg`);
+        continue;
+      }
+      for (const every of [1, 2]) {
+        const done = run(from, to, madeUp, WEATHER, { start: one.startedAtBars, film: { lengthBeats: one.lengthBeats ?? undefined, barsAt: (f) => moves.motionBars(one.startedAtFrame + f * every) } });
+        // The leg ends where the mover's own move says. Where the film wrote the same length, that is the film's end too.
+        const end = moves.moveEndBars(one);
+        const same = one.lengthBeats === null || one.lengthBeats === done.move.lengthBeats;
+        if (end !== null && same) expect(done.endBars).toBe(end);
+        if (every === 1) walked.push(`${one.cue}: ${done.move.name} ${done.move.lengthBeats} beats${same ? '' : `, the film writes ${one.lengthBeats}`}`);
+      }
+    }
+    expect(walked).toEqual(WALKED);
   });
 });
 

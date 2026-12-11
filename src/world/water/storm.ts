@@ -1,0 +1,95 @@
+// The storm sea (kit/spec/MOTION.md 3.20, picture Hurricane: "a storm sea"; approved Showcase Hurricane: tall
+// peaked waves, white breaking crests with foam trailing behind them, on a dark slate sea). Drawn by the sea's own
+// pass (./shaders.ts, backgroundFrag) as the pans of ice are (./pans.ts): no pass, no target and no body of its own.
+// The pipeline hands one uniform, uStorm, the storm's share of this frame's sea by kind (1 for `hurricane`, 0 for
+// every other kind, between the two across a change of kind); with 0 nothing of this is read, so every other
+// kind's sea is what it was, to the bit. Before this file the water never read the wind: `hurricane` at 81 mph
+// drew the sea of `rain` at 8 mph.
+//
+// A FIRST MAKING (the lead's order of Dec 11, 2026, 12:52 PM MT: a part that is MISSING is built first, the look
+// after). What it lacks: the waves have no height (the sea is one level face, so no wave hides another and the
+// horizon is a straight line where the picture's is broken by crests), the foam does not trail down the back of a
+// wave or streak along the wind, no spray is torn from a crest, and the waves do not run faster in the wind.
+// Every number below is a starting number, set by eye on one still beside the picture; none is measured.
+
+import { f } from './num';
+
+export const STORM = {
+  /** The kinds whose sea is a storm, each with its share (1: whole). */
+  kinds: { hurricane: 1 } as Readonly<Record<string, number>>,
+  // The layout's own two sets of waves stand this many times steeper in a storm: the long set, then the fine
+  // ripple. (With both at 3, the fifth still of Dec 11, 2026, the fine ripple stood near the foot in an even
+  // crossed weave.)
+  ownTimes: [3, 1.4] as [number, number],
+  // The storm's swell: the long set read once more, `timesLonger` times longer, turned by its own angle and moved
+  // by its own offset so its crests are not the long set's (as the close swell is, ./settings.ts closeSwell), its
+  // slope times `gain`.
+  // `peakM`: the swell is read not where the pixel lies but this far down its own slope (metres for a slope of one),
+  // as a wave's water is carried toward its crest: the crests stand narrow and peaked, the troughs broad.
+  swell: { timesLonger: 2.5, gain: 22, turnDeg: 41, offsetM: [0.9, 2.3] as [number, number], peakM: 0.35 },
+  // The white of a breaking crest. A crest is where the swell's slope falls fastest across the water (its two
+  // slopes' fall over `stepM` either way, summed): foam begins where that fall is `crest[0]` and is whole by
+  // `crest[1]`. Its edge is broken by the fine set's own ripple (`ragged` of the fall). `white` is the foam's own
+  // colour; its light is the low sky's soft read over the foam's own place on the screen (`lowSky`, the ray's
+  // height), times `lift`, and the sun's by `sun`. (Lit by the zenith's and the horizon's light alone the foam
+  // stood no paler than the sea's pale faces under this kind's dark sky: the first still, Dec 11, 2026.)
+  // `lift` is large because this kind's low sky is dark navy today where the picture's is pale; it falls when the
+  // kind's sky is made.
+  // The wave's own body. A face that rises away from the eye is looked into, and gives back the light the water
+  // scatters under it: `colour` (the pass's own linear light) added in full where the slope along the view is `by`
+  // and over, nothing on a face that falls away. (Third still, Dec 11, 2026: the sea's middle fifth stood at rgb
+  // 6 13 27 where the picture's is 39 60 76, with the darkest tenth alike, 5 12 25 and 9 22 33; with a third of
+  // this colour, the fourth still, it stood at 13 27 43; with `by` 0.25 and the fine ripple at 1.4 times, the
+  // sixth, at 15 30 47.)
+  body: { colour: [0.084, 0.2, 0.34] as [number, number, number], by: 0.12 },
+  foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
+} as const;
+
+/** The storm's share of a kind's sea: 0 for every kind but a storm's. */
+export function seaStorm(kind: string | null): number {
+  return kind == null ? 0 : (STORM.kinds[kind] ?? 0);
+}
+
+const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
+
+// The slope: read after the two sets and the close swell are summed into `sl`, before the normal is made. It
+// leaves `stormFoam`, the foam's share at this pixel, and `stormFace`, the face the body's light reads, for the colour.
+export const STORM_SLOPE_GLSL = /* glsl */ `
+    float stormFoam = 0.0, stormFace = 0.0;
+    if(uStorm > 0.0){
+      mat2 turnT = mat2(${f(Math.cos(TURN), 5)}, ${f(Math.sin(TURN), 5)}, ${f(-Math.sin(TURN), 5)}, ${f(Math.cos(TURN), 5)});
+      float longerT = ${f(STORM.swell.timesLonger, 3)};
+      float lodT = clamp(log2(max(reach / float(FOOTA) / (uTile.z * longerT), 1.0)), 0.0, top);
+      vec2 qT = turnT * p.xz + vec2(${f(STORM.swell.offsetM[0], 3)}, ${f(STORM.swell.offsetM[1], 3)});
+      vec2 alongT = turnT * along;
+      float tileT = uTile.x / longerT;
+      vec2 slT = vec2(0.0);
+      float gainT = uStorm * ${f(STORM.swell.gain, 3)};
+      // The peak: one read where the pixel lies gives the slope it is carried down by.
+      qT -= (textureLod(uSea, qT * tileT, lodT).rg - 0.5) * (${f(STORM.swell.peakM, 3)} * gainT / TILE_GAIN_T);
+      for(int j = 0; j < FOOTA; j++) slT += textureLod(uSea, (qT + alongT * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * tileT, lodT).rg - 0.5;
+      sl += (slA * (chop.x * ${f(STORM.ownTimes[0] - 1, 3)} / float(FOOTA)) + slB * (chop.y * ${f(STORM.ownTimes[1] - 1, 3)} / float(FOOTB))) * (uStorm / TILE_GAIN_T) + (slT * turnT) * (gainT / float(FOOTA) / TILE_GAIN_T);
+      // The face the body's light reads: the slope toward the eye without the fine ripple, whose even rows near the
+      // foot drew a weave in that light (seventh still).
+      stormFace = dot(sl, along) - dot(slB, along) * (chop.y * ${f(STORM.ownTimes[1], 3)} / float(FOOTB) / TILE_GAIN_T);
+      // The crest: the swell's slope falling across the water, by two differences either way.
+      float eT = ${f(STORM.foam.stepM, 4)}; float lodF = max(lodT, 1.0);
+      float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
+                   + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
+      float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
+      stormFoam = uStorm * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+    }
+`;
+
+// The colour: read after the sea's own colour is whole, before the horizon's row. The wave's own body first, on
+// the faces looked into. The foam is a white face turned
+// up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
+export const STORM_COLOUR_GLSL = /* glsl */ `
+    if(uStorm > 0.0) col += vec3(${f(STORM.body.colour[0], 4)}, ${f(STORM.body.colour[1], 4)}, ${f(STORM.body.colour[2], 4)}) * (uStorm * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
+    if(stormFoam > 0.0){
+      Light Lf = light(p, n);
+      vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})
+        * (skySoft(safeNormalize(vec3(d.x, ${f(STORM.foam.lowSky, 3)}, d.z))) * ${f(STORM.foam.lift, 3)} + Lf.sun * (${f(STORM.foam.sun, 3)} * max(dot(n, Lf.sunDir), 0.0)));
+      col = mix(col, foamLit, stormFoam * (1.0 - under));
+    }
+`;
