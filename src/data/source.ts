@@ -23,6 +23,7 @@ import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { openFieldDoor } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -249,6 +250,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
+  // guarded calls; on a made page it is shut, so capture and the showcase never call out.
+  openFieldDoor(
+    loadedAt.data === 'live' && outside !== null && outsideBytes !== null
+      ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
+      : null,
+  );
   const held = new Map<string, Held>();
   const loading = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();

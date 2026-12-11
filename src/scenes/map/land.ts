@@ -25,7 +25,8 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
-import { decodePng, parseFieldsIndex, parseFieldsMeta, readLayerNow, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { parseFieldsMeta, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { readLayerShown, readStepShown } from '../../data/fieldDoor';
 import { SHOWCASE_DAY } from '../../data/shipped';
 import { form } from '../../motion/ease';
 import { LATE_OBJECTS_BEATS } from '../../motion/settings';
@@ -246,6 +247,7 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let live: ReturnType<typeof createLiveClock> | null = null;
   // SCRATCH SEAM (the land's lab, the layers' cell): the Temperature layer's picture at the instant the slab shows, read once.
   let tempShown: { picture: Picture; layer: FieldLayer } | null = null, tempRead: Promise<void> | null = null;
+  let tempAgain: number | null = null;
   // SCRATCH SEAM (the land's lab, cell W): the Wind layer's picture of the hour the slab shows, of the showcase day's forecast, one read an hour.
   const winds = new Map<number, Picture | null>();
   let windRead: Promise<void> | null = null;
@@ -253,11 +255,13 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     read,
     temp(frame, object) {
       if (object.values.layer !== 'temperature' || !readers.picture) return null;
-      if (!tempRead) {
-        const fields = `${SHOWCASE_DAY}/fields/`;
-        tempRead = readLayerNow('temp', mapShownMs(frame, object), (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
-          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) tempShown = { picture: got.picture, layer }; })
-          .catch(() => undefined);
+      // A read that gave no field (Live: the data repository late or refused) is asked again a minute of the instant shown after.
+      if (!tempRead || (tempAgain !== null && mapShownMs(frame, object) >= tempAgain)) {
+        const fields = `${SHOWCASE_DAY}/fields/`, shownMs = mapShownMs(frame, object);
+        tempAgain = null;
+        tempRead = readLayerShown('temp', shownMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) tempShown = { picture: got.picture, layer }; else tempAgain = shownMs + 60000; })
+          .catch(() => { tempAgain = shownMs + 60000; });
       }
       return tempShown;
     },
@@ -268,10 +272,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       if (!winds.has(hourMs)) {
         winds.set(hourMs, null);
         const fields = `${SHOWCASE_DAY}/fields/`;
-        windRead = readers.shipped(`${fields}index.json`)
-          .then((raw) => parseFieldsIndex(raw).forecast?.wind.find((file) => file.validMs === hourMs))
-          .then((file) => (file ? readers.picture!(fields + file.path) : null))
-          .then(async (bytes) => { if (bytes) winds.set(hourMs, await decodePng(bytes)); })
+        windRead = readStepShown('wind', hourMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((picture) => { if (picture) winds.set(hourMs, picture); })
           .catch(() => undefined);
       }
       return winds.get(hourMs) ?? null;

@@ -34,4 +34,6 @@ export const BANKS = {
   beyond: 0.04,
   /** The pictures held at once (one an hour shown). */
   held: 4,
+  /** A read that gave no field is asked again this long after, by the instant shown (a Live page whose data repository is late). */
+  againMs: 60000,
 } as const;
