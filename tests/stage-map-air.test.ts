@@ -28,8 +28,8 @@ const READERS: Record<string, { parts: string[]; onMap?: string }> = {
   'src/world/family/index.ts': { parts: ['platforms'] },
   'src/world/pipeline.ts': { parts: ['rain'], onMap: 'plumb: the ruling' },
   'src/world/small/index.ts': { parts: ['small-icons'] },
-  // Read against the Map Dec 11, 2026: the smoke's billows stand on Now under the kind smoke alone (src/scenes/now/world.ts, `world.billows`); the Map stages no kind's part.
-  'src/world/smoke/index.ts': { parts: ['smoke-billows'] },
+  // Read against the Map Dec 11, 2026: the Map stages the smoke's billows under the kind smoke; in its still air their travel is the least share the smoke's own settings hold it to (src/world/smoke/index.ts, `billowWind`, `windK`), to the side the wind's direction gives.
+  'src/world/smoke/index.ts': { parts: ['smoke-billows'], onMap: 'the travel at its least share, by the direction alone, which stays' },
   'src/world/weather/lean.ts': { parts: ['rain'], onMap: 'plumb: the ruling' },
   'src/world/weather/parts.ts': { parts: ['snow', 'smoke-embers'], onMap: 'the snow plumb, as the rain; the embers go by the direction alone, which stays' },
   'src/world/weather/setup.ts': { parts: ['rain'], onMap: 'plumb: the ruling' },
