@@ -132,10 +132,10 @@
     {
       "name": "controls-flat",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "fallback",
       "file": "src/ui/controls/standIn.ts",
-      "sha256": "fb1e6fac48f507dc0b6efc30344176c930895368a37e5c8881ec18af3b54146f",
-      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). What still stands in: the search glyph and the Back chevron are plain strokes drawn by the page, and where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page', and Search on iPhone, whose plain dark screen covers the canvas) the page lays a flat fill, the named fallback of D214; two of the screens' own buttons still lay that fill themselves."
+      "sha256": "00d3508b6f363f954fee98c8fde9856f5c1b73aef729d81ddd050af1988b6b1b",
+      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the page lays a flat fill under each control (`FLAT`, src/ui/controls/standIn.ts), read by every control and by the screens' own buttons through the page's properties `--page-glass`, `--page-glass-lit` and `--page-edge`. A stand-in until Dec 11, 2026: by then no button of a screen laid the fill by itself (the Add pill on Now and the remove buttons of Places stand on the canvas's glass, main `69ca5050`), and the search glyph and the Back chevron are shapes fit to the approved pictures, drawn by the page (`SearchGlyph` and `Chevron`, src/ui/controls/Controls.tsx; the row `glyph-set` says the same of the magnifier); the flag STAND_IN_CONTROLS went with it. The glyphs keep the attribute `data-standin=\"glyph\"` as their name on the page."
     },
     {
       "name": "values-slot",
@@ -164,10 +164,10 @@
     {
       "name": "icons-on-panels",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "cfccc3db0b05efdfb8f29eaaed942caee1d203b7522b7298ff1f107be69342db",
-      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen, Search's list and its lit row apart: the canvas draws the icons of those over their glass now, so Search's rows show their icons on Desktop and iPad (ended for them alone by the lead, Dec 6, 2026, 10:35 PM MT). No other screen hands the canvas a glass panel today, so the filter holds nothing back in any frame; it stands for a panel that comes before its glyph is drawn over glass. Struck, and the filter with it, when every glyph that can stand on a panel is drawn in the pass after the panels'."
+      "sha256": "cbd61b4186947366017aece744c4a04fdedc58b7b31d933521e28a6f04a50eb6",
+      "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
       "name": "ring-of-light",
@@ -246,7 +246,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "50d44e7194d99e47982df5e4b75d0af8de67ad32e9f4ebe4b39f8edaa3ee549b",
+      "sha256": "28f3d6a026ec1c39f989a754e9a7498eeab1d883fe96afffa83155515eacf562",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
