@@ -669,7 +669,11 @@ export const VAPOUR = {
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
-    'hot-haze': { dense: 0.1, darkBase: 0, fill: 0.9, bright: 1 },
+    // Hot's bright, Dec 11, 2026 (the lead's line of 3:03 PM MT gave the pale flat bar on Hot's line to the sky's seat;
+    // this line is the sky's, in the vapour's file by order 278): at 1 the body, lit by the frame's own cool light
+    // in an amber sky, stood as a pale level bar over the line (199, 155, 147 of 255 on a sky of 201, 129, 85,
+    // MEASURED on Desktop); 0.35 was drawn and still read as a bar; at 0.2 it is a faint warm strip.
+    'hot-haze': { dense: 0.1, darkBase: 0, fill: 0.9, bright: 0.2 },
     'cold-sea-smoke': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is

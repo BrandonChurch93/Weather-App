@@ -54,6 +54,16 @@ export const RAIN = {
   // crossings a loop, its sign the way: +1 goes toward +x, the way the lower arm's bands flow (counterclockwise as the
   // camera sees it; the way was decided by the rain's seat on Dec 11, 2026, with no ruling yet).
   sweep: { kind: 'hurricane', rateK: 3, wide: 0.22, turns: 1 },
+  // The showers' rate (MOTION 3.5). A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT. `swing`: "its rate swells
+  // and thins once per loop"; "rain rate sets the middle of the swing (the swing is ± a third of it)"; "the rate's swing is a
+  // cycle that shapes how many slots are born at each phase": a drop is kept by the rate at the share of the loop it is born
+  // on, so the swing closes with the loop. `kind`: the one kind that carries it; `third`: the swing's share of the rate.
+  // `burst`: "the rate rises to 10 mm/h over 2 beats, holds 4 beats, falls over 4 beats": a drop is kept by the rate on the
+  // beat of the burst it is born on. `name`: the event's name on the frame; `beats`: the event's length. The fall is the
+  // beats left less the longest a drop is in the air (`births.airShownS`), so the last drop a burst adds has landed when the
+  // event ends and none leaves the air but by landing. "Reduced motion: no swing and no burst."
+  swing: { kind: 'showers', third: 1 / 3 },
+  burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
@@ -658,6 +668,17 @@ export const SNOW = {
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
+  /**
+   * The blizzard's two events on the open driving snow (MOTION 3.10; the frame's events), a first form. `gust`: "speed
+   * x 1.4 ... for 3 beats"; `lull`: "speed x 0.6 for 4 beats". `speedK`: the stream's speed at the event's middle, times
+   * its own; `beats`: the event's length. The speed goes by one smooth wave over the event that begins and ends at the
+   * stream's own speed and adds no travel in all (it draws back a little on each side of its middle, `snowWind` of
+   * ./snow.ts), so a fleck is where it would have been when the event ends and nothing jumps. The gust's "density x
+   * 1.5" is not here: Desktop's table of draws has no room for half as many flecks again (`driving`, above). None under
+   * reduced motion (MOTION 3.10: "no gust").
+   */
+  gust: { name: 'gust', speedK: 1.4, beats: 3 },
+  lull: { name: 'lull', speedK: 0.6, beats: 4 },
   /**
    * The lay of the large flakes of the open fall, a table and no search: each takes a lane across (`across` of the width on from the
    * one before) and starts its fall `phase` on from the one before; a fall's own place moves it only by `jitter`, a share of the width

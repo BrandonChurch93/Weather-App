@@ -43,7 +43,7 @@ import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLackin
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { addressDrawn } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
-import { fadeOther } from '../ui/frame/fade';
+import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
@@ -441,6 +441,27 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /**
+   * Under reduced motion a visitor's step of layout is a 1-beat fade (kit/spec/MOTION.md, 12.12): the interface of the layout arrived at
+   * comes by the fade's own share, as the canvas does, where before it stood whole in the step's one frame. `sizeFadeAsked`: the frames laid
+   * since the step, or null when none is in hand; a step whose fade has not begun after `SIZE_FADE_WAIT` frames shows the interface whole.
+   */
+  let sizeFadeAsked: number | null = null;
+  let sizeFadeBegun = false;
+  const SIZE_FADE_WAIT = 12;
+  const sizeFade = (moving: MoveNow | null): number | null => {
+    if (sizeFadeAsked === null) return null;
+    if (moving !== null && moving.move.name === REDUCED_FADE && !moving.state.done) {
+      sizeFadeBegun = true;
+      return Math.min(1, Math.max(0, moving.state.share));
+    }
+    sizeFadeAsked += 1;
+    if (sizeFadeBegun || sizeFadeAsked > SIZE_FADE_WAIT) {
+      sizeFadeAsked = null;
+      return null;
+    }
+    return 0;
+  };
   /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
@@ -535,7 +556,10 @@ function start(): void {
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
     // LAB (step 2): the glass of the tab pill as a layout forms it at its own size.
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
-    return slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
+    const share = at.uiShare;
+    return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
@@ -547,7 +571,9 @@ function start(): void {
     // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
     // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
-    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
+    const blocks = shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
+    // Under `ui=<share>` the dark under the type comes with the type (the film fades the type itself).
+    return at.uiShare < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * at.uiShare })) : blocks;
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -641,6 +667,7 @@ function start(): void {
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
+            sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
@@ -854,6 +881,11 @@ function start(): void {
         slideRest = frameLayout(left.width, left.height, insetsAt(store.address(), left.width, left.height, null), null, was as LayoutName);
         slideFrom = was;
         slideBegun = false;
+      }
+      // Under reduced motion the step is a fade: the interface arrived at comes by its share (`sizeFade`).
+      if (reducedMotion && pickLayout(width, height, was) !== was) {
+        sizeFadeAsked = 0;
+        sizeFadeBegun = false;
       }
       live.resize(width, height, window.devicePixelRatio);
       // LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows
