@@ -1,0 +1,19 @@
+picture                     255 deg: ground  56  70  95 luma  68 | 7 points less ground:  +29  +76  +55  -15  -36  -15  +33 | outer half  92 111 136 (+40) inner half  36  45  62 (-24) | darker>8: 46 % brighter>8: 42 % darkest -42 brightest +83
+ours 0.06 m (as it stands)  255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79   +0  +11   +5   +0  +20  +71 | outer half  71  74  97 (+26) inner half  69  73  92 (+25) | darker>8:  3 % brighter>8: 53 % darkest -8 brightest +118
+ours 0.5 m                  255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78   +4  +11   +7   -6  +14  +71 | outer half  68  74  99 (+25) inner half  63  67  82 (+18) | darker>8: 17 % brighter>8: 50 % darkest -19 brightest +117
+ours 10 m                   255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78  -20  +11   +1  -20  +13  +71 | outer half  66  70  93 (+22) inner half  58  62  77 (+14) | darker>8: 39 % brighter>8: 50 % darkest -21 brightest +117
+ours 100 m                  255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78  -20  +11   +2  -20  +13  +71 | outer half  62  68  92 (+20) inner half  56  61  75 (+12) | darker>8: 42 % brighter>8: 50 % darkest -21 brightest +117
+
+picture                     285 deg: ground  31  55  83 luma  52 | 7 points less ground:  +46  +57  +58   -7  -19   +0  +46 | outer half  95 111 138 (+57) inner half  37  46  64 (-6) | darker>8: 29 % brighter>8: 48 % darkest -26 brightest +99
+ours 0.06 m (as it stands)  285 deg: ground  37  50  83 luma  49 | 7 points less ground:  +91   +0   +1   +2   +0  +23  +87 | outer half  61  69  93 (+19) inner half  65  73  95 (+23) | darker>8:  3 % brighter>8: 32 % darkest -9 brightest +118
+ours 0.5 m                  285 deg: ground  37  50  83 luma  49 | 7 points less ground:  +90   +0   +1   -2  -13  +14  +87 | outer half  58  68  93 (+18) inner half  57  64  81 (+14) | darker>8: 28 % brighter>8: 28 % darkest -22 brightest +117
+ours 10 m                   285 deg: ground  37  50  83 luma  49 | 7 points less ground:  +90   +0   +1   -3  -24  +14  +87 | outer half  57  66  90 (+16) inner half  53  60  75 (+10) | darker>8: 35 % brighter>8: 28 % darkest -25 brightest +117
+ours 100 m                  285 deg: ground  37  50  83 luma  49 | 7 points less ground:  +90   +0   +1   -4  -24  +14  +87 | outer half  57  66  90 (+16) inner half  53  60  75 (+10) | darker>8: 35 % brighter>8: 28 % darkest -25 brightest +117
+
+picture                      75 deg: ground  10  42  76 luma  38 | 7 points less ground:  +38  +26  +32  +22  +45  +36  +38 | outer half  41  63  89 (+22) inner half  55  89 122 (+46) | darker>8:  3 % brighter>8: 89 % darkest -21 brightest +107
+ours 0.06 m (as it stands)   75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12  +11  +17   +8 +103 | outer half  26  44  82 (+14) inner half  41  59  91 (+28) | darker>8:  0 % brighter>8: 88 % darkest +1 brightest +103
+ours 0.5 m                   75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +55  +19  +17   +9  +17   +2 +102 | outer half  35  52  90 (+22) inner half  39  56  87 (+26) | darker>8:  0 % brighter>8: 80 % darkest +1 brightest +102
+ours 10 m                    75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +42   +0  +45   +7  +17   +0 +102 | outer half  33  46  78 (+17) inner half  38  55  85 (+24) | darker>8:  0 % brighter>8: 57 % darkest +0 brightest +102
+ours 100 m                   75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +42   +0  +43   +7  +17   +0 +102 | outer half  34  46  76 (+16) inner half  38  55  85 (+24) | darker>8:  0 % brighter>8: 53 % darkest +0 brightest +102
+
+(2448, 1754)
