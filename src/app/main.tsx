@@ -848,6 +848,8 @@ function start(): void {
       const drew = stops !== null && live.drawStand();
       if (drew) {
         standMs = performance.now() - from;
+        // The frame drawn stood in the move for its one frame; the mover is back at rest, and the slide is to begin with the move itself.
+        slideBegun = false;
         flushSync(render);
       }
       // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
