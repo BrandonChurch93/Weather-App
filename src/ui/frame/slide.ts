@@ -217,7 +217,9 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
       const day = /^day:(\d)$/.exec(name), wide = wideHere.get(name);
       if (!row || !day || wide === undefined) return null;
       const middle = (row[0] + row[6]) / 2;
-      return middle + (row[Number(day[1])] - middle) / between - wide / 2;
+      // The box is centred as it is drawn: a part that is not `sized` is drawn `size` times its resting width from its own corner
+      // (MEASURED on a drag from 890 to 960 px: 110 px drawn for 88.4 px at rest, and the words stood up to 12.8 px right of their plate).
+      return middle + (row[Number(day[1])] - middle) / between - (wide * (sized.has(name) ? 1 : size)) / 2;
     };
     const pose = (name: string): Slid | null => {
       const at = here.get(name), before = was.get(name);
