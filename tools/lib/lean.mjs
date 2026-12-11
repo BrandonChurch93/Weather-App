@@ -163,6 +163,23 @@ export function searchedOf(source, lang) {
 export const PRODUCT_TEXT = Object.freeze({ marks: true, zeros: true, ends: true });
 
 /**
+ * A NUMBER'S ZEROS, as a way of writing and nothing more: every float of `text` written as the product's build may
+ * write it (`0.5` is `.5`, `1.0` is `1.`, `10.50` is `10.5`, `0.0` is `0.`), by the same pattern and the same rule as
+ * the pass of `leanPieces` (never a number with an exponent or a suffix, never one with a letter, a digit or a dot
+ * right beside it). It knows no held line, no line of the preprocessor and no piece's end: it is NOT what the build
+ * does to a text, it is the ONE spelling two texts are put into before one is searched for in the other, so that a
+ * search finds a number whether the build took its zeros or left them (the compile read's count of the shader texts
+ * of src/, tools/compile.mjs). Give it the text with its white space still in: beside a letter a number is not one.
+ * It reads nothing outside itself: tools/compile.mjs hands its text to the page (`leanZeros.toString()`).
+ */
+export function leanZeros(text) {
+  return String(text).replace(/(?<![\w.])(\d+)\.(\d+)(?![\w.])/g, (whole, before, after) => {
+    const b = before.replace(/^0+/, ''), a = after.replace(/0+$/, '');
+    return `${b === '' && a === '' ? '0' : b}.${a}`;
+  });
+}
+
+/**
  * The pieces of one template literal between its `${...}`, as written in the source, made lean. The same count of
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched
  * for (never taken apart).

@@ -25,6 +25,12 @@
 // page handed to the driver. A text none of whose pieces reached the driver is NOT REACHED: the set has a hole (or
 // the text is dead), and the run ends 1 until an address is added to the set (tools/lib/compile-set.mjs) or the
 // text is entered in NOT_LINKED here with its reason.
+// Both sides of that search are put into one spelling of numbers first (the lead's word of Dec 11, 2026, 8:16 AM
+// MT): the product's build writes a number without its zeros (`0.0` is `0.`, tools/lib/lean.mjs, `zeros`), so the
+// piece of src/ and the driver's text each go through `leanZeros` before the white space is taken out
+// (`zeroless` of `shaderPieces`; the page's side in `KEEP_TEXTS` below). Searched letter for letter as
+// written, a piece with a number in it is never found in a build made lean (`d.y>=0.0?` of src/ is `d.y>=0.?` in
+// the build): 50 texts read as NOT REACHED on the dry tip 9456cdc0 by that search.
 //
 // TWO SETS FROM ONE LIST (the lead's ruling of Dec 7, 2026, 12:48 PM MT). The whole set is every step and every
 // live level; it runs at each join's whole check and whenever a head changes a shader's text or a door, and has no
@@ -56,6 +62,7 @@ import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
+import { leanZeros } from './lib/lean.mjs';
 import { builtFailLines, scanBuilt, shaderPieces } from './lib/strict.mjs';
 import { THREE_ROWS, threeVersion } from './lib/three-rows.mjs';
 
@@ -112,30 +119,43 @@ const pieces = shaderPieces();
 
 /**
  * Runs in the page before any of its own, after the hook: keeps the text of every shader handed to the driver,
- * comments and all white space out, as `shaderPieces` cuts the text of src/; and each text once as it was handed
- * (`__shaderRaw`), for the built text's reading of bare calls.
+ * comments and all white space out, as `shaderPieces` cuts the text of src/ (`__shaderTexts`: a page opened for one
+ * text waits on it); each text once as it was handed (`__shaderRaw`), for the built text's reading of bare calls;
+ * and the text with every number written the build's leanest way before the white space goes
+ * (`__shaderTextsZeroless`, by `leanZeros` of tools/lib/lean.mjs, the product's own number pass as a spelling): the
+ * count of the shader texts of src/ searches there, with the same spelling on its own side, so a number is found
+ * whether the build took its zeros or left them. The script stands here, in the tool, because
+ * tests/tools-strict-nets.test.mjs reads this file for it; tests/tools-compile-zeros.test.mjs runs it with no browser.
  */
 const KEEP_TEXTS = `(() => {
+  const leanZeros = ${leanZeros.toString()};
   const kept = new Set();
   const raw = new Set();
+  const zeroless = new Set();
   window.__shaderTexts = kept;
   window.__shaderRaw = raw;
+  window.__shaderTextsZeroless = zeroless;
   for (const Context of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
     if (typeof Context !== 'function') continue;
     const source = Context.prototype.shaderSource;
     Context.prototype.shaderSource = function shaderSource(shader, text) {
       raw.add(String(text));
-      kept.add(String(text).replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').replace(/\\/\\/[^\\n]*/g, ' ').replace(/\\s+/g, ''));
+      const plain = String(text).replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').replace(/\\/\\/[^\\n]*/g, ' ');
+      kept.add(plain.replace(/\\s+/g, ''));
+      zeroless.add(leanZeros(plain).replace(/\\s+/g, ''));
       return source.call(this, shader, text);
     };
   }
 })();`;
 
-/** Which pieces the page's shaders hold: for each text of src/, for each of its pieces, true or false. */
+/**
+ * Which pieces the page's shaders hold: for each text of src/, for each of its pieces, true or false. Both sides are
+ * in the one spelling of numbers (`zeroless`): the piece of src/ and the text the driver was handed.
+ */
 const piecesReached = (page) => page.evaluate((all) => {
-  const texts = [...(window.__shaderTexts ?? [])];
+  const texts = [...(window.__shaderTextsZeroless ?? [])];
   return all.map((list) => list.map((piece) => texts.some((text) => text.includes(piece))));
-}, pieces.map((text) => text.pieces));
+}, pieces.map((text) => text.zeroless));
 
 /** The built text's reading of a page: its texts as handed, read for bare calls, three's own rows blanked by exact text. */
 const bareOf = async (page) => scanBuilt(await page.evaluate(() => [...(window.__shaderRaw ?? [])]), THREE_ROWS.map((entry) => entry.row));
@@ -277,7 +297,7 @@ if (flag('same-as-full')) {
 }
 
 const dist = distHash();
-const key = sha256(JSON.stringify({ dist, flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, ratio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, pieces: pieces.map((text) => text.pieces), bare: THREE_ROWS.map((entry) => entry.row) }));
+const key = sha256(JSON.stringify({ dist, flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, ratio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, pieces: pieces.map((text) => text.pieces), zeroless: pieces.map((text) => text.zeroless), bare: THREE_ROWS.map((entry) => entry.row) }));
 const pages = [];
 const started = Date.now();
 let drawn = 0;
@@ -308,7 +328,7 @@ for (const size of sizes) {
 // The pages opened once: one record for both sets.
 if (onces.length > 0) {
   const file = join(folder, 'once.json');
-  const onceKey = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, pages: onces, frames: LIVE_FRAMES, pieces: pieces.map((text) => text.pieces), bare: THREE_ROWS.map((entry) => entry.row) }));
+  const onceKey = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, pages: onces, frames: LIVE_FRAMES, pieces: pieces.map((text) => text.pieces), zeroless: pieces.map((text) => text.zeroless), bare: THREE_ROWS.map((entry) => entry.row) }));
   const kept = !flag('fresh') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (kept && kept.key === onceKey) {
     pages.push(...kept.pages);

@@ -17,6 +17,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT } from './facts.mjs';
+import { leanZeros } from './lean.mjs';
 
 export const GUARDED = ['pow', 'normalize', 'asin', 'acos', 'atan'];
 export const MOST_TEXTURES = 16;
@@ -203,8 +204,14 @@ export function builtFailLines(page, found, most = 200) {
  * Every piece of shader text under src/, for the compile read's count (tools/compile.mjs): each string strict reads
  * as shader text, where it is, whether it holds a `main`, and its pieces: the text between its `${...}` and its
  * `#include` lines, comments and all white space out, those of `least` characters and more. A piece is the text
- * as it must reach the graphics card whatever is put between the pieces, and however the build made it lean
- * (tools/lib/lean.mjs takes out notes and spaces, never another character).
+ * as it must reach the graphics card whatever is put between the pieces, and however the build made it lean.
+ * tools/lib/lean.mjs takes out notes and spaces, and in the product's build a number's zeros too (`0.0` is `0.`,
+ * since Dec 10, 2026): so each text also carries `zeroless`, the same pieces one for one with every number written
+ * the build's leanest way (`leanZeros`, read before the white space goes: beside a letter a number is not one).
+ * The count searches for `zeroless` in the driver's text put the same way, so a number is found whether the build
+ * took its zeros or left them; `pieces` stay as written, for the lines that name a piece. The digits and dots that
+ * touch a piece's two ends are left out of `zeroless`: what a `${...}` holds may be the rest of the number, and
+ * then no one can say here how the whole number is written leanest.
  */
 export function shaderPieces(least = 32, files = sourceFiles()) {
   const found = [];
@@ -221,8 +228,10 @@ export function shaderPieces(least = 32, files = sourceFiles()) {
       // A piece put in at the end of a note's line (`// the pans: nothing read with no pans.${PANS}   // the plate`) is
       // still a piece put in: the note ends there, and the two texts on its sides are two pieces, not one.
       text = text.replace(/^([^\n]*?\/\/[^\n]*?)(\$\{_I_\s*\})(?=[ \t]*(?:\/\/[^\n]*)?$)/gm, '$1\n$2\n');
-      const pieces = withoutComments(text).split(/\$\{_I_\s*\}|^[ \t]*#include[^\n]*$/m).map((piece) => piece.replace(/\s+/g, '')).filter((piece) => piece.length >= least);
-      found.push({ at: `${path}:${lineOf(source, string.start)}`, main: /void\s+main\s*\(/.test(text), fragment: /gl_FragColor|\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b/.test(text), pieces });
+      const cut = withoutComments(text).split(/\$\{_I_\s*\}|^[ \t]*#include[^\n]*$/m).filter((piece) => piece.replace(/\s+/g, '').length >= least);
+      const pieces = cut.map((piece) => piece.replace(/\s+/g, ''));
+      const zeroless = cut.map((piece) => leanZeros(piece.replace(/^[\d.]+/, '').replace(/[\d.]+$/, '')).replace(/\s+/g, ''));
+      found.push({ at: `${path}:${lineOf(source, string.start)}`, main: /void\s+main\s*\(/.test(text), fragment: /gl_FragColor|\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b/.test(text), pieces, zeroless });
     }
   }
   return found;
