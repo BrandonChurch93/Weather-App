@@ -36,7 +36,11 @@ export const RAIN = {
   // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
   // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
   // which still stands there).
-  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  // `leaveBeats`: the beats the stage plays an unform over where a page is left (the stage's FORM_BEATS; tests/rain-births.test.ts
+  // ties the two): the open fall under a leaving cloud reads its share by these, so the births stopped as the unform began and
+  // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
+  // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
+  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
   // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
   // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
   // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
@@ -554,7 +558,12 @@ export const RAIN = {
     // the veil. At 0, or with every drop kept, the veil is the frame's visibility's alone. Fitted so the column under
     // the cloud returns at `low` the light it returns with every drop (MEASURED on iPhone's Now in thunderstorm,
     // frame 600, the mean of the column's box: 38.4 with every drop; at `low` 35.9 at 0, 37.3 at 1, 39.7 at 3).
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0 },
+    // `out`: a column the wind leans far stands out from under its cloud, over the open sky and the week's row, and
+    // there a veil thicker than its drops reads as one flat pale band (the kinds' sweep of Dec 11, 2026, 3:41 PM MT:
+    // Hurricane at the low level and under reduced motion). Between these two tangents of the veil's lean the rule
+    // of `lost` gives way to the count's own: leaned past the second the veil is taken by the share of the drops
+    // the level keeps, and under reduced motion by the share that law keeps (`reduced.countK`). A first form.
+    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
 
 /**
