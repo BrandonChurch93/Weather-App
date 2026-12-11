@@ -24,7 +24,12 @@ export interface PanelRect {
 }
 
 /** A touched panel's shares: `hover` 0 to 1 over its half beat, `press` 1 while held; both spring back to 0 over the release's beat. */
-export interface PanelTouch { hover: number; press: number }
+/**
+ * The ring of light of a press (MOTION 9.6): how far it has spread, 0 up to 1 over its beat, and the point of the
+ * frame it spreads from, CSS px from the frame's top left.
+ */
+export interface PanelRing { share: number; atPx: readonly [number, number] }
+export interface PanelTouch { hover: number; press: number; /** Given while a press's ring is on its way; left out otherwise. */ ring?: PanelRing }
 
 export interface InterfacePanel {
   id: string;

@@ -24,8 +24,8 @@ import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
-import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { RING_ARC, RING_FORM, RING_MARK, RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { tonightGlint, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+import { RING_ARC, RING_FORM, RING_MARK, RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -856,9 +856,10 @@ function workshop(context: PartContext) {
       }
       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
     },
-    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4, forming?: readonly [number, number, number]): void {
+    plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4, forming?: readonly [number, number, number], lights?: readonly GlassInnerLight[]): void {
       const one = wear(key, make, () => dress);
       if (one && forming) one.dress.arrival(...forming);
+      if (one && lights) one.dress.inner(lights);
       one?.dress.draw(pass, at);
     },
     dispose() { for (const one of kept.values()) one.dress.dispose(); for (const one of holders.values()) one.dress.dispose(); kept.clear(); holders.clear(); recipes.clear(); },
@@ -1190,12 +1191,25 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
  * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
  */
 export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
-  const shop = workshop(context), base = new Matrix4();
+  const shop = workshop(context), base = new Matrix4(), glintAt = new Matrix4(), glintSize = new Matrix4();
   let last: Readout[] = [];
   // `arrives` (Tonight's hours, settings: TONIGHT_HOURS_PART): each is drawn at the grade its arrival hands (./arrival.ts), as an hour of the ring, and not at all while nothing of it stands. `share`: the icon's width as a share of the box's (settings: TONIGHT_HOURS_SHARE).
   const walk = (pass: PartPass): Readout[] => pass.objects.flatMap((body) => {
     const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
-    return grade === null ? [] : [shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1), 'ring', false, grade)];
+    if (grade === null) return [];
+    const px = (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1);
+    const readout = shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, px, 'ring', false, grade);
+    // THE GLINT (settings: TONIGHT_GLINT; MOTION 7.3): a small star of light at the hour's foot as the tube's light passes under it, once a loop; only an hour that stands whole catches it.
+    if (arrives && readout.drawn && isWhole(grade) && typeof body.values.phase === 'number') {
+      const on = tonightGlint(pass.frame.motionBars, body.values.phase, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats, pass.frame.reducedMotion);
+      if (on > 0) {
+        const starM = spanM * TONIGHT_GLINT.span, starPx = px * TONIGHT_GLINT.span;
+        shop.plain(pass, `tonight-glint|${Math.round(starM * MICRO)}`, () => starMesh(starM, STARS.ring), { ...pearlDress('medium', starM * STARS.ring.waist * 2, RING.sparkle, [[0, 0]]), edgeCoverPx: STARS.edgePx, inner: { own: GLEAM.ringStar.own } },
+          glintAt.makeTranslation(x, y - spanM * TONIGHT_GLINT.foot, z).multiply(glintSize.makeScale(on, on, on)), undefined,
+          [{ at: [0, 0, 0], radiusM: Math.max(TONIGHT_GLINT.radius, FINEST_PX / 2 / Math.max(starPx, 1e-6)) * starM, amount: TONIGHT_GLINT.amount * on }]);
+      }
+    }
+    return [readout];
   });
   return {
     passes: GLASS_PASSES,
