@@ -836,10 +836,10 @@
     {
       "name": "cold-halo",
       "unit": "cold",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Stand-in: one thin bar where the ring's top stands; the ring itself needs a round shape of the drawer."
+      "state": "built",
+      "file": "src/world/cold/index.ts",
+      "sha256": "9df9287ab9f65fc9113c39a1db3be72b86efd1e4bf4ca29e330e5044b8d4a225",
+      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Built Dec 11, 2026, a first form: drawn by its own drawer `createHaloDrawer` (this file, given to the world by `registerColdParts`). One upright card in the square box the scene hands (`now.halo`), in the sea's image and behind the glass, that adds light and hides nothing: a thin ring, sharp and faintly red on its inner edge and soft outward, whole over the top and nearly gone at its foot, grained by the frame's own noise tile; a bright spot on it at the left and at the right, red on the side nearest the middle, with a short pale tail outward. The ring and the spots shimmer by 6%, three turns a loop, a quarter turn apart; the event `pulse` brightens both by 20% over its first third and eases them back; under reduced motion the ring is steady. LACKS: it is a drawn ring and not one made of the ice dust's flashes (the dust is not thicker on it); the spots are small soft discs with a short tail, where the approved Cold's are bright stars with long level rays and colour; the ring is as wide as the scene's box lets it be (1.68 of the sculpture), smaller than the picture's; the levels are numbers read by eye, not the frame's light."
     },
     {
       "name": "cold-thermometer",
@@ -1062,7 +1062,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
+      "sha256": "1e3f71ac260083e7205ac8183977b03d7c1fad6c9ac910308911ec4052d9283a",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
