@@ -178,7 +178,11 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       if (pass.shared.near) { panelU.uGlowAt.value = pass.shared.near.uGlowAt.value; panelU.uGlowCol.value = pass.shared.near.uGlowCol.value; }
       const m = pass.camera.matrixWorld.elements;
       panelU.uRight.value = [m[0]!, m[1]!, m[2]!]; panelU.uUp.value = [m[4]!, m[5]!, m[6]!]; panelU.uBack.value = [m[8]!, m[9]!, m[10]!]; panelU.uEye.value = [m[12]!, m[13]!, m[14]!];
-      panelU.uFrame.value = [format.width, format.height]; panelU.uTarget.value = [into.width, into.height];
+      // LAB (the grid, the lead's ruling b of Dec 9, 2026, 9:37 PM MT): the glass is staged in the canvas's whole CSS px. Through a change of
+      // size the frame is laid by the size as the move gives it, not rounded, while the canvas stands in whole px (src/capture/drawn.ts, `fit`):
+      // staged by the unrounded size a standing body lay on another share of a pixel in every frame. At a whole size nothing changes.
+      const wide = Math.round(format.width), high = Math.round(format.height);
+      panelU.uFrame.value = [wide, high]; panelU.uTarget.value = [into.width, into.height];
       panelU.uExposure.value = exposureOf(altitude); panelU.uScale.value = scale;
       const margin = (SHADOW.dropPx + SHADOW.softPx) * scale + 2;
       const readout: Readout[] = [];
@@ -194,7 +198,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
         panelU.uRim.value = [look.rim, look.rimLeast, RIM.ownColour, RIM.ceiling];
         panelU.uShadow.value = [SHADOW.dropPx, SHADOW.softPx, SHADOW.dark * look.shadow];
         panelU.uEdge.value = [RIM.linePx, RIM.bendPx * look.bend, RIM.reachPx * look.reach, RIM.toEye];
-        panelU.uQuad.value = quadOf(one.rect, glass ? margin : 0, format.width, format.height);
+        panelU.uQuad.value = quadOf(one.rect, glass ? margin : 0, wide, high);
         renderer.render(sPanel, eye);
         readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius });
       }
