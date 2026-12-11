@@ -294,3 +294,49 @@ MEASURED, the Map chip cell (lab37chip 84f42913 = 939550c6 plus 'map' in `OF_THE
 UNKNOWN: whether a viewer sees the plain ground kept at the step itself in (b); why the ring and icons lie over the hero on the jump; whether the film's own road shows the land's flips.
 
 Held, not built: the row's dip at the turn back (the lead's 12:01 PM ruling stands).
+
+## 9:20 to 9:50 PM MT, Dec 10, 2026 (D440 item 3: the ring over the hero, traced; D441: cell PD, the bytes, line 763)
+
+Orders (the lead): D440, about 9:20 PM: the chip cell stops; P27 and line 763 wait on his look; trace by measuring draws why the canvas ring and the week's icons lie over the hero on the live jump iPad to iPhone, and name the ONE mend with its expected wrong before any build. D441, about 9:36 PM: one cell, `PILL.begins` by the direction of the change; name the byte give-backs in three lines; send line 763 as it stands; the chip cell stays stopped; rows 518 and 519 are his.
+
+Turns (all on the queue; clock read from each turn's own line):
+| part | start | seconds | result (build) |
+| N82 lab copy 8, pad-phone | 9:25:03 | 81 | /tmp/dist-J2: 38 ok, 0 FAIL |
+| N83 the same | 9:26:24 | 77 | /tmp/dist-t37: 38 ok, 0 FAIL |
+| N84 lab copy 8, phone-pad-jump | 9:32:16 | 106 | /tmp/dist-J2: 36 ok, 0 FAIL |
+| N85 tsc, vitest five files | 9:41:28 | 10 | 0 errors; 80 of 80 (5a90aeeb) |
+| N86 build and bytes | 9:41:59 | 7 | /tmp/dist-PD: 619,709 B as sent |
+| N87 frame-checks lab copy e3, toward iPhone, shares 0 to 20 of 40 | 9:43:01 | 128 | /tmp/dist-PD: exit 1, line 763 at 6 shares |
+| N88 the same, shares 21 to 40 | 9:45:09 | 90 | /tmp/dist-PD: exit 0 |
+| N89 the same, toward iPad, shares 8 to 20 of 20 | 9:46:39 | 92 | /tmp/dist-PD: exit 0 |
+| N90 build and bytes of the stage's join alone (62cb5a16) | 9:48:11 | 8 | 619,761 B; the folder removed |
+
+Lab copy 8 of the size test (scratch, /tmp/wt-h/out/work/size-jump/size-slide-lab8.mjs): copy 7 plus a read of the stage's ring and week plates and of the boxes of the hero's and the place's words. No line of judgement changed.
+
+MEASURED, the jump iPad to iPhone, LIVE WINDOW (1194 x 834 to 393 x 852 in one step), J2 and tree 37 alike within 4 px:
+- iPad rest: ring (598, 370) reach 183. Stop 1: ring (196.6, 122) reach 60.2, iPad's ring times 393/1194. The seat handed for iPhone is (195, 436) reach 120; the ring rests there from stop 26.
+- The hero's words stand whole at iPhone's rest from stop 1: "82°" ink x 22 to 185, y 84 to 195; the "Feels like" line's ink y 213 to 224.
+- The ring's circle crosses the ink of "82°" at stops 1 to 13 and of the "Feels like" line at stops 6 to 15; the date line's box at stops 1 and 2. On the stills the sculptures touch the line through stop 16; clear at 18.
+- Plates' row (J2): y 236.7 at stop 1, width 36.6; rest 678.4, width 49.3. The icons lie on the "Feels like" line at stop 1.
+- The ring's own words and the day words in the page are at 0 through stop 19, 0.091 at stop 20.
+- The move is 25 stops, share 0.0407 a stop: 2.46 beats.
+MEASURED, the jump iPhone to iPad, LIVE WINDOW, J2:
+- Ring (595.1, 427.5) reach 120 at stop 1 to (596.9, 369.4) reach 183 at stop 26. The hero travels, "82°" box (8.5, 47) to (32.5, 103); never crossed.
+- Day words against their plates: the first day's 32 px right at stop 1, 90 px at stop 13, within 3 px at stop 26; the seventh's 35 px right at stop 1, 54 px left at stop 15. "WED 79° 55°" is cut by the window's right edge at stop 1. Taken to be the row's dip the lead holds; not touched.
+- My line sent before this draw (the ring starting large below the foot) was wrong.
+
+STATED, the cause: two clocks on one picture. The cut (src/ui/frame/slide.ts lines 204 to 211 on 219619aa, row 444) lets nothing travel on a jump that narrows under JUMP_FLOOR and stands place, hero, tab pill and search field whole from the first frame. The stage follows kit/spec/MOTION.md 9.3, the camera from one layout's rest values to the next, so iPad's world seen in the 393 window eases to iPhone's seat under a hero already standing there. The tab pill's 742 px step at the turn is in the same cut, the frame's lines.
+
+The ONE mend named (not built, not said to work): on a cut the world is cut with the frame, at the seam src/capture/drawn.ts lines 708 to 711 (`reflowNow`). Its expected wrong as sent: the ring and plates stand 1.9 s without their words; nothing travels, a stand and a fade, and 9.3's camera line is not followed on a jump (the lead's ruling needed); sky, sea and rain read the same seam and would turn in the jump's frame; the ring still steps in one frame at the jump; the turn back inside a cut and the stage's tests UNKNOWN. Not chosen: 'hero' out of the standing list (1.9 s without the temperature; tests/size-slide.mjs lines 81 and 299).
+
+MEASURED, cell PD (lab340pd 5a90aeeb, on lab340p: `PILL.narrows` 27/60 where the window narrows, `PILL.begins` 19/60 where it widens; src/ui/frame/slide.ts alone), CAPTURE road:
+- Toward iPhone, 41 shares: the reads are P27's line for line. Line 763 red at 0.25 to 0.375 with the home bar below the frame's foot; inside the frame clear by 14.2 px or more.
+- Toward iPad, shares 0.4 to 1: the reads are J2's line for line; the stills at 0.8 and 0.9 are J2's byte for byte.
+- tsc 0 errors; five test files 80 of 80. Bytes as sent 619,709: 5,309 over 614,400.
+STATED: the two ways are no mirrors now; at a turn back the foot's part could step about 35 px and the top's about 45 px (0.48 of a road of 72 and 94 px). Not drawn: no case turns a staged size back inside the move.
+
+Bytes, MEASURED: tree 37 603,402; Z3 615,506; the stage's join alone 619,761 (4,255 B); J2 619,694; P27 619,692; PD 619,709. The give-backs named are estimates of 10:47 AM (about 3,380 B in all) and do not bring the line under.
+
+Line 763 of tests/frame-checks.mjs, sent as it stands with lines 743, 744 and 748. Not changed. A cross wholly outside the frame is what "inside the frame only" would stop catching: P27 and PD at share 0.3 (bar 842.1 to 847.1 under a foot at 837.9; pill 824.1 to 868.1). It would still catch J2 at 0.5 (bar 841 to 846 in a frame 843 high; pill 807.4 to 851.4).
+
+Pushed: lab340pd (5a90aeeb). No test line changed. Nothing merged. Kept: dist-t37, dist-J2, dist-P27, dist-chip, dist-PD.
