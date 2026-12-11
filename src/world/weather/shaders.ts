@@ -1,6 +1,7 @@
 // Rain: every drop is a slot of one list, a formula of the share of the loop (kit/spec/MOTION.md 2.1, 2.2).
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
+import { MOTION } from '../shared/motion';
 import { BUBBLES, RAIN } from './settings';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -60,6 +61,17 @@ uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
 uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn;
+// The sheets (RAIN.sheet; MOTION 3.7; ./births.ts, sheetNow): the event's beat, the beats a drop may be born on, the
+// curtain's half width in metres, the draw. A drop born while the event runs is born nearer the curtain's line, by
+// the line's place on the beat of its own birth (back to front across the area's depth), and keeps that place for
+// its whole fall. Two sheets may run at once: the earlier one a drop was born under draws it, and no other. The
+// same lines as sheetBornZ() in ./births.ts. With a draw of 0 nothing moves.
+uniform vec4 uSheet, uSheetB;
+float sheetIn(vec4 s, float beats){ float on = s.x - beats; return s.w > 0.0 && on >= 0.0 && on <= s.y ? 1.0 : 0.0; }
+float sheetDraw(vec4 s, float z, float beats){
+  float u = z - (uAreaMid.y + ((s.x - beats) / max(s.y, 1e-4) - 0.5) * ${f(RAIN.areaM[1])});
+  return sheetIn(s, beats) * s.w * u * exp(-0.5 * u * u / (s.z * s.z));
+}
 void main(){
   float age = fract(uLoop - aSlot.x * uBoxOwn.z) * uLoopSec; float fallAge = age - uHang; // the slot's age, its birth taken uBoxOwn.z times (1 but in a boxed miniature's one run)
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
@@ -73,6 +85,9 @@ void main(){
   // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
   bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
   if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
+  // The frame's sheets (above): none in a box.
+  float sheetBeats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
+  born.y -= openBy * (sheetIn(uSheet, sheetBeats) > 0.5 ? sheetDraw(uSheet, born.y, sheetBeats) : sheetDraw(uSheetB, born.y, sheetBeats));
   float hang = 1.0 - step(0.0, fallAge);
   // Two kinds of mark: a drop big enough to raise a crown is a bead, a fat teardrop; the rest are specks at the floor.
   // A bead is its own mark (the lead's ruling D155): a share of the heavier drops fall as round beads with no
