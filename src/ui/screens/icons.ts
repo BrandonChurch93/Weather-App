@@ -11,7 +11,8 @@
 import type { WorldIcon } from '../../core/frame';
 import type { InterfacePanel } from '../frame/panels';
 import type { Route, ScreenProps } from './contract';
-import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, listedHours, readings, type ReadingName } from './now/desktop';
+import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, addPanelBox, listedHours, readings, type ReadingName } from './now/desktop';
+import { removePanels } from './places';
 import { labelGlyphBox } from './reading/parts';
 import { ASK_GLYPH, LIST_GLASS, ROW_ICON, WIDE_LEFT, listBoxes, resultRows, rowBoxes } from './search';
 import { partShown } from './shared/move';
@@ -107,14 +108,22 @@ export function screenIcons(props: ScreenProps): WorldIcon[] {
 
 /**
  * A screen's own glass, for the canvas to draw with the frame's panels (kit/03-METHOD.md, 15: "the panel's glass is
- * drawn by the canvas, not by the page"). Pure, as `screenIcons` is: no DOM, no clock. Only Search on Desktop and
- * iPad has any: `search-list`, the list's box under the field (the `title` part's box), and over it
+ * drawn by the canvas, not by the page"). Pure, as `screenIcons` is: no DOM, no clock. Search on Desktop and
+ * iPad: `search-list`, the list's box under the field (the `title` part's box), and over it
  * `search-row-lit`, the first row's plate, which follows from the values alone. Back to front. `phase` is the share
  * by which the list stands on the page at that instant (`partShown`), so the glass comes and goes with the words.
  * No panel when the list is empty, and none on iPhone, where the rows stand on the dimmed screen.
+ * Now: `place:add`, the pill after the place name while "Add" or "Added" stands (named under its part, `place`, so a
+ * move of the part moves it). Places in edit state: `own:remove:<id>`, the round button over each cell that can go.
  */
 export function screenPanels(props: ScreenProps): InterfacePanel[] {
-  if (props.address.route !== 'search') return [];
+  const route = props.address.route;
+  if (route === 'places') return removePanels(props);
+  if (route === 'now') {
+    const box = addPanelBox(props);
+    return box ? [{ id: 'place:add', rect: box, radius: box.height / 2, kind: 'glass', brightness: 1, state: REST, phase: partShown(props.move ?? null, props.address) }] : [];
+  }
+  if (route !== 'search') return [];
   const boxes = listBoxes(props);
   if (!boxes || boxes.list.height === 0) return [];
   const s = props.frame.s;
