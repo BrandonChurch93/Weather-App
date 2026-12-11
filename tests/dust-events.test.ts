@@ -84,4 +84,13 @@ describe("Dust's gust and lull", () => {
     // The far end lies about the plume's own length downwind.
     expect(far).toBeGreaterThan(0.9 * RUN.plume.long * 2 * Math.cos(RUN.plume.leanDeg * Math.PI / 180));
   });
+
+  it('run more dust in a gust and no more in a lull, at rest or under reduced motion', () => {
+    expect(dustEvents([], false).more).toBe(0);
+    expect(dustEvents([{ name: G.name, share: 0.5 }], false).more).toBe(G.more);
+    expect(dustEvents([{ name: G.name, share: 1 }], false).more).toBe(0);
+    expect(dustEvents([{ name: G.name, share: 0.5 }], true).more).toBe(0);
+    expect(dustEvents([{ name: DUST_EVENTS.lull.name, share: 0.5 }], false).more).toBe(0);
+    expect(G.more).toBeGreaterThan(0);
+  });
 });

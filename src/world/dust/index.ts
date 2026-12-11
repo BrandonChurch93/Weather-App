@@ -9,7 +9,7 @@
 // It reads no depth (`depthTest: false`): the pass `behind` is drawn before the glass, over the sky alone.
 // THE GRAINS (MOTION 3.15, Supporting): grains that hop along the top of the three streams and fly off their ends. A first form:
 // so many slots a stream, one mesh and one draw over the glass, carried by the glass's own matrix; the top stream's feed the heap.
-import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector2, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
 import { STREAMS } from '../glass/streams';
@@ -19,7 +19,7 @@ import { hashName } from '../shared/seed';
 import { dustEvents } from './events';
 import { grainIndices, grainLaps, grainRuns, grainSlots, grainsInto, type GrainRun } from './grains';
 import { heapMesh } from './heap';
-import { runMesh, runPatterns } from './run';
+import { runDrift, runMesh, runPatterns } from './run';
 import { GRAINS, HEAP, RUN } from './settings';
 import { GRAIN_FRAG, GRAIN_VERT, HEAP_FRAG, HEAP_VERT, RUN_FRAG, RUN_VERT } from './shaders';
 
@@ -113,7 +113,13 @@ export function createRunDrawer(context: PartContext): PartDrawer {
   const R = RUN, loopSeconds = loopSecondsOf(context);
   const move = new Vector4(0, 1, R.pattern, 1);
   const material = new ShaderMaterial({
-    uniforms: { uRunGust: { value: 0 }, uRunMove: { value: move }, uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.key * R.gain, R.dark, 0) } },
+    uniforms: {
+      uRunGust: { value: 0 }, uRunDrift: { value: 0 }, uRunWave: { value: new Vector2(R.plume.wave, R.plume.waves) }, uRunMove: { value: move },
+      uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.soft) },
+      uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
+      uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
+      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunClump: { value: new Vector2(R.clump.at, R.clump.to) },
+    },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
   material.toneMapped = false;
@@ -127,6 +133,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('aRun', new BufferAttribute(mesh.run, 4));
     geometry.setAttribute('aPlume', new BufferAttribute(mesh.plume, 2));
+    geometry.setAttribute('aOff', new BufferAttribute(mesh.off, 1));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; windM = windMph; triangles = mesh.indices.length / 3;
   };
@@ -149,7 +156,9 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       // The stream travels a whole number of pattern lengths a cycle (MOTION 3.15, Loop), so the loop closes; the cycle is the heap's (half as fast under reduced motion).
       // An event carries it whole patterns ahead or behind over its length, lengthens the plume (gust) or thins the dust (lull): src/world/dust/events.ts.
       const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), patterns = runPatterns(wind, wide, loopSeconds);
-      move.x = heapCycle(pass.frame) + events.ahead(patterns) / patterns; move.y = patterns; move.w = Math.min(here, 1) * (1 - events.clear);
+      const cycle = heapCycle(pass.frame), drift = runDrift(patterns);
+      move.x = cycle + events.ahead(patterns) / patterns; move.y = patterns; move.w = Math.min(here, 1) * (1 - events.clear) * (1 + events.more);
+      material.uniforms.uRunDrift!.value = cycle * drift + events.ahead(drift);
       material.uniforms.uRunGust!.value = events.plume;
       heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
       context.renderer.render(scene, pass.camera); made = true;
