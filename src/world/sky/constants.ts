@@ -326,11 +326,11 @@ export const DECK_SHEET = {
  * rain: at 1.8 and 2.4, which stood the middle at the pictures' level, the judge of the type counted more words
  * under 3 to 1 on iPad and iPhone, where the type stands on the open middle, MEASURED Dec 6, 2026; so the masses
  * keep the sheet's own level and the hollows alone are darker); both 0: no
- * relief of this kind (ice, whose sheet is shut and has the storm's own, DECK_SHUT; smoke, whose far wall stands in
+ * relief of this kind (smoke, whose far wall stands in
  * its place, DECK_WALL). band, the gain by channel the
  * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
  * relief and no band and is as it was to the bit.
- * In a kind with a twilight row (DECK_SHEET.duskByKind: ice, whose 14, 5, 2 is the warm line of its picture's hour)
+ * In a kind with a twilight row (DECK_SHEET.duskByKind: ice, whose band is the warm line of its picture's hour)
  * the band goes out as the day turns (air.ts dayTurn), whole with the sun on or under the horizon: by day it stood
  * as a pink band behind the type (fault 349, MEASURED Dec 9, 2026).
  * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
@@ -360,6 +360,15 @@ export const DECK_SHEET = {
  * under 3 (MEASURED, tests/standin-type.mjs); the row is 0.7 of that. LACKS: the picture's gap is twice as tall and
  * paler, brightest in the middle and at the right (ours is at the left: lean); its deck is green and grey, ours
  * navy; its masses are heavy rolled shelves, ours small puffs.
+ * ice (a FIRST FORM, Dec 11, 2026, film shot 15; it had no relief of this kind and its sheet was one even blue at
+ * its test hour, ten minutes before sunrise, when the storm's own relief by night is all but gone): the day sheets'
+ * hollows and masses, toward the approved Showcase Freezing Rain and Sleet, whose sheet is broken dark masses on a
+ * paler blue. Its band is taller and paler than it was (14, 5, 2 over 0.02): the picture's pale band at the left
+ * reads 173, 172, 170 of 255 at 15 px over its line and 103, 117, 136 at 75 px (half size, MEASURED); ours read
+ * 158, 144, 143 at 6 px and 109, 106, 117 at 50 px with 20, 6, 2 over 0.04 (MEASURED on Desktop), pinker than the
+ * picture, so the red is less. With 20, 6, 2 the type's judge read none under 3 to 1 (lowest: Desktop "mph" 4.44,
+ * iPad "8 AM" 3.33, iPhone "70%" 6.76). LACKS: the picture's masses are long level shelves with soft undersides,
+ * ours round puffs of one size; its upper sky is paler (64, 102, 138 at its top left, ours near 30, 62, 98).
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -371,7 +380,7 @@ export const DECK_RELIEF = {
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.6, light: 1.1, lit: 1, band: [9.4, 7.8, 5.5], up: 0.09 },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
-    ice: { dark: 0, light: 0, lit: 1, band: [14, 5, 2], up: 0.02 },
+    ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,
 } as const;

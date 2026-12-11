@@ -445,6 +445,11 @@ function start(): void {
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
   /**
+   * The live road's rest left (MOTION 12.12; the table's row "Size to size"): the frame the slide left, in its own layout at its own size.
+   * A visitor's window is at the size it arrives at from the step on, so the frame of the instant is the rest arrived at.
+   */
+  let slideRest: FrameLayout | null = null;
+  /**
    * From where the parts stand: the way the slide has come (`slideWay`, its pose now). `slideOld` is the move that stood
    * at the step: the slide's own is the next one.
    * LAB (the lead's ruling of Dec 10, 2026, 11:37 AM MT): ONE CLOCK. A step that turns back inside a slide is mirrored by the
@@ -510,12 +515,18 @@ function start(): void {
     const seat = seen ? { x: seen.x, y: seen.y, r: seen.radiusPx } : null;
     // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
     const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
-    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
     // LAB (step 2): the scale of the frame arrived at, at its own size (capture's road alone: the live road has no size it arrives at before it is there).
     const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
-    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
-    const scaleTo = restTo ? restTo.s : null;
-    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
+    // The live road (first form of MOTION 12.12 for a visitor's own window): the rest left is the frame drawn before the step, the rest arrived at the
+    // frame of this instant. Where the window grows both scales are handed and the step takes the film's road; where it narrows the scales are
+    // not (row 444: the layout left cannot be shown in the narrower window) and the two rests serve the tab pill's two parts alone (slide.ts, the cut).
+    const layoutNow = !staged && runtime ? (runtime.drawn.info().format.layout as LayoutName) : null;
+    const liveTo = layoutNow && slideRest && slideFrom !== null && !byWindow(slideFrom, layoutNow) ? frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), null, layoutNow) : null;
+    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : liveTo ? slideRest : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : liveTo;
+    const scaleTo = staged ? (restTo ? restTo.s : null) : liveTo && restLeft && liveTo.W > restLeft.W ? liveTo.s : null;
+    // The scale of the frame left: capture's is the size's own reference frame; the live road's is its rest left where the window grows, else the frame drawn before the step.
+    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : scaleTo !== null && restLeft ? restLeft.s : slideScale;
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo, live: !staged };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
@@ -825,6 +836,8 @@ function start(): void {
     /** LAB (stop 00): how long the frame drawn at the last step of layout held the page, ms of the wall; null before one. */
     let standMs: number | null = null;
     Object.assign(window.drawn as object, { standMs: () => standMs });
+    /** The live road's slide, for a test to see: the layout left and the rest left's size, or null where no slide stands. */
+    Object.assign(window.drawn as object, { slideRead: () => (slideFrom === null ? null : { from: slideFrom, rest: slideRest ? [slideRest.W, slideRest.H, slideRest.layout] : null }) });
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
       const was = live.drawn.info().format.layout;
@@ -835,6 +848,10 @@ function start(): void {
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
         slideOld = live.moveNow()?.move;
         if (slideFrom === null) slideScale = scaleDrawn;
+        // The rest left is read off the canvas itself, at every step (a step that turns back leaves the size it turned at): by this turn the
+        // window is at its new size, and a frame laid since reads that size.
+        const left = live.drawn.info().format as { width: number; height: number };
+        slideRest = frameLayout(left.width, left.height, insetsAt(store.address(), left.width, left.height, null), null, was as LayoutName);
         slideFrom = was;
         slideBegun = false;
       }
