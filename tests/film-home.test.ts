@@ -27,9 +27,9 @@ beforeAll(async () => {
 });
 
 const RECT = { x: 10, y: 20, width: 52, height: 52 };
-const icon = (look: Partial<{ glint: number; swell: number; opacity: number; frame: number }> = {}) => {
+const icon = (look: Partial<{ glint: number; swell: number; opacity: number; frame: number; corner: number }> = {}) => {
   const root = make('div');
-  home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 0, opacity: 1, frame: 900, ...look });
+  home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0, swell: 0, opacity: 1, frame: 900, corner: 40, ...look });
   return root;
 };
 
@@ -55,12 +55,39 @@ describe('film-home', () => {
       const root = make('div');
       home.drawHomeWallpaper(root as unknown as HTMLElement, { x: 700, y: 100, width: 330, height: 715 }, 715 / 852, 0.5);
       home.drawDarkIcon(root as unknown as HTMLElement, RECT, 3, 0.5, 0.25);
-      home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0.4, swell: 0.2, opacity: 1, frame: 880 });
+      home.drawAppIcon(root as unknown as HTMLElement, RECT, { blue: settings.HOME_SCREEN.appBlue, glint: 0.4, swell: 0.2, opacity: 1, frame: 880, corner: 40 });
       return root;
     };
     expect(written(screen())).toBe(written(screen()));
     for (const one of all(screen())) expect(one.textContent).toBe('');
     expect(named(screen(), 'home-wallpaper')[0].style.cssText).toContain('opacity:0.5');
+  });
+  it('the foot: a search pill and a dock of four icons with glyphs no icon of the grid has, inside the pane, sinking and gone with the dark icons', () => {
+    const pane = { x: 700, y: 100, width: 330, height: 715 };
+    const k = pane.height / 852;
+    const foot = (opacity: number, grow: number) => {
+      const root = make('div');
+      home.drawHomeFoot(root as unknown as HTMLElement, pane, k, opacity, grow);
+      return root;
+    };
+    const rest = foot(1, 0);
+    expect(named(rest, 'home-search')).toHaveLength(1);
+    expect(named(rest, 'home-dock')).toHaveLength(1);
+    expect(named(rest, 'icon-dock')).toHaveLength(home.DOCK_GLYPHS.length);
+    for (const glyph of home.DOCK_GLYPHS) expect(home.GLYPHS).not.toContain(glyph);
+    for (const one of all(rest)) expect(one.textContent).toBe('');
+    // Every box of the foot stands inside the pane and under the grid's last row.
+    const lastRowFoot = (settings.HOME_SCREEN.top + (settings.HOME_SCREEN.rows - 1) * (settings.HOME_SCREEN.iconSize + settings.HOME_SCREEN.gapY) + settings.HOME_SCREEN.iconSize) * k;
+    const boxOf = (one: Made) => Object.fromEntries(['left', 'top', 'width', 'height'].map((key) => [key, Number(new RegExp(`${key}:([0-9.e-]+)px`).exec(one.style.cssText)?.[1])]));
+    for (const one of [...named(rest, 'home-search'), ...named(rest, 'home-dock'), ...named(rest, 'icon-dock')]) {
+      const box = boxOf(one);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.left + box.width).toBeLessThanOrEqual(pane.width);
+      expect(box.top).toBeGreaterThan(lastRowFoot);
+      expect(box.top + box.height).toBeLessThan(pane.height);
+    }
+    expect(boxOf(named(foot(1, 0.5), 'home-dock')[0]).top).toBeGreaterThan(boxOf(named(rest, 'home-dock')[0]).top);
+    expect(all(foot(0, 1))).toHaveLength(1);
   });
   it('the sheen is on the one icon it is handed to, and nowhere else', () => {
     const tile = (sheen: number | null) => {
@@ -82,7 +109,7 @@ describe('film-home', () => {
     expect(all(rest).filter((one) => one.tag === 'path' && one.attributes.stroke !== undefined && one.attributes.fill === 'none').length).toBe(home.HOME_LOOK.bow.length + 1);
     expect(written(icon({ frame: 900 }))).not.toBe(written(icon({ frame: 960 })));
   });
-  it('through the swell the cloud and its sky fade and are gone before the end: the icon is then the one blue of the pane, square-cornered', () => {
+  it("through the swell the cloud and its sky fade and are gone before the end: the icon is then the one blue of the pane, with the pane's own corner", () => {
     let last = 2;
     for (let swell = 0; swell <= 1.0001; swell += 0.05) {
       const one = icon({ swell: Math.min(swell, 1) });
@@ -93,6 +120,7 @@ describe('film-home', () => {
       last = shown;
     }
     expect(home.HOME_LOOK.cloudGone).toBeLessThan(1);
-    expect(named(icon({ swell: 1 }), 'icon-app')[0].style.cssText).toContain('border-radius:0px');
+    expect(named(icon({ swell: 1 }), 'icon-app')[0].style.cssText).toContain('border-radius:40px');
+    expect(named(icon({ swell: 0 }), 'icon-app')[0].style.cssText).toContain(`border-radius:${RECT.width * 0.24}px`);
   });
 });

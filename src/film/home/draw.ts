@@ -1,5 +1,6 @@
 // The home screen's first form (kit/spec/MOTION.md, 10, The home screen): on the phone's pane a dusk
 // wallpaper, dark glass icons each with a plain glyph of our own (no company's mark), the status marks,
+// a search pill and a dock at the foot,
 // and the app's icon the one in colour: a glass cloud with a bow on the deep sky, vapour drifting in it.
 // A first form, well below the bar: the app's icon is drawn here, not yet the build's own render of its
 // glass cloud. No approved picture exists for the home screen; the working picture is
@@ -92,6 +93,10 @@ export function drawHomeWallpaper(screen: HTMLElement, pane: Rect, k: number, wa
 
 /** One dark glass icon: `index` counts the dark icons along the rows; `sheen` is how far the slow sheen is across it, or null. */
 export function drawDarkIcon(screen: HTMLElement, rect: Rect, index: number, opacity: number, sheen: number | null): void {
+  drawGlassIcon(screen, rect, GLYPHS[index % GLYPHS.length], opacity, sheen, 'icon-dark');
+}
+
+function drawGlassIcon(screen: HTMLElement, rect: Rect, glyph: string, opacity: number, sheen: number | null, name: string): void {
   const lit = sheen === null ? '' : `linear-gradient(115deg,transparent ${sheen * 140 - 40}%,rgba(255,255,255,0.22) ${sheen * 140 - 20}%,transparent ${sheen * 140}%),`;
   const edge = Math.max(rect.width / 64, 0.5);
   const tile = div(
@@ -99,10 +104,9 @@ export function drawDarkIcon(screen: HTMLElement, rect: Rect, index: number, opa
     rect,
     `background:${lit}${HOME_LOOK.glass};border:${px(edge)} solid ${HOME_LOOK.rim};border-radius:${px(rect.width * 0.24)};` +
       `box-shadow:inset 0 ${px(edge * 1.5)} 0 rgba(255,255,255,0.22),inset 0 ${px(-edge * 8)} ${px(edge * 12)} rgba(0,0,0,0.3),0 ${px(edge * 5)} ${px(edge * 12)} rgba(0,0,0,0.35);opacity:${opacity};`,
-    'icon-dark',
+    name,
   );
   const art = picture(tile, '0 0 24 24', 'left:22%;top:22%;width:56%;height:56%;');
-  const glyph = GLYPHS[index % GLYPHS.length];
   if (glyph === 'ring') {
     shape(art, 'circle', { cx: 12, cy: 12, r: 8.5, fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 3, 'stroke-dasharray': '3.3 3.376' });
     shape(art, 'circle', { cx: 12, cy: 12, r: 5, fill: 'none', stroke: HOME_LOOK.glyph, 'stroke-width': 3.2 });
@@ -112,16 +116,58 @@ export function drawDarkIcon(screen: HTMLElement, rect: Rect, index: number, opa
   } else shape(art, 'path', { d: glyph, fill: HOME_LOOK.glyph, 'fill-rule': 'evenodd' });
 }
 
+/** The dock's four glyphs, of its own: none stands in the grid above. */
+export const DOCK_GLYPHS: readonly string[] = [
+  'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  'M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z',
+  'M5 3h2v18H5zM8 4h11l-2.5 4 2.5 4H8z',
+];
+
+/** The foot of the home screen, in CSS px of the iPhone frame: the search pill, then the dock's plate with four icons. Chosen by eye. */
+export const HOME_FOOT = {
+  pill: { y: 704, width: 78, height: 30 },
+  dock: { y: 750, height: 86, side: 14, icon: 60 },
+  /** As the app's icon swells the foot sinks by this share of the pane's height, fading with the dark icons. */
+  sink: 0.12,
+} as const;
+
+/**
+ * The search pill and the dock under the grid. `k`: film px to a CSS px of the iPhone frame; `opacity`: the dark icons' own
+ * (the wake times their fade); `grow`: the swell of the app's icon, 0 to 1, by which the foot sinks.
+ */
+export function drawHomeFoot(screen: HTMLElement, pane: Rect, k: number, opacity: number, grow: number): void {
+  if (opacity <= 0) return;
+  const { pill, dock, sink } = HOME_FOOT;
+  const down = grow * sink * pane.height;
+  const edge = Math.max(k, 0.5);
+  const glassy = `background:${HOME_LOOK.glass};border:${px(edge)} solid ${HOME_LOOK.rim};box-shadow:inset 0 ${px(edge * 1.5)} 0 rgba(255,255,255,0.2),0 ${px(edge * 5)} ${px(edge * 12)} rgba(0,0,0,0.3);`;
+  const search = div(screen, { x: (pane.width - pill.width * k) / 2, y: pill.y * k + down, width: pill.width * k, height: pill.height * k }, `${glassy}border-radius:${px((pill.height * k) / 2)};opacity:${opacity};`, 'home-search');
+  const lens = picture(search, '0 0 24 24', 'left:50%;top:50%;width:56%;height:56%;transform:translate(-50%,-50%);');
+  shape(lens, 'circle', { cx: 10.5, cy: 10.5, r: 5.5, fill: 'none', stroke: HOME_LOOK.marks, 'stroke-width': 2 });
+  shape(lens, 'path', { d: 'M14.6 14.6L20 20', fill: 'none', stroke: HOME_LOOK.marks, 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+  const plate = { x: dock.side * k, y: dock.y * k + down, width: pane.width - 2 * dock.side * k, height: dock.height * k };
+  div(screen, plate, `background:rgba(255,255,255,0.07);border:${px(edge)} solid rgba(255,255,255,0.14);border-radius:${px(plate.height * 0.34)};opacity:${opacity};`, 'home-dock');
+  const size = dock.icon * k;
+  const gap = (plate.width - DOCK_GLYPHS.length * size) / (DOCK_GLYPHS.length + 1);
+  DOCK_GLYPHS.forEach((glyph, i) => {
+    const rect = { x: plate.x + gap + i * (size + gap), y: plate.y + (plate.height - size) / 2, width: size, height: size };
+    drawGlassIcon(screen, rect, glyph, opacity, null, 'icon-dock');
+  });
+}
+
 /** The cloud's outline on the icon's 100 by 100 field: three lobes on a flat foot. */
 const CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
 
 /**
  * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
- * (0: none); `swell` 0 at rest to 1 where it is the pane; `frame` drifts the vapour. The label is the layer's.
+ * (0: none); `swell` 0 at rest to 1 where it is the pane; `corner`: the pane's own corner in film px, which the icon's
+ * corner goes to as it swells, so that the blue never stands outside the glass; `frame` drifts the vapour. The label is the layer's.
  */
-export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number }): void {
-  const { blue, glint, swell, opacity, frame } = look;
-  const icon = div(parent, rect, `background:${blue};border-radius:${px(rect.width * 0.24 * (1 - swell))};overflow:hidden;opacity:${opacity};`, 'icon-app');
+export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: string; glint: number; swell: number; opacity: number; frame: number; corner: number }): void {
+  const { blue, glint, swell, opacity, frame, corner } = look;
+  const round = rect.width * 0.24 * (1 - swell) + corner * swell;
+  const icon = div(parent, rect, `background:${blue};border-radius:${px(round)};overflow:hidden;opacity:${opacity};`, 'icon-app');
   const whole = { x: 0, y: 0, width: rect.width, height: rect.height };
   const shown = Math.max(0, 1 - swell / HOME_LOOK.cloudGone);
   if (shown > 0) {
