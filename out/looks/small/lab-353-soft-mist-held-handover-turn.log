@@ -1,0 +1,7 @@
+== mist-t2: lock taken 08:49:47 MT; 1 pages planned, 70 s with the spare; free 1727176704 B
+mst2 b12 tier null programs 112 calls 215 hours 12 64fe144ec0 errors 0 in 31.4 s
+mst2 b25 tier null programs 112 calls 215 hours 12 96fe405b8c errors 0 in 13.6 s
+mst2 s12 tier null programs 112 calls 215 hours 12 56ab555c81 errors 0 in 14.0 s
+mst2 s25 tier null programs 112 calls 215 hours 12 8215ddde18 errors 0 in 13.9 s
+mst2 s50 tier null programs 112 calls 191 hours 12 c3701e39d5 errors 0 in 13.6 s
+== mist-t2: ended 08:51:27 MT, exit 0

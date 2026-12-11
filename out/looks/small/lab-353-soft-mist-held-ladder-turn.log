@@ -1,0 +1,7 @@
+== mist-t4: lock taken 08:58:01 MT; 1 pages planned, 70 s with the spare; free 1686974464 B
+mst4 v25 tier null programs 112 calls 215 hours 12 616a9e003c errors 0 in 30.5 s
+mst4 v50 tier null programs 112 calls 215 hours 12 4862213b6f errors 0 in 13.8 s
+mst4 v75 tier null programs 112 calls 215 hours 12 15a5bb6430 errors 0 in 13.5 s
+mst4 g87 tier null programs 112 calls 215 hours 12 454b6bd44d errors 0 in 13.6 s
+mst4 rest tier null programs 112 calls 191 hours 12 6f19379fab errors 0 in 13.9 s
+== mist-t4: ended 08:59:40 MT, exit 0
