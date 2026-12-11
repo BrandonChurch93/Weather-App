@@ -764,6 +764,93 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`size move: ${problem}`);
     await context.close();
   }
+  // THE SAME RULING'S NEXT LINE (the lead, Dec 11, 2026, 9:38 AM MT, ruling 2): THE FIRST STOP OF A LIVE CHANGE OF SIZE DRAWS
+  // THE WORLD OVER THE WHOLE WINDOW. On the LIVE WINDOW road (a visitor's page, `level=high`, sunny at noon, read as
+  // tests/size-slide.mjs reads it: the display's ticks are kept once the walk of the doors is over, and let through one at a
+  // time), an iPad's window of 1194 by 834 at rest is made an iPhone's, 393 by 852, in one step. STOP 0 is what stands when the
+  // walk has ended and no tick has drawn; STOP 1 is the first frame a tick draws after it. THE WORLD'S DRAWN HEIGHT AT STOP 0
+  // is read in pixels: the rows of the window in which stop 0's picture is the picture stop 1 carries on, read in the two strips
+  // SIZE_STOP0_STRIP px wide that begin 2 px inside the window's left and right edges (no type stands there), their mean
+  // difference a channel no more than SIZE_STOP0_LEVELS. It is held against the window's height: SIZE_STOP0_SHARE of its rows
+  // at the least. What stands for the world and is not its picture (a ground of the sky's colours, a copy of the frame before
+  // laid small with its edge drawn out) does not count as the world drawn.
+  {
+    const SIZE_STOP0_STRIP = 10;
+    const SIZE_STOP0_LEVELS = 4;
+    const SIZE_STOP0_SHARE = 0.98;
+    const FROM = { width: 1194, height: 834 }, TO = { width: 393, height: 852 };
+    const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    // The display's ticks, kept once a walk is over and the page has drawn `__until` frames: `__go(n)` lets n more be drawn (tests/size-slide.mjs, `park`).
+    await page.addInitScript(() => {
+      const own = window.requestAnimationFrame.bind(window);
+      const kept = [];
+      window.__park = false;
+      window.__until = Infinity;
+      const frames = () => (window.drawn && window.drawn.info ? window.drawn.info().framesDrawn : 0);
+      const ended = () => Boolean(window.drawn && window.drawn.warm && window.drawn.warm().ended);
+      window.requestAnimationFrame = (step) => own((at) => {
+        if (window.__park && ended() && frames() >= window.__until) { kept.push(step); return; }
+        step(at);
+      });
+      window.__go = (n) => { window.__until = frames() + n; for (const step of kept.splice(0)) own(step); };
+    });
+    await page.goto(`${origin}/index.html?level=high#/now?kind=sunny&time=12:00`, { waitUntil: 'load', timeout: LOAD_MS });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: 120000 });
+    const now = () => page.evaluate(() => {
+      const info = window.drawn.info(), canvas = document.querySelector('canvas');
+      return { frames: info.framesDrawn, move: info.move ?? null, opening: (info.opening ?? null) !== null, ended: window.drawn.warm().ended, gone: document.getElementById('pre') === null, canvas: canvas ? `${canvas.width}x${canvas.height}` : null };
+    });
+    const STOP0_WAIT_MS = 300000;
+    const until = async (done, what) => {
+      for (const from = Date.now(); ;) {
+        const one = await now();
+        if (await done(one)) return one;
+        if (Date.now() - from > STOP0_WAIT_MS) throw new Error(`size stop 0: waited ${STOP0_WAIT_MS / 1000} s for ${what}; frames ${one.frames}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    };
+    let rested = null, keyed = false;
+    await until(async (one) => {
+      if (!(one.gone && one.ended && one.frames >= 1)) return false;
+      if (!keyed) { await page.keyboard.press('Shift'); keyed = true; }
+      const again = await now();
+      if (rested === null && !again.opening && again.move === null) rested = again.frames;
+      return rested !== null && again.frames >= rested + 2;
+    }, 'two frames at rest');
+    const sizeWas = await page.evaluate(() => { window.__park = true; window.__until = 0; const canvas = document.querySelector('canvas'); return `${canvas.width}x${canvas.height}`; });
+    await page.setViewportSize(TO);
+    const walked = await until((one) => one.ended && one.canvas !== null && one.canvas !== sizeWas, 'the walk\'s end');
+    const still = async (name) => {
+      const file = join(OUT, `${name}.png`);
+      await page.screenshot({ path: file, type: 'png', timeout: 120000 });
+      return readPng(file);
+    };
+    const stop0 = await still('size-stop0');
+    await page.evaluate(() => window.__go(1));
+    await until((one) => one.frames >= walked.frames + 1, 'the first frame after the walk');
+    const stop1 = await still('size-stop1');
+    let drawn = 0;
+    if (stop0.width === stop1.width && stop0.height === stop1.height) {
+      for (let y = 0; y < stop0.height; y += 1) {
+        let sum = 0, count = 0;
+        for (const from of [2, stop0.width - 2 - SIZE_STOP0_STRIP]) for (let x = from; x < from + SIZE_STOP0_STRIP; x += 1) for (let c = 0; c < 3; c += 1) {
+          const at = (y * stop0.width + x) * 4 + c;
+          sum += Math.abs(stop0.data[at] - stop1.data[at]);
+          count += 1;
+        }
+        if (sum / count <= SIZE_STOP0_LEVELS) drawn += 1;
+      }
+    }
+    record.sizeMove.stop0 = { rows: drawn, of: stop0.height, window: `${stop0.width}x${stop0.height}` };
+    console.log(`size stop 0 (live window, iPad 1194 x 834 to iPhone 393 x 852): the world is drawn over ${drawn} of the window's ${stop0.height} rows (${(drawn / stop0.height).toFixed(3)})`);
+    if (stop0.width !== TO.width || stop0.height !== TO.height) failures.push(`size stop 0: the window's still is ${stop0.width} x ${stop0.height}, wanted ${TO.width} x ${TO.height}`);
+    if (drawn < SIZE_STOP0_SHARE * stop0.height) failures.push(`size stop 0: at the first stop of a live change of size (iPad 1194 x 834 to iPhone 393 x 852) the world is drawn over ${drawn} of the window's ${stop0.height} rows, wanted ${SIZE_STOP0_SHARE} of them at the least`);
+    for (const problem of problems) failures.push(`size stop 0: ${problem}`);
+    await context.close();
+  }
   // M11 (the lead's word, Dec 6, 2026, 1:16 AM MT): inside a move to or from iPhone the insets are the pane's own way
   // between the two ends' insets (src/app/insetsInMove.ts), so nothing steps at the move's half; and the ONE call
   // `setMove` draws what the film's three calls draw (setMove, setAddress at the size of the instant, setMove:
