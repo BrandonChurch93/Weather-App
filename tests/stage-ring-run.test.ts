@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { easeOverBeats } from '../src/motion/ease';
 import { cameraConfig } from '../src/scenes/camera';
-import { RING_CAP, RING_CLOSE, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN } from '../src/scenes/now/settings';
+import { RING_CAP, RING_CLOSE, RING_CLOSE_SHARE, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN } from '../src/scenes/now/settings';
 import { arcAt, arcStepOf } from '../src/world/small/index';
 import { RING_ARC } from '../src/world/small/settings';
 import { readJson } from './helpers';
@@ -60,8 +60,15 @@ describe('the run round as a plain swell', () => {
   });
   it('the run ends at the dress\'s own join, on a whole frame of the film no later than the lead\'s, and the rest of the share is in before the first seat', () => {
     const joinBeat = RING_ENTRANCE.tubeFrom + RING_RUN.joinBeats, joinFrame = FILM_LEAD + joinBeat * FILM_PER_BEAT;
-    expect(arcAt(0, arcStepOf(stepAt(joinBeat) / RING_ARC.steps)).joined).toBe(true);
-    expect(arcAt(0, arcStepOf(stepAt(joinBeat) / RING_ARC.steps) - 1 / RING_ARC.fine).joined).toBe(false);
+    // Restated Dec 11, 2026 for row 353 B on main (the join's time 1 and the small sculptures' union, settings.ts, `RING_RUN.capsShort` 2 to -0.95; before: the dress
+    // said `joined` at the run's end and not a sixteenth of a step short of it): the run ends where the head rests, the two round ends one body by the dress's
+    // union (`meet`), a sixteenth of a step short of it too; the dress says `joined` only past it, in the last ticks' part of the share. `stepAt` reads the run
+    // alone: the last ticks' part, which the stage starts `marksLeadBeats` before the join, is left at the join here.
+    expect(stepAt(joinBeat) / RING_ARC.steps).toBeCloseTo(RING_CLOSE_SHARE, 9);
+    expect(arcAt(0, arcStepOf(stepAt(joinBeat) / RING_ARC.steps)).meet).toBeDefined();
+    expect(arcAt(0, arcStepOf(stepAt(joinBeat) / RING_ARC.steps) - 1 / RING_ARC.fine).meet).toBeDefined();
+    expect(arcAt(0, arcStepOf(stepAt(joinBeat) / RING_ARC.steps)).joined).toBe(false);
+    expect(arcAt(0, RING_ARC.steps).joined).toBe(true);
     expect(arcAt(0, arcStepOf(stepAt(joinBeat - 1 / FILM_PER_BEAT) / RING_ARC.steps)).joined).toBe(false);
     expect(joinFrame).toBeCloseTo(Math.round(joinFrame), 9);
     expect(Math.round(joinFrame)).toBeLessThanOrEqual(JOIN_FRAME_MOST);
