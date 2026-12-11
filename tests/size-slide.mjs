@@ -43,6 +43,38 @@
 // A CHANGE BACK INSIDE THE SLIDE goes on from where the parts stand: the move begins again, and no part seen moves
 // more at that change than the size's own step moves one, nor more than 40 px into the frame after it.
 // UNDER REDUCED MOTION nothing travels and nothing comes in by the slide: the move is the fade (MOTION.md 1498).
+// WHERE A RING ARRIVES OR LEAVES (the case's `ring`: `drag` arrives, `pad-desktop` leaves; LAB, the lead's rulings of
+// Dec 11, 2026, 12:47 and 12:50 AM MT: kit/FAULTS.md row 353 and kit/PROGRESS.md D401 (a), (d) stand there over MOTION
+// 9.3's 2-beat re-flow and R05's "second half"; every other case keeps the bounds above). Row 353: "(1) ROOM:
+// everything else takes the new layout's spacing first; no part of the ring, no hour label and no hour sculpture is
+// seen; the step ends when every block and body is within 1 px of its rest. ... (3) THE HOURS TAKE THEIR SEATS: only
+// once the ring is whole the hour sculptures arrive round it one after another from NOW ... Leaving is the mirror: the
+// hours leave round the ring, the ring un-draws, then the layout takes its spacing and the list's rows open in order."
+//   THE RING'S PARTS are own:ring, own:now-mark and the hours on it; THE ROWS are the list's hours, own:hours and
+//   own:trace; THE OTHERS every other part both layouts have. A piece of the layout LEFT is the part the build names
+//   `was:<name>` while it is drawn (src/ui/frame/slide.ts); where a build keeps one name, it is the left's while it
+//   stands nearer the walk's pose than its rest.
+//   - THE ROOM IS READ FROM THE TRAVEL ITSELF (the build has no readout of its steps, and their lengths are the
+//     stage's to name, D401 c): the stop where the longest way is half gone gives the room's other end, the move's
+//     first instant being its first where the ring arrives and the move's last its last where it leaves. The test
+//     holds the curve and the order, not the length.
+//   - THE OTHERS TRAVEL BY SWELL INSIDE THE ROOM: what is left of a way is 1 less swell(the room's share), within
+//     TRAVEL_WITHIN, at every stop, never growing; outside the room each stands within ROOM_WITHIN px (row 353's
+//     "within 1 px") of its rest (arriving) or of the walk's pose (leaving).
+//   - AT THE FIRST FRAME: arriving, no hour of the ring is seen and every row of the list left is; leaving, every
+//     hour of the ring is seen whole on its seat and no row is.
+//   - THE WALK'S POSE IS THE START'S for every part SEEN in either stop, a piece of the layout left among them.
+//   - NO TYPE IS DRAWN SMALL: no part seen is under SCALE_FLOOR of the narrower of its two rest widths (the layout
+//     left's before the step, the layout arrived at's), or over the wider's inverse (SCREENS.md line 52: the floor
+//     is a layout's at rest; a part that waits in the layout left is at that layout's rest size).
+//   - ARRIVING: none of the ring's parts is seen in the room; no hour and no now-mark before the ring is whole; the
+//     hours are first seen one after another from NOW and are whole at the move's end; the rows are last seen one
+//     after another in the reverse of their opening order, none after the room's last stop or while any of the
+//     ring's parts is seen (a build whose rows are unseen from the walk on fails: a cut at the flip).
+//   - LEAVING: no hour is seen after the ring is no longer whole; none of the ring's parts is seen from the room's
+//     first stop on; no row is seen while any of the ring's parts is seen, and the rows are first seen in order.
+//   The ring's GLASS (the tube's arc, the canvas's) is not read here: it waits for a readout of the arc's share
+//   drawn (D401 c) and is `capture-ring`'s and the eye's until then.
 // SHORT IS NOT RUN unless asked for by name: fault 310, the tree's own at rest (the runtime has no Short and reads
 // "desktop" at 1408 x 600 and at 852 x 393; measured Dec 9, 2026, 2:24 AM MT), not ruled yet. `named` says how each fails.
 // LOGGED, not asserted: what each part does at the move's first frame, and the longest way.
@@ -56,11 +88,11 @@ import { openCapture, withApp } from '../tools/lib/browser.mjs';
 const OUT = process.env.SIZE_SLIDE_OUT ?? join(ROOT, 'out', 'work', 'size-slide');
 const ADDRESS = 'index.html?level=high#/now?kind=sunny&time=12:00';
 const CASES = {
-  'drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', travels: ['search-field', 'place', 'hero', 'reading:wind', 'hour:2', 'day:0'] },
+  'drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', ring: 'arrives', travels: ['search-field', 'place', 'hero', 'reading:wind', 'day:0'] },
   'jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone' },
   'pad-phone': { from: { width: 1194, height: 834 }, to: { width: 393, height: 852 }, was: 'ipad', is: 'iphone' },
   'pad-phone-drag': { from: { width: 960, height: 834 }, to: { width: 890, height: 834 }, was: 'ipad', is: 'iphone' },
-  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop', travels: ['search-field', 'place', 'hero', 'reading:wind', 'hour:2', 'day:0'] },
+  'pad-desktop': { from: { width: 1260, height: 792 }, to: { width: 1408, height: 792 }, was: 'ipad', is: 'desktop', ring: 'leaves', travels: ['search-field', 'place', 'hero', 'reading:wind', 'day:0'] },
   'inside-same': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', then: { at: 8, to: { width: 1230, height: 792 }, is: 'ipad' } },
   'reduced-drag': { from: { width: 1408, height: 792 }, to: { width: 1260, height: 792 }, was: 'desktop', is: 'ipad', reduced: true },
   'reduced-jump': { from: { width: 1440, height: 900 }, to: { width: 393, height: 852 }, was: 'desktop', is: 'iphone', reduced: true },
@@ -81,6 +113,8 @@ const TRAVEL_WITHIN = 0.02, GLASS_WITHIN = 1, SEEN_WITHIN = 0.01, REST_WITHIN = 
 const STAND = ['place', 'hero', 'tab-pill', 'search-field'];
 /** The share of the move before which nothing that comes in is seen (src/ui/frame/slide.ts). */
 const COMES_AT = 0.75;
+/** Where a ring arrives or leaves (the case's `ring`): the ring's own parts, the hour list's own parts, and how near its rest a part stands when the room is made (kit/FAULTS.md row 353, "within 1 px of its rest"). */
+const RING_PART = /^(own:(ring|now-mark)|hour:\d+)$/, HOUR_PART = /^hour:\d+$/, LIST_OWN = ['own:hours', 'own:trace'], ROOM_WITHIN = 1;
 const REF = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852] };
 const scaleOf = (layout, W, H) => {
   if (layout === 'desktop' || layout === 'ipad') return Math.min(W / REF[layout][0], H / REF[layout][1]);
@@ -268,7 +302,7 @@ for (const name of asked) {
         say(small.length === 0, `no part seen is drawn under ${SCALE_FLOOR} or over its inverse of its rest width (${small.slice(0, 4).join('; ')})`);
         return;
       }
-      const both = Object.keys(rest.parts).filter((part) => before.parts[part] && first.parts[part]);
+      const both = Object.keys(rest.parts).filter((part) => before.parts[part] && first.parts[part] && !(the.ring && RING_PART.test(part)));
       const fresh = Object.keys(rest.parts).filter((part) => !before.parts[part]);
       const gone = Object.keys(before.parts).filter((part) => !rest.parts[part]);
       const travelling = [], coming = [], standing = [], neither = [];
@@ -298,10 +332,12 @@ for (const name of asked) {
         say(wrong.length === 0, `under the floor only the names that stand do so whole from the first frame (${wrong.join(', ')})`);
         for (const part of STAND) if (rest.parts[part] && before.parts[part]) say(standing.includes(part) && seen(walk, part) >= seen(rest, part) - 0.001, `"${part}" stands whole through the walk and the move (${seen(walk, part)} in the walk)`);
       }
-      const moved = both.filter((part) => far(walk.parts[part], first.parts[part]) > REST_WITHIN || seen(walk, part) !== seen(first, part));
-      say(moved.length === 0, `through the walk every part stands as the move's first frame has it (${moved.join(', ')})`);
+      const moved = the.ring
+        ? [...new Set([...Object.keys(walk.parts), ...Object.keys(first.parts)])].filter((part) => (seen(walk, part) > 0 || seen(first, part) > 0) && (far(walk.parts[part], first.parts[part]) > REST_WITHIN || seen(walk, part) !== seen(first, part)))
+        : both.filter((part) => far(walk.parts[part], first.parts[part]) > REST_WITHIN || seen(walk, part) !== seen(first, part));
+      say(moved.length === 0, the.ring ? `through the walk every part seen stands as the move's first frame has it, a piece of the layout left among them (${moved.join(', ')})` : `through the walk every part stands as the move's first frame has it (${moved.join(', ')})`);
       let longest = 0;
-      for (const part of travelling) {
+      for (const part of the.ring ? [] : travelling) {
         const axis = Math.abs(first.parts[part].x - rest.parts[part].x) >= Math.abs(first.parts[part].y - rest.parts[part].y) ? 'x' : 'y';
         const whole = first.parts[part][axis] - rest.parts[part][axis];
         let leftBefore = Infinity, off = 0, grew = false;
@@ -316,10 +352,118 @@ for (const name of asked) {
       }
       console.log(`${name}: the longest way ${longest.toFixed(0)} px; the frame's short side ${Math.min(the.to.width, the.to.height)} px`);
       const small = [];
-      for (const one of stops) for (const part of Object.keys(rest.parts)) if (one.parts[part] && rest.parts[part].w > 0 && (one.parts[part].w < rest.parts[part].w * SCALE_FLOOR - 0.5 || one.parts[part].w > rest.parts[part].w / SCALE_FLOOR + 0.5)) small.push(`${part} at frame ${one.stop}: ${one.parts[part].w} of ${rest.parts[part].w}`);
-      say(small.length === 0, `no part is drawn under ${SCALE_FLOOR} or over its inverse of its rest width (${small.slice(0, 4).join('; ')})`);
+      if (the.ring) {
+        // The narrower and the wider of a part's two rest widths: the layout left's before the step, the layout arrived at's.
+        const widths = (part) => (before.parts[part] && before.parts[part].w > 0 ? [Math.min(before.parts[part].w, rest.parts[part].w), Math.max(before.parts[part].w, rest.parts[part].w)] : [rest.parts[part].w, rest.parts[part].w]);
+        for (const one of stops) for (const part of Object.keys(rest.parts)) if (one.parts[part] && rest.parts[part].w > 0 && seen(one, part) > 0 && (one.parts[part].w < widths(part)[0] * SCALE_FLOOR - 0.5 || one.parts[part].w > widths(part)[1] / SCALE_FLOOR + 0.5)) small.push(`${part} at frame ${one.stop}: ${one.parts[part].w} of ${widths(part).join(' and ')}`);
+        say(small.length === 0, `no part seen is drawn under ${SCALE_FLOOR} of the narrower of its two rest widths or over the wider's inverse (${small.slice(0, 4).join('; ')})`);
+      } else {
+        for (const one of stops) for (const part of Object.keys(rest.parts)) if (one.parts[part] && rest.parts[part].w > 0 && (one.parts[part].w < rest.parts[part].w * SCALE_FLOOR - 0.5 || one.parts[part].w > rest.parts[part].w / SCALE_FLOOR + 0.5)) small.push(`${part} at frame ${one.stop}: ${one.parts[part].w} of ${rest.parts[part].w}`);
+        say(small.length === 0, `no part is drawn under ${SCALE_FLOOR} or over its inverse of its rest width (${small.slice(0, 4).join('; ')})`);
+      }
       const early = inMove.filter((one) => one.move.share < COMES_AT);
-      for (const part of [...fresh, ...coming]) say(early.every((one) => seen(one, part) === 0) && seen(walk, part) === 0, `"${part}" is not seen before ${COMES_AT} of the move`);
+      for (const part of the.ring ? [] : [...fresh, ...coming]) say(early.every((one) => seen(one, part) === 0) && seen(walk, part) === 0, `"${part}" is not seen before ${COMES_AT} of the move`);
+      if (the.ring) {
+        // LAB: where a ring arrives or leaves (the header's part of that name; kit/FAULTS.md row 353, kit/PROGRESS.md D401).
+        const arrives = the.ring === 'arrives';
+        const hourNo = (part) => Number(part.slice(5));
+        const hoursOf = (read) => Object.keys(read.parts).filter((part) => HOUR_PART.test(part)).sort((a, b) => hourNo(a) - hourNo(b));
+        // Every stop in order, the walk first (stop 0), each with the move's share: under 0 before the move, 1 after it.
+        const lastIn = inMove.length ? inMove[inMove.length - 1].stop : 0;
+        const seq = [{ n: 0, share: -1, one: walk }, ...stops.map((one) => ({ n: one.stop, share: one.move !== null && one.move.name === 'size-to-size' ? one.move.share : one.stop > lastIn ? 1 : -1, one }))];
+        // How much of a part's piece of the layout LEFT, and of the layout ARRIVED AT, is seen at a stop.
+        const named = seq.some(({ one }) => Object.keys(one.parts).some((part) => part.startsWith('was:')));
+        const nearLeft = (one, part) => far(one.parts[part], walk.parts[part]) < far(one.parts[part], rest.parts[part]);
+        const leftSeen = (one, part) => (named ? Math.max(seen(one, `was:${part}`), rest.parts[part] ? 0 : seen(one, part)) : !rest.parts[part] || nearLeft(one, part) ? seen(one, part) : 0);
+        const hereSeen = (one, part) => (!rest.parts[part] ? 0 : named ? seen(one, part) : before.parts[part] && nearLeft(one, part) ? 0 : seen(one, part));
+        const ringSide = arrives ? rest : before, rowSide = arrives ? before : rest;
+        const ringSeen = arrives ? hereSeen : leftSeen, rowSeen = arrives ? leftSeen : hereSeen;
+        const ringHours = hoursOf(ringSide), rowHours = hoursOf(rowSide);
+        const ringParts = ['own:ring', 'own:now-mark', ...ringHours].filter((part) => ringSide.parts[part]);
+        const rowParts = [...rowHours, ...LIST_OWN].filter((part) => rowSide.parts[part]);
+        console.log(`${name}: the ring ${the.ring}; a piece of the layout left is read ${named ? 'by the build\'s name `was:`' : 'by where it stands (no `was:` part in any stop)'}; the ring's parts ${ringParts.join(', ')}; the rows ${rowParts.join(', ')}`);
+        const firstSeen = (how, part) => (seq.find(({ one }) => how(one, part) > 0) ?? { n: Infinity }).n;
+        const lastSeen = (how, part) => ([...seq].reverse().find(({ one }) => how(one, part) > 0) ?? { n: -Infinity }).n;
+        const inOrder = (numbers, down) => numbers.every((n, i) => i === 0 || (down ? n <= numbers[i - 1] : n >= numbers[i - 1]));
+
+        // THE ROOM, read from the travel itself: the stop where the longest way is half gone.
+        const ways = travelling.map((part) => {
+          const axis = Math.abs(first.parts[part].x - rest.parts[part].x) >= Math.abs(first.parts[part].y - rest.parts[part].y) ? 'x' : 'y';
+          return { part, axis, whole: first.parts[part][axis] - rest.parts[part][axis] };
+        });
+        const leftOf = (one, way) => (one.parts[way.part][way.axis] - rest.parts[way.part][way.axis]) / way.whole;
+        const timed = seq.filter((at) => at.share >= 0);
+        const lead = [...ways].sort((a, b) => Math.abs(b.whole) - Math.abs(a.whole))[0] ?? null;
+        let half = null;
+        if (lead) for (let i = 0; i + 1 < timed.length && half === null; i += 1) {
+          const [a, b] = [leftOf(timed[i].one, lead), leftOf(timed[i + 1].one, lead)];
+          if (a >= 0.5 && b < 0.5) half = timed[i].share + ((a - 0.5) / (a - b)) * (timed[i + 1].share - timed[i].share);
+        }
+        const room = half === null ? null : arrives ? { from: 0, to: 2 * half } : { from: 1 - 2 * (1 - half), to: 1 };
+        say(room !== null && room.from >= -1e-9 && room.to <= 1 + 1e-9 && room.to - room.from > 0, `the room is read from the travel itself: ${lead === null ? 'no part travels' : half === null ? `"${lead.part}" (the longest way, ${lead.whole.toFixed(1)} px along ${lead.axis}) is never half-way inside the move` : `"${lead.part}" (the longest way, ${lead.whole.toFixed(1)} px along ${lead.axis}) is half-way at ${half.toFixed(3)} of the move, so the room runs from ${room.from.toFixed(3)} to ${room.to.toFixed(3)} of it`}`);
+        if (room !== null && room.to - room.from > 0) {
+          const shareIn = (share) => Math.min(1, Math.max(0, (share - room.from) / (room.to - room.from)));
+          let longest = 0;
+          for (const way of ways) {
+            let leftBefore = Infinity, off = 0, grew = false, out = 0;
+            for (const at of timed) {
+              const left = Math.abs(way.whole) < 2 ? 1 - swell(shareIn(at.share)) : leftOf(at.one, way);
+              off = Math.max(off, Math.abs(left - (1 - swell(shareIn(at.share)))));
+              if (left > leftBefore + 0.5 / Math.max(1, Math.abs(way.whole))) grew = true;
+              leftBefore = left;
+              // Outside the room: at rest after it where the ring arrives, in the walk's pose before it where the ring leaves.
+              if (arrives ? at.share > room.to + 1e-9 : at.share < room.from - 1e-9) out = Math.max(out, far(at.one.parts[way.part], arrives ? rest.parts[way.part] : walk.parts[way.part]));
+            }
+            say(off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(way.whole))) && !grew && out <= ROOM_WITHIN, `"${way.part}" goes its way by the room's word (${way.whole.toFixed(1)} px along ${way.axis}; the most off ${off.toFixed(3)} of it; outside the room the most ${out.toFixed(1)} px from ${arrives ? 'its rest' : 'the walk\'s pose'})`);
+            longest = Math.max(longest, Math.hypot(first.parts[way.part].x - rest.parts[way.part].x, first.parts[way.part].y - rest.parts[way.part].y));
+          }
+          console.log(`${name}: where the ring ${the.ring} the longest way of the others is ${longest.toFixed(0)} px`);
+          const list = (found) => found.slice(0, 6).join('; ');
+          if (arrives) {
+            // At the first frame: no hour of the ring; every row of the list left.
+            const unseenRows = rowHours.filter((part) => !(rowSeen(first, part) > 0));
+            const seenSeats = ringHours.filter((part) => ringSeen(first, part) > 0);
+            say(unseenRows.length === 0 && seenSeats.length === 0, `at the move's first frame no hour of the ring is seen and every row of the list left is (rows not seen: ${unseenRows.join(', ')}; hours of the ring seen: ${seenSeats.join(', ')})`);
+            // (i) None of the ring's parts in the room.
+            const inRoom = seq.filter((at) => at.share < room.to - 1e-9);
+            const early = [];
+            for (const at of inRoom) for (const part of ringParts) if (ringSeen(at.one, part) > 0) early.push(`${part} at frame ${at.n}`);
+            say(early.length === 0, `none of the ring's parts is seen in the room (${list(early)})`);
+            // (ii) No hour and no now-mark before the ring is whole.
+            const whole = ringSide.parts['own:ring'] && seen(rest, 'own:ring') > 0 ? firstSeen((one, part) => (ringSeen(one, part) >= seen(rest, part) - 0.001 ? 1 : 0), 'own:ring') : Infinity;
+            const before1 = ringParts.filter((part) => part !== 'own:ring' && firstSeen(ringSeen, part) < whole).map((part) => `${part} at frame ${firstSeen(ringSeen, part)}`);
+            say(whole !== Infinity && before1.length === 0, `no hour and no now-mark is seen before the ring is whole (whole at frame ${whole}; ${list(before1)})`);
+            // (iii) The hours one after another from NOW (the hours are numbered from NOW), every one whole at the move's end.
+            const firsts = ringHours.map((part) => firstSeen(ringSeen, part));
+            const after = seq.find((at) => at.n > lastIn) ?? null;
+            const notWhole = after === null ? ringHours : ringHours.filter((part) => !(ringSeen(after.one, part) >= seen(rest, part) - 0.001 && seen(rest, part) > 0));
+            say(inOrder(firsts, false) && firsts.every((n) => n !== Infinity) && notWhole.length === 0, `the hours are first seen one after another from NOW and every one is whole at the move's end (first seen at frames ${firsts.join(' ')}; not whole at the end: ${notWhole.join(', ')})`);
+            // The rows close in order as the move's first part (the lead's ruling of Dec 11, 2026, 12:50 AM MT, item 4).
+            const lasts = rowHours.map((part) => lastSeen(rowSeen, part));
+            const late = [];
+            for (const at of seq) for (const part of rowParts) if (rowSeen(at.one, part) > 0 && (at.share > room.to + 1e-9 || ringParts.some((ring) => ringSeen(at.one, ring) > 0))) late.push(`${part} at frame ${at.n}`);
+            say(inOrder(lasts, true) && late.length === 0, `the rows are last seen one after another in the reverse of their opening order, none after the room's last stop or while any of the ring's parts is seen (last seen at frames ${lasts.join(' ')}; ${list(late)})`);
+          } else {
+            // At the first frame: every hour of the ring whole on its seat; no row.
+            const notSeated = ringHours.filter((part) => !(ringSeen(first, part) >= seen(before, part) - 0.001 && seen(before, part) > 0));
+            const seenRows = rowParts.filter((part) => rowSeen(first, part) > 0);
+            say(notSeated.length === 0 && seenRows.length === 0, `at the move's first frame every hour of the ring is seen whole on its seat and no row of the list is (hours not whole: ${notSeated.join(', ')}; rows seen: ${seenRows.join(', ')})`);
+            // (i) No hour after the ring is no longer whole.
+            const whole = ringSide.parts['own:ring'] && seen(before, 'own:ring') > 0 ? lastSeen((one, part) => (ringSeen(one, part) >= seen(before, part) - 0.001 ? 1 : 0), 'own:ring') : -Infinity;
+            const after1 = ringHours.filter((part) => lastSeen(ringSeen, part) > whole).map((part) => `${part} at frame ${lastSeen(ringSeen, part)}`);
+            say(whole !== -Infinity && after1.length === 0, `no hour is seen after the ring is no longer whole (whole to frame ${whole}; ${list(after1)})`);
+            // (ii) None of the ring's parts from the room's first stop on.
+            const late = [];
+            for (const at of seq.filter((one) => one.share >= room.from - 1e-9)) for (const part of ringParts) if (ringSeen(at.one, part) > 0) late.push(`${part} at frame ${at.n}`);
+            say(late.length === 0, `none of the ring's parts is seen from the room's first stop on (${list(late)})`);
+            // (iii) No row while any of the ring's parts is seen; the rows first seen in order.
+            const firsts = rowHours.map((part) => firstSeen(rowSeen, part));
+            const with1 = [];
+            for (const at of seq) for (const part of rowParts) if (rowSeen(at.one, part) > 0 && ringParts.some((ring) => ringSeen(at.one, ring) > 0)) with1.push(`${part} at frame ${at.n}`);
+            say(inOrder(firsts, false) && firsts.every((n) => n !== Infinity) && with1.length === 0, `no row of the list is seen while any of the ring's parts is seen, and the rows are first seen in order (first seen at frames ${firsts.join(' ')}; ${list(with1)})`);
+          }
+        }
+      }
       for (const one of stops) {
         for (const [panel, part] of [['tab-pill', 'tab-pill'], ['search-field', 'search-field'], ['search-button', 'search-field']]) {
           if (!rest.panels[panel] || !rest.parts[part]) continue;
