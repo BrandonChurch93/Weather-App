@@ -28,6 +28,16 @@ export const ICON_CODE = /^I\d\d$/;
 /** The reduced forms of MOTION 4.4, 4.5 and 7.1 (M10), where the tables give a number: the bars slide half the distance, the moon's gleam is half as bright, the ribbons' light makes 1 pass a loop, and the still needle's tip and the still half sun show a light once per loop. */
 export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: { amount: 0.8, radius: 0.03 }, dome: { amount: 0.5, radius: 0.12 } } as const;
 
+/**
+ * THE FADE of an icon box in a move (fault 440; the lead's order of Dec 11, 2026, 3:05 PM MT, 2: every move that still cuts in one frame). An icon box is handed one share by the interface
+ * (`WorldIcon.phase`, how much of it has arrived), the share its words beside it fade by. It was drawn in eighths as clear glass thinned from its outline, which eats only where a face turns
+ * from the eye: MEASURED Dec 11, 2026, 3:36 PM MT, main 39cb20b6, Desktop, rain, Now to This Week at 120 frames a bar: the list's six clouds stood white through frame 56, their words nearly
+ * gone, and at frame 57 none was drawn. A FIRST FORM: the icon is drawn in its dresses at rest and the whole of it is mixed over what is behind it by that share, unstepped (the glass's own
+ * `arrival(1, 1, share)`, as the list's pale cloud is already drawn at rest), so it goes and comes with its words. `least`: under this share nothing of it is drawn (1 part in 255 of a
+ * channel is the least a pixel can show). Not cured here: Tonight's hours and the jars' icons, which go by the stage's eighths.
+ */
+export const BOX_FADE = { least: 1 / 255 } as const;
+
 /** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
 export const ICON_BOX_PART = 'icon-boxes';
 export const RING_PART_NAME = 'hour-ring';
