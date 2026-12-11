@@ -319,6 +319,15 @@ export interface Runtime {
   map: MapHand;
   resize(width: number, height: number, devicePixelRatio: number): void;
   /**
+   * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): where the frame drawn last lies in a frame of
+   * `width` by `height` as the first frame of the step of layout to that size will have the world: the camera of the
+   * state shown, staged at the size held and at the size asked with the step's own word at share 0. A level camera's
+   * picture differs between the two by one scale about the axis column and the horizon's row. `x` and `y`: the old
+   * frame's corner in CSS px of the new one. Null where no step of layout is in it, a move is in hand, motion is
+   * reduced, no frame was drawn or the view has no horizon (the Map). Nothing is drawn and nothing is kept.
+   */
+  layOf(width: number, height: number): { scale: number; x: number; y: number } | null;
+  /**
    * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
    * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
    * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
@@ -1535,6 +1544,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     hours,
     timeBar,
     map: drawn.map,
+    layOf(width, height) {
+      if (seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return null;
+      const to = stagingFor(width, height, config, frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height)));
+      if (to === mover.shown.layout) return null;
+      const input = inputOf(mover.shown);
+      const old = stageFrame(input).camera;
+      const next = stageFrame({ ...input, format: { ...input.format, width, height, reflow: { from: mover.shown.layout, to, share: 0 } } }).camera;
+      if (old.horizonY === null || next.horizonY === null) return null;
+      const scale = next.focalPx / old.focalPx;
+      return { scale, x: next.axisX - old.axisX * scale, y: next.horizonY - old.horizonY * scale };
+    },
     resize(width, height, ratio) {
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
