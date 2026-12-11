@@ -181,9 +181,12 @@ export const TOWER = {
    * of the half width) the floor is sunk `sunkShare` of the height and is `floorShare` of the half width across: the
    * column stands on it, so the dish's upper face is not seen as a strip before the column's foot. `tallShare`: the dish's
    * height over its staged box's, grown upward from the box's under side (the picture's is 50 px tall on Desktop where the box
-   * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is near black with one bright lip).
+   * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is DARK GLASS with a bright lip:
+   * dark at its middle, clearer toward its rim). FIRST MEND, Dec 11, 2026 (the land's note of 2:53 PM MT: a black base disc under
+   * the sculpture): 60, 56, 48 a metre drew a flat black disc on Desktop; of two trials read beside approved 13, 12 a metre
+   * (dark middle, a lighter rim) stands nearer than 3. Not yet: the lip's bright highlights and the drips under it.
    */
-  base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
+  base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [12, 11, 9.6] },
 } as const;
 
 /**

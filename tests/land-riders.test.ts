@@ -66,7 +66,7 @@ describe('what stands on the land goes by it, built or not', () => {
     // box of a part with no drawer in the cloud's place, as a stand-in that rides.
     cell = { ...cloud, id: 'map.cell.0', part: 'storm-cells' };
     box = { ...cloud, id: 'map.box.0', part: UNBUILT };
-    expect(RIDES_THE_SLAB.parts).toEqual(['map-clouds', 'storm-cells']);
+    expect(RIDES_THE_SLAB.parts).toEqual(['map-clouds', 'storm-cells', 'map-cloud-banks']);
     expect(world.builtParts()).toEqual(expect.arrayContaining(['map-clouds', 'storm-cells']));
     expect(world.builtParts()).not.toContain(UNBUILT);
     // The carrier, in the land's place: its share is learned in its first pass (`mirror`), and what rides it goes by the

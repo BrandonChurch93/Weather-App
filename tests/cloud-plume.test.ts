@@ -28,14 +28,14 @@ const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop'):
 };
 const plumesOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === NAME);
 /** What one ask of the renderer held. */
-interface Ask { matrix: number[]; seed: number; near: number; bright: number; card: number[]; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; camera: Camera; autoClear: boolean }
+interface Ask { matrix: number[]; seed: number; near: number; bright: number; tone: number; card: number[]; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; camera: Camera; autoClear: boolean }
 /** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
 const stand = (light = true) => {
   const asks: Ask[] = [];
   let held: ShaderMaterial['uniforms'] | null = null;
   const renderer = { autoClear: true, render: (scene: Scene, camera: Camera) => {
     const mesh = scene.children[0] as Mesh, m = mesh.material as ShaderMaterial, u = m.uniforms;
-    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, card: (u.uCard!.value as Vector4).toArray(), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, camera, autoClear: renderer.autoClear });
+    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, tone: u.uTone!.value as number, card: (u.uCard!.value as Vector4).toArray(), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, camera, autoClear: renderer.autoClear });
     held = u;
   } } as unknown as WebGLRenderer & { autoClear: boolean };
   const frame = { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null } };
@@ -84,7 +84,7 @@ describe("the blizzard's plume", () => {
     for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 0]] as const) {
       const { asks, draw } = stand();
       draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
-      // The last of the row stand: the steepest, at the glass, the last with the whole of the cover.
+      // The last of the row stand: the nearest the wind's line, the last with the whole of the cover and of the light (third form, Dec 11, 2026).
       expect(asks.map((ask) => ask.seed)).toEqual(seeds.slice(3 - cards));
       if (cards > 0) expect(asks.at(-1)!.bright).toBeCloseTo(P.cover * P.cards[2][6], 9);
     }
@@ -100,6 +100,8 @@ describe("the blizzard's plume", () => {
     expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z,');
+    expect(SHEET_FRAG).toContain(' * uTone * topOne(');
+    expect(P.cards.map((one) => one[7])).toEqual([...P.cards.map((one) => one[7])].sort((x, y) => x - y)); expect(P.cards.at(-1)![7]).toBe(1);
     expect(SHEET_FRAG).toContain('p.x * uCard.x * uStreak.x + uSeed * 1.7');
     expect(SHEET_FRAG).toContain('/ (uStreak.y * (1.0 + ');
     // One text, one material: the file makes one ShaderMaterial and writes no second fragment text.
@@ -115,7 +117,7 @@ describe("the blizzard's plume", () => {
       const frame = frameOf('blizzard', size), object = plumesOf(frame)[0]!, { w, h } = sized(object), { asks, draw } = stand();
       expect(object.at.rotation).toEqual([0, 0, 0]);
       draw(frame);
-      P.cards.forEach(([x, y, turn, long, wide, seed, share], i) => {
+      P.cards.forEach(([x, y, turn, long, wide, seed, share, tone], i) => {
         const e = asks[i]!.matrix, c = Math.cos(turn * RAD), s = Math.sin(turn * RAD);
         // The card's own width (its first column) and length (its second), in metres.
         expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(wide * h, 9);
@@ -130,8 +132,10 @@ describe("the blizzard's plume", () => {
         expect(e[14]).toBeCloseTo(object.at.position[2], 9);
         // THE TYPE (the lead's term b): every card ends at 0.9 of the box's width or before, and its foot stands inside the sculpture by the share over which the text's foot comes in.
         expect(end[0]! / w + 0.5).toBeLessThanOrEqual(0.9 + 1e-9);
-        expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.3, 9); expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
+        expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.7, 9); expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
         expect(asks[i]!.seed).toBe(seed); expect(asks[i]!.bright).toBeCloseTo(P.cover * share, 12);
+        // Its tone, the share of the sheet's level its light stands at: the underside in shade, the top card whole; every card falls from the wind's line (third form).
+        expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); expect(turn).toBeLessThan(0);
       });
       expect(new Set(asks.map((ask) => ask.seed)).size).toBe(3);
       // Densest at the glass, thinner downwind: the longer a card the fainter and the wider.
@@ -169,8 +173,10 @@ describe("the blizzard's plume", () => {
     plain.draw(blizzard); none.draw(blizzard, arrived(0, 1)); half.draw(blizzard, arrived(0.5, 1)); fade.draw(blizzard, arrived(1, 0.25));
     plain.asks.forEach((ask, i) => {
       expect(none.asks[i]!.bright).toBe(0);
-      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5, 12);
-      expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25, 12);
+      // By the share to the row's power (third form, Dec 11, 2026: the sheet's light is many times the sky's, so by the share alone the plume read whole at a quarter of its ramp).
+      expect(P.ramp).toBe(3);
+      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
     });
   });
 

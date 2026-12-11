@@ -653,6 +653,10 @@ export const VAPOUR = {
     // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
     // where the picture is blue-grey is the frame's own light: no tint here.
     fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05 },
+    // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
+    // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
+    // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
+    partly_cloudy_night: { dense: 0.9, darkBase: 0.3, fill: 1, bright: 14 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to

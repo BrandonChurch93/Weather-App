@@ -35,7 +35,7 @@ import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import { beatsOfBars, type MoveNow } from '../motion';
+import { beatsOfBars, mapStepAlone, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
@@ -300,7 +300,7 @@ function start(): void {
   let shown: Address | null = null;
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
-    shown = moving !== null && moving.state.share < MOVE_HALF ? moving.from : store.address();
+    shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
@@ -549,6 +549,15 @@ function start(): void {
     const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : scaleTo !== null && restLeft ? restLeft.s : slideScale;
     return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo, live: !staged };
   };
+  /**
+   * The share of the film's way back on a frame: the lesser of the address the frame is staged at and the one last
+   * given by `setAddress` (`uiGiven`). Inside a move the runtime stages the move's own two sides, which the film writes
+   * without `ui=` (src/film/main.ts, `asked`) and which `setMove` loads into the store; the film gives the share by
+   * `setAddress` on the same frame just before. Without this the glass stood whole on the film's page from the cue on
+   * (measured Dec 11, 2026, film frame 5897).
+   */
+  let uiGiven = store.address().uiShare;
+  const uiShareOf = (at: Readonly<Address>): number => Math.min(at.uiShare, uiGiven);
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
@@ -558,7 +567,7 @@ function start(): void {
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
     const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
     // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
-    const share = at.uiShare;
+    const share = uiShareOf(at);
     return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
   };
   /**
@@ -573,7 +582,8 @@ function start(): void {
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
     const blocks = shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
     // Under `ui=<share>` the dark under the type comes with the type (the film fades the type itself).
-    return at.uiShare < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * at.uiShare })) : blocks;
+    const share = uiShareOf(at);
+    return share < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * share })) : blocks;
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -810,6 +820,7 @@ function start(): void {
       async setAddress(next, worldTime, motionTime) {
         between = null;
         store.load(next);
+        uiGiven = store.address().uiShare;
         // Capture purity: the values of the address are held before the frame is drawn.
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
@@ -829,7 +840,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
-        if (moving !== null && moving.state.share < MOVE_HALF) store.load(move.from);
+        if (moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF) store.load(move.from);
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
@@ -938,7 +949,9 @@ function start(): void {
     /** Empty until `writeWarm`: what the first frame draws is asked for when the page is about to meet it. */
     let warm = { cover: listOf([]), after: listOf([]) };
     const warmFrames = { drawn: 0, room: 0, starved: 0 };
-    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames } }) });
+    /** The plan the lists were written by last (`writeWarm`); null before. In the readout as `plan`. */
+    let warmPlan: 'whole' | 'first' | 'live' | null = null;
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames; plan: typeof warmPlan } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames }, plan: warmPlan }) });
     /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
     let firstDrawSeconds: number | null = null;
     /**
@@ -946,9 +959,15 @@ function start(): void {
      * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
      * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
      * part whole before the first frame.
+     * A visitor's page whose probe was cut (`LevelProbe.cut`: the card draws under the lowest floor) is listed as a
+     * capture is: what its first frame draws, the rest at first use. No door splits its work yet (src/world/index.ts,
+     * `warmPart`), so the other parts were met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws
+     * in software, plain address at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
      */
     const writeWarm = (): void => {
-      const plans = warmPlans(registered, live.partsOf(), warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first'));
+      const slowCard = preloaderRuns && levelRule.read().probe?.cut === true;
+      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns && !slowCard ? 'live' : 'first');
+      const plans = warmPlans(registered, live.partsOf(), warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed]);
     };
@@ -1196,7 +1215,20 @@ function start(): void {
     // The opening holds for the scene in view (src/app/hold.ts; fault 128 B). Never under `gate=off`, where every tick
     // draws, and never in autopilot, whose time is the film's.
     const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
-    const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
+    /**
+     * The page is not seen while it is held. A visitor's page keeps ITS TYPE in sight over the cover's ground the
+     * while (kit/03-METHOD.md line 381: "the page, its type and the preloader"; SCREENS R47: the place and the
+     * temperature stand in type from the first frame when data is on hand): the root stands over the cover and its
+     * parts alone are seen (Frame.module.css, `[data-held]`); nothing in it takes a finger or the focus.
+     */
+    const unseen = (hidden: boolean) => {
+      rootElement.style.visibility = hidden ? 'hidden' : '';
+      const typed = hidden && preloaderRuns;
+      rootElement.toggleAttribute('data-held', typed);
+      rootElement.inert = typed;
+      rootElement.style.position = typed ? 'relative' : '';
+      rootElement.style.zIndex = typed ? '100000' : '';
+    };
     const letGo = () => { pictureClock!.release(); unseen(false); levelRule.starts(liveClock!.seconds()); };
     // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
     const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
@@ -1318,7 +1350,10 @@ function start(): void {
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
       // The warm-up's first list follows the probe, behind the same hold: the first frame finds what it draws met.
-      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return warmFirst(); }).then(() => {
+      void probeLevel().catch(() => undefined).then(() => {
+        preloader.meet(PRELOADER_PROBE);
+        return warmFirst();
+      }).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);
