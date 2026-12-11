@@ -83,6 +83,7 @@ const CARRIES = {
   clear_night: { code: 'skc' }, partly_cloudy_night: { code: 'sct' }, stars: { code: 'skc' }, full_moon: { code: 'skc' }, northern_lights: { code: 'skc', aurora: true },
 };
 const DENVER = { lat: 39.7392, lon: -104.9903 };
+const MIAMI = { lat: 25.7617, lon: -80.1918 };
 const AURORA = { value: 60, south: 41, north: 44 };
 
 // 10.8, the rain: the radar files, Denver's byte, the band, the storm, and the cities that stay dry.
@@ -701,6 +702,10 @@ function kindFigures(set, key, s) {
   if (want.tornado) {
     const f = s.alerts[0];
     check(set, '10.10: ALERTS holds one Tornado Warning whose polygon holds Denver, tornadoDetection "RADAR INDICATED"', s.alerts.length === 1 && f.properties.event === 'Tornado Warning' && inside(f.geometry.coordinates[0], DENVER.lon, DENVER.lat) && f.properties.parameters.tornadoDetection?.[0] === 'RADAR INDICATED' && f.properties.parameters.maxWindGust === undefined);
+  } else if (key === 'hurricane') {
+    // "no warning in ALERTS" until Dec 11, 2026: the kind now tells its own storm with its place (order 278). Not in DATA 10.10.
+    const f = s.alerts[0];
+    check(set, 'beyond 10.10: ALERTS holds one Hurricane Warning whose polygon holds Miami', s.alerts.length === 1 && f.properties.event === 'Hurricane Warning' && inside(f.geometry.coordinates[0], MIAMI.lon, MIAMI.lat), `${s.alerts.length} features`);
   } else check(set, '10.10: no warning in ALERTS', s.alerts.length === 0, `${s.alerts.length} features`);
   const a = read('fields/sky/aurora.json');
   const rowOf = (lat) => Math.round(((a.north - lat) / (a.north - a.south)) * (a.rows - 1));
