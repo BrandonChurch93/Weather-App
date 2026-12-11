@@ -68,8 +68,9 @@ describe("the pillars' wisp", () => {
     // No object of the stage's names it, on this screen or another.
     for (const frame of [week, frameOf('now')]) expect(frame.objects.filter((object) => object.part === 'pillar-wisp')).toEqual([]);
     // Every other part of the vapour's is registered as before, with no such word.
-    expect(said.filter((one) => one.name !== 'pillar-wisp').every((one) => one.without === undefined)).toBe(true);
-    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour']);
+    // Every other part of the vapour's is registered as before, with no such word, but the hurricane's bands, which stand in the frame's spirals (./cloud-bands.test.ts).
+    expect(said.filter((one) => one.name !== 'pillar-wisp' && one.name !== 'hurricane-bands').every((one) => one.without === undefined)).toBe(true);
+    expect(said.filter((one) => one.name !== 'pillar-wisp').map((one) => one.name)).toEqual(['clear-night-mist', 'jar-puff', 'jar-thunder', 'fog-bank', 'hot-haze', 'cold-sea-smoke', 'blizzard-plume', 'windy-vapour', 'hurricane-bands']);
   });
 
   it('is drawn in the sea\'s mirror and after the glass, WITH the depth test and writing no depth, one ask a pillar', () => {
