@@ -132,10 +132,10 @@
     {
       "name": "controls-flat",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "fallback",
       "file": "src/ui/controls/standIn.ts",
-      "sha256": "fb1e6fac48f507dc0b6efc30344176c930895368a37e5c8881ec18af3b54146f",
-      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). What still stands in: the search glyph and the Back chevron are plain strokes drawn by the page, and where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page', and Search on iPhone, whose plain dark screen covers the canvas) the page lays a flat fill, the named fallback of D214; two of the screens' own buttons still lay that fill themselves."
+      "sha256": "00d3508b6f363f954fee98c8fde9856f5c1b73aef729d81ddd050af1988b6b1b",
+      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the page lays a flat fill under each control (`FLAT`, src/ui/controls/standIn.ts), read by every control and by the screens' own buttons through the page's properties `--page-glass`, `--page-glass-lit` and `--page-edge`. A stand-in until Dec 11, 2026: by then no button of a screen laid the fill by itself (the Add pill on Now and the remove buttons of Places stand on the canvas's glass, main `69ca5050`), and the search glyph and the Back chevron are shapes fit to the approved pictures, drawn by the page (`SearchGlyph` and `Chevron`, src/ui/controls/Controls.tsx; the row `glyph-set` says the same of the magnifier); the flag STAND_IN_CONTROLS went with it. The glyphs keep the attribute `data-standin=\"glyph\"` as their name on the page."
     },
     {
       "name": "values-slot",
