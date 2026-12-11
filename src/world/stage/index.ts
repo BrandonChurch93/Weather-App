@@ -8,7 +8,7 @@ import type { Layout } from '../../core/config';
 import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
-import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -146,6 +146,31 @@ export function createRodDrawer(context: PartContext, part: string | null = null
 }
 
 /**
+ * The ribbon's gold (settings: RIBBON.glow): bands of light inside the tube, end to end along its line from where the sunrise
+ * falls (`sunrise`, the stage's object) to the tube's east end, in the body's own space (about the middle piece, as `ribbonBody`
+ * is). None when the stage hands no sunrise, or holds it at the run's end because it is later than the run.
+ */
+export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject | undefined, loop: number): GlassInnerLight[] {
+  if (!pieces.length || !sunrise || sunrise.values.held === true) return [];
+  const G = RIBBON.glow, middle = pieces[pieces.length >> 1].at.position, last = pieces[pieces.length - 1].at.position;
+  const from = sunrise.at.position[0], to = last[0];
+  if (!(to > from)) return [];
+  // The line's height at a place east: straight between the two pieces' middles it lies between, level past the ends.
+  const heightAt = (x: number): number => {
+    let at = 0;
+    while (at < pieces.length - 2 && x > pieces[at + 1].at.position[0]) at += 1;
+    const a = pieces[at].at.position, b = pieces[Math.min(pieces.length - 1, at + 1)].at.position;
+    return b[0] > a[0] ? a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))) : a[1];
+  };
+  const swell = 1 + G.swell * Math.sin(2 * Math.PI * loop), radiusM = (pieces[0].box[1] / 2) * G.radius;
+  return Array.from({ length: G.bands }, (_, band) => {
+    const west = from + ((to - from) * band) / G.bands, east = from + ((to - from) * (band + 1)) / G.bands;
+    const [wy, ey] = [heightAt(west), heightAt(east)];
+    return { at: [(west + east) / 2 - middle[0], (wy + ey) / 2 - middle[1], 0], along: [(east - west) / 2, (ey - wy) / 2, 0], radiusM, amount: G.amount * swell * (G.least + ((1 - G.least) * (band + 1)) / G.bands) };
+  });
+}
+
+/**
  * The drawer of a part that is ONE mesh for the page and so ONE draw a pass: the instrument ring's marks on Wind and on
  * Pressure (`marksMesh` of their staged boxes, dressed as the rod is), and the instrument ring itself (`body` and `dress`
  * handed by its registration below). It stands at the middle object's place, aside of it to the east by that object's value
@@ -155,7 +180,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
  * holds the sets equal; the ring's box is one row of the config). The whole forms as one body about that place, by the middle
  * object's arrival.
  */
-export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2)): PartDrawer {
+export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2), lights?: (pass: PartPass) => GlassInnerLight[]): PartDrawer {
   const model = new Matrix4();
   let one: { dress: GlassDress; triangles: number } | null = null;
   let last = { rods: 0, triangles: 0, draws: 0 };
@@ -174,6 +199,8 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
       }
       const middle = marks[marks.length >> 1], arrival = middle.arrival;
       one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
+      // The body's own lights where the part has them (the ribbon's gold), told anew for each draw.
+      if (lights) one.dress.inner(lights(pass));
       if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]))) last.draws += 1;
       if (first) last.triangles = one.triangles;
     },
@@ -192,8 +219,11 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
-  // Tonight's ribbon (LAB, cell ribbon): the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress as it stands.
-  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => rodDress(pieces[0].box[1] / 2)));
+  // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
+  // inside: the gold from the sunrise on (`ribbonGlow`). The part `sunrise-glow` is that light: its object says where the sunrise
+  // falls and it has no body, so its drawer draws nothing.
+  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars)));
+  register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }) }));
   // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
   register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }
