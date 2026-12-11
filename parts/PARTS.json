@@ -1,5 +1,5 @@
 {
-  "note": "The parts register (kit/05-ARCHITECTURE.md, Placeholders). Nothing is removed from it. sha256 is the hash of the part's file when its state was last written.",
+  "note": "The parts register (kit/05-ARCHITECTURE.md, Placeholders). Nothing is removed from it. sha256 is the hash of the part's file when its state was last written. A row in the state `not-made` is a thing the approved pictures show that no file makes yet: its file and its sha256 are null and `picture` names the approved picture that shows it (under references/approved/); it is no stand-in and is counted apart.",
   "parts": [
     {
       "name": "test-world",
@@ -1128,6 +1128,51 @@
       "file": "src/world/land/dome-inside.ts",
       "sha256": "cca337ec86f3bb3093ef5ce54167fbaae056fdff3e0d0a59e59a3587fb7cbc76",
       "says": "The weather inside each dome of Places (SCREENS section 4; MOTION 7.5 and 12.6; approved 16). First making, Dec 8, 2026, by the land in src/world/land/dome-inside.ts, with no body of its own: the stage's two boxes say where, and each thing is another seat's drawer by import. The fog's and the storm's jars hold a cloud of vapour (the vapour's rows jar-puff and jar-thunder); any other kind holds the icon of its place's code (the family's icons drawer, or the small things' where the family has no body of the code); a wet kind has the rain's fall under its body, one a frame; the storm has the world's bolt to the plate; the storm's and the sun's jars have a small light inside (light()'s near lights, the group jars). Not made yet: the fog pooled on the plate, the haze in the sun's and the night's jars, the drops on the glass."
+    },
+    {
+      "name": "map-temperature-field",
+      "unit": "map",
+      "state": "not-made",
+      "file": null,
+      "sha256": null,
+      "picture": "screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png",
+      "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer's land is drawn without the colour. The land's seat (the lead's ruling of Dec 10, 4:17 PM MT); by that seat's word no file on any tree makes it."
+    },
+    {
+      "name": "map-wind-marks",
+      "unit": "map",
+      "state": "not-made",
+      "file": null,
+      "sha256": null,
+      "picture": "screens/desktop/Weather App - Desktop 11 Map Wind - 2816x1584.png",
+      "says": "The Map's wind layer: the streaks of the wind over the land, as approved 11 has them (kit/spec/SCREENS.md, the Map: \"Glass wind streaks flow over the slab, thicker and faster where the wind is stronger\"). NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer draws no streak. The land's by the record (kit/FAULTS.md row 341), parked by the lead on Dec 10 at 4:17 PM MT; by that seat's word no file on any tree makes it."
+    },
+    {
+      "name": "map-cloud-banks",
+      "unit": "map",
+      "state": "not-made",
+      "file": null,
+      "sha256": null,
+      "picture": "screens/desktop/Weather App - Desktop 12 Map Cloud - 2816x1584.png",
+      "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer shows no bank. Hosted by the land's seat (its host would be src/world/land/clouds.ts, where map-clouds and storm-cells stand), the bodies from the vapour's seat when asked (the lead, Dec 10, 4:17 PM MT); not begun."
+    },
+    {
+      "name": "wind-figure",
+      "unit": "wind",
+      "state": "not-made",
+      "file": null,
+      "sha256": null,
+      "picture": "screens/desktop/Weather App - Desktop 04 Wind - 2816x1584.png",
+      "says": "Wind's glass figure in the instrument ring: three streams of glass with curled ends about the arrow, as approved 04 has them. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the ring holds the arrow alone (src/scenes/wind/index.ts stages the ring, its marks and the arrow, and no figure). The stage's seat: owner named by the lead at 5:04 PM MT, seat not heard."
+    },
+    {
+      "name": "pressure-hub",
+      "unit": "pressure",
+      "state": "not-made",
+      "file": null,
+      "sha256": null,
+      "picture": "screens/desktop/Weather App - Desktop 06 Pressure - 2816x1584.png",
+      "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the needle stands with no hub (src/scenes/pressure/index.ts stages the ring, its marks and the needle, and no hub). The stage's seat: owner named by the lead at 5:04 PM MT, seat not heard."
     }
   ]
 }

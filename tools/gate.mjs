@@ -138,7 +138,9 @@ finish();
 function finish() {
   const parts = existsSync(join(ROOT, 'parts', 'PARTS.json')) ? readJson('parts/PARTS.json').parts : [];
   const standIns = parts.filter((part) => part.state === 'stand-in');
-  console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}`);
+  // A part not made (the state `not-made`: a thing of the approved pictures no file makes yet) is no stand-in: it is counted apart, on the same line.
+  const notMade = parts.filter((part) => part.state === 'not-made');
+  console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}; not made: ${notMade.length}${notMade.length ? ` (${notMade.map((part) => part.name).join(', ')})` : ''}`);
   // A script not owed by the head's paths (NOT OWED) is no pass: it is counted apart (tools/lib/owed.mjs).
   console.log(gateCountLine(phase, lines));
 }
@@ -419,14 +421,15 @@ async function phaseTwo() {
   // 7. Every part registered: every stand-in flagged in code is in parts/PARTS.json and the reverse, and each row's file is there.
   {
     const parts = there('parts/PARTS.json') ? readJson('parts/PARTS.json').parts : [];
-    const noFile = parts.filter((part) => !part.file || !there(part.file)).map((part) => part.name);
+    // A part not made has no file (tests/stand-ins.test.ts holds it to none): the made rows alone are asked for theirs.
+    const noFile = parts.filter((part) => part.state !== 'not-made' && (!part.file || !there(part.file))).map((part) => part.name);
     const test = there('tests/stand-ins.test.ts') ? timed(() => heavy('tools/test.mjs', 'stand-ins')) : null;
     const units = new Set(parts.map((part) => part.unit));
     const none = config.units.map((unit) => unit.id).filter((id) => !units.has(id));
     const pass = parts.length > 0 && noFile.length === 0 && test && test.status === 0;
     say(pass ? 'PASS' : 'FAIL', 'every part registered (parts/PARTS.json; npm run test -- stand-ins)',
       parts.length === 0 ? 'parts/PARTS.json holds no part' : noFile.length ? `rows whose file is not there: ${noFile.slice(0, 5).join(', ')}` : !test ? 'tests/stand-ins.test.ts is not on this tree' : test.status !== 0 ? `npm run test -- stand-ins failed, ${test.seconds}`
-        : `${parts.length} parts, ${parts.filter((part) => part.state === 'stand-in').length} stand-ins; ${config.units.length - none.length} of ${config.units.length} units have a row${none.length ? ` (none for: ${none.join(', ')}; whether each shares its parts is read by hand)` : ''}`);
+        : `${parts.length} parts, ${parts.filter((part) => part.state === 'stand-in').length} stand-ins, ${parts.filter((part) => part.state === 'not-made').length} not made; ${config.units.length - none.length} of ${config.units.length} units have a row${none.length ? ` (none for: ${none.join(', ')}; whether each shares its parts is read by hand)` : ''}`);
   }
 
   // 8. The judged list written: every unit's four stills have their frames and its clip its length (`units` of the config).
