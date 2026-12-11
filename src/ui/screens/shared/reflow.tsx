@@ -34,8 +34,8 @@ export interface Flow {
   size: number;
 }
 
-const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
+export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const typed = (layout: LayoutName): layout is TypeLayout => layout === 'desktop' || layout === 'ipad' || layout === 'iphone';
 
 /** The least share of the scale drawn at which the layout left may be drawn for anything to travel in a visitor's own window (kit/spec/SCREENS.md line 52; tests/size-slide.mjs, `SCALE_FLOOR`). */
