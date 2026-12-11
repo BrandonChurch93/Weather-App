@@ -56,8 +56,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'cold-halo': 0xf8f8ff,
   'cold-sea-smoke': 0xdfe8f0,
   'tornado-spray': 0xe0e8f0,
-  'hurricane-spiral': 0x504860,
-  'hurricane-eye': 0x304050,
   'milky-way': 0x8088b0,
   'partly-cloudy-night-sky-cloud': 0x30384a,
 };
