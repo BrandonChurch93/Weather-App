@@ -2,7 +2,7 @@
 // terms of the one sky for the kind `northern_lights`, nothing in any other kind.
 import { describe, expect, it } from 'vitest';
 import { auroraGain } from '../src/world/sky/air';
-import { AURORA, AURORA_MAP, SHORE } from '../src/world/sky/constants';
+import { AURORA, AURORA_MAP, MILKY, SHORE } from '../src/world/sky/constants';
 import { AURORA_CURTAINS } from '../src/world/sky/shaders';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 
@@ -28,7 +28,9 @@ describe('the northern lights', () => {
     expect(own[0]).toBeCloseTo(AURORA.level * auroraGain(AURORA.a), 12);
     expect(own[1]).toBeCloseTo(Math.sin((SHORE.highDeg * Math.PI) / 180), 12);
     expect(state('northern_lights', 100)[0]).toBeCloseTo(AURORA.level * 2, 12);
-    for (const kind of ['clear_night', 'stars', 'full_moon', 'sunny', 'cloudy', 'rainbow', 'fog']) expect(state(kind), kind).toEqual([0, 0, 0]);
+    // The holder's third is the Milky Way's share (MILKY): 1 in its two kinds, 0 in every other.
+    for (const kind of ['clear_night', 'stars', 'full_moon', 'sunny', 'cloudy', 'rainbow', 'fog']) expect(state(kind), kind).toEqual([0, 0, MILKY.kinds.includes(kind) ? 1 : 0]);
+    expect(own[2]).toBe(0);
   });
 
   it('the lower edge stands where the oxygen ends and the sheets stand north of the eye, nearest first', () => {
