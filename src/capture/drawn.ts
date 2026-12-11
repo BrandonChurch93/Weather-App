@@ -35,7 +35,7 @@ import { RING_PART } from '../scenes/ring';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
-import { frameLayoutOf, stagingFor } from './layout';
+import { cutOfJump, frameLayoutOf, stagingFor } from './layout';
 import { addressStaged, formatSeams, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
@@ -704,9 +704,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
+  /**
+   * LAB (the seam cell; the lead's D442 item 3): a visitor's own window cut by a jump (the address names no size, and the frame's own
+   * test says nothing of the layout left travels: src/ui/frame/slide.ts, `fits`). There the world is cut with the frame: it is the
+   * state arrived at staged alone from the move's first frame (`frameNow`), and no change of size is handed (`reflowNow`).
+   */
+  const cutNow = (): boolean => {
+    const moving = moveNow(mover, motionBars);
+    return moving !== null && moving.move.name === 'size-to-size' && address.size.width === null && cutOfJump(moving.move.from as Layout, moving.move.to as Layout, css.width, css.height);
+  };
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number } } => {
     const moving = moveNow(mover, motionBars);
-    return moving !== null && moving.move.name === 'size-to-size' ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.place } } : {};
+    return moving !== null && moving.move.name === 'size-to-size' && !cutNow() ? { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.place } } : {};
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: seenAddress(shown.address),
@@ -805,6 +814,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const frameNow = (): WorldFrame => {
     // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
     if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
+    // LAB (the seam cell): on a cut the world stands as arrived (see `cutNow`).
+    if (cutNow()) return stageShown(moverTarget(mover));
     const staged = moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };

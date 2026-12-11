@@ -7,7 +7,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import { stagingOf } from '../scenes';
-import { pickLayout, type LayoutName } from '../ui/layout/layout';
+import { pickLayout, scaleOf, type LayoutName } from '../ui/layout/layout';
 
 /** The frame's layout by its own rule. `before` is the layout the frame had (R04); null: none. */
 export function frameLayoutOf(width: number, height: number, before: LayoutName | null = null): LayoutName {
@@ -27,4 +27,14 @@ export function stagingFor(width: number, height: number, config: AppConfig, bef
  */
 export function layoutOfInstant(left: { width: number; height: number }, width: number, height: number): LayoutName {
   return frameLayoutOf(width, height, frameLayoutOf(left.width, left.height));
+}
+
+/**
+ * LAB (the seam cell; the lead's D442 item 3): whether a change of layout in a window W by H is the frame's cut
+ * (src/ui/frame/slide.ts, `fits`, on its `SCALE_FLOOR` of 0.78, written here a second time for the lab alone): the layout left
+ * would begin under the floor of the scale drawn or over its inverse, so the frame lets nothing travel.
+ */
+export function cutOfJump(from: LayoutName, to: LayoutName, W: number, H: number): boolean {
+  const begins = scaleOf(from, W, H) / scaleOf(to, W, H);
+  return begins < 0.78 || begins > 1 / 0.78;
 }
