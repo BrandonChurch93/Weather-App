@@ -117,8 +117,9 @@ export const HOVER_NOT_PARTS: readonly string[] = ['hour-ring', 'platforms', 'sm
  * lies on the top stream and is drawn with that stream's own lift and turn (src/world/dust/index.ts, `heapModel`). Ice's icicles since
  * they were built (the family's, Dec 11, 2026): they hang under the world's cloud and are not moved by the stage, as they
  * were not while a stand-in; whether they rise with the cloud is their drawer's.
+ * Windy's vapour is laid on the streams by the same lift and turn (src/world/vapour/sheet.ts, `createWindySheetDrawer`).
  */
-export const HOVER_OWN_PARTS: readonly string[] = ['glass', 'windy-streams', 'dust-streams', 'dust-heap', 'ice-icicles'];
+export const HOVER_OWN_PARTS: readonly string[] = ['glass', 'windy-streams', 'windy-vapour', 'dust-streams', 'dust-heap', 'ice-icicles'];
 /**
  * Where in the loop the rise of a part at start 0 begins, in loops: the world's cloud's own start (the 0.13 written beside
  * `MOTION.hoverShare` in src/world/pipeline.ts, a number without a name there), so a hero at start 0 rises in step with a cloud.
