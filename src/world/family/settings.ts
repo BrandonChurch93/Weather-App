@@ -1046,6 +1046,16 @@ export const BOLT = {
   // The lead's D157 (the bolt as glass, not a flat white shape): its own fill (it took the large cloud's, 240 of the zenith), less cover, brighter edges.
   // The first look's fault 67 ("MON's bolt a flat pale-grey card"; the approved's is white glass with bright edges): the body covers less and is brighter (`cover` 0.4 to 0.3, `bright` 1 to 2.2). By eye.
   body: { massShare: 4, depthAcross: 4, cover: 0.3, bright: 2.2, sun: 0.3, fill: [3.0, 1.8, 0] },
+  /**
+   * The bolt over a plate of Now's row (I17 and I18 there, and nowhere else: the week's pillars, the lists' small icons and I19 keep the bolt above to the bit). By eye against MON of approved Desktop 01,
+   * iPad 01 and iPhone 01, where the bolt is clear glass with a cream lit edge and no white body (ours stood as a flat pale card with a thin white wire):
+   * - `band`, `bevel`: the mesh's bevel band, a share of the height, and its edge's lean (`boltMesh`), so the edge is a face of its own that light() lights;
+   * - `cover` 0: no pale body; `blur` 1: no image of what is behind it (with one it stood as a dark pane on the plate); `rim`, `rimThin`, `rimTint`: the lit edge broad and cream, not a white wire;
+   * - `grow`: its height times this by layout, its top held (the drawer lowers its place by half of what it gains), so the tip comes down toward the plate as the picture's does and stops short of the plate's
+   *   top face. MEASURED on one still a layout, the picture's bolt | ours before | ours with this, device px high: Desktop 77 | 69 | 76, iPad 73 | 56 | 66, iPhone 50 | 35 | 42 (the small layouts stay short:
+   *   our cloud's foot stands nearer the plate there, and the cloud is not moved here).
+   */
+  row: { band: 0.065, bevel: 6, cover: 0, blur: 1, rim: 48, rimThin: 0.5, rimTint: [1, 0.75, 0.6], grow: { desktop: 1.11, ipad: 1.16, iphone: 1.14 } },
 } as const;
 
 /**

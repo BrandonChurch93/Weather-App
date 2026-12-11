@@ -401,8 +401,10 @@ export function ears(outline: readonly (readonly [number, number])[]): number[] 
   return out;
 }
 
-/** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
-export function boltMesh(heightM: number): FamilyMesh {
+/** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin.
+ * `band`: the row's bolt (`BOLT.row`), a flat face with a bevel band this share of the height wide round the outline, its edge leaning outward by `lean` (`bevelledBolt`); left out, the bolt as before, to the bit. */
+export function boltMesh(heightM: number, band?: number, lean: number = BOLT.bevel): FamilyMesh {
+  if (band !== undefined) return bevelledBolt(heightM, band, lean);
   const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
   const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 2) };
   for (let i = 0; i < n; i++) {
@@ -423,6 +425,42 @@ export function boltMesh(heightM: number): FamilyMesh {
   const cap = ears(o), I: number[] = [];
   for (let t = 0; t < cap.length; t += 3) { I.push(cap[t], cap[t + 1], cap[t + 2]); I.push(cap[t] + n, cap[t + 2] + n, cap[t + 1] + n); }
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, i + n, j, j, i + n, j + n); }
+  mesh.indices = new Uint32Array(I);
+  return mesh;
+}
+
+/* The row's bolt (`BOLT.row`): the bolt with a flat face and a bevel band, so its outline carries a lit edge the cap's one leaning normal could not give. A second ring of corners stands `band` (a share of the height) inside the outline, at the face's full depth, its normal straight
+ * out of the face; the outline's own ring stands lower by the band (a chamfer, never under a fifth of the half depth) and leans outward by `lean`. The face is cut from the inner ring. */
+function bevelledBolt(heightM: number, band: number, lean: number): FamilyMesh {
+  const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2, low = Math.max(half - band * heightM, half * 0.2);
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 12), normals: new Float32Array(n * 12), indices: new Uint32Array(0), radius: new Float32Array(n * 4).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 4) };
+  const inner: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
+    const e0 = [c[1] - p[1], p[0] - c[0]], e1 = [q[1] - c[1], c[0] - q[0]];
+    const l0 = Math.hypot(e0[0], e0[1]) || 1, l1 = Math.hypot(e1[0], e1[1]) || 1;
+    const n0 = [e0[0] / l0, e0[1] / l0], n1 = [e1[0] / l1, e1[1] / l1];
+    // The inner corner: the band's width from both edges (a miter), never further than three bands from its corner.
+    const d = Math.max(1 + n0[0] * n1[0] + n0[1] * n1[1], 1e-6); let mx = (n0[0] + n1[0]) / d, my = (n0[1] + n1[1]) / d;
+    const ml = Math.hypot(mx, my); if (ml > 3) { mx *= 3 / ml; my *= 3 / ml; }
+    inner.push([c[0] - band * mx, c[1] - band * my]);
+    let ox = n0[0] + n1[0], oy = n0[1] + n1[1]; const ol = Math.hypot(ox, oy) || 1; ox = (ox / ol) * lean; oy = (oy / ol) * lean;
+    const nl = Math.hypot(ox, oy, 1);
+    for (const side of [0, 1]) {
+      const z = side === 0 ? 1 : -1, outer = (i + side * 2 * n) * 3, face = (i + n + side * 2 * n) * 3;
+      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * low], outer); mesh.normals.set([ox / nl, oy / nl, z / nl], outer);
+      mesh.positions.set([inner[i][0] * heightM, inner[i][1] * heightM, z * half], face); mesh.normals.set([0, 0, z], face);
+      mesh.along[i + side * 2 * n] = 0.5 - c[1]; mesh.along[i + n + side * 2 * n] = 0.5 - inner[i][1];
+    }
+  }
+  const cap = ears(inner), I: number[] = [];
+  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t] + n, cap[t + 1] + n, cap[t + 2] + n); I.push(cap[t] + 3 * n, cap[t + 2] + 3 * n, cap[t + 1] + 3 * n); }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    I.push(i, j, j + n, i, j + n, i + n); // the front's band
+    I.push(i + 2 * n, j + 3 * n, j + 2 * n, i + 2 * n, i + 3 * n, j + 3 * n); // the back's
+    I.push(i, i + 2 * n, j, j, i + 2 * n, j + 2 * n); // the side
+  }
   mesh.indices = new Uint32Array(I);
   return mesh;
 }
