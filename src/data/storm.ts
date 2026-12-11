@@ -103,7 +103,7 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     if (text === null || text === '') return;
     values[name] = { text, spoken: spoken ?? text, raw, ...(short ? { short } : {}) };
   };
-  const event = w.event === TORNADO_WARNING ? copy.warning.tornado : w.event === THUNDERSTORM_WARNING ? copy.warning.severeThunderstorm : w.event === HURRICANE_WARNING ? w.event : w.event.toUpperCase();
+  const event = w.event === TORNADO_WARNING ? copy.warning.tornado : w.event === THUNDERSTORM_WARNING ? copy.warning.severeThunderstorm : w.event.toUpperCase();
   put('storm.event', event, w.event, w.event);
   if (w.endsIso !== null) {
     const long = u.writeZonedClock(w.endsIso, 'long');

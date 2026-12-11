@@ -11,6 +11,8 @@ import { parseAlerts } from '../src/data/parse';
 import { createSource } from '../src/data/source';
 import { sortStorms } from '../src/data/storm';
 import { HURRICANE_WARNING } from '../src/data/values';
+import type { Values } from '../src/ui/screens/contract';
+import { stormNotes } from '../src/ui/screens/group3/chips';
 import { fromDisk } from './dataSet';
 
 const ROOT = join(__dirname, '..');
@@ -51,13 +53,18 @@ describe.skipIf(!existsSync(join(SET, 'manifest.json')))('the hurricane kind tel
 
   it('the storm\'s own values are written: its name, its end, its way, its gust and the warning\'s words', () => {
     const v = source.values(address('map', '&layer=rain'), at);
-    expect(v.get('storm.event')?.text).toBe('Hurricane Warning');
+    expect(v.get('storm.event')).toMatchObject({ text: 'HURRICANE WARNING', raw: 'Hurricane Warning' });
     expect(v.get('storm.until')?.text).toBe('Until 11:00 PM EDT');
     expect(v.get('storm.dir')?.text).toBe('N');
     expect(v.get('storm.speed')?.text).toBe('15 mph');
     expect(v.get('storm.gust')?.text).toBe('100 mph');
     expect(v.get('warning.text')?.text).toBe('At 12:45 PM EDT, the eye of the hurricane was located near Hialeah, moving north at 15 mph.');
     expect(v.get('warning.office')?.text).toBe('National Weather Service Miami FL');
+  });
+
+  it('the storm chip on the Map names a hurricane, not thunderstorms', () => {
+    const v = source.values(address('map', '&layer=rain'), at);
+    expect(stormNotes(v as unknown as Values)).toEqual(['Hurricane until 11 PM EDT', 'Hurricane']);
   });
 
   it('nothing the warning writes holds an exclamation point or a long dash', () => {
