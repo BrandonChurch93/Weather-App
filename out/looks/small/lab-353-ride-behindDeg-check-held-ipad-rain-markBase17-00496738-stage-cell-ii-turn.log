@@ -1,0 +1,6 @@
+== ride-t1: lock taken 09:51:26 MT; 1 pages planned, 70 s with the spare; free 1607430144 B
+ride1 rest tier null programs 111 calls 191 hours 12 6f19379fab errors 0 in 31.0 s
+ride1 r tier null programs 111 calls 191 hours 12 7077f05f3a errors 0 in 13.7 s
+ride1 rm tier null programs 112 calls 199 hours 12 25d29f36d0 errors 0 in 14.3 s
+ride1 rg tier null programs 112 calls 199 hours 12 e22f28fca3 errors 0 in 13.3 s
+== ride-t1: ended 09:52:53 MT, exit 0
