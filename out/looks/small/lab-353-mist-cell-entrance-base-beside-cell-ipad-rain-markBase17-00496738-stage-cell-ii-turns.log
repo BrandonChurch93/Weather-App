@@ -1,0 +1,107 @@
+== mclip-c1: lock taken 10:50:42 MT; 1 pages planned, 70 s with the spare; free 1585909760 B
+s3 frame 120 cell share 0.5714285714285714 pixels c4fc89e90b calls 177 errors 0 in 20.8 s
+s3 frame 121 cell share 0.5761904761904759 pixels 5b3f1ae9f8 calls 192 errors 0 in 5.6 s
+s3 frame 122 cell share 0.5809523809523804 pixels b96573af6b calls 192 errors 0 in 4.6 s
+s3 frame 123 cell share 0.5857142857142849 pixels 1ef1fd591f calls 192 errors 0 in 4.6 s
+s3 frame 124 cell share 0.5904761904761894 pixels 72b7c63087 calls 188 errors 0 in 4.6 s
+s3 frame 125 cell share 0.5952380952380939 pixels 48a0122434 calls 186 errors 0 in 4.6 s
+s3 frame 126 cell share 0.5999999999999984 pixels 1707d57a04 calls 190 errors 0 in 4.8 s
+s3 frame 127 cell share 0.6047619047619028 pixels 7d331cae17 calls 194 errors 0 in 4.7 s
+s3 frame 128 cell share 0.6095238095238115 pixels 7f10966be3 calls 196 errors 0 in 4.6 s
+s3 frame 129 cell share 0.6142857142857159 pixels ce91c8da7d calls 194 errors 0 in 7.7 s
+s3 frame 130 cell share 0.6190476190476204 pixels 5419405fca calls 194 errors 0 in 4.7 s
+s3 frame 131 cell share 0.6238095238095249 pixels ecc3f06b1f calls 196 errors 0 in 4.7 s
+s3 frame 132 cell share 0.6285714285714293 pixels 058b478b5a calls 190 errors 0 in 4.6 s
+s3 frame 133 cell share 0.6333333333333339 pixels 4d39a08a08 calls 190 errors 0 in 4.8 s
+s3 frame 134 cell share 0.6380952380952384 pixels c709f195ac calls 195 errors 0 in 4.6 s
+s3 frame 135 cell share 0.6428571428571429 pixels 26902a6d51 calls 200 errors 0 in 4.7 s
+s3 frame 136 cell share 0.6476190476190473 pixels 31059e9e17 calls 199 errors 0 in 4.7 s
+s3 frame 137 cell share 0.6523809523809518 pixels 3bb8357bb8 calls 201 errors 0 in 4.7 s
+s3 frame 138 cell share 0.6571428571428564 pixels 1fbccee4aa calls 200 errors 0 in 4.9 s
+== mclip-c1: ended 10:52:44 MT, exit 0
+== mclip-c2: lock taken 10:52:50 MT; 1 pages planned, 70 s with the spare; free 1579814912 B
+s3 frame 139 cell share 0.6619047619047608 pixels 26e24d212e calls 198 errors 0 in 23.4 s
+s3 frame 140 cell share 0.6666666666666653 pixels b70298c386 calls 200 errors 0 in 4.8 s
+s3 frame 141 cell share 0.6714285714285698 pixels 40b0031cb5 calls 201 errors 0 in 4.7 s
+s3 frame 142 cell share 0.6761904761904743 pixels d45d27f562 calls 207 errors 0 in 4.8 s
+s3 frame 143 cell share 0.6809523809523829 pixels 7a764d76d7 calls 205 errors 0 in 4.7 s
+s3 frame 144 cell share 0.6857142857142874 pixels 0f4e7b260a calls 205 errors 0 in 4.7 s
+s3 frame 145 cell share 0.6904761904761918 pixels df2bc0440b calls 203 errors 0 in 4.6 s
+s3 frame 146 cell share 0.6952380952380963 pixels 8ceeb176d4 calls 203 errors 0 in 4.7 s
+s3 frame 147 cell share 0.7000000000000008 pixels 0de04d3384 calls 207 errors 0 in 4.6 s
+s3 frame 148 cell share 0.7047619047619053 pixels 13057d97ce calls 208 errors 0 in 4.5 s
+s3 frame 149 cell share 0.7095238095238098 pixels 7ca2fb43be calls 207 errors 0 in 4.5 s
+s3 frame 150 cell share 0.7142857142857143 pixels d5b33f042a calls 209 errors 0 in 4.7 s
+s3 frame 151 cell share 0.7190476190476188 pixels 19428858d5 calls 209 errors 0 in 4.5 s
+s3 frame 152 cell share 0.7238095238095232 pixels f8898b612c calls 205 errors 0 in 4.7 s
+s3 frame 153 cell share 0.7285714285714278 pixels 7b0f15458d calls 213 errors 0 in 4.6 s
+s3 frame 154 cell share 0.7333333333333323 pixels 43aee8ca1b calls 207 errors 0 in 4.9 s
+s3 frame 155 cell share 0.7380952380952367 pixels bc3ea45a85 calls 211 errors 0 in 4.7 s
+s3 frame 156 cell share 0.7428571428571412 pixels 1eebd2ef79 calls 209 errors 0 in 4.7 s
+s3 frame 157 cell share 0.7476190476190457 pixels 74d6629f41 calls 213 errors 0 in 4.7 s
+== mclip-c2: ended 10:54:51 MT, exit 0
+== mclip-c3: lock taken 10:54:51 MT; 1 pages planned, 70 s with the spare; free 1573539840 B
+s3 frame 158 cell share 0.7523809523809543 pixels 4cf0535d51 calls 210 errors 0 in 22.9 s
+s3 frame 159 cell share 0.7571428571428588 pixels 233814f8fc calls 216 errors 0 in 4.7 s
+s3 frame 160 cell share 0.7619047619047633 pixels 9d9b97d01b calls 212 errors 0 in 4.7 s
+s3 frame 161 cell share 0.7666666666666677 pixels 69b6b66df8 calls 210 errors 0 in 4.7 s
+s3 frame 162 cell share 0.7714285714285722 pixels 194eeaf7d3 calls 209 errors 0 in 4.6 s
+s3 frame 163 cell share 0.7761904761904768 pixels 48d49e239a calls 210 errors 0 in 4.8 s
+s3 frame 164 cell share 0.7809523809523812 pixels fa8a459e08 calls 220 errors 0 in 4.8 s
+s3 frame 165 cell share 0.7857142857142857 pixels a09ee94973 calls 220 errors 0 in 4.6 s
+s3 frame 166 cell share 0.7904761904761902 pixels 302673f162 calls 224 errors 0 in 4.9 s
+s3 frame 167 cell share 0.7952380952380947 pixels c93929b7d0 calls 222 errors 0 in 4.7 s
+s3 frame 168 cell share 0.7999999999999992 pixels 52d4e2ff61 calls 222 errors 0 in 4.9 s
+s3 frame 169 cell share 0.8047619047619037 pixels 83c207f074 calls 220 errors 0 in 4.9 s
+s3 frame 170 cell share 0.8095238095238082 pixels 63f69bc697 calls 218 errors 0 in 4.7 s
+s3 frame 171 cell share 0.8142857142857126 pixels 01db19f99b calls 218 errors 0 in 4.7 s
+s3 frame 172 cell share 0.8190476190476171 pixels 373a80bef8 calls 228 errors 0 in 4.7 s
+s3 frame 173 cell share 0.8238095238095257 pixels 1c28d5100b calls 228 errors 0 in 4.8 s
+s3 frame 174 cell share 0.8285714285714302 pixels b0fb737473 calls 228 errors 0 in 4.7 s
+s3 frame 175 cell share 0.8333333333333347 pixels 5d047a7b2f calls 230 errors 0 in 4.6 s
+s3 frame 176 cell share 0.8380952380952392 pixels 7e0f3f8183 calls 219 errors 0 in 4.8 s
+== mclip-c3: ended 10:56:53 MT, exit 0
+== mclip-c4: lock taken 10:56:58 MT; 1 pages planned, 70 s with the spare; free 1567088640 B
+s3 frame 177 cell share 0.8428571428571436 pixels 2398f8721d calls 219 errors 0 in 23.7 s
+s3 frame 178 cell share 0.8476190476190482 pixels 08e10fc90f calls 217 errors 0 in 4.8 s
+s3 frame 179 cell share 0.8523809523809527 pixels 2a5a64a2f5 calls 226 errors 0 in 4.7 s
+s3 frame 180 cell share 0.8571428571428571 pixels 04bd70efa2 calls 228 errors 0 in 4.6 s
+s3 frame 181 cell share 0.8619047619047616 pixels 5b05705dd8 calls 227 errors 0 in 4.7 s
+s3 frame 182 cell share 0.8666666666666661 pixels c7b7ec8524 calls 225 errors 0 in 4.7 s
+s3 frame 183 cell share 0.8714285714285707 pixels b3c45a0b4a calls 223 errors 0 in 4.7 s
+s3 frame 184 cell share 0.8761904761904751 pixels d389a731db calls 223 errors 0 in 4.7 s
+s3 frame 185 cell share 0.8809523809523796 pixels 3723307d7e calls 229 errors 0 in 4.6 s
+s3 frame 186 cell share 0.8857142857142841 pixels 9c0034abd5 calls 235 errors 0 in 4.9 s
+s3 frame 187 cell share 0.8904761904761885 pixels 72c1a123cf calls 235 errors 0 in 4.7 s
+s3 frame 188 cell share 0.8952380952380972 pixels a2cb1656f9 calls 237 errors 0 in 4.8 s
+s3 frame 189 cell share 0.9000000000000016 pixels 390ee5b6c0 calls 231 errors 0 in 4.6 s
+s3 frame 190 cell share 0.9047619047619061 pixels 9221856ac7 calls 228 errors 0 in 4.5 s
+s3 frame 191 cell share 0.9095238095238106 pixels 5f4c2ed1a4 calls 229 errors 0 in 4.7 s
+s3 frame 192 cell share 0.9142857142857151 pixels 1590a7e23a calls 233 errors 0 in 4.7 s
+s3 frame 193 cell share 0.9190476190476196 pixels 55ca08b003 calls 235 errors 0 in 4.6 s
+s3 frame 194 cell share 0.9238095238095241 pixels db220e32be calls 237 errors 0 in 4.7 s
+s3 frame 195 cell share 0.9285714285714286 pixels b6238275a7 calls 239 errors 0 in 4.6 s
+== mclip-c4: ended 10:59:00 MT, exit 0
+== mclip-c5: lock taken 10:59:00 MT; 1 pages planned, 70 s with the spare; free 1560424448 B
+s3 frame 196 cell share 0.933333333333333 pixels f6d6d69149 calls 238 errors 0 in 22.1 s
+s3 frame 197 cell share 0.9380952380952375 pixels 67249b9459 calls 237 errors 0 in 4.6 s
+s3 frame 198 cell share 0.9428571428571421 pixels 696ddd9a20 calls 231 errors 0 in 4.6 s
+s3 frame 199 cell share 0.9476190476190466 pixels 4fd0010e6e calls 229 errors 0 in 4.6 s
+s3 frame 200 cell share 0.952380952380951 pixels 9d27837f97 calls 231 errors 0 in 4.6 s
+s3 frame 201 cell share 0.9571428571428555 pixels b384a30c88 calls 232 errors 0 in 4.7 s
+s3 frame 202 cell share 0.96190476190476 pixels cd507226b5 calls 236 errors 0 in 4.6 s
+s3 frame 203 cell share 0.9666666666666686 pixels 70d4b866be calls 234 errors 0 in 4.6 s
+s3 frame 204 cell share 0.9714285714285731 pixels 1f5085b550 calls 231 errors 0 in 4.6 s
+s3 frame 205 cell share 0.9761904761904775 pixels b9d9d9118c calls 230 errors 0 in 4.6 s
+s3 frame 206 cell share 0.980952380952382 pixels 1da55ef9df calls 232 errors 0 in 4.6 s
+s3 frame 207 cell share 0.9857142857142865 pixels ce89c3389d calls 232 errors 0 in 4.7 s
+s3 frame 208 cell share 0.9904761904761911 pixels e924e0f05a calls 238 errors 0 in 4.6 s
+s3 frame 209 cell share 0.9952380952380955 pixels b4683dcb5d calls 236 errors 0 in 4.8 s
+s3 frame 210 cell share undefined pixels 3106fe7ac9 calls 234 errors 0 in 4.9 s
+s3 frame 211 cell share undefined pixels ee34b558d6 calls 234 errors 0 in 4.7 s
+s3 frame 212 cell share undefined pixels 361a09d3ce calls 231 errors 0 in 4.5 s
+== mclip-c5: ended 11:00:50 MT, exit 0
+before c2 free 1579814912
+before c3 free 1573539840
+before c4 free 1567088640
+before c5 free 1560424448
