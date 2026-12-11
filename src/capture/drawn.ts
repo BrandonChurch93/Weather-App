@@ -722,6 +722,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
+  /**
+   * LAB (stop 00): while `drawStand` draws, the layout left. The frame it draws is the size move's first frame with its work sized by
+   * the layout the world stands made for, so that no pipeline is made anew in that turn (src/world/pipeline.ts, `madeFor`: a pipeline is
+   * made for a layout). MEASURED Dec 11, 2026, 10:39 AM MT on software GL: that turn took 3,195 ms with the layout arrived at; the state
+   * left drawn alone took 178 ms. That the pipeline is the cost is read from the text, not measured. Null at every other frame.
+   */
+  let standLeft: Layout | null = null;
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
@@ -853,7 +860,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
     // Beside it, through a move between two layouts: the layout left, the one arrived at and the place in the move (`WorldFormat.reflow`),
     // for every set of numbers kept by a layout's name; absent in every other move, as at rest.
-    return { ...arrived, format: { ...arrived.format, layout: layout(), ...reflowNow() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
+    return { ...arrived, format: { ...arrived.format, layout: standLeft ?? layout(), ...reflowNow() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and
@@ -1598,10 +1605,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // after the walk, at that tick's motion time, as it does without this frame.
       const kept = mover;
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
+      standLeft = kept.shown.layout;
       try {
         draw();
       } finally {
         mover = kept;
+        standLeft = null;
       }
       return true;
     },
