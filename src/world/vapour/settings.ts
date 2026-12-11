@@ -101,7 +101,10 @@ export const VAPOUR = {
   // short steps and the wisps' edges lose their dither. Paid for by the half size. At full size nothing reads them.
   thinRampHalf: 0.03, thickRampHalf: 0.031,
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
-  hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, // METHOD part 2; the share is a starting number
+  // METHOD part 2; the share is a starting number. phaseTop (Dec 11): the most the phase rule gives toward the sun (the
+  // forward lobe's top, 3.18 at the glass's left rim on Desktop Now where the sun stands behind it): over it the lit body
+  // at the rim was written white; 2.4 is the rule's own value about 0.3 of the half width in from that rim (reckoned).
+  hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, phaseTop: 2.4,
   marchLenM: 0.34, sigmaPerM: 800, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
   tileM: 0.12, // one tile of the fine read; 64 cells of 1.9 mm, the picture's finest thread
 
@@ -112,7 +115,11 @@ export const VAPOUR = {
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: 0.75, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
-  rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
+  rightShare: 0.5, rightFrom: 0.0, rightTo: 0.4,
+  // THE RIGHT'S FALL IS THE GLASS'S CLOUD'S OWN (the lead's ruling of 5:49 PM MT, Dec 10): the three numbers above are read by
+  // the cloud in its glass alone. A body of the vapour's own drawer (the bank, the hazes, the mist, the tower, the jars)
+  // keeps the fall as it stood, [share, from, to], so no body moves when the cloud's right third is thinned.
+  rightBody: [1.4, -0.6, 0.3],
   floorMore: 1.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.6, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.285, veilTop: 0.95,
@@ -170,7 +177,7 @@ export const VAPOUR = {
   // fineStretch 2, filGain 0.22 with haze 0.035: soft billows in place of thin parallel lines. The larger
   // carried read opens gaps through all of it (gapDepth). fineMean: the fine read's mean share, as the six steps
   // toward the light count it (MEASURED on the texture: 0.190 for 0.35 to 0.9; 0.104 for 0.5 to 0.9).
-  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.16, filGain: 0.1, gapDepth: 1.0, fineMean: 0.19,
+  fineScale: 0.3, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.065, filGain: 0.6, gapDepth: 1.0, fineMean: 0.19,
 
   // THE FLOW (MOTION 2.4: a stream that rolls slowly, rising in the middle and sinking along the walls, 10 to 20 mm/s).
   // rolls: each is [middle x, middle y (the sculpture's own box, -1 to 1), radius (in half widths), speed at that
@@ -195,7 +202,7 @@ export const VAPOUR = {
     [-0.45, -0.3, 0.4, 0.0152], [0.45, -0.2, 0.4, -0.0152],
     [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
-  windSeconds: 2,
+  windSeconds: 4.5,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
@@ -221,7 +228,7 @@ export const VAPOUR = {
   //     carryScale 0.18 to 0.24 (wider, and a large hole opens at the foot); creaseDepth 0 to 0.4 (little change).
   bumpCarry: 0.5, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
-  bodyCarry: 0.5, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
+  bodyCarry: 0.25, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
   phaseTurns: 2, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
   // taken away, so it has no low waves and no lines) moved on by jitterTurns WHOLE turns a loop: the same frame gives
@@ -275,7 +282,7 @@ export const VAPOUR = {
   // carried read's low part is read once more, slopeShadeM toward the light (at massRefM; it goes with the handed half
   // width), and its rise there is a further depth of shade, its fall that much less: a mound is lit on the light's side
   // and shaded on the other. 2 on the eaten read's slope barely showed; 5 there drew hard grey strokes (refused).
-  slopeShade: 8.0, slopeShadeM: 0.03,
+  slopeShade: 8.0, slopeShadeM: 0.03, slopeFloor: 0.5, // slopeFloor: the share of the shade standing at a place that the slope's fall cannot take away (0: all of it may go)
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -476,7 +483,7 @@ export const VAPOUR = {
   //   TO HOLD THE THIRDS under that cover: the dome's body 0.28 to 0.25, lightFront 0.5 to 0.48.
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
-    [-0.21, -0.22, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
+    [-0.21, -0.4, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
     [-0.02, 0.36, 0.05, 0.03, 1, 1, 0.25, 0.25, 0, 0.0],
   ] as readonly (readonly number[])[],
   // THE CURLS (order of 2:32 AM, Dec 6: smoke that turns, not cotton). The place the still read (the heads, the
@@ -546,8 +553,8 @@ export const VAPOUR = {
   // far the still read moves that face.
   depthIn: 0.2, depthOut: 0.32, depthBump: 0.05,
   // LOOK i10 (the form, Dec 6): allEven 0.5 to 0.7: the threads and gaps evened more everywhere, so fewer lines run side by side.
-  massRefM: 0.3, allEven: 0.7,
-  litEven: 0.7, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
+  massRefM: 0.3, allEven: 0,
+  litEven: 0, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
   // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
