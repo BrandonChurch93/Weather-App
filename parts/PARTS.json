@@ -1132,11 +1132,10 @@
     {
       "name": "map-temperature-field",
       "unit": "map",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png",
-      "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer's land is drawn without the colour. The land's seat (the lead's ruling of Dec 10, 4:17 PM MT); by that seat's word no file on any tree makes it."
+      "state": "built",
+      "file": "src/world/land/field.ts",
+      "sha256": "0408500457d831814fc44269afdb3964b8f836e18cf3f15224c9914e1f4d22b4",
+      "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it (screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png). Built Dec 11, 2026 as a first form by the land's seat: the Temperature layer's own field, read as the Map reads it, is made into a light for each place of the top (fieldLight of src/world/land/field.ts: the legend's ramp, the degrees lowered with height over the field's own ground), and the picture of the edge of night carries it in the day's place (NightPicture.field of src/world/land/night.ts), so the glass shows it through slabTop.light with a glow of the place's own hue. The stage hands the field (MapLandGiven.temp in src/scenes/map/land.ts). Not in this form: the folds of the ground on the top's picture, left out because they made the country's own body come late; the look against approved 10 is not judged."
     },
     {
       "name": "map-wind-marks",
