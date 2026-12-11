@@ -554,7 +554,12 @@ export const RAIN = {
     // the veil. At 0, or with every drop kept, the veil is the frame's visibility's alone. Fitted so the column under
     // the cloud returns at `low` the light it returns with every drop (MEASURED on iPhone's Now in thunderstorm,
     // frame 600, the mean of the column's box: 38.4 with every drop; at `low` 35.9 at 0, 37.3 at 1, 39.7 at 3).
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0 },
+    // `out`: a column the wind leans far stands out from under its cloud, over the open sky and the week's row, and
+    // there a veil thicker than its drops reads as one flat pale band (the kinds' sweep of Dec 11, 2026, 3:41 PM MT:
+    // Hurricane at the low level and under reduced motion). Between these two tangents of the veil's lean the rule
+    // of `lost` gives way to the count's own: leaned past the second the veil is taken by the share of the drops
+    // the level keeps, and under reduced motion by the share that law keeps (`reduced.countK`). A first form.
+    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
 
 /**
