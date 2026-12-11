@@ -3,6 +3,16 @@
 // atan; the textures a fragment shader reads; any point drawn. The shader text
 // is found in the code's own strings by the parser Vite ships (rolldown), so a
 // `.normalize()` of the TypeScript round it is never taken for a shader's.
+//
+// TWO NETS UNDER THAT READING (the lead's ruling of Dec 10, 2026, 7:55 PM MT, (f)). The reading goes by a string's
+// LOOKS (`LOOKS_LIKE_GLSL`: a `main`, a uniform, a typed function), and a piece of shader text that holds none of
+// those marks was passed over with its bare calls: a line of statements put into a shader by `${...}` (found Dec 10:
+// three bare `normalize(` in one such line and a bare `atan(` in another, src/world/glass/shaders.ts).
+//   1. THE STATIC LINE, here (`scanSource`): a string passed over that holds a STATEMENT of shader text is read for
+//      bare calls too. Its textures and points are not read: those are counted in a whole shader text.
+//   2. THE BUILT TEXT, in tools/compile.mjs: every shader text the built app hands the graphics driver is read for
+//      bare calls as it arrives (`scanBuilt`), whatever string of src/ it came from. three's own text arrives with
+//      ours; it is let out BY EXACT TEXT ONLY (tools/lib/three-rows.mjs), row by row, and the rows are counted.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
@@ -15,6 +25,9 @@ export const MOST_POINT_PX = 511;
 
 const LOOKS_LIKE_GLSL = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
 const BARE = new RegExp(`(?<![\\w.])(${GUARDED.join('|')})\\s*\\(`, 'g');
+/** A statement of shader text, widely: a typed name, or a call of one of the language's own functions, and a semicolon after it. */
+const STATEMENT = /(\b(vec[234]|mat[234]|float|int|bool)\s+\w+\s*(=|;|,)|\b(clamp|mix|smoothstep|step|dot|cross|exp|length|texture2D|max|min|pow|normalize|fract|floor|abs|sin|cos|atan|asin|acos|sqrt|reflect|refract)\s*\()[\s\S]*;/;
+const guardOf = (name) => `safe${name[0].toUpperCase()}${name.slice(1)}`;
 const blank = (text) => text.replace(/[^\n]/g, ' ');
 
 /** Comments blanked, every character kept in its place. */
@@ -98,10 +111,13 @@ export function scanSource(path, source) {
   const plain = /\.(glsl|vert|frag)$/.test(path);
   const strings = plain ? [{ text: source, start: 0, interpolations: 0 }] : stringsOf(source, path.endsWith('.tsx') ? 'tsx' : 'ts');
   for (const string of strings) {
-    if (!plain && !LOOKS_LIKE_GLSL.test(string.text)) continue;
+    const looks = plain || LOOKS_LIKE_GLSL.test(string.text);
+    // The static line: a string that does not look like a shader and holds a statement of shader text is a piece of one.
+    if (!looks && !STATEMENT.test(withoutComments(string.text))) continue;
     const text = withoutGuards(withoutComments(string.text));
     const at = (offset) => `${path}:${lineOf(source, string.start + offset)}`;
-    for (const found of text.matchAll(BARE)) fails.push(`${at(found.index)}: a bare ${found[1]}( in a shader; use the guarded one (safe${found[1][0].toUpperCase()}${found[1].slice(1)})`);
+    for (const found of text.matchAll(BARE)) fails.push(`${at(found.index)}: a bare ${found[1]}( in ${looks ? 'a shader' : 'a piece of shader text (a string of statements, put into a shader where it is named)'}; use the guarded one (${guardOf(found[1])})`);
+    if (!looks) continue;
     const fragment = /gl_FragColor|\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b/.test(text);
     if (fragment) {
       const [textures, unsure] = texturesOf(text);
@@ -126,6 +142,61 @@ export function scanSource(path, source) {
     }
   }
   return { fails, warns, shaders };
+}
+
+/**
+ * A shader text in ONE FORM whatever build wrote it, for the built text's reading: comments out, the bodies of the
+ * guard functions out, a `#` line ended as a statement is, no white space but one space between two words, and a
+ * number's bare zeros as the lean build writes them (`1.0` is `1.`, `0.5` is `.5`; tools/lib/lean.mjs). The plain
+ * build's text and the lean build's are the same text in this form, and so are three's source and what three hands
+ * the driver from it.
+ */
+export function builtForm(text) {
+  return withoutGuards(withoutComments(String(text)))
+    .replace(/^[ \t]*#[^\n]*$/gm, ';')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?([^\w ]) ?/g, '$1')
+    .replace(/(?<![\w.])(\d+)\.0+(?![\w.])/g, '$1.')
+    .replace(/(?<![\w.])0\.(?=\d)/g, '.')
+    .trim();
+}
+
+/** The rows of a shader text that hold a bare call: each statement of its one form (cut at `;`, `{` and `}`), with the calls it holds. */
+export function bareRows(text) {
+  const rows = [];
+  for (const statement of builtForm(text).split(/[;{}]/)) {
+    const calls = [...statement.matchAll(BARE)].map((found) => found[1]);
+    if (calls.length > 0) rows.push({ row: statement.trim(), calls });
+  }
+  return rows;
+}
+
+/**
+ * The built text's reading: every bare call in `texts` (the shader texts a page handed the driver, as handed).
+ * A row that is one of `threeRows` TO THE LETTER is three's own and is blanked; every other row fails. Returns
+ * `{ texts, fails: [{ row, calls, in }], blanked: [{ row, in }] }`, each row once with the count of texts it is in.
+ */
+export function scanBuilt(texts, threeRows) {
+  const own = new Set(threeRows);
+  const fails = new Map();
+  const blanked = new Map();
+  for (const text of texts) {
+    const seen = new Set();
+    for (const { row, calls } of bareRows(text)) {
+      if (seen.has(row)) continue;
+      seen.add(row);
+      const into = own.has(row) ? blanked : fails;
+      const held = into.get(row) ?? { row, calls, in: 0 };
+      held.in += 1;
+      into.set(row, held);
+    }
+  }
+  return { texts: texts.length, fails: [...fails.values()], blanked: [...blanked.values()].map(({ row, in: count }) => ({ row, in: count })) };
+}
+
+/** The lines of a built reading for one page: one for each row that failed. */
+export function builtFailLines(page, found, most = 200) {
+  return found.fails.map((one) => `${page}: a bare ${[...new Set(one.calls)].join('(, ')}( in a shader text the built app hands the driver (in ${one.in} of the page's ${found.texts} texts), not three's own by its exact text; use the guarded one (${[...new Set(one.calls)].map(guardOf).join(', ')}): "${one.row.length > most ? `${one.row.slice(0, most)}...` : one.row}"`);
 }
 
 /**
