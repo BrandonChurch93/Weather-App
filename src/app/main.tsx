@@ -27,7 +27,7 @@ import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
-import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
+import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
@@ -995,8 +995,8 @@ function start(): void {
         },
       });
     }
-    /** Whether this page steps its level by the rule: never in the product yet (the stand-in `level-steps`), only where a builder's word starts it (`level=from-high`). */
-    const levelSteps = (): boolean => address.mode === 'live' && (levelWord !== null ? levelWord.steps : !STAND_IN_LEVEL_STEPS);
+    /** Whether this page steps its level by the rule: a live page does (`LEVEL_STEPS`), from the probe's pick or from a builder's word (`level=from-high`); a level named for good (`level=high`) never. */
+    const levelSteps = (): boolean => address.mode === 'live' && (levelWord !== null ? levelWord.steps : LEVEL_STEPS);
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
     let pointerFrame: () => void = () => undefined;
     /** After a frame: the Map's view goes into the address once it has rested (src/app/mapFingers.ts). */
@@ -1112,7 +1112,7 @@ function start(): void {
       document.removeEventListener('visibilitychange', seen);
       const picked = pickLevel(found, floors);
       live.setLevel(picked);
-      levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
+      levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps(), LEVEL_ONCE);
     };
     if (address.mode === 'probe') {
       // The probe page says the level a live page would start at, and draws its frames at it.
