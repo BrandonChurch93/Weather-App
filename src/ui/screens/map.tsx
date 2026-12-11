@@ -13,7 +13,7 @@ import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipOver, chipParts, chipWords, isTornado, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
+import { chipOver, chipParts, chipWords, isTornado, placeChips, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -182,9 +182,17 @@ const map: ScreenDefinition = {
       const scale = phone ? Math.max(1, frame.s) : frame.s;
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
       const room = chipRoom(frame, { title, date, stamp, headline, line });
+      // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
+      let first: string[] | undefined;
+      if (step !== 0) {
+        const warnedNow = (id: string): boolean => (named !== null ? id === named : anchored.includes(id) || id === fallback);
+        const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
+        const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: values.get('map.headline')?.text, line: values.get('map.line')?.text });
+        first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow }).map((chip) => chip.id);
+      }
       const now = chipsNow(
         HELD.get(nav) ?? null,
-        { layout, scale, points, words, kind, ...room },
+        { layout, scale, points, words, kind, ...room, first },
         [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '),
         address.view ?? '',
         time.motionBars,
