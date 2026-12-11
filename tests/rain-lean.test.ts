@@ -4,7 +4,8 @@ import config from '../config/showcase.json';
 import { leanTan, rainLean, terminalMS } from '../src/world/weather/lean';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
-import { SLOT } from '../src/world/weather/shaders';
+import { SLOT, VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
+import { bornMidM } from '../src/world/weather/slots';
 
 const G = 9.81, FALL = 0.23;
 const deg = (tan: number) => (Math.atan(tan) * 180) / Math.PI;
@@ -65,5 +66,26 @@ describe('the lean of the rain', () => {
     expect(SLOT).toMatch(/float way = w \* T - q \* log\(1\.0 \+ w \* T \/ q\);/);
     expect(SLOT).toMatch(/return clamp\(uLeanK\.x \* way \/ fall, -LEAN_MOST, LEAN_MOST\);/);
     expect(terminalMS(1)).toBeCloseTo(4.0, 1);
+  });
+
+  it('the veil leans with its fall: plumb in still air, at the cap under the hurricane, counted from the births', () => {
+    const storm = config.kinds.hurricane, air = { windFromDeg: storm.windFromDeg, windMph: storm.windMph, headingDeg: storm.headingDeg };
+    expect(bornMidM([{ beadY: 0.2 }, { beadY: 0.4 }])).toBeCloseTo(0.3, 9);
+    expect(bornMidM([])).toBe(0);
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 1, focalPx: 1000, bornM: 0.3 });
+    expect(u.uVeilLean.value.x).toBe(0);
+    expect(u.uVeilLean.value.y).toBe(0.3);
+    expect(rainUniforms({ shutterS: 1 / 60, minDrawPx: 1, focalPx: 1000 }).uVeilLean.value.y).toBe(RAIN.veil.topM);
+    updateRainUniforms(u, { windFromDeg: null, windMph: null, headingDeg: null });
+    expect(u.uVeilLean.value.x).toBe(0); // still air: the column stands plumb, as it stood
+    updateRainUniforms(u, air);
+    expect(u.uVeilLean.value.x).toBeCloseTo(leanTan(RAIN.veil.leanMm, 0.3, rainLean(air), G), 9);
+    expect(Math.abs(deg(u.uVeilLean.value.x))).toBeCloseTo(RAIN.leanMostDeg, 6); // the hurricane's wind: the cap, as the drops
+    expect(Math.sign(u.uVeilLean.value.x)).toBe(Math.sign(u.uLeanK.value.x)); // to the drops' own side
+    updateRainUniforms(u, moment);
+    expect(Math.abs(deg(u.uVeilLean.value.x))).toBeLessThan(15); // the showcase's light wind: a small lean
+    expect(VEIL_VERT).toContain('wp.x += uVeilLean.x * (uVeilLean.y - wp.y);');
+    expect(VEIL_FRAG).toContain('eye.xz - vec2(uVeilLean.x * (uVeilLean.y - eye.y), 0.0)');
+    expect(VEIL_FRAG).toContain('d.xz + vec2(uVeilLean.x * d.y, 0.0)');
   });
 });
