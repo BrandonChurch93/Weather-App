@@ -412,9 +412,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const skyU = skyUniforms();
   const nearU = nearUniforms(); // the sky's: the small lights of the scene that light() reads, one object for every material, dark until written
   const nearDesks = nearBook(nearU); // the stated order of entry of those lights (./light/near.ts, Q45): each drawer writes its own group's share
+  labMark('the fourth, a: the holders of the sky and the near lights (skyUniforms, nearUniforms, nearBook)');
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
+  labMark('the fourth, b: the panorama made (createPanorama)');
   const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uVLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
   // The vapour's steps at a level: a capture's are its own at every level and every pixel ratio (one rule, read where the pipeline is made and at `relevel`).
   const stepsAt = (at: Level): number => (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[at]);
@@ -424,9 +426,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
   // numbers. The shape's (the lobes, the model, the union's roundness) stay here.
   const vapOwn = vapourUniforms({ seed, widthM: W, lowM: cloud.yMin, heightM: cloudH, kind: 'rainbow' });
+  labMark('the fourth, c: the own of the vapour (vapourUniforms: its noise from the seed)');
   // With fault 152: the vapour's seeded textures (its noise, its blue tile) go to the card with the pipeline, not with
   // the first frame that draws a cloud's vapour.
   for (const held of Object.values(vapOwn)) if (held.value instanceof THREE.Texture) renderer.initTexture(held.value);
+  labMark('the fourth, d: the textures of the vapour to the card (initTexture)');
   const vapU = {
     uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK },
     ...vapOwn,
@@ -448,7 +452,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const unit = new THREE.PlaneGeometry(1, 1);
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
-  labMark('the light, the panorama, the vapour\'s own');
+  labMark('the fourth, e: the rest of it (holders, two planes)');
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
   const crestSide = Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1; // the water's: the side the short crests turn to is the waves' own, the side on which a face's turn across the view adds to its turn along it (./water/settings.ts, crestAcross)
