@@ -800,6 +800,8 @@ await withApp(async ({ browser, origin }) => {
         };
       };
       const judge = (label, seen, wantBars) => {
+        // The frame's edge is read as the edge of sight (`liesOn`): that holds only while a pane cuts the picture there, its foot on the frame's foot.
+        if (!seen.cut || Math.abs(seen.cut.bottom - seen.height) > 0.5) failures.push(`device bars ${label}: ${seen.cut ? `the pane that cuts (${seen.cut.by}) ends at ${seen.cut.bottom.toFixed(1)} px, the frame at ${seen.height.toFixed(1)} px` : 'no pane cuts the picture at the frame\'s edge'}`);
         if (seen.layout !== 'iphone') {
           if (seen.status !== null || seen.home !== null) failures.push(`device bars ${label}: drawn on a ${seen.layout} frame`);
           return;
