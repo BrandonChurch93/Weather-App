@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
+      "sha256": "556344b989de4dc5ff3e7820b5c4a4b764783e52dbf2f393ade2b641dc9d2db7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -855,7 +855,7 @@
       "state": "built",
       "file": "src/world/water/pans.ts",
       "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
-      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1\u00b0 and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1\u00b0 and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
