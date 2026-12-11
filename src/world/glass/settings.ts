@@ -357,6 +357,14 @@ export const GLASS = {
   // light against the numbers before. Starting numbers, by eye against Desktop 01 (the front lobe's wall there is
   // about 16 px, 0.012 m).
   innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, second: { atM: 0.012, widthM: 0.006, share: 0.8 } },
+  // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
+  // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
+  // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
+  // own frame, so it turns with the body. in: lobe and how many in it; the first of the list is the one large bubble.
+  // sizeR: a speck's radius, shares of its lobe's radius (the least, the most); bigR: the large one's. depth: how far
+  // out from the lobe's centre, shares of its radius, on the half turned to the eye. gain: against the sky's line;
+  // fill: a bubble's middle against its rim; overMass: the share the vapour's cover takes off. Starting numbers.
+  seeds: { count: 48, in: [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR: [0.004, 0.01], bigR: 0.02, depth: [0.86, 0.96], gain: 3.0, fill: 0.12, overMass: 0.5 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

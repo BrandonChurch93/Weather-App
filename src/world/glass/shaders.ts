@@ -948,6 +948,22 @@ ${GLASS.innerRim.backBeside.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; back 
 ${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * back; }`).join('\n')}
   return light * inner;
 }
+// seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
+// (.w; 0: none), each a small disc about the view ray, brighter at its rim, in the light of the sky above. A speck
+// smaller than a pixel is drawn a pixel wide and as much dimmer. Light added to the wall's lines; nothing is taken away.
+uniform vec4 uSeed[${GLASS.seeds.count}]; uniform vec3 uSeedLook;
+vec3 seedLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
+  if(uSeedLook.x <= 0.0) return vec3(0.0);
+  vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  vec3 o = ql - vl * dot(ql, vl); float px = max(0.5 * (length(dFdx(o)) + length(dFdy(o))), 1e-6);
+  float sum = 0.0;
+  for(int i = 0; i < ${GLASS.seeds.count}; i++){
+    vec3 c = uSeed[i].xyz - ql; float d = length(c - vl * dot(c, vl)); float r = max(uSeed[i].w, 0.75 * px);
+    sum += clamp((r - d) / px + 0.5, 0.0, 1.0) * (uSeed[i].w * uSeed[i].w / (r * r)) * mix(uSeedLook.y, 1.0, min(1.0, smoothstep(0.6, 1.0, d / r) + step(r, 1.5 * px)));
+  }
+  vec3 up = safeNormalize(vec3(0.0, 1.0, 0.0) - V);
+  return lineSky(up, up, sunNow, S) * (uSeedLook.x * uSkyLine.x * sum * (1.0 - uSeedLook.z * massCover));
+}
 #endif
 uniform float uRadiusBlend;
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
@@ -1417,6 +1433,9 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
 #if OWN_SHAPE == 1 && ROUTE == 0
   lines += innerRimLight(Wp, V, sunNow, L.sunDir, massCover); // each lobe's own rim, seen through the clear body
+#endif
+#if OWN_SHAPE == 1 && ROUTE == 0
+  lines += seedLight(Wp, V, sunNow, L.sunDir, massCover); // seed bubbles cast in the glass
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
