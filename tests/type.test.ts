@@ -259,7 +259,7 @@ describe('the CSS the three layouts read', () => {
     expect(css.match(/font-style: [a-z]+/g)!.every((found) => found === 'font-style: normal')).toBe(true);
     expect(section8).toContain('1 px down, 14 px of blur, colour rgb(4, 6, 22) at 60%');
     expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
-    expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);');
+    expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));');
     expect(css.match(/text-shadow/g)!.length).toBe(1);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
     // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.

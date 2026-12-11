@@ -47,6 +47,8 @@ function layoutBlock(layout: TypeLayout): string {
   const lines: string[] = [];
   // Desktop and iPad are multiplied by s. On iPhone type never goes under the size given.
   lines.push(`  --type-s: ${layout === 'iphone' ? `max(1, var(${SCALE_VARIABLE}, 1))` : `var(${SCALE_VARIABLE}, 1)`};`);
+  // What the lengths of a word's shadow are multiplied by: 1 at rest; a block eased inside a move between two layouts writes its own (ease.ts).
+  lines.push('  --type-shade: 1;');
   for (const name of TYPE_ROLE_NAMES) {
     const role = TYPE_ROLES[name];
     lines.push(`  ${sizeVariable(name)}: ${role.size[layout]};`);
@@ -133,7 +135,7 @@ export function typeCss(): string {
       '  font-optical-sizing: auto;',
       '  font-variant-numeric: tabular-nums;',
       '  font-kerning: normal;',
-      `  text-shadow: 0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) rgb(${r} ${g} ${b} / ${TYPE_SHADOW.share});`,
+      `  text-shadow: 0 calc(${TYPE_SHADOW.downPx}px * var(--type-s) * var(--type-shade, 1)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${TYPE_SHADOW.share} * var(--type-shade-gain, 1)));`,
       '  -webkit-font-smoothing: antialiased;',
       '  -moz-osx-font-smoothing: grayscale;',
       '  text-rendering: geometricPrecision;',
