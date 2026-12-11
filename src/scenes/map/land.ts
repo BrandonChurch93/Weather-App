@@ -163,9 +163,22 @@ export function frameAtRest(frame: WorldFrame): boolean {
  *   - a slab that is LEAVING where the leaving end alone is handed (`skyFrom`) keeps the instant it left with.
  */
 export function mapShownMs(frame: WorldFrame, object: WorldObject): number {
-  if (frame.skyEnds) return frame.skyEnds.to.worldMs;
+  const ahead = mapNumber(object, 'hours') * HOUR_MS;
+  if (frame.skyEnds) return frame.skyEnds.to.worldMs + ahead;
   const leaving = object.arrival?.way === 'unform' || frame.unit !== object.unit;
-  return leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs;
+  return (leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs) + ahead;
+}
+
+const HOUR_MS = 3600000;
+/**
+ * A NUMBER THE STAGE WRITES ON THE SLAB (./index.ts; a first form, Dec 11, 2026): `hours`, the hours the time bar stands past
+ * now, and `temperature` and `wind`, 1 on that layer and 0 off it. They are numbers so that the fold of a move glides them
+ * (src/motion/stageMove.ts): through a step of the bar the hour runs from one whole hour to the next, and through a change of
+ * layer a layer's share runs between 0 and 1, the same on a capture page as on a live one. 0 where the slab has none.
+ */
+export function mapNumber(object: WorldObject, name: 'hours' | 'temperature' | 'wind'): number {
+  const value = object.values?.[name];
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
 /**
@@ -244,27 +257,31 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
 
   // The app's one live clock for the land's budget of slices (src/world/land/budget.ts), made when a live frame first reads it: never on a capture page.
   let live: ReturnType<typeof createLiveClock> | null = null;
-  // SCRATCH SEAM (the land's lab, the layers' cell): the Temperature layer's picture at the instant the slab shows, read once.
-  let tempShown: { picture: Picture; layer: FieldLayer } | null = null, tempRead: Promise<void> | null = null;
-  // SCRATCH SEAM (the land's lab, cell W): the Wind layer's picture of the hour the slab shows, of the showcase day's forecast, one read an hour.
+  // The Temperature layer's picture of the hour the slab shows, one read an hour, and the Wind layer's the same way (of the
+  // showcase day's forecast). A layer is read from the frame its share leaves 0 (`mapNumber`), so it is there to cross in.
+  const temps = new Map<number, { picture: Picture; layer: FieldLayer } | null>();
+  let tempRead: Promise<void> | null = null;
   const winds = new Map<number, Picture | null>();
   let windRead: Promise<void> | null = null;
+  const hourOf = (frame: WorldFrame, object: WorldObject): number => Math.round(mapShownMs(frame, object) / HOUR_MS) * HOUR_MS;
   return {
     read,
     temp(frame, object) {
-      if (object.values.layer !== 'temperature' || !readers.picture) return null;
-      if (!tempRead) {
+      if (!(mapNumber(object, 'temperature') > 0) || !readers.picture) return null;
+      const hourMs = hourOf(frame, object);
+      if (!temps.has(hourMs)) {
+        temps.set(hourMs, null);
         const fields = `${SHOWCASE_DAY}/fields/`;
-        tempRead = readLayerNow('temp', mapShownMs(frame, object), (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
-          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) tempShown = { picture: got.picture, layer }; })
+        tempRead = readLayerNow('temp', hourMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) temps.set(hourMs, { picture: got.picture, layer }); })
           .catch(() => undefined);
       }
-      return tempShown;
+      return temps.get(hourMs) ?? null;
     },
     tempRead: () => tempRead,
     wind(frame, object) {
-      if (object.values.layer !== 'wind' || !readers.picture) return null;
-      const hourMs = Math.round(mapShownMs(frame, object) / 3600000) * 3600000;
+      if (!(mapNumber(object, 'wind') > 0) || !readers.picture) return null;
+      const hourMs = hourOf(frame, object);
       if (!winds.has(hourMs)) {
         winds.set(hourMs, null);
         const fields = `${SHOWCASE_DAY}/fields/`;
