@@ -268,7 +268,7 @@ Asked: on iPhone at 1:1 the ring's stars had stepped arms and a stepped outline 
 - THE GLASS, as the fog's: in the list the things are a second draw in `frostWide`; on the ring cloud and things are one draw (`withCloud`), the things pale by `RING_JOIN.looks.under` and `RING_JOIN.mass.under`. Tried and not kept: the things in the cloud's own dress (dark threads in the list), a share of 1 with no mass on the ring (dark threads).
 - THE MOTION (MOTION 4.4): each thing falls from its place in the cut through `FALL_SHARE` of the span in the rain's loop, growing in at the top and fading at the foot by the tear's own rule (`tearAt`); a flake falls at a steady speed, sways `FLAKE.sway` each way and turns a sixth of a turn; a ball falls as a drop does. Under reduced motion the loop is the rain's slower one.
 - WHAT IT IS NOT: the cuts' flakes are fat frosted crystals with twigs and a warm rim; these are plain six-armed stars, white on the ring and pale grey in the list. The cuts' beads are clear with a highlight and a warm rim; these are pale frosted beads. Things of one row fall in step, since each one's phase is its place in the cut.
-- COST: the ring 1 draw, the list 2 (the second under `STAND_IN_ICON_BOX_DRAWS`, as the fog's); at most 1,200 triangles at the small scale (held in tests/small-shapes.test.ts).
+- COST: the ring 1 draw, the list 2 (the second told by the table `ICON_BOX_DRAWS`, as the fog's); at most 1,200 triangles at the small scale (held in tests/small-shapes.test.ts).
 
 
 ## Gate 68: sleet's lanes, the list cloud's bar, the line by night, the door's passes, two rows more, Dec 7, 2026, 11:45 AM MT (the lead's rulings of 11:03, 11:05 and 11:23 AM MT)

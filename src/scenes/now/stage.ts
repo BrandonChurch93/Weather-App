@@ -16,7 +16,7 @@ import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
 import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
 import { corners, seenBox } from '../closeup';
-import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_CLOSE_SHARE, RING_ENTRANCE } from './settings';
+import { AIR_FROM_VALUES, PLATE_PART, RING_CAP, RING_ENTRANCE, RING_JOIN_SHARE, RING_RUN } from './settings';
 import { easeOverBeats, form } from '../../motion/ease';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_SPREAD, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -188,9 +188,13 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     // The mark forms first, alone; the arc rises from nothing out of it once it stands whole (settings.ts, `RING_ENTRANCE`).
     // The head eases into the ball and stops there (settings.ts, `RING_CLOSE`); the last ticks behind it finish after the close, before the first seat.
     // LAB CELL, NO LIGHT AT NOW (settings.ts, `RING_CAP`): the first bead alone comes first, in the light's part of the clock arriving and in its own short part leaving: the arc is held at its first step while the bead's own share (`cap`) runs; the head leads on from it.
-    const capped = clock === null ? 1 : way === 'form' ? easeOverBeats('swell', clock - RING_ENTRANCE.ringFrom, RING_ENTRANCE.markFormBeats) : easeOverBeats('swell', clock - (RING_ENTRANCE.tubeFrom - RING_CAP.capOutBeats), RING_CAP.capOutBeats);
+    const capped = clock === null ? 1 : way === 'form' ? easeOverBeats('swell', clock - RING_ENTRANCE.ringFrom, RING_ENTRANCE.markFormBeats) : easeOverBeats('swell', clock - (RING_ENTRANCE.ringFrom + RING_ENTRANCE.markFormBeats - RING_CAP.capOutBeats), RING_CAP.capOutBeats);
     const beadStands = capped > RING_CAP.near;
-    const drawn = clock === null ? 1 : (beadStands ? RING_CAP.stepShare : 0) + (RING_CLOSE_SHARE - RING_CAP.stepShare) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom, RING_ENTRANCE.headBeats) + (1 - RING_CLOSE_SHARE) * easeOverBeats('swell', clock - RING_ENTRANCE.tubeFrom - RING_ENTRANCE.headBeats, RING_ENTRANCE.ticksBeats);
+    // LAB CELL swell2, THE RUN ENDS AT THE JOIN (settings.ts, `RING_RUN`): from the bead one swell that ends half a landing before the join, a small
+    // second swell (the landing) that ends at the join, and after the join the rest of the share, in which only the last ticks grow. A real number of the turn.
+    const since = clock === null ? 0 : clock - RING_ENTRANCE.tubeFrom, landShare = RING_RUN.landSteps * RING_CAP.stepShare;
+    const drawn = clock === null ? 1 : (beadStands ? RING_CAP.stepShare : 0) + (RING_JOIN_SHARE - RING_CAP.stepShare - landShare) * easeOverBeats('swell', since, RING_RUN.joinBeats - RING_RUN.landBeats / 2)
+      + landShare * easeOverBeats('swell', since - (RING_RUN.joinBeats - RING_RUN.landBeats), RING_RUN.landBeats) + (1 - RING_JOIN_SHARE) * easeOverBeats('swell', since - (RING_RUN.joinBeats - RING_RUN.marksLeadBeats), RING_ENTRANCE.ringBeats - RING_RUN.joinBeats + RING_RUN.marksLeadBeats);
     // The light's ways (settings.ts, `RING_ENTRANCE`): no vapour; how much of it is seen is one smooth share, handed both as its opacity
     // and as its radius' share (the small sculptures draw both without levels), so it dims and shrinks together and stays round. It
     // gathers over the mark's whole part and leaves over it, and gives way as the hour at its own seat forms (a cross, no cut).
