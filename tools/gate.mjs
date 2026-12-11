@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
 import { HELD_LAYOUTS, heldArgs, heldKept, heldLayoutLine } from './lib/held-layouts.mjs';
-import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
+import { MOVE_PARTS, movePartKept, movePartText, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
 import { GATE_BASE_REF, gateCountLine, owedGateLines, owedLine, owedNow } from './lib/owed.mjs';
 
@@ -361,7 +361,8 @@ async function phaseTwo() {
   // base and the count of changed paths; one not owed is printed NOT OWED with its reason; where the paths tell nothing it is run.
   for (const line of owedLines(built, 'npm run build failed')) say(...line);
   // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
-  // must end 0. The line quotes each part's own count line and their sum (tools/lib/move-parts.mjs).
+  // must end 0. The line quotes each part's own count line and their sum, and a red part's FAIL lines whole; the whole
+  // of what each part printed is kept in out/work/gate/motion-move-part-N.log (tools/lib/move-parts.mjs).
   if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
   else {
     const file = 'tests/motion-move.mjs';
@@ -369,7 +370,14 @@ async function phaseTwo() {
     if (!there(file)) say('FAIL', what, `${file} is not on this tree`);
     else if (!built) say('FAIL', what, 'not run: npm run build failed');
     else {
-      const runs = MOVE_PARTS.map((part) => ({ part, ...timed(() => heavy(file, '--part', part)) }));
+      // Each part's whole output is kept as soon as the part ends, before the next begins: a red part's lines are not lost with the run.
+      const runs = MOVE_PARTS.map((part) => {
+        rmSync(join(ROOT, movePartKept(part)), { force: true });
+        const one = timed(() => heavy(file, '--part', part));
+        mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+        writeFileSync(join(ROOT, movePartKept(part)), movePartText(one.text, clean(one.stderr)));
+        return { part, ...one };
+      });
       const line = movePartsLine(runs);
       say(line.pass ? 'PASS' : 'FAIL', what, line.note);
     }
