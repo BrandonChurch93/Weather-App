@@ -61,23 +61,24 @@ export const SHEET = {
  */
 export const PLUME = {
   /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (half of it under the reduced-motion word, 3.10: "at half the speed"). */
-  across: 4, strand: 0.28, travel: 2,
+  across: 4, strand: 0.55, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 2, 1, 0.6],
+  card: [0.3, 2, 1, 0.5],
   /** The cover of a card at its densest. */
-  cover: 0.3,
+  cover: 0.45,
   /**
    * The cards, each: its foot from the box's middle (shares of the box's half width and half height), its turn up from
    * the wind's line in degrees, its length (of the box's width) and width (of the box's height), its seed, its share of
-   * the cover. The three feet stand 0.3 of the box's width inside the sculpture and low on its lee lobe, where the
-   * text's foot comes in behind the glass; since the second form of Dec 11, 2026 they fan across the wind's line as
-   * the picture's plume does (the widest and faintest rising off the lobe, the densest falling toward the sea), so the
-   * body is densest at the glass and thins downwind; each ends at 0.9 of the box's width or before, short of the hours'
-   * column on Desktop.
+   * the cover, and its tone (the share of the sheet's level its light stands at). THE THIRD FORM (Dec 11, 2026; picture
+   * Blizzard: a wide torn fan off the lee lobe, its top bright, its underside in shade, falling toward the sea): the
+   * three feet stand 0.7 of the box's width inside the sculpture, so each card has come in whole where it leaves the
+   * lobe and none stands apart from the glass; they fan DOWN the wind's line, the steepest first and darkest, the one
+   * nearest the wind's line last, whole and bright, drawn over the two under it; each ends at 0.9 of the box's width or
+   * before, short of the hours' column on Desktop.
    */
-  cards: [[-1.6, -0.3, 15, 1.2, 0.65, 0.11, 0.7], [-1.6, -0.35, 4, 1.15, 0.6, 0.48, 0.8], [-1.6, -0.4, -8, 1.05, 0.5, 0.85, 1]],
+  cards: [[-2.4, -0.5, -40, 2.0, 0.95, 0.85, 0.8, 0.4], [-2.4, -0.3, -22, 1.7, 0.9, 0.48, 0.9, 0.7], [-2.4, -0.1, -6, 1.6, 0.85, 0.11, 1, 1]],
   /**
    * The hours' ring (iPad and iPhone): where the frame holds the ring's hours (the part and the value that names one), a
    * card ends short of them, by this share of an hour's box inside the ring's line as the eye sees it on the plume's
@@ -169,7 +170,7 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -182,7 +183,7 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  gl_FragColor = vec4(${f(S.level)} * uTone * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
@@ -216,11 +217,11 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
-    for (const [x, y, turn, long, wide, seed, share] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
+    for (const [x, y, turn, long, wide, seed, share, tone] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
       if (part < P.ring.least) continue;
-      u.uSeed!.value = seed; u.uBright!.value = k * share;
+      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = tone;
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + part * long * c) * w / 2, y * h / 2 + part * long * s * w / 2, 0).scale(size.set(wide * h, part * long * w, 1)));
       draw();
     }
@@ -293,7 +294,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
 function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
