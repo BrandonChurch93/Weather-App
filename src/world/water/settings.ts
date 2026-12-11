@@ -48,6 +48,18 @@ export const RINGS = {
   // calm disc inside a spread ring is not drawn, and a ring whose tail has passed its reach is not stamped at all
   // (ringSpentS). Both leave out only texels that added 0 (D163: one stamp draw was 1.1 to 1.2 s of a Desktop frame).
   stampSides: 8,
+  // LAB r25 (not on main): the few rings one can follow. A drop of `fromMm` and over whose landing the eye sees clear
+  // of every plate standing before it rings boldly instead of as the tree's train: nothing where the landing lies
+  // within clear[0] of a plate's radius of that plate's column (its icon's width), whole from clear[1] of it. Each drop
+  // by its own place alone: no pick among drops, no state, no clock. The bold ring is an oval on the water, `alongView`
+  // times longer along the view than across it; `crests` crests `gapM` apart (the train does not grow) leave the
+  // splash with their front at `startM` and are gone at `reachM` across the view, by `lifeS` real seconds (fading
+  // from `fadeFrom` of it). `slope`: a crest's steepest face, the same all the way round, but that a face turned to
+  // the eye never slopes along the view by more than `faceMost` (steeper, it gave back the sea under the sky's foot
+  // and stood under 0.4 of the sea beside). `lit`: the light on a crest's top, as a share of the sea there, `ridge`
+  // how narrow; the whole ring rising from nothing over its first `riseS` real seconds. `flat`: the train's first and last shares
+  // over which its crests rise and fall.
+  bold: { fromMm: 2.5, clear: [0.7, 1.05], startM: 0.04, /* LAB fit 2e (over 0.008): the ring leaves the splash's rim, not its point */ reachM: 0.11, crests: 1, gapM: 0.045, lifeS: 0.45, fadeFrom: 0.55, slope: 0.08, faceMost: 0.018, /* LAB fit 2c (over 0.05): the dark face at half */ alongView: 4.5, lit: 0.55, ridge: 1.0, riseS: 0.033, /* LAB fit 2e: no pop. The whole ring rises from nothing over its first 8 frames of the film (0.033 real s at the rain's time scale of 0.25); in place of the young ring's boost (fit 2c, 2d) */ flat: [0.15, 0.85], breadth: [0.5, 0.012], narrowLit: 1.5 /* LAB fit 2d: the crest's breadth as a share of the front's distance out, from this floor (m), `gapM` at most; its light up to this much more while narrowest */ },
 };
 
 // The rings at the feet of what stands in the sea (kit/spec/MOTION.md 7.4: small rings at each pillar's foot; 2.2,

@@ -83,6 +83,25 @@ export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS:
   return { fallS, bounceS, heightM, skitterS: ICE.pellet.skitterS, lieS: Math.max(Math.min(slot.lieBeats * beatS, roundS - before - ICE.pellet.meltS), 0), meltS: ICE.pellet.meltS };
 }
 
+/** How many rounds a loop a slot takes: a pellet one, a drip `ICE.drip.falls`, a drop of the rain the whole number nearest its own speed through the box. */
+const roundsOf = (slot: IceSlot, loopS: number, topM: number, S: number): number => (slot.pellet ? 1 : slot.rain ? Math.max(1, Math.round((loopS * ICE.rain.fallMS * S) / topM)) : ICE.drip.falls);
+/** Where a slot's round `k` comes down: across and in depth, metres. */
+const placeOf = (slot: IceSlot, k: number, box: IceBox): [number, number] => [box.x + (fallShare(slot.own, 2 * k) - 0.5) * box.w, box.z + (fallShare(slot.own, 2 * k + 1) - 0.5) * box.d];
+
+/**
+ * A slot's round, by the lines `iceAt` reads: how many it takes a loop, the round in shown seconds, and `lastS`, the age in
+ * its round after which it has no body in the picture (a drip's star is not its body). A drop and a drip: the round's end.
+ * A pellet on the plate: its fall, its bounces, the skitter, the lying and the melt; with no plate under it, its fall alone.
+ * No draw reads it: it is for whoever asks how long after a stop or a start the fall is still not the fall at rest.
+ */
+export function iceRound(slot: IceSlot, loopS: number, box: IceBox, plate: IcePlate, S: number, reduced = false): { rounds: number; roundS: number; lastS: number } {
+  const rounds = roundsOf(slot, loopS, box.top, S), roundS = loopS / rounds;
+  if (!slot.pellet) return { rounds, roundS, lastS: roundS };
+  const [x, z] = placeOf(slot, 0, box), lands = onPlate(x, z, plate);
+  const times = pelletTimes(slot, Math.max(box.top - (lands ? plate.top : 0), 0), roundS, loopS / (MOTION.loopBars * MOTION.beatsPerBar), S, reduced);
+  return { rounds, roundS, lastS: lands ? times.fallS + times.bounceS.reduce((a, b) => a + b, 0) + times.skitterS + times.lieS + times.meltS : times.fallS };
+}
+
 /**
  * Where a slot is at the loop's share `loop`. A pellet takes one round a loop; a drip `ICE.drip.falls`, and the star
  * of its last fall dulls while its next bead swells; a drop of the rain falls again and again. With no plate under it a body is gone where it meets the water.
@@ -90,9 +109,9 @@ export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS:
 export function iceAt(slot: IceSlot, loop: number, loopS: number, box: IceBox, plate: IcePlate, S: number, reduced = false): IceNow {
   const beatS = loopS / (MOTION.loopBars * MOTION.beatsPerBar), g = ICE.gravityMS2 * S * S;
   // A drop of the rain falls the whole number of times a loop nearest its own speed, each time at a new place.
-  const rounds = slot.pellet ? 1 : slot.rain ? Math.max(1, Math.round((loopS * ICE.rain.fallMS * S) / box.top)) : ICE.drip.falls, roundS = loopS / rounds;
+  const rounds = roundsOf(slot, loopS, box.top, S), roundS = loopS / rounds;
   const total = loop * rounds + slot.phase, n = Math.floor(total) % rounds, t = (total - Math.floor(total)) * roundS;
-  const place = (k: number): [number, number] => [box.x + (fallShare(slot.own, 2 * k) - 0.5) * box.w, box.z + (fallShare(slot.own, 2 * k + 1) - 0.5) * box.d];
+  const place = (k: number): [number, number] => placeOf(slot, k, box);
   const [x, z] = place(n), lands = onPlate(x, z, plate), floor = lands ? plate.top : 0, fallM = Math.max(box.top - floor, 0), half = slot.sizeM / 2;
   if (slot.rain) {
     const y = box.top * (1 - t / roundS), long = 1 + ((box.top / roundS) * MOTION.shutterS) / slot.sizeM;

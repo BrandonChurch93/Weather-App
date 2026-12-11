@@ -28,6 +28,7 @@ export const GLASS = {
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
+  farHold: 0.3, // a read of the picture through the glass is not taken where it would land further from its pixel than this share of the frame: the wall's bent read past it keeps the sky (row 318)
   // The small bodies' glass (lead's ruling D80; kept by the family's builder, src/world/family). Each is a default that
   // leaves every large body as it was: floorM, the least radius a face is bent by (a dress may name a smaller one, so a
   // ray, a drop or a small ball bends by its true radius); slabReachM, how far behind a slab's far face the picture is
@@ -363,11 +364,14 @@ export const GLASS = {
   // the left third of the cloud's warm pool on the sea went out (its few steps of vapour there read the mesh's own
   // faces). THE THREE OTHERS on iPhone at `low` take the fourth rung (fault 185: 11,700 triangles fewer on the page;
   // by look on the live page at 1:1 nothing of the outline, the rim or the body moves, and in capture a faint strip
-  // at the cloud's lower left edge alone). Desktop is as it was. A capture keeps one mesh for all.
+  // at the cloud's lower left edge alone). A capture keeps one mesh for all.
+  // THE THREE OTHERS on Desktop at `low` take the third rung (row 314: Now on Desktop at `low` stood over the 350,000
+  // triangles of a frame, 354,082 at most by the tools' measure, and stands at 321,666 at most with it; by look at the
+  // pair of the big cloud at 1:1 no facet changes). Desktop at `high` and `medium` is as it was.
   // THE THREE OTHERS on iPhone at `medium` take the third rung (fault 144: 32,400 triangles fewer in a frame of Storm's opening; by look nothing of the outline or the rim moves).
   meshRungs: [1, 0.7, 0.48, 0.36],
   meshBy: {
-    desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 1] },
+    desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 2] },
     ipad: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 2, 2] },
     iphone: { high: [0, 1, 1], medium: [0, 1, 2], low: [2, 1, 3] },
   } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,

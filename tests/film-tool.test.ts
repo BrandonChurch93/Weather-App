@@ -14,7 +14,7 @@ describe('film-tool', () => {
     const help = run('--help');
     expect(help.status).toBe(0);
     expect(help.stdout).toContain('npm run film -- --preview 2 --what Blockout');
-    for (const name of ['--shots', '--every', '--prompt', '--fresh', '--foreground', '--status', '--panes', '--standins', '--stills-real', '--stills', '--stop', '--help']) expect(help.stdout).toContain(name);
+    for (const name of ['--shots', '--every', '--prompt', '--fresh', '--foreground', '--status', '--panes', '--standins', '--stills-real', '--stills', '--stop', '--sound', '--music-at', '--help']) expect(help.stdout).toContain(name);
     expect(help.stdout).not.toContain('recording, detached');
     expect(pidFiles()).toEqual(before);
   });
@@ -126,8 +126,20 @@ describe('film-tool', () => {
     expect(tool).toMatch(/if \(!pin\.same\) throw new Error\(`ORDER PIN: shot \$\{pin\.shot\} \(\$\{pin\.starts_on\}\), frame \$\{pin\.frame\}: the recorded frame is \$\{pin\.recorded\} and the same frame drawn on a fresh page is \$\{pin\.fresh\}/);
     // The record is written before the stop, and names what stopped it; a whole run keeps its pins in its own record.
     expect(tool.indexOf('writeJson(PIN_RECORD')).toBeLessThan(tool.indexOf('if (!pin.same) throw'));
-    expect(tool).toContain('stoppedOn: pin.same ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }');
-    expect(tool).toContain('orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, record: relative(ROOT, PIN_RECORD) }');
+    expect(tool).toContain("stoppedOn: pin.same || flag('pins-noted') ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }");
+    expect(tool).toContain('orderPin: { rule: ORDER_PIN_RULE, pins: orderPins, pinsNoted:');
+    expect(tool).toContain('record: relative(ROOT, PIN_RECORD) }');
+    // `--pins-noted` (D394), a preview's choice, never the final's: a pin that differs is written whole and the run
+    // goes on, only under the word; the stop stands after it for every run without the word. The record names each
+    // pin that differs, and the last line of such a run reads red with exit 3, never green.
+    expect(tool).toContain("if (!pin.same && flag('pins-noted')) {");
+    expect(tool.indexOf("if (!pin.same && flag('pins-noted')) {")).toBeLessThan(tool.indexOf('if (!pin.same) throw'));
+    expect(tool.indexOf('writeJson(PIN_RECORD')).toBeLessThan(tool.indexOf("if (!pin.same && flag('pins-noted')) {"));
+    expect(tool).toContain('ORDER PIN DIFFERS, NOTED (--pins-noted), the run goes on: shot ${pin.shot} (${pin.starts_on}), frame ${pin.frame}: the recorded frame is ${pin.recorded} and the same frame drawn on a fresh page is ${pin.fresh}');
+    expect(tool).toContain("pinsNoted: flag('pins-noted'), differing,");
+    expect(tool).toContain('process.exitCode = 3;');
+    expect(tool).toContain('RED, WITH PINS NOTED (--pins-noted): ${pinsDiffering.length} of ${orderPins.length} order pins differ from the fresh page');
+    expect(run('--help').stdout).toContain("--pins-noted       a preview's choice, never the final's");
     // The help says so.
     expect(run('--help').stdout).toContain('ORDER PIN');
   });
@@ -189,5 +201,40 @@ describe('film-tool', () => {
     const sample = Number(/max_volume: (-?[\d.]+) dB/.exec(read.stderr)?.[1]);
     expect(truePeak).toBeLessThanOrEqual(ceiling);
     expect(sample).toBeLessThanOrEqual(ceiling);
+  }, 120000);
+
+  it('the quiet passages of every file made are listed beside the track\'s own, and a file quiet where the track is not is red', () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    // Both files with the music on them are read back, and both lists go into the record.
+    expect(tool).toContain('const quiet = music ? checkedQuiet(OUT, seconds) : null;');
+    expect(tool).toContain('const joinedQuiet = music ? checkedQuiet(OUT_WITH_PROMPT, seconds, promptSeconds) : null;');
+    expect(tool).toContain('peak, quiet } : null,');
+    expect(tool).toContain('peak: joinedPeak, quiet: joinedQuiet } : null,');
+    expect(tool).toContain('mix, track: { underDb: QUIET_DB - MUSIC_GAIN_DB, passages: track }');
+    // The sound alone, where the track is on the machine: the track through the tool's own filter and codec is quiet
+    // only where the track is, and the same with one second of it muted is red and names the second.
+    const track = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).music.file as string;
+    const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const ffmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+    if (!existsSync(track) || ffmpeg.status !== 0) return;
+    mkdirSync('out/work/check', { recursive: true });
+    const laid = `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`;
+    const made = (name: string, filter: string) => {
+      const file = `out/work/check/${name}`;
+      expect(spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', filter, '-c:a', 'aac', '-b:a', '192k', file], { encoding: 'utf8', timeout: 60000 }).status).toBe(0);
+      return file;
+    };
+    const plain = run('--sound', made('film-quiet-plain.m4a', laid));
+    expect(plain.status).toBe(0);
+    expect(plain.stdout).toContain('no gap of the mix');
+    expect(plain.stdout).toContain('the track\'s own quiet');
+    expect(plain.stdout).not.toContain('RED');
+    const gap = run('--sound', made('film-quiet-gap.m4a', `${laid},volume=enable='between(t,40,41)':volume=0`));
+    expect(gap.status).toBe(1);
+    expect(gap.stdout).toMatch(/RED: .*quiet where the track is not, a gap of the mix: 40\.\d+ to 41\.\d+ s/);
+    // The music laid later in the file (the With Prompt cut): the silence before it is no gap.
+    const late = run('--sound', made('film-quiet-late.m4a', `${laid},adelay=5000:all=1`), '--music-at', '5');
+    expect(late.status).toBe(0);
+    expect(late.stdout).toContain('no music is laid here: before its start');
   }, 120000);
 });

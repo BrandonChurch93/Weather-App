@@ -15,7 +15,7 @@ describe('the lights in a cross-over of two skies', () => {
     expect(src).not.toContain('sunOwn');
   });
   it('the hands change at 0.59 of the leaving share, 0.09 to either side, where the two suns stand more than a degree apart', () => {
-    expect(src).toContain('const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }');
+    expect(src).toContain('export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 } as const;'); // the land reads it (row 436) and holds no copy
     expect(src).toContain('holds = ends.share > SUN_HANDS.at, held = holds ? from : to;');
     expect(src).toContain('if (sunTo.dot(sunFrom) < Math.cos(rad(SUN_HANDS.apartDeg))) {');
   });

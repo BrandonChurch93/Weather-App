@@ -60,4 +60,13 @@ describe('no stray mark stands in the clear body', () => {
     expect(dress).toContain('if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };');
     expect(pipeline).toContain('uRimFacing: { value: new THREE.Vector2(...GLASS.rimFacing) },');
   });
+  // Row 318 (Dec 10, 2026; the storm cloud's close view at a stroke, frame 1321): the under wall's bent read landed on the
+  // lit land more than 0.3 of the frame away and stood as two dotted white rows and a dash, 46 pixels. Drawn back to the
+  // share it read the rain as pale streaks instead; not taken, the sky of the line above stays and no mark does.
+  it('the wall\'s bent read is not taken where it would land further from its pixel than a named share of the frame', () => {
+    expect(GLASS.farHold).toBe(0.3);
+    expect(large).toContain(`if(dot(dor, V) > 0.0 && inFrame(uvr) && length(uvr - suv) < ${GLASS.farHold.toFixed(2)}) seen = texture2D(uBehind, uvr).rgb;`);
+    expect(large).not.toContain('if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;');
+    expect(large.indexOf('vec3 seen = env(dor);')).toBeLessThan(large.indexOf('length(uvr - suv) < 0.30'));
+  });
 });
