@@ -11,7 +11,7 @@
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, fitScale } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
-import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
+import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
 import { LAND_HIGH_SHARE } from '../../world/land/settings';
@@ -43,6 +43,8 @@ export default defineScene({
   fallOf,
   stage(input) {
     const { address, format, config } = input;
+    // The view the camera has: the address's own, or with none written the opening view's seat by the place in view (`mapViewAsked`).
+    const view = mapViewAsked(address, input.values, format, config);
     const layout = format.layout;
     const camera = cameraConfig(config);
     const k = fitScale(config, format);
@@ -56,7 +58,7 @@ export default defineScene({
     const heard = mapFallHeard();
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
     const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
-    objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
+    objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
     // The cloud banks, on the Cloud layer alone (src/world/cloud-banks/): one object the size of the slab, where the slab is; they ride it (`RIDES_THE_SLAB`).
     if (address.layer === 'cloud') objects.push(box(UNIT, 'map.banks', 'map-cloud-banks', slab.position, slab.box, { layer: address.layer }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
@@ -88,7 +90,7 @@ export default defineScene({
     // The camera looks down at Denver's spot on the slab's top face along its line of sight, `sightM` over the layout's share
     // from the land (the iPhone picture has Denver's dot 12 px under the frame's middle row).
     // It is `mapCamera` of `./chips.ts`, the one the cities' points are projected by, and it follows the address's view.
-    const seenBy = mapCamera(config, format, address.view);
+    const seenBy = mapCamera(config, format, view);
     const worldCamera: WorldCamera = {
       position: seenBy.position,
       yawDeg: 0,
