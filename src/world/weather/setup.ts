@@ -24,6 +24,14 @@ export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: numbe
 export const veilByLevel = (level?: keyof typeof RAIN.levelCount): number => (level ? 1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1) : 1);
 // The level a set of uniforms was made for, as the veil's multiple: set once where they are made, read each frame.
 const VEIL_BY_LEVEL = new WeakMap<object, number>();
+// The share of the drops that level keeps, for a column leaned out from under its cloud (RAIN.veil.out).
+const VEIL_KEPT = new WeakMap<object, number>();
+const keptByLevel = (level?: keyof typeof RAIN.levelCount): number => (level ? RAIN.levelCount[level] : 1);
+/** The share by which a veil leaning `leanTan` stands out from under its cloud (RAIN.veil.out): 0 upright, 1 leaned far. */
+export function veilOut(leanTan: number): number {
+  const [from, to] = RAIN.veil.out, t = Math.min(Math.max((Math.abs(leanTan) - from) / (to - from), 0), 1);
+  return t * t * (3 - 2 * t);
+}
 
 // The floor of a mark in CSS px: the setting's, and never more than the layout's device px over the pixel ratio in force (D96).
 const minPx = (o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout'>): number => (o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx);
@@ -35,7 +43,7 @@ const minPx = (o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout'>): numbe
  */
 export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout' | 'level'>): void {
   u.uMinPx.value = minPx(o);
-  VEIL_BY_LEVEL.set(u, veilByLevel(o.level));
+  VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level));
 }
 
 /**
@@ -128,7 +136,7 @@ export function rainUniforms(o: RainSetup) {
     // and how many times a slot's birth is taken (1: as it is).
     uBoxOwn: { value: new THREE.Vector3(0, 0, 1) },
   };
-  VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
+  VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); VEIL_KEPT.set(u, keptByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   return u;
 }
 
@@ -171,9 +179,11 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
-  u.uVeil.value.x = veilPerM(air.visibilityM) * (VEIL_BY_LEVEL.get(u) ?? 1);
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
   u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
+  // By the level: thicker where drops are left out (RAIN.veil.lost), and by the drops kept where it leans out (RAIN.veil.out).
+  const byLevel = VEIL_BY_LEVEL.get(u) ?? 1;
+  u.uVeil.value.x = veilPerM(air.visibilityM) * (byLevel + ((VEIL_KEPT.get(u) ?? 1) - byLevel) * veilOut(u.uVeilLean.value.x));
   const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
   u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
   u.uSpeck.value.z = speck[0]; u.uSpeck.value.w = speck[1]; u.uFoot.value.y = foot[0]; u.uFoot.value.z = foot[1];
@@ -232,7 +242,7 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   say(more);
   sayListsFalling(births.countK + (more ? Math.max(more.swing[1], more.burst[2], 0) : 0)); // every list the swing's high or a burst's full may reach
   sayBoxedAir(0);
-  u.uVeil.value.x *= veilShare(births);
+  u.uVeil.value.x *= veilShare(births) * (births.reduced ? 1 + (RAIN.reduced.countK - 1) * veilOut(u.uVeilLean.value.x) : 1);
   return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
 

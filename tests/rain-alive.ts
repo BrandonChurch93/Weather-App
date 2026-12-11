@@ -37,7 +37,7 @@ function slotsOf(layout: AliveLayout, level: AliveLevel, loopSeconds: number): {
   const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
   const count = Math.round(RAIN.bornPerShownSecond * loopSeconds * Math.max(1, countK)), inUse = Math.round(RAIN.bornPerShownSecond * loopSeconds * countK);
   const lobes = fitLobes(CLOUD_LOBES as unknown as Lobe[], GLASS.smoothK, config.world.sculptureWidthM, config.world.sculptureLowM);
-  const made = { list: buildSlots(config.seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH).list, count, inUse };
+  const made = { list: buildSlots(config.seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH).list, count, inUse };
   LISTS.set(key, made);
   return made;
 }

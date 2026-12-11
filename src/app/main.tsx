@@ -549,6 +549,15 @@ function start(): void {
     const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : scaleTo !== null && restLeft ? restLeft.s : slideScale;
     return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo, live: !staged };
   };
+  /**
+   * The share of the film's way back on a frame: the lesser of the address the frame is staged at and the one last
+   * given by `setAddress` (`uiGiven`). Inside a move the runtime stages the move's own two sides, which the film writes
+   * without `ui=` (src/film/main.ts, `asked`) and which `setMove` loads into the store; the film gives the share by
+   * `setAddress` on the same frame just before. Without this the glass stood whole on the film's page from the cue on
+   * (measured Dec 11, 2026, film frame 5897).
+   */
+  let uiGiven = store.address().uiShare;
+  const uiShareOf = (at: Readonly<Address>): number => Math.min(at.uiShare, uiGiven);
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
@@ -558,7 +567,7 @@ function start(): void {
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
     const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
     // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
-    const share = at.uiShare;
+    const share = uiShareOf(at);
     return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
   };
   /**
@@ -573,7 +582,8 @@ function start(): void {
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
     const blocks = shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
     // Under `ui=<share>` the dark under the type comes with the type (the film fades the type itself).
-    return at.uiShare < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * at.uiShare })) : blocks;
+    const share = uiShareOf(at);
+    return share < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * share })) : blocks;
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -810,6 +820,7 @@ function start(): void {
       async setAddress(next, worldTime, motionTime) {
         between = null;
         store.load(next);
+        uiGiven = store.address().uiShare;
         // Capture purity: the values of the address are held before the frame is drawn.
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
