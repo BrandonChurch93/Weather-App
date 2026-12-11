@@ -92,10 +92,12 @@ export default defineScene({
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
       // LAB, cell ribbon, turn 3 (the lead's order of Dec 10, 2026, 3:54 PM MT: "hang what the hour ring already draws at the seats
-      // as a first look; make no new icons"): the family's own icon part, by staging only, with the hour's own code. `hour[0]` is NOW,
-      // `hour[1]` the first whole hour, `hour[k]` the whole hour k - 1 after it (src/data/README.md).
+      // as a first look; make no new icons"): the family's own icon part, by staging only, with the hour's own code. The NOW seat
+      // stands in for the nearest whole hour h0 (kit/spec/SCREENS.md line 278), which is `hour[1]`; `hour[k]` is the whole hour k - 1
+      // after it (src/data/README.md). It read `hour[0]`, the instant's own code, until the small icons' line of Dec 11, 2026, 1:10 PM MT:
+      // on the showcase night that drew the cloud with the bow where the picture has the rain cloud.
       const hoursOn = HOURS_AHEAD[layout][index];
-      const own = iconCodeOf(input.values, `hour[${index === 0 ? 0 : hoursOn + 1}].icon`);
+      const own = iconCodeOf(input.values, `hour[${hoursOn + 1}].icon`);
       // Turn 5 (the lead's rulings of Dec 10, 2026, 4:17 PM MT, (a) and (b)): a code the family does not build borrows a body that
       // stands (`LAB_BORROWED`), and the seat's width is the picture's for its kind over what the family fills of a box
       // (`LAB_HOUR_WIDTHS`, the family's to own); a kind the table does not hold keeps the kit's width.

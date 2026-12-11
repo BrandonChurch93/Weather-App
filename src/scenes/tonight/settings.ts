@@ -80,8 +80,8 @@ export const HOUR_ICON_PART = 'small-icons';
 /**
  * Cell ribbon, turn 5 (the lead's rulings of Dec 10, 2026, 4:17 PM MT), kept at the head as starting numbers.
  *
- * `LAB_BORROWED` (ruling a): the body an hour seat shows for a code the family does not build. I16 Rainbow: the picture's NOW seat is
- * a clear rain cloud with three drops, no bow; I12 is borrowed until the family makes it.
+ * `LAB_BORROWED` (ruling a): the body an hour seat shows for a code the family does not build. I16 Rainbow borrows I12 until the family
+ * makes it. Since the NOW seat reads h0 (`hour[1]`) no seat of the showcase night asks for I16; the row stays for a night that does.
  *
  * `LAB_HOUR_WIDTHS` (ruling b), THE FAMILY'S TO OWN: an hour icon's width by kind with no plate under it. `pictureM`: the width on
  * approved Desktop 02 (128.5, 116.5, 70, 98 and 90 px, read to about 3 px) in metres at the tube's depth (1.31 m over 1046 px).
