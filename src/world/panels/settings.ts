@@ -102,6 +102,10 @@ const QUIET_BEND = -4, QUIET_REACH = 28 / 9;
  */
 export const LOOKS_BY_PANEL: Readonly<Record<string, PanelLook>> = {
   'search-list': { keep: 0.65, tint: [0.001, 0.0015, 0.004], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0.081, rimLeast: 0.45, shadow: 1, bend: QUIET_BEND, reach: QUIET_REACH },
+  // The ground under Search's rows off Desktop and iPad (the world's builder's first form, Dec 11, 2026): the soft scene
+  // alone, kept at the share approved iPhone 15 has of the build's own scene (MEASURED at 8 places: about 0.57), with
+  // no lift, no line, no shadow and no bend; its edges stand outside the frame.
+  'search-ground': { keep: 0.58, tint: [0, 0, 0], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0, rimLeast: 0, shadow: 0, bend: 0, reach: 1 },
   'search-row-lit': { keep: 0.65, tint: [0.0141, 0.0139, 0.0185], sheen: [0, 0, 0], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.02, rimLeast: 2, shadow: 0, bend: QUIET_BEND, reach: QUIET_REACH },
 };
 
