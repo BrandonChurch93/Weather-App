@@ -206,10 +206,24 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const fits = begins >= JUMP_FLOOR && begins * JUMP_FLOOR <= 1;
   if (!rests && (!fits || now.from === 'iphone')) {
     const late = clamp(now.share * 4 - 3), size = fits ? begins * left + way : 1;
+    // LAB (row 528; the lead's D443 item 6): on this road too a day's words stand across under their plate as the world stages it in this
+    // frame (`now.week`), drawn in by the spread between the two layouts' own, as `overPlate` below has them on the road handed its rests.
+    // They went the straight way from the corner the layout left gave them: the corner of a 45 px box carried for a 110 px one, and a
+    // day's words stood up to 93 px off its plate (MEASURED Dec 10, 2026, iPhone to iPad in a live window). Over the move's last twentieth
+    // they come off the plate onto the layout's own place, so the end is the layout at rest. Up and down they ride the move's word, as before.
+    const drawnIn = (layout: LayoutName): number => PLATE_SPREAD[layout === 'iphone' || layout === 'desktop' ? layout : 'ipad'];
+    const row = fits ? now.week : null, between = drawnIn(now.from) * left + drawnIn(frame.layout) * way, plated = 1 - clamp((way - 0.95) / 0.05) ** 2;
+    const acrossOf = (name: string): number | null => {
+      const day = /^day:(\d)$/.exec(name), wide = wideHere.get(name);
+      if (!row || !day || wide === undefined) return null;
+      const middle = (row[0] + row[6]) / 2;
+      return middle + (row[Number(day[1])] - middle) / between - wide / 2;
+    };
     const pose = (name: string): Slid | null => {
       const at = here.get(name), before = was.get(name);
       if (!at) return null;
-      return before && fits && !/^(tab-p|reading)/.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
+      const plate = acrossOf(name);
+      return before && fits && !/^(tab-p|reading)/.test(name) ? { x: plate === null ? (before[0] - at[0]) * left : (plate - at[0]) * plated, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
     };
     return Object.assign(pose, { cut: true, pills: null, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
   }
