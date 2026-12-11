@@ -11,8 +11,8 @@ import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
-import { archBody, ballBody, dropAir, dropTrim, dropWater, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
-import { ARCH, ARCH_SUN, DROP, RIBBON, RING, ROD, STAR } from './settings';
+import { archBody, ballBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { ARCH, ARCH_SUN, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
 import { STREAMS, streamsBody } from './streams';
 import { createTowerDrawer, towerLess } from './tower';
@@ -242,10 +242,10 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
   // The Sun on the arch, a first form: one glass ball in the middle of its staged box (`ARCH_SUN.ballShare` of its width), the rod's dress with a gold light of its own at its heart.
   register(ARCH_SUN.part, (context) => createMarksDrawer(context, (suns) => ballBody((suns[0].box[0] * ARCH_SUN.ballShare) / 2), (suns) => ({ ...rodDress((suns[0].box[0] * ARCH_SUN.ballShare) / 2), inner: { own: ARCH_SUN.core.rgb } }), (pass) => pass.objects.length ? [{ at: [0, 0, 0], radiusM: pass.objects[0].box[0] * ARCH_SUN.core.radius, amount: ARCH_SUN.core.amount }] : []));
-  // LAB (cell clear, turn 1): the arch above and the drop's two bodies carry `clear` (the glass's lab switch: never darker than what stands straight behind).
-  // Humidity's drop (LAB, cell humidity): the water (a solid, the rod's dress) and then the air over it (a plain shell), two bodies of one part.
-  // LAB (cell humidity, turn 6): the shell whole, then the water INSIDE it (the glass's own `inside`), then the bead and the gauge marks.
-  register(DROP.part, (context) => both(both(createMarksDrawer(context, dropAir, () => ({ body: 'shell', grade: 'full', clear: true, rimLit: DROP.rimLit })), createMarksDrawer(context, dropWater, (drops) => ({ ...rodDress(drops[0].box[0] / 2), clear: true, inside: true }))), createMarksDrawer(context, dropTrim, (drops) => ({ ...rodDress(drops[0].box[0] / 2), clear: true }))));
+  // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
+  // Humidity's drop has NO door here (the lead's ruling D517 (a), Dec 11, 2026, 2:26 PM MT: two seats made the part, the first to land stands, and that
+  // is the world's body, src/world/glass/drop.ts). The stage's lab drop (./geometry.ts, `dropAir`, `dropWater`, `dropTrim`; ./settings.ts, `DROP`: the
+  // shell, the water inside it to the humidity's level, the bead and the gauge marks) stays written for the quality round, when its water and marks go over that body.
   // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
   register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }
