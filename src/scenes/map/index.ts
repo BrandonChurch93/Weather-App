@@ -33,7 +33,7 @@ const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const 
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', SLAB_PART, 'map-clouds', 'storm-cells'],
+  parts: ['sky', 'light', 'water', SLAB_PART, 'map-cloud-banks', 'map-clouds', 'storm-cells'],
   fallOf,
   stage(input) {
     const { address, format, config } = input;
@@ -51,6 +51,8 @@ export default defineScene({
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
     const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
     objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
+    // The cloud banks, on the Cloud layer alone (src/world/cloud-banks/): one object the size of the slab, where the slab is; they ride it (`RIDES_THE_SLAB`).
+    if (address.layer === 'cloud') objects.push(box(UNIT, 'map.banks', 'map-cloud-banks', slab.position, slab.box, { layer: address.layer }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', seat.middle, [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
