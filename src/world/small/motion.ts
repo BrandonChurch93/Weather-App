@@ -95,3 +95,17 @@ export function swellsALoop(reduced: boolean, steps = 16): number {
   for (let i = 0; i < n; i++) if (at(i) > at(i - 1) && at(i) >= at(i + 1)) count++;
   return count;
 }
+
+/**
+ * Tonight's glint (settings: TONIGHT_GLINT; MOTION 7.3 and line 285): how much of it is on, 0 to 1, for the hour whose place in the row is `phase` (i ÷ n) at the frame's `motionBars`.
+ * It rises over `riseBeats` to the instant the loop stands at `phase` and fades over `fadeBeats` after it; the loop is the frame's own (no seeded start: the bead is one for the page).
+ * With reduced motion it fires in every other loop.
+ */
+export function tonightGlint(motionBars: number, phase: number, riseBeats: number, fadeBeats: number, reduced = false): number {
+  const all = MOTION.loopBars * MOTION.beatsPerBar, beat = fract(motionBars / MOTION.loopBars) * all, at = fract(phase) * all;
+  let after = beat - at;
+  if (after > all / 2) after -= all; else if (after < -all / 2) after += all;
+  // The loop the firing instant lies in: a rise before the loop's start belongs to the loop that begins.
+  if (reduced && Math.floor((motionBars - (after * MOTION.loopBars) / all) / MOTION.loopBars + 1e-9) % 2 !== 0) return 0;
+  return after <= 0 ? Math.max(0, 1 + after / riseBeats) : Math.max(0, 1 - after / fadeBeats);
+}

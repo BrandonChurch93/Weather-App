@@ -9,7 +9,8 @@ import { sunAltitudeFromSubsolar, type SubsolarPoint } from '../../data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../../data/astro/settings';
 import type { FieldGrid } from '../../data/fields';
 import { gridOfTexel, landPlace, type GridRectangle } from './projection';
-import { NIGHT } from './settings';
+import { BEATS_PER_BAR } from '../../core/settings';
+import { FIELD, NIGHT } from './settings';
 
 // The night side's towns are the land's own (`./towns.ts`): warm specks lit by this file's picture, by the share of its
 // lines' light a place keeps. What the row still lacks is said in parts/PARTS.json (`map-night`).
@@ -75,6 +76,13 @@ export interface NightPicture {
    * part of each place's light that is that sun's (the leaving end of a move whose sky crosses over); none where none.
    */
   lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[], held?: readonly [number, number, number], left?: { point: SubsolarPoint; part: number } | null): boolean;
+  /**
+   * LAB (the layers' cell): a field's own light (three numbers a texel, in the measure of `NIGHT.day`) takes the day's place: a
+   * place keeps of it what it keeps of the day's own. `of` names the field, so one field is made once; null: none. `night`: the share of the night's dimming it keeps (1 where not given).
+   */
+  field(of: object | null, make: () => Float32Array, night?: number): void;
+  /** LAB: the field's slow swells at a place of the loop (0 to 1; null: none). `still`: they rise and fall in place (reduced motion). */
+  swell(phase: number | null, still?: boolean): void;
   /** The sun's height at a texel's middle for the place under the sun last laid, degrees; NaN with none laid. */
   sunDegAt(u: number, v: number): number;
 }
@@ -91,6 +99,17 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
   let laid: SubsolarPoint | null | undefined, laidGlows = '';
   // The leaving end's own light, made when a move first asks for it.
   let ownLeft: Float32Array | null = null, laidLeft = '';
+  let tint: Float32Array | null = null, tintOf: object | null = null, tints = 0, tintNight = 1;
+  // LAB, the swells: one wave along the picture's width, `wide` from crest to crest, whose place and height change from row to row;
+  // it drifts by whole waves a loop (the nearest whole number to the kit's drift), so the loop closes.
+  const swellSet = FIELD.temp.swell, swellTurns = Math.max(1, Math.round((swellSet.driftBeat * swellSet.loopBars * BEATS_PER_BAR) / swellSet.wide));
+  const swellSin = new Float32Array(width), swellCos = new Float32Array(width), swellX = new Float32Array(height), swellY = new Float32Array(height);
+  for (let u = 0; u < width; u++) { const a = (2 * Math.PI * (u + 0.5)) / width / swellSet.wide; swellSin[u] = Math.sin(a); swellCos[u] = Math.cos(a); }
+  for (let v = 0; v < height; v++) {
+    const far = (v + 0.5) / width, one = 1.7 * Math.sin((2 * Math.PI * far) / 0.23 + 0.9), two = 2.6 * Math.sin((2 * Math.PI * far) / 0.11) + 2;
+    swellX[v] = 0.6 * Math.cos(one) + 0.4 * Math.cos(two); swellY[v] = 0.6 * Math.sin(one) + 0.4 * Math.sin(two);
+  }
+  let swellAt: number | null = null, swellStill = false;
   const picture: NightPicture = {
     width, height, bytes, most,
     lay(underSun, glows = [], held = WHOLE, left = null) {
@@ -101,7 +120,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (let i = 0; i < width * height; i++) ownLeft.set(nightLight(sunAltitudeFromSubsolar(left.point, latitudes[i]!, longitudes[i]!), set), i * 4);
         laidLeft = leftAt;
       }
-      const thrown = `${part} ${leftAt}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
+      const thrown = `${part} ${leftAt}|${tints}|${swellAt === null ? '' : swellAt.toFixed(5)}${swellStill ? 's' : ''}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -114,6 +133,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
       laidGlows = thrown;
       // The share kept goes by whole steps, so a sun that climbs lays the picture again only when a step is passed.
       const hold = held.map((share) => Math.round(share * HELD_STEPS) / HELD_STEPS);
+      const turn = swellAt === null ? 0 : 2 * Math.PI * swellAt * (swellStill ? 1 : swellTurns), turnCos = Math.cos(turn), turnSin = Math.sin(turn);
       for (let i = 0; i < width * height; i++) {
         let red = own[i * 4]!, green = own[i * 4 + 1]!, blue = own[i * 4 + 2]!, lines = own[i * 4 + 3]!;
         if (part > 0 && ownLeft) { red += (ownLeft[i * 4]! - red) * part; green += (ownLeft[i * 4 + 1]! - green) * part; blue += (ownLeft[i * 4 + 2]! - blue) * part; lines += (ownLeft[i * 4 + 3]! - lines) * part; }
@@ -123,10 +143,18 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
           const share = Math.min(1, Math.max(0, glow.share) * Math.exp(-far));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
+        if (tint) { red = (1 + (red / set.day[0] - 1) * tintNight) * tint[i * 3]!; green = (1 + (green / set.day[1] - 1) * tintNight) * tint[i * 3 + 1]!; blue = (1 + (blue / set.day[2] - 1) * tintNight) * tint[i * 3 + 2]!; }
+        if (tint && swellAt !== null) {
+          const u = i % width, v = Math.floor(i / width), x = swellX[v]!, y = swellY[v]!;
+          const lift = 1 + swellSet.rise * (swellStill ? (x * swellSin[u]! + y * swellCos[u]!) * turnCos : swellSin[u]! * (x * turnCos + y * turnSin) + swellCos[u]! * (y * turnCos - x * turnSin));
+          red *= lift; green *= lift; blue *= lift;
+        }
         bytes[i * 4] = Math.round((Math.min(most, red * hold[0]!) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green * hold[1]!) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue * hold[2]!) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, lines)) * 255);
       }
       return true;
     },
+    swell(phase, still = false) { swellAt = phase; swellStill = still; },
+    field(of, make, night = 1) { if (of === tintOf) return; tintOf = of; tint = of ? make() : null; tintNight = night; tints += 1; },
     sunDegAt(u, v) {
       const i = Math.min(height - 1, Math.max(0, Math.floor(v))) * width + Math.min(width - 1, Math.max(0, Math.floor(u)));
       return laid ? sunAltitudeFromSubsolar(laid, latitudes[i]!, longitudes[i]!) : Number.NaN;

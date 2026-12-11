@@ -34,7 +34,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
   ribbon: 0xc9a0dc,
   'hour-sculptures': 0xf2a65a,
-  drop: 0x6fb1e0,
   arch: 0xf0b070,
   'moon-ball': 0xd8d8f0,
   domes: 0xcfe8f0,
@@ -45,15 +44,12 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'blizzard-plume': 0xf4f8fc,
-  'ice-icicles': 0xbfe0f0,
   'fog-bank': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
-  'dust-heap': 0x8a6a40,
   'windy-vapour': 0xffffff,
   'windy-high-cloud': 0xf4f4f8,
   'hot-haze': 0xe8b070,
-  'cold-halo': 0xf8f8ff,
   'cold-sea-smoke': 0xdfe8f0,
   'tornado-spray': 0xe0e8f0,
   'milky-way': 0x8088b0,

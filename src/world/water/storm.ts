@@ -16,7 +16,7 @@ import { f } from './num';
 
 export const STORM = {
   /** The kinds whose sea is a storm, each with its share (1: whole). */
-  kinds: { hurricane: 1, blizzard: 0.8, tornado: 0.7, dust: 1 } as Readonly<Record<string, number>>,
+  kinds: { hurricane: 1, blizzard: 0.8, tornado: 0.7, dust: 1, windy: 0.75 } as Readonly<Record<string, number>>,
   // Each storm kind's own look (a FIRST MAKING of Dec 11, 2026 for the film's shots 13, 16 and 18, whose seas stood
   // level where the approved Showcase Blizzard, Dust and Tornado have a rough sea): `body`, the light its waves'
   // faces give back (see `body` below; hurricane's is the one measured there), and `foam`, the share of the white
@@ -26,6 +26,9 @@ export const STORM = {
     blizzard: { body: [0.07, 0.16, 0.28], foam: 1 },
     tornado: { body: [0.05, 0.13, 0.12], foam: 0.7 },
     dust: { body: [0.3, 0.19, 0.08], foam: 0 },
+    // Windy (28 mph: MOTION 2.2's row "white foam crests are more extensive"; approved Showcase Windy: a rolling blue
+    // sea with white breaking crests under a bright sky).
+    windy: { body: [0.05, 0.17, 0.36], foam: 1 },
   } as Readonly<Record<string, { body: readonly [number, number, number]; foam: number }>>,
   // The layout's own two sets of waves stand this many times steeper in a storm: the long set, then the fine
   // ripple. (With both at 3, the fifth still of Dec 11, 2026, the fine ripple stood near the foot in an even

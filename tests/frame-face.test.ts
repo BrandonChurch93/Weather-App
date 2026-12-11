@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
-import { controlShares, faceOf, ICONS_DRAWN_OVER, onPanel, pressHeld, screenPropsOf, touchShares, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { controlShares, faceOf, onPanel, pressHeld, screenPropsOf, touchShares, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -164,7 +164,7 @@ describe('a screen\'s own panels for the canvas', () => {
     expect(face.panels.findIndex((panel) => panel.id === 'search-list')).toBeGreaterThan(face.panels.findIndex((panel) => panel.kind === 'dim'));
     expect(face.icons).toEqual(shared.icons);
   });
-  it('the screen underneath is cut away under the list: an icon of it whose centre stands there is not handed and any other is; the list\'s own are handed, another glass panel\'s wait on the flag', () => {
+  it('the screen underneath is cut away under the list: an icon of it whose centre stands there is not handed and any other is; the list\'s own are handed, and another glass panel\'s with them', () => {
     // Two icons a screen: one whose centre stands inside the list (10, 20, 300 by 200), one beside it.
     const two: IconsOf = (given) => [
       { id: `${given.address.route}:inside`, rect: { x: 100, y: 100, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 },
@@ -173,18 +173,16 @@ describe('a screen\'s own panels for the canvas', () => {
     const ids = faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.map((icon) => icon.id);
     expect(ids).not.toContain(`${UNDER_ID}wind:inside`);
     expect(ids).toContain(`${UNDER_ID}wind:beside`);
-    // The flag `icons-on-panels` ended for Search's rows alone (the lead, Dec 6, 2026, 10:35 PM MT; before: Search's own
-    // icon that stands on its list was not handed): it is handed, named with its list, as the one beside the list is.
-    expect(STAND_IN_ICONS_ON_PANELS).toBe(true);
-    expect(ICONS_DRAWN_OVER).toEqual(['search-list', 'search-row-lit', 'search-ground']);
+    // Restated Dec 11, 2026 (the stand-in `icons-on-panels` ended). Old: `STAND_IN_ICONS_ON_PANELS` true,
+    // `ICONS_DRAWN_OVER` Search's list, lit row and ground, and an icon on any other glass panel of its screen not
+    // handed. New: every icon of the screen in view is handed, named with the panel it stands on.
     expect(ids).toContain('search:inside');
     expect(ids).toContain('search:beside');
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.find((icon) => icon.id === 'search:inside')?.panel).toBe('search-list');
-    // Every other glass panel of a screen keeps the flag: an icon whose centre stands on it is not handed while it stands.
     const other: PanelsOf = (given) => (given.address.route === 'search' ? [{ id: 'another-glass', rect: { x: 10, y: 20, width: 300, height: 200 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1 }] : []);
-    const held = faceOf(props(at('#/search')), at('#/wind'), wide, two, other).icons.map((icon) => icon.id);
-    expect(held).not.toContain('search:inside');
-    expect(held).toContain('search:beside');
+    const handed = faceOf(props(at('#/search')), at('#/wind'), wide, two, other).icons;
+    expect(handed.find((icon) => icon.id === 'search:inside')?.panel).toBe('another-glass');
+    expect(handed.map((icon) => icon.id)).toContain('search:beside');
     // With no panels of the screen handed, every icon of the screen in view is.
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain('search:inside');
     // With no list handed, nothing of the screen underneath is cut.
@@ -261,8 +259,10 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     expect(touch(hovered, 1 + BEAT / 2)).toEqual({ hover: 1, press: 0 });
     expect(face('#/wind', hovered, 1 + BEAT / 8).panels.filter((panel) => panel.touch !== undefined).map((panel) => panel.id)).toEqual(['back-pill']);
     // Pressed from rest and from under a hover: the press is whole in the frame it is set in.
-    expect(touch(touchPress(null, 'back-pill', at, 2), 2)).toEqual({ hover: 0, press: 1 });
-    expect(touch(touchPress(hovered, 'back-pill', at, 2), 2)).toEqual({ hover: 1, press: 1 });
+    // Restated Dec 11, 2026 (the stand-in `ring-of-light` ended). Old: `{ hover, press }` alone. New: the ring of light
+    // of the press rides with them, at share 0 from the point pressed, in the frame the press is set in.
+    expect(touch(touchPress(null, 'back-pill', at, 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: at } });
+    expect(touch(touchPress(hovered, 'back-pill', at, 2), 2)).toEqual({ hover: 1, press: 1, ring: { share: 0, atPx: at } });
     // A finger lifted: the press goes back with `spring`, a hair past rest on the way, and is gone on the beat.
     const lifted = touchRelease(touchPress(null, 'back-pill', at, 2), 3);
     const first = touch(lifted, 3 + BEAT / 10)!;
@@ -287,8 +287,9 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     const touch = (touched: Touched | null, bars: number) => face('#/', touched, bars).panels.find((panel) => panel.id === 'tab-pill')?.touch;
     const hovered = touchHover(null, 'tab-pill', 1);
     expect(touch(hovered, 1.125)).toBeUndefined();
-    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
-    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
+    // Restated Dec 11, 2026 (the stand-in `ring-of-light` ended). Old: `{ hover: 0, press: 1 }` alone. New: with the ring.
+    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: [704, 40] } });
+    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: [704, 40] } });
   });
 
   it('the Back pill by its own part, and the iPhone search button by the field\'s part it stands in', () => {

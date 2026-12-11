@@ -105,6 +105,22 @@ export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
   return kind === RAINBOW_SEA.kind ? RAINBOW_SEA.deepFarTimes[layout] : kind === SMOKE_SEA.kind ? SMOKE_SEA.deepFarTimes : RAINBOW_SEA.deepFarTimes.ipad;
 }
 
+// THE ROAD BY KIND (the lead's order 278, Dec 11, 2026: missing parts first, each as a first form). Hot, Smoke and
+// Haze stand a sun's ball as their sculpture too, and their approved pictures show its light on the sea (Showcase
+// Hot a blazing road, Showcase Smoke a red one, Showcase Haze a dim warm one); the sea showed none. A first form:
+// the same stamps under that kind's own ball. `ball`: the part whose box is the ball; `here`: the share of the
+// light; `tint`: the light's colour, times, by channel. Sunny's row is 1 and 1, 1, 1: its frames are as they were.
+// NOT MET: the pictures' roads run down to the frame's foot; this is the band on the line that sunny has.
+export const SUN_ROADS: Readonly<Record<string, { ball: string; here: number; tint: Vec3 }>> = {
+  sunny: { ball: 'sunny-orb', here: 1, tint: [1, 1, 1] },
+  hot: { ball: 'hot-orb', here: 1, tint: [1, 0.85, 0.6] },
+  smoke: { ball: 'smoke-orb', here: 0.7, tint: [1, 0.3, 0.15] },
+  haze: { ball: 'haze-orb', here: 0.5, tint: [1, 0.8, 0.55] },
+};
+
+/** The road's row of a kind; null where the kind lights none. */
+export const sunRoad = (kind: string | null): { ball: string; here: number; tint: Vec3 } | null => (kind !== null && Object.hasOwn(SUN_ROADS, kind) ? SUN_ROADS[kind] : null);
+
 // THE GLITTER under the sun's sculpture (the lead, Dec 7, 12:59 AM and 2:45 AM MT, way C). The sky's sun of this
 // kind stands behind the eye (the stage's measure), so the one light the sea can show in frame is the sculpture's
 // ball. It is taken as a light in the direction the eye sees it, and a face of the sea is lit where its slope
@@ -185,6 +201,7 @@ attribute vec3 aSpot;
 uniform sampler2D uSea; uniform vec4 uTile;
 uniform vec4 uGlitter;     // the direction from the eye to the ball; how far the ball is here (0: none)
 uniform vec4 uGlitterAt;   // the ball's foot on the sea, x and z; the ball's disc in slope; the ray's fall where the road ends
+uniform vec3 uGlitterTint; // the light's colour by kind, times (SUN_ROADS)
 uniform vec3 uGlitterPx;   // the focal length in drawn pixels; a disc's share of its size; the long set's drawn gain (the sea's own, by layout and nearness) over the texture's own
 varying vec4 vOff; varying vec3 vLit, vHeart;
 void main(){
@@ -209,6 +226,7 @@ void main(){
   vec3 warm = mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y));
   vLit = vec3(safePow(warm.r, ${f(G.rich)}), safePow(warm.g, ${f(G.rich)}), safePow(warm.b, ${f(G.rich)})) * (${f(G.fill)} * dim);
   vHeart = vec3(${G.heart.map((v) => f(v, 3)).join(', ')}) * (${f(G.strength)} * blaze * lit);
+  vLit *= uGlitterTint; vHeart *= uGlitterTint;
   vec4 clip = projectionMatrix * viewMatrix * vec4(at.x, 0.0, at.y, 1.0);
   clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * clip.w;
   gl_Position = lit > 1e-4 ? clip : vec4(2.0, 2.0, 2.0, 1.0); // a spot with no light is no card
@@ -228,8 +246,9 @@ void main(){
  * where the frame has none; `here` how far the ball is here as glass (`glassHere`, ./stand.ts: a ball that forms or clouds over lights no road), 0 to 1; `close` the camera's nearness
  * (closeOf).
  */
-export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number } {
-  if (kind !== SUNNY_SEA.kind || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0 };
+export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number; tint: Vec3 } {
+  const road = sunRoad(kind);
+  if (!road || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0, tint: [1, 1, 1] };
   const to: Vec3 = [ball.centre[0] - eye[0], ball.centre[1] - eye[1], ball.centre[2] - eye[2]];
   const far = Math.max(Math.hypot(to[0], to[1], to[2]), 1e-6), near = Math.min(Math.max(close, 0), 1);
   // Away: by the ball's width as the eye sees it. The road ends `awayEnd` of it under the line, a disc is a share
@@ -237,5 +256,5 @@ export function glitterRead(kind: string | null, close: number, eye: Vec3, ball:
   // reaches the same share of the ball's width on every layout).
   const seen = ball.widthM / far, end = G.awayEnd * seen, size = (G.awaySize * end) / G.lineRad;
   const disc = (G.awayDisc * seen) / Math.max(to[1] / far, G.awayRise), closeDisc = (Math.atan(ball.widthM / 2 / far) / 2) * G.wide;
-  return { toward: [to[0] / far, to[1] / far, to[2] / far], here, foot: [ball.centre[0], ball.centre[2]], disc: disc + (closeDisc - disc) * near, end: end + (G.closeEnd - end) * near, size: size + (1 - size) * near };
+  return { toward: [to[0] / far, to[1] / far, to[2] / far], here: here * road.here, tint: road.tint, foot: [ball.centre[0], ball.centre[2]], disc: disc + (closeDisc - disc) * near, end: end + (G.closeEnd - end) * near, size: size + (1 - size) * near };
 }

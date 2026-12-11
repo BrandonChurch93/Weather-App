@@ -263,10 +263,9 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
               <T role="title" heading>{placeWas}<span data-comes="" style={seen(comes(flow))}>{grows}</span></T>
             ) : shrinks !== null ? (
               <T role="title" heading>{place}<span data-goes="" style={seen(goes(flow))}>{shrinks}</span></T>
-            ) : place === placeWas || placeWas === null ? (
-              <T role="title" heading>{place}</T>
             ) : (
-              <Crossed flow={flow} was={<T role="title" heading>{placeWas}</T>}><T role="title" heading>{place}</T></Crossed>
+              // No pair of names the copy writes is neither one name nor one a start of the other, so the name is never crossed whole.
+              <T role="title" heading>{place}</T>
             )}
             {children}
           </Put>
@@ -613,7 +612,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
  * those are the left edges of the two dots' white discs (10 px wide lit, 8 px wide at rest), so their centres stand
  * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
  */
-export const HOURS = { x: 1058, y: 150, width: HOUR_LIST.width as number, step: HOUR_LIST.step as number, rows: 6, dotCool: HOUR_LIST.dotCool as number, dotWarm: HOUR_LIST.dotWarm as number };
+export const HOURS = { x: 1058, y: 150, rows: 6, ...(HOUR_LIST as Record<keyof typeof HOUR_LIST, number>) };
 /** The hour list and the readings are Desktop's right block: laid from the right margin (SCREENS 53). */
 const RIGHT: Place['from'] = ['right', 'top'];
 /**
@@ -683,6 +682,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     // Inside a move between two layouts (hourWords.tsx): the row's words on their way from the ring's stack.
     const flow = flowOf(props, `hour:${row.k}`);
     const furniture = flow ? comes(flow) : 1;
+    const rowDot = DOT[i === 0 ? 'lit' : 'rest'];
     // The row's piece of the line runs on to the next row's dot. Under the row's foot it is seen as much as the NEXT row is (the lead's word of
     // Dec 9, 2026, 4:31 PM MT): the line ends at the foot of the last row still seen, by the same share that folds that row.
     const shows = (at: number): number => { const k = rows[at]?.k; return k === undefined ? 1 : props.reflow?.arrange(`hour:${k}`) === 1 ? props.reflow.seen?.(`hour:${k}`) ?? 1 : 0; };
@@ -711,7 +711,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           {flow && furniture > 0 ? <span data-comes="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: frame.px(2 * HOURS.step), pointerEvents: 'none', opacity: furniture < 1 ? furniture : undefined, ...(under < 1 ? { maskImage: cut, WebkitMaskImage: cut } : null) }}><HourTrace dots={places} row={i} px={frame.px} left={0} /></span> : null}
           {dot !== null && furniture > 0 ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px), opacity: furniture < 1 ? furniture : undefined }} />
+              <span data-dot="" data-comes={flow ? '' : undefined} style={{ display: 'block', width: frame.px(2 * rowDot.ends), height: frame.px(2 * rowDot.ends), marginTop: frame.px(-rowDot.ends), borderRadius: '50%', background: dotLight(rowDot, frame.px), opacity: furniture < 1 ? furniture : undefined }} />
             </Put>
           ) : null}
           {flow ? null : <Put frame={frame} x={HOUR_ROW.value.x} y={HOUR_ROW.value.y} align="right"><T role="value">{row.temp.text}</T></Put>}

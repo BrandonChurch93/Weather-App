@@ -1,10 +1,12 @@
 // The page asks nothing outside its own folder (O28): every address its markup names is a `data:` one or a path
 // under the folder the page lies in, and it declares its own icon, because a page with none makes the browser ask
 // the host's root for `/favicon.ico`. The source page is read here; the built page's icon by tests/frame-checks.mjs.
+// The installed app (kit/spec/SCREENS.md, section 11; P17): the manifest beside the page names the app, its start
+// address, its display mode and the icon in its four sizes, and each file is there at the side it is named with.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STAND_IN_PAGE_ICON } from '../src/app/pageIcon';
-import { APP_ICON_CLOUD } from '../src/film/home/draw';
+import { PAGE_ICONS, PAGE_ICON_FOLDER, PAGE_MANIFEST } from '../src/app/pageIcon';
+import { OPENING_BLUE } from '../src/motion/settings';
 
 /** Every address a tag of the markup names by `href`, `src`, `srcset`, `poster`, `action`, `data` or `content="...url=..."`. */
 export function addressesOf(html: string): string[] {
@@ -38,37 +40,36 @@ describe('the page asks nothing outside its own folder', () => {
     });
   }
   it('index.html: it declares its own icon, so the browser asks the host\'s root for none', () => {
+    // Restated Dec 11, 2026 (the stand-in `page-icon` ended). Old: exactly one icon, the empty `data:,`. New: the tab's
+    // icon and the home screen's, each a file of the page's own folder that is there.
     const declared = icons(readFileSync('index.html', 'utf8'));
-    expect(declared).toHaveLength(1);
-    expect(addressesOf(declared[0]!).map(leavesFolder)).toEqual([null]);
+    expect(declared).toHaveLength(2);
+    const named = declared.flatMap(addressesOf);
+    expect(named.map(leavesFolder)).toEqual([null, null]);
+    expect(named.map((address) => address.replace(/^\.\//, ''))).toEqual([`${PAGE_ICON_FOLDER}/icon-192.png`, `${PAGE_ICON_FOLDER}/icon-180.png`]);
+    for (const address of named) expect(existsSync(`public/${address.replace(/^\.\//, '')}`), address).toBe(true);
   });
-  it('index.html: the icon drawn in the page\'s head and the stand-in\'s flag stand together (src/app/pageIcon.ts, the row page-icon of parts/PARTS.json)', () => {
-    const addresses = icons(readFileSync('index.html', 'utf8')).flatMap(addressesOf);
-    const drawn = addresses.length === 1 && addresses.every((address) => address.startsWith('data:image/svg+xml,'));
-    // When the page names the build's own render of its glass cloud, the flag and the row go in the same change.
-    expect(drawn).toBe(STAND_IN_PAGE_ICON);
+  it('the manifest: the app\'s names, the start address in the page\'s own folder, standalone, the opening\'s blue, and the icon in its four sizes', () => {
+    const html = readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    expect([...html.matchAll(/<link\b[^>]*\brel="manifest"[^>]*\bhref="([^"]*)"/gi)].map((match) => match[1])).toEqual([`./${PAGE_MANIFEST}`]);
+    const manifest = JSON.parse(readFileSync(`public/${PAGE_MANIFEST}`, 'utf8')) as { name: string; short_name: string; start_url: string; scope: string; display: string; background_color: string; theme_color: string; icons: { src: string; sizes: string; type: string; purpose: string }[] };
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { app: { name: string; shortName: string } };
+    expect([manifest.name, manifest.short_name]).toEqual([config.app.name, config.app.shortName]);
+    expect([manifest.start_url, manifest.scope].map(leavesFolder)).toEqual([null, null]);
+    expect(manifest.display).toBe('standalone');
+    const blue = `#${OPENING_BLUE.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    expect([manifest.background_color, manifest.theme_color]).toEqual([blue, blue]);
+    expect(html).toContain(`<meta name="theme-color" content="${blue}"`);
+    expect(html).toContain(`<meta name="apple-mobile-web-app-title" content="${config.app.shortName}"`);
+    expect(manifest.icons.map((icon) => [icon.src, icon.sizes, icon.type, icon.purpose])).toEqual(PAGE_ICONS.map((icon) => [`${PAGE_ICON_FOLDER}/${icon.file}`, `${icon.side}x${icon.side}`, 'image/png', icon.purpose]));
+    expect(manifest.icons.map((icon) => leavesFolder(icon.src))).toEqual(PAGE_ICONS.map(() => null));
   });
-  it('index.html: the icon is not the empty one: a whole picture, the cloud of the film\'s home screen icon on a sky', () => {
-    const address = icons(readFileSync('index.html', 'utf8')).flatMap(addressesOf)[0]!;
-    expect(address).not.toBe('data:,');
-    // No character a browser would cut the address at (a bare `#` starts a fragment, a `"` ends the attribute), and no
-    // bare `url(`, which this file's own reading would take for an address of the page.
-    expect(address).not.toMatch(/[#"<>()\s]|%(?![0-9A-Fa-f]{2})/);
-    const picture = decodeURIComponent(address.slice('data:image/svg+xml,'.length));
-    expect(picture.startsWith('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'>') && picture.endsWith('</svg>')).toBe(true);
-    expect(picture).toContain(`<path d='${APP_ICON_CLOUD}'`);
-    // Every tag that opens is closed, in order.
-    const open: string[] = [];
-    for (const tag of picture.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
-      if (tag[1]) expect(open.pop()).toBe(tag[2]);
-      else if (!tag[3]) open.push(tag[2]!);
+  it('the icons: each file is a PNG of the side it is named with', () => {
+    for (const icon of PAGE_ICONS) {
+      const bytes = readFileSync(`public/${PAGE_ICON_FOLDER}/${icon.file}`);
+      expect(bytes.subarray(1, 4).toString('latin1'), icon.file).toBe('PNG');
+      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], icon.file).toEqual([icon.side, icon.side]);
     }
-    expect(open).toEqual([]);
-    // Every paint server and clip it names is one it holds.
-    const held = new Set([...picture.matchAll(/\sid='([^']+)'/g)].map((match) => match[1]));
-    const named = [...picture.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]);
-    expect(named.length).toBeGreaterThan(0);
-    expect(named.filter((id) => !held.has(id))).toEqual([]);
   });
   it('the reading itself: a root path, a host, a climb and a scheme are caught; a data address and a path beside the page are not', () => {
     expect(['/favicon.ico', '//host/x.js', 'https://host/x.css', '../x.png', './a/../../x.png'].map(leavesFolder).every((why) => why !== null)).toBe(true);

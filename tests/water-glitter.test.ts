@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { glitterRead, glitterSpots, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER, SUNNY_SEA } from '../src/world/water/sunny';
+import { glitterRead, glitterSpots, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER, SUNNY_SEA, SUN_ROADS, sunRoad } from '../src/world/water/sunny';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const source = readFileSync('src/world/water/sunny.ts', 'utf8');
@@ -22,11 +22,22 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
     }
     expect(source).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
-  it('lights no kind but sunny, and nothing without the ball', () => {
+  // RESTATED Dec 11, 2026 (order 278): was 'lights no kind but sunny'. Hot, Smoke and Haze now light a road under
+  // their own ball (SUN_ROADS); every other kind still lights none, and sunny's numbers are the old ones.
+  it('lights no kind but those of the roads\' list, and nothing without the ball', () => {
+    expect(Object.keys(SUN_ROADS).sort()).toEqual(['haze', 'hot', 'smoke', 'sunny']);
     for (const kind of [...KINDS, null]) {
-      if (kind === SUNNY_SEA.kind) continue;
-      expect(glitterRead(kind, 0, EYES.desktop, BALL, 1).here).toBe(0);
+      const road = sunRoad(kind), lit = glitterRead(kind, 0, EYES.desktop, BALL, 1);
+      if (!road) { expect(lit.here, String(kind)).toBe(0); continue; }
+      expect(KINDS).toContain(kind);
+      expect(lit.here, String(kind)).toBe(road.here); expect(lit.tint, String(kind)).toEqual(road.tint);
+      expect(road.here).toBeGreaterThan(0); expect(road.here).toBeLessThanOrEqual(1);
+      for (const channel of road.tint) { expect(channel).toBeGreaterThan(0); expect(channel).toBeLessThanOrEqual(1); }
+      expect(road.ball).toBe(`${kind}-orb`);
     }
+    expect(SUN_ROADS.sunny).toEqual({ ball: SUNNY_GLITTER.ball, here: 1, tint: [1, 1, 1] }); // sunny as it was
+    expect(pipeline.split('const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined;').length - 1).toBe(1);
+    expect(source.split('vLit *= uGlitterTint; vHeart *= uGlitterTint;').length - 1).toBe(1);
     expect(glitterRead(SUNNY_SEA.kind, 0, EYES.desktop, null, 1).here).toBe(0);
     expect(glitterRead(SUNNY_SEA.kind, 0, EYES.desktop, BALL, 0).here).toBe(0);
     expect(glitterRead(SUNNY_SEA.kind, 0, EYES.desktop, BALL, 0.4).here).toBe(0.4); // the ball's own arrival
