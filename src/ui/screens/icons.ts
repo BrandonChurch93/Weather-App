@@ -106,6 +106,10 @@ export function screenIcons(props: ScreenProps): WorldIcon[] {
   return page ? pageIcons(props, page, shown) : [];
 }
 
+/** The whole-frame glass under Search's rows off Desktop and iPad, and how far outside the frame its edges stand, reference px. */
+export const SEARCH_GROUND = 'search-ground';
+const SEARCH_GROUND_OUT = 48;
+
 /**
  * A screen's own glass, for the canvas to draw with the frame's panels (kit/03-METHOD.md, 15: "the panel's glass is
  * drawn by the canvas, not by the page"). Pure, as `screenIcons` is: no DOM, no clock. Search on Desktop and
@@ -124,6 +128,15 @@ export function screenPanels(props: ScreenProps): InterfacePanel[] {
     return box ? [{ id: 'place:add', rect: box, radius: box.height / 2, kind: 'glass', brightness: 1, state: REST, phase: partShown(props.move ?? null, props.address) }] : [];
   }
   if (route !== 'search') return [];
+  // Off Desktop and iPad the rows stand on the scene itself, soft and dimmed, as approved iPhone 15 has it (a first
+  // form, the world's builder's line, Dec 11, 2026): one glass panel over the whole frame, its edges outside it, so
+  // the rows' icons stand on glass and are drawn in the pass after the panels. Its look is `search-ground`'s
+  // (src/world/panels/settings.ts). Handed whatever draws: where the page lays its own layer nothing reads it.
+  if (props.frame.layout === 'glance') return [];
+  if (props.frame.layout !== 'desktop' && props.frame.layout !== 'ipad') {
+    const { W, H } = props.frame, out = SEARCH_GROUND_OUT * props.frame.s;
+    return [{ id: SEARCH_GROUND, rect: { x: -out, y: -out, width: W + 2 * out, height: H + 2 * out }, radius: 0, kind: 'glass', brightness: 1, state: REST, phase: 1 }];
+  }
   const boxes = listBoxes(props);
   if (!boxes || boxes.list.height === 0) return [];
   const s = props.frame.s;

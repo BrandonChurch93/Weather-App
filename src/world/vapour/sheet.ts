@@ -10,6 +10,10 @@
 // eye by more than the pillar's half depth along its own ray, so it stands on the eye's side of the pillar's near wall, keeps
 // its place on the screen, and whatever stands before that wall hides it. No lamp and no tint of its own: the sun's colour
 // and the sky's fill at the horizon, each as the frame holds it.
+// THE BLIZZARD'S PLUME (the lead's ruling of 5:20 PM MT, Dec 8, 2026) is the same text and the same drawer on cards of
+// its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
+// (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
+import { STREAMS } from '../glass/streams';
 import { Camera, DoubleSide, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -48,8 +52,63 @@ export const SHEET = {
   passes: ['mirror', 'front'],
 } as const;
 
+/**
+ * THE BLIZZARD'S PLUME (kit/spec/MOTION.md 3.10: "a plume tearing off the lee side", "the plume tears off the lee side in
+ * rags", "veils, eddy and plume are streams"; picture Blizzard). The sheet's own text on three cards laid along the wind in
+ * the box the stage hands (`blizzard-plume`), with the streaks' numbers in place of the wisp's: no march, no new text.
+ */
+export const PLUME = {
+  /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (half of it under the reduced-motion word, 3.10: "at half the speed"). */
+  across: 4, strand: 0.28, travel: 2,
+  /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
+  skyShare: 0.8,
+  /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [0.3, 2, 1, 0.6],
+  /** The cover of a card at its densest. */
+  cover: 0.3,
+  /**
+   * The cards, each: its foot from the box's middle (shares of the box's half width and half height), its turn up from
+   * the wind's line in degrees, its length (of the box's width) and width (of the box's height), its seed, its share of
+   * the cover. The three feet stand 0.3 of the box's width inside the sculpture and low on its lee lobe, where the
+   * text's foot comes in behind the glass; they fan from near the wind's line down toward the sea, the longest the
+   * widest and faintest and the shortest the steepest and densest, so the body is densest at the glass and thins
+   * downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop.
+   */
+  cards: [[-1.6, -0.4, -6, 1.2, 0.9, 0.11, 0.7], [-1.6, -0.5, -18, 1, 0.7, 0.48, 0.8], [-1.6, -0.6, -30, 0.8, 0.5, 0.85, 1]],
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/**
+ * WINDY'S VAPOUR (kit/spec/MOTION.md 3.16: the white vapour streaming along the glass and peeling off its curls; picture
+ * Windy). A first form: the sheet's own text on one card a stream of the wind sculpture, laid from the stream's tail along
+ * its run and on past where its curl begins, a little before the glass. No march, no new text. The streams' places are
+ * the world's own (`STREAMS.three`, ../glass/streams.ts), read and not changed. It does not yet hover with the glass, bend
+ * with the run or wind round the curl.
+ */
+export const WINDY = {
+  /** The part whose objects it lies along. */
+  of: 'windy-streams',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. */
+  across: 3, strand: 0.3, travel: 2, skyShare: 0.5,
+  /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [0.25, 2, 1, 0.6],
+  /** The cover of a card at its densest. */
+  cover: 0.4,
+  /** A card: its length, of the chord from the stream's tail to where its curl begins; its width, of the box's width; how far before the glass it is read, of the box's width. */
+  over: 1.25, wide: 0.17, before: 0.06,
+  /** The three cards' seeds and shares of the cover, in the streams' order. */
+  seeds: [0.13, 0.52, 0.81], shares: [1, 0.85, 0.7],
+  /** The first card of the row a level draws, as the plume's: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET;
+const S = SHEET, P = PLUME, W = WINDY, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -61,20 +120,20 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
-  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
+  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
   vec4 w = texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5));
   vec2 p = vec2(x, q) + ${f(S.warp)} * (w.rg - 0.5);
-  vec4 n = texture(uVapourNoise, vec3(p.x * uCard.x * ${f(S.across)} + uSeed * 1.7, p.y * uCard.y, uSeed));
+  vec4 n = texture(uVapourNoise, vec3(p.x * uCard.x * uStreak.x + uSeed * 1.7, p.y * uCard.y, uSeed));
   float t = 6.2832 * uCard.z * q;
   float d = (u - ${f(S.off)} * sin(uSeed * 9.0) + ${f(2 * S.warp)} * uCard.x * (w.r - 0.5) - (1.0 - ${f(S.still)} * foot) * (${f(S.a1)} * sin(t + uSeed * 5.0) + ${f(S.a2)} * sin(2.0 * t + uSeed * 9.0))) / uCard.w;
   float g = smoothstep(0.3, 0.8, n.r);
-  vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (${f(S.strand)} * (1.0 + ${f(S.spread)} * g));
+  vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (uStreak.y * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
+  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w)), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
@@ -92,15 +151,66 @@ export function wispOverSea(card: Matrix4, x: number, y: number): number {
 /** The frame's pillars: the objects the wisps stand in. */
 export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === S.of);
 
-/** The drawer: one card a pillar of the frame. */
+/** A row's cards of one pass: it sets the card's words and its place, then asks for the draw. */
+type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void) => void;
+const model = new Matrix4(), card = new Matrix4(), size = new Vector3();
+
+/** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
+export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? P.travel / 2 : P.travel;
+  (u.uCard!.value as Vector4).set(...P.card);
+  for (const o of pass.objects) {
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    for (const [x, y, turn, long, wide, seed, share] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
+      u.uSeed!.value = seed; u.uBright!.value = k * share;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + long * Math.cos(turn * RAD)) * w / 2, y * h / 2 + long * Math.sin(turn * RAD) * w / 2, 0).scale(size.set(wide * h, long * w, 1)));
+      draw();
+    }
+  }
+});
+
+/** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run. */
+export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? W.travel / 2 : W.travel;
+  (u.uCard!.value as Vector4).set(...W.card);
+  for (const o of pass.frame.objects) {
+    if (o.part !== W.of) continue;
+    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    u.uNear!.value = W.before * w;
+    STREAMS.three.slice(W.levelFrom[pass.frame.format.tier]).forEach((s, i, row) => {
+      const n = STREAMS.three.length - row.length + i, dx = s.end[0] - s.tail[0], dy = s.end[1] - s.tail[1], long = W.over * Math.hypot(dx, dy), turn = Math.atan2(dy, dx);
+      u.uSeed!.value = W.seeds[n]!; u.uBright!.value = k * W.shares[n]!;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(turn - Math.PI / 2).setPosition((s.tail[0] + 0.5 * long * Math.cos(turn)) * w, (s.tail[1] + 0.5 * long * Math.sin(turn)) * w, s.z * w).scale(size.set(W.wide * w, long * w, 1)));
+      draw();
+    });
+  }
+});
+
+/** The wisp's drawer: one card a pillar of the frame. */
 export function createWispSheetDrawer(context: PartContext): PartDrawer {
-  const { renderer } = context;
+  return sheetDrawer(context, S.passes, [S.across, S.strand, 1, S.skyShare], (pass, u, matrix, draw) => {
+    const k = S.cover * (pass.frame.reducedMotion === true ? S.reduced : 1);
+    for (const o of wispPillars(pass.frame)) {
+      const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], tallM = Math.max(h - S.underDomeW * w, S.leastTall * h), day = +(o.values.day as number) || 0, tall = tallM / (S.wide * w);
+      u.uSeed!.value = day * 0.37 + 0.11;
+      u.uNear!.value = S.before * 0.5 * o.box[2] * o.at.scale[2];
+      (u.uCard!.value as Vector4).set(tall, Math.max(1, Math.round(tall * S.along)), Math.max(1, Math.round(tall * S.turns)), S.half * Math.min(1, Math.max(S.least, tall / S.thin)));
+      u.uBright!.value = k * (day === 0 ? 1 : S.others) * (o.arrival ? o.arrival.glass * o.arrival.opacity : 1);
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeTranslation(0, (tallM - h) / 2, 0).scale(size.set(S.wide * w, tallM, 1)));
+      draw();
+    }
+  });
+}
+
+/** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() } } });
+    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
-  const model = new Matrix4(), card = new Matrix4(), size = new Vector3(), door = new Camera();
-  let made = false;
+  const door = new Camera();
+  let made = false, camera: Camera = door;
+  const draw = (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
@@ -108,19 +218,10 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
     return !!frame;
   };
   return {
-    passes: S.passes,
+    passes,
     draw(pass: PartPass) {
-      if (!lit()) return;
-      const u = material.uniforms, k = S.cover * (pass.frame.reducedMotion === true ? S.reduced : 1);
-      for (const o of wispPillars(pass.frame)) {
-        const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], tallM = Math.max(h - S.underDomeW * w, S.leastTall * h), day = +(o.values.day as number) || 0, tall = tallM / (S.wide * w);
-        u.uSeed!.value = day * 0.37 + 0.11;
-        u.uNear!.value = S.before * 0.5 * o.box[2] * o.at.scale[2];
-        (u.uCard!.value as Vector4).set(tall, Math.max(1, Math.round(tall * S.along)), Math.max(1, Math.round(tall * S.turns)), S.half * Math.min(1, Math.max(S.least, tall / S.thin)));
-        u.uBright!.value = k * (day === 0 ? 1 : S.others) * (o.arrival ? o.arrival.glass * o.arrival.opacity : 1);
-        mesh.matrix.multiplyMatrices(bodyModel(o, model), card.makeTranslation(0, (tallM - h) / 2, 0).scale(size.set(S.wide * w, tallM, 1)));
-        renderer.render(scene, pass.camera); made = true;
-      }
+      camera = pass.camera;
+      if (lit()) row(pass, material.uniforms, mesh.matrix, draw);
     },
     // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
     // drawn: the program and the card's buffers are made here, and none on the frame where the pillars arrive.

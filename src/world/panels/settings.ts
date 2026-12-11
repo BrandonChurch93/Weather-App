@@ -60,7 +60,7 @@ export interface PanelLook {
  * pass's curve on the build's own Desktop Now; hover and pressed are START numbers: a control is a small thing and
  * brightens only, no rise and no sink (MOTION 9.6, D24); under the pointer its rim brightens 15% (MOTION's start
  * number, the lead's ruling of Dec 5, 2026); the tint's lift and the pressed numbers are first numbers of this folder.
- * The ring of light of a press (MOTION 9.6) is not drawn yet.
+ * The ring of light of a press (MOTION 9.6) is `RING`, below.
  */
 const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0168], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1, bend: 1, reach: 1 };
 export const LOOKS: Readonly<Record<string, PanelLook>> = {
@@ -70,11 +70,15 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
 /**
- * A STAND-IN, named (D249 c): MOTION 9.6 asks, on a press, a ring of light spreading over the glass from the point
- * touched over 1 beat. It is not drawn: the pressed panel's whole glass takes `LOOKS.pressed` within the frame
- * instead. Struck when the ring is drawn from the touch's `ringOfLight` and `atPx`.
+ * The ring of light of a press (MOTION 9.6: "a ring of light spreads over the glass from the point touched, taking
+ * 1 beat"). A FIRST FORM (Dec 11, 2026), start numbers: drawn on the pressed panel's own glass, inside its outline,
+ * from the touch's `ringOfLight` and `atPx` (src/ui/frame/face.ts, `pressedPanels`); the whole glass takes
+ * `LOOKS.pressed` beside it as before. `gain`: the light the ring adds as it leaves the point, in the units of the
+ * looks above; it fades to nothing by the beat's end. `reach`: how far it has gone by then, as a share of the panel's
+ * longer side. `wide`: the band's half width as a share of that reach, never under `leastPx` (CSS px of the
+ * layout's reference frame). `colour`: its light, red, green, blue.
  */
-export const STAND_IN_RING_OF_LIGHT = true;
+export const RING = { gain: 0.25, reach: 1, wide: 0.08, leastPx: 6, colour: [0.8, 0.88, 1] } as const;
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
 
@@ -98,6 +102,10 @@ const QUIET_BEND = -4, QUIET_REACH = 28 / 9;
  */
 export const LOOKS_BY_PANEL: Readonly<Record<string, PanelLook>> = {
   'search-list': { keep: 0.65, tint: [0.001, 0.0015, 0.004], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0.081, rimLeast: 0.45, shadow: 1, bend: QUIET_BEND, reach: QUIET_REACH },
+  // The ground under Search's rows off Desktop and iPad (the world's builder's first form, Dec 11, 2026): the soft scene
+  // alone, kept at the share approved iPhone 15 has of the build's own scene (MEASURED at 8 places: about 0.57), with
+  // no lift, no line, no shadow and no bend; its edges stand outside the frame.
+  'search-ground': { keep: 0.58, tint: [0, 0, 0], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0, rimLeast: 0, shadow: 0, bend: 0, reach: 1 },
   'search-row-lit': { keep: 0.65, tint: [0.0141, 0.0139, 0.0185], sheen: [0, 0, 0], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.02, rimLeast: 2, shadow: 0, bend: QUIET_BEND, reach: QUIET_REACH },
 };
 

@@ -12,10 +12,10 @@
     {
       "name": "page-icon",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/pageIcon.ts",
-      "sha256": "818ae4fecbb68a9312b4e1750c9ac0668e0774c07fb29d390cef8493e771a0bb",
-      "says": "The page's own icon (O28). Stand-in, in a first form since Dec 11, 2026: the page's head declares a drawn icon in a data address (an SVG in index.html: the cloud and the bow of the film's home screen icon on the deep sky going to rose), so that a visitor's tab shows an icon and no browser asks the host's root for `/favicon.ico`. Before that day the address was the empty one (`data:,`). It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
+      "sha256": "425418e37c797744d01022a4afcbeacb86979eda417b86a05671760c4920bede",
+      "says": "The page's own icon and the installed app (O28; kit/spec/SCREENS.md, section 11; P17). Built, a first form (Dec 11, 2026): index.html names the tab's icon and the home screen's from the page's own folder (`./icons/`), so that no browser asks the host's root for `/favicon.ico`, and `public/manifest.webmanifest` gives the app's names (config/showcase.json, `app`), the start address in the page's own folder, the display mode `standalone`, the opening's blue and the icon in its four sizes: 180, 192 and 512 px, and a 512 px one with the cloud inside the centre 80%. The icon is a still frame of the build's own glass cloud, drawn by the build in capture. What it lacks: the frame is the cloud in the sky of the opening's sixth beat, not yet the cloud alone on the flat deep blue; no launch from a real home screen has been made. src/app/pageIcon.ts holds the list; tests/page-own-folder.test.ts holds the page, the manifest and the files to it."
     },
     {
       "name": "screen-now",
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
+      "sha256": "556344b989de4dc5ff3e7820b5c4a4b764783e52dbf2f393ade2b641dc9d2db7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -150,15 +150,15 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "ac404bfbe0e235ff0ef25a9d6901420f55e070395f524bca44e1f01d10597083",
-      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search is a plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
+      "sha256": "8930448b299f07ef07abaf809a7b5016c2a7050ebf965dbff0ebf60ed1bbb24f",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search stands on the scene soft and dimmed where the canvas draws the glass (the panel `search-ground`, a first form of Dec 11, 2026, as approved iPhone 15 has it), the layer clear; where the canvas draws no panels it is the plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
     },
     {
       "name": "interface-panels",
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "402d891843adea793afbeb7ec86602d6d1fd9db59d6851ebc6e8d4e973891485",
+      "sha256": "fbb39c0b6fd2f785264cda1edb2aad47939118a27c8f8f513aee0db0aae11209",
       "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
@@ -172,26 +172,26 @@
     {
       "name": "ring-of-light",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "cc4933a2892ad64ff2cf6f33548f862b22ffd1180b68f1a10c9e9bb11516beca",
-      "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
+      "sha256": "aeb5a26ae2dd6f0a337419fcc83887d2093be833ac6bfad5452528788c62c301",
+      "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
       "name": "search-pill-on-phone",
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "9b547e4f436a22d7f72a516874e4dd3766876e9f58981b3b74153cd1e1284a67",
+      "sha256": "3721183f96326c4f9418ea21bf85f70dfcf56c13a3a34667137625141e3f955d",
       "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
     },
     {
       "name": "level-steps",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/level.ts",
-      "sha256": "121ce4682720b3c43b681071e2f297667eb8cdc344749777fae9f4d3ba24eb8a",
-      "says": "A live page does not step its level (kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it). Stand-in: the level the probe picks before the first frame stands for as long as the page does. The rule is whole in src/app/level.ts and runs only on a page whose address starts it (`level=from-high`, a builder's word), because a step today builds in its frame: the pipeline is made anew (src/world/pipeline.ts, `madeFor`), and the tower's and the rod's meshes for the new level are built (src/world/stage/tower.ts, src/world/stage/index.ts); fault 149. Struck when tests/level-probe.mjs counts nothing made across a forced step in all three places."
+      "sha256": "5d78870fc41e9ff534a32c2c95708b508a48bf9d6fc0f6a8622a3b889c675fa8",
+      "says": "A live page steps its level by the rule of kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it, from the level the probe picks before the first frame. Built, a first form (Dec 11, 2026): a step still makes the pipeline anew and builds the tower's and the rod's meshes in its frame (src/world/pipeline.ts, `madeFor`; src/world/stage/tower.ts, src/world/stage/index.ts; fault 149, open), so the frame of a step is a long one; for that reason the product's rule does not step up again to a level it stepped down from while the page stands (`LEVEL_ONCE`). A level named in the address (`level=high`) never steps; a builder's word (`level=from-high`) runs the plain rule. The step makes nothing new once tests/level-probe.mjs counts nothing made across a forced step in all three places."
     },
     {
       "name": "live-motion-clock",
@@ -342,7 +342,7 @@
       "unit": "tonight",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "Tonight's long glass tube across the sea (MOTION 7.3). Built, a first making, by the stage's builder Dec 11, 2026: one round tube of clear glass on a smooth line through the picture's rows, one mesh (src/world/stage/geometry.ts, `ribbonBody`), in the rod's dress as it stands. Not yet on the night's temperature line; not yet like its picture (no warm light inside, no hour marks). It was a run of still boxes."
     },
     {
@@ -358,7 +358,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "This week's seven glass pillars standing in the sea (MOTION 7.4; approved 03). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): each day's staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as the rod with no marks, one closed round mesh as wide and as tall as the box (0.1 m wide, the heights in the order of the showcase highs), a flat top and a foot with rounded edges, dressed as the rod is (clear solid glass at the full grade bent by its own radius) and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles a pillar in capture on every size; on Desktop 960 at high and medium and 384 at low; on iPad and iPhone 384 at high and medium and 192 at low (ROD.less, as the rod). It was a stand-in (one still box a day in src/world/standin/index.ts) until then. What it lacks: the picture's pillars end in a full round dome and this top is flat with a small rounding; the heights are the showcase's own order and not the days' highs; no light of its own, no rising in the move beyond the forming (MOTION 7.4); a pillar is made when it is first met, at its layout's three levels in that frame, not behind the preloader."
     },
     {
@@ -374,7 +374,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "2ea74b7a2fdd0e2578875726f931b21ac2108d875cf1dab392bac1e31c94b510",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
       "says": "The white wisp that climbs inside each of This week's seven pillars (MOTION 7.4: \"In each a white wisp climbs from foot to top; the pillar for TODAY leads, at full brightness, the others at 70% (start)\", \"Each wisp climbs its pillar once per loop\", \"Wisps and bubbles close every loop\"; approved 03). Built Dec 8, 2026, never a stand-in, as its first making (the lead's ruling of Dec 8, 2026, 7:10 AM MT, on the sixth sitting's form): drawn by its own drawer (`createWispSheetDrawer` in this file, registered with the world by `registerVapourParts`) with no object of its own. It reads the frame's pillars (the stage's, read and never written) and draws ONE upright card inside each under one shader material of the vapour's own: not the cloud's march. The card is built from the pillar's own box as handed (0.8 of its width, from its foot to half a width under its top, never under 0.55 of its height). Its text is one veil about a centre line that wanders and stands off the pillar's middle, two curling strands each spread into a feather and thinned where the frame's own noise tile is high; the cover is two to the power of minus a sum of falls, 0.33 at its densest, so the sky reads through all of it. Everything travels as one function of the height less the loop's share, by whole tiles and whole turns a loop, so the loop closes by construction. TODAY's stands at full brightness and the others at 70 %; under the reduced-motion word every wisp stands at half brightness and climbs at the same speed (MOTION 7.4, Reduced motion); it fades with its pillar's arrival (the glass's share times the opacity). Drawn after the glass (the pass `front`) WITH the depth test and writing no depth: each point is tested nearer the eye than it stands by 1.25 of the pillar's half depth along its own ray, so it lies on the eye's side of the near wall at the same place on the screen and whatever stands before that wall hides it; drawn in the sea's mirror too. Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, the glass's very uniforms, read and never written): no lamp and no tint of its own. Its one program is made behind the preloader (`warmBuffers`). STILL DIFFERENT from the picture, by the lead's eye and the builder's at 1 to 1 (at frame size it reads as smoke, rose-white): it is a winding band with smooth sides where the picture has feathered, see-through filaments; creases show where the two strands cross; a lump stands low in the fourth pillar and the foot spreads in the third; it is brighter and more solid than the picture's; the pillar's glass does not bend it (it is drawn after the glass); the sea holds no wisp's image at the pillars' feet (the sea reads its mirror as a blurred, dimmed column)."
     },
     {
@@ -382,7 +382,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3; approved 04 and 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of about 9:54 PM MT, row 1): ONE mesh for the page (ringBody in geometry.ts), a round hoop made by the family's ringMesh by import, as tall as the staged box and turned about its upright until it is as wide as the box, with a pointed mark out of it and one into it at each quarter (cones by taperMesh; the points stand outside the box, which is the ring without them); drawn by the marks' own drawer (createMarksDrawer in index.ts, handed the mesh and the dress) in the pillars' dress as it stands (ROD.domed), in the glass's three passes, forming in a move as one body by its arrival. The same mesh at every level, on every layout and on both screens. It was a stand-in (one bobbing tan ring in src/world/standin/index.ts) until then. What it lacks: it reads as two fine warm lines where the pictures have a thick glass tube with broad white highlights, a second line inside and sparkle; its line is warm all round where the pictures' is a cool white, warm only low on the left; the points are plain cones where the pictures' are spindles with a bulb at the hoop, the north and south ones longer; nothing at the foot, where the pictures' south point meets the water with a ripple and an image; the hoop is about 5 percent larger than the pictures' on Desktop by eye (the staged box, not measured); no lighter cut at the low level; the scene's value pointM is not read (the points' length is a share of the box's height)."
     },
     {
@@ -454,7 +454,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, and in two where the sculpture's row keeps it out of the sea's image (TOWER.less, mirror; fault 144, item 1), forming in a move by its own arrival. At a size's lower levels it has fewer faces round and fewer points a rounding (ROD.less; fault 144): 3,680 triangles in capture on every size; on Desktop 3,680 at high and medium and 1,536 at low; on iPad and iPhone 1,536 at high and medium and 800 at low, so a live high on iPad and iPhone draws the fewer rod where capture draws the whole one (accepted by the lead, Dec 6, 2026, 7:00 PM MT). It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top; the rod with no marks is made at the three levels of the layout in hand in the drawer's door behind the preloader (warmBuffers, the world's seam; fault 149), ONE mesh a call, which the app does not call yet, and a rod whose marks come with a value is made at its layout's three levels in its first frame, so a change of level makes no mesh; when no mesh is left a call of the door is handed on to each dress's own door (the glass's warmBuffers), so the GPU's buffers and programs of a dress are made behind the preloader too."
     },
     {
@@ -628,10 +628,10 @@
     {
       "name": "blizzard-plume",
       "unit": "blizzard",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The plume tearing off the lee side (MOTION 3.10). Stand-in: one box at the right of the cloud, the wind being from screen left."
+      "state": "built",
+      "file": "src/world/vapour/sheet.ts",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
+      "says": "The plume tearing off the lee side of the blizzard's cloud (MOTION 3.10: \"a plume tearing off the lee side\", \"the plume tears off the lee side in rags\", \"veils, eddy and plume are streams\"; picture Blizzard). Built Dec 8, 2026 (the lead's ruling of 5:20 PM MT: the sheet's drawer WITH the streaks' uniform, three draws, no mirror pass), in place of the stand-in's box: drawn by `createPlumeSheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text), on three cards laid along the wind in the box the stage hands (the wind is from screen left, so along the box's own width), with four numbers of the text handed as one uniform in place of the wisp's own (the tile's width across a card 4, the strands' width 0.28, two whole lengths of its read a loop, the sky's share of the frame's two lights 0.8; the wisp's stand at 1.15, 0.22, 1 and 0.3 as before). The three feet stand 0.3 of the box's width inside the sculpture, low on its lee lobe, where the text's foot comes in behind the glass (it is drawn after the glass WITH the depth test, at its own place, writing no depth); they fan from near the wind's line down toward the sea, the longest the widest and faintest and the shortest the steepest and densest, so the body is densest at the glass and thins downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop. The loop closes by construction (whole lengths, tiles and turns a loop); under the reduced-motion word it travels one length a loop, half the speed (MOTION 3.10). It comes with its object's arrival (the vapour's share times the opacity). Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, read and never written): no lamp and no tint of its own. Not drawn in the sea's mirror. By the level the frame names it draws three cards at high and in a capture, the two at the glass at medium and none at low (the lead's ruling of 6:11 PM MT, Dec 8: each card is a draw, and the frame's draws have a line by level). STILL DIFFERENT from the picture, by the builder's eye at 1 to 1: it is a torn rag of fine level streaks where the picture has a soft bright mist that breaks into scattered grains; its end is blunt, short of the picture's reach, because it gives way to the hours' column; it does not come down to the sea (the cloud stands higher over the sea than the picture's); its lower cards reach under the stage's box by about 0.4 of its height; it travels far slower than the wind's own speed; on iPhone and iPad it passes behind the hour ring."
     },
     {
       "name": "ice-cloud",
@@ -686,7 +686,7 @@
       "unit": "fog",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Built, a first making, by the vapour's builder on Dec 7, 2026 (the lead's orders of 10:25 and 10:40 AM MT): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Eight reckoned masses in a row inside the box the stage hands (settings.ts, VAPOUR.bodies, `bank`), drawn at half their height, the march crossing the bank through its section; its read travels left to right through it by whole lengths of its tile a loop, one at 3 mph and up to three by the wind (the row's `travel`), so the loop closes. Its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Fog: it stands under the sculpture's foot where the picture's streak crosses its lower middle (the stage's box ends there; its top is the stage's number, src/scenes/fog/settings.ts); it is a soft streak with ends, where the picture's runs out of the frame on both sides; its top fringe is paler than the air; none of it is in front of the glass (MOTION's \"through\"); reduced motion's half speed is not made (whole lengths alone close the loop)."
     },
     {
@@ -708,10 +708,10 @@
     {
       "name": "haze-band",
       "unit": "haze",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dark band of haze across the middle sky (MOTION 3.13). Stand-in: one far box over the horizon."
+      "state": "built",
+      "file": "src/world/haze/index.ts",
+      "sha256": "577896d00a4b5f0a2bb984a5fc5da49f4b08d07bf802e87dbd06ecf78c9c90e7",
+      "says": "The dark band of haze across the middle sky (MOTION 3.13). Built, a first making, by the data's keeper on Dec 11, 2026 (the lead's order of 1:13 PM MT: missing parts first, each as a first form that runs) in src/world/haze/: ONE upright card where the stage's box stands, as wide as the box and 3.2 of its heights tall, with a small text of its own and no texture, drawn in `mirror` and `behind` (so the glass reads it and the sea holds its image). It takes light away and adds none: what the thickest haze leaves of the light behind it (settings.ts, `HAZE.left`) is multiplied into the frame. Two layers, each a soft body about a wandering middle line made of sines, softer above than below, swelling and pinching, with thinner stretches; they creep sideways 1% and 0.5% of the frame's width a beat, times the wind over 3 mph (1 to 2 times); the visibility sets the cover (whole at 4 km and under, 0.6 of it at 16 km and over). The loop closes: each layer is read at its place this loop and one loop on, mixed by the loop's share. The cover is none on the card's four edges. LACKS, by the eye against approved Haze: it is a smooth dark body with no grain and no wisps (the picture's band is cloud, with a ragged lit top and pale streaks under and over it); it holds no light of the sun (no warm lower edge); the peach disc does not dim and clear as thicker haze passes it (the family's row haze-orb); the event `flare` is not made; the stage's box (src/scenes/haze/settings.ts, BAND) was raised by the data's keeper from 2 to 6 degrees over the horizon to 6 to 10, where the band crosses behind the orb's lower half on Desktop as in the picture; it is ONE box for all layouts, so on iPad the band crosses the top of the hours' ring and on iPhone it stands over the ring, not behind the orb; the same form on every level."
     },
     {
       "name": "smoke-rays",
@@ -772,10 +772,10 @@
     {
       "name": "windy-vapour",
       "unit": "windy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16). Stand-in: one box at the lee side, in front."
+      "state": "built",
+      "file": "src/world/vapour/sheet.ts",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
+      "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16; picture Windy). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278 of 1:13 PM MT: missing parts first, each as a first form that runs), in place of the stand-in's box: drawn by `createWindySheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text, no lamp, no tint), on one card a stream of the wind sculpture, laid from the stream's tail along its run and past where its curl begins, a little before the glass; the streams' places are the world's own (`STREAMS.three`, src/world/glass/streams.ts), read and not changed; the box the stage hands is not read. Three cards at high and in a capture, two at medium, none at low. Lacks: it does not hover or turn with the glass, does not bend with the run, does not wind round the curls or peel off them."
     },
     {
       "name": "windy-high-cloud",
@@ -814,7 +814,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The haze rising off the water (MOTION 3.17). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the cold's sea smoke): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Hot: it is one soft pale streak lying on the near water under the orb, seen from above, where the picture's haze stands over the far water at the horizon across the whole frame (the stage's box is on the near water, src/scenes/hot/settings.ts); nothing rises: the slow leaning columns of 3.17 are not made (the read travels across, not up); the stage hands it no wind, so the wind neither leans it nor speeds it; it is pale and cool where the picture's is warm and lit from behind (the tone is the world's). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -846,7 +846,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the hot's haze): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Cold: it is one flat pale level bar with a strip of sky between its foot and the sea, where the picture's smoke stands on the sea itself, higher, soft and seen through, brightest in the middle, with tufts; nothing rises, leans or curls (the read travels across, not up; the stage hands it no wind); on iPhone it is a pale bar behind the ring and the crystal; its heaps reach past the box handed in depth (0.45 m each way of a box 1.2 m deep, src/scenes/cold/settings.ts). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -855,7 +855,7 @@
       "state": "built",
       "file": "src/world/water/pans.ts",
       "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
-      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1\u00b0 and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1\u00b0 and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
@@ -918,7 +918,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {
@@ -1054,7 +1054,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
+      "sha256": "b0b38f0adb9190f152411f554143801560630136bb3d7fd0d554126342a29378",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1078,7 +1078,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "Wind's arrow that points where the wind is going (SCREENS section 4; approved 04). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the two staged boxes are drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts): the shaft as the rod with no marks and the head as a rod that narrows to a point (taperMesh in geometry.ts; the stage's value `tip` of 0, ARROW_HEAD_TIP_SHARE), a turned cone, each turned to the wind's bearing by its box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles the shaft and 160 the head in capture; 384 and 96, then 192 and 64 at the lesser levels (the rod's sides). It was a stand-in (one bar through the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub and tail; the shaft's ends are the rod's flat ends; no swing of its own beyond the stage's bearing; made when first met, not behind the preloader."
     },
     {
@@ -1086,7 +1086,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "Pressure's needle (SCREENS section 4, R20; approved 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as a rod that narrows (taperMesh in geometry.ts) from the ring's middle outward to 0.2 of its foot's radius (the stage's value `tip`, NEEDLE_TIP_SHARE), turned to R20's angle by the box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 240 triangles in capture; 144 and 96 at the lesser levels (the rod's sides). It was a stand-in (one bar from the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub at the ring's middle (later, by the lead's word); no swing or settle of its own beyond the stage's angle; made when first met, not behind the preloader."
     },
     {
@@ -1094,7 +1094,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "The instrument ring's marks on Wind and on Pressure (SCREENS section 4, R20; approved 04 and 06): the part keeps the name `pressure-ticks` for now (the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B; a rename is the lead's). Built, plain first, by the stage's builder in src/world/stage/: 56 hair marks, one each 6 degrees but the four quarters where the ring's pointed marks stand, each fifth longer, staged as ONE set under one set of names on both screens (ringMarks in src/scenes/instruments.ts), so a change between the two screens holds them whole. All of them are ONE mesh and ONE draw a pass (createMarksDrawer in index.ts, marksMesh in geometry.ts), made once for the page and the same at every level: each mark a plain round bar of six faces from one end of its box to the other, by the stage's own taperMesh, dressed as the rod is (clear solid glass, bent by its own radius) and forming as one body. LEFT: the marks are clear glass and read darker than the pictures' bright hairs; the points of light that slide round the marks (MOTION 5) are not made; on Desktop and iPad the pictures' ring is seen turned and the stand-in ring faces the eye, so the marks stand on a true circle; the body is made when first met, in that frame, not behind the preloader."
     },
     {
@@ -1102,7 +1102,7 @@
       "unit": "moon",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "c634f7fb79e2be6a9244008f5f2fdd6255a539994859a5e70b8faea50cd8677a",
       "says": "Moon's glass stars inside the ball (SCREENS section 4; MOTION 6.5; approved Desktop 8, iPad 8, iPhone 8). Built Dec 8, 2026 by the stage's builder (src/world/stage/, `STAR`, `starBody`, the rods' drawer): each staged box one clear glass star of eight points as wide as the box (four long, four short, each a cone of four faces with a ridge to the eye, reaches measured on approved Desktop 08), in the pillars' dress, drawn after the family's ball in the glass's passes, with a light of its own at its heart that brightens once a loop at the star's own turn. What it still lacks: the stars do not hover or turn with the ball; no twinkle event; iPhone 08 shows other stars than Desktop 08 and the stage hands one table; the body is darker than the picture's."
     },
     {
@@ -1160,11 +1160,10 @@
     {
       "name": "pressure-hub",
       "unit": "pressure",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 06 Pressure - 2816x1584.png",
-      "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the needle stands with no hub (src/scenes/pressure/index.ts stages the ring, its marks and the needle, and no hub). The stage's seat: owner named by the lead at 5:04 PM MT, seat not heard."
+      "state": "built",
+      "file": "src/world/stage/hub.ts",
+      "sha256": "7d6537f8b5b7d4c2a78e1cdc2e924bd6ba5361ba108f6fe2a2cb6d6429cea9b7",
+      "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. A FIRST FORM, built Dec 11, 2026 (it was entered not-made on Dec 10 on the lead's ruling of 5:04 PM MT): one closed body turned from a profile, a round disc whose two faces carry eight rings of ribs about a small boss, laid in the ring's plane and turned as the ring is, in the ring's own dress; drawn as the page's one body by the marks' drawer (src/world/stage/index.ts) and staged by src/scenes/pressure/index.ts as `pressure.hub`, 0.31 of the ring's height across. Its numbers are read by eye on approved 06 at half size and are not yet held beside the picture."
     }
   ]
 }
