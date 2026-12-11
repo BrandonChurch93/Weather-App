@@ -828,10 +828,10 @@
     {
       "name": "cold-halo",
       "unit": "cold",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Stand-in: one thin bar where the ring's top stands; the ring itself needs a round shape of the drawer."
+      "state": "built",
+      "file": "src/world/light/halo.ts",
+      "sha256": "c1d3b041328c5ceb08cd85101a9bd621e99aab0a741de10c69691a9414d1ce3c",
+      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Built, a first form, Dec 11, 2026 (the order of 1:13 PM MT: a part that is missing is built first), by `src/world/light/halo.ts` and the part's lines in `src/world/pipeline.ts`: light only on an upright plane behind the crystal, drawn in the pass `behind` as the bow is: a soft band warm on its inner edge, a round light with a level streak at its left and right, and ice dust over both, thickest where the light is, each crystal flashing a whole number of times a loop; the ring and its spots shimmer by 6 % and are steady under reduced motion. Still to come: its image in the sea, the event `pulse`, flashes of 1 to 3 frames."
     },
     {
       "name": "cold-thermometer",

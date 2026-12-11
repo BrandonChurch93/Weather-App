@@ -52,7 +52,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'windy-vapour': 0xffffff,
   'windy-high-cloud': 0xf4f4f8,
   'hot-haze': 0xe8b070,
-  'cold-halo': 0xf8f8ff,
   'cold-sea-smoke': 0xdfe8f0,
   'tornado-spray': 0xe0e8f0,
   'milky-way': 0x8088b0,
