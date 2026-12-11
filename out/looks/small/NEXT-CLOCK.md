@@ -3147,3 +3147,30 @@ The formula said the dip would be 2.0 px at 224 and 0.5 at 224.75; drawn it is 3
 STATED: the 1.2 px the formula does not hold is not in the body's outline. The likeliest seat is the edge line, which the walk reads (half way to the line's peak): each end's line thins toward its own end, so at the plane two thin ends meet. That was my expected wrong (b) before the draw. Not proven.
 UNKNOWN: whether the ledge is the line's weight or the body's outline, drawn apart (one still with the core's lines off would say). The fleck at 225.5: its seat. Not run: any other size, the clip in motion, the other kinds.
 Free disk 1909174272 B.
+
+## 5.131 D451: the rod's own light on the page-low side all round (rod turn 1); D452's figure (clock read 11:22:13 PM MT, Dec 10)
+Lab only, no head. One lock turn, 23:18:50 to 23:20:01 MT (71 s), three pages, three different hashes: p0 385676d6f2 (the tree as it stands), p1 e47d636316, p2 a8652de3c3. Base main 48716011 + a lab knob in src/world/small/index.ts, uncommitted (/tmp/s110/rest/lab-rod-knob-on-48716011.patch, 10,704 B); 1,868,183 written, 611,655 sent. iPad, rest, rain, main's sky, the tree's reach 0.06 m.
+p1: RING.core.thin 0.25 to 1 (the band keeps its width where the tube runs along the light). p2, THE CELL: that, RING.core.body.along at 0.7 to 0.3 and times 0.6 to 0.8, and one more mass of the wall's body on the page's upper arc (0.95 of the radius up, 0.5 of it in size).
+Sheets: `lab-rod-light-low-side-D451-ipad-rain-turn1-3places-box120px-4x-and-ring-1to1.png` (255, 75, 105 degrees, picture, p0, p1, p2; under them the whole ring at 1 to 1, approved iPad 01 beside p2, box 772,330 840x820), `lab-rod-light-low-side-D451-ipad-rain-turn1-135deg-50deg-box120px-4x.png`; numbers `lab-rod-light-low-side-D451-ipad-rain-turn1-numbers.txt`, tool `lab-rod-light-low-side-D451-ipad-rain-turn1.py`.
+WRONG BY EYE, first. NOT the picture's rod, p1 or p2:
+A: a stripe of saturated BLUE paint between two hard cream lines, where the picture has a soft grey blue light that runs out to the edge of a round rod. (Expected a.)
+B: its shape is the wrong way round: brightest beside the outer line, with a dark gap between the two, and a long soft foot toward the middle. The picture's is a level band with its sharp side toward the middle. (Expected c.)
+C: on the top arc the wide band brings a dark navy stripe along the tube's middle, which the tree did not have and the picture does not. NOT expected.
+D: p2 turns the upper left arc pink and milky and over bright, with a pale glow outside the tube; at 105 degrees the band is lilac. The picture's upper arc is clear blue glass. (Expected h, worse than named.)
+E: p2 at 50 degrees: a bright blue ribbon with a step in it where the band changes side. (Expected g.)
+F: the bottom arc's high half stays at the ground's level, not dark. The two edge lines stay 3 px and bright. (Expected e, f.)
+G: p1 at 285 degrees: the band is not there at all, and the faint foot the tree had is gone. (Expected d, worse.)
+Not seen: the ticks' feet swallowed (expected b): the inner cream line stands between the band and the feet.
+MEASURED (luma less the ground; cuts outer edge to inner edge):
+255 degrees, the band's peak: picture +83 (colour 134 155 183), p0 +33, p1 +46, p2 +61 (68 94 147). Width over +30: picture 10 px, p2 5 px. The high half: picture -15 to -42; p0, p1, p2 -8 to +5.
+285 degrees, the peak: picture +100, p0 +56 (the line's foot), p1 +1, p2 +54.
+75 degrees: body, picture +19 to +32, p0 +9 to +13, p1 the same, p2 +21 to +24. The band: picture +64 beside a line of +107; p0 +44 (1 px), p1 +57, p2 +83 (79 116 173). The dark stripe on the middle: p0 +11, p1 0 to +4, p2 +1 to +8.
+105 degrees: the band, picture +71; p0 +66; p1 +81 (78 114 172); p2 +127 (161 153 181).
+135 degrees (not asked, where p2 does harm): the band, picture +103; p0 +154; p2 +188; the outer line picture +101, p0 +143, p2 +171; the ground beside the tube rose 12 levels in p2.
+0 degrees (not asked): the band, picture +150; p0 +109; p2 +97; the tube's middle p0 -17, p2 -39.
+Pixels changed by over 3 levels against p0: p1 13,238, none outside the tube; p2 105,271, of them 49,763 outside the tube (ticks, and the glow).
+STATED: the width is the right number for where the light lies (p1 harms nothing outside the tube); the masses are the wrong tool for its colour, since a mass gives the zenith's blue on one half of an arc and the sun's cream on the other, never the picture's even grey blue; the band's shape needs its own table of covers on these arcs. The top mass is not kept as an idea: it lights the upper left arc, not the top.
+UNKNOWN: what light the picture's grey blue is (its colour is near the picture's own low sky). Why the right arc's band fell in p2. Not run: other kinds, other sizes, motion, tests.
+D452'S FIGURE, no draw (MEASURED pairs, the one worktree, not one run): the join's lab line 620,587 B as sent for tree 37's 603,402: 17,185 over. Of that the neck's own is 382 (620,205 to 620,587) and the union's own 233 (619,972 to 620,205); the other 16,570 is what lab/markBase17 00496738 with cell C carries over tree 37, which is more than the join and is not split here.
+GIVEN BACK on the lead's word: the three tube stills on h1c and json, 11,694,752 B; the neck's eight stills and json, 30,115,989 B.
+Free disk 1884520448 B.

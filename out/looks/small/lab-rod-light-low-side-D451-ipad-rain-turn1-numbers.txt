@@ -1,0 +1,27 @@
+picture                                  255 deg: ground  56  70  95 luma  68 | 7 points less ground:  +29  +76  +55  -15  -36  -15  +33 | colours: 77 102 132, 124 149 177, 112 126 148, 42 55 71, 22 34 50, 47 54 71, 90 103 128
+    whole cut r 383..350, outer to inner, less ground: +2 -3 -11 +29 +39 +36 +39 +76 +83 +75 +61 +54 +55 +27 +3 -6 -10 -15 -22 -27 -32 -36 -37 -41 -37 -15 -18 -42 -42 +0 +33 +14 +3 +7
+p0: the tree as it stands                255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79   +0  +11   +5   +0  +20  +71 | colours: 127 129 125, 42 47 79, 59 58 85, 52 52 80, 42 48 79, 65 70 83, 123 120 117
+    whole cut r 382..349, outer to inner, less ground: +7 +9 +10 +79 +112 +50 +8 +2 +0 +17 +33 +17 +11 +11 +13 +5 +5 +5 +2 +4 +0 +0 -6 -3 -8 -7 +20 +51 +104 +118 +71 +18 +17 +16
+p1: the band at full width alone         255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79  +32  +13   +8   +0  +20  +71 | colours: 127 129 125, 61 82 130, 59 61 91, 57 55 80, 42 48 79, 65 70 83, 123 120 117
+    whole cut r 382..349, outer to inner, less ground: +7 +9 +10 +79 +106 +24 +46 +40 +32 +23 +21 +17 +13 +13 +12 +11 +8 +5 +2 +4 +0 +0 -6 -3 -8 -7 +20 +51 +104 +118 +71 +18 +17 +16
+p2: THE CELL (width, masses, top mass)   255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79  +43  +15   +8   +0  +20  +71 | colours: 127 129 125, 68 94 147, 60 63 96, 57 55 81, 42 48 79, 65 70 83, 123 120 117
+    whole cut r 382..349, outer to inner, less ground: +7 +9 +10 +79 +106 +33 +61 +53 +43 +31 +27 +22 +15 +14 +13 +12 +8 +6 +2 +4 +0 +0 -6 -3 -8 -7 +20 +51 +104 +118 +71 +18 +17 +16
+
+picture                                   75 deg: ground  10  42  76 luma  38 | 7 points less ground:  +38  +26  +32  +22  +45  +36  +38 | colours: 56 79 107, 55 66 82, 50 73 106, 26 67 102, 47 90 126, 52 78 111, 57 79 108
+    whole cut r 390..357, outer to inner, less ground: +1 -5 +9 +38 +13 -21 -5 +7 +26 +47 +42 +32 +32 +28 +25 +22 +22 +20 +19 +22 +27 +45 +64 +58 +33 +13 +36 +73 +107 +86 +38 +4 -3 +0
+p0: the tree as it stands                 75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12  +11  +17   +8 +103 | colours: 66 75 89, 19 40 79, 24 42 83, 24 42 82, 23 49 95, 17 39 78, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +45 +20 +12 +10 +9 +9 +10 +10 +12 +12 +13 +11 +11 +11 +11 +1 +3 +17 +44 +8 +7 +8 +18 +48 +86 +103 +1 +1 +1
+p1: the band at full width alone          75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12   +2  +15  +57 +103 | colours: 66 75 89, 19 40 79, 24 42 83, 13 33 72, 21 47 92, 57 90 146, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +45 +20 +12 +10 +9 +9 +10 +10 +12 +12 +11 +0 +1 +2 +3 +4 +10 +15 +20 +21 +37 +57 +50 +13 +86 +103 +1 +1 +1
+p2: THE CELL (width, masses, top mass)    75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +49  +21  +24   +4  +26  +83 +105 | colours: 68 79 103, 27 53 99, 31 55 101, 14 35 74, 29 58 107, 79 116 173, 131 135 134
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +49 +31 +24 +23 +21 +22 +22 +23 +24 +24 +23 +1 +2 +4 +5 +8 +18 +26 +34 +36 +57 +83 +73 +22 +89 +105 +1 +1 +1
+
+picture                                  105 deg: ground  13  47  83 luma  42 | 7 points less ground:  +27  -15  +36  +24  +37  +33  +81 | colours: 52 72 102, 17 29 43, 61 81 112, 31 74 108, 47 86 125, 51 80 114, 107 127 154
+    whole cut r 389..356, outer to inner, less ground: +2 -1 +0 +27 +37 -15 -17 -15 +15 +47 +35 +32 +36 +33 +29 +24 +21 +24 +28 +21 +27 +37 +51 +59 +71 +33 +5 +36 +87 +105 +81 +22 +3 +0
+p0: the tree as it stands                105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +49  +13  +16  +15  +23  +13  +96 | colours: 72 79 91, 25 43 82, 30 46 86, 30 45 85, 26 55 102, 24 44 83, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +15 +16 +16 +15 +2 +3 +8 +23 +37 +66 +41 +13 +21 +48 +93 +96 +0 +0 +1
+p1: the band at full width alone         105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +49  +13  +16   +4  +24  +81  +96 | colours: 72 79 91, 25 43 82, 30 46 86, 13 35 74, 27 56 105, 78 114 172, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +15 +3 +2 +4 +5 +6 +12 +24 +31 +35 +56 +81 +76 +22 +93 +96 +0 +0 +1
+p2: THE CELL (width, masses, top mass)   105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +55  +34  +36  +10  +53 +127  +99 | colours: 77 84 106, 51 63 104, 53 65 106, 27 40 76, 81 80 113, 161 153 181, 125 129 129
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +55 +41 +36 +34 +34 +35 +35 +35 +36 +35 +35 +6 +7 +10 +14 +18 +31 +53 +65 +70 +99 +127 +124 +50 +98 +99 +0 +1 +1
+
