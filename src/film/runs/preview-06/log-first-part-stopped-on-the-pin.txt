@@ -1,0 +1,54 @@
+2026-12-09T13:29:50.202Z film: Weather App - Preview 06 - Real Pipeline - 960x540
+2026-12-09T13:29:50.204Z cut list: 6600 frames at 60 fps, 20 shots, 69 cues; every 2th frame, 30 fps
+2026-12-09T13:29:50.205Z building the film page into out/work/film-build/ ...
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+2026-12-09T13:29:51.498Z built: b708bc60235f
+2026-12-09T13:29:51.592Z recording from: commit 8ff5dfb
+2026-12-09T13:29:51.820Z the head: HEAD at 8ff5dfb5, NOT holding main b15c597a as last fetched; 539 of its commits not on main yet
+2026-12-09T13:30:02.253Z the app inside the film is drawn by: the app as it is on this tree
+2026-12-09T13:30:02.254Z page ready: 6600 frames, 20 shots, real-data day 20261206T0001Z on the map screen
+2026-12-09T13:32:31.758Z cues: 29 of 29 events fired in the app on their own frames, each by its cue (info().events)
+2026-12-09T13:32:55.360Z Part 0, try: the skill as it stands, with this machine's own playwright: worked
+2026-12-09T13:32:58.023Z Part 0, the prompt opening: 918 frames at 1920x1080 by the skill org:synthetic-query-typing 2.0.1, under out/work/prompt/1920x1080/frames; 459 of them in out/work/previews/Weather App - Preview 06 - Real Pipeline - 960x540 - Part 0 prompt.mp4
+2026-12-09T14:17:38.186Z pane ipad: 549 frames in its own pass, 4.86 s a frame
+2026-12-09T14:42:19.160Z pane iphone: 549 frames in its own pass, 2.70 s a frame
+2026-12-09T14:42:19.348Z panes, each in its own pass: ipad 549, iphone 549 (1098 recorded now, in 4152.3 s), under out/work/film-frames/preview-06/panes
+2026-12-09T14:42:19.352Z shot 1 street:open: recording 275 of 275 frames (0 to 548)
+2026-12-09T14:43:50.609Z shot 1 done in 91.3 s (0.33 s a frame)
+2026-12-09T14:44:07.502Z order pin: shot 1, frame 274: byte for byte the frame a fresh page draws (8af89dddb94f)
+2026-12-09T14:44:07.509Z shot 2 home:phone: recording 480 of 480 frames (549 to 1508)
+2026-12-09T14:51:08.680Z shot 2 done in 421.2 s (0.88 s a frame)
+2026-12-09T14:51:35.443Z order pin: shot 2, frame 1304: byte for byte the frame a fresh page draws (f502d67c555d)
+2026-12-09T14:51:35.448Z shot 3 hand:close: recording 480 of 480 frames (1509 to 2468)
+2026-12-09T15:17:35.927Z shot 3 done in 1560.5 s (3.25 s a frame)
+2026-12-09T15:18:02.939Z order pin: shot 3, frame 1990: byte for byte the frame a fresh page draws (76f38b76c629)
+2026-12-09T15:18:02.941Z shot 4 tour:night: recording 137 of 137 frames (2469 to 2742)
+2026-12-09T15:20:17.518Z shot 4 done in 134.6 s (0.98 s a frame)
+2026-12-09T15:20:35.278Z order pin: shot 4, frame 2606: byte for byte the frame a fresh page draws (cdcfebae0379)
+2026-12-09T15:20:35.280Z shot 5 tour:week: recording 137 of 137 frames (2743 to 3016)
+2026-12-09T15:23:29.616Z shot 5 done in 174.3 s (1.27 s a frame)
+2026-12-09T15:23:52.375Z order pin: shot 5, frame 2880: byte for byte the frame a fresh page draws (93b430073ecf)
+2026-12-09T15:23:52.378Z shot 6 tour:map: recording 137 of 137 frames (3017 to 3290)
+2026-12-09T15:28:41.734Z shot 6 done in 289.4 s (2.11 s a frame)
+2026-12-09T15:29:07.616Z order pin: shot 6, frame 3154: byte for byte the frame a fresh page draws (e70407b7eb14)
+2026-12-09T15:29:07.628Z shot 7 desk:dark: recording 617 of 617 frames (3291 to 4525)
+2026-12-09T15:52:16.112Z shot 7 done in 1388.5 s (2.25 s a frame)
+2026-12-09T15:52:46.285Z order pin: shot 7, frame 3908: byte for byte the frame a fresh page draws (adf5a79c5ea3)
+2026-12-09T15:52:46.291Z shot 8 closeups:sunny: recording 69 of 69 frames (4526 to 4662)
+2026-12-09T15:53:50.077Z shot 8 done in 63.8 s (0.92 s a frame)
+2026-12-09T15:54:08.181Z order pin: shot 8, frame 4594: byte for byte the frame a fresh page draws (b0397c10725b)
+2026-12-09T15:54:08.182Z shot 9 closeups:full_moon: recording 68 of 68 frames (4663 to 4799)
+2026-12-09T15:55:11.441Z shot 9 done in 63.3 s (0.93 s a frame)
+2026-12-09T15:55:29.643Z order pin: shot 9, frame 4732: byte for byte the frame a fresh page draws (ea0750170dfc)
+2026-12-09T15:55:29.644Z shot 10 closeups:snow: recording 69 of 69 frames (4800 to 4936)
+2026-12-09T16:01:19.655Z shot 10 done in 350.0 s (5.07 s a frame)
+2026-12-09T16:01:44.825Z order pin: shot 10, frame 4868: byte for byte the frame a fresh page draws (60e3ca77b077)
+2026-12-09T16:01:44.826Z shot 11 closeups:hot: recording 68 of 68 frames (4937 to 5073)
+2026-12-09T16:03:23.273Z shot 11 done in 98.4 s (1.45 s a frame)
+2026-12-09T16:03:42.884Z STOPPED: ORDER PIN: shot 11 (closeups:hot), frame 5006: the recorded frame is 1602afb82eab5ae507920a37a3a38ccaeed2f0c537eb84f65d7f2612eaed4115 and the same frame drawn on a fresh page is 251bf628de1f47effe25145d083d58b53d8c7685d5c892ba1c0c66be796725b0. The frame hangs on what the page drew before it. Both pictures are kept (out/work/film-frames/preview-06/shot-11/f005006.jpg, out/work/film-frames/preview-06/pin/shot-11-f005006.jpg); the pins of this run: out/work/previews/Weather App - Preview 06 - Real Pipeline - 960x540 - order pin.json.
+2026-12-09T16:03:42.884Z Run the same command again to go on from the frames already recorded.
+EXIT 1
