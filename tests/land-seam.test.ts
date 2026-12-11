@@ -21,7 +21,7 @@ const BODIES = ['solid', 'shell'] as const;
 const without = (text: string): string => text
   .replace(/uniform sampler2D uSlabTopNormal[^\n]*\n/, '')
   .replace(/  \{\n    vec2 stUv[\s\S]*?\n  \}\n/, '')
-  .replace(/uniform sampler2D uSlabTopLight[^\n]*\n|  sunNow \*= texture2D\(uSlabTopLight[^\n]*\n|  vec4 stLight = [^\n]*\n  gl_FragColor\.rgb \*= stLight[^\n]*\n/g, '')
+  .replace(/uniform sampler2D uSlabTopLight[^\n]*\n|  sunNow \*= texture2D\(uSlabTopLight[^\n]*\n|  vec4 stLight = [^\n]*\n  float stTopAt[^\n]*\n  gl_FragColor\.rgb = \(gl_FragColor\.rgb - stMirrorWas\)[^\n]*\n|  stClear = [^\n]*\n/g, '')
   .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine[^\n]*\n/, '');
 
 describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
@@ -55,16 +55,17 @@ describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
       // multiplied before the lines, and the lines' own light between their least share and all of it by that alpha.
       expect(lit).not.toBe(pictured);
       expect(lit.match(/uniform sampler2D uSlabTopLight;/g)?.length).toBe(1);
-      expect(lit.match(/gl_FragColor\.rgb \*= stLight\.rgb \* uSlabTopLightMost\.x;/g)?.length).toBe(1);
+      expect(lit.match(/gl_FragColor\.rgb = \(gl_FragColor\.rgb - stMirrorWas\) \* \(stLight\.rgb \* uSlabTopLightMost\.x\)/g)?.length).toBe(1);
       expect(lit.match(/  sunNow \*= texture2D\(uSlabTopLight, [^\n]*\)\.a;/g)?.length).toBe(1);
       // The sun's share is taken after the light is read and before the glint is made of it.
       expect(lit.indexOf('vec3 sunNow = bodyLight(L);')).toBeLessThan(lit.indexOf('  sunNow *= texture2D(uSlabTopLight'));
       expect(lit.indexOf('  sunNow *= texture2D(uSlabTopLight')).toBeLessThan(lit.indexOf('sunNow * glintLobe(rd, L.sunDir)'));
-      expect(lit.indexOf('gl_FragColor.rgb *= stLight.rgb')).toBeLessThan(lit.indexOf('uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a))'));
+      expect(lit.indexOf('gl_FragColor.rgb = (gl_FragColor.rgb - stMirrorWas)')).toBeLessThan(lit.indexOf('uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a))'));
       const back = lit
-        .replace('uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n', '')
+        .replace(/uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost; uniform vec3 uSlabTopGlow;[^\n]*\n/, '')
         .replace(/  sunNow \*= texture2D\(uSlabTopLight[^\n]*\n/, '')
-        .replace(/  vec4 stLight = [^\n]*\n  gl_FragColor\.rgb \*= stLight[^\n]*\n/, '')
+        .replace(/  vec4 stLight = [^\n]*\n  float stTopAt[^\n]*\n  gl_FragColor\.rgb = \(gl_FragColor\.rgb - stMirrorWas\)[^\n]*\n/, '')
+        .replace(/  stClear = [^\n]*\n/, '')
         .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine\.rgb \* \(uSlabTopWhite\.x \* mix\(uSlabTopLightMost\.y, 1\.0, stLight\.a\)\)[^\n]*\n/, '');
       expect(back).toBe(pictured.replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine[^\n]*\n/, ''));   // all else to the letter
     }
