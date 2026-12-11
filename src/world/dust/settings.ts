@@ -46,3 +46,50 @@ export const HEAP = {
   /** The glass's hover: its place in the loop, the pipeline's own number (src/world/pipeline.ts, `hover.y`), so the heap rides the glass. */
   hoverPhase: 0.13,
 } as const;
+
+// Named settings of the dust's run along the glass (MOTION 3.15, Leading; the row `dust-run` of parts/PARTS.json). Starting
+// numbers of a first form, read by eye on the approved picture Showcase Dust: pale veils of dust lie along and round the
+// three streams, wider than the glass, and trail off the curls to the right. None is measured to a pixel.
+export const RUN = {
+  /** The part this folder draws, and the glass it runs along (the three of `STREAMS.three`). */
+  part: 'dust-run',
+  on: 'dust-streams',
+  /** The pass it is drawn in: behind the glass, so the glass shows it through itself. */
+  pass: 'behind',
+  /** The share of the wind at the sculpture the dust on the glass runs at (MOTION 3.15, the planner's ruling of Dec 4, 2026: a starting number), and miles an hour in metres a second. */
+  windShare: 0.06,
+  mphToMs: 0.44704,
+  /** The pattern's length along the glass as a share of the box's width, and the most whole patterns that pass in a loop (a stronger wind is drawn no faster: past it the streaks would flicker). */
+  pattern: 0.5,
+  mostPatterns: 12,
+  /** The pattern's cells along one pattern length and across the veil; the second, finer pattern is this many times as fine along. */
+  cells: [2, 7],
+  fine: 3,
+  /** The veil's half width: so many radii of the tube, and never less than this share of the box's width. */
+  wideTubes: 3.2,
+  wideLeast: 0.065,
+  /** Round a curl the half width is never more than this share of the curl's own radius, so the veil does not fold over itself. */
+  curlMost: 0.8,
+  /** How far behind the stream's own middle the veil lies, as a share of the box's width (the tube's radius is 0.025 at most). */
+  behind: 0.04,
+  /** The share of the run over which the dust gathers from nothing at the tail. */
+  tailIn: 0.3,
+  /** Where on the curl (a share of it) the dust leaves for the plume, and how much of it stays on the glass to the curl's tip. */
+  leave: 0.42,
+  pastLeave: 0.25,
+  /** The plume: its length as a share of the box's width in a wind of `atMph`, the least and most it grows with the wind, its half width at its end (a share of the box's width), how it leans off the wind's way (degrees, the way its curl winds), how far it sags (a share of its length), the share of it over which it gathers, and the power it thins by. */
+  plume: { long: 0.3, atMph: 30, least: 0.5, most: 1.5, wide: 0.075, leanDeg: 8, sag: 0.12, rise: 0.12, thin: 1.4 },
+  /** The grid: steps of the run, of the curl and of the plume. */
+  cut: [24, 28, 12],
+  /** Its matter: the pale dust's colour (linear, before the light), how much of what is behind it the thickest place hides, and the least share of that a thin place keeps. */
+  albedo: [0.9, 0.66, 0.4],
+  /** How many times the fills' light on a facing the dust in the air returns: it is lit through from every side, so it stands paler than the sky behind it (the fills alone return about a tenth of the dust sky's own light, SEEN Dec 11, 2026). By eye. */
+  gain: 30,
+  /** How dark its darkest streak is against its palest. */
+  dark: 0.5,
+  dense: 0.95,
+  thin: 0.12,
+  /** The light on it: the fills' share and the sun's share. */
+  fill: 1,
+  key: 0.7,
+} as const;

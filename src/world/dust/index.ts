@@ -4,6 +4,8 @@
 // and is carried by the glass's own matrix (its hover and its turn, src/world/pipeline.ts), so it never slides off the glass.
 // The stage's box `now.heap` says that the heap is in the frame and how far it has arrived; its place is the glass's.
 // What it lacks is said in its row of parts/PARTS.json.
+// THE RUN (MOTION 3.15, Leading): the dust that runs along the three streams, round their curls and off them downwind. A first
+// form: one veil a stream and one plume a curl, one mesh and one draw, behind the glass and carried by the glass's own matrix.
 import { BufferAttribute, BufferGeometry, Camera, DoubleSide, Euler, Matrix4, Mesh, Scene, ShaderMaterial, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { glassOfFrame } from '../glass/dress';
@@ -12,8 +14,9 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { hashName } from '../shared/seed';
 import { heapMesh } from './heap';
-import { HEAP } from './settings';
-import { HEAP_FRAG, HEAP_VERT } from './shaders';
+import { runMesh, runPatterns } from './run';
+import { HEAP, RUN } from './settings';
+import { HEAP_FRAG, HEAP_VERT, RUN_FRAG, RUN_VERT } from './shaders';
 
 const RAD = Math.PI / 180;
 
@@ -98,7 +101,68 @@ export function createHeapDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/** The seconds of one loop on this page: the loop's bars, the bar's beats, the beat's seconds (`motion.liveBeatSeconds`). */
+const loopSecondsOf = (context: PartContext): number => MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
+
+export function createRunDrawer(context: PartContext): PartDrawer {
+  const R = RUN, loopSeconds = loopSecondsOf(context);
+  const move = new Vector4(0, 1, R.pattern, 1);
+  const material = new ShaderMaterial({
+    uniforms: { uRunMove: { value: move }, uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.key * R.gain, R.dark, 0) } },
+    vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
+  });
+  material.toneMapped = false;
+  const geometry = new BufferGeometry(), body = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
+  body.frustumCulled = false; body.matrixAutoUpdate = false; scene.add(body);
+  let wideM = 0, windM = Number.NaN, triangles = 0, held: object | null = null, made = false, last = { shown: 0, triangles: 0, draws: 0, patterns: 0 };
+  /** The mesh for a width and a wind, made when either is first met or changes. */
+  const fit = (wide: number, windMph: number): void => {
+    if (wide === wideM && windMph === windM) return;
+    const mesh = runMesh(wide, windMph);
+    geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
+    geometry.setAttribute('aRun', new BufferAttribute(mesh.run, 4));
+    geometry.setIndex(new BufferAttribute(mesh.indices, 1));
+    wideM = wide; windM = windMph; triangles = mesh.indices.length / 3;
+  };
+  const lit = (): boolean => {
+    const frame = glassOfFrame(context.renderer);
+    if (frame && frame !== held) { Object.assign(material.uniforms, frame); material.needsUpdate = true; held = frame; }
+    return !!frame;
+  };
+  const windOf = (object: WorldObject | undefined): number => (typeof object?.values.windMph === 'number' ? object.values.windMph : 0);
+  return {
+    passes: [R.pass] as PartDrawer['passes'],
+    draw(pass: PartPass) {
+      last = { shown: 0, triangles: 0, draws: 0, patterns: 0 };
+      const run = pass.objects[0], glass = heapGlass(pass.frame);
+      if (!run || !glass || !lit()) return;
+      const here = run.arrival ? run.arrival.glass * run.arrival.opacity : 1;
+      if (!(here > 0)) return;
+      const wide = glass.box[0] * glass.at.scale[0], wind = windOf(run);
+      fit(wide, wind);
+      // The stream travels a whole number of pattern lengths a cycle (MOTION 3.15, Loop), so the loop closes; the cycle is the heap's (half as fast under reduced motion).
+      move.x = heapCycle(pass.frame); move.y = runPatterns(wind, wide, loopSeconds); move.w = Math.min(here, 1);
+      heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
+      context.renderer.render(scene, pass.camera); made = true;
+      last = { shown: 1, triangles, draws: 1, patterns: move.y };
+    },
+    info: () => ({ part: R.part, ...last }),
+    warmBuffers(renderer, _layout, frame, step) {
+      if (step === 'fill' || made) return false;
+      if (!lit()) return true;
+      const glass = frame ? heapGlass(frame) : null;
+      fit(glass ? glass.box[0] * glass.at.scale[0] : wideM || 1, windOf(frame?.objects.find((object) => object.part === R.part)));
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}
+
 /** The dust's built parts, registered with the world (one line in src/world/index.ts). */
 export function registerDustParts(register: (name: string, factory: PartFactory) => void): void {
   register(HEAP.part, createHeapDrawer);
+  register(RUN.part, createRunDrawer);
 }
