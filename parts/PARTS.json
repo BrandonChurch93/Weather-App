@@ -150,8 +150,8 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "ac404bfbe0e235ff0ef25a9d6901420f55e070395f524bca44e1f01d10597083",
-      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search is a plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
+      "sha256": "8930448b299f07ef07abaf809a7b5016c2a7050ebf965dbff0ebf60ed1bbb24f",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search stands on the scene soft and dimmed where the canvas draws the glass (the panel `search-ground`, a first form of Dec 11, 2026, as approved iPhone 15 has it), the layer clear; where the canvas draws no panels it is the plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
     },
     {
       "name": "interface-panels",
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "88d6ad0a1db738cff81a9b22a965db3c3dda125e15f55c8a19ffd7cf094a7ee2",
+      "sha256": "bdcd82423ee4f7cdbadb8d204f9167d34c4ab15a12d320199cc82ead3b131555",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. Dust's lean falls with the height (Dec 9, 2026) so no level dark bar stands on its horizon, with its own mid and light on iPad and iPhone for the type's ground; its air low over the line is one even tan. Hot's evening air rides the same road as one row (Dec 9, 2026): the low sun's amber on the clear air, whole with the sun from 0 to 12 degrees up, gone by 20 degrees and by 6 under the horizon, so a hot noon and a hot night are the clear sky as it was; it lacks the picture's blown gold round the ball (the world's glare) reads a dusty mauve in the passage between its heights and reads red in the morning. Snow and Ice have a day (fault 349, Dec 9, 2026): their twilight row turns from the dawn's set to a day set over the sun's first 8 degrees and holds it, so no hour from sunrise to noon is darker than the dawn before it; Ice by day is an even steel sheet, not its picture's dark heaped overcast, and its warm line over the horizon stands at the picture's hour alone. In a change of size (faults 327 and 340, Dec 10, 2026) every set the sky keeps by a layout's name is the layout left, whole, up to a short soft cross that stands round the place where the layout's name flips (REFLOW_TURN), and the one arrived at after it, so the sky does not step there; at rest nothing is changed. It is live only where the frame gives the move (WorldFormat.reflow). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "9cab7bbc5f15458d6821cff8a2dc44009cb249c09647a2b076c6258fba55d11e",
+      "sha256": "79de5891acec0845eb993efd19b35e565eadc9412f57cda4c979e3ec1c2835fa",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -366,7 +366,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "0c4a7560be8cad81e27e85cdbab8e7353895477643fca1a9b6608dcd89631cea",
+      "sha256": "bfadc955c179cbebde56d7484025e9179dafb77348f882a9ba9cd510bd47f703",
       "says": "The fine specks that rise inside This week's seven pillars (MOTION 7.4: \"Bubbles rise inside each pillar\", \"A bubble climbs in 3 beats\"; approved 03). Built Dec 8, 2026, never a stand-in (the lead's rulings of Dec 7, 2026, 11:13 PM and 11:49 PM MT, and of Dec 8, 12:22 AM MT): drawn by its own drawer (`createBubblesDrawer` in this file, registered with the world by `registerWeatherParts`) with no object of its own. It reads the frame's pillars (the stage's, read and never written) and draws every pillar's specks in ONE draw after the glass, so a speck goes wherever its pillar goes and none stands where the glass is not. Each speck is one small soft round (one triangle) under one shader material of the rain's own, a slot of one seeded list and a formula of the share of the loop (`bubbleAt`): born evenly through the loop at the pillar's foot, climbing in 3 beats to the dome's crown, crowded to the two walls the eye sees with a few across the face, 0.5 to 1.2 mm wide, most of them small and faint; 3,200 specks for a metre of a pillar's height (about 5,000 in the air over the showcase's week), half under reduced motion (MOTION 7.3's half count, read for the pillars as well: an assumption). Lit by light() alone: the sun's share on the wall toward the sun, the zenith's with a lesser share of that sun on the other; no lamp, no tint, no constant white. One program and one dress made in the door behind the preloader; the frame's light, sky and size are the glass's own uniforms (`glassOfFrame`), and nothing is drawn where the glass's frame is not made. No image in the sea. STILL DIFFERENT from approved 03 by the builder's eye: separate dots where the picture has a fine grain in the rim; no larger ringed bubbles; iPhone's specks at the foot brighter than the picture's."
     },
     {
@@ -502,7 +502,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The cumulus on the horizon (MOTION 3.1). Built, plain, Dec 7, 2026 (the lead's rulings of 1:34 AM and 3:00 AM MT: the row is the sky's): two far banks of small heaped cloud low over the line of `sunny`, a term of the one sky's program (`DAY_HEAPS` in src/world/sky/constants.ts, the banks' lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low far box is no longer drawn. AUTHORED from the approved Showcase Sunny: the left bank is one rope that sinks toward the sun's road, the right bank is the farther, lower and smaller; lit heads no whiter than the picture's, grey soft feet, no hard outline. One uniform, `uHeaps`: how much of them (1 in `sunny` with the sun high, 0 in every other kind, at dusk and at night), the layout's share of their heights over the line and the right bank's turn along the line by layout, so no body stands behind a word. The uniform is not handed to the panorama, so no mirror and no light takes the banks and the sea shows none (tests/sky-day-heaps.test.ts). Still lacks: the banks do not billow (MOTION 3.1's ambient) and the cloud cover does not yet set how much of them (MOTION 3.1's data), they throw no shade on the sea, they are a flat field with no depth of their own, and on Desktop the right bank stands 17 degrees left of the picture's place on Now and on the close view alike, because the readings stand where the picture has it and no share of the view is handed to the sky."
     },
     {
@@ -574,7 +574,7 @@
       "unit": "heavy_rain",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides and an open middle, and a pale band low at the frame's left. Still lacks: the picture's slate masses with dark bellies in full (ours are soft and small), the band's whole brightness, and a judged still."
     },
     {
@@ -654,7 +654,7 @@
       "unit": "ice",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "0c4a7560be8cad81e27e85cdbab8e7353895477643fca1a9b6608dcd89631cea",
+      "sha256": "bfadc955c179cbebde56d7484025e9179dafb77348f882a9ba9cd510bd47f703",
       "says": "The sleet and drips, 2.5 mm/h counted together (MOTION 3.11), and the beads that lie on the plate of ice. Built Dec 6, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every drip, drop and pellet a slot of one seeded list and a formula of the share of the loop (ice.ts): a drip's bead swells at the top of the object's box, falls from rest and leaves a flat mark on the plate that dulls over 2 beats; a drop of the freezing rain falls again and again at about 2.1 m/s real as the fleck the shutter leaves and is gone where it lands; a pellet falls at 2.1 m/s real as such a fleck, bounces 2 to 4 times, each lower (the first 30% of its fall), skitters, lies 2 to 4 beats and melts; under reduced motion the drips and drops stay and half the pellets fall with one bounce. 80 together at 2.5 mm/h by eye on the picture, 40% of them pellets, 15% drips and the rest drops, by the rain's own count at any other rate. Small round bodies through the glass's own dress, the drips, marks and beads glass with a thin body of the snow's frost (clear glass alone reads as a dark hole on this kind's dark sky), the pellets and drops the snow's frost whole, lit by light() alone: no lamp, no tint. The plate's place is read from the frame's `ice-plate` object as the sea's pass reads it, its top by the water's own named thickness; with no plate in the frame the beads are not drawn and what falls is gone at the water. It was a stand-in (one plain box in src/world/standin/index.ts) until then. It still lacks: the drips born at the icicles' own tips (they hang in the object's box, the icicles being a stand-in); the films of water down the icicles; the star's shape (a flat round mark); the lean by the wind (the picture's streaks lean about 15 degrees); the drops as thin as the picture's (about 2 px by 70 at 2816) and as many (about 40 in its close-up's lower middle); a lit side, a dark side and a glint on each bead as the picture's clear beads have; the rings and dimples of what meets the open water; the beads and pellets riding the plate on the swell (the plate lies still); the kind's own mix (freezing rain alone, sleet 70%); the events `drip` and `twinkle`; the drips' speed by the temperature. First-version work for the look rounds by the judged stills."
     },
     {
@@ -732,17 +732,17 @@
     {
       "name": "smoke-billows",
       "unit": "smoke",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The brown and black billows of smoke (MOTION 3.14). Stand-in: one far box over the horizon."
+      "state": "built",
+      "file": "src/world/smoke/index.ts",
+      "sha256": "b627a419936f02ae42eb015ced965afcc9402fef30b09ddadaa9464b66eaafab",
+      "says": "The brown and black billows of smoke (MOTION 3.14). Built Dec 11, 2026, a first form: drawn by its own drawer `createBillowsDrawer` (this file, given to the world by `registerSmokeParts`). Four upright cards in the box the scene hands (0 to 40 degrees over the horizon, 110 degrees wide), one behind another as the eye sees them, in the sea's image and behind the glass, and one thin card on the eye's side of the sculpture in the pass `front`. Each card reads the frame's own noise tile as a field of smoke that travels across with the frame's wind and turns over in the tile's depth, the near layers faster; pale where thin, brown, black at the core of the near layers; the light climbs each billow by a second read a step toward the light. The loop closes by two reads mixed by the loop's share. Levels draw 4, 3 or 2 of the cards behind; reduced motion halves the speed. LACKS: it is cards and a field, not a march through a body, so no billow has a true volume and the layers do not part much as the eye moves; no `flare` and no `gust` event; the orb does not dim to a coal as smoke crosses it; the card before the orb is thin and soft; the masses do not stand as the approved Smoke's do (black upper left and behind the orb, pale haze low right) and their edges are softer than the picture's; the light's level is one number read by eye, not the frame's."
     },
     {
       "name": "smoke-embers",
       "unit": "smoke",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "0c4a7560be8cad81e27e85cdbab8e7353895477643fca1a9b6608dcd89631cea",
+      "sha256": "bfadc955c179cbebde56d7484025e9179dafb77348f882a9ba9cd510bd47f703",
       "says": "The 20 to 40 embers in the air (MOTION 3.14). Built Dec 7, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every ember a slot of one seeded list and a formula of the share of the loop (`emberAt`): born again and again in the stage's box no lower than a fifth of its height, rising at 0.32 to 0.6 m/s, carried by the wind's across share and swinging in two rates, so its path is never a straight line; living 1 to 3 s, its width flickering and going out over the last three tenths of its life. 24 slots at high, 16 at medium, 8 at low, half under reduced motion. Each is a crumb of the smoke sun's own coal: a small ball through the family's exported dress of that sun (`kindSunDress`, the lead's ruling of Dec 7, 2026, 1:05 PM MT), so its colour and its light are the sun's; no colour number, no lamp, no shader text of its own, and nothing entered in light() (reckoned: an ember gives the water and the orb under one level of 255). One draw an ember, because the dress reckons its coal from the body's own origin. It was a stand-in (one low box of air on the water in src/world/standin/index.ts) until then. It still lacks: the picture's soft red point with a pale hot core and a red halo (ours is a round orange grain with a darker rim); the picture's red-pink (ours is the swirl's orange); the largest drawn out along their motion; the `gust` event's streaks; a mirror image in the orb's face and the water; a dying ember's dimming (it only narrows). First-version work for the look rounds by the judged stills."
     },
     {
@@ -760,14 +760,6 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The heap of dust held in the top curl (MOTION 3.15). Stand-in: one small box at the upper right."
-    },
-    {
-      "name": "dust-air",
-      "unit": "dust",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dust streaming in the air at the wind's own speed (MOTION 3.15). Stand-in: one wide box of air on the water, behind the glass so the glass is seen."
     },
     {
       "name": "windy-streams",
@@ -790,7 +782,7 @@
       "unit": "windy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The streaks of high cloud in the blue sky (MOTION 3.16). Built, plain, Dec 7, 2026 (the lead's ruling of 11:16 AM MT: the row is the sky's): streaks of ice cloud in one thin layer 9.5 km up over `windy`, a term of the one sky's program (`CIRRUS` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. Where a streak stands is the deck's own streak field read narrow and long; a field of fibres combs it along its length and billows over the loop, and comes home with it. AUTHORED from the approved Showcase Windy: the streaks fan up and to the left and the sky over the right stays clear. One uniform, `uCirrus`: 1 in `windy` with the sun high, 0 in every other kind, at dusk and at night. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the streaks and the sea shows none (tests/sky-cirrus.test.ts). Where type stands in a frame there is no streak, by the shade's own blocks and their soft falls and by the column over the showcase's box (the stand-in for the switch's own block), so a word stands on the clear day's blue; on Desktop Now that leaves only wisps between the blocks, and the close view, which has no type, keeps every streak. Still lacks: the streaks do not travel with the wind, they only billow in place; their lie is authored, since the data carries no wind of the high air; they take no colour at dusk and are not there at night; they throw no shade and the sea does not mirror them; and they are fewer and less steep than the picture's."
     },
     {
@@ -892,10 +884,10 @@
     {
       "name": "tornado-spray",
       "unit": "tornado",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The ring of spray at the funnel's foot (MOTION 3.19). Stand-in: one flat box on the water. Seat: the rain's builder (kit/PROGRESS.md lines 577 and 609; the lead's word of Dec 8, 2026, 3:37 PM MT); nothing of it is built yet."
+      "state": "built",
+      "file": "src/world/weather/parts.ts",
+      "sha256": "bfadc955c179cbebde56d7484025e9179dafb77348f882a9ba9cd510bd47f703",
+      "says": "The ring of spray at the funnel's foot (MOTION 3.19). A FIRST FORM, built Dec 11, 2026 on the lead's order of 1:13 PM MT (a part that runs in place of the flat box, below the bar): drawn by its own drawer (`createSprayDrawer` in this file, registered with the world by `registerWeatherParts`). The specks of the stage's box (`world.spray`) in ONE draw of small soft rounds after the glass, through the pillars' own speck program (BUBBLE_VERT, BUBBLE_FRAG: no shader text of its own), lit by light() alone: a low mound on the water and droplets thrown up and out that fall back, the ring turning one whole turn a loop, counterclockwise from above. Not built yet: its image in the sea, the rings its droplets raise on the water, the events `funnel.touch` and `gust`, the white tongues of the picture. Seat: the rain's builder."
     },
     {
       "name": "hurricane-spiral",
@@ -982,7 +974,7 @@
       "unit": "partly_cloudy_night",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dim night cloud in the sky (MOTION 3.23). Built, plain, Dec 7, 2026 (the lead's ruling of 9:18 PM MT: the row is the sky's); mended Dec 8, 2026 by the lead's orders of 10:43 PM MT, Dec 7 and 1:00 AM MT, Dec 8: the place, the lit side, the billow, and the settings. Small broken cloud low and far off over `partly_cloudy_night`, seen from the side 22 km away between 1.5 and 4 km up, so 4 to 10 degrees over the sea's line as the picture's pieces stand, a term of the one sky's program (`NIGHT_BROKEN` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. A slow field says where the cloud gathers and stands still: a large gathering at the left of the view and loose pieces at the right, the band's top under 11 degrees up, under the tabs of Desktop Now. A finer field tears it into small pieces; the pieces keep their place, and their edges and inner shading change through the loop and come home with it (MOTION 2.3's table: billows, no drift). A piece hides the stars and the night's ground behind it by its own share and sends a pale blue grey in their place, more from its upper side, which the moon behind the eye lights (18.9 degrees up at the row's instant), and less from a gathering's deep middle, so the large mass at the left reads dim with a bright edge; where it leaves the sky clear the stars show. FITTED by eye to the approved Showcase Partly Cloudy Night and to the lead's order. One uniform, `uNightBroken`: 1 in `partly_cloudy_night`, 0 in every other kind; the night's own share brings it in, so there is none by day. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the cloud and the sea shows none (tests/sky-night-broken.test.ts). A stand-in, named as one: how much cloud there is is the kind's, not the data's cloud cover; its light is authored, since the night's ground carries no moon's light; the lit side is the upper side always, not the side toward where the moon stands at another instant, since the stage does not hand the sky the moon's place; the dim middle is authored, not a shade reckoned through the cloud. Still lacks: the cloud does not travel with the wind in world time (the sky is handed no world time and no wind aloft); on Desktop Now it runs behind the two lowest rows of the hours and behind the Feels like line; it is one flat wall with no body, so a piece is a soft flat patch and not a heaped puff, and its edges are wavy lines of the noise and not the picture's crisp shreds with fine bright tops; it throws no shade, the sea does not mirror it, and it does not thin where type stands."
     },
     {
@@ -1022,7 +1014,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Built, plain, Dec 6, 2026: they are the sky itself, a term of the one sky's program for the kind `northern_lights` (`skyAurora` in src/world/sky/shaders.ts, `AURORA` in constants.ts; worked once a frame into a map of their own, `AURORA_MAP`, which the sky reads), so their own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. Three upright sheets on lines north of the eye, met by the sight line, lit by height over a round earth: nothing under 100 km, green from the lower edge up, the purple top above; rays and folds travel along a sheet and return at the loop's end; the strength follows the aurora number A. Seen through the whole air, hidden by the sky's cloud, mirrored by the sea through the sky's panorama. Still lacks: the events `aurora.surge` and `pulse`; folds that lap over themselves; the fan of the picture's rays (ours stand upright); the picture's soft, blown lower edge; the pink lower fringe of the picture's right curtain; the curtains' own light on the sculpture and the sea beyond the mirror; true north where the camera's heading is not 0 (they lie before the camera); the aurora number from the data (the set's 60 is used); a judged still."
     },
     {
@@ -1030,7 +1022,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dark shoreline (MOTION 3.25). Built, plain, Dec 6, 2026: far land on the line, a term of the one sky's program for the kind `northern_lights` (`skyShore` in src/world/sky/shaders.ts, `SHORE` in constants.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low box is gone. A ridge up to 0.6 degrees high by a slow noise round the bearing, which lets 0.12 of the sky's light behind it show; it hides the stars and the curtains behind it and stands in the sea's mirror through the sky's panorama. Still lacks: the land's own form and lights (it is a darkening of the sky, not a lit body), the picture's higher dark hills at the frame's sides, a judged still."
     },
     {
@@ -1038,7 +1030,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides over the type's columns and an open pale middle, and a pale band low at the frame's left. Still lacks: the picture's large heaped bodies drawn in rows toward the line (ours are soft and small), the cover as the cloud's own number, and a judged still."
     },
     {
@@ -1046,23 +1038,23 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "0c4a7560be8cad81e27e85cdbab8e7353895477643fca1a9b6608dcd89631cea",
+      "sha256": "bfadc955c179cbebde56d7484025e9179dafb77348f882a9ba9cd510bd47f703",
       "says": "The falling snow of `snow` and `blizzard`: one thing under one id, `world.snow` (the lead's ruling D48); what differs between the kinds (the snow's word, the wind, the share of the frame) is in its values and its box. Built Dec 6, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every flake a slot of one seeded list and a formula of the share of the loop (snow.ts; MOTION 3.9, 3.10), its body a closed six-armed crystal with a plate at its middle, the small snow round grains (flake.ts), drawn through the glass's own dress with a frosted body, lit by light() alone: no lamp, no tint. The count goes by the snow's word (15, 28, 50 large flakes and two small to each), half under reduced motion with no spin; each flake has its own steady speed, sway, rock and spin, at three depths or more; the births follow the object's `born` and its arrival as the rain's do. From 35 mph of the object's own wind it is the driving snow (rebuilt Dec 6, 7 PM MT; softened 9 PM MT by the lead's eye: a near fleck is a blunt soft oval about three times as long as wide with no point at either end, whole only toward its middle, and a far one a soft dot): soft flecks, each the mark the shutter leaves of a flake, turned to the eye, in six layers from 0.7 m to 9 m from the eye (near ones large, blurred and fast across the frame, far ones small and slow), across what the eye sees of the box's section and no wider, dropping 10 to 22 degrees with the wind (the approved Blizzard's streaks measure 18 to 20), each coming in again at the top where it meets the water; 1000 on Desktop, 400 on iPad, 112 on iPhone at `high`; at `medium` and `low` 700 and 400 on Desktop, 200 and 40 on iPad, 56 and 39 on iPhone, by the table of draws a frame (MEASURED by the page's own counter, Dec 6, 10 PM MT: Desktop 215, 177, 139 of 220, 180, 140; iPad 174, 150 of 180, 150; iPhone 139 of 140 at `high`; on iPad at `low` and iPhone at `medium` and `low` the frame without the snow is over the table, 121 of 120, 110 and 90, and the snow keeps the least there) (a fleck is a piece of the glass's dress, eight to a draw, drawn in the glass's one pass and not in the water's mirror; since fault 156, Dec 6, 10 PM MT, a fleck nearer the eye than the object's box is drawn after the glass, in the pass `front`, and the layers far to near: drawn before the cloud it cut a hole of its own shape in the glass). Between 6 and 35 mph a falling flake's speed down goes smoothly to the driving snow's own, as its lean does. It was a stand-in (one plain box in src/world/standin/index.ts) until then. Not built: the landing (dimple, ring, the flake lying on the water, soaking and sinking); flakes born at the cloud's real underside (they grow in at the top of the object's box); the flake's white (since the look of Dec 6, 4:30 PM MT the large flake is a thick ridged crystal with five pairs of barbs and a plate at its middle, its ridges' two sides lit apart, and the small snow is round grains; by eye it is still pale periwinkle with a faint glow where the approved Snow's is white frost: the frost takes the fill of light() alone, which under this kind's sky is blue, and the sun's share under the cover adds next to nothing; whiter needs a whiter fill from the sky, not a tint here); the picture's finest lace (hair-thin side needles) and its soft out-of-focus flakes; the lean by the kit's law whole (a named share of it up to 6 mph by the lead's ruling of 4:27 PM MT, then smoothly to the driving snow's path at 35 mph); the event bursts. Of the driving snow: no veils (denser and thinner bands), no flow round the cloud, no eddy, no gusts, no rime, no spindrift, no flake in the water's mirror; on iPad and iPhone the count the table of draws leaves is under the picture's density (the frame without the snow draws about 120 of iPhone's 140 already); the middle flecks are short soft lozenges where the picture's are thin even dashes two to three times as long; a fleck returns far more light than a white body can (MEASURED Dec 6, 9 PM MT in the raw frame: its middle shows about 5 where a white card in the same light of light() shows 0.12 to 0.2, by the frost's `fill` of 9 of the zenith's and 70 of the horizon's light times `bright` 0.5), so it reads white on this kind's dark sky; a true white under this sky would be a dim grey. That gain is the standing fault of the flake's light, the falling snow's too. First-version work for the look rounds by the judged stills."
     },
     {
       "name": "milky-way",
       "unit": "clear_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Stand-in: one upright far box at the right; the built sky places it by the stars."
+      "state": "built",
+      "file": "src/world/sky/parts.ts",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
+      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Built, a FIRST FORM, Dec 11, 2026 (the lead's order of 1:13 PM MT): it is the sky itself, a term of the one sky's program for the two kinds (`skyMilky` in src/world/sky/shaders.ts, `MILKY` in constants.ts), so its own drawer (`registerSkyParts`, src/world/sky/parts.ts) draws nothing and the stand-in's far box is no longer drawn. A soft band of light in the stars' own chart where the box stood (14 degrees right of the rest camera, its middle 15 degrees up, leaning 26 degrees with its top to the left), clumped by the frame's noise, with a dark lane of dust down its middle and a finer field of the stars' own in it; the sharp sky's alone, as the stars are (no mirror and no blurred copy reads it), hidden by cloud and by the haze as they are. AUTHORED, fitted by eye beside the approved Showcase Clear Night Moon Down on Desktop. Still lacks: its look is greyer and softer than the picture's, with none of its small bright knots, its blue star clouds or its brown dust; its stars are fewer; it does not twinkle; nothing of it shows in the water."
     },
     {
       "name": "pitched-view",
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "bea69fa8096fd87e27d716de2dfaef76303daa4c58635afce2a19dcec4bd1d93",
+      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {

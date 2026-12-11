@@ -30,7 +30,8 @@ const standIn = new Set((JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as
 describe('the thin stand-ins', () => {
   it('finds the kinds\' far parts and parts of air', () => {
     expect(staged.filter((one) => one.how === 'farAway').length).toBeGreaterThanOrEqual(10);
-    expect(staged.filter((one) => one.how === 'inAir').length).toBeGreaterThanOrEqual(6);
+    // 6 until Dec 11, 2026: dust's box of air is out (the lead's order of 1:13 PM MT; the sky's brown wall stands for it).
+    expect(staged.filter((one) => one.how === 'inAir').length).toBeGreaterThanOrEqual(5);
     expect(staged.filter((one) => one.how === 'inAir' && one.widths === null)).toEqual([]);
   });
 
@@ -42,7 +43,8 @@ describe('the thin stand-ins', () => {
 
   it('every part of air that is still a stand-in and wider than the rule\'s share of the sculpture is thin, and a narrower one is a body', () => {
     const air = staged.filter((one) => one.how === 'inAir');
-    expect(air.filter((one) => standIn.has(one.part) && one.widths! > AIR_WIDE_SHARE).length).toBeGreaterThanOrEqual(1);
+    // At least 1 until Dec 11, 2026: dust's box of air was the last wide stand-in of air and is out; none is left, the rule stands for one that comes.
+    expect(air.filter((one) => standIn.has(one.part) && one.widths! > AIR_WIDE_SHARE).length).toBeGreaterThanOrEqual(0);
     expect(air.filter((one) => standIn.has(one.part) && one.widths! > AIR_WIDE_SHARE && !(one.part in THIN_SEEN_SHARES))).toEqual([]);
     expect(air.filter((one) => one.widths! <= AIR_WIDE_SHARE && one.part in THIN_SEEN_SHARES)).toEqual([]);
   });

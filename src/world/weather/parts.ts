@@ -17,7 +17,7 @@ import { ICE_PLATE } from '../water/ice';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
-import { BUBBLES, EMBERS, ICE, RAIN, SNOW } from './settings';
+import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
 import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
@@ -286,6 +286,82 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
 }
 
 /**
+ * A speck of the tornado's spray on a share of the loop (SPRAY, ./settings.ts): where it is, its width and its light; null between a life's end and the slot's next birth. The ring
+ * turns whole turns a loop, so the loop closes. `highK`: the share of its height kept (reduced motion).
+ */
+export function sprayAt(slot: SlotAlone, loop: number, loopS: number, beatS: number, box: SnowBox, highK = 1): { x: number; y: number; z: number; wideM: number; light: number } | null {
+  const S = SPRAY, lifeS = S.lifeBeats * beatS * mix(S.lifeK, slot.seedA), every = loopS / Math.max(Math.floor(loopS / lifeS), 1);
+  const t = ((((loop - slot.birth) % 1) + 1) % 1) * loopS, nth = Math.floor(t / every), u = (t - nth * every) / lifeS;
+  if (u >= 1) return null;
+  const thrown = slot.seedB < S.thrown.share, own = thrown ? slot.seedB / S.thrown.share : (slot.seedB - S.thrown.share) / (1 - S.thrown.share);
+  // Counterclockwise from above: with z toward the eye the turn falls as the loop goes, so the near face moves to screen right.
+  const turn = Math.atan2(slot.z, slot.x) + Math.PI * 2 * (nth * S.stride - S.turns * loop - S.swing * u), across = Math.cos(turn), deep = Math.sin(turn);
+  const far = Math.hypot(slot.x, slot.z) * 2, half = box.w / 2, out = 1 - (1 - u) * (1 - u), kind = thrown ? S.thrown : S.mound;
+  const r = half * (thrown ? mix([S.foot, mix([S.foot, S.thrown.reach], far)], out) : mix([S.foot, S.mound.reach], far) * (1 + S.mound.spread * u));
+  const high = (thrown ? mix(S.thrown.high, own) * 4 * u * (1 - u) : S.mound.high * own * Math.sin(Math.PI * u)) * highK;
+  return { x: box.x + r * across, y: box.top * high, z: box.z + r * deep * (box.d / box.w), wideM: box.w * mix(kind.size, slot.seedA), light: mix(kind.light, own) * smooth(u / S.ends) * smooth((1 - u) / S.ends) };
+}
+
+/** How many specks of spray a level shows: its count, a share of it under reduced motion (MOTION 3.19). */
+export function sprayShown(tier: 'final' | keyof typeof SPRAY.count, reduced: boolean): number {
+  return Math.round(SPRAY.count[tier === 'final' ? 'high' : tier] * (reduced ? SPRAY.reducedK : 1));
+}
+
+/**
+ * The tornado's spray (`tornado-spray`, MOTION 3.19), a first form in place of the flat box: the specks of the stage's
+ * box in ONE draw of small soft rounds after the glass, through the pillars' own speck program, lit by light() alone.
+ * It adds light and hides nothing; it has no image in the sea yet. The buffers are made once for `high`'s count; a
+ * level shows a share of them and never more.
+ */
+export function createSprayDrawer(context: PartContext): PartDrawer {
+  const S = SPRAY, beatS = context.config.motion.liveBeatSeconds, loopS = MOTION.loopBars * MOTION.beatsPerBar * beatS;
+  const slots = slotsAlone(context.seed, S.count.high, S.slots, undefined, 'tornado.spray');
+  const place = new Float32Array(slots.length * 3), bub = new Float32Array(slots.length * 4), geometry = new InstancedBufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
+  geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: new Vector4(0, S.fill, 0, S.soft) } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
+  specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
+  let held: object | null = null, shown = 0, made = false;
+  const lit = (): boolean => {
+    const frame = glassOfFrame(context.renderer);
+    if (frame && frame !== held) { Object.assign(material.uniforms, frame); material.needsUpdate = true; held = frame; }
+    return !!frame;
+  };
+  return {
+    passes: [S.pass] as PartDrawer['passes'],
+    draw(pass: PartPass) {
+      if (!lit()) return;
+      const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
+      const count = sprayShown(frame.format.tier, reduced), sun = lightOf(frame).sunDirection, flat = Math.hypot(sun[0], sun[2]) || 1;
+      let n = 0;
+      for (const object of pass.objects) {
+        const box = snowBox(object), here = object.arrival ? object.arrival.glass * object.arrival.opacity : 1;
+        if (!(here > 0)) continue;
+        slots.forEach((slot, id) => {
+          if (n >= slots.length || !slotInUse(id, count, slots.length)) return;
+          const now = sprayAt(slot, loop, loopS, beatS, box, reduced ? S.reducedHigh : 1);
+          if (!now) return;
+          place.set([now.x, now.y, now.z], n * 3); bub.set([-sun[0] / flat, -sun[2] / flat, now.wideM, now.light * here], n * 4); n += 1; // the side away from the sun: lit as the sky fills it
+        });
+      }
+      geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
+      if (n) { context.renderer.render(scene, pass.camera); made = true; }
+    },
+    info: () => ({ part: 'tornado-spray', shown, draws: shown ? 1 : 0 }),
+    warmBuffers(renderer, _layout, _frame, step) {
+      if (step === 'fill' || made) return false;
+      if (!lit()) return true;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}
+
+/**
  * A bubble of a pillar on a share of the loop (BUBBLES, ./settings.ts): where it is, how far it stands from its
  * pillar's axis (shares of the wall's radius, across and in depth), its width and its light; null between a climb's
  * end and the slot's next birth. `pillar`: the pillar's place in its row, so no two pillars hold one pattern.
@@ -439,6 +515,7 @@ export function registerWeatherParts(register: (name: string, factory: PartFacto
   register('snow', createSnowDrawer);
   register('ice-fall', createIceFallDrawer);
   register('smoke-embers', createEmbersDrawer);
+  register('tornado-spray', createSprayDrawer);
   // The specks have no object of their own: they stand in the frame's pillars and draw wherever one is staged.
   register('pillar-bubbles', createBubblesDrawer, (frame) => pillarsOf(frame).length > 0);
 }
