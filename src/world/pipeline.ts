@@ -24,7 +24,7 @@ import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
-import { buildSlots, slotInUse, type Slot } from './weather/slots';
+import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainCoats, rainDress, rainTurn, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
@@ -564,7 +564,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const fallMostS = (inUse: number) => fallS(slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = (inUse: number) => slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = byInUse((inUse) => inst(unit, inUse));
-  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK });
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK, bornM: bornMidM(slots.list) });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRainBy = byInUse((inUse) => inFlight(rainGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse))); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
