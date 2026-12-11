@@ -30,6 +30,9 @@
 //                      whole into the log, the pin's record and the preview's record (`orderPin.differing`), both
 //                      pictures kept, and the run goes on. The file then carries frames that hang on their order
 //                      and the run's last line reads red, with exit 3 (D394)
+//   --sound FILE       no recording: reads the quiet passages of a made file's sound beside the track's own and exits
+//                      red (1) if the file is quiet where the track is not, a gap of the mix. With --music-at S when
+//                      the music starts S seconds into the file (the With Prompt cut: 15.3)
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -42,7 +45,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { homedir } from 'node:os';
-import { extname, join, normalize, relative } from 'node:path';
+import { extname, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LAUNCH_FLAGS, launch } from './lib/browser.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
@@ -50,7 +53,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
-const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
+const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'music-at'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -467,6 +470,63 @@ function checkedPeak(file) {
   return { ...peak, gainDb: MUSIC_GAIN_DB, ceilingDb: MUSIC_PEAK_CEILING_DB };
 }
 
+// The quiet passages (the lead, Dec 11, 2026). The mix is the track with one gain and nothing else, so a made file
+// may be quiet only where the track is quiet. MEASURED on this track: its ring-out before the riser stays under
+// -47 dB from 70.721 to 71.628 s, so every file made of it is under -50 dB from 70.676 to 71.629 s (Previews 03 to
+// 07, the same to the sample): the music's own quiet, the cut is written for it (cue desk:dive). The passages of
+// every file made are read back and listed beside the track's, and a file that is quiet where the track is not, a
+// gap of the mix, stops the run.
+const QUIET_DB = -50;
+const QUIET_LEAST_SECONDS = 0.3;
+// A passage's own sample can sit this far over the line in the track and still be coded under it (AAC at 192k).
+const QUIET_SLACK_DB = 3;
+const thousandth = (n) => Math.round(n * 1000) / 1000;
+
+/** Where a file's sound stays under `db` dB for QUIET_LEAST_SECONDS or longer (ffmpeg, silencedetect), in seconds. */
+function quietPassages(file, db, before = '') {
+  const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', `${before}silencedetect=noise=${db}dB:d=${QUIET_LEAST_SECONDS}`, '-f', 'null', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (read.status !== 0) throw new Error(`The quiet passages of ${relative(ROOT, file)} could not be read (ffmpeg, silencedetect): ${`${read.stderr ?? ''}`.trim().split('\n').pop()}`);
+  const passages = [];
+  let from = null;
+  for (const [, edge, at] of `${read.stderr ?? ''}`.matchAll(/silence_(start|end): (-?[\d.]+)/g)) {
+    if (edge === 'start') from = Math.max(0, Number(at));
+    else if (from !== null) { passages.push({ from: thousandth(from), to: thousandth(Number(at)) }); from = null; }
+  }
+  // A passage still open where the sound ends runs to the end.
+  if (from !== null) passages.push({ from: thousandth(from), to: thousandth(Number(run('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', file]).trim())) });
+  return passages;
+}
+
+/** The highest sample of a span of a file's sound, dB; -Infinity where the span holds no sound. */
+function peakOfSpan(file, from, to) {
+  const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-ss', String(from), '-t', String(to - from), '-i', file, '-map', '0:a:0', '-af', 'volumedetect', '-f', 'null', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const sample = /max_volume: (-?[\d.]+|-inf) dB/.exec(`${read.stderr ?? ''}`)?.[1];
+  return sample === undefined || sample === '-inf' ? -Infinity : Number(sample);
+}
+
+/**
+ * Reads the quiet passages of a file with the music on it, lists them beside the track's own and stops the run if
+ * the file is quiet where the track is not. `seconds` of the track are laid, from `musicAt` seconds into the file.
+ */
+function checkedQuiet(file, seconds, musicAt = 0) {
+  const span = (p) => `${p.from.toFixed(3)} to ${p.to.toFixed(3)} s`;
+  const track = quietPassages(MUSIC, QUIET_DB - MUSIC_GAIN_DB, `atrim=0:${seconds},asetpts=PTS-STARTPTS,`).map((p) => ({ from: thousandth(p.from + musicAt), to: thousandth(p.to + musicAt) }));
+  const mix = quietPassages(file, QUIET_DB).map((p) => {
+    const from = Math.max(p.from, musicAt);
+    const to = Math.min(p.to, musicAt + seconds);
+    if (to - from < QUIET_LEAST_SECONDS) return { ...p, seconds: thousandth(p.to - p.from), gap: false, why: p.to <= musicAt + QUIET_LEAST_SECONDS ? 'no music is laid here: before its start' : 'no music is laid here: after its end' };
+    const trackPeakDb = peakOfSpan(MUSIC, from - musicAt, to - musicAt);
+    const atTheGainDb = Math.round((trackPeakDb + MUSIC_GAIN_DB) * 10) / 10;
+    const gap = atTheGainDb > QUIET_DB + QUIET_SLACK_DB;
+    return { ...p, seconds: thousandth(p.to - p.from), trackPeakDb, atTheGainDb, gap, why: gap ? 'the track is NOT quiet here: a gap of the mix' : 'the track\'s own quiet' };
+  });
+  say(`quiet: ${relative(ROOT, file)} is under ${QUIET_DB} dB for ${QUIET_LEAST_SECONDS} s or longer ${mix.length === 0 ? 'nowhere' : mix.map((p) => `from ${span(p)} (${p.why}${p.trackPeakDb === undefined ? '' : `, its peak there ${p.trackPeakDb} dB, ${p.atTheGainDb} dB at the gain`})`).join('; ')}`);
+  say(`quiet: the track, laid from ${musicAt.toFixed(3)} s, is under ${QUIET_DB - MUSIC_GAIN_DB} dB (the same line before the gain of ${MUSIC_GAIN_DB} dB) ${track.length === 0 ? 'nowhere' : track.map((p) => `from ${span(p)}`).join('; ')}`);
+  const gaps = mix.filter((p) => p.gap);
+  if (gaps.length > 0) throw new Error(`The sound of ${relative(ROOT, file)} is quiet where the track is not, a gap of the mix: ${gaps.map((p) => `${span(p)} (the track peaks at ${p.trackPeakDb} dB there, ${p.atTheGainDb} dB at the gain)`).join('; ')}.`);
+  return { rule: 'the mix is the track with one gain, so a file may be quiet only where the track is quiet; a gap of the mix stops the run', underDb: QUIET_DB, leastSeconds: QUIET_LEAST_SECONDS, slackDb: QUIET_SLACK_DB, musicStartsAtSeconds: musicAt, mix, track: { underDb: QUIET_DB - MUSIC_GAIN_DB, passages: track }, gaps: 0 };
+}
+
 function status() {
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
   let have = 0;
@@ -851,6 +911,7 @@ async function record() {
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
   run('ffmpeg', args, { cwd: ROOT });
   const peak = music ? checkedPeak(OUT) : null;
+  const quiet = music ? checkedQuiet(OUT, seconds) : null;
 
   const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames,duration:format=duration,size', '-of', 'json', OUT]));
   const video = probe.streams.find((stream) => stream.codec_type === 'video');
@@ -877,6 +938,7 @@ async function record() {
       '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
     const joinedPeak = music ? checkedPeak(OUT_WITH_PROMPT) : null;
+    const joinedQuiet = music ? checkedQuiet(OUT_WITH_PROMPT, seconds, promptSeconds) : null;
     const joined = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,nb_read_frames,start_time:format=duration,size', '-of', 'json', OUT_WITH_PROMPT]));
     const joinedVideo = joined.streams.find((stream) => stream.codec_type === 'video');
     const joinedAudio = joined.streams.find((stream) => stream.codec_type === 'audio') ?? null;
@@ -885,7 +947,7 @@ async function record() {
     withPromptRecord = {
       file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames,
       seconds: (promptFrames + total) / fps, promptSeconds,
-      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null, peak: joinedPeak } : null,
+      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null, peak: joinedPeak, quiet: joinedQuiet } : null,
       musicNote: music ? 'the prompt section is silent; the music starts on the first frame after it' : 'silent: no music was laid on the body in this run',
       bytes: Number(joined.format.size),
     };
@@ -907,7 +969,7 @@ async function record() {
     seconds,
     size: `${video.width}x${video.height}`,
     video: { codec: video.codec_name, pixelFormat: video.pix_fmt, frames: Number(video.nb_read_frames), bytes: Number(probe.format.size) },
-    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null, peak } : null,
+    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null, peak, quiet } : null,
     musicNote: music ? null : whole ? `${cut.music.file} is not on this machine: silent` : 'a partial file carries no music',
     cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
     film: { build: buildHash, realData: film.realData, cuts: film.cuts },
@@ -1000,7 +1062,21 @@ async function realStills(shots) {
   return { how: 'the film page built without the stand-in swap, one frame a shot: the shot\'s middle frame, or where that shows no app the middle one of its frames that do', drawnBy: 'the app as it is on this tree (the world\'s pipeline)', folder: relative(ROOT, REAL_STILLS), sheet: relative(ROOT, sheet), stills: made, secondsToMake: (Date.now() - started) / 1000 };
 }
 
-if (flag('stop')) {
+if (arg('sound')) {
+  // The sound alone: nothing is built, opened or recorded.
+  const file = resolve(ROOT, arg('sound'));
+  const musicAt = Number(arg('music-at', '0'));
+  if (!existsSync(file)) refuse(`--sound: ${arg('sound')} is not there.`);
+  if (!existsSync(MUSIC)) refuse(`--sound: ${cut.music.file} is not on this machine, so there is no track to read the file beside.`);
+  if (!Number.isFinite(musicAt) || musicAt < 0) refuse(`--music-at takes seconds, 0 or more; it was given \`${arg('music-at')}\`.`);
+  try {
+    const read = checkedQuiet(file, cut.frames / cut.fps, musicAt);
+    say(`quiet: no gap of the mix in ${read.mix.length} quiet passage${read.mix.length === 1 ? '' : 's'}`);
+  } catch (error) {
+    say(`RED: ${error.message}`);
+    process.exitCode = 1;
+  }
+} else if (flag('stop')) {
   stop();
 } else if (flag('status')) {
   status();
