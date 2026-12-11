@@ -437,7 +437,10 @@ describe('the event lines of the 25 kinds (section 3, Events)', () => {
     const spec = motion.MOVES['kind-to-kind'];
     const move: motion.EventMove = { startBars: 3, endBars: 4, spec, fromKind: 'rainbow', toKind: 'hot', reduced: false };
     const mercury = (bars: number, more: Partial<motion.EventsInput> = {}) => at(bars, { kind: 'hot', moves: [move], ...more }).find((one) => one.name === 'mercury.set') ?? null;
-    expect(mercury(4 - FRAME)).toBeNull();
+    // Restated Dec 11, 2026 (the family's line in src/motion/events.ts): it was null until the move's end; now, while the move runs, it is handed as waiting (the liquid stands in the bulb), and is none before the move.
+    expect(mercury(4 - FRAME)).toMatchObject({ share: 0, startBars: 4, by: 'move', on: 'hot', waiting: true });
+    expect(mercury(3 - FRAME)).toBeNull();
+    expect(mercury(4)!.waiting).toBeUndefined();
     expect(mercury(4)).toMatchObject({ share: 0, startBars: 4, by: 'move', on: 'hot' });
     expect(mercury(4 + motion.barsOfBeats(2))!.share).toBeCloseTo(2 / 3, 12);
     expect(mercury(4 + motion.barsOfBeats(3))).toBeNull();

@@ -491,6 +491,18 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           if (willStands) objects.push(withArrival({ ...objectBetween(old, next, way, true), id: wasNamed ? `${next.id}${KIND_BODIES.will}` : next.id }, { way: 'cloud', share: state.share, vapour: will, glass: late ? glass : 0, opacity: 1, weatherBorn: true }));
           continue;
         }
+        if (moves) {
+          // EVERY OTHER change of part under one name, a first form (the world's builder, Dec 11, 2026, on the lead's order of 2:25 PM MT: on main the
+          // old body held whole through the vapour's beat and the whole hero was swapped in one frame at the half; MEASURED on f271c298, rainbow to
+          // sunny). Through the vapour's own beat the two bodies take turns, EACH IN ITS OWN BOX at its own rest (no travelling box: a sun in a
+          // cloud's box stood larger than its rest and shrank): the old one, all vapour by then, thins to its least (`KIND_BODIES.least`, its opacity) over the beat's first half and the new one
+          // gathers from that least over its second, so no frame swaps a whole body for another and no frame is empty. NOT YET the kit's one vapour
+          // moving between two outlines: at the beat's middle one thin body is changed for the other. The two do not stand together because the arriving one was not seen while the
+          // leaving one stood (MEASURED the same day; cause UNKNOWN).
+          const turn = KIND_BODIES.turn, leaves = moves.share < turn, share = leaves ? 1 - moves.share / turn : (moves.share - turn) / (1 - turn);
+          objects.push(withArrival(leaves ? old : next, { way: 'cloud', share: state.share, vapour: 1, glass: leaves === late ? 0 : glass, opacity: Math.max(KIND_BODIES.least, share), weatherBorn: true }));
+          continue;
+        }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
