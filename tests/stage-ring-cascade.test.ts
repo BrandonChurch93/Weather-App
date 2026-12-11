@@ -13,7 +13,8 @@ import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldFormat, WorldObject } from '../src/core/frame';
 import { SIZE_RING } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
-import { RING_CAP, RING_CLOSE, RING_ENTRANCE, RING_HOURS, RING_MARK_ID, RING_SEATS_AT_ONCE, RING_STEPS } from '../src/scenes/now/settings';
+import { easeOverBeats } from '../src/motion/ease';
+import { RING_CAP, RING_CLOSE, RING_ENTRANCE, RING_HOURS, RING_JOIN_SHARE, RING_MARK_ID, RING_RUN, RING_SEATS_AT_ONCE, RING_STEPS } from '../src/scenes/now/settings';
 import { RING, RING_ARC } from '../src/world/small/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
@@ -59,8 +60,11 @@ describe('the hours\' cascade round the ring', () => {
     expect(RING_ENTRANCE.seatBeats).toBeLessThanOrEqual(SEAT_BEATS_BEFORE);
     expect(RING_ENTRANCE.seatBeats).toBeLessThanOrEqual(RING_SEATS_AT_ONCE * RING_ENTRANCE.seatApart + NEAR);
     expect(hoursPart).toBeLessThanOrEqual(HOURS_PART_MOST_BEATS);
-    expect(RING_ENTRANCE.ringFrom).toBe(SIZE_RING.room);
-    expect(RING_ENTRANCE.tubeFrom).toBe(RING_ENTRANCE.ringFrom + RING_ENTRANCE.markBeats);
+    // Restated Dec 11, 2026 for row 353 B (the first glass in one gesture, settings.ts, `RING_ENTRANCE`; before: `ringFrom` was the room and `tubeFrom` came `markBeats` after it):
+    // the head's clock starts as the room comes to rest; the first bead comes before that and is still growing then.
+    expect(RING_ENTRANCE.tubeFrom).toBe(SIZE_RING.room);
+    expect(RING_ENTRANCE.ringFrom).toBeLessThan(RING_ENTRANCE.tubeFrom);
+    expect(RING_ENTRANCE.ringFrom + RING_ENTRANCE.markFormBeats).toBeGreaterThan(RING_ENTRANCE.tubeFrom);
     expect(RING_ENTRANCE.seatsFrom).toBe(RING_ENTRANCE.tubeFrom + RING_ENTRANCE.ringBeats);
     expect(Math.abs(SIZE_RING.beats - (RING_ENTRANCE.seatsFrom + hoursPart))).toBeLessThan(NEAR);
   });
@@ -107,13 +111,19 @@ describe('the close', () => {
     expect(Math.abs(RING_CLOSE.headTurnDeg - (360 + RING_ARC.waveDeg + 3 * RING.tubeShare * DEG))).toBeLessThan(NEAR);
     expect(RING_CLOSE.pastHomeDeg).toBeLessThanOrEqual(RING.markTubes * RING.tubeShare * DEG + NEAR);
     const headAt = (beat: number): number => drawnOf(ringAt(true, beat).mark) * RING_CLOSE.headTurnDeg;
-    const close = RING_ENTRANCE.tubeFrom + RING_ENTRANCE.headBeats;
-    expect(Math.abs(headAt(close) - (360 + RING_CLOSE.pastHomeDeg))).toBeLessThan(1e-6);
-    // The last frame of 30 a second before the close: slower than a degree a frame.
+    // Restated Dec 11, 2026 for row 353 B (settings.ts, `RING_RUN`; before: the close was read at `tubeFrom + headBeats` on the whole number, and
+    // `headBeats + ticksBeats` was `ringBeats`): the run and its landing end at the join, `RING_RUN.joinBeats` after the tube's first beat, a ball's radius
+    // past home; the last ticks' part of the share starts `marksLeadBeats` before the join and is taken off here, so the run alone is read.
+    const marksAt = (beat: number): number => (1 - RING_JOIN_SHARE) * easeOverBeats('swell', beat - RING_ENTRANCE.tubeFrom - (RING_RUN.joinBeats - RING_RUN.marksLeadBeats), RING_ENTRANCE.ringBeats - RING_RUN.joinBeats + RING_RUN.marksLeadBeats) * RING_CLOSE.headTurnDeg;
+    const runAt = (beat: number): number => headAt(beat) - marksAt(beat);
+    const close = RING_ENTRANCE.tubeFrom + RING_RUN.joinBeats;
+    expect(Math.abs(runAt(close) - (360 + RING_CLOSE.pastHomeDeg))).toBeLessThan(1e-6);
+    // The last frame of 30 a second before the close: the run is slower than a degree a frame.
     const frame = 1 / 30;
-    expect(headAt(close) - headAt(close - frame)).toBeLessThan(1);
+    expect(runAt(close) - runAt(close - frame)).toBeLessThan(1);
     // The ticks behind the head finish inside the glass's own beats: the hours' part opens on a whole ring.
-    expect(Math.abs(RING_ENTRANCE.headBeats + RING_ENTRANCE.ticksBeats - RING_ENTRANCE.ringBeats)).toBeLessThan(NEAR);
+    expect(RING_RUN.joinBeats).toBeLessThan(RING_ENTRANCE.ringBeats);
+    expect(RING_RUN.marksLeadBeats).toBeLessThan(RING_RUN.joinBeats);
     expect(drawnOf(ringAt(true, RING_ENTRANCE.seatsFrom).mark)).toBe(1);
   });
 });
@@ -126,6 +136,9 @@ describe('the arc\'s birth', () => {
       const drawn = drawnOf(mark), bead = beadOf(mark);
       if (beat <= RING_ENTRANCE.ringFrom) { expect(drawn, `at ${beat}`).toBe(0); expect(bead, `the bead at ${beat}`).toBe(0); }
       else if (beat <= RING_ENTRANCE.tubeFrom) { expect(drawn, `at ${beat}`).toBe(RING_CAP.stepShare); expect(bead, `the bead at ${beat}`).toBeGreaterThanOrEqual(RING_CAP.capFrom); }
+      // Restated Dec 11, 2026 for row 353 B (before: the bead was whole at the tube's first beat): the bead goes on growing `markFormBeats` from `ringFrom`,
+      // past the tube's first beat, and until it is whole the head has not left it by a step.
+      else if (beat < RING_ENTRANCE.ringFrom + RING_ENTRANCE.markFormBeats - NEAR) { expect(drawn, `at ${beat}`).toBeLessThan(2 * RING_CAP.stepShare); expect(bead, `the bead at ${beat}`).toBeGreaterThanOrEqual(RING_CAP.capFrom); }
       else expect(bead, `the bead at ${beat}`).toBe(1);
       expect(bead, `the bead at ${beat}`).toBeGreaterThanOrEqual(beadBefore);
       expect(bead, `the bead at ${beat}`).toBeLessThanOrEqual(1);
@@ -143,7 +156,8 @@ describe('the arc\'s birth', () => {
         // The way out reads the ring's clock backward.
         const clock = arrives ? beat : SIZE_RING.beats - beat;
         if (clock <= RING_ENTRANCE.ringFrom) { expect(shareOf(mark), `${arrives ? 'in' : 'out'} at ${beat}`).toBe(0); expect(beadOf(mark), `the bead, ${arrives ? 'in' : 'out'} at ${beat}`).toBe(0); expect(drawnOf(mark), `the arc, ${arrives ? 'in' : 'out'} at ${beat}`).toBe(0); }
-        if (drawnOf(mark) > RING_CAP.stepShare) expect(beadOf(mark), `the bead, ${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
+        // Restated Dec 11, 2026 for row 353 B (before: any glass over the first step): the bead is whole wherever the glass stands a step beyond it.
+        if (drawnOf(mark) >= 2 * RING_CAP.stepShare) expect(beadOf(mark), `the bead, ${arrives ? 'in' : 'out'} at ${beat}`).toBe(1);
         if (beadOf(mark) > 0) expect(beadOf(mark), `the bead, ${arrives ? 'in' : 'out'} at ${beat}`).toBeGreaterThanOrEqual(RING_CAP.capFrom);
         if (!arrives && clock <= RING_ENTRANCE.tubeFrom - RING_CAP.capOutBeats) expect(beadOf(mark), `the bead, out at ${beat}`).toBe(0);
       }

@@ -192,200 +192,201 @@ import p186 from '../../data/showcase/kinds/hurricane/fields/index.json?url&no-i
 import p187 from '../../data/showcase/kinds/hurricane/fields/rain/meta.json?url&no-inline';
 import p188 from '../../data/showcase/kinds/hurricane/fields/sky/aurora.json?url&no-inline';
 import p189 from '../../data/showcase/kinds/hurricane/fields/storms/index.json?url&no-inline';
-import p190 from '../../data/showcase/kinds/hurricane/forecast/miami-fl.json?url&no-inline';
-import p191 from '../../data/showcase/kinds/hurricane/grid/miami-fl.json?url&no-inline';
-import p192 from '../../data/showcase/kinds/hurricane/hourly/miami-fl.json?url&no-inline';
-import p193 from '../../data/showcase/kinds/hurricane/manifest.json?url&no-inline';
-import p194 from '../../data/showcase/kinds/hurricane/obs/KMIA.json?url&no-inline';
-import p195 from '../../data/showcase/kinds/hurricane/obslist/KMIA.json?url&no-inline';
-import p196 from '../../data/showcase/kinds/hurricane/points/miami-fl.json?url&no-inline';
-import p197 from '../../data/showcase/kinds/hurricane/stations/miami-fl.json?url&no-inline';
-import p198 from '../../data/showcase/kinds/ice/alerts.json?url&no-inline';
-import p199 from '../../data/showcase/kinds/ice/fields/index.json?url&no-inline';
-import p200 from '../../data/showcase/kinds/ice/fields/rain/meta.json?url&no-inline';
-import p201 from '../../data/showcase/kinds/ice/fields/sky/aurora.json?url&no-inline';
-import p202 from '../../data/showcase/kinds/ice/fields/storms/index.json?url&no-inline';
-import p203 from '../../data/showcase/kinds/ice/forecast/denver-co.json?url&no-inline';
-import p204 from '../../data/showcase/kinds/ice/grid/denver-co.json?url&no-inline';
-import p205 from '../../data/showcase/kinds/ice/hourly/denver-co.json?url&no-inline';
-import p206 from '../../data/showcase/kinds/ice/manifest.json?url&no-inline';
-import p207 from '../../data/showcase/kinds/ice/obs/KBJC.json?url&no-inline';
-import p208 from '../../data/showcase/kinds/ice/obslist/KBJC.json?url&no-inline';
-import p209 from '../../data/showcase/kinds/ice/points/denver-co.json?url&no-inline';
-import p210 from '../../data/showcase/kinds/ice/stations/denver-co.json?url&no-inline';
-import p211 from '../../data/showcase/kinds/northern_lights/alerts.json?url&no-inline';
-import p212 from '../../data/showcase/kinds/northern_lights/fields/index.json?url&no-inline';
-import p213 from '../../data/showcase/kinds/northern_lights/fields/rain/meta.json?url&no-inline';
-import p214 from '../../data/showcase/kinds/northern_lights/fields/sky/aurora.json?url&no-inline';
-import p215 from '../../data/showcase/kinds/northern_lights/fields/storms/index.json?url&no-inline';
-import p216 from '../../data/showcase/kinds/northern_lights/forecast/denver-co.json?url&no-inline';
-import p217 from '../../data/showcase/kinds/northern_lights/grid/denver-co.json?url&no-inline';
-import p218 from '../../data/showcase/kinds/northern_lights/hourly/denver-co.json?url&no-inline';
-import p219 from '../../data/showcase/kinds/northern_lights/manifest.json?url&no-inline';
-import p220 from '../../data/showcase/kinds/northern_lights/obs/KBJC.json?url&no-inline';
-import p221 from '../../data/showcase/kinds/northern_lights/obslist/KBJC.json?url&no-inline';
-import p222 from '../../data/showcase/kinds/northern_lights/points/denver-co.json?url&no-inline';
-import p223 from '../../data/showcase/kinds/northern_lights/stations/denver-co.json?url&no-inline';
-import p224 from '../../data/showcase/kinds/partly_cloudy/alerts.json?url&no-inline';
-import p225 from '../../data/showcase/kinds/partly_cloudy/fields/index.json?url&no-inline';
-import p226 from '../../data/showcase/kinds/partly_cloudy/fields/rain/meta.json?url&no-inline';
-import p227 from '../../data/showcase/kinds/partly_cloudy/fields/sky/aurora.json?url&no-inline';
-import p228 from '../../data/showcase/kinds/partly_cloudy/fields/storms/index.json?url&no-inline';
-import p229 from '../../data/showcase/kinds/partly_cloudy/forecast/denver-co.json?url&no-inline';
-import p230 from '../../data/showcase/kinds/partly_cloudy/grid/denver-co.json?url&no-inline';
-import p231 from '../../data/showcase/kinds/partly_cloudy/hourly/denver-co.json?url&no-inline';
-import p232 from '../../data/showcase/kinds/partly_cloudy/manifest.json?url&no-inline';
-import p233 from '../../data/showcase/kinds/partly_cloudy/obs/KBJC.json?url&no-inline';
-import p234 from '../../data/showcase/kinds/partly_cloudy/obslist/KBJC.json?url&no-inline';
-import p235 from '../../data/showcase/kinds/partly_cloudy/points/denver-co.json?url&no-inline';
-import p236 from '../../data/showcase/kinds/partly_cloudy/stations/denver-co.json?url&no-inline';
-import p237 from '../../data/showcase/kinds/partly_cloudy_night/alerts.json?url&no-inline';
-import p238 from '../../data/showcase/kinds/partly_cloudy_night/fields/index.json?url&no-inline';
-import p239 from '../../data/showcase/kinds/partly_cloudy_night/fields/rain/meta.json?url&no-inline';
-import p240 from '../../data/showcase/kinds/partly_cloudy_night/fields/sky/aurora.json?url&no-inline';
-import p241 from '../../data/showcase/kinds/partly_cloudy_night/fields/storms/index.json?url&no-inline';
-import p242 from '../../data/showcase/kinds/partly_cloudy_night/forecast/denver-co.json?url&no-inline';
-import p243 from '../../data/showcase/kinds/partly_cloudy_night/grid/denver-co.json?url&no-inline';
-import p244 from '../../data/showcase/kinds/partly_cloudy_night/hourly/denver-co.json?url&no-inline';
-import p245 from '../../data/showcase/kinds/partly_cloudy_night/manifest.json?url&no-inline';
-import p246 from '../../data/showcase/kinds/partly_cloudy_night/obs/KBJC.json?url&no-inline';
-import p247 from '../../data/showcase/kinds/partly_cloudy_night/obslist/KBJC.json?url&no-inline';
-import p248 from '../../data/showcase/kinds/partly_cloudy_night/points/denver-co.json?url&no-inline';
-import p249 from '../../data/showcase/kinds/partly_cloudy_night/stations/denver-co.json?url&no-inline';
-import p250 from '../../data/showcase/kinds/rain/alerts.json?url&no-inline';
-import p251 from '../../data/showcase/kinds/rain/fields/index.json?url&no-inline';
-import p252 from '../../data/showcase/kinds/rain/fields/rain/meta.json?url&no-inline';
-import p253 from '../../data/showcase/kinds/rain/fields/sky/aurora.json?url&no-inline';
-import p254 from '../../data/showcase/kinds/rain/fields/storms/index.json?url&no-inline';
-import p255 from '../../data/showcase/kinds/rain/forecast/denver-co.json?url&no-inline';
-import p256 from '../../data/showcase/kinds/rain/grid/denver-co.json?url&no-inline';
-import p257 from '../../data/showcase/kinds/rain/hourly/denver-co.json?url&no-inline';
-import p258 from '../../data/showcase/kinds/rain/manifest.json?url&no-inline';
-import p259 from '../../data/showcase/kinds/rain/obs/KBJC.json?url&no-inline';
-import p260 from '../../data/showcase/kinds/rain/obslist/KBJC.json?url&no-inline';
-import p261 from '../../data/showcase/kinds/rain/points/denver-co.json?url&no-inline';
-import p262 from '../../data/showcase/kinds/rain/stations/denver-co.json?url&no-inline';
-import p263 from '../../data/showcase/kinds/rainbow/alerts.json?url&no-inline';
-import p264 from '../../data/showcase/kinds/rainbow/fields/forecast/2026061818/meta.json?url&no-inline';
-import p265 from '../../data/showcase/kinds/rainbow/fields/index.json?url&no-inline';
-import p266 from '../../data/showcase/kinds/rainbow/fields/now/2026061902/meta.json?url&no-inline';
-import p267 from '../../data/showcase/kinds/rainbow/fields/rain/meta.json?url&no-inline';
-import p268 from '../../data/showcase/kinds/rainbow/fields/sky/aurora.json?url&no-inline';
-import p269 from '../../data/showcase/kinds/rainbow/fields/storms/index.json?url&no-inline';
-import p270 from '../../data/showcase/kinds/rainbow/fields/storms/kffc-sv-0142/20260619T0136Z.json?url&no-inline';
-import p271 from '../../data/showcase/kinds/rainbow/forecast/denver-co.json?url&no-inline';
-import p272 from '../../data/showcase/kinds/rainbow/grid/denver-co.json?url&no-inline';
-import p273 from '../../data/showcase/kinds/rainbow/hourly/denver-co.json?url&no-inline';
-import p274 from '../../data/showcase/kinds/rainbow/manifest.json?url&no-inline';
-import p275 from '../../data/showcase/kinds/rainbow/obs/KBJC.json?url&no-inline';
-import p276 from '../../data/showcase/kinds/rainbow/obslist/KBJC.json?url&no-inline';
-import p277 from '../../data/showcase/kinds/rainbow/points/denver-co.json?url&no-inline';
-import p278 from '../../data/showcase/kinds/rainbow/stations/denver-co.json?url&no-inline';
-import p279 from '../../data/showcase/kinds/showers/alerts.json?url&no-inline';
-import p280 from '../../data/showcase/kinds/showers/fields/index.json?url&no-inline';
-import p281 from '../../data/showcase/kinds/showers/fields/rain/meta.json?url&no-inline';
-import p282 from '../../data/showcase/kinds/showers/fields/sky/aurora.json?url&no-inline';
-import p283 from '../../data/showcase/kinds/showers/fields/storms/index.json?url&no-inline';
-import p284 from '../../data/showcase/kinds/showers/forecast/denver-co.json?url&no-inline';
-import p285 from '../../data/showcase/kinds/showers/grid/denver-co.json?url&no-inline';
-import p286 from '../../data/showcase/kinds/showers/hourly/denver-co.json?url&no-inline';
-import p287 from '../../data/showcase/kinds/showers/manifest.json?url&no-inline';
-import p288 from '../../data/showcase/kinds/showers/obs/KBJC.json?url&no-inline';
-import p289 from '../../data/showcase/kinds/showers/obslist/KBJC.json?url&no-inline';
-import p290 from '../../data/showcase/kinds/showers/points/denver-co.json?url&no-inline';
-import p291 from '../../data/showcase/kinds/showers/stations/denver-co.json?url&no-inline';
-import p292 from '../../data/showcase/kinds/smoke/alerts.json?url&no-inline';
-import p293 from '../../data/showcase/kinds/smoke/fields/index.json?url&no-inline';
-import p294 from '../../data/showcase/kinds/smoke/fields/rain/meta.json?url&no-inline';
-import p295 from '../../data/showcase/kinds/smoke/fields/sky/aurora.json?url&no-inline';
-import p296 from '../../data/showcase/kinds/smoke/fields/storms/index.json?url&no-inline';
-import p297 from '../../data/showcase/kinds/smoke/forecast/denver-co.json?url&no-inline';
-import p298 from '../../data/showcase/kinds/smoke/grid/denver-co.json?url&no-inline';
-import p299 from '../../data/showcase/kinds/smoke/hourly/denver-co.json?url&no-inline';
-import p300 from '../../data/showcase/kinds/smoke/manifest.json?url&no-inline';
-import p301 from '../../data/showcase/kinds/smoke/obs/KBJC.json?url&no-inline';
-import p302 from '../../data/showcase/kinds/smoke/obslist/KBJC.json?url&no-inline';
-import p303 from '../../data/showcase/kinds/smoke/points/denver-co.json?url&no-inline';
-import p304 from '../../data/showcase/kinds/smoke/stations/denver-co.json?url&no-inline';
-import p305 from '../../data/showcase/kinds/snow/alerts.json?url&no-inline';
-import p306 from '../../data/showcase/kinds/snow/fields/index.json?url&no-inline';
-import p307 from '../../data/showcase/kinds/snow/fields/rain/meta.json?url&no-inline';
-import p308 from '../../data/showcase/kinds/snow/fields/sky/aurora.json?url&no-inline';
-import p309 from '../../data/showcase/kinds/snow/fields/storms/index.json?url&no-inline';
-import p310 from '../../data/showcase/kinds/snow/forecast/denver-co.json?url&no-inline';
-import p311 from '../../data/showcase/kinds/snow/grid/denver-co.json?url&no-inline';
-import p312 from '../../data/showcase/kinds/snow/hourly/denver-co.json?url&no-inline';
-import p313 from '../../data/showcase/kinds/snow/manifest.json?url&no-inline';
-import p314 from '../../data/showcase/kinds/snow/obs/KBJC.json?url&no-inline';
-import p315 from '../../data/showcase/kinds/snow/obslist/KBJC.json?url&no-inline';
-import p316 from '../../data/showcase/kinds/snow/points/denver-co.json?url&no-inline';
-import p317 from '../../data/showcase/kinds/snow/stations/denver-co.json?url&no-inline';
-import p318 from '../../data/showcase/kinds/stars/alerts.json?url&no-inline';
-import p319 from '../../data/showcase/kinds/stars/fields/index.json?url&no-inline';
-import p320 from '../../data/showcase/kinds/stars/fields/rain/meta.json?url&no-inline';
-import p321 from '../../data/showcase/kinds/stars/fields/sky/aurora.json?url&no-inline';
-import p322 from '../../data/showcase/kinds/stars/fields/storms/index.json?url&no-inline';
-import p323 from '../../data/showcase/kinds/stars/forecast/denver-co.json?url&no-inline';
-import p324 from '../../data/showcase/kinds/stars/grid/denver-co.json?url&no-inline';
-import p325 from '../../data/showcase/kinds/stars/hourly/denver-co.json?url&no-inline';
-import p326 from '../../data/showcase/kinds/stars/manifest.json?url&no-inline';
-import p327 from '../../data/showcase/kinds/stars/obs/KBJC.json?url&no-inline';
-import p328 from '../../data/showcase/kinds/stars/obslist/KBJC.json?url&no-inline';
-import p329 from '../../data/showcase/kinds/stars/points/denver-co.json?url&no-inline';
-import p330 from '../../data/showcase/kinds/stars/stations/denver-co.json?url&no-inline';
-import p331 from '../../data/showcase/kinds/sunny/alerts.json?url&no-inline';
-import p332 from '../../data/showcase/kinds/sunny/fields/index.json?url&no-inline';
-import p333 from '../../data/showcase/kinds/sunny/fields/rain/meta.json?url&no-inline';
-import p334 from '../../data/showcase/kinds/sunny/fields/sky/aurora.json?url&no-inline';
-import p335 from '../../data/showcase/kinds/sunny/fields/storms/index.json?url&no-inline';
-import p336 from '../../data/showcase/kinds/sunny/forecast/denver-co.json?url&no-inline';
-import p337 from '../../data/showcase/kinds/sunny/grid/denver-co.json?url&no-inline';
-import p338 from '../../data/showcase/kinds/sunny/hourly/denver-co.json?url&no-inline';
-import p339 from '../../data/showcase/kinds/sunny/manifest.json?url&no-inline';
-import p340 from '../../data/showcase/kinds/sunny/obs/KBJC.json?url&no-inline';
-import p341 from '../../data/showcase/kinds/sunny/obslist/KBJC.json?url&no-inline';
-import p342 from '../../data/showcase/kinds/sunny/points/denver-co.json?url&no-inline';
-import p343 from '../../data/showcase/kinds/sunny/stations/denver-co.json?url&no-inline';
-import p344 from '../../data/showcase/kinds/thunderstorm/alerts.json?url&no-inline';
-import p345 from '../../data/showcase/kinds/thunderstorm/fields/index.json?url&no-inline';
-import p346 from '../../data/showcase/kinds/thunderstorm/fields/rain/meta.json?url&no-inline';
-import p347 from '../../data/showcase/kinds/thunderstorm/fields/sky/aurora.json?url&no-inline';
-import p348 from '../../data/showcase/kinds/thunderstorm/fields/storms/index.json?url&no-inline';
-import p349 from '../../data/showcase/kinds/thunderstorm/forecast/denver-co.json?url&no-inline';
-import p350 from '../../data/showcase/kinds/thunderstorm/grid/denver-co.json?url&no-inline';
-import p351 from '../../data/showcase/kinds/thunderstorm/hourly/denver-co.json?url&no-inline';
-import p352 from '../../data/showcase/kinds/thunderstorm/manifest.json?url&no-inline';
-import p353 from '../../data/showcase/kinds/thunderstorm/obs/KBJC.json?url&no-inline';
-import p354 from '../../data/showcase/kinds/thunderstorm/obslist/KBJC.json?url&no-inline';
-import p355 from '../../data/showcase/kinds/thunderstorm/points/denver-co.json?url&no-inline';
-import p356 from '../../data/showcase/kinds/thunderstorm/stations/denver-co.json?url&no-inline';
-import p357 from '../../data/showcase/kinds/tornado/alerts.json?url&no-inline';
-import p358 from '../../data/showcase/kinds/tornado/fields/index.json?url&no-inline';
-import p359 from '../../data/showcase/kinds/tornado/fields/rain/meta.json?url&no-inline';
-import p360 from '../../data/showcase/kinds/tornado/fields/sky/aurora.json?url&no-inline';
-import p361 from '../../data/showcase/kinds/tornado/fields/storms/index.json?url&no-inline';
-import p362 from '../../data/showcase/kinds/tornado/fields/storms/kbou-to-0031/20260618T2254Z.json?url&no-inline';
-import p363 from '../../data/showcase/kinds/tornado/forecast/denver-co.json?url&no-inline';
-import p364 from '../../data/showcase/kinds/tornado/grid/denver-co.json?url&no-inline';
-import p365 from '../../data/showcase/kinds/tornado/hourly/denver-co.json?url&no-inline';
-import p366 from '../../data/showcase/kinds/tornado/manifest.json?url&no-inline';
-import p367 from '../../data/showcase/kinds/tornado/obs/KBJC.json?url&no-inline';
-import p368 from '../../data/showcase/kinds/tornado/obslist/KBJC.json?url&no-inline';
-import p369 from '../../data/showcase/kinds/tornado/points/denver-co.json?url&no-inline';
-import p370 from '../../data/showcase/kinds/tornado/stations/denver-co.json?url&no-inline';
-import p371 from '../../data/showcase/kinds/windy/alerts.json?url&no-inline';
-import p372 from '../../data/showcase/kinds/windy/fields/index.json?url&no-inline';
-import p373 from '../../data/showcase/kinds/windy/fields/rain/meta.json?url&no-inline';
-import p374 from '../../data/showcase/kinds/windy/fields/sky/aurora.json?url&no-inline';
-import p375 from '../../data/showcase/kinds/windy/fields/storms/index.json?url&no-inline';
-import p376 from '../../data/showcase/kinds/windy/forecast/denver-co.json?url&no-inline';
-import p377 from '../../data/showcase/kinds/windy/grid/denver-co.json?url&no-inline';
-import p378 from '../../data/showcase/kinds/windy/hourly/denver-co.json?url&no-inline';
-import p379 from '../../data/showcase/kinds/windy/manifest.json?url&no-inline';
-import p380 from '../../data/showcase/kinds/windy/obs/KBJC.json?url&no-inline';
-import p381 from '../../data/showcase/kinds/windy/obslist/KBJC.json?url&no-inline';
-import p382 from '../../data/showcase/kinds/windy/points/denver-co.json?url&no-inline';
-import p383 from '../../data/showcase/kinds/windy/stations/denver-co.json?url&no-inline';
+import p190 from '../../data/showcase/kinds/hurricane/fields/storms/kmfl-hu-1009/20260910T1654Z.json?url&no-inline';
+import p191 from '../../data/showcase/kinds/hurricane/forecast/miami-fl.json?url&no-inline';
+import p192 from '../../data/showcase/kinds/hurricane/grid/miami-fl.json?url&no-inline';
+import p193 from '../../data/showcase/kinds/hurricane/hourly/miami-fl.json?url&no-inline';
+import p194 from '../../data/showcase/kinds/hurricane/manifest.json?url&no-inline';
+import p195 from '../../data/showcase/kinds/hurricane/obs/KMIA.json?url&no-inline';
+import p196 from '../../data/showcase/kinds/hurricane/obslist/KMIA.json?url&no-inline';
+import p197 from '../../data/showcase/kinds/hurricane/points/miami-fl.json?url&no-inline';
+import p198 from '../../data/showcase/kinds/hurricane/stations/miami-fl.json?url&no-inline';
+import p199 from '../../data/showcase/kinds/ice/alerts.json?url&no-inline';
+import p200 from '../../data/showcase/kinds/ice/fields/index.json?url&no-inline';
+import p201 from '../../data/showcase/kinds/ice/fields/rain/meta.json?url&no-inline';
+import p202 from '../../data/showcase/kinds/ice/fields/sky/aurora.json?url&no-inline';
+import p203 from '../../data/showcase/kinds/ice/fields/storms/index.json?url&no-inline';
+import p204 from '../../data/showcase/kinds/ice/forecast/denver-co.json?url&no-inline';
+import p205 from '../../data/showcase/kinds/ice/grid/denver-co.json?url&no-inline';
+import p206 from '../../data/showcase/kinds/ice/hourly/denver-co.json?url&no-inline';
+import p207 from '../../data/showcase/kinds/ice/manifest.json?url&no-inline';
+import p208 from '../../data/showcase/kinds/ice/obs/KBJC.json?url&no-inline';
+import p209 from '../../data/showcase/kinds/ice/obslist/KBJC.json?url&no-inline';
+import p210 from '../../data/showcase/kinds/ice/points/denver-co.json?url&no-inline';
+import p211 from '../../data/showcase/kinds/ice/stations/denver-co.json?url&no-inline';
+import p212 from '../../data/showcase/kinds/northern_lights/alerts.json?url&no-inline';
+import p213 from '../../data/showcase/kinds/northern_lights/fields/index.json?url&no-inline';
+import p214 from '../../data/showcase/kinds/northern_lights/fields/rain/meta.json?url&no-inline';
+import p215 from '../../data/showcase/kinds/northern_lights/fields/sky/aurora.json?url&no-inline';
+import p216 from '../../data/showcase/kinds/northern_lights/fields/storms/index.json?url&no-inline';
+import p217 from '../../data/showcase/kinds/northern_lights/forecast/denver-co.json?url&no-inline';
+import p218 from '../../data/showcase/kinds/northern_lights/grid/denver-co.json?url&no-inline';
+import p219 from '../../data/showcase/kinds/northern_lights/hourly/denver-co.json?url&no-inline';
+import p220 from '../../data/showcase/kinds/northern_lights/manifest.json?url&no-inline';
+import p221 from '../../data/showcase/kinds/northern_lights/obs/KBJC.json?url&no-inline';
+import p222 from '../../data/showcase/kinds/northern_lights/obslist/KBJC.json?url&no-inline';
+import p223 from '../../data/showcase/kinds/northern_lights/points/denver-co.json?url&no-inline';
+import p224 from '../../data/showcase/kinds/northern_lights/stations/denver-co.json?url&no-inline';
+import p225 from '../../data/showcase/kinds/partly_cloudy/alerts.json?url&no-inline';
+import p226 from '../../data/showcase/kinds/partly_cloudy/fields/index.json?url&no-inline';
+import p227 from '../../data/showcase/kinds/partly_cloudy/fields/rain/meta.json?url&no-inline';
+import p228 from '../../data/showcase/kinds/partly_cloudy/fields/sky/aurora.json?url&no-inline';
+import p229 from '../../data/showcase/kinds/partly_cloudy/fields/storms/index.json?url&no-inline';
+import p230 from '../../data/showcase/kinds/partly_cloudy/forecast/denver-co.json?url&no-inline';
+import p231 from '../../data/showcase/kinds/partly_cloudy/grid/denver-co.json?url&no-inline';
+import p232 from '../../data/showcase/kinds/partly_cloudy/hourly/denver-co.json?url&no-inline';
+import p233 from '../../data/showcase/kinds/partly_cloudy/manifest.json?url&no-inline';
+import p234 from '../../data/showcase/kinds/partly_cloudy/obs/KBJC.json?url&no-inline';
+import p235 from '../../data/showcase/kinds/partly_cloudy/obslist/KBJC.json?url&no-inline';
+import p236 from '../../data/showcase/kinds/partly_cloudy/points/denver-co.json?url&no-inline';
+import p237 from '../../data/showcase/kinds/partly_cloudy/stations/denver-co.json?url&no-inline';
+import p238 from '../../data/showcase/kinds/partly_cloudy_night/alerts.json?url&no-inline';
+import p239 from '../../data/showcase/kinds/partly_cloudy_night/fields/index.json?url&no-inline';
+import p240 from '../../data/showcase/kinds/partly_cloudy_night/fields/rain/meta.json?url&no-inline';
+import p241 from '../../data/showcase/kinds/partly_cloudy_night/fields/sky/aurora.json?url&no-inline';
+import p242 from '../../data/showcase/kinds/partly_cloudy_night/fields/storms/index.json?url&no-inline';
+import p243 from '../../data/showcase/kinds/partly_cloudy_night/forecast/denver-co.json?url&no-inline';
+import p244 from '../../data/showcase/kinds/partly_cloudy_night/grid/denver-co.json?url&no-inline';
+import p245 from '../../data/showcase/kinds/partly_cloudy_night/hourly/denver-co.json?url&no-inline';
+import p246 from '../../data/showcase/kinds/partly_cloudy_night/manifest.json?url&no-inline';
+import p247 from '../../data/showcase/kinds/partly_cloudy_night/obs/KBJC.json?url&no-inline';
+import p248 from '../../data/showcase/kinds/partly_cloudy_night/obslist/KBJC.json?url&no-inline';
+import p249 from '../../data/showcase/kinds/partly_cloudy_night/points/denver-co.json?url&no-inline';
+import p250 from '../../data/showcase/kinds/partly_cloudy_night/stations/denver-co.json?url&no-inline';
+import p251 from '../../data/showcase/kinds/rain/alerts.json?url&no-inline';
+import p252 from '../../data/showcase/kinds/rain/fields/index.json?url&no-inline';
+import p253 from '../../data/showcase/kinds/rain/fields/rain/meta.json?url&no-inline';
+import p254 from '../../data/showcase/kinds/rain/fields/sky/aurora.json?url&no-inline';
+import p255 from '../../data/showcase/kinds/rain/fields/storms/index.json?url&no-inline';
+import p256 from '../../data/showcase/kinds/rain/forecast/denver-co.json?url&no-inline';
+import p257 from '../../data/showcase/kinds/rain/grid/denver-co.json?url&no-inline';
+import p258 from '../../data/showcase/kinds/rain/hourly/denver-co.json?url&no-inline';
+import p259 from '../../data/showcase/kinds/rain/manifest.json?url&no-inline';
+import p260 from '../../data/showcase/kinds/rain/obs/KBJC.json?url&no-inline';
+import p261 from '../../data/showcase/kinds/rain/obslist/KBJC.json?url&no-inline';
+import p262 from '../../data/showcase/kinds/rain/points/denver-co.json?url&no-inline';
+import p263 from '../../data/showcase/kinds/rain/stations/denver-co.json?url&no-inline';
+import p264 from '../../data/showcase/kinds/rainbow/alerts.json?url&no-inline';
+import p265 from '../../data/showcase/kinds/rainbow/fields/forecast/2026061818/meta.json?url&no-inline';
+import p266 from '../../data/showcase/kinds/rainbow/fields/index.json?url&no-inline';
+import p267 from '../../data/showcase/kinds/rainbow/fields/now/2026061902/meta.json?url&no-inline';
+import p268 from '../../data/showcase/kinds/rainbow/fields/rain/meta.json?url&no-inline';
+import p269 from '../../data/showcase/kinds/rainbow/fields/sky/aurora.json?url&no-inline';
+import p270 from '../../data/showcase/kinds/rainbow/fields/storms/index.json?url&no-inline';
+import p271 from '../../data/showcase/kinds/rainbow/fields/storms/kffc-sv-0142/20260619T0136Z.json?url&no-inline';
+import p272 from '../../data/showcase/kinds/rainbow/forecast/denver-co.json?url&no-inline';
+import p273 from '../../data/showcase/kinds/rainbow/grid/denver-co.json?url&no-inline';
+import p274 from '../../data/showcase/kinds/rainbow/hourly/denver-co.json?url&no-inline';
+import p275 from '../../data/showcase/kinds/rainbow/manifest.json?url&no-inline';
+import p276 from '../../data/showcase/kinds/rainbow/obs/KBJC.json?url&no-inline';
+import p277 from '../../data/showcase/kinds/rainbow/obslist/KBJC.json?url&no-inline';
+import p278 from '../../data/showcase/kinds/rainbow/points/denver-co.json?url&no-inline';
+import p279 from '../../data/showcase/kinds/rainbow/stations/denver-co.json?url&no-inline';
+import p280 from '../../data/showcase/kinds/showers/alerts.json?url&no-inline';
+import p281 from '../../data/showcase/kinds/showers/fields/index.json?url&no-inline';
+import p282 from '../../data/showcase/kinds/showers/fields/rain/meta.json?url&no-inline';
+import p283 from '../../data/showcase/kinds/showers/fields/sky/aurora.json?url&no-inline';
+import p284 from '../../data/showcase/kinds/showers/fields/storms/index.json?url&no-inline';
+import p285 from '../../data/showcase/kinds/showers/forecast/denver-co.json?url&no-inline';
+import p286 from '../../data/showcase/kinds/showers/grid/denver-co.json?url&no-inline';
+import p287 from '../../data/showcase/kinds/showers/hourly/denver-co.json?url&no-inline';
+import p288 from '../../data/showcase/kinds/showers/manifest.json?url&no-inline';
+import p289 from '../../data/showcase/kinds/showers/obs/KBJC.json?url&no-inline';
+import p290 from '../../data/showcase/kinds/showers/obslist/KBJC.json?url&no-inline';
+import p291 from '../../data/showcase/kinds/showers/points/denver-co.json?url&no-inline';
+import p292 from '../../data/showcase/kinds/showers/stations/denver-co.json?url&no-inline';
+import p293 from '../../data/showcase/kinds/smoke/alerts.json?url&no-inline';
+import p294 from '../../data/showcase/kinds/smoke/fields/index.json?url&no-inline';
+import p295 from '../../data/showcase/kinds/smoke/fields/rain/meta.json?url&no-inline';
+import p296 from '../../data/showcase/kinds/smoke/fields/sky/aurora.json?url&no-inline';
+import p297 from '../../data/showcase/kinds/smoke/fields/storms/index.json?url&no-inline';
+import p298 from '../../data/showcase/kinds/smoke/forecast/denver-co.json?url&no-inline';
+import p299 from '../../data/showcase/kinds/smoke/grid/denver-co.json?url&no-inline';
+import p300 from '../../data/showcase/kinds/smoke/hourly/denver-co.json?url&no-inline';
+import p301 from '../../data/showcase/kinds/smoke/manifest.json?url&no-inline';
+import p302 from '../../data/showcase/kinds/smoke/obs/KBJC.json?url&no-inline';
+import p303 from '../../data/showcase/kinds/smoke/obslist/KBJC.json?url&no-inline';
+import p304 from '../../data/showcase/kinds/smoke/points/denver-co.json?url&no-inline';
+import p305 from '../../data/showcase/kinds/smoke/stations/denver-co.json?url&no-inline';
+import p306 from '../../data/showcase/kinds/snow/alerts.json?url&no-inline';
+import p307 from '../../data/showcase/kinds/snow/fields/index.json?url&no-inline';
+import p308 from '../../data/showcase/kinds/snow/fields/rain/meta.json?url&no-inline';
+import p309 from '../../data/showcase/kinds/snow/fields/sky/aurora.json?url&no-inline';
+import p310 from '../../data/showcase/kinds/snow/fields/storms/index.json?url&no-inline';
+import p311 from '../../data/showcase/kinds/snow/forecast/denver-co.json?url&no-inline';
+import p312 from '../../data/showcase/kinds/snow/grid/denver-co.json?url&no-inline';
+import p313 from '../../data/showcase/kinds/snow/hourly/denver-co.json?url&no-inline';
+import p314 from '../../data/showcase/kinds/snow/manifest.json?url&no-inline';
+import p315 from '../../data/showcase/kinds/snow/obs/KBJC.json?url&no-inline';
+import p316 from '../../data/showcase/kinds/snow/obslist/KBJC.json?url&no-inline';
+import p317 from '../../data/showcase/kinds/snow/points/denver-co.json?url&no-inline';
+import p318 from '../../data/showcase/kinds/snow/stations/denver-co.json?url&no-inline';
+import p319 from '../../data/showcase/kinds/stars/alerts.json?url&no-inline';
+import p320 from '../../data/showcase/kinds/stars/fields/index.json?url&no-inline';
+import p321 from '../../data/showcase/kinds/stars/fields/rain/meta.json?url&no-inline';
+import p322 from '../../data/showcase/kinds/stars/fields/sky/aurora.json?url&no-inline';
+import p323 from '../../data/showcase/kinds/stars/fields/storms/index.json?url&no-inline';
+import p324 from '../../data/showcase/kinds/stars/forecast/denver-co.json?url&no-inline';
+import p325 from '../../data/showcase/kinds/stars/grid/denver-co.json?url&no-inline';
+import p326 from '../../data/showcase/kinds/stars/hourly/denver-co.json?url&no-inline';
+import p327 from '../../data/showcase/kinds/stars/manifest.json?url&no-inline';
+import p328 from '../../data/showcase/kinds/stars/obs/KBJC.json?url&no-inline';
+import p329 from '../../data/showcase/kinds/stars/obslist/KBJC.json?url&no-inline';
+import p330 from '../../data/showcase/kinds/stars/points/denver-co.json?url&no-inline';
+import p331 from '../../data/showcase/kinds/stars/stations/denver-co.json?url&no-inline';
+import p332 from '../../data/showcase/kinds/sunny/alerts.json?url&no-inline';
+import p333 from '../../data/showcase/kinds/sunny/fields/index.json?url&no-inline';
+import p334 from '../../data/showcase/kinds/sunny/fields/rain/meta.json?url&no-inline';
+import p335 from '../../data/showcase/kinds/sunny/fields/sky/aurora.json?url&no-inline';
+import p336 from '../../data/showcase/kinds/sunny/fields/storms/index.json?url&no-inline';
+import p337 from '../../data/showcase/kinds/sunny/forecast/denver-co.json?url&no-inline';
+import p338 from '../../data/showcase/kinds/sunny/grid/denver-co.json?url&no-inline';
+import p339 from '../../data/showcase/kinds/sunny/hourly/denver-co.json?url&no-inline';
+import p340 from '../../data/showcase/kinds/sunny/manifest.json?url&no-inline';
+import p341 from '../../data/showcase/kinds/sunny/obs/KBJC.json?url&no-inline';
+import p342 from '../../data/showcase/kinds/sunny/obslist/KBJC.json?url&no-inline';
+import p343 from '../../data/showcase/kinds/sunny/points/denver-co.json?url&no-inline';
+import p344 from '../../data/showcase/kinds/sunny/stations/denver-co.json?url&no-inline';
+import p345 from '../../data/showcase/kinds/thunderstorm/alerts.json?url&no-inline';
+import p346 from '../../data/showcase/kinds/thunderstorm/fields/index.json?url&no-inline';
+import p347 from '../../data/showcase/kinds/thunderstorm/fields/rain/meta.json?url&no-inline';
+import p348 from '../../data/showcase/kinds/thunderstorm/fields/sky/aurora.json?url&no-inline';
+import p349 from '../../data/showcase/kinds/thunderstorm/fields/storms/index.json?url&no-inline';
+import p350 from '../../data/showcase/kinds/thunderstorm/forecast/denver-co.json?url&no-inline';
+import p351 from '../../data/showcase/kinds/thunderstorm/grid/denver-co.json?url&no-inline';
+import p352 from '../../data/showcase/kinds/thunderstorm/hourly/denver-co.json?url&no-inline';
+import p353 from '../../data/showcase/kinds/thunderstorm/manifest.json?url&no-inline';
+import p354 from '../../data/showcase/kinds/thunderstorm/obs/KBJC.json?url&no-inline';
+import p355 from '../../data/showcase/kinds/thunderstorm/obslist/KBJC.json?url&no-inline';
+import p356 from '../../data/showcase/kinds/thunderstorm/points/denver-co.json?url&no-inline';
+import p357 from '../../data/showcase/kinds/thunderstorm/stations/denver-co.json?url&no-inline';
+import p358 from '../../data/showcase/kinds/tornado/alerts.json?url&no-inline';
+import p359 from '../../data/showcase/kinds/tornado/fields/index.json?url&no-inline';
+import p360 from '../../data/showcase/kinds/tornado/fields/rain/meta.json?url&no-inline';
+import p361 from '../../data/showcase/kinds/tornado/fields/sky/aurora.json?url&no-inline';
+import p362 from '../../data/showcase/kinds/tornado/fields/storms/index.json?url&no-inline';
+import p363 from '../../data/showcase/kinds/tornado/fields/storms/kbou-to-0031/20260618T2254Z.json?url&no-inline';
+import p364 from '../../data/showcase/kinds/tornado/forecast/denver-co.json?url&no-inline';
+import p365 from '../../data/showcase/kinds/tornado/grid/denver-co.json?url&no-inline';
+import p366 from '../../data/showcase/kinds/tornado/hourly/denver-co.json?url&no-inline';
+import p367 from '../../data/showcase/kinds/tornado/manifest.json?url&no-inline';
+import p368 from '../../data/showcase/kinds/tornado/obs/KBJC.json?url&no-inline';
+import p369 from '../../data/showcase/kinds/tornado/obslist/KBJC.json?url&no-inline';
+import p370 from '../../data/showcase/kinds/tornado/points/denver-co.json?url&no-inline';
+import p371 from '../../data/showcase/kinds/tornado/stations/denver-co.json?url&no-inline';
+import p372 from '../../data/showcase/kinds/windy/alerts.json?url&no-inline';
+import p373 from '../../data/showcase/kinds/windy/fields/index.json?url&no-inline';
+import p374 from '../../data/showcase/kinds/windy/fields/rain/meta.json?url&no-inline';
+import p375 from '../../data/showcase/kinds/windy/fields/sky/aurora.json?url&no-inline';
+import p376 from '../../data/showcase/kinds/windy/fields/storms/index.json?url&no-inline';
+import p377 from '../../data/showcase/kinds/windy/forecast/denver-co.json?url&no-inline';
+import p378 from '../../data/showcase/kinds/windy/grid/denver-co.json?url&no-inline';
+import p379 from '../../data/showcase/kinds/windy/hourly/denver-co.json?url&no-inline';
+import p380 from '../../data/showcase/kinds/windy/manifest.json?url&no-inline';
+import p381 from '../../data/showcase/kinds/windy/obs/KBJC.json?url&no-inline';
+import p382 from '../../data/showcase/kinds/windy/obslist/KBJC.json?url&no-inline';
+import p383 from '../../data/showcase/kinds/windy/points/denver-co.json?url&no-inline';
+import p384 from '../../data/showcase/kinds/windy/stations/denver-co.json?url&no-inline';
 
 const LIST: Record<string, string> = {
   'data/showcase/day/alerts.json': p0,
@@ -578,199 +579,200 @@ const LIST: Record<string, string> = {
   'data/showcase/kinds/hurricane/fields/rain/meta.json': p187,
   'data/showcase/kinds/hurricane/fields/sky/aurora.json': p188,
   'data/showcase/kinds/hurricane/fields/storms/index.json': p189,
-  'data/showcase/kinds/hurricane/forecast/miami-fl.json': p190,
-  'data/showcase/kinds/hurricane/grid/miami-fl.json': p191,
-  'data/showcase/kinds/hurricane/hourly/miami-fl.json': p192,
-  'data/showcase/kinds/hurricane/manifest.json': p193,
-  'data/showcase/kinds/hurricane/obs/KMIA.json': p194,
-  'data/showcase/kinds/hurricane/obslist/KMIA.json': p195,
-  'data/showcase/kinds/hurricane/points/miami-fl.json': p196,
-  'data/showcase/kinds/hurricane/stations/miami-fl.json': p197,
-  'data/showcase/kinds/ice/alerts.json': p198,
-  'data/showcase/kinds/ice/fields/index.json': p199,
-  'data/showcase/kinds/ice/fields/rain/meta.json': p200,
-  'data/showcase/kinds/ice/fields/sky/aurora.json': p201,
-  'data/showcase/kinds/ice/fields/storms/index.json': p202,
-  'data/showcase/kinds/ice/forecast/denver-co.json': p203,
-  'data/showcase/kinds/ice/grid/denver-co.json': p204,
-  'data/showcase/kinds/ice/hourly/denver-co.json': p205,
-  'data/showcase/kinds/ice/manifest.json': p206,
-  'data/showcase/kinds/ice/obs/KBJC.json': p207,
-  'data/showcase/kinds/ice/obslist/KBJC.json': p208,
-  'data/showcase/kinds/ice/points/denver-co.json': p209,
-  'data/showcase/kinds/ice/stations/denver-co.json': p210,
-  'data/showcase/kinds/northern_lights/alerts.json': p211,
-  'data/showcase/kinds/northern_lights/fields/index.json': p212,
-  'data/showcase/kinds/northern_lights/fields/rain/meta.json': p213,
-  'data/showcase/kinds/northern_lights/fields/sky/aurora.json': p214,
-  'data/showcase/kinds/northern_lights/fields/storms/index.json': p215,
-  'data/showcase/kinds/northern_lights/forecast/denver-co.json': p216,
-  'data/showcase/kinds/northern_lights/grid/denver-co.json': p217,
-  'data/showcase/kinds/northern_lights/hourly/denver-co.json': p218,
-  'data/showcase/kinds/northern_lights/manifest.json': p219,
-  'data/showcase/kinds/northern_lights/obs/KBJC.json': p220,
-  'data/showcase/kinds/northern_lights/obslist/KBJC.json': p221,
-  'data/showcase/kinds/northern_lights/points/denver-co.json': p222,
-  'data/showcase/kinds/northern_lights/stations/denver-co.json': p223,
-  'data/showcase/kinds/partly_cloudy/alerts.json': p224,
-  'data/showcase/kinds/partly_cloudy/fields/index.json': p225,
-  'data/showcase/kinds/partly_cloudy/fields/rain/meta.json': p226,
-  'data/showcase/kinds/partly_cloudy/fields/sky/aurora.json': p227,
-  'data/showcase/kinds/partly_cloudy/fields/storms/index.json': p228,
-  'data/showcase/kinds/partly_cloudy/forecast/denver-co.json': p229,
-  'data/showcase/kinds/partly_cloudy/grid/denver-co.json': p230,
-  'data/showcase/kinds/partly_cloudy/hourly/denver-co.json': p231,
-  'data/showcase/kinds/partly_cloudy/manifest.json': p232,
-  'data/showcase/kinds/partly_cloudy/obs/KBJC.json': p233,
-  'data/showcase/kinds/partly_cloudy/obslist/KBJC.json': p234,
-  'data/showcase/kinds/partly_cloudy/points/denver-co.json': p235,
-  'data/showcase/kinds/partly_cloudy/stations/denver-co.json': p236,
-  'data/showcase/kinds/partly_cloudy_night/alerts.json': p237,
-  'data/showcase/kinds/partly_cloudy_night/fields/index.json': p238,
-  'data/showcase/kinds/partly_cloudy_night/fields/rain/meta.json': p239,
-  'data/showcase/kinds/partly_cloudy_night/fields/sky/aurora.json': p240,
-  'data/showcase/kinds/partly_cloudy_night/fields/storms/index.json': p241,
-  'data/showcase/kinds/partly_cloudy_night/forecast/denver-co.json': p242,
-  'data/showcase/kinds/partly_cloudy_night/grid/denver-co.json': p243,
-  'data/showcase/kinds/partly_cloudy_night/hourly/denver-co.json': p244,
-  'data/showcase/kinds/partly_cloudy_night/manifest.json': p245,
-  'data/showcase/kinds/partly_cloudy_night/obs/KBJC.json': p246,
-  'data/showcase/kinds/partly_cloudy_night/obslist/KBJC.json': p247,
-  'data/showcase/kinds/partly_cloudy_night/points/denver-co.json': p248,
-  'data/showcase/kinds/partly_cloudy_night/stations/denver-co.json': p249,
-  'data/showcase/kinds/rain/alerts.json': p250,
-  'data/showcase/kinds/rain/fields/index.json': p251,
-  'data/showcase/kinds/rain/fields/rain/meta.json': p252,
-  'data/showcase/kinds/rain/fields/sky/aurora.json': p253,
-  'data/showcase/kinds/rain/fields/storms/index.json': p254,
-  'data/showcase/kinds/rain/forecast/denver-co.json': p255,
-  'data/showcase/kinds/rain/grid/denver-co.json': p256,
-  'data/showcase/kinds/rain/hourly/denver-co.json': p257,
-  'data/showcase/kinds/rain/manifest.json': p258,
-  'data/showcase/kinds/rain/obs/KBJC.json': p259,
-  'data/showcase/kinds/rain/obslist/KBJC.json': p260,
-  'data/showcase/kinds/rain/points/denver-co.json': p261,
-  'data/showcase/kinds/rain/stations/denver-co.json': p262,
-  'data/showcase/kinds/rainbow/alerts.json': p263,
-  'data/showcase/kinds/rainbow/fields/forecast/2026061818/meta.json': p264,
-  'data/showcase/kinds/rainbow/fields/index.json': p265,
-  'data/showcase/kinds/rainbow/fields/now/2026061902/meta.json': p266,
-  'data/showcase/kinds/rainbow/fields/rain/meta.json': p267,
-  'data/showcase/kinds/rainbow/fields/sky/aurora.json': p268,
-  'data/showcase/kinds/rainbow/fields/storms/index.json': p269,
-  'data/showcase/kinds/rainbow/fields/storms/kffc-sv-0142/20260619T0136Z.json': p270,
-  'data/showcase/kinds/rainbow/forecast/denver-co.json': p271,
-  'data/showcase/kinds/rainbow/grid/denver-co.json': p272,
-  'data/showcase/kinds/rainbow/hourly/denver-co.json': p273,
-  'data/showcase/kinds/rainbow/manifest.json': p274,
-  'data/showcase/kinds/rainbow/obs/KBJC.json': p275,
-  'data/showcase/kinds/rainbow/obslist/KBJC.json': p276,
-  'data/showcase/kinds/rainbow/points/denver-co.json': p277,
-  'data/showcase/kinds/rainbow/stations/denver-co.json': p278,
-  'data/showcase/kinds/showers/alerts.json': p279,
-  'data/showcase/kinds/showers/fields/index.json': p280,
-  'data/showcase/kinds/showers/fields/rain/meta.json': p281,
-  'data/showcase/kinds/showers/fields/sky/aurora.json': p282,
-  'data/showcase/kinds/showers/fields/storms/index.json': p283,
-  'data/showcase/kinds/showers/forecast/denver-co.json': p284,
-  'data/showcase/kinds/showers/grid/denver-co.json': p285,
-  'data/showcase/kinds/showers/hourly/denver-co.json': p286,
-  'data/showcase/kinds/showers/manifest.json': p287,
-  'data/showcase/kinds/showers/obs/KBJC.json': p288,
-  'data/showcase/kinds/showers/obslist/KBJC.json': p289,
-  'data/showcase/kinds/showers/points/denver-co.json': p290,
-  'data/showcase/kinds/showers/stations/denver-co.json': p291,
-  'data/showcase/kinds/smoke/alerts.json': p292,
-  'data/showcase/kinds/smoke/fields/index.json': p293,
-  'data/showcase/kinds/smoke/fields/rain/meta.json': p294,
-  'data/showcase/kinds/smoke/fields/sky/aurora.json': p295,
-  'data/showcase/kinds/smoke/fields/storms/index.json': p296,
-  'data/showcase/kinds/smoke/forecast/denver-co.json': p297,
-  'data/showcase/kinds/smoke/grid/denver-co.json': p298,
-  'data/showcase/kinds/smoke/hourly/denver-co.json': p299,
-  'data/showcase/kinds/smoke/manifest.json': p300,
-  'data/showcase/kinds/smoke/obs/KBJC.json': p301,
-  'data/showcase/kinds/smoke/obslist/KBJC.json': p302,
-  'data/showcase/kinds/smoke/points/denver-co.json': p303,
-  'data/showcase/kinds/smoke/stations/denver-co.json': p304,
-  'data/showcase/kinds/snow/alerts.json': p305,
-  'data/showcase/kinds/snow/fields/index.json': p306,
-  'data/showcase/kinds/snow/fields/rain/meta.json': p307,
-  'data/showcase/kinds/snow/fields/sky/aurora.json': p308,
-  'data/showcase/kinds/snow/fields/storms/index.json': p309,
-  'data/showcase/kinds/snow/forecast/denver-co.json': p310,
-  'data/showcase/kinds/snow/grid/denver-co.json': p311,
-  'data/showcase/kinds/snow/hourly/denver-co.json': p312,
-  'data/showcase/kinds/snow/manifest.json': p313,
-  'data/showcase/kinds/snow/obs/KBJC.json': p314,
-  'data/showcase/kinds/snow/obslist/KBJC.json': p315,
-  'data/showcase/kinds/snow/points/denver-co.json': p316,
-  'data/showcase/kinds/snow/stations/denver-co.json': p317,
-  'data/showcase/kinds/stars/alerts.json': p318,
-  'data/showcase/kinds/stars/fields/index.json': p319,
-  'data/showcase/kinds/stars/fields/rain/meta.json': p320,
-  'data/showcase/kinds/stars/fields/sky/aurora.json': p321,
-  'data/showcase/kinds/stars/fields/storms/index.json': p322,
-  'data/showcase/kinds/stars/forecast/denver-co.json': p323,
-  'data/showcase/kinds/stars/grid/denver-co.json': p324,
-  'data/showcase/kinds/stars/hourly/denver-co.json': p325,
-  'data/showcase/kinds/stars/manifest.json': p326,
-  'data/showcase/kinds/stars/obs/KBJC.json': p327,
-  'data/showcase/kinds/stars/obslist/KBJC.json': p328,
-  'data/showcase/kinds/stars/points/denver-co.json': p329,
-  'data/showcase/kinds/stars/stations/denver-co.json': p330,
-  'data/showcase/kinds/sunny/alerts.json': p331,
-  'data/showcase/kinds/sunny/fields/index.json': p332,
-  'data/showcase/kinds/sunny/fields/rain/meta.json': p333,
-  'data/showcase/kinds/sunny/fields/sky/aurora.json': p334,
-  'data/showcase/kinds/sunny/fields/storms/index.json': p335,
-  'data/showcase/kinds/sunny/forecast/denver-co.json': p336,
-  'data/showcase/kinds/sunny/grid/denver-co.json': p337,
-  'data/showcase/kinds/sunny/hourly/denver-co.json': p338,
-  'data/showcase/kinds/sunny/manifest.json': p339,
-  'data/showcase/kinds/sunny/obs/KBJC.json': p340,
-  'data/showcase/kinds/sunny/obslist/KBJC.json': p341,
-  'data/showcase/kinds/sunny/points/denver-co.json': p342,
-  'data/showcase/kinds/sunny/stations/denver-co.json': p343,
-  'data/showcase/kinds/thunderstorm/alerts.json': p344,
-  'data/showcase/kinds/thunderstorm/fields/index.json': p345,
-  'data/showcase/kinds/thunderstorm/fields/rain/meta.json': p346,
-  'data/showcase/kinds/thunderstorm/fields/sky/aurora.json': p347,
-  'data/showcase/kinds/thunderstorm/fields/storms/index.json': p348,
-  'data/showcase/kinds/thunderstorm/forecast/denver-co.json': p349,
-  'data/showcase/kinds/thunderstorm/grid/denver-co.json': p350,
-  'data/showcase/kinds/thunderstorm/hourly/denver-co.json': p351,
-  'data/showcase/kinds/thunderstorm/manifest.json': p352,
-  'data/showcase/kinds/thunderstorm/obs/KBJC.json': p353,
-  'data/showcase/kinds/thunderstorm/obslist/KBJC.json': p354,
-  'data/showcase/kinds/thunderstorm/points/denver-co.json': p355,
-  'data/showcase/kinds/thunderstorm/stations/denver-co.json': p356,
-  'data/showcase/kinds/tornado/alerts.json': p357,
-  'data/showcase/kinds/tornado/fields/index.json': p358,
-  'data/showcase/kinds/tornado/fields/rain/meta.json': p359,
-  'data/showcase/kinds/tornado/fields/sky/aurora.json': p360,
-  'data/showcase/kinds/tornado/fields/storms/index.json': p361,
-  'data/showcase/kinds/tornado/fields/storms/kbou-to-0031/20260618T2254Z.json': p362,
-  'data/showcase/kinds/tornado/forecast/denver-co.json': p363,
-  'data/showcase/kinds/tornado/grid/denver-co.json': p364,
-  'data/showcase/kinds/tornado/hourly/denver-co.json': p365,
-  'data/showcase/kinds/tornado/manifest.json': p366,
-  'data/showcase/kinds/tornado/obs/KBJC.json': p367,
-  'data/showcase/kinds/tornado/obslist/KBJC.json': p368,
-  'data/showcase/kinds/tornado/points/denver-co.json': p369,
-  'data/showcase/kinds/tornado/stations/denver-co.json': p370,
-  'data/showcase/kinds/windy/alerts.json': p371,
-  'data/showcase/kinds/windy/fields/index.json': p372,
-  'data/showcase/kinds/windy/fields/rain/meta.json': p373,
-  'data/showcase/kinds/windy/fields/sky/aurora.json': p374,
-  'data/showcase/kinds/windy/fields/storms/index.json': p375,
-  'data/showcase/kinds/windy/forecast/denver-co.json': p376,
-  'data/showcase/kinds/windy/grid/denver-co.json': p377,
-  'data/showcase/kinds/windy/hourly/denver-co.json': p378,
-  'data/showcase/kinds/windy/manifest.json': p379,
-  'data/showcase/kinds/windy/obs/KBJC.json': p380,
-  'data/showcase/kinds/windy/obslist/KBJC.json': p381,
-  'data/showcase/kinds/windy/points/denver-co.json': p382,
-  'data/showcase/kinds/windy/stations/denver-co.json': p383,
+  'data/showcase/kinds/hurricane/fields/storms/kmfl-hu-1009/20260910T1654Z.json': p190,
+  'data/showcase/kinds/hurricane/forecast/miami-fl.json': p191,
+  'data/showcase/kinds/hurricane/grid/miami-fl.json': p192,
+  'data/showcase/kinds/hurricane/hourly/miami-fl.json': p193,
+  'data/showcase/kinds/hurricane/manifest.json': p194,
+  'data/showcase/kinds/hurricane/obs/KMIA.json': p195,
+  'data/showcase/kinds/hurricane/obslist/KMIA.json': p196,
+  'data/showcase/kinds/hurricane/points/miami-fl.json': p197,
+  'data/showcase/kinds/hurricane/stations/miami-fl.json': p198,
+  'data/showcase/kinds/ice/alerts.json': p199,
+  'data/showcase/kinds/ice/fields/index.json': p200,
+  'data/showcase/kinds/ice/fields/rain/meta.json': p201,
+  'data/showcase/kinds/ice/fields/sky/aurora.json': p202,
+  'data/showcase/kinds/ice/fields/storms/index.json': p203,
+  'data/showcase/kinds/ice/forecast/denver-co.json': p204,
+  'data/showcase/kinds/ice/grid/denver-co.json': p205,
+  'data/showcase/kinds/ice/hourly/denver-co.json': p206,
+  'data/showcase/kinds/ice/manifest.json': p207,
+  'data/showcase/kinds/ice/obs/KBJC.json': p208,
+  'data/showcase/kinds/ice/obslist/KBJC.json': p209,
+  'data/showcase/kinds/ice/points/denver-co.json': p210,
+  'data/showcase/kinds/ice/stations/denver-co.json': p211,
+  'data/showcase/kinds/northern_lights/alerts.json': p212,
+  'data/showcase/kinds/northern_lights/fields/index.json': p213,
+  'data/showcase/kinds/northern_lights/fields/rain/meta.json': p214,
+  'data/showcase/kinds/northern_lights/fields/sky/aurora.json': p215,
+  'data/showcase/kinds/northern_lights/fields/storms/index.json': p216,
+  'data/showcase/kinds/northern_lights/forecast/denver-co.json': p217,
+  'data/showcase/kinds/northern_lights/grid/denver-co.json': p218,
+  'data/showcase/kinds/northern_lights/hourly/denver-co.json': p219,
+  'data/showcase/kinds/northern_lights/manifest.json': p220,
+  'data/showcase/kinds/northern_lights/obs/KBJC.json': p221,
+  'data/showcase/kinds/northern_lights/obslist/KBJC.json': p222,
+  'data/showcase/kinds/northern_lights/points/denver-co.json': p223,
+  'data/showcase/kinds/northern_lights/stations/denver-co.json': p224,
+  'data/showcase/kinds/partly_cloudy/alerts.json': p225,
+  'data/showcase/kinds/partly_cloudy/fields/index.json': p226,
+  'data/showcase/kinds/partly_cloudy/fields/rain/meta.json': p227,
+  'data/showcase/kinds/partly_cloudy/fields/sky/aurora.json': p228,
+  'data/showcase/kinds/partly_cloudy/fields/storms/index.json': p229,
+  'data/showcase/kinds/partly_cloudy/forecast/denver-co.json': p230,
+  'data/showcase/kinds/partly_cloudy/grid/denver-co.json': p231,
+  'data/showcase/kinds/partly_cloudy/hourly/denver-co.json': p232,
+  'data/showcase/kinds/partly_cloudy/manifest.json': p233,
+  'data/showcase/kinds/partly_cloudy/obs/KBJC.json': p234,
+  'data/showcase/kinds/partly_cloudy/obslist/KBJC.json': p235,
+  'data/showcase/kinds/partly_cloudy/points/denver-co.json': p236,
+  'data/showcase/kinds/partly_cloudy/stations/denver-co.json': p237,
+  'data/showcase/kinds/partly_cloudy_night/alerts.json': p238,
+  'data/showcase/kinds/partly_cloudy_night/fields/index.json': p239,
+  'data/showcase/kinds/partly_cloudy_night/fields/rain/meta.json': p240,
+  'data/showcase/kinds/partly_cloudy_night/fields/sky/aurora.json': p241,
+  'data/showcase/kinds/partly_cloudy_night/fields/storms/index.json': p242,
+  'data/showcase/kinds/partly_cloudy_night/forecast/denver-co.json': p243,
+  'data/showcase/kinds/partly_cloudy_night/grid/denver-co.json': p244,
+  'data/showcase/kinds/partly_cloudy_night/hourly/denver-co.json': p245,
+  'data/showcase/kinds/partly_cloudy_night/manifest.json': p246,
+  'data/showcase/kinds/partly_cloudy_night/obs/KBJC.json': p247,
+  'data/showcase/kinds/partly_cloudy_night/obslist/KBJC.json': p248,
+  'data/showcase/kinds/partly_cloudy_night/points/denver-co.json': p249,
+  'data/showcase/kinds/partly_cloudy_night/stations/denver-co.json': p250,
+  'data/showcase/kinds/rain/alerts.json': p251,
+  'data/showcase/kinds/rain/fields/index.json': p252,
+  'data/showcase/kinds/rain/fields/rain/meta.json': p253,
+  'data/showcase/kinds/rain/fields/sky/aurora.json': p254,
+  'data/showcase/kinds/rain/fields/storms/index.json': p255,
+  'data/showcase/kinds/rain/forecast/denver-co.json': p256,
+  'data/showcase/kinds/rain/grid/denver-co.json': p257,
+  'data/showcase/kinds/rain/hourly/denver-co.json': p258,
+  'data/showcase/kinds/rain/manifest.json': p259,
+  'data/showcase/kinds/rain/obs/KBJC.json': p260,
+  'data/showcase/kinds/rain/obslist/KBJC.json': p261,
+  'data/showcase/kinds/rain/points/denver-co.json': p262,
+  'data/showcase/kinds/rain/stations/denver-co.json': p263,
+  'data/showcase/kinds/rainbow/alerts.json': p264,
+  'data/showcase/kinds/rainbow/fields/forecast/2026061818/meta.json': p265,
+  'data/showcase/kinds/rainbow/fields/index.json': p266,
+  'data/showcase/kinds/rainbow/fields/now/2026061902/meta.json': p267,
+  'data/showcase/kinds/rainbow/fields/rain/meta.json': p268,
+  'data/showcase/kinds/rainbow/fields/sky/aurora.json': p269,
+  'data/showcase/kinds/rainbow/fields/storms/index.json': p270,
+  'data/showcase/kinds/rainbow/fields/storms/kffc-sv-0142/20260619T0136Z.json': p271,
+  'data/showcase/kinds/rainbow/forecast/denver-co.json': p272,
+  'data/showcase/kinds/rainbow/grid/denver-co.json': p273,
+  'data/showcase/kinds/rainbow/hourly/denver-co.json': p274,
+  'data/showcase/kinds/rainbow/manifest.json': p275,
+  'data/showcase/kinds/rainbow/obs/KBJC.json': p276,
+  'data/showcase/kinds/rainbow/obslist/KBJC.json': p277,
+  'data/showcase/kinds/rainbow/points/denver-co.json': p278,
+  'data/showcase/kinds/rainbow/stations/denver-co.json': p279,
+  'data/showcase/kinds/showers/alerts.json': p280,
+  'data/showcase/kinds/showers/fields/index.json': p281,
+  'data/showcase/kinds/showers/fields/rain/meta.json': p282,
+  'data/showcase/kinds/showers/fields/sky/aurora.json': p283,
+  'data/showcase/kinds/showers/fields/storms/index.json': p284,
+  'data/showcase/kinds/showers/forecast/denver-co.json': p285,
+  'data/showcase/kinds/showers/grid/denver-co.json': p286,
+  'data/showcase/kinds/showers/hourly/denver-co.json': p287,
+  'data/showcase/kinds/showers/manifest.json': p288,
+  'data/showcase/kinds/showers/obs/KBJC.json': p289,
+  'data/showcase/kinds/showers/obslist/KBJC.json': p290,
+  'data/showcase/kinds/showers/points/denver-co.json': p291,
+  'data/showcase/kinds/showers/stations/denver-co.json': p292,
+  'data/showcase/kinds/smoke/alerts.json': p293,
+  'data/showcase/kinds/smoke/fields/index.json': p294,
+  'data/showcase/kinds/smoke/fields/rain/meta.json': p295,
+  'data/showcase/kinds/smoke/fields/sky/aurora.json': p296,
+  'data/showcase/kinds/smoke/fields/storms/index.json': p297,
+  'data/showcase/kinds/smoke/forecast/denver-co.json': p298,
+  'data/showcase/kinds/smoke/grid/denver-co.json': p299,
+  'data/showcase/kinds/smoke/hourly/denver-co.json': p300,
+  'data/showcase/kinds/smoke/manifest.json': p301,
+  'data/showcase/kinds/smoke/obs/KBJC.json': p302,
+  'data/showcase/kinds/smoke/obslist/KBJC.json': p303,
+  'data/showcase/kinds/smoke/points/denver-co.json': p304,
+  'data/showcase/kinds/smoke/stations/denver-co.json': p305,
+  'data/showcase/kinds/snow/alerts.json': p306,
+  'data/showcase/kinds/snow/fields/index.json': p307,
+  'data/showcase/kinds/snow/fields/rain/meta.json': p308,
+  'data/showcase/kinds/snow/fields/sky/aurora.json': p309,
+  'data/showcase/kinds/snow/fields/storms/index.json': p310,
+  'data/showcase/kinds/snow/forecast/denver-co.json': p311,
+  'data/showcase/kinds/snow/grid/denver-co.json': p312,
+  'data/showcase/kinds/snow/hourly/denver-co.json': p313,
+  'data/showcase/kinds/snow/manifest.json': p314,
+  'data/showcase/kinds/snow/obs/KBJC.json': p315,
+  'data/showcase/kinds/snow/obslist/KBJC.json': p316,
+  'data/showcase/kinds/snow/points/denver-co.json': p317,
+  'data/showcase/kinds/snow/stations/denver-co.json': p318,
+  'data/showcase/kinds/stars/alerts.json': p319,
+  'data/showcase/kinds/stars/fields/index.json': p320,
+  'data/showcase/kinds/stars/fields/rain/meta.json': p321,
+  'data/showcase/kinds/stars/fields/sky/aurora.json': p322,
+  'data/showcase/kinds/stars/fields/storms/index.json': p323,
+  'data/showcase/kinds/stars/forecast/denver-co.json': p324,
+  'data/showcase/kinds/stars/grid/denver-co.json': p325,
+  'data/showcase/kinds/stars/hourly/denver-co.json': p326,
+  'data/showcase/kinds/stars/manifest.json': p327,
+  'data/showcase/kinds/stars/obs/KBJC.json': p328,
+  'data/showcase/kinds/stars/obslist/KBJC.json': p329,
+  'data/showcase/kinds/stars/points/denver-co.json': p330,
+  'data/showcase/kinds/stars/stations/denver-co.json': p331,
+  'data/showcase/kinds/sunny/alerts.json': p332,
+  'data/showcase/kinds/sunny/fields/index.json': p333,
+  'data/showcase/kinds/sunny/fields/rain/meta.json': p334,
+  'data/showcase/kinds/sunny/fields/sky/aurora.json': p335,
+  'data/showcase/kinds/sunny/fields/storms/index.json': p336,
+  'data/showcase/kinds/sunny/forecast/denver-co.json': p337,
+  'data/showcase/kinds/sunny/grid/denver-co.json': p338,
+  'data/showcase/kinds/sunny/hourly/denver-co.json': p339,
+  'data/showcase/kinds/sunny/manifest.json': p340,
+  'data/showcase/kinds/sunny/obs/KBJC.json': p341,
+  'data/showcase/kinds/sunny/obslist/KBJC.json': p342,
+  'data/showcase/kinds/sunny/points/denver-co.json': p343,
+  'data/showcase/kinds/sunny/stations/denver-co.json': p344,
+  'data/showcase/kinds/thunderstorm/alerts.json': p345,
+  'data/showcase/kinds/thunderstorm/fields/index.json': p346,
+  'data/showcase/kinds/thunderstorm/fields/rain/meta.json': p347,
+  'data/showcase/kinds/thunderstorm/fields/sky/aurora.json': p348,
+  'data/showcase/kinds/thunderstorm/fields/storms/index.json': p349,
+  'data/showcase/kinds/thunderstorm/forecast/denver-co.json': p350,
+  'data/showcase/kinds/thunderstorm/grid/denver-co.json': p351,
+  'data/showcase/kinds/thunderstorm/hourly/denver-co.json': p352,
+  'data/showcase/kinds/thunderstorm/manifest.json': p353,
+  'data/showcase/kinds/thunderstorm/obs/KBJC.json': p354,
+  'data/showcase/kinds/thunderstorm/obslist/KBJC.json': p355,
+  'data/showcase/kinds/thunderstorm/points/denver-co.json': p356,
+  'data/showcase/kinds/thunderstorm/stations/denver-co.json': p357,
+  'data/showcase/kinds/tornado/alerts.json': p358,
+  'data/showcase/kinds/tornado/fields/index.json': p359,
+  'data/showcase/kinds/tornado/fields/rain/meta.json': p360,
+  'data/showcase/kinds/tornado/fields/sky/aurora.json': p361,
+  'data/showcase/kinds/tornado/fields/storms/index.json': p362,
+  'data/showcase/kinds/tornado/fields/storms/kbou-to-0031/20260618T2254Z.json': p363,
+  'data/showcase/kinds/tornado/forecast/denver-co.json': p364,
+  'data/showcase/kinds/tornado/grid/denver-co.json': p365,
+  'data/showcase/kinds/tornado/hourly/denver-co.json': p366,
+  'data/showcase/kinds/tornado/manifest.json': p367,
+  'data/showcase/kinds/tornado/obs/KBJC.json': p368,
+  'data/showcase/kinds/tornado/obslist/KBJC.json': p369,
+  'data/showcase/kinds/tornado/points/denver-co.json': p370,
+  'data/showcase/kinds/tornado/stations/denver-co.json': p371,
+  'data/showcase/kinds/windy/alerts.json': p372,
+  'data/showcase/kinds/windy/fields/index.json': p373,
+  'data/showcase/kinds/windy/fields/rain/meta.json': p374,
+  'data/showcase/kinds/windy/fields/sky/aurora.json': p375,
+  'data/showcase/kinds/windy/fields/storms/index.json': p376,
+  'data/showcase/kinds/windy/forecast/denver-co.json': p377,
+  'data/showcase/kinds/windy/grid/denver-co.json': p378,
+  'data/showcase/kinds/windy/hourly/denver-co.json': p379,
+  'data/showcase/kinds/windy/manifest.json': p380,
+  'data/showcase/kinds/windy/obs/KBJC.json': p381,
+  'data/showcase/kinds/windy/obslist/KBJC.json': p382,
+  'data/showcase/kinds/windy/points/denver-co.json': p383,
+  'data/showcase/kinds/windy/stations/denver-co.json': p384,
 };
 export default LIST;

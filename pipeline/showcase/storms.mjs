@@ -7,7 +7,7 @@ export const KM_PER_DEGREE = 111.195;
 export const CELL_DEGREES = 0.01;
 export const HEIGHTS = [500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000, 18000, 19000];
 export const SCALE = { offset: -10.0, step: 0.5, noEcho: 0, value: 'dBZ = offset + step x byte' };
-export const KINDS = ['Tornado Warning', 'Severe Thunderstorm Warning'];
+export const KINDS = ['Tornado Warning', 'Severe Thunderstorm Warning', 'Hurricane Warning']; // the third from Dec 11, 2026: the hurricane kind's own warning
 export const AREA_DBZ = 20; // the profile's area counts cells at 20 dBZ or more (8.5)
 export const TOP_DBZ = 18; // the echo top is the highest 18 dBZ echo (8.5)
 const RAD = Math.PI / 180;
