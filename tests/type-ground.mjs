@@ -27,6 +27,8 @@
 //                      bar frame 600 stands on: each kind to the next in config.kinds' order and the last to the first (25 moves);
 //   --moves=a>b,c>d    moves of one's own.
 // A list replaces `--route` and `--kinds`; `--layouts`, `--part`, `--text`, `--query` and the rest hold as before.
+//   --reduced          every case under reduced motion (law M10), told to the page by `window.drawn.setReducedMotion`;
+//   --query=level=low  every case at the low level (src/app/address.ts, `levelOf`): `--query` rides on every address.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -69,6 +71,8 @@ const quiet = process.argv.includes('--failing');
 const cssFile = arg('css');
 const css = cssFile ? readFileSync(cssFile, 'utf8') : null;
 const tag = arg('tag');
+/** `--reduced`: every case is drawn under reduced motion (law M10), told to the page as a check tells it in capture (`window.drawn.setReducedMotion`). */
+const reduced = process.argv.includes('--reduced');
 /**
  * The ratio printed beside a line, of an ink that is a share of white over a ground of that relative luminance: the ink
  * mixed with its ground in sRGB, as a browser draws it and as the kit's limits are worked (tools/lib/contrast.mjs; the
@@ -139,6 +143,7 @@ await withApp(async ({ browser, origin }) => {
       const app = await openCapture(browser, origin, format, query, route);
       try {
         if (css) await app.page.addStyleTag({ content: css });
+        if (reduced) await app.page.evaluate(() => window.drawn.setReducedMotion(true));
         await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
         if (to) {
           // The middle of the move: the same bar as the frame just drawn, the move begun half its length before it.

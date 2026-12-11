@@ -237,7 +237,7 @@ describe("the pillars' wisp", () => {
     const u = uniforms();
     expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
     expect(JSON.stringify(frame)).toBe(before);
-    expect(Object.keys(u).sort()).toEqual(['uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uSeed', 'uStreak', 'uSunCol', 'uVapourNoise']);
+    expect(Object.keys(u).sort()).toEqual(['uBright', 'uCard', 'uHorizonLight', 'uLoop', 'uNear', 'uSeed', 'uStreak', 'uSunCol', 'uTone', 'uVapourNoise']);
     // The streaks' four are the wisp's own numbers, as they stood in the text: the tile's width across, the strands' width, one length a loop, the sky's share of the light.
     expect((u.uStreak!.value as Vector4).toArray()).toEqual([S.across, S.strand, 1, S.skyShare]);
     expect([S.across, S.strand, S.skyShare]).toEqual([1.15, 0.22, 0.3]);
