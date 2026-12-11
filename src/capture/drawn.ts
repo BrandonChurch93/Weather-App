@@ -330,10 +330,10 @@ export interface Runtime {
   layOf(width: number, height: number): { scale: number; x: number; y: number } | null;
   /**
    * LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows the
-   * world over the whole window"): after `resize` past a boundary, one frame of the state the mover stands on, drawn at
-   * the size held as the step's first frame will stage it (the layout left on the new frame, the step's word at share
-   * 0; `layOf` says where the old picture lies in it). No clock is read: motion time stands, and the mover is told
-   * nothing. False, and nothing drawn, where `layOf` would say null.
+   * world over the whole window"; of 10:15 AM MT: "a TRUE frame like stop 1 was meant"): after `resize` past a boundary,
+   * the size move's own first frame, drawn at once at the size held: the move is followed for this one frame as the next
+   * tick will follow it and the mover is put back. No clock is read: motion time stands at the frame last drawn. False,
+   * and nothing drawn, where no clock or world stands, nothing is drawn yet, motion is reduced or a move is staged.
    */
   drawStand(): boolean;
   /**
@@ -722,11 +722,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
-  /** LAB (stop 00): the layout a step of layout goes to, while `drawStand` draws; null at every other frame. */
-  let standTo: Layout | null = null;
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
-    // LAB (stop 00): the frame drawn at a step of layout before its move stands (`drawStand`).
-    if (standTo !== null) return { reflow: { from: mover.shown.layout, to: standTo, share: 0 } };
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
@@ -1596,13 +1592,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     drawStand() {
       if (!clock || !world || seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return false;
-      const to = layout();
-      if (to === mover.shown.layout) return false;
-      standTo = to;
+      if (layout() === mover.shown.layout) return false;
+      // The frame is the size move's own first frame: the move is followed as the next tick will follow it (`drawLive`), at the motion
+      // time of the frame last drawn (no clock is read), drawn, and the mover is put back, so the move itself starts at the first tick
+      // after the walk, at that tick's motion time, as it does without this frame.
+      const kept = mover;
+      mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
       try {
         draw();
       } finally {
-        standTo = null;
+        mover = kept;
       }
       return true;
     },

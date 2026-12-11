@@ -841,8 +841,8 @@ function start(): void {
       live.resize(width, height, window.devicePixelRatio);
       // LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows
       // the world over the whole window"): at a step of layout taken at rest one frame is drawn at the size taken, in this
-      // turn, before the walk of the doors: the state left as the move's first frame will stage it (`drawStand`; its doors
-      // are met already). The canvas stays seen through the walk and the interface is laid on that frame. No sky stands
+      // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
+      // the walk and the interface is laid on that frame. No sky stands
       // then. Where no such frame is drawn (a move in hand, reduced motion, a sky that stands) the sky stands as before.
       const from = performance.now();
       const drew = stops !== null && live.drawStand();
