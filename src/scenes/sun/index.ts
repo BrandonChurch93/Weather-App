@@ -1,7 +1,8 @@
 // The `sun` unit's staging (kit/spec/MOTION.md 6.4 and 12.6): the glass arch
 // standing in the sea, the wide make on desktop and iPad and the narrow make
 // on iPhone (SP29), under the camera the five instrument pages share.
-// Stand-in boxes: two legs and a beam.
+// The arch's pieces here give its place and size; the glass is made from them
+// by src/world/glass/arch.ts. The sun on it is still a stand-in.
 
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';

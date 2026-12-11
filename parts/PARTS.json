@@ -396,10 +396,10 @@
     {
       "name": "arch",
       "unit": "sun",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "Sun's glass arch standing in the sea, wide or narrow by layout (MOTION 6.4, SP29). Stand-in: two legs and a beam, three still boxes, with no sun on it."
+      "state": "built",
+      "file": "src/world/glass/arch.ts",
+      "sha256": "7802656099579c72acd95736a080c4c46d035605450aa16701967390240ba158",
+      "says": "Sun's glass arch standing in the sea, wide or narrow by layout (MOTION 6.4, SP29). Built, a first make, Dec 11, 2026 (the order of 1:14 PM MT: a part that is missing is built first), by `src/world/glass/arch.ts` and the part's lines in `src/world/pipeline.ts`: ONE closed round tube of clear glass along the half ellipse the stage's own pieces lie on (read back from them, so it stands where the stage says and is as wide, as tall and as thick), each foot ending flat on the water line, drawn through the glass's own dress (the hurricane's) with an arrival; it does not hover. What it still lacks: the tick marks along it, the running lights inside, the rings where the feet meet the sea, the bubbles, a tube as thin as the approved picture's (it is the stage's 6 percent of the width today), and a new dress when the layout changes while the page is open. The sun on it is the row `arch-sun`, still a stand-in."
     },
     {
       "name": "moon-ball",

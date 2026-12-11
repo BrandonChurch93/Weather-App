@@ -22,6 +22,7 @@ import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
 import { DROP, dropGlassMesh } from './glass/drop';
+import { ARCH, archForm, archMesh } from './glass/arch';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -199,6 +200,8 @@ export const BUILT_PARTS = {
   'hurricane-eye': [], // the ring is drawn with the arms (one mesh): this part draws nothing of its own
   // The glass drop of Humidity (glass/drop.ts): the drop and the bead at its tip, one mesh, through the glass's own dress.
   drop: ['mirror', 'glass-back', 'glass'],
+  // The glass arch of Sun (glass/arch.ts): a round tube along the half ellipse the stage's pieces lie on, one mesh, through the glass's own dress.
+  arch: ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -1074,6 +1077,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         dress.draw({ name: pass.name, camera: c }, capModel);
       }
     }
+    if (part === 'arch' && pass.objects.length > 0) {
+      // Sun's arch (./glass/arch.ts): the stage's straight pieces are read back to their half ellipse and ONE tube is drawn along it,
+      // dressed for the first frame that carries that ellipse, the three cuts at once (a step of level makes nothing new). It stands in
+      // the sea and does not hover (MOTION 6.4). It forms as far as its first piece's arrival says.
+      const form = archForm(pass.objects.map((object) => ({ position: object.at.position, box: object.box, scale: object.at.scale, turnDeg: object.at.rotation[2] })));
+      const key = `${form.acrossM.toFixed(4)} ${form.upM.toFixed(4)} ${form.tubeM.toFixed(4)}`;
+      let cuts = arches.get(key);
+      if (!cuts) arches.set(key, cuts = new Map(levelsHeld.map((l) => [l, dressGlass(r, archMesh(form.acrossM, form.upM, form.tubeM, capture ? 'high' : l), ARCH.dress)])));
+      const dress = cuts.get(level)!;
+      formed(dress, pass.objects[0]);
+      dress.draw({ name: pass.name, camera: c }, capModel.makeTranslation(form.x, 0, form.z));
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
@@ -1118,6 +1133,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
   const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
+  const arches = new Map<string, Map<Level, GlassDress>>(); // Sun's arch (./glass/arch.ts), by its half ellipse (the wide make and the narrow): its three cuts
   /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
   const formed = (dress: GlassDress, object: WorldObject) => { const a = object.arrival; dress.arrival(a ? a.glass : 1, a ? a.vapour : 1, a ? a.opacity : 1); };
   let funnel: GlassDress | undefined, spiral: GlassDress | undefined; // the two bodies of Tornado (./glass/tornado.ts): undefined until a frame carries them
