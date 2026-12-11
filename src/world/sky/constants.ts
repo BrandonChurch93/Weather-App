@@ -1065,6 +1065,31 @@ export const STARS = {
   cool: [0.4, 0.62, 1] as readonly [number, number, number], warm: [1, 0.85, 0.75] as readonly [number, number, number],
 } as const;
 
+/**
+ * The Milky Way of `clear_night` and `stars` (MOTION 3.19, 3.20; the part `milky-way`). A FIRST FORM, AUTHORED and
+ * named as such: a soft band of light in the stars' own chart (it turns with them), where the stand-in's far box
+ * stood (bearing 14 degrees right of the rest camera, 6 to 24 degrees up, src/scenes/stars/settings.ts MILKY_WAY).
+ * It is the sharp sky's alone, as the stars are, behind everything, hidden by cloud and by the haze as they are.
+ * bearingDeg, heightDeg: the band's middle; leanDeg: how far its long way leans from upright (its top to the left,
+ * as in the approved Showcase Clear Night and Clear Night Moon Down); halfDeg: the half width at which its light
+ * has fallen by e; light: its light at the middle, in the sky's linear units; floor: the share of that light where
+ * the clumps are thinnest; turns: the noise's tiles a radian for the clumps; warp: how far the clumps move the
+ * band's middle, in half widths; lane: the dark dust down the middle (dark, the share it takes; half, its half
+ * width in the band's; at, where it lies across the band in half widths; turns, the tiles of the field that bends
+ * it; warp, how far, in half widths); dust: the band's own finer stars (finer, how many times finer the stars'
+ * chart is read, so they are as many times smaller and that squared more; gain, on their light); cool, warm: the
+ * band's colour at its edges and beside the lane; warmShare: how far the colour goes to warm beside the lane.
+ * FITTED by eye beside the two pictures on Desktop; no measurement of the true sky is claimed.
+ */
+export const MILKY = {
+  kinds: ['clear_night', 'stars'] as readonly string[],
+  bearingDeg: 14, heightDeg: 15, leanDeg: 26, halfDeg: 6,
+  light: 0.006, floor: 0.2, turns: 4.5, warp: 0.7,
+  lane: { dark: 0.85, half: 0.3, at: 0.15, turns: 3, warp: 1.1 },
+  dust: { finer: 2, gain: 5 },
+  cool: [0.6, 0.72, 1] as readonly [number, number, number], warm: [1, 0.78, 0.7] as readonly [number, number, number], warmShare: 0.45,
+} as const;
+
 export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',

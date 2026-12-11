@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, MILKY, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -781,6 +781,27 @@ vec3 skyStars(vec3 up){
   vec3 own = mix(mix(cool, vec3(${STARS.warm.map(f).join(', ')}), u4 * u4 * u4), vec3(1.0), big * big);
   return (own * seen + cool * halo) * light;
 }
+// The Milky Way (MILKY), a first form: a band of light in the stars' chart, clumped by the noise, with a dark lane
+// of dust down its middle and a finer field of the stars' own in it (the stars' chart read MILKY.dust.finer times
+// finer, so its stars are as many times smaller). s lies across the band and l along it, in radians.
+vec3 skyMilky(vec3 up){
+  float turn = safeAtan(up.x, -up.z);
+  vec2 p = vec2(turn - ${f((MILKY.bearingDeg * Math.PI) / 180)}, up.y - ${f(Math.sin((MILKY.heightDeg * Math.PI) / 180))});
+  float s = p.x * ${f(Math.cos((MILKY.leanDeg * Math.PI) / 180))} + p.y * ${f(Math.sin((MILKY.leanDeg * Math.PI) / 180))};
+  float l = p.y * ${f(Math.cos((MILKY.leanDeg * Math.PI) / 180))} - p.x * ${f(Math.sin((MILKY.leanDeg * Math.PI) / 180))};
+  float n = texture(uNoise, vec3(s * ${f(MILKY.turns)}, l * ${f(MILKY.turns)}, 0.41)).r;
+  float w = texture(uNoise, vec3(l * ${f(MILKY.lane.turns)}, s * ${f(MILKY.lane.turns)}, 0.73)).r;
+  float a = s / ${f((MILKY.halfDeg * Math.PI) / 180)} + (n - 0.5) * ${f(MILKY.warp)};
+  float glow = exp(-a * a);
+  float b = (a - ${f(MILKY.lane.at)} + (w - 0.5) * ${f(MILKY.lane.warp)}) / ${f(MILKY.lane.half)};
+  float lane = exp(-b * b);
+  float mass = mix(${f(MILKY.floor)}, 1.0, smoothstep(0.25, 0.75, n)) * (1.0 - ${f(MILKY.lane.dark)} * lane * smoothstep(0.3, 0.6, w));
+  vec3 own = mix(vec3(${MILKY.cool.map(f).join(', ')}), vec3(${MILKY.warm.map(f).join(', ')}), ${f(MILKY.warmShare)} * exp(-b * b * 0.2));
+  float high = min(up.y * ${f(MILKY.dust.finer)}, 0.99);
+  float wide = sqrt(1.0 - high * high);
+  vec3 dust = skyStars(vec3(sin(turn * ${f(MILKY.dust.finer)}) * wide, high, -cos(turn * ${f(MILKY.dust.finer)}) * wide));
+  return glow * (own * mass * ${f(MILKY.light)} + dust * ${f(MILKY.dust.gain)});
+}
 // stars: 1 in the sharp sky's own draw, 0 for every mirror and every blurred copy.
 vec3 skyBlendWith(vec3 d, float soft, float stars){
   d = skyTurn(d);
@@ -798,6 +819,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   if(uAurora.y > 0.0) night *= step(uAurora.y, up.y); // no star under the dark shore's highest top
   if(night > 0.0 && d.y > 0.0){
     col += night * skyStars(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));
+    if(uAurora.z > 0.0) col += night * uAurora.z * skyMilky(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));
   }
   return col;
 }
