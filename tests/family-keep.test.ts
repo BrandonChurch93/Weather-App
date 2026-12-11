@@ -42,6 +42,7 @@ import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createIconsDrawer, createKindSunDrawer } from '../src/world/family/index';
 import { KIND_SUNS, MOON_BALL } from '../src/world/family/settings';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -53,7 +54,8 @@ const valuesOf = (raws: Record<string, unknown>): SceneValues => new Map(Object.
 function staged(route: string, layout: Layout, tier: string, values: SceneValues | null) {
   const address = parseAddress(route, config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier, capture: false, diagnostic: null };
-  return stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: values as never, config });
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return withRowCodes(stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: values as never, config }));
 }
 type Drawer = { draw(pass: PartPass): void; warmBuffers?: (renderer: WebGLRenderer, layout: string, frame?: ReturnType<typeof staged>) => unknown };
 /** One frame's passes of a part, as the pipeline hands them: the glass's three, in order. */

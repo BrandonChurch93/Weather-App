@@ -17,10 +17,10 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -192,13 +192,12 @@ const ROW_BEHIND = { small: { ...SUN.rowSmall, ...SUN.rowBehind }, medium: SUN.r
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
 /**
- * The code an icon object shows: its own, or the showcase moment's while the stage passes none (a flagged stand-in). The Moon screen's ball (the stage's row `moon-ball`) has no code of
+ * The code an icon object shows: its own, or none of the 39 where the stage hands it none (settings: NO_CODE; nothing is drawn over that plate). The Moon screen's ball (the stage's row `moon-ball`) has no code of
  * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads.
  */
 export function codeOf(object: WorldObject): string {
   if (object.part === MOON_BALL.screen.row) return `${(object.values.waxing === false ? -1 : 1) * (typeof object.values.lit === 'number' ? object.values.lit : 0)}`;
-  const index = typeof object.values.index === 'number' ? object.values.index : 0;
-  return typeof object.values.code === 'string' ? object.values.code : STAND_IN_SHOWCASE_CODES[index % STAND_IN_SHOWCASE_CODES.length];
+  return typeof object.values.code === 'string' ? object.values.code : NO_CODE;
 }
 
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */
@@ -788,15 +787,17 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
         for (const object of pass.objects) {
           if (!here(object)) continue;
-          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1], level = thermometerLevel(object);
-          const key = `${kind}|${size(widthM)}|${size(heightM)}|${Math.round(level * 1000)}`;
+          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
+          // The liquid's level, under the event `mercury.set` while it runs (MOTION 3.17 and 3.18; `mercuryLevel`): the liquid alone is made anew for a new level, the glass round it is kept.
+          const level = mercuryLevel(thermometerLevel(object), pass.frame.events);
+          const body = `${kind}|${size(widthM)}|${size(heightM)}`, key = `${body}|${Math.round(level * 1000)}`;
           const [x, y, z] = object.at.position;
           model.makeTranslation(x, y, z);
           let triangles = 0, drawn = 0;
           for (const part of ['liquid', 'glass'] as const) {
             // A door that has linked its one program makes no more this call.
             if (way.more) return;
-            const one = clothes.get(`${key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
+            const one = clothes.get(`${part === 'glass' ? body : key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
             const [glass, vapour, opacity] = arrivalOf(object);
             if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? KIND_THERMOMETERS[kind].glass?.opacity ?? THERMOMETER.glass.opacity : 1)); else if (!way.open && glassHere(object) <= 0) continue;
             triangles += one.triangles; drawn += way.put(one.dress, pass, model) ? 1 : 0;

@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { dressOf, iconPieces, plateSparkleAmount } from '../src/world/family';
+import { dressOf, iconPieces, makeOf, plateSparkleAmount } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, KIND_SUNS, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, KIND_SUNS, PLATE, SMALL_GLASS, NO_CODE, ROW_DAYS, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -309,8 +309,10 @@ describe('family-count: the table of METHOD part 11', () => {
   it.todo('small icons at 1 draw each: waits for the kit\'s answer to Q9 of kit/sheets/rainbow.md (a shell and a solid are two dresses today)');
 
   it('the row is 7 plates and 7 icons at most: 14 medium objects, the table\'s cap', () => {
-    expect(STAND_IN_SHOWCASE_CODES.length * 2).toBeLessThanOrEqual(BUDGET.medium.onScreen);
-    for (const code of STAND_IN_SHOWCASE_CODES) expect(BUILT_CODES as readonly string[]).toContain(code);
+    // Restated Dec 11, 2026: the count was the stand-in list's length (STAND_IN_SHOWCASE_CODES, ended); it is the row's own most.
+    expect(ROW_DAYS).toBe(7);
+    expect(ROW_DAYS * 2).toBeLessThanOrEqual(BUDGET.medium.onScreen);
+    expect(makeOf(NO_CODE)).toBeNull();
   });
 });
 

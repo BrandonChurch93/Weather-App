@@ -19,7 +19,16 @@ import type { Slot } from './slots';
  * `atSea`: false for a boxed rain (RAIN.box): its drops land on their box's floor and none on the sea, so nobody
  * enters a ring or a crown for it (`slotBorn` answers no for every slot).
  */
-export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean; atSea?: boolean; kept?: { x: number; y: number } }
+export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean; atSea?: boolean; kept?: { x: number; y: number }; more?: RainMore }
+
+/**
+ * What the showers' rate adds to `countK` drop by drop (RAIN.swing, RAIN.burst; MOTION 3.5), for the rain's uniforms
+ * `uSwing` and `uBurst`. `swing`: the count's change at the swing's low and at its high. `burst`: the beats since each
+ * of up to two running bursts began (under 0: none), the count's change at a burst's full, and the beats of its fall.
+ */
+export interface RainMore { swing: readonly [number, number]; burst: readonly [number, number, number, number] }
+/** Nothing added: the uniforms as they stand for every rain but the showers'. */
+export const MORE_NONE: RainMore = { swing: [0, 0], burst: [-1, -1, 0, 0] };
 
 /** The rain as it is with nobody saying otherwise: born all along, at the rate the slots were counted for. */
 export const BIRTHS_WHOLE: RainBirths = { stoppedS: 0, startedS: Infinity, countK: 1, rateK: 1, reduced: false };
@@ -87,6 +96,42 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, poolK()) * (reduced ? RAIN.reduced.countK : 1), rateK: k, reduced };
 }
 
+/**
+ * The showers' rate on one frame (RAIN.swing, RAIN.burst), from the frame's kind, its rain object and its events;
+ * `countK`: the frame's own count (`rainBirths`). Undefined where nothing is added: under reduced motion ("no swing
+ * and no burst"), with no rate said, and for a kind with no swing on a frame with no burst running.
+ */
+export function rainMore(rain: WorldObject | undefined, countK: number, at: { bars: number; loopSeconds: number; kind?: string | null; reducedMotion?: boolean; events?: readonly { name: string; startBars: number; waiting?: boolean }[] }): RainMore | undefined {
+  const rate = rain ? num(rain.values.rateMmH) : null;
+  if (!rain || at.reducedMotion === true || rate == null || !(rate > 0)) return undefined;
+  const born = Math.min(Math.max(num(rain.values.born) ?? 1, 0), 1), share = born > 0 ? born : 1;
+  const kOf = (mmH: number): number => Math.min(rateK(mmH) * share, poolK()) - countK;
+  const swings = at.kind === RAIN.swing.kind;
+  const beatS = at.loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar), B = RAIN.burst;
+  const beatsOf = (one: { startBars: number }): number => (at.bars - one.startBars) * MOTION.beatsPerBar;
+  const running = (at.events ?? []).filter((one) => one.name === B.name && !one.waiting && beatsOf(one) >= 0 && beatsOf(one) <= B.beats).sort((a, b) => a.startBars - b.startBars);
+  if (!swings && running.length === 0) return undefined;
+  return {
+    swing: swings ? [kOf(rate * (1 - RAIN.swing.third)), kOf(rate * (1 + RAIN.swing.third))] : MORE_NONE.swing,
+    burst: [running[0] ? beatsOf(running[0]) : -1, running[1] ? beatsOf(running[1]) : -1, running.length ? Math.max(kOf(B.toMmH), 0) : 0, Math.max(B.beats - B.riseBeats - B.holdBeats - RAIN.births.airShownS / beatS, 0)],
+  };
+}
+
+/** A burst's share on the beat `b` of it, 0 to 1: its rise, its hold, its fall of `fall` beats. The shaders' `burstOn()`. */
+const burstOn = (b: number, fall: number): number => Math.min(Math.max(Math.min(b / RAIN.burst.riseBeats, (RAIN.burst.riseBeats + RAIN.burst.holdBeats + fall - b) / Math.max(fall, 1e-4)), 0), 1);
+
+/**
+ * What is added to the count for one drop: by the share of the loop it is born on (the swing, from its low to its
+ * high) and by the beat of a burst it is born on (two may run at once: the fuller counts). `birth`: the slot's own;
+ * `ageS`: the shown seconds since. The same lines as the shaders' `slotMore()`.
+ */
+export function slotMore(birth: number, ageS: number, loopS: number, more: RainMore | undefined): number {
+  if (!more) return 0;
+  const swing = more.swing[0] + (more.swing[1] - more.swing[0]) * (0.5 + 0.5 * Math.sin(2 * Math.PI * birth));
+  const beats = (ageS / loopS) * MOTION.loopBars * MOTION.beatsPerBar, [a, b, full, fall] = more.burst;
+  return swing + Math.max(full - swing, 0) * Math.max(burstOn(a - beats, fall), burstOn(b - beats, fall));
+}
+
 /** A slot's place in the order the rate thins by, 0 to 1: the same line as the shaders' `slotRank()`. */
 export function slotRank(slot: Slot): number {
   const v = Math.fround(Math.fround(slot.x * RAIN.rate.rank[0]) + Math.fround(slot.z * RAIN.rate.rank[1]) + Math.fround(slot.sizeMm * RAIN.rate.rank[2]));
@@ -101,7 +146,7 @@ export function slotBorn(slot: Slot, loop: number, loopS: number, births: RainBi
   if (births.atSea === false) return false; // a boxed rain lands on its box's floor: no landing at the sea
   if (births.kept && (Math.abs(slot.x) * births.kept.x > 1 || Math.abs(slot.z) * births.kept.y > 1)) return false; // born outside its box's span
   const age = slotAgeS(slot, loop, loopS);
-  return age >= Math.min(births.stoppedS, loopS) && age <= loopS - Math.max(loopS - births.startedS, 0) && slotRank(slot) >= 1 - births.countK + (slot.tier ?? 0);
+  return age >= Math.min(births.stoppedS, loopS) && age <= loopS - Math.max(loopS - births.startedS, 0) && slotRank(slot) >= 1 - births.countK - slotMore(slot.birth, age, loopS, births.more) + (slot.tier ?? 0);
 }
 
 /** The share of the veil that stands: it thins as the last drops land and gathers as the first ones fall. */
@@ -135,7 +180,32 @@ export function sheetBornZ(z: number, ageBeats: number, sheets: readonly (readon
     const on = sheet[0] - ageBeats;
     if (!(sheet[3] > 0) || on < 0 || on > sheet[1]) continue;
     const u = z - (midZ + (on / Math.max(sheet[1], 1e-4) - 0.5) * RAIN.areaM[1]);
-    return z - sheet[3] * u * Math.exp((-0.5 * u * u) / (sheet[2] * sheet[2]));
+    return z - sheet[3] * gathered(u, sheet[2]);
   }
   return z;
+}
+
+/** How far a drop `u` metres from a line of half width `w` is drawn to it, over the draw: RAIN_VERT's `gathered`. */
+const gathered = (u: number, w: number): number => u * Math.exp((-0.5 * u * u) / (w * w));
+const fract = (v: number): number => v - Math.floor(v);
+
+/**
+ * The sweep on one frame (RAIN.sweep; MOTION 3.20), for the rain's uniform `uSweep`: how far a drop on the line is drawn
+ * to it (1 less one over the rate's multiple), the shaft's half width in metres, and the crossings a loop. A draw of 0
+ * where the frame's kind is not the sweep's: nothing moves.
+ */
+export function sweepNow(kind: string | null | undefined): readonly [number, number, number] {
+  return [kind === RAIN.sweep.kind ? 1 - 1 / RAIN.sweep.rateK : 0, RAIN.sweep.wide * RAIN.areaM[0], RAIN.sweep.turns];
+}
+
+/**
+ * Where across the width a drop is born under the sweep, in metres: the same lines as RAIN_VERT's (./shaders.ts).
+ * `x`: the slot's own place; `born`: the share of the loop at its birth (the slot's own, so its place is one for
+ * every loop and the sweep closes with the loop); `sweep`: `sweepNow`'s three; `midX`: the area's middle. No drop is
+ * drawn past the line, so none is born outside the area.
+ */
+export function sweepBornX(x: number, born: number, sweep: readonly [number, number, number], midX: number = RAIN.areaMidM[0]): number {
+  if (!(sweep[0] > 0)) return x;
+  const wide = RAIN.areaM[0], line = midX + (fract(born * sweep[2]) - 0.5) * wide;
+  return x - sweep[0] * gathered(x - line, sweep[1]);
 }

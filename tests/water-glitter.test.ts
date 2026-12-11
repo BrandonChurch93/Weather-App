@@ -25,7 +25,10 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
   // RESTATED Dec 11, 2026 (order 278): was 'lights no kind but sunny'. Hot, Smoke and Haze now light a road under
   // their own ball (SUN_ROADS); every other kind still lights none, and sunny's numbers are the old ones.
   it('lights no kind but those of the roads\' list, and nothing without the ball', () => {
-    expect(Object.keys(SUN_ROADS).sort()).toEqual(['haze', 'hot', 'smoke', 'sunny']);
+    // RESTATED the same day: was the four sun kinds, each ball `${kind}-orb`. The moon's three kinds stand in the list too, each under its own part.
+    const BALLS: Record<string, string> = { sunny: 'sunny-orb', hot: 'hot-orb', smoke: 'smoke-orb', haze: 'haze-orb', full_moon: 'full-moon-sphere', clear_night: 'clear-night-crescent', partly_cloudy_night: 'partly-cloudy-night-crescent',
+      partly_cloudy: 'partly-cloudy-sun', showers: 'showers-sun', cold: 'cold-crystal', stars: 'stars-star', northern_lights: 'northern-lights-crescent' }; // RESTATED once more the same day: five more rows
+    expect(Object.keys(SUN_ROADS).sort()).toEqual(Object.keys(BALLS).sort());
     for (const kind of [...KINDS, null]) {
       const road = sunRoad(kind), lit = glitterRead(kind, 0, EYES.desktop, BALL, 1);
       if (!road) { expect(lit.here, String(kind)).toBe(0); continue; }
@@ -33,9 +36,15 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
       expect(lit.here, String(kind)).toBe(road.here); expect(lit.tint, String(kind)).toEqual(road.tint);
       expect(road.here).toBeGreaterThan(0); expect(road.here).toBeLessThanOrEqual(1);
       for (const channel of road.tint) { expect(channel).toBeGreaterThan(0); expect(channel).toBeLessThanOrEqual(1); }
-      expect(road.ball).toBe(`${kind}-orb`);
+      expect(road.ball).toBe(BALLS[kind as string]);
+      expect([0, 1]).toContain(road.grey); expect(road.grey).toBe(/-(orb|sun)$/.test(road.ball) ? 0 : 1); // the sun's rows keep their warmth, the others give it up
+      if (road.grey === 0) expect(road.hereClose).toBeGreaterThanOrEqual(road.here); expect(road.hereClose).toBeGreaterThan(0); expect(road.hereClose).toBeLessThanOrEqual(1);
+      if (/moon|night/.test(kind as string)) expect(road.hereClose, String(kind)).toBeLessThanOrEqual(0.02); // a moon's close view: single discs, no slab
+      expect(glitterRead(kind, 1, EYES.desktop, BALL, 1).here, String(kind)).toBeCloseTo(road.hereClose, 12);
+      if (road.grey === 1) expect(road.here).toBeLessThanOrEqual(0.05); // the night's band at the stand: no burnt slab
     }
-    expect(SUN_ROADS.sunny).toEqual({ ball: SUNNY_GLITTER.ball, here: 1, tint: [1, 1, 1] }); // sunny as it was
+    expect(SUN_ROADS.sunny).toEqual({ ball: SUNNY_GLITTER.ball, here: 1, hereClose: 1, tint: [1, 1, 1], grey: 0 }); // sunny as it was
+    expect(source.split('vLit = mix(vLit, vec3(max(vLit.r, max(vLit.g, vLit.b))), uGlitterGrey);').length - 1).toBe(1);
     expect(pipeline.split('const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined;').length - 1).toBe(1);
     expect(source.split('vLit *= uGlitterTint; vHeart *= uGlitterTint;').length - 1).toBe(1);
     expect(glitterRead(SUNNY_SEA.kind, 0, EYES.desktop, null, 1).here).toBe(0);

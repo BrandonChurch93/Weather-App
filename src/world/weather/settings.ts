@@ -45,6 +45,25 @@ export const RAIN = {
   // many times denser the births stand on the line. `beats`: the event's length. `wide`: the curtain's half width (one
   // sigma) as a share of the area's depth.
   sheet: { name: 'sheet', rateK: 1.6, beats: 4, wide: 0.18 },
+  // The sweep (MOTION 3.20, supporting: "the densest shaft sweeps along beneath the arm once per loop"). A FIRST FORM, on the
+  // lead's order of Dec 11, 2026, 1:13 PM MT: a line stands across the area's width and goes along it `turns` times a loop;
+  // a drop is born nearer the line by the line's place on the beat of its own birth, and keeps that place for its whole
+  // fall, so the drops in the air stand densest in one shaft that goes along under the arm and closes with the loop.
+  // Gathered and not added, as the sheet is. `kind`: the one kind that carries it. `rateK`: how many times denser the
+  // births stand on the line. `wide`: the shaft's half width (one sigma) as a share of the area's width. `turns`: whole
+  // crossings a loop, its sign the way: +1 goes toward +x, the way the lower arm's bands flow (counterclockwise as the
+  // camera sees it; the way was decided by the rain's seat on Dec 11, 2026, with no ruling yet).
+  sweep: { kind: 'hurricane', rateK: 3, wide: 0.22, turns: 1 },
+  // The showers' rate (MOTION 3.5). A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT. `swing`: "its rate swells
+  // and thins once per loop"; "rain rate sets the middle of the swing (the swing is ± a third of it)"; "the rate's swing is a
+  // cycle that shapes how many slots are born at each phase": a drop is kept by the rate at the share of the loop it is born
+  // on, so the swing closes with the loop. `kind`: the one kind that carries it; `third`: the swing's share of the rate.
+  // `burst`: "the rate rises to 10 mm/h over 2 beats, holds 4 beats, falls over 4 beats": a drop is kept by the rate on the
+  // beat of the burst it is born on. `name`: the event's name on the frame; `beats`: the event's length. The fall is the
+  // beats left less the longest a drop is in the air (`births.airShownS`), so the last drop a burst adds has landed when the
+  // event ends and none leaves the air but by landing. "Reduced motion: no swing and no burst."
+  swing: { kind: 'showers', third: 1 / 3 },
+  burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
@@ -832,6 +851,14 @@ export const SPRAY = {
   lifeBeats: 2, lifeK: [0.6, 1.4] as const, turns: 1, swing: 0.12, stride: 0.618, foot: 0.18, ends: 0.2,
   mound: { reach: 0.75, spread: 0.3, high: 0.8, size: [0.02, 0.06] as const, light: [0.01, 0.03] as const },
   thrown: { share: 0.4, reach: 1.0, high: [0.5, 2.2] as const, size: [0.002, 0.008] as const, light: [0.06, 0.3] as const },
+  // The spray's two events (MOTION 3.19; the frame's `events`), a first form. `gust`: "the spray ring widens by a third for
+  // 3 beats": `wide` more reach, risen over the first `rise` of the event's share and eased back over its last `fall`.
+  // `touch` (`funnel.touch`): "the spray ring bursts out as it touches": from the touch (the event's `touchBeats`, the
+  // stage's own instant in src/motion/eventLines.ts) to the event's end the ring stands `wide` wider and its specks fly
+  // `high` higher, out within `out` of that time and easing back over the rest. `before`: the share of the spray that
+  // stands before the touch: 1 while the world's funnel stands at the water through the event and does not lower.
+  gust: { name: 'gust', wide: 1 / 3, rise: 0.25, fall: 0.35 },
+  touch: { name: 'funnel.touch', touchBeats: 3, wide: 0.5, high: 0.6, out: 0.15, before: 1 },
   fill: 30, soft: 2, pass: 'front',
 };
 

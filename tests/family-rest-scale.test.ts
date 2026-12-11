@@ -27,6 +27,7 @@ import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createIconsDrawer, createPlatesDrawer, restPx } from '../src/world/family/index';
 import { BUDGET } from '../src/world/family/settings';
 import { lightOf } from '../src/world/light/frame';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -36,7 +37,8 @@ type Layout = 'desktop' | 'ipad' | 'iphone';
 /** A layout at its reference width (iPhone: 393 CSS px) times `wide`, live at low: the frame as its scene stages it, at rest. */
 function staged(route: string, layout: Layout = 'iphone', wide = 1) {
   const format = { layout, width: config.sizes[layout].width * wide, height: config.sizes[layout].height * wide, pixelRatio: 1, tier: 'low', capture: false, diagnostic: null };
-  return stageFrame({ address: parseAddress(route, config), format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parseAddress(route, config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return withRowCodes(stageFrame({ address: parseAddress(route, config), format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parseAddress(route, config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config }));
 }
 type Frame = ReturnType<typeof staged>;
 /** The frame with its camera this many metres farther from the scene along its rest axis (under 0: nearer). */

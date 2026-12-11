@@ -111,15 +111,36 @@ export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
 // the same stamps under that kind's own ball. `ball`: the part whose box is the ball; `here`: the share of the
 // light; `tint`: the light's colour, times, by channel. Sunny's row is 1 and 1, 1, 1: its frames are as they were.
 // NOT MET: the pictures' roads run down to the frame's foot; this is the band on the line that sunny has.
-export const SUN_ROADS: Readonly<Record<string, { ball: string; here: number; tint: Vec3 }>> = {
-  sunny: { ball: 'sunny-orb', here: 1, tint: [1, 1, 1] },
-  hot: { ball: 'hot-orb', here: 1, tint: [1, 0.85, 0.6] },
-  smoke: { ball: 'smoke-orb', here: 0.7, tint: [1, 0.3, 0.15] },
-  haze: { ball: 'haze-orb', here: 0.5, tint: [1, 0.8, 0.55] },
+// THE MOON'S ROAD (order 278, the same day): Showcase Full Moon, Clear Night and Partly Cloudy Night show the
+// moon's silver light on the sea; the sea showed none. The same stamps under the moon's own part. `grey`: the share
+// by which the light gives up its warmth (each channel to the brightest of the three) before the tint: 0 on the
+// sun's rows (as they were, to the bit), 1 on the moon's. NOT MET: the pictures' roads are wide ripples of silver
+// with the moon's own image in them; this is the stamps' band and discs.
+// `here` is the share with the camera at its stand, `hereClose` with it come close (by the sea's own nearness).
+// MEASURED on Desktop Now, frame 120, full_moon, the box of 820 by 130 px on the line under the moon (bandlevel.py):
+// pixels with every channel at 250 or over: before 0; share 0.8: 6,618; share 0.25: 3,795: on the night's dark sea
+// the band on the line is a burnt white slab, so at the stand the moon's share is a twentieth and less.
+export interface Road { ball: string; here: number; hereClose: number; tint: Vec3; grey: number }
+export const SUN_ROADS: Readonly<Record<string, Road>> = {
+  sunny: { ball: 'sunny-orb', here: 1, hereClose: 1, tint: [1, 1, 1], grey: 0 },
+  hot: { ball: 'hot-orb', here: 1, hereClose: 1, tint: [1, 0.85, 0.6], grey: 0 },
+  smoke: { ball: 'smoke-orb', here: 0.7, hereClose: 0.7, tint: [1, 0.3, 0.15], grey: 0 },
+  haze: { ball: 'haze-orb', here: 0.5, hereClose: 0.5, tint: [1, 0.8, 0.55], grey: 0 },
+  full_moon: { ball: 'full-moon-sphere', here: 0.05, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
+  clear_night: { ball: 'clear-night-crescent', here: 0.04, hereClose: 0.016, tint: [0.78, 0.88, 1], grey: 1 },
+  partly_cloudy_night: { ball: 'partly-cloudy-night-crescent', here: 0.03, hereClose: 0.012, tint: [0.78, 0.88, 1], grey: 1 },
+  // The rest of the pictures that show a light on the sea under the sculpture (the same order, survey 5): the
+  // shoulder sun's gold of Partly Cloudy and Showers, the crystal's white of Cold, the star's glint of Clear Night
+  // Moon Down, the crescent's of Northern Lights. First forms, as the rows above.
+  partly_cloudy: { ball: 'partly-cloudy-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  showers: { ball: 'showers-sun', here: 1, hereClose: 1, tint: [1, 0.8, 0.5], grey: 0 },
+  cold: { ball: 'cold-crystal', here: 0.05, hereClose: 0.25, tint: [0.9, 0.95, 1], grey: 1 },
+  stars: { ball: 'stars-star', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
+  northern_lights: { ball: 'northern-lights-crescent', here: 0.02, hereClose: 0.08, tint: [0.78, 0.88, 1], grey: 1 },
 };
 
 /** The road's row of a kind; null where the kind lights none. */
-export const sunRoad = (kind: string | null): { ball: string; here: number; tint: Vec3 } | null => (kind !== null && Object.hasOwn(SUN_ROADS, kind) ? SUN_ROADS[kind] : null);
+export const sunRoad = (kind: string | null): Road | null => (kind !== null && Object.hasOwn(SUN_ROADS, kind) ? SUN_ROADS[kind] : null);
 
 // THE GLITTER under the sun's sculpture (the lead, Dec 7, 12:59 AM and 2:45 AM MT, way C). The sky's sun of this
 // kind stands behind the eye (the stage's measure), so the one light the sea can show in frame is the sculpture's
@@ -172,6 +193,9 @@ export const SUNNY_GLITTER = {
   // more of the hit a spot of no share needs than one of a whole share, so the road and the band thin out to
   // loose discs at their sides and ends and have no edge.
   blazePow: 2.5, bloom: 0.8, dimLeast: 0.5, bandBlaze: 1, loose: 0.15,
+  // `greyBand`: the share of its light a grey road (a moon's, a crystal's, a star's) gives up at the line, where the
+  // discs run together: under a moon the band on the line stays under white. A warm road (grey 0) keeps all of it.
+  greyBand: 0.6,
   // With the camera at its stand (Now and the screens beside it) the focus is deep and the ball far: the light is
   // a band on the line and no road (the lead, Dec 7, 3:27 and 3:53 AM MT: small discs down a road read as salt).
   // By the ball's width as the eye sees it, on every layout: the ball's disc in slope is `awayDisc` of it over the
@@ -202,6 +226,7 @@ uniform sampler2D uSea; uniform vec4 uTile;
 uniform vec4 uGlitter;     // the direction from the eye to the ball; how far the ball is here (0: none)
 uniform vec4 uGlitterAt;   // the ball's foot on the sea, x and z; the ball's disc in slope; the ray's fall where the road ends
 uniform vec3 uGlitterTint; // the light's colour by kind, times (SUN_ROADS)
+uniform float uGlitterGrey; // the share by which the light gives up its warmth, by kind (SUN_ROADS)
 uniform vec3 uGlitterPx;   // the focal length in drawn pixels; a disc's share of its size; the long set's drawn gain (the sea's own, by layout and nearness) over the texture's own
 varying vec4 vOff; varying vec3 vLit, vHeart;
 void main(){
@@ -218,6 +243,7 @@ void main(){
   float disc = max(uGlitterAt.z * uGlitterAt.z, 1e-7);
   float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)}, ${f(G.sideLine)}, band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
   lit *= uGlitter.w * (1.0 - smoothstep(uGlitterAt.w * ${f(1 - G.endFade)}, uGlitterAt.w, -d.y));
+  lit *= 1.0 - uGlitterGrey * band * ${f(G.greyBand)};
   float blaze = mix(safePow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
   float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
   lit *= (px * px) / (drawn * drawn);
@@ -226,6 +252,7 @@ void main(){
   vec3 warm = mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y));
   vLit = vec3(safePow(warm.r, ${f(G.rich)}), safePow(warm.g, ${f(G.rich)}), safePow(warm.b, ${f(G.rich)})) * (${f(G.fill)} * dim);
   vHeart = vec3(${G.heart.map((v) => f(v, 3)).join(', ')}) * (${f(G.strength)} * blaze * lit);
+  vLit = mix(vLit, vec3(max(vLit.r, max(vLit.g, vLit.b))), uGlitterGrey); vHeart = mix(vHeart, vec3(max(vHeart.r, max(vHeart.g, vHeart.b))), uGlitterGrey);
   vLit *= uGlitterTint; vHeart *= uGlitterTint;
   vec4 clip = projectionMatrix * viewMatrix * vec4(at.x, 0.0, at.y, 1.0);
   clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * clip.w;
@@ -246,9 +273,9 @@ void main(){
  * where the frame has none; `here` how far the ball is here as glass (`glassHere`, ./stand.ts: a ball that forms or clouds over lights no road), 0 to 1; `close` the camera's nearness
  * (closeOf).
  */
-export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number; tint: Vec3 } {
+export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number; tint: Vec3; grey: number } {
   const road = sunRoad(kind);
-  if (!road || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0, tint: [1, 1, 1] };
+  if (!road || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0, tint: [1, 1, 1], grey: 0 };
   const to: Vec3 = [ball.centre[0] - eye[0], ball.centre[1] - eye[1], ball.centre[2] - eye[2]];
   const far = Math.max(Math.hypot(to[0], to[1], to[2]), 1e-6), near = Math.min(Math.max(close, 0), 1);
   // Away: by the ball's width as the eye sees it. The road ends `awayEnd` of it under the line, a disc is a share
@@ -256,5 +283,5 @@ export function glitterRead(kind: string | null, close: number, eye: Vec3, ball:
   // reaches the same share of the ball's width on every layout).
   const seen = ball.widthM / far, end = G.awayEnd * seen, size = (G.awaySize * end) / G.lineRad;
   const disc = (G.awayDisc * seen) / Math.max(to[1] / far, G.awayRise), closeDisc = (Math.atan(ball.widthM / 2 / far) / 2) * G.wide;
-  return { toward: [to[0] / far, to[1] / far, to[2] / far], here: here * road.here, tint: road.tint, foot: [ball.centre[0], ball.centre[2]], disc: disc + (closeDisc - disc) * near, end: end + (G.closeEnd - end) * near, size: size + (1 - size) * near };
+  return { toward: [to[0] / far, to[1] / far, to[2] / far], here: here * (road.here + (road.hereClose - road.here) * near), tint: road.tint, grey: road.grey, foot: [ball.centre[0], ball.centre[2]], disc: disc + (closeDisc - disc) * near, end: end + (G.closeEnd - end) * near, size: size + (1 - size) * near };
 }
