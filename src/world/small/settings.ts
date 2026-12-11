@@ -11,13 +11,19 @@
 // with it the NOW point swells once per loop and every icon keeps its reduced form (`REDUCED`; MOTION 7.1, 4.4, 4.5).
 import type { MoonShape, StarShape } from './geometry';
 /**
- * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
- * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
- * draws: I03 (sun and cloud), I09 (moon and cloud), I12 (cloud and drops), I17 (cloud and bolt), I27 (cloud and bars),
- * `gauge` (dial and needle), `sunset` and `sunrise` (frame with arrow, and dome). Their pieces are two bodies of different glass (two
- * milk bodies, or a fire); one draw needs one shared body look, a fit against the pictures (Phase 4, unit `icons`).
+ * THE ICON BOXES' DRAWS (part `icon-boxes`, unit `icons`). ENDED as a stand-in Dec 11, 2026 (order 278; decided by the small things' builder): every box is the
+ * glass icon of its code, nothing stands in for it. What the flag named (the lead's ruling of Dec 5, 2026, 1:24 PM MT) is a cost, kept here as a table the tests hold
+ * to every code: METHOD part 15 gives a small thing 1 draw (`each`); the codes of `two` are 2 draws in a box and those of `three` 3, every other code 1. Their
+ * pieces are bodies of different glass (two milk bodies, or a fire, or a pearl); one draw needs one shared body look, a fit against the pictures: the quality
+ * pass's work, not a part a visitor misses. `screen`: the table's draws for the small things of one screen by layout (its count, 16, 16 and 12, at 1 draw each).
+ * MEASURED Dec 11, 2026 on the showcase's Desktop Now: 10 boxes in 12 draws; a live hours list of eight three-draw hours would be over it (24 and the glyphs).
  */
-export const STAND_IN_ICON_BOX_DRAWS = true;
+export const ICON_BOX_DRAWS = {
+  each: 1,
+  two: ['I02', 'I03', 'I04', 'I08', 'I09', 'I10', 'I11', 'I12', 'I13', 'I17', 'I18', 'I19', 'I20', 'I21', 'I22', 'I23', 'I24', 'I26', 'I27', 'I33', 'I37', 'I38'],
+  three: ['I14', 'I15', 'I16'],
+  screen: { desktop: 16, ipad: 16, iphone: 12 },
+} as const;
 /**
  * The stand-in for the icon codes not made (part `icon-codes-not-made`, unit `icons`; the lead's order of Dec 6, 2026, 12:44 AM MT: one plain bead of pale glass for every code this folder did not
  * make) ENDED Dec 8, 2026, 4:08 AM MT with the last of the 24 codes (I08): every icon code of src/data/codes.ts (I01 to I39) is in `DRAWN_CODES` and has a make of its own. Its flag, its bead
@@ -503,7 +509,7 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * SHOWERS (I14, Free sun-shower; first made Dec 7, 2026, 11:41 to 11:59 PM MT, the ninth of the 24 codes; MOTION 4.5, I14, small: drops fall). A row that names `first` has, behind its cloud
  * and as a draw of its own, the first piece of the code named, made `times` the span and set right, up and nearer of its place there (shares of the span), at rest, as far behind this cloud as it stands behind its own (the row's cloud stands at depth 0): the sun of the sun and cloud hour. `x`: the
  * cloud's middle right of the icon's. `rings`, `steps`: a tear's, so the whole icon stays under the small thing's 1,200 triangles (COUNTED: sun 504, cloud 480, three tears 192). On the ring the cloud
- * and the drops are ONE draw as every row's, the sun the other: 2 draws (METHOD part 15, Medium); in the list 3 (the sun, the cloud, the drops), over the table's 1: STAND_IN_ICON_BOX_DRAWS.
+ * and the drops are ONE draw as every row's, the sun the other: 2 draws (METHOD part 15, Medium); in the list 3 (the sun, the cloud, the drops), over the table's 1: ICON_BOX_DRAWS.
  * MEASURED on the cut at 512 px (joined areas of alpha 128 and over; 1 span 426 px; from the icon's middle): sun and cloud one body x -0.481 to 0.479, y -0.223 to 0.514, the cloud's foot from -0.46 to
  * about 0.39; the drops 0.101 by 0.183 about (0.118, -0.347), 0.108 by 0.197 about (-0.274, -0.356) and 0.12 by 0.239 about (-0.075, -0.394): here all three are `tall`, the cut's mean. The sun: the
  * cut's body ends 0.479 right and 0.514 up where Free partly-cloudy's ends 0.515 and 0.39 (the sun's rays in both), and the two bodies are 0.969 and 1.019 wide: 0.951 times, 0.01 left, 0.143 up.
