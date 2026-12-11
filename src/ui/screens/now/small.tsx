@@ -16,7 +16,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   const top = frame.top;
   const fit = 88 / 112;
   const out: ScreenPart[] = [
-    ...placePart(props, { x: left, y: top, space: 'frame' }, 'short', 25),
+    ...placePart(props),
     ...heroPart(props, { x: left, y: top + 48 * s, space: 'frame' }, { numeral: 0, condition: 84, feels: 110, inset: 4, fit }, 'short'),
   ];
   readings(props).forEach((r, i) => {
