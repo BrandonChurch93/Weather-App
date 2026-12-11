@@ -20,7 +20,7 @@ import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
-import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
+import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, snowWind, type Flake, type SnowBox } from './snow';
 
 const middle = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
 
@@ -117,7 +117,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
-      const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
+      const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame), wind: snowWind(frame.events, { bars: frame.motionBars, loopSeconds: loopS, beatsPerBar: MOTION.beatsPerBar, loopBars: MOTION.loopBars, reducedMotion: reduced }) };
       // A driven snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
       // fall by the snow's word, and through a move the open stream beside it, each by its share of the whole.
       const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0, tier = frame.format.tier, set = SNOW.driving.boxed;

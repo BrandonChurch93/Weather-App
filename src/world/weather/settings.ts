@@ -669,6 +669,17 @@ export const SNOW = {
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
   /**
+   * The blizzard's two events on the open driving snow (MOTION 3.10; the frame's events), a first form. `gust`: "speed
+   * x 1.4 ... for 3 beats"; `lull`: "speed x 0.6 for 4 beats". `speedK`: the stream's speed at the event's middle, times
+   * its own; `beats`: the event's length. The speed goes by one smooth wave over the event that begins and ends at the
+   * stream's own speed and adds no travel in all (it draws back a little on each side of its middle, `snowWind` of
+   * ./snow.ts), so a fleck is where it would have been when the event ends and nothing jumps. The gust's "density x
+   * 1.5" is not here: Desktop's table of draws has no room for half as many flecks again (`driving`, above). None under
+   * reduced motion (MOTION 3.10: "no gust").
+   */
+  gust: { name: 'gust', speedK: 1.4, beats: 3 },
+  lull: { name: 'lull', speedK: 0.6, beats: 4 },
+  /**
    * The lay of the large flakes of the open fall, a table and no search: each takes a lane across (`across` of the width on from the
    * one before) and starts its fall `phase` on from the one before; a fall's own place moves it only by `jitter`, a share of the width
    * (the lead's ruling of Dec 9, 2026, 6:09 AM MT: at random places two alike flakes stood on one another and read as one doubled).
