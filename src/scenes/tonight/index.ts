@@ -1,10 +1,12 @@
 // The `tonight` unit's staging (kit/spec/MOTION.md 7.3 and 12.6): a long
 // glass tube across the sea, cut by both side edges, with an hour sculpture
-// over each hour. Stand-in boxes; the tube runs where the approved pictures
-// have it and each hour object hovers over it under its label, not yet on the
-// night's temperatures.
+// over each hour. The tube is one round glass body (the stage's part `ribbon`);
+// the hours are the small icons' part `hour-sculptures`, handed each hour's own
+// code; the glow at the sunrise is still a named stand-in. The tube runs where
+// the approved pictures have it and each hour hovers over it under its label,
+// not yet on the night's temperatures.
 
-import { defineScene, type WorldObject } from '../contract';
+import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
@@ -39,15 +41,22 @@ export default defineScene({
     const rows = TUBE_ROWS[layout];
     const width = config.sizes[layout].width;
     const knots: (readonly [number, number])[] = [[0, rows.left], ...points.slice(0, count).map(([column], index) => [column, rows.under[index]] as const), [width, rows.right]];
-    const lowestRow = Math.max(...knots.map((knot) => knot[1]));
+    // THE LINE IS SMOOTH (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT: the ribbon's true body). It was straight
+    // between two knots, so it had a corner at every hour. It goes through every knot still, by a cubic whose slope at a knot is
+    // its two neighbours' (the two ends: the one neighbour's), and level past the edges.
+    const slopes = knots.map((_, at) => { const a = knots[Math.max(0, at - 1)], b = knots[Math.min(knots.length - 1, at + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); });
     const rowAt = (column: number): number => {
       const c = Math.min(width, Math.max(0, column));
       let at = 0;
       while (at < knots.length - 2 && c > knots[at + 1][0]) at += 1;
       const [fromColumn, fromRow] = knots[at];
       const [toColumn, toRow] = knots[at + 1];
-      return fromRow + ((toRow - fromRow) * (c - fromColumn)) / (toColumn - fromColumn);
+      const span = toColumn - fromColumn, t = (c - fromColumn) / span, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * fromRow + (t3 - 2 * t2 + t) * span * slopes[at] + (-2 * t3 + 3 * t2) * toRow + (t3 - t2) * span * slopes[at + 1];
     };
+    // The lowest row of the smooth line, read a px at a time: it may lie between two knots.
+    let lowestRow = knots[0][1];
+    for (let column = 0; column <= width; column += 1) lowestRow = Math.max(lowestRow, rowAt(column));
     const columnOf = (x: number) => rest.axisX + x / mPerPx;
     const tubeY = (x: number) => hover + tube / 2 + (lowestRow - rowAt(columnOf(x))) * mPerPx;
     // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
@@ -83,7 +92,7 @@ export default defineScene({
     });
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
-      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));
+      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
     }
     // The warm glow at the time of sunrise, a named stand-in on the tube. The first hour shown is the whole hour nearest the instant
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the

@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { readPng } from '../tools/lib/png.mjs';
 import { AT_REST, byMotion, ranOut } from './by-motion.mjs';
 
 if (process.argv.includes('--build')) {
@@ -68,6 +69,41 @@ const failures = [];
 const screenFindings = [];
 const OWN_SCREENS = new Set(['wind', 'humidity', 'pressure', 'sun', 'moon']);
 const record = { names: {}, states: {}, review: {}, behind: {}, focus: {}, time: {}, stills: [] };
+
+/**
+ * The parts of the screen a mark of a device bar lies on (the device bars in a move, below). Boxes are in px of the frame, from
+ * its top left. ONLY THE PART OF THE MARK INSIDE THE FRAME IS JUDGED, and with nothing of the mark inside the frame there is no
+ * cross: the frame's pane shows nothing past its own box (src/ui/Shell.module.css, `overflow: hidden`; read from the page on
+ * every run as `cut`). The lead's ruling D443 item 4 of Dec 10, 2026, 9:57 PM MT. Before it a mark wholly under the frame's foot
+ * was still told as lying on a part whose box reached past that foot. That early word is kept as `unseen`: the parts whose own
+ * box crosses the mark's where none of the mark is inside the frame. It is printed as a NOTE and is never a failure.
+ */
+const liesOn = (parts, mark, height) => {
+  if (mark === null) return { on: [], unseen: [] };
+  const top = Math.max(0, mark.top), bottom = Math.min(height, mark.bottom);
+  const across = parts.filter((r) => r.right > mark.left && r.left < mark.right);
+  if (bottom > top) return { on: across.filter((r) => r.bottom > top && r.top < bottom).map((r) => r.name), unseen: [] };
+  return { on: [], unseen: across.filter((r) => r.bottom > mark.top && r.top < mark.bottom).map((r) => r.name) };
+};
+/**
+ * Three named cases of that rule (the ruling's term b), judged before any page is opened. Each is the home bar and the tab pill
+ * of the move ipad to iphone with `chrome=1` as MEASURED on the capture road on Dec 10, 2026 (the lab's read of every twentieth
+ * of the move): the frame's height, the home bar's box and the pill's.
+ */
+const NAMED_BARS = [
+  // The pill in two parts (lab340pd 5a90aeeb): the frame ends at 837.9 px and the home bar begins at 842.1, wholly out of sight.
+  { name: 'PD at share 0.3', height: 837.9, home: { top: 842.1, bottom: 847.1, left: 443.5, right: 577.5 }, pill: { name: 'tab-pill', top: 824.1, bottom: 868.1, left: 394, right: 627 }, red: false },
+  // One pill (219619aa): 2 px of the home bar are inside the frame and the pill is across them.
+  { name: 'J2 at share 0.5', height: 843, home: { top: 841, bottom: 846, left: 329.8, right: 463.8 }, pill: { name: 'tab-pill', top: 807.4, bottom: 851.4, left: 280.3, right: 513.2 }, red: true },
+  // The same build one twentieth earlier: 0.3 px of the home bar are inside the frame and the pill is across them.
+  { name: 'J2 at share 0.45', height: 841.6, home: { top: 841.3, bottom: 846.3, left: 359.7, right: 493.7 }, pill: { name: 'tab-pill', top: 822.7, bottom: 866.7, left: 310.2, right: 543.2 }, red: true },
+];
+for (const one of NAMED_BARS) {
+  const { on, unseen } = liesOn([one.pill], one.home, one.height);
+  if ((on.length > 0) !== one.red) failures.push(`device bars, the named case ${one.name}: the home bar ${on.length > 0 ? 'lies on the pill' : 'does not lie on the pill'}, the rule says ${one.red ? 'it does' : 'it does not'}`);
+  if (!one.red && unseen.length !== 1) failures.push(`device bars, the named case ${one.name}: the early word is not kept as a note (${unseen.length} parts noted, 1 crosses the home bar out of sight)`);
+  console.log(`device bars, the named case ${one.name}: frame ${one.height} px high, the home bar from ${one.home.top} to ${one.home.bottom} px, the pill from ${one.pill.top} to ${one.pill.bottom} px: ${on.length > 0 ? 'the home bar lies on the pill' : 'no cross'}${unseen.length > 0 ? ' (NOTE: they cross out of sight)' : ''}, the rule says ${one.red ? 'a cross' : 'no cross'}`);
+}
 
 const read = () => {
   const face = document.querySelector('[data-interface]');
@@ -594,36 +630,131 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
     await context.close();
   }
-  // D58 (MOTION 9.3): inside a move between two sizes the interface lays out by the pane's width of the instant,
-  // coming from the layout the move left, with the 24 px of give at the 1300 px boundary; the same layout the world has.
+  // D58 (MOTION 9.3), as ruled Dec 11, 2026, 8:16 AM MT (A of the gate of adf42e78): inside a move between two sizes this
+  // check judges what is DRAWN, in pixels, and not the layout's name. Both ways between Desktop and iPad, on capture's
+  // road, the interface's view in a window of 1440 by 900, at the instants 0 to 2 bars in steps of 1/60 bar:
+  //   1. the move's first instant is the left address drawn alone: no pixel of the page's still differs;
+  //   2. the instant the move has ended is the arrived address drawn alone at that time: no pixel differs;
+  //   3. no instant between is a cut: from one instant to the next no edge of a part's box, seen in both, goes further than
+  //      SIZE_MOVE_STEP_PX, and no part's share seen (its opacity with its parents') changes by more than SIZE_MOVE_STEP_SEEN;
+  //      a part that is in one instant and not in the other counts as seen 0 where it is not.
+  // And, as before: the interface is as wide as the pane at every instant, and the move has at least 3 instants inside it.
+  // THE BOUNDS are named from the carry as MEASURED on Dec 11, 2026 (the same page and sweep; lab scripts out/work/f2): on
+  // lab340mend 8adfefb3 the furthest an edge went in one step was 36.15 px (Desktop to iPad, the first step) and 22.49 px
+  // (iPad to Desktop), where the pane itself went up to 10.68 px; a part came or went by a third a step at the most. On
+  // tree 37 (939550c6), which lays the next layout whole at the 1300 px boundary, one step took an edge 871.51 px and
+  // 927.15 px and brought parts whole. A count of changed pixels does not tell the two apart (type that moves 2 px changes
+  // most of its pixels: up to 34,860 px in a step of the carry, 54,678 in the cut's, 61,525 from the left address to the
+  // arrived), so a step is judged by places and by how much is seen.
   {
+    const SIZE_MOVE_STEP_PX = 48;
+    const SIZE_MOVE_STEP_SEEN = 0.5;
+    /** Under this share a part is not seen: a part that faint has no place to judge. */
+    const SIZE_MOVE_SEEN = 0.02;
     const { page, context, problems } = await open('desktop', '/index.html?mode=capture&diag=interface&size=desktop#/', { width: 1440, height: 900 });
+    const seenNow = () => {
+      const parts = {};
+      for (const element of document.querySelectorAll('[data-part]')) {
+        const box = element.getBoundingClientRect();
+        let opacity = 1;
+        for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
+        if (box.width > 0 && box.height > 0) parts[element.getAttribute('data-part')] = { left: box.left, top: box.top, right: box.right, bottom: box.bottom, seen: opacity };
+      }
+      // Desktop's one hours line is not a part inside a move: each row draws its own piece of it (src/ui/screens/now/desktop.tsx,
+      // `moving`), every piece a `[data-trace]`. `line` is the least seen of the pieces standing outside the line's own part.
+      let line = null;
+      for (const element of document.querySelectorAll('[data-trace]')) {
+        if (/^(was:)?own:trace$/.test(element.closest('[data-part]')?.getAttribute('data-part') ?? '')) continue;
+        let opacity = 1;
+        for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
+        line = line === null ? opacity : Math.min(line, opacity);
+      }
+      const info = window.drawn.info();
+      return { parts, line, width: info.format.width, faceWidth: document.querySelector('[data-interface]').getBoundingClientRect().width, move: info.move ? info.move.share : null };
+    };
     const at = (from, to, bars) =>
-      page.evaluate(async ({ from, to, bars }) => {
+      page.evaluate(async ({ from, to, bars, read }) => {
         await window.drawn.setMove({ from: `/?size=${from}`, to: `/?size=${to}`, startedAtBars: 0 }, null, bars);
-        const info = window.drawn.info();
-        const face = document.querySelector('[data-interface]');
-        const box = face.getBoundingClientRect();
-        return { bars, width: info.format.width, height: info.format.height, world: info.format.layout, interface: face.dataset.layout, faceWidth: box.width, move: info.move ? info.move.share : null };
-      }, { from, to, bars });
+        return { bars, ...(new Function(`return (${read})()`))() };
+      }, { from, to, bars, read: seenNow.toString() });
+    const aloneAt = (size, bars) =>
+      page.evaluate(async ({ size, bars, read }) => {
+        await window.drawn.setAddress(`/?size=${size}`, null, bars);
+        return { bars, ...(new Function(`return (${read})()`))() };
+      }, { size, bars, read: seenNow.toString() });
+    /** The page's still as pixels (tools/lib/png.mjs), kept in the checks' folder under `name`. */
+    const picture = async (name) => {
+      const file = join(OUT, `size-move-${name}.png`);
+      await page.screenshot({ path: file, type: 'png', timeout: SHOT_MS });
+      return readPng(file);
+    };
+    /** How many pixels of two stills differ at all; every pixel where their sizes differ. */
+    const apart = (a, b) => {
+      if (a.width !== b.width || a.height !== b.height) return Math.max(a.width * a.height, b.width * b.height);
+      let count = 0;
+      for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) count += 1;
+      return count;
+    };
+    // Which part of the instant before is this one. At the move's first step the frame hands the layout left's parts on
+    // under `was:<name>` and lays the arriving layout's under the plain names, unseen: so `was:<name>` is the part that was
+    // `<name>`, and a plain name beside a `was:` of itself that was not there before is a new part, come from nothing.
+    const visible = (one, name) => one.parts[name] !== undefined && one.parts[name].seen > SIZE_MOVE_SEEN;
+    const earlier = (a, b, name) => {
+      if (name.startsWith('was:')) return a.parts[name] !== undefined ? name : a.parts[name.slice(4)] !== undefined ? name.slice(4) : null;
+      if (a.parts[name] === undefined) return null;
+      return b.parts[`was:${name}`] !== undefined && a.parts[`was:${name}`] === undefined ? null : name;
+    };
+    /** The hours' one line where its part comes or goes: what the rows' own pieces showed of it in the other instant. */
+    const lineOf = (other, name) => (/^(was:)?own:trace$/.test(name) && other.line !== null ? other.line : 0);
+    /** One step: the furthest an edge of a part seen in both instants went, CSS px, and the most a part's share seen changed. */
+    const stepOf = (a, b) => {
+      const step = { bars: b.bars, far: 0, farPart: '', seen: 0, seenPart: '' };
+      const kept = new Set();
+      for (const name of Object.keys(b.parts)) {
+        const from = earlier(a, b, name);
+        if (from !== null) kept.add(from);
+        const p = from !== null ? a.parts[from] : null, q = b.parts[name];
+        const change = Math.abs((p ? p.seen : lineOf(a, name)) - q.seen);
+        if (change > step.seen) Object.assign(step, { seen: change, seenPart: name });
+        if (p === null || !visible(a, from) || !visible(b, name)) continue;
+        const far = Math.max(Math.abs(p.left - q.left), Math.abs(p.top - q.top), Math.abs(p.right - q.right), Math.abs(p.bottom - q.bottom));
+        if (far > step.far) Object.assign(step, { far, farPart: name });
+      }
+      for (const name of Object.keys(a.parts)) {
+        const change = Math.abs(a.parts[name].seen - lineOf(b, name));
+        if (!kept.has(name) && change > step.seen) Object.assign(step, { seen: change, seenPart: name });
+      }
+      return step;
+    };
     record.sizeMove = {};
-    for (const [from, to, held, band] of [['desktop', 'ipad', 'desktop', [1277, 1299]], ['ipad', 'desktop', 'ipad', [1300, 1323]]]) {
+    for (const [from, to] of [['desktop', 'ipad'], ['ipad', 'desktop']]) {
+      const key = `${from} to ${to}`;
+      await aloneAt(from, 0);
+      const left = await picture(`${from}-${to}-left-alone`);
       const seen = [];
       for (let i = 0; i <= 120; i += 1) seen.push(await at(from, to, i / 60));
       const moving = seen.filter((one) => one.move !== null);
-      const want = (one) => {
-        const own = one.width >= 1300 ? 'desktop' : 'ipad';
-        if (own === held) return held;
-        return held === 'desktop' ? (one.width + 24 > 1300 ? 'desktop' : 'ipad') : one.width - 24 < 1300 ? 'ipad' : 'desktop';
-      };
-      const wrong = moving.filter((one) => one.interface !== want(one) || one.interface !== one.world || Math.abs(one.faceWidth - one.width) > 0.5);
-      const inBand = moving.filter((one) => one.width >= band[0] && one.width <= band[1]);
-      record.sizeMove[`${from} to ${to}`] = { instants: moving.length, inBand: inBand.map((one) => ({ bars: one.bars, width: one.width, interface: one.interface, world: one.world })), widths: [...new Set(moving.map((one) => one.width))] };
-      if (moving.length < 3) failures.push(`size move ${from} to ${to}: only ${moving.length} instants inside the move`);
-      for (const one of wrong.slice(0, 3)) failures.push(`size move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface}, the world in ${one.world}, wanted ${want(one)}`);
-      if (inBand.length === 0) failures.push(`size move ${from} to ${to}: no instant of the sweep stood inside the give (${band[0]} to ${band[1]} px)`);
-      else if (inBand.some((one) => one.interface !== held)) failures.push(`size move ${from} to ${to}: inside the give the interface left ${held}`);
-      console.log(`size move ${from} to ${to}: ${moving.length} instants; inside the give (${band[0]} to ${band[1]} px) ${inBand.length}, widths ${inBand.map((one) => one.width).join(', ')}, all ${held}: ${inBand.every((one) => one.interface === held)}`);
+      const endAt = seen.findIndex((one, i) => i > 0 && one.move === null && seen[i - 1].move !== null);
+      if (moving.length < 3) failures.push(`size move ${key}: only ${moving.length} instants inside the move`);
+      await at(from, to, 0);
+      const firstApart = apart(left, await picture(`${from}-${to}-first`));
+      if (firstApart !== 0) failures.push(`size move ${key}: the move's first instant is not the left address drawn alone: ${firstApart} px of the still differ`);
+      let endApart = null;
+      if (endAt < 0) failures.push(`size move ${key}: the move had not ended at 2 bars`);
+      else {
+        await at(from, to, endAt / 60);
+        const ended = await picture(`${from}-${to}-ended`);
+        await aloneAt(to, endAt / 60);
+        endApart = apart(ended, await picture(`${from}-${to}-arrived-alone`));
+        if (endApart !== 0) failures.push(`size move ${key}: the instant the move has ended (${(endAt / 60).toFixed(4)} bars) is not the arrived address drawn alone: ${endApart} px of the still differ`);
+      }
+      const steps = seen.slice(1, endAt < 0 ? seen.length : endAt + 1).map((one, i) => stepOf(seen[i], one));
+      const far = steps.reduce((most, one) => (one.far > most.far ? one : most), steps[0]), most = steps.reduce((top, one) => (one.seen > top.seen ? one : top), steps[0]);
+      for (const one of steps.filter((step) => step.far > SIZE_MOVE_STEP_PX).slice(0, 3)) failures.push(`size move ${key}: a cut at ${one.bars.toFixed(4)} bars: an edge of "${one.farPart}" went ${one.far.toFixed(2)} px in one step, over ${SIZE_MOVE_STEP_PX} px`);
+      for (const one of steps.filter((step) => step.seen > SIZE_MOVE_STEP_SEEN).slice(0, 3)) failures.push(`size move ${key}: a cut at ${one.bars.toFixed(4)} bars: "${one.seenPart}" came or went by ${one.seen.toFixed(3)} of itself in one step, over ${SIZE_MOVE_STEP_SEEN}`);
+      for (const one of moving.filter((instant) => Math.abs(instant.faceWidth - instant.width) > 0.5).slice(0, 3)) failures.push(`size move ${key}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide`);
+      record.sizeMove[key] = { instants: moving.length, endBars: endAt < 0 ? null : endAt / 60, firstApart, endApart, far: { px: far.far, part: far.farPart, bars: far.bars }, seen: { share: most.seen, part: most.seenPart, bars: most.bars }, widths: [...new Set(moving.map((one) => one.width))] };
+      console.log(`size move ${key}: ${moving.length} instants inside; first instant ${firstApart} px from the left address alone; ended at ${endAt < 0 ? 'no instant' : `${(endAt / 60).toFixed(4)} bars`}, ${endApart} px from the arrived address alone; in one step the furthest edge ${far.far.toFixed(2)} px ("${far.farPart}", ${far.bars.toFixed(4)} bars; at the most ${SIZE_MOVE_STEP_PX}), the most seen changed ${most.seen.toFixed(3)} ("${most.seenPart}", ${most.bars.toFixed(4)} bars; at the most ${SIZE_MOVE_STEP_SEEN})`);
     }
     // An address alone at the same width is its own layout: a capture frame does not remember the frame before it.
     await page.evaluate(() => window.drawn.setAddress('/?size=1290x815', null, 0));
@@ -631,6 +762,93 @@ await withApp(async ({ browser, origin }) => {
     record.sizeMove.alone = alone;
     if (alone !== 'ipad') failures.push(`size move: an address alone at 1290 x 815, after a move that left Desktop, is ${alone}, wanted ipad`);
     for (const problem of problems) failures.push(`size move: ${problem}`);
+    await context.close();
+  }
+  // THE SAME RULING'S NEXT LINE (the lead, Dec 11, 2026, 9:38 AM MT, ruling 2): THE FIRST STOP OF A LIVE CHANGE OF SIZE DRAWS
+  // THE WORLD OVER THE WHOLE WINDOW. On the LIVE WINDOW road (a visitor's page, `level=high`, sunny at noon, read as
+  // tests/size-slide.mjs reads it: the display's ticks are kept once the walk of the doors is over, and let through one at a
+  // time), an iPad's window of 1194 by 834 at rest is made an iPhone's, 393 by 852, in one step. STOP 0 is what stands when the
+  // walk has ended and no tick has drawn; STOP 1 is the first frame a tick draws after it. THE WORLD'S DRAWN HEIGHT AT STOP 0
+  // is read in pixels: the rows of the window in which stop 0's picture is the picture stop 1 carries on, read in the two strips
+  // SIZE_STOP0_STRIP px wide that begin 2 px inside the window's left and right edges (no type stands there), their mean
+  // difference a channel no more than SIZE_STOP0_LEVELS. It is held against the window's height: SIZE_STOP0_SHARE of its rows
+  // at the least. What stands for the world and is not its picture (a ground of the sky's colours, a copy of the frame before
+  // laid small with its edge drawn out) does not count as the world drawn.
+  {
+    const SIZE_STOP0_STRIP = 10;
+    const SIZE_STOP0_LEVELS = 4;
+    const SIZE_STOP0_SHARE = 0.98;
+    const FROM = { width: 1194, height: 834 }, TO = { width: 393, height: 852 };
+    const context = await browser.newContext({ viewport: FROM, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    // The display's ticks, kept once a walk is over and the page has drawn `__until` frames: `__go(n)` lets n more be drawn (tests/size-slide.mjs, `park`).
+    await page.addInitScript(() => {
+      const own = window.requestAnimationFrame.bind(window);
+      const kept = [];
+      window.__park = false;
+      window.__until = Infinity;
+      const frames = () => (window.drawn && window.drawn.info ? window.drawn.info().framesDrawn : 0);
+      const ended = () => Boolean(window.drawn && window.drawn.warm && window.drawn.warm().ended);
+      window.requestAnimationFrame = (step) => own((at) => {
+        if (window.__park && ended() && frames() >= window.__until) { kept.push(step); return; }
+        step(at);
+      });
+      window.__go = (n) => { window.__until = frames() + n; for (const step of kept.splice(0)) own(step); };
+    });
+    await page.goto(`${origin}/index.html?level=high#/now?kind=sunny&time=12:00`, { waitUntil: 'load', timeout: LOAD_MS });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.warm && window.drawn.info), null, { timeout: 120000 });
+    const now = () => page.evaluate(() => {
+      const info = window.drawn.info(), canvas = document.querySelector('canvas');
+      return { frames: info.framesDrawn, move: info.move ?? null, opening: (info.opening ?? null) !== null, ended: window.drawn.warm().ended, gone: document.getElementById('pre') === null, canvas: canvas ? `${canvas.width}x${canvas.height}` : null };
+    });
+    const STOP0_WAIT_MS = 300000;
+    const until = async (done, what) => {
+      for (const from = Date.now(); ;) {
+        const one = await now();
+        if (await done(one)) return one;
+        if (Date.now() - from > STOP0_WAIT_MS) throw new Error(`size stop 0: waited ${STOP0_WAIT_MS / 1000} s for ${what}; frames ${one.frames}`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    };
+    let rested = null, keyed = false;
+    await until(async (one) => {
+      if (!(one.gone && one.ended && one.frames >= 1)) return false;
+      if (!keyed) { await page.keyboard.press('Shift'); keyed = true; }
+      const again = await now();
+      if (rested === null && !again.opening && again.move === null) rested = again.frames;
+      return rested !== null && again.frames >= rested + 2;
+    }, 'two frames at rest');
+    const sizeWas = await page.evaluate(() => { window.__park = true; window.__until = 0; const canvas = document.querySelector('canvas'); return `${canvas.width}x${canvas.height}`; });
+    await page.setViewportSize(TO);
+    const walked = await until((one) => one.ended && one.canvas !== null && one.canvas !== sizeWas, 'the walk\'s end');
+    const still = async (name) => {
+      const file = join(OUT, `${name}.png`);
+      await page.screenshot({ path: file, type: 'png', timeout: 120000 });
+      return readPng(file);
+    };
+    const stop0 = await still('size-stop0');
+    await page.evaluate(() => window.__go(1));
+    await until((one) => one.frames >= walked.frames + 1, 'the first frame after the walk');
+    const stop1 = await still('size-stop1');
+    let drawn = 0;
+    if (stop0.width === stop1.width && stop0.height === stop1.height) {
+      for (let y = 0; y < stop0.height; y += 1) {
+        let sum = 0, count = 0;
+        for (const from of [2, stop0.width - 2 - SIZE_STOP0_STRIP]) for (let x = from; x < from + SIZE_STOP0_STRIP; x += 1) for (let c = 0; c < 3; c += 1) {
+          const at = (y * stop0.width + x) * 4 + c;
+          sum += Math.abs(stop0.data[at] - stop1.data[at]);
+          count += 1;
+        }
+        if (sum / count <= SIZE_STOP0_LEVELS) drawn += 1;
+      }
+    }
+    record.sizeMove.stop0 = { rows: drawn, of: stop0.height, window: `${stop0.width}x${stop0.height}` };
+    console.log(`size stop 0 (live window, iPad 1194 x 834 to iPhone 393 x 852): the world is drawn over ${drawn} of the window's ${stop0.height} rows (${(drawn / stop0.height).toFixed(3)})`);
+    if (stop0.width !== TO.width || stop0.height !== TO.height) failures.push(`size stop 0: the window's still is ${stop0.width} x ${stop0.height}, wanted ${TO.width} x ${TO.height}`);
+    if (drawn < SIZE_STOP0_SHARE * stop0.height) failures.push(`size stop 0: at the first stop of a live change of size (iPad 1194 x 834 to iPhone 393 x 852) the world is drawn over ${drawn} of the window's ${stop0.height} rows, wanted ${SIZE_STOP0_SHARE} of them at the least`);
+    for (const problem of problems) failures.push(`size stop 0: ${problem}`);
     await context.close();
   }
   // M11 (the lead's word, Dec 6, 2026, 1:16 AM MT): inside a move to or from iPhone the insets are the pane's own way
@@ -674,9 +892,12 @@ await withApp(async ({ browser, origin }) => {
     for (const [from, to] of [['ipad', 'iphone'], ['iphone', 'ipad']]) {
       const a = ends[from];
       const b = ends[to];
+      // The lead's ruling of Dec 10, 2026, 8:27 AM MT (e): while a move runs the wanted insets take the interface's own snap
+      // (src/app/insetsInMove.ts: the straight mix on a grid of 2^-40 px, the stair's cure); at rest they are whole px.
       const wanted = (one) => {
         const share = Math.min(1, Math.max(0, (one.width - a.width) / (b.width - a.width)));
-        return ['top', 'right', 'bottom', 'left'].map((side) => Math.round(a.insets[side] + (b.insets[side] - a.insets[side]) * share)).join(' ');
+        const snap = (px) => (one.move === null || share <= 0 || share >= 1 ? Math.round(px) : Math.round(px * 2 ** 40) / 2 ** 40);
+        return ['top', 'right', 'bottom', 'left'].map((side) => snap(a.insets[side] + (b.insets[side] - a.insets[side]) * share)).join(' ');
       };
       // Each instant by the film's three calls and then by the one call: the same pixels, the same insets.
       const seen = [];
@@ -688,7 +909,8 @@ await withApp(async ({ browser, origin }) => {
         pairs.push({ bars, one: one.hash.slice(0, 12), three: three.hash.slice(0, 12), insets: one.insets, threeInsets: three.insets, width: one.width });
       }
       const moving = seen.filter((one) => one.move !== null);
-      const wrong = moving.filter((one) => one.insets !== wanted(one) || Math.abs(one.faceWidth - one.width) > 0.5 || one.interface !== one.world);
+      // The same ruling: the interface is laid in the ARRIVING layout through the move, while the world is carried in the layout it left until it turns.
+      const wrong = moving.filter((one) => one.insets !== wanted(one) || Math.abs(one.faceWidth - one.width) > 0.5 || one.interface !== to);
       const tops = moving.map((one) => Number(one.insets.split(' ')[0]));
       const widths = moving.map((one) => one.width);
       // The largest step of the top inset between two instants, against what the pane's own step gives it.
@@ -699,7 +921,7 @@ await withApp(async ({ browser, origin }) => {
         if (d > step) { step = d; owed = Math.abs(widths[i] - widths[i - 1]) * Math.abs(b.insets.top - a.insets.top) / Math.abs(b.width - a.width); }
       }
       if (moving.length < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: only ${moving.length} instants inside the move`);
-      for (const one of wrong.slice(0, 3)) failures.push(`insets in a move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface} (the world ${one.world}), its insets ${one.insets}, wanted ${wanted(one)}`);
+      for (const one of wrong.slice(0, 3)) failures.push(`insets in a move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface} (wanted ${to}; the world ${one.world}), its insets ${one.insets}, wanted ${wanted(one)}`);
       if (step > owed + 1) failures.push(`insets in a move ${from} to ${to}: the top inset steps by ${step} px where the pane's own step owes ${owed.toFixed(1)} px`);
       if (new Set(tops).size < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: the top inset stood on only ${new Set(tops).size} values (${[...new Set(tops)].join(', ')})`);
       const apart = pairs.filter((pair) => pair.one !== pair.three || pair.insets !== pair.threeInsets);
@@ -722,7 +944,8 @@ await withApp(async ({ browser, origin }) => {
     // at 9 shares of the move from its half, where the frame takes the iPhone's layout, to its end, where each bar
     // must be whole at its resting place.
     {
-      const readBars = () => page.evaluate(() => {
+      const readBars = async () => {
+        const seen = await page.evaluate(() => {
         const face = document.querySelector('[data-interface]');
         const frame = face.getBoundingClientRect();
         const box = (el) => {
@@ -736,15 +959,32 @@ await withApp(async ({ browser, origin }) => {
         const home = face.querySelector('[data-chrome="home-bar"]');
         const insets = face.dataset.insets.split(' ').map(Number);
         const parts = Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ name: el.dataset.part, ...box(el) })).filter((r) => r.bottom > r.top && r.right > r.left);
-        // The parts of the screen whose own box crosses a mark's, as much of the mark as is inside the frame.
-        const underOf = (mark) => (mark === null ? [] : parts.filter((r) => r.right > mark.left && r.left < mark.right && r.bottom > Math.max(0, mark.top) && r.top < Math.min(frame.height, mark.bottom)).map((r) => r.name));
+        // The pane that cuts the frame: the nearest element over the interface that shows nothing past its own box.
+        let cut = null;
+        for (let el = face.parentElement; el && cut === null; el = el.parentElement) {
+          const held = getComputedStyle(el);
+          if (held.overflowY !== 'visible') {
+            const r = el.getBoundingClientRect();
+            cut = { by: el.dataset.frame ? `data-frame="${el.dataset.frame}"` : el.tagName.toLowerCase(), overflow: held.overflowY, top: r.top - frame.top, bottom: r.bottom - frame.top };
+          }
+        }
         return {
           layout: face.dataset.layout, top: insets[0], bottom: insets[2], height: frame.height,
-          status: status ? box(status) : null, clock, signs, home: home ? box(home) : null,
-          under: underOf(clock), underSigns: signs.flatMap(underOf), underHome: underOf(home ? box(home) : null),
+          status: status ? box(status) : null, clock, signs, home: home ? box(home) : null, parts, cut,
         };
-      });
+        });
+        // The parts of the screen whose own box crosses a mark's, as much of the mark as is inside the frame (`liesOn`, above).
+        const { parts, ...told } = seen;
+        const marks = [liesOn(parts, told.clock, told.height), ...told.signs.map((sign) => liesOn(parts, sign, told.height)), liesOn(parts, told.home, told.height)];
+        return {
+          ...told,
+          under: marks[0].on, underSigns: marks.slice(1, -1).flatMap((one) => one.on), underHome: marks[marks.length - 1].on,
+          unseen: marks.flatMap((one) => one.unseen),
+        };
+      };
       const judge = (label, seen, wantBars) => {
+        // The frame's edge is read as the edge of sight (`liesOn`): that holds only while a pane cuts the picture there, its foot on the frame's foot.
+        if (!seen.cut || Math.abs(seen.cut.bottom - seen.height) > 0.5) failures.push(`device bars ${label}: ${seen.cut ? `the pane that cuts (${seen.cut.by}) ends at ${seen.cut.bottom.toFixed(1)} px, the frame at ${seen.height.toFixed(1)} px` : 'no pane cuts the picture at the frame\'s edge'}`);
         if (seen.layout !== 'iphone') {
           if (seen.status !== null || seen.home !== null) failures.push(`device bars ${label}: drawn on a ${seen.layout} frame`);
           return;
@@ -757,6 +997,8 @@ await withApp(async ({ browser, origin }) => {
         for (const sign of seen.signs) if (sign.bottom > seen.top + 0.5) failures.push(`device bars ${label}: a sign ends at ${sign.bottom.toFixed(1)} px, under its band of ${seen.top} px`);
         if (seen.underSigns.length > 0) failures.push(`device bars ${label}: a sign lies on ${seen.underSigns.join(', ')}`);
         if (seen.underHome.length > 0) failures.push(`device bars ${label}: the home bar lies on ${seen.underHome.join(', ')}`);
+        // The early word, kept and not failed: a mark wholly out of the frame whose box a part's box crosses there.
+        if (seen.unseen.length > 0) console.log(`NOTE device bars ${label}: out of sight, past the frame's edge, a mark of a bar and ${[...new Set(seen.unseen)].join(', ')} cross (the frame is ${seen.height.toFixed(1)} px high${seen.home ? `, the home bar from ${seen.home.top.toFixed(1)} to ${seen.home.bottom.toFixed(1)} px` : ''}); nothing of the mark is inside the frame, so it is not a cross`);
         if (seen.home !== null && seen.height - seen.home.top > seen.bottom + 0.5) failures.push(`device bars ${label}: the home bar begins ${(seen.height - seen.home.top).toFixed(1)} px over the bottom, its band is ${seen.bottom} px`);
       };
       await page.evaluate(() => window.drawn.setAddress('/?size=iphone&chrome=1', null, 0));
@@ -782,7 +1024,7 @@ await withApp(async ({ browser, origin }) => {
       if (inMove.filter((one) => one.layout === 'iphone' && one.top > 0 && one.top < config.sizes.iphone.insets.top && one.status !== null).length < 2) failures.push(`device bars in a move: fewer than two instants read on the iPhone layout with a short band (layouts ${inMove.map((one) => one.layout).join(', ')}; top insets ${inMove.map((one) => one.top).join(', ')})`);
       record.insetsInMove.deviceBars = { rest, inMove };
       const count = (list) => list.map((one) => one.length).join(', ');
-      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom, parts under the clock, the signs and the home bar ${rest.under.length}, ${rest.underSigns.length} and ${rest.underHome.length}; at shares ${inMove.map((one) => one.share).join(', ')} the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, the signs end at ${inMove.map((one) => (one.signs.length ? Math.max(...one.signs.map((sign) => sign.bottom)).toFixed(1) : 'none')).join(', ')} px, the home bar begins ${inMove.map((one) => (one.home ? (one.height - one.home.top).toFixed(1) : 'none')).join(', ')} px over the bottom in a band of ${inMove.map((one) => one.bottom).join(', ')} px, parts under the clock ${count(inMove.map((one) => one.under))}, under the signs ${count(inMove.map((one) => one.underSigns))}, under the home bar ${count(inMove.map((one) => one.underHome))}; at share 1 the bars are where they rest: ${placed(end) === placed(rest)}; layouts ${inMove.map((one) => one.layout).join(', ')}`);
+      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom, parts under the clock, the signs and the home bar ${rest.under.length}, ${rest.underSigns.length} and ${rest.underHome.length}; at shares ${inMove.map((one) => one.share).join(', ')} the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, the signs end at ${inMove.map((one) => (one.signs.length ? Math.max(...one.signs.map((sign) => sign.bottom)).toFixed(1) : 'none')).join(', ')} px, the home bar begins ${inMove.map((one) => (one.home ? (one.height - one.home.top).toFixed(1) : 'none')).join(', ')} px over the bottom in a band of ${inMove.map((one) => one.bottom).join(', ')} px, parts under the clock ${count(inMove.map((one) => one.under))}, under the signs ${count(inMove.map((one) => one.underSigns))}, under the home bar ${count(inMove.map((one) => one.underHome))}; at share 1 the bars are where they rest: ${placed(end) === placed(rest)}; layouts ${inMove.map((one) => one.layout).join(', ')}; the pane that cuts the frame is ${rest.cut ? `${rest.cut.by} (overflow ${rest.cut.overflow})` : 'none'}, its foot ${rest.cut ? (rest.cut.bottom - rest.height).toFixed(1) : 'none'} px from the frame's at rest and ${inMove.map((one) => (one.cut ? (one.cut.bottom - one.height).toFixed(1) : 'none')).join(', ')} px in the move; out of sight a mark and a part cross at ${[rest, ...inMove].filter((one) => one.unseen.length > 0).length} of these reads (NOTE lines, not failures)`);
     }
     for (const problem of problems) failures.push(`insets in a move: ${problem}`);
     await context.close();
