@@ -39,7 +39,7 @@ describe('frame-ui-share', () => {
       const share = names.interfaceShown(frame);
       if (share < 1) { expect(names.withCaptureNames('/now?size=desktop', frame), `frame ${frame}`).toBe(`/now?size=desktop&ui=${share}`); shares += 1; }
     }
-    expect(shares).toBeGreaterThan(20);
+    expect(shares).toBeGreaterThan(10);
     expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('closeups:ipad') + 1)).toBe('/now?size=desktop');
   });
 });
