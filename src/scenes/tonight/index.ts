@@ -2,7 +2,7 @@
 // glass tube across the sea, cut by both side edges, with an hour sculpture
 // over each hour. The tube is one round glass body (the stage's part `ribbon`);
 // the hours are the small icons' part `hour-sculptures`, handed each hour's own
-// code; the glow at the sunrise is still a named stand-in. The tube runs where
+// code; the glow at the sunrise is gold light inside the tube. The tube runs where
 // the approved pictures have it and each hour hovers over it under its label,
 // not yet on the night's temperatures.
 
@@ -94,7 +94,8 @@ export default defineScene({
       const { x, y } = centres[index];
       objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: iconCodeOf(input.values, `hour[${HOURS_AHEAD[layout][index] + 1}].icon`) }));
     }
-    // The warm glow at the time of sunrise, a named stand-in on the tube. The first hour shown is the whole hour nearest the instant
+    // The warm glow at the time of sunrise: where the tube's gold begins (the stage's part `sunrise-glow`, src/world/stage/index.ts,
+    // `ribbonGlow`: light inside the tube, no body). It was a named stand-in ball on the tube. The first hour shown is the whole hour nearest the instant
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the
     // next sunrise's own time). A sunrise later than the ribbon's run is held at the run's end with `held` true; with no value it stands at
     // the last hour shown with `hoursAhead` null.

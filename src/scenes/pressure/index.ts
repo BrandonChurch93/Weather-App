@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace, ringAsideM, ringMarks } from '../instruments';
-import { NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_TIP_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE } from '../instruments.settings';
+import { HUB_DEPTH_SHARE, HUB_SHARE, NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_TIP_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'pressure';
@@ -15,7 +15,7 @@ const RAD = Math.PI / 180;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'instrument-ring', 'pressure-needle', 'pressure-ticks'],
+  parts: ['sky', 'light', 'water', 'instrument-ring', 'pressure-hub', 'pressure-needle', 'pressure-ticks'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -34,6 +34,10 @@ export default defineScene({
     const radial = (deg: number, radius: number) => at({ x: place.x + asideM + Math.sin(deg * RAD) * radius, z: place.z }, middleY + Math.cos(deg * RAD) * radius);
     const thick = ring.widthM * NEEDLE_THICK_SHARE;
     objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, at({ x: place.x + asideM, z: place.z }, middleY)));
+    // The hub (approved 06: the ribbed glass disc at the needle's foot), in the ring's plane and turned as the ring is; it stands
+    // behind the needle by half its own depth and the needle's, so the needle lies on its face.
+    const hubHigh = ring.heightM * HUB_SHARE, hubDeep = hubHigh * HUB_DEPTH_SHARE;
+    objects.push(box(UNIT, 'pressure.hub', 'pressure-hub', [place.x + asideM, middleY, place.z - (hubDeep + thick) / 2], [(hubHigh * ring.widthM) / ring.heightM, hubHigh, hubDeep], { phase: 0 }));
     const pressure = input.values?.get('pres.value')?.raw;
     const inHg = typeof pressure === 'number' ? pressure : null;
     const needleDeg = inHg === null ? 0 : Math.min(NEEDLE_STOP_DEG, Math.max(-NEEDLE_STOP_DEG, (inHg - NEEDLE_UP_INHG) * NEEDLE_DEG_PER_INHG));

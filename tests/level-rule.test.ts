@@ -6,7 +6,7 @@ import { readJson } from './helpers';
 import { levelOf } from '../src/app/address';
 import { createFrameGate } from '../src/app/frameGate';
 import {
-  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, STAND_IN_LEVEL_STEPS,
+  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, LEVEL_ONCE, LEVEL_STEPS,
   createLevelRule, createProbeCount, heavier, lighter, pickLevel, probeMostSeconds,
 } from '../src/app/level';
 import { FRAME_GATE_SLOW_SECONDS } from '../src/app/settings';
@@ -192,10 +192,25 @@ describe('level: the words of the address and the frames the rule counts', () =>
     expect(levelOf('http://host/app/?level=from-#/')).toBe(null);
     expect(levelOf('http://host/app/#/')).toBe(null);
   });
-  it('the product does not step yet: the stand-in is flagged, and its row says so', () => {
-    expect(STAND_IN_LEVEL_STEPS).toBe(true);
+  it('the product steps its level, a first form: the row is built and names the rule\'s file', () => {
+    expect(LEVEL_STEPS).toBe(true);
+    expect(LEVEL_ONCE).toBe(true);
     const row = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.find((part) => part.name === 'level-steps');
-    expect(row).toMatchObject({ state: 'stand-in', file: 'src/app/level.ts' });
+    expect(row).toMatchObject({ state: 'built', file: 'src/app/level.ts' });
+  });
+  it('once: a level stepped down from is not stepped up to again; the plain rule goes back up', () => {
+    const floors = { high: 50, medium: 40, low: 30 };
+    const run = (once: boolean) => {
+      const rule = createLevelRule('high', floors, 'probe', null, true, once);
+      const taken: string[] = [];
+      let now = 0;
+      const draw = (seconds: number, rate: number) => { for (const end = now + seconds; now < end; now += 1 / rate) { const to = rule.drew(now); if (to !== null) taken.push(to); } };
+      draw(8, 45);   // under high's floor: down to medium
+      draw(30, 60);  // well over high's floor at medium
+      return taken;
+    };
+    expect(run(true)).toEqual(['medium']);
+    expect(run(false).slice(0, 2)).toEqual(['medium', 'high']);
   });
   it('the frame gate counts the frames the card has finished, which is what the rule is handed', () => {
     // A card that needs 0.1 s a frame under ticks 1/60 s apart: the gate holds, one frame in flight, ten finished a second.

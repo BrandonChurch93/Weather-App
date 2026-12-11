@@ -52,6 +52,7 @@ import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FR
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
 import { slushSizes, slushWhole } from './water/slush';
 import { BOW, GRADE } from './light/settings';
+import { COLD_HALO, HALO_VERT, HALO_FRAG } from './light/halo';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, POST_SOFT_FRAG, RAW_FRAG, RAW_VIEW, SOFT } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
@@ -196,6 +197,8 @@ export const BUILT_PARTS = {
   // The glass of Hurricane (glass/hurricane.ts): its two arms and the eye's ring, one mesh, through the glass's own dress.
   'hurricane-spiral': ['mirror', 'glass-back', 'glass'],
   'hurricane-eye': [], // the ring is drawn with the arms (one mesh): this part draws nothing of its own
+  // The ring of light of Cold (light/halo.ts): light only, on a plane behind the crystal, as the bow is.
+  'cold-halo': ['behind'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -649,6 +652,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // plate stands nearer the depth stays theirs.
   const bowMarkMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, colorWrite: false, depthTest: true, depthWrite: true, uniforms: { ...bowU, uBowMark: { value: BOW.mark.floor } } });
   const sBowMark = single(new THREE.Mesh(unit, bowMarkMat));
+  // The ring of light of Cold (./light/halo.ts): one quad, light only, in `behind`.
+  const haloU = { uHalo: { value: new THREE.Vector4(0, 0, 1, 0) }, uHaloReach: { value: COLD_HALO.reach }, uHaloLight: { value: new THREE.Vector4(COLD_HALO.ring, COLD_HALO.spots, COLD_HALO.dust, COLD_HALO.shimmer) }, uHaloForm: { value: new THREE.Vector4(COLD_HALO.fallIn, COLD_HALO.fallOut, COLD_HALO.spot, COLD_HALO.streak) }, uHaloDust: { value: new THREE.Vector4(COLD_HALO.cells, COLD_HALO.grain, COLD_HALO.off, COLD_HALO.on) }, uHaloState: { value: new THREE.Vector2(1, 1) }, uHaloSea: { value: COLD_HALO.seaFade }, uLoop: envU.uLoop };
+  const sHalo = single(new THREE.Mesh(unit, mat({ vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: haloU })));
   // For the water's per-frame lines (read only): where the band meets the water, world metres, and the band's
   // strength there this frame (0: no foot to mirror). `z` is the bow's plane; `lit` the run's share.
   const bowFoot = { x: 0, z: -BOW.planeBehindM, widthM: 0, strength: 0, lit: 0 };
@@ -1011,6 +1017,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sBow, c);
       if (pass.name === 'mirror') bowMirrored = true;
       if (behind) bowAt(1);
+    }
+    if (part === 'cold-halo') {
+      // Each object of the part at its own place: the ring's radius is a share of its box's width, its light the share its arrival gives.
+      const still = pass.frame.reducedMotion === true;
+      for (const object of pass.objects) {
+        const at = object.at.position, arrival = object.arrival;
+        haloU.uHalo.value.set(at[0], at[1], COLD_HALO.radiusShare * object.box[0] * object.at.scale[0], at[2]);
+        haloU.uHaloLight.value.w = still ? 0 : COLD_HALO.shimmer;
+        haloU.uHaloState.value.set(arrival ? arrival.opacity : 1, still ? COLD_HALO.reducedDust : 1);
+        r.render(sHalo, c);
+      }
     }
     if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (left && part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? left.mirror : left.rain, c); // the list left, through a turn of layout: beside the rain's own draw, by the same coats

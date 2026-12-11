@@ -61,6 +61,9 @@ export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
 /** The needle's far end as a share of its thickness at the hub (approved 06: it narrows to its end); the value `tip`, as the arrow's head. A starting number, by eye. */
 export const NEEDLE_TIP_SHARE = 0.2;
+/** Pressure's hub (approved 06: the ribbed disc at the needle's foot): how far across it is as a share of the ring's height, and its depth as a share of that. Starting numbers, READ BY EYE on approved 06 at half size (the disc about 156 px across where the ring is about 500 px high). */
+export const HUB_SHARE = 0.31;
+export const HUB_DEPTH_SHARE = 0.1;
 /**
  * THE RING'S MARKS on Wind and on Pressure (approved 04 and 06; the lead's ruling of Dec 7, 2026, 3:34 PM MT): hair marks round the
  * ring in its plane, one each `TICK_STEP_DEG` (on Pressure a mark each 0.1 in, by `NEEDLE_DEG_PER_INHG`), each `TICK_LONG_EVERY`th
