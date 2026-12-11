@@ -269,6 +269,9 @@ export function skyFromShare(state: MoveState): Share {
   return 1 - (state.done ? 1 : sky?.place ?? travelPlace(state));
 }
 
+/** The part whose objects cloud over where their word changes in a move, and the word's key (the family's row icons and their code). */
+const WORD_CLOUDS = { part: 'small-icons', key: 'code' } as const;
+
 /**
  * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
  * screen's, object for object. With `crossOver`, in a move whose sky crosses over the camera's heading and the air's own numbers
@@ -492,6 +495,10 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
           continue;
         }
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass, opacity: 1, weatherBorn: true }));
+      } else if (!old.arrival && old.part === WORD_CLOUDS.part && typeof old.values[WORD_CLOUDS.key] === 'string' && typeof next.values[WORD_CLOUDS.key] === 'string' && old.values[WORD_CLOUDS.key] !== next.values[WORD_CLOUDS.key]) {
+        // The family's line (Dec 11, 2026; the lead's order of 3:10 PM MT): one icon whose code changes (the row's TODAY in a change of kind, any day in a change of place) clouds over, changes its
+        // code under whole vapour where the move's words change hands, and clears, as two parts under one name do above. Before, the new icon stood whole on clear glass in that one frame.
+        objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - (late ? 1 - arriving : leaving), opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
