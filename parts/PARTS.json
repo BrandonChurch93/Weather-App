@@ -388,10 +388,10 @@
     {
       "name": "drop",
       "unit": "humidity",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "Humidity's glass drop (MOTION 6.2). Stand-in: one bobbing box."
+      "state": "built",
+      "file": "src/world/glass/drop.ts",
+      "sha256": "e07041134b1efbe62a80f55b45b7239bbaa9ea0f127bea85fa3ee8fd288a007c",
+      "says": "Humidity's glass drop (MOTION 6.2). Built, a first make, Dec 11, 2026 (the order of 1:14 PM MT: a part that is missing is built first), by `src/world/glass/drop.ts` and the part's lines in `src/world/pipeline.ts`: a drop of clear glass, round below and drawn to a round tip above, with a small bead on a thin neck under its foot, ONE closed body turned about the vertical through the glass's own dress (the wind sculpture's), fitted to picture Desktop 05 Humidity (widest a third of the way up) and as wide and as tall as the scene's box; it hovers and turns as the wind sculpture does. Before that day: one bobbing box. What it still lacks: the water inside to the humidity mark with its rocking top (the leading thing of MOTION 6.2), the gauge marks on the glass, the mist over the water and off to the right, the bubbles, the bead that grows and falls (`drip`) and its ring on the sea; the wall is not hollow (the body is solid glass); reduced motion changes nothing in it yet."
     },
     {
       "name": "arch",
