@@ -20,11 +20,12 @@ import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
+import { HURRICANE, hurricaneMesh } from './glass/hurricane';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
-import { buildSlots, slotInUse, type Slot } from './weather/slots';
+import { bornMidM, buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainCoats, rainDress, rainTurn, rainTurnSaid, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
@@ -192,6 +193,9 @@ export const BUILT_PARTS = {
   // The wind sculpture of Windy and of Dust (glass/streams.ts): three streams of glass, one mesh, through the glass's own dress.
   'windy-streams': ['mirror', 'glass-back', 'glass'],
   'dust-streams': ['mirror', 'glass-back', 'glass'],
+  // The glass of Hurricane (glass/hurricane.ts): its two arms and the eye's ring, one mesh, through the glass's own dress.
+  'hurricane-spiral': ['mirror', 'glass-back', 'glass'],
+  'hurricane-eye': [], // the ring is drawn with the arms (one mesh): this part draws nothing of its own
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -566,7 +570,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const fallMostS = (inUse: number) => fallS(slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = (inUse: number) => slotsBy.get(listOf.get(inUse)!)!.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = byInUse((inUse) => inst(unit, inUse));
-  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK });
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK, bornM: bornMidM(slots.list) });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRainBy = byInUse((inUse) => inFlight(rainGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS(inUse))); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
@@ -1050,16 +1054,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
-    if (part === 'windy-streams' || part === 'dust-streams') {
+    if (part === 'windy-streams' || part === 'dust-streams' || part === 'hurricane-spiral') {
       // Dressed for the first frame that carries them, the three cuts at once (a step of level makes nothing new), the mesh as wide as that
       // frame's box. Every object of the part is drawn, at its own place, turn and width, formed as far as its own arrival says: the glass
       // is rigid and moves only as a whole (its hover and its turn, one cycle a loop). Dust's stand a little lower and to the right.
+      // Hurricane's two arms and eye (./glass/hurricane.ts) go the same way, but for the rise: the stage's seat carries theirs (src/scenes/hover.ts).
       for (const object of pass.objects) {
-        const wide = object.box[0] * object.at.scale[0], at = object.at, by = 2 * Math.PI * (envU.uLoop.value + hover.y), dust = part === 'dust-streams';
+        const wide = object.box[0] * object.at.scale[0], at = object.at, by = 2 * Math.PI * (envU.uLoop.value + hover.y), dust = part === 'dust-streams', storm = part === 'hurricane-spiral';
         let one = streams.get(part);
-        if (!one) streams.set(part, one = { cuts: new Map(levelsHeld.map((l) => [l, dressGlass(r, streamsMesh(wide, capture ? 'high' : l), STREAMS.dress)])), wide });
+        if (!one) streams.set(part, one = { cuts: new Map(levelsHeld.map((l) => [l, storm ? dressGlass(r, hurricaneMesh(wide, capture ? 'high' : l), HURRICANE.dress) : dressGlass(r, streamsMesh(wide, capture ? 'high' : l), STREAMS.dress)])), wide });
         const share = wide / one.wide, dress = one.cuts.get(level)!;
-        capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by), at.position[2])
+        capModel.makeTranslation(at.position[0] + (dust ? STREAMS.dust.across * wide : 0), at.position[1] + (storm ? 0 : object.box[1] * at.scale[1] * MOTION.hoverShare * Math.sin(by)), at.position[2])
           .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
         formed(dress, object);
         dress.draw({ name: pass.name, camera: c }, capModel);
