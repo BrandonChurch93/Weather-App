@@ -223,7 +223,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // inside: the gold from the sunrise on (`ribbonGlow`). The part `sunrise-glow` is that light: its object says where the sunrise
   // falls and it has no body, so its drawer draws nothing.
   register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars)));
-  register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }) }));
+  register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
   register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }

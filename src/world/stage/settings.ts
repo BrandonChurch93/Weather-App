@@ -260,5 +260,5 @@ export const RIBBON = {
    * grows toward the morning. `swell`: the rise and fall, once a loop. `rgb`: its own colour (it glows: kit/03-METHOD.md line 73).
    * Starting numbers, read by eye on approved Desktop 02.
    */
-  glow: { part: 'sunrise-glow', bands: 8, radius: 1.5, amount: 2.4, least: 0.2, swell: 0.05, rgb: [1, 0.62, 0.24] },
+  glow: { part: 'sunrise-glow', bands: 8, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
 } as const;
