@@ -353,10 +353,10 @@ export function exposureOf(sunAltitudeDeg: number): number {
  * bearing from the heading in degrees, then its reach and its height), and its mean over the horizon's ring (0 to 15
  * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
  */
-/** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, the fall's power). */
+/** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, ownFall). */
 const streakTall = (heightDeg: number): number => {
   let sum = 0;
-  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.fall)) / 100;
+  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.ownFall)) / 100;
   return sum;
 };
 /** The own glow's two means over the horizon's ring by kind: the streak's, and the wide bell's by channel. Worked once. */

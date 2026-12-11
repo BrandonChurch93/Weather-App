@@ -106,9 +106,9 @@ export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address'
 
 /**
  * The list's glass on Desktop and iPad (kit/03-METHOD.md, 15: the panel's glass is the canvas's). Its corner and the lit
- * row's, reference px, read from approved Desktop 15; `fill` and `edge` are what the page draws itself while
- * `STAND_IN_CONTROLS` holds: the named fallback until the canvas draws panels. With the switch off the page draws
- * type, hairlines and touch areas only.
+ * row's, reference px, read from approved Desktop 15; `fill` and `edge` are what the page draws itself where the
+ * canvas draws no panels (`PAGE_FILLS_PANELS`: the named fallback of src/ui/controls/standIn.ts). Where the canvas
+ * draws them the page draws type, hairlines and touch areas only.
  */
 export const LIST_GLASS = { radius: 22, litRadius: 14, fill: 'rgb(12 16 40 / 0.62)', edge: 'rgb(255 255 255 / 0.2)', litFill: 'rgb(255 255 255 / 0.1)', litEdge: 'rgb(255 255 255 / 0.12)', blur: 18 };
 /** True while the page draws the list's glass itself. */
