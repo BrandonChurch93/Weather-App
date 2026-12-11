@@ -14,8 +14,8 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/app/pageIcon.ts",
-      "sha256": "91485bf6b122a4b974e990a3a414388106218ac8a318ca354ffc8d05bd472462",
-      "says": "The page's own icon (O28). Stand-in: the page's head declares an empty icon (`data:,` in index.html), so that no browser asks the host's root for `/favicon.ico`. It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
+      "sha256": "818ae4fecbb68a9312b4e1750c9ac0668e0774c07fb29d390cef8493e771a0bb",
+      "says": "The page's own icon (O28). Stand-in, in a first form since Dec 11, 2026: the page's head declares a drawn icon in a data address (an SVG in index.html: the cloud and the bow of the film's home screen icon on the deep sky going to rose), so that a visitor's tab shows an icon and no browser asks the host's root for `/favicon.ico`. Before that day the address was the empty one (`data:,`). It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
     },
     {
       "name": "screen-now",
