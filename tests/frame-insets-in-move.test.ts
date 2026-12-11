@@ -1,5 +1,7 @@
 // The insets of the instant inside a move between two sizes (law M11; src/app/insetsInMove.ts): they go with the
-// pane from one end's to the other's, in whole px, and never step at the move's half.
+// pane from one end's to the other's: whole px at the two ends, the linear mix between them, and never a step
+// (restated by the lead's word of Dec 9, 2026, 9:15 PM MT: before, every instant was rounded to whole px, and the top
+// stood for some frames and stepped a px in others).
 import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/core/config';
 import { readJson } from './helpers';
@@ -20,26 +22,30 @@ describe('the insets inside a move between two sizes', () => {
     expect(insetsInMove(iphone, ipad, ipad.width, ipad.height)).toEqual(ipad.insets);
   });
 
-  it('go with the pane and never step: from one px of width to the next no inset changes by more than 1 px', () => {
+  it('go with the pane and never step: between the ends each inset is the linear mix of the two ends\' by the pane\'s share', () => {
     let before = insetsInMove(ipad, iphone, ipad.width, ipad.height);
-    const tops = new Set<number>();
     for (let width = ipad.width; width >= iphone.width; width -= 1) {
       const height = pane(ipad, iphone, (width - ipad.width) / (iphone.width - ipad.width)).height;
       const now = insetsInMove(ipad, iphone, width, height);
-      for (const side of ['top', 'right', 'bottom', 'left'] as const) expect(Math.abs(now[side] - before[side])).toBeLessThanOrEqual(1);
+      const share = paneShare(ipad, iphone, width, height);
+      for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+        expect(now[side]).toBeCloseTo(ipad.insets[side] + (iphone.insets[side] - ipad.insets[side]) * share, 9);
+        expect(Math.abs(now[side] - before[side])).toBeLessThan(1);
+      }
       expect(now.top).toBeGreaterThanOrEqual(before.top);
-      tops.add(now.top);
+      // From one px of width to the next the top goes on by the same part of a px: it never stands and never steps.
+      if (width < ipad.width) expect(now.top - before.top).toBeCloseTo((iphone.insets.top - ipad.insets.top) / (ipad.width - iphone.width), 9);
       before = now;
     }
-    // Every whole px between the two ends is stood on: the old way had two values, 0 and 54.
-    expect(tops.size).toBe(iphone.insets.top - ipad.insets.top + 1);
+    // Whole px at the two ends, each end's own.
+    expect(insetsInMove(ipad, iphone, ipad.width, ipad.height).top).toBe(ipad.insets.top);
+    expect(before.top).toBe(iphone.insets.top);
   });
 
-  it('at the half of the way are half of the way, where the old way stepped from one end to the other', () => {
-    const half = pane(ipad, iphone, 0.5);
-    const at = insetsInMove(ipad, iphone, half.width, half.height);
-    expect(at.top).toBe(Math.round((ipad.insets.top + iphone.insets.top) / 2));
-    expect(at.bottom).toBe(Math.round((ipad.insets.bottom + iphone.insets.bottom) / 2));
+  it('at the half of the way are half of the way, not rounded, where the old way stepped from one end to the other', () => {
+    const at = insetsInMove(ipad, iphone, (ipad.width + iphone.width) / 2, (ipad.height + iphone.height) / 2);
+    expect(at.top).toBeCloseTo((ipad.insets.top + iphone.insets.top) / 2, 9);
+    expect(at.bottom).toBeCloseTo((ipad.insets.bottom + iphone.insets.bottom) / 2, 9);
   });
 
   it('read the way off the height where the two ends are one width, and stand on the arriving end where they are one size', () => {

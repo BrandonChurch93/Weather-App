@@ -2,6 +2,9 @@
 // and its icon above are the world's.
 import type { Ink } from '../../frame/ink';
 import type { FrameLayout, Value } from '../contract';
+import { roleSize, lineWide } from '../../frame/typeBox';
+import type { TypeLayout } from '../../type/roles';
+import { fromOld, Seated, Sized, turned, type Flow, type Seat } from './reflow';
 import { Box, Put, T } from './Type';
 
 export interface DayColumnProps {
@@ -19,6 +22,39 @@ export interface DayColumnProps {
   form: 'line' | 'stack';
   /** Tops of the rows inside the column, reference px: label, high, low (low is used by `stack`), and the chance of rain. */
   rows: readonly [number, number, number, number?];
+  /** The move between two layouts the column is in (reflow.tsx), and the arrangement the layout left set it in. Left out: at rest. */
+  flow?: Flow | null;
+  was?: DayArrangement;
+}
+
+/** How a layout arranges a day on Now: its form and the tops of its rows, reference px. */
+export interface DayArrangement { form: 'line' | 'stack'; rows: readonly [number, number, number] }
+
+/** The room between the high and the low on one line, reference px. */
+const PAIR_GAP = 7;
+/**
+ * Where the letters' line stands under the top of a line of type set on its own height, as a share of the size: Inter's
+ * ascent 0.96875 and descent 0.2412 centred on a line of 1 (the font's own table). The high and the low of one line
+ * stand on one such line, so the low's top is under the high's by this share of the two sizes' difference.
+ */
+const LETTERS_LINE = (1 - (0.96875 + 0.2412)) / 2 + 0.96875;
+
+/**
+ * The seats of a day's three pieces in an arrangement, from the column's CENTRE LINE and top, px of that layout's
+ * reference frame, each piece centred on its x. In the line form the pair is centred as one: the widths are the
+ * font's own advances (src/ui/type/width.ts), so a seat here is the type's to a fraction of a px.
+ */
+export function daySeats(layout: TypeLayout, { form, rows }: DayArrangement, high: string | undefined, low: string | undefined): { name: Seat; high: Seat; low: Seat } {
+  const name: Seat = { x: 0, y: rows[0], align: 'centre' };
+  if (form === 'stack') return { name, high: { x: 0, y: rows[1], align: 'centre' }, low: { x: 0, y: rows[2], align: 'centre' } };
+  const highWide = lineWide(high, roleSize('value', layout));
+  const lowWide = lineWide(low, roleSize('secondLine', layout));
+  const gap = high && low ? PAIR_GAP : 0;
+  return {
+    name,
+    high: { x: -(gap + lowWide) / 2, y: rows[1], align: 'centre' },
+    low: { x: (highWide + gap) / 2, y: rows[1] + LETTERS_LINE * (roleSize('value', layout) - roleSize('secondLine', layout)), align: 'centre' },
+  };
 }
 
 /** The inks a day's column is drawn in, for the limit its block carries (src/ui/frame/ink.ts). */
@@ -26,14 +62,55 @@ export function dayColumnInks({ high, low, pop, lit, rows }: Pick<DayColumnProps
   return [lit ? 'label.lit' : 'label', high ? 'value' : null, low ? 'secondLine' : null, pop && rows[3] !== undefined ? 'chanceOfRain' : null];
 }
 
-export function DayColumn({ frame, name, high, low, pop, lit, width, form, rows }: DayColumnProps) {
+/**
+ * The column inside a move between two layouts: the three pieces between their two seats, about the column's centre
+ * line, which the frame keeps on the day's platform. Arriving at the line form the pair stays the pair it is at rest
+ * (one line, set by the browser) and each of the two is shifted from where the old form had it, a shift that ends at
+ * nothing: so the last frame of the move is the layout at rest, to the pixel.
+ */
+function DayInMove({ frame, name, high, low, lit, width, form, rows, flow, was }: DayColumnProps & { flow: Flow; was: DayArrangement }) {
+  const mid = width / 2;
+  const layout = flow.here;
+  const here = daySeats(layout, { form, rows: [rows[0], rows[1], rows[2]] }, high?.text, low?.text);
+  const old = daySeats(flow.from, was, high?.text, low?.text);
+  // A seat of the old form in this layout's own px, from the column's left: the centre line is the one both share.
+  const seat = (at: Seat): Seat => ({ x: at.x + (mid * flow.s) / flow.was, y: at.y, align: 'centre' });
+  const put = (at: Seat): Seat => ({ x: at.x + mid, y: at.y, align: 'centre' });
+  // The high and the low turn between the stack and the line (reflow.tsx, `turned`): where both layouts have one form, one clock.
+  const { across, rise } = was.form === form ? { across: flow, rise: flow } : turned(flow, was.form === 'stack' ? 'column' : 'line');
+  const shift = (from: Seat, to: Seat): string => `translate(${frame.px((fromOld(from.x, flow) - to.x) * (1 - across.arrange))}px, ${frame.px((fromOld(from.y, flow) - to.y) * (1 - rise.arrange))}px)`;
+  return (
+    <Sized flow={flow}>
+      <Box fill>
+        <Seated frame={frame} flow={flow} was={seat(old.name)} here={put(here.name)}><T role="label" lit={lit}>{name.text}</T></Seated>
+        {form === 'line' ? (
+          <Put frame={frame} x={mid} y={rows[1]} align="centre">
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: frame.px(PAIR_GAP) }}>
+              {high ? <T role="value" style={{ transform: shift(old.high, here.high) }}>{high.text}</T> : null}
+              {low ? <T role="secondLine" style={{ transform: shift(old.low, here.low) }}>{low.text}</T> : null}
+            </span>
+          </Put>
+        ) : (
+          <>
+            {high ? <Seated frame={frame} flow={across} rise={rise} was={seat(old.high)} here={put(here.high)}><T role="value">{high.text}</T></Seated> : null}
+            {low ? <Seated frame={frame} flow={across} rise={rise} was={seat(old.low)} here={put(here.low)}><T role="secondLine">{low.text}</T></Seated> : null}
+          </>
+        )}
+      </Box>
+    </Sized>
+  );
+}
+
+export function DayColumn(props: DayColumnProps) {
+  const { frame, name, high, low, pop, lit, width, form, rows, flow, was } = props;
+  if (flow && was) return <DayInMove {...props} flow={flow} was={was} />;
   const mid = width / 2;
   return (
     <Box fill>
       <Put frame={frame} x={mid} y={rows[0]} align="centre"><T role="label" lit={lit}>{name.text}</T></Put>
       {form === 'line' ? (
         <Put frame={frame} x={mid} y={rows[1]} align="centre">
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: frame.px(7) }}>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: frame.px(PAIR_GAP) }}>
             {high ? <T role="value">{high.text}</T> : null}
             {low ? <T role="secondLine">{low.text}</T> : null}
           </span>
