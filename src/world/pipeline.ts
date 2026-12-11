@@ -35,7 +35,8 @@ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } f
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
-import { glassHere, plateDiscs, slushLies, standDepths, standTight } from './water/stand';
+import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
+import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
 import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
