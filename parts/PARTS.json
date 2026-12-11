@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
+      "sha256": "556344b989de4dc5ff3e7820b5c4a4b764783e52dbf2f393ade2b641dc9d2db7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -708,10 +708,10 @@
     {
       "name": "haze-band",
       "unit": "haze",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dark band of haze across the middle sky (MOTION 3.13). Stand-in: one far box over the horizon."
+      "state": "built",
+      "file": "src/world/haze/index.ts",
+      "sha256": "577896d00a4b5f0a2bb984a5fc5da49f4b08d07bf802e87dbd06ecf78c9c90e7",
+      "says": "The dark band of haze across the middle sky (MOTION 3.13). Built, a first making, by the data's keeper on Dec 11, 2026 (the lead's order of 1:13 PM MT: missing parts first, each as a first form that runs) in src/world/haze/: ONE upright card where the stage's box stands, as wide as the box and 3.2 of its heights tall, with a small text of its own and no texture, drawn in `mirror` and `behind` (so the glass reads it and the sea holds its image). It takes light away and adds none: what the thickest haze leaves of the light behind it (settings.ts, `HAZE.left`) is multiplied into the frame. Two layers, each a soft body about a wandering middle line made of sines, softer above than below, swelling and pinching, with thinner stretches; they creep sideways 1% and 0.5% of the frame's width a beat, times the wind over 3 mph (1 to 2 times); the visibility sets the cover (whole at 4 km and under, 0.6 of it at 16 km and over). The loop closes: each layer is read at its place this loop and one loop on, mixed by the loop's share. The cover is none on the card's four edges. LACKS, by the eye against approved Haze: it is a smooth dark body with no grain and no wisps (the picture's band is cloud, with a ragged lit top and pale streaks under and over it); it holds no light of the sun (no warm lower edge); the peach disc does not dim and clear as thicker haze passes it (the family's row haze-orb); the event `flare` is not made; the stage's box (src/scenes/haze/settings.ts, BAND) was raised by the data's keeper from 2 to 6 degrees over the horizon to 6 to 10, where the band crosses behind the orb's lower half on Desktop as in the picture; it is ONE box for all layouts, so on iPad the band crosses the top of the hours' ring and on iPhone it stands over the ring, not behind the orb; the same form on every level."
     },
     {
       "name": "smoke-rays",
@@ -855,7 +855,7 @@
       "state": "built",
       "file": "src/world/water/pans.ts",
       "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
-      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1\u00b0 and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1\u00b0 and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
@@ -1054,7 +1054,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
+      "sha256": "b0b38f0adb9190f152411f554143801560630136bb3d7fd0d554126342a29378",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {

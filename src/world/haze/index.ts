@@ -1,0 +1,152 @@
+// THE HAZE'S BAND (kit/spec/MOTION.md 3.13: "a dark band of haze across the middle sky"; "the haze band creeps
+// sideways in two layers, 1% and 0.5% of the frame's width per beat"; picture Haze). A first making, Dec 11, 2026, in
+// place of the stand-in's far box: ONE upright card where the stage's box stands (src/scenes/haze/), with a small text
+// of its own and no texture. The band takes light away and adds none: what is drawn is what the thickest haze leaves
+// of the light behind it, multiplied into the frame, so it is dark against whatever sky stands there at any hour and
+// any exposure. Two layers, each a soft body about a wandering middle line, made of sines alone.
+// THE LOOP CLOSES at the kit's own speeds: a layer is read twice, at its place this loop and at its place one loop on,
+// and the two are mixed by the loop's share, so the frame at the loop's end is the frame at its start and the layer
+// still creeps by its own distance a beat (the shapes are far wider than a loop's creep, so the mix softens nothing
+// the eye can find). The cover is none at the card's own edges on all four sides: no edge of a box is ever seen.
+// What it lacks is said in its row of parts/PARTS.json.
+import { Camera, CustomBlending, DoubleSide, Euler, Matrix4, Mesh, OneFactor, PlaneGeometry, Quaternion, Scene, ShaderMaterial, SrcColorFactor, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { MOTION } from '../shared/motion';
+import { HAZE, type HazeLayer } from './settings';
+
+const RAD = Math.PI / 180;
+const TURN = 2 * Math.PI;
+const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+const clamp01 = (n: number): number => Math.min(Math.max(n, 0), 1);
+const smooth = (a: number, b: number, x: number): number => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/** One wave: its share, times the sine of its turns at a place across (widths of the frame). */
+const wave = (x: number, [share, waves, turn]: readonly [number, number, number]): number => share * Math.sin(TURN * (waves * x + turn));
+
+/**
+ * One layer's cover (0 to 1) at a place of the band, in plain numbers, line for line with the text: `x` across, in
+ * widths of the frame; `y` up from the middle of the stage's box, in its heights.
+ */
+export function layerAt(layer: HazeLayer, x: number, y: number): number {
+  const middle = layer.middle + layer.sway.reduce((sum, w) => sum + wave(x, w), 0);
+  const swell = 1 + layer.swell.reduce((sum, w) => sum + wave(x, w), 0);
+  const up = y >= middle;
+  const half = layer.half * swell * (up ? 1 + layer.lumps.reduce((sum, w) => sum + wave(x, w), 0) : 1);
+  const d = (y - middle) / half;
+  return (1 - layer.thin[0] * (0.5 + 0.5 * Math.sin(TURN * (layer.thin[1] * x + layer.thin[2])))) * 2 ** (-(up ? layer.fallUp : layer.fallDown) * d * d);
+}
+
+/** How far a layer has crept at a share of the loop, in widths of the frame: its creep a beat, times the beats of a loop, times the wind's word. */
+export const creepOf = (layer: HazeLayer, loop: number, wind = 1): number => layer.creep * MOTION.loopBars * MOTION.beatsPerBar * wind * loop;
+
+/** The wind's word on the creep: 1 at 3 mph and under, the wind over 3 above it, 2 at most. No wind told: 1. */
+export function windOf(windMph: unknown): number {
+  return typeof windMph === 'number' && Number.isFinite(windMph) ? Math.min(HAZE.windMost, Math.max(1, windMph / HAZE.windMph)) : 1;
+}
+
+/** The visibility's word on the cover: whole at `thickM` and under, `clearShare` at `clearM` and over. None told: whole. */
+export function thickOf(visibilityM: unknown): number {
+  return typeof visibilityM === 'number' && Number.isFinite(visibilityM) ? 1 - (1 - HAZE.clearShare) * smooth(HAZE.thickM, HAZE.clearM, visibilityM) : 1;
+}
+
+/**
+ * The band's cover (0 to 1) at a place and a share of the loop, in plain numbers, for the tests and the proofs: each
+ * layer read at its place this loop and one loop on, mixed by the loop's share; the two layers together as two veils.
+ */
+export function bandAt(x: number, y: number, loop: number, wind = 1, thick = 1): number {
+  let through = 1;
+  for (const layer of HAZE.layers) {
+    const here = layerAt(layer, x - creepOf(layer, loop, wind), y), on = layerAt(layer, x - creepOf(layer, loop - 1, wind), y);
+    through *= 1 - layer.cover * thick * (here + (on - here) * loop);
+  }
+  return 1 - through;
+}
+
+/** The card's own fade: the share of the cover kept at a place of the unit card (`u`, `v` from 0 to 1). None at its four edges. */
+export function cardFade(u: number, v: number): number {
+  return smooth(0, HAZE.endFade, 1 - Math.abs(2 * u - 1)) * smooth(0, HAZE.edgeFade, 1 - Math.abs(2 * v - 1));
+}
+
+export const HAZE_VERT = /* glsl */ `varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const waveText = (x: string, [share, waves, turn]: readonly [number, number, number]): string => `${f(share)} * sin(6.2831853 * (${f(waves)} * ${x} + ${f(turn)}))`;
+const sumText = (x: string, waves: readonly (readonly [number, number, number])[]): string => waves.map((w) => waveText(x, w)).join(' + ');
+const layerText = (layer: HazeLayer, i: number): string => `float layer${i}(float x, float y){
+  float middle = ${f(layer.middle)} + ${sumText('x', layer.sway)};
+  float swell = 1.0 + ${sumText('x', layer.swell)};
+  bool up = y >= middle;
+  float half_ = ${f(layer.half)} * swell * (up ? 1.0 + ${sumText('x', layer.lumps)} : 1.0);
+  float d = (y - middle) / half_;
+  return (1.0 - ${f(layer.thin[0])} * (0.5 + 0.5 * sin(6.2831853 * (${f(layer.thin[1])} * x + ${f(layer.thin[2])})))) * exp2(-(up ? ${f(layer.fallUp)} : ${f(layer.fallDown)}) * d * d);
+}`;
+/** uBand: the card's width in widths of the frame, its height in heights of the stage's box, the loop's share, the wind's word. uThick: the visibility's word. */
+export const HAZE_FRAG = /* glsl */ `precision highp float;
+varying vec2 vUv; uniform vec4 uBand; uniform float uThick;
+${HAZE.layers.map(layerText).join('\n')}
+void main(){
+  float x = (vUv.x - 0.5) * uBand.x, y = (vUv.y - 0.5) * uBand.y, loop = uBand.z, through = 1.0;
+${HAZE.layers.map((layer, i) => `  { float creep = ${f(layer.creep * MOTION.loopBars * MOTION.beatsPerBar)} * uBand.w; through *= 1.0 - ${f(layer.cover)} * uThick * mix(layer${i}(x - creep * loop, y), layer${i}(x - creep * (loop - 1.0), y), loop); }`).join('\n')}
+  float fade = smoothstep(0.0, ${f(HAZE.endFade)}, 1.0 - abs(2.0 * vUv.x - 1.0)) * smoothstep(0.0, ${f(HAZE.edgeFade)}, 1.0 - abs(2.0 * vUv.y - 1.0));
+  gl_FragColor = vec4(mix(vec3(1.0), vec3(${HAZE.left.map(f).join(', ')}), (1.0 - through) * fade), 1.0);
+}`;
+
+/** The card's model: the stage's box where it stands and as it is turned, as wide as the box and `HAZE.tall` of its heights tall. */
+export function cardModel(object: WorldObject, into = new Matrix4()): Matrix4 {
+  const [rx, ry, rz] = object.at.rotation;
+  return into.compose(new Vector3(...object.at.position), new Quaternion().setFromEuler(new Euler(rx * RAD, ry * RAD, rz * RAD, 'XYZ')), new Vector3(object.box[0] * object.at.scale[0], HAZE.tall * object.box[1] * object.at.scale[1], 1));
+}
+
+/** The frame's width at a distance before the camera, metres: twice the distance over the projection's first number. */
+export const frameWidthAt = (camera: Camera, distanceM: number): number => (2 * distanceM) / camera.projectionMatrix.elements[0]!;
+
+/** The loop's share of a frame (0 to 1). */
+export const loopOf = (frame: Pick<WorldFrame, 'motionBars'>): number => ((((frame.motionBars as number) / MOTION.loopBars) % 1) + 1) % 1;
+
+/** The drawer: one card an object of the part. */
+export function createHazeBandDrawer(context: PartContext): PartDrawer {
+  const { renderer } = context;
+  // What is drawn is multiplied into the frame: the frame's colour times this text's.
+  const material = new ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
+    blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
+    uniforms: { uBand: { value: [1, 1, 0, 1] }, uThick: { value: 1 } } });
+  const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  const scene = new Scene(); scene.add(mesh);
+  const door = new Camera(), at = new Vector3();
+  let made = false, last = { bands: 0, draws: 0 };
+  return {
+    passes: HAZE.passes,
+    draw(pass: PartPass) {
+      if (pass.name === HAZE.passes[0]) last = { bands: pass.objects.length, draws: 0 };
+      const air = pass.frame.air;
+      for (const object of pass.objects) {
+        const wide = object.box[0] * object.at.scale[0], high = object.box[1] * object.at.scale[1];
+        if (!(wide > 0) || !(high > 0)) continue;
+        cardModel(object, mesh.matrix);
+        // How far before the camera the card's middle stands, along the view.
+        const distance = -at.setFromMatrixPosition(mesh.matrix).applyMatrix4(pass.camera.matrixWorldInverse).z;
+        if (!(distance > 0)) continue;
+        material.uniforms.uBand!.value = [wide / frameWidthAt(pass.camera, distance), HAZE.tall, loopOf(pass.frame), windOf(object.values.windMph ?? air?.windMph)];
+        material.uniforms.uThick!.value = thickOf(air?.visibilityM) * (object.arrival ? object.arrival.vapour * object.arrival.opacity : 1);
+        renderer.render(scene, pass.camera); made = true; last.draws += 1;
+      }
+    },
+    // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one ask with the card at no size, so no pixel is
+    // drawn: the program and the card's buffers are made here, and none on the frame where the band arrives.
+    warmBuffers(_renderer: WebGLRenderer, _layout, _frame, step) {
+      if (step === 'fill' || made) return false;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false; mesh.matrix.makeScale(0, 0, 0);
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
+      return false;
+    },
+    info: () => ({ part: HAZE.part, ...last }),
+    dispose() { material.dispose(); mesh.geometry.dispose(); },
+  };
+}
+
+/** Gives the haze's built part its drawer. */
+export function registerHazeParts(register: (name: string, factory: PartFactory) => void): void {
+  register(HAZE.part, createHazeBandDrawer);
+}
