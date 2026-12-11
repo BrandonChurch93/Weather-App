@@ -156,8 +156,8 @@ export function drawHomeFoot(screen: HTMLElement, pane: Rect, k: number, opacity
   });
 }
 
-/** The cloud's outline on the icon's 100 by 100 field: three lobes on a flat foot. */
-const CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
+/** The cloud's outline on the icon's 100 by 100 field: three lobes on a flat foot. The page's own icon (index.html) draws the same one. */
+export const APP_ICON_CLOUD = 'M30 68a12.5 12.5 0 0 1-1.6-24.9A17.5 17.5 0 0 1 62.4 39.6 14.3 14.3 0 0 1 71 68z';
 
 /**
  * The app's icon, the one in colour. `blue` is the colour its swell fills the pane with; `glint` 0 to 1 across it
@@ -178,21 +178,21 @@ export function drawAppIcon(parent: HTMLElement, rect: Rect, look: { blue: strin
     shape(glass, 'stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.95 });
     shape(glass, 'stop', { offset: 0.5, 'stop-color': '#d5e2ff', 'stop-opacity': 0.62 });
     shape(glass, 'stop', { offset: 1, 'stop-color': '#8ea6e6', 'stop-opacity': 0.4 });
-    shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: CLOUD });
+    shape(shape(defs, 'clipPath', { id: 'home-cloud-clip' }), 'path', { d: APP_ICON_CLOUD });
     // The bow, behind the cloud: six bands falling from under its right lobe.
     HOME_LOOK.bow.forEach((colour, i) => {
       const r = 28 - i * 1.6;
       const from = { x: 54 + r * Math.cos((80 * Math.PI) / 180), y: 92 - r * Math.sin((80 * Math.PI) / 180) };
       shape(art, 'path', { d: `M${from.x.toFixed(2)} ${from.y.toFixed(2)}A${r} ${r} 0 0 1 ${54 + r} 92`, fill: 'none', stroke: colour, 'stroke-width': 1.7, opacity: 0.9 });
     });
-    shape(art, 'path', { d: CLOUD, fill: 'url(#home-cloud-glass)' });
+    shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'url(#home-cloud-glass)' });
     // The vapour inside: two soft bodies that drift, one each way, and never leave the glass.
     const drift = HOME_LOOK.drift * Math.sin((frame / HOME_LOOK.driftFrames) * 2 * Math.PI);
     const inside = shape(art, 'g', { 'clip-path': 'url(#home-cloud-clip)' });
     shape(inside, 'ellipse', { cx: 44 + drift, cy: 58, rx: 15, ry: 8, fill: '#5d6dbb', opacity: 0.34 });
     shape(inside, 'ellipse', { cx: 58 - drift, cy: 50, rx: 11, ry: 7, fill: '#c98bb0', opacity: 0.3 });
     shape(inside, 'ellipse', { cx: 40, cy: 44, rx: 8, ry: 4, fill: '#ffffff', opacity: 0.55, transform: 'rotate(-28 40 44)' });
-    shape(art, 'path', { d: CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
+    shape(art, 'path', { d: APP_ICON_CLOUD, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4, opacity: 0.85 });
   }
   if (glint > 0) div(icon, whole, `background:linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%);`, 'icon-glint');
 }
