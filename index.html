@@ -15,8 +15,8 @@
     <meta name="apple-mobile-web-app-title" content="Weather" />
   </head>
   <body>
-    <!-- The preloader's cover (src/app/preloader.ts): the ground and one hairline, painted before any script of the program has loaded. The line under it sets the ground from what the device keeps (src/app/ground.ts). -->
-    <div id="pre" style="position:fixed;inset:0;z-index:99999;background:#0b1f4a"><i style="position:absolute;left:50%;top:56%;width:120px;height:1px;margin-left:-60px;background:rgba(255,255,255,.16)"><b style="display:block;height:1px;background:rgba(255,255,255,.72);transform:scaleX(0);transform-origin:0 50%"></b></i></div>
+    <!-- The preloader's cover (src/app/preloader.ts): the ground and one bar, painted before any script of the program has loaded. The line under it sets the ground from what the device keeps (src/app/ground.ts). -->
+    <div id="pre" style="position:fixed;inset:0;z-index:99999;background:#0b1f4a"><i style="position:absolute;left:50%;top:56%;width:200px;height:3px;margin-left:-100px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.22)"><b style="display:block;height:3px;background:rgba(255,255,255,.92);transform:scaleX(0);transform-origin:0 50%"></b></i></div>
     <script>(function(p,m,k,v,g,n){m=(location.href.match(/[?&]mode=[^&#]*/g)||[]).pop();if(m&&/=(capture|probe|autopilot)$/.test(m)){p.remove();return}try{k=localStorage;v=k.getItem("visited");g=k.getItem("ground");v=v===null?NaN:+v;n=Date.now();if(isFinite(v)&&n>=v&&n-v<=18e5)p.style.background=/^linear-gradient\(rgb\(\d+, \d+, \d+\), rgb\(\d+, \d+, \d+\) \d+%\)$/.test(g)?g:"#0b1626"}catch(e){}setTimeout(function(){p.firstChild.remove()},3e4)})(document.getElementById("pre"))</script>
     <div id="root"></div>
     <script type="module" src="./src/app/main.tsx"></script>
