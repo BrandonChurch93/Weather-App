@@ -186,8 +186,8 @@ export function touchShares(id: string, touch: ObjectTouch | null): PanelTouch |
 }
 
 /** The glass panels that are controls themselves: under the pointer their glass brightens (D24: a glass control "brightens only"). */
-const GLASS_CONTROLS: ReadonlySet<string> = new Set(['back-pill', 'search-field', 'search-button']);
-/** And a screen's own round button that is a glass panel by its part's name: Places' remove buttons (`removePanels`, src/ui/screens/places.tsx). */
+const GLASS_CONTROLS: ReadonlySet<string> = new Set(['back-pill', 'search-field', 'search-button', 'place:add']);
+/** And a screen's own round button that is a glass panel by its part's name: Places' remove buttons (`removePanels`, src/ui/screens/places.tsx). `place:add` is Now's "Add" pill, named to the pointer by `data-glass-of`. */
 const glassControl = (id: string): boolean => GLASS_CONTROLS.has(id) || id.startsWith('own:remove:');
 
 /**
