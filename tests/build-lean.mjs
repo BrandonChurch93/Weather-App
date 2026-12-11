@@ -2,6 +2,13 @@
 // the product built with the shaders' text as written and built lean draw the same. Not part of `npm run test`
 // (two builds and a browser). Run alone with
 //   node tests/build-lean.mjs               (`--text-only` leaves out 3, the part with a browser, and proves nothing of the pictures)
+// Part 3 is twelve stills, more than one turn of this machine holds (the lead's GO of Dec 10, 2026, 10:05 AM MT):
+//   node tests/build-lean.mjs --stills=plain   (or `--stills=lean`; `--bound=<seconds>`, 110 where not said)
+// draws the stills of ONE build that stands from a run before (out/work/build-lean/plain, or dist/), builds nothing,
+// starts no still after its bound and says how many it drew, reused and left (exit 0 none left, 3 some left). A
+// still is reused only where its record names the same build by the hash of all the build's files and the picture
+// on the disk is still the one recorded. The run without `--stills` builds again, reuses by the same rule, draws
+// what is missing, compares, and its last line says how many of the twelve were reused.
 // It builds three times (BUILD_LEAN=0 into out/work/build-lean/plain; BUILD_LEAN=shaders, the shaders' step alone,
 // for its number; then the product's own build with both steps into dist/, which is left standing) and reads:
 //   1. the host check on the lean build: its exit and its line of the program's size (npm run hostcheck);
@@ -10,10 +17,19 @@
 //      that is not a shader is touched); the lines of the preprocessor are as many in both, and in the lean build
 //      each begins its line; the shader texts of three that the third step's list names (tools/lib/three-chunks.mjs)
 //      are left out whole, those and no other, and the lines of the preprocessor they hold are counted off;
+//      a string that is not shader text may be missing by three roads and no other (the lead's ruling of Dec 10,
+//      2026, 9:26 AM MT): as often as the rows of parts/PARTS.json and the very texts the steps of
+//      tools/lib/three-unreached.mjs take out of three hold it, together, and no oftener; or, a string in quotes
+//      whose line notes the first step takes, where its own lean form (leanQuoted) stands in the lean build. Each
+//      list a step hands out for this is pinned below by its count and hash (PINS). The six parts of three's
+//      renderer shipped as stubs (tools/lib/three-parts.mjs, the lead's rulings of Dec 10, 2026, 9:00 and 9:18 AM
+//      MT) hand out theirs the same way (`partsTexts`: each cut and each declaration behind one), and the lines of
+//      the preprocessor in the shader texts among them are counted off: a word of the app's own, or of a part of
+//      three that is not a stub, missing once, fails here;
 //   3. the stills: frame 600 on Desktop of five kinds on Now and of the Map, each on a fresh page whose address
 //      names the view, the same bytes from both builds; and every shader text the page hands the graphics card on
-//      the way (read at `shaderSource`), made lean the same way, is the same set from both builds, so a shader put
-//      together at run time is put together the same;
+//      the way (read at `shaderSource`), made lean the same way (by the product's own options, `PRODUCT_TEXT`), is
+//      the same set from both builds, so a shader put together at run time is put together the same;
 //   4. the strict check: the same counts on the source and on the lean text of every file (npm run strict reads
 //      the source, which the step never touches; this is the lean text's own reading);
 //   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT; the stand-in
@@ -31,20 +47,59 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
+import { PARTS, partsTexts } from '../tools/lib/three-parts.mjs';
+import { THREE_CORE_FILE, dropAnimationWrites, dropRaycast, dropToJson, unreachedTexts } from '../tools/lib/three-unreached.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
 const FRAME = 600;
 /** The stills: five kinds on Now (the showcase's own, a sun, a snow, a storm and a night) and the Map. Each `[name, query, route]`. */
 const STILLS = [['now-rainbow', 'kind=rainbow', 'now'], ['now-sunny', 'kind=sunny', 'now'], ['now-blizzard', 'kind=blizzard', 'now'], ['now-thunderstorm', 'kind=thunderstorm', 'now'], ['now-northern-lights', 'kind=northern_lights', 'now'], ['map', '', 'map']];
 const sha = (data) => createHash('sha256').update(data).digest('hex');
-const shots = process.argv.find((one) => one.startsWith('--shots='))?.slice('--shots='.length) ?? null;
+/**
+ * The lists the build's steps hand out of what they take that is not shader text, each pinned by how many texts it
+ * holds and by their hash (the lead's ruling of Dec 10, 2026, 9:26 AM MT): a cut that grows, or changes, reads red
+ * in part 2 until its pin is changed here, by name, in the commit that changes the cut. The first five are of
+ * `unreachedTexts` (tools/lib/three-unreached.mjs), by its `step`; `quoted` is of `quotedLean` (tools/lib/lean.mjs)
+ * over the app's files and is pinned by its count alone (the lead's word of Dec 10, 2026, 9:50 AM MT): the strings
+ * are the seats' own text, and a seat that changes one does not change a pin here; one more string, or one fewer,
+ * does. `stubs` is of `partsTexts` (tools/lib/three-parts.mjs), each text under its part and name.
+ */
+const PINS = {
+  writes: { count: 24, hash: 'd38e5b1666e4c971' },
+  toJSON: { count: 47, hash: '3ba6a6cacc38a305' },
+  raycast: { count: 9, hash: '43fd971bccdc5803' },
+  behind: { count: 8, hash: 'bccb5f07b879dd9b' },
+  written: { count: 1, hash: '26f447ca763e9ba8' },
+  quoted: { count: 12 },
+  stubs: { count: 38, hash: '0f2ee9170b76a96b' },
+};
+const pinOf = (texts) => ({ count: texts.length, hash: sha(JSON.stringify(texts)).slice(0, 16) });
+const argOf = (name) => process.argv.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
+const shots = argOf('shots');
+/** A build by the hash of all its files: each file's path under the folder and its own hash, in order. */
+const buildHash = (folder) => {
+  const under = (at) => readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((one) => (one.isDirectory() ? under(join(at, one.name)) : [join(at, one.name)]));
+  return sha(JSON.stringify(under(folder).map((file) => [relative(folder, file).replace(/\\/g, '/'), sha(readFileSync(file))]))).slice(0, 16);
+};
 
 if (shots) {
-  // One build's stills and shader texts (the build WEATHER_DIST names, or dist/). Run by this file itself.
-  const { formatFor, openCapture, withApp } = await import('../tools/lib/browser.mjs');
+  // One build's stills and shader texts (the build WEATHER_DIST names, or dist/). Run by this file itself. A still
+  // whose record names this build and whose picture is still the one recorded is not drawn again; no still is
+  // begun after `--bound` seconds. The record is written after every still.
+  const { DIST, formatFor, openCapture, withApp } = await import('../tools/lib/browser.mjs');
+  const build = buildHash(DIST);
+  const bound = argOf('bound') === null ? null : Number(argOf('bound')) * 1000;
+  const began = Date.now();
+  const recordFile = join(shots, 'shots.json');
+  const before = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')) : null;
+  const kept = before && !Array.isArray(before) && before.build === build
+    ? before.shots.filter((one) => STILLS.some(([name]) => name === one.name) && existsSync(join(shots, `${one.name}.png`)) && sha(readFileSync(join(shots, `${one.name}.png`))) === one.still)
+    : [];
+  const todo = STILLS.filter(([name]) => !kept.some((one) => one.name === name));
+  let left = 0;
   const config = readJson('config/showcase.json');
   const format = formatFor(config, 'desktop');
   const probe = () => {
@@ -55,9 +110,14 @@ if (shots) {
       return original.call(this, shader, source);
     };
   };
-  const record = [];
-  await withApp(async ({ browser, origin }) => {
-    for (const [name, query, route] of STILLS) {
+  const record = kept.map((one) => ({ ...one, reused: true }));
+  const write = () => writeFileSync(recordFile, JSON.stringify({ build, shots: record }));
+  write();
+  const late = () => bound !== null && Date.now() - began >= bound;
+  if (late()) left = todo.length; // no browser is opened for nothing: `--bound=0` reads the record and draws none
+  else if (todo.length > 0) await withApp(async ({ browser, origin }) => {
+    for (const [name, query, route] of todo) {
+      if (late()) { left += 1; continue; }
       const app = await openCapture(browser, origin, format, query, route, probe);
       try {
         await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
@@ -65,22 +125,37 @@ if (shots) {
         await app.page.screenshot({ path: file });
         const texts = await app.page.evaluate(() => window.__shaderTexts);
         const address = await app.page.evaluate(() => window.location.href.replace(window.location.origin, ''));
-        record.push({ name, address, still: sha(readFileSync(file)), texts, errors: app.errors, outside: app.outside });
+        record.push({ name, address, still: sha(readFileSync(file)), texts, errors: app.errors, outside: app.outside, reused: false });
+        write();
       } finally {
         await app.close();
       }
     }
   });
-  writeFileSync(join(shots, 'shots.json'), JSON.stringify(record));
-  process.exit(0);
+  console.log(`build-lean stills of the build ${build}: drawn ${record.length - kept.length}, reused ${kept.length}, left ${left} of ${STILLS.length}; ${((Date.now() - began) / 1000).toFixed(0)} s`);
+  process.exit(left > 0 ? 3 : 0);
 }
 
 const failures = [];
 const lines = [];
-rmSync(OUT, { recursive: true, force: true });
+const node = (args, env = {}) => spawnSync(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const STILLS_OF = { plain: [join(OUT, 'plain-stills'), join(OUT, 'plain')], lean: [join(OUT, 'lean-stills'), join(ROOT, 'dist')] };
+const stillsOf = argOf('stills');
+if (stillsOf !== null) {
+  // One turn of part 3: the stills of one build that stands, nothing built, nothing compared.
+  if (!STILLS_OF[stillsOf]) { console.error(`build-lean: --stills names "plain" or "lean", not "${stillsOf}"`); process.exit(2); }
+  const [folder, dist] = STILLS_OF[stillsOf];
+  if (!existsSync(join(dist, 'index.html'))) { console.error(`build-lean: no build stands in ${relative(ROOT, dist)}; run the file once (with --text-only) first`); process.exit(2); }
+  mkdirSync(folder, { recursive: true });
+  const run = node(['tests/build-lean.mjs', `--shots=${folder}`, `--bound=${argOf('bound') ?? '110'}`], { WEATHER_DIST: dist });
+  process.stdout.write(run.stdout);
+  process.stderr.write(run.stderr.slice(-2000));
+  process.exit(run.status ?? 1);
+}
+// The stills of runs before stay, for the rule of reuse; everything else of the folder is made again.
+for (const name of existsSync(OUT) ? readdirSync(OUT) : []) if (name !== 'plain-stills' && name !== 'lean-stills') rmSync(join(OUT, name), { recursive: true, force: true });
 mkdirSync(join(OUT, 'plain-stills'), { recursive: true });
 mkdirSync(join(OUT, 'lean-stills'), { recursive: true });
-const node = (args, env = {}) => spawnSync(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 // The two builds.
 const partsFile = join(ROOT, 'parts', 'PARTS.json');
@@ -143,11 +218,73 @@ const partsWhole = JSON.parse(readFileSync(partsFile, 'utf8'));
 const left = new Map();
 for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if ((!PARTS_SHIPPED.includes(key) || row.state !== PARTS_ROWS_STATE) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
 if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(partsWhole.note) ?? 0) + 1);
-const ofRows = touched.filter((text) => left.has(text) && strings.plain.get(text) - (strings.lean.get(text) ?? 0) <= left.get(text));
+// The steps of tools/lib/three-unreached.mjs take parts of three's core file out, and the bundler then leaves out
+// the declarations behind them (the lead's ruling of Dec 10, 2026, 9:26 AM MT): `unreachedTexts` hands out the
+// very text of each, and a string may be missing as often as those texts and the rows hold it, together, and no
+// oftener. The words are counted as the bundler writes them: `typeof x === 'undefined'` ships as `typeof x>"u"`.
+const wordsIn = (code, found) => {
+  const add = (text) => found.set(text, (found.get(text) ?? 0) + 1);
+  const walk = (one, parent) => {
+    if (!one || typeof one !== 'object') return;
+    if (Array.isArray(one)) { for (const each of one) walk(each, parent); return; }
+    if (one.type === 'TemplateLiteral') { add(one.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('_I_')); walk(one.expressions, one); return; }
+    if (one.type === 'Literal' && typeof one.value === 'string') {
+      const ofTypeof = one.value === 'undefined' && parent?.type === 'BinaryExpression' && [parent.left, parent.right].some((side) => side.type === 'UnaryExpression' && side.operator === 'typeof');
+      add(ofTypeof ? 'u' : one.value);
+      return;
+    }
+    for (const key of Object.keys(one)) if (key !== 'type') walk(one[key], one);
+  };
+  walk(parseAst(code, { lang: 'js' }), null);
+};
+const coreText = readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8');
+const unreached = unreachedTexts(coreText);
+const heldByThree = new Map();
+for (const one of unreached) {
+  if (one.reads === 'word') heldByThree.set(one.text, (heldByThree.get(one.text) ?? 0) + 1);
+  else wordsIn(one.reads === 'method' ? `class Holder {${one.text}}` : one.text, heldByThree);
+}
+// The six parts of three's renderer shipped as stubs (tools/lib/three-parts.mjs): the step hands out the very text
+// of each cut and of each declaration that leaves behind one (`partsTexts`; those of the core file as they stand
+// once the earlier steps' cuts are made, so that no word is held twice). They are held with the others; the lines
+// of the preprocessor in the shader texts among them (the environment maps' generator and the shadow pass carry
+// shaders of their own) are counted off below.
+const threeText = readFileSync(join(ROOT, 'node_modules', 'three', 'build', 'three.module.js'), 'utf8');
+const stubs = partsTexts(threeText, dropRaycast(dropToJson(dropAnimationWrites(coreText).text).text).text);
+const heldByParts = new Map();
+for (const one of stubs) wordsIn(one.text, heldByParts);
+const missingTimes = (text) => strings.plain.get(text) - (strings.lean.get(text) ?? 0);
+const heldTimes = (text) => (left.get(text) ?? 0) + (heldByThree.get(text) ?? 0) + (heldByParts.get(text) ?? 0);
+const ofLists = touched.filter((text) => heldTimes(text) > 0 && missingTimes(text) <= heldTimes(text));
+const ofRows = ofLists.filter((text) => left.has(text));
+const ofUnreached = ofLists.filter((text) => !left.has(text) && heldByThree.has(text));
+const ofParts = ofLists.filter((text) => heldByParts.has(text));
+if (ofParts.length === 0) failures.push(`no string of the ${PARTS.length} parts of three's renderer shipped as stubs is missing from the lean build: the step did nothing`);
+// The first step takes the line notes out of the app's strings in quotes that are shader text by where they go
+// (tools/lib/lean.mjs, `quotedOf`): such a string may be missing as often as the source writes it, and only where
+// its own lean form stands in the lean build as often as the source writes that.
+const files = sourceFiles().map((file) => ({ path: relative(ROOT, file).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') }));
+const searched = searchedIn(files);
+const valueOf = (raw) => parseAst(`(${raw})`, { lang: 'js' }).body[0].expression.expression?.value ?? parseAst(`(${raw})`, { lang: 'js' }).body[0].expression.value;
+const quotedAll = files.flatMap((file) => quotedLean(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words).map((one) => ({ path: file.path, ...one })));
+const quoted = new Map(); // a string as it reads to what it reads lean, and how often the source writes that
+for (const one of quotedAll) {
+  const forms = quoted.get(valueOf(one.raw)) ?? new Map();
+  forms.set(valueOf(one.lean), (forms.get(valueOf(one.lean)) ?? 0) + 1);
+  quoted.set(valueOf(one.raw), forms);
+}
+const quotedStands = (text) => {
+  const forms = [...(quoted.get(text) ?? [])];
+  return forms.length > 0 && missingTimes(text) <= forms.reduce((sum, [, times]) => sum + times, 0) && forms.every(([form, times]) => (strings.lean.get(form) ?? 0) >= times);
+};
+const ofQuoted = touched.filter((text) => !ofLists.includes(text) && quotedStands(text));
+const quotedGone = touched.filter((text) => quoted.has(text) && !quotedStands(text));
+if (quotedGone.length > 0) failures.push(`${quotedGone.length} string(s) in quotes whose notes the step takes are missing from the lean build and their own lean form does not stand there, the first: ${JSON.stringify(quotedGone[0].slice(0, 160))}`);
+const pinned = { ...Object.fromEntries(['writes', 'toJSON', 'raycast', 'behind', 'written'].map((step) => [step, pinOf(unreached.filter((one) => one.step === step).map((one) => `${one.name}\n${one.text}`))])), quoted: { count: quotedAll.length }, stubs: pinOf(stubs.map((one) => `${one.part}\n${one.name}\n${one.text}`)) };
+for (const [name, pin] of Object.entries(pinned)) if (pin.count !== PINS[name].count || pin.hash !== PINS[name].hash) failures.push(`the list "${name}" of what a step takes that is not shader text is ${pin.count} texts${pin.hash ? ` with the hash ${pin.hash}` : ''}; its pin in this file (PINS.${name}) says ${PINS[name].count}${PINS[name].hash ? ` and ${PINS[name].hash}` : ''}: a cut that changes is changed there by name, in the same commit`);
 // The third step leaves out the shader texts of three that no material of the app reaches (tools/lib/three-chunks.mjs,
 // the lead's ruling of Dec 7, 2026, 11:03 AM MT): each text its list names may be missing, whole, and no other; the
 // lines of the preprocessor they hold go with them and are counted off below.
-const threeText = readFileSync(join(ROOT, 'node_modules', 'three', 'build', 'three.module.js'), 'utf8');
 const threeRows = chunkRows(threeText).rows.filter((row) => DROPPED_CHUNKS.includes(row.name));
 const threeOut = new Set(threeRows.map((row) => chunkText(threeText, row.holder)));
 // In place of a material's own shader that is left out the step leaves one line that three cannot resolve, so a page
@@ -157,8 +294,8 @@ const stopsWrong = threeStops.filter((text) => strings.lean.get(text) !== 1 || s
 if (stopsWrong.length > 0) failures.push(`${stopsWrong.length} of the ${threeStops.length} lines that stop a page by the name of a shader of three left out do not stand once in the lean build alone, the first: ${stopsWrong[0]}`);
 const ofThree = touched.filter((text) => threeOut.has(text) && !strings.lean.has(text));
 if (ofThree.length !== threeOut.size) failures.push(`${threeOut.size} different shader texts of three are named to be left out and ${ofThree.length} are left out of the lean build`);
-const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofRows.includes(text) && !ofThree.includes(text));
-if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched, the first: ${JSON.stringify(notShader[0].slice(0, 160))}`);
+const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofLists.includes(text) && !ofQuoted.includes(text) && !ofThree.includes(text));
+if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched and are on no step's list as often as they are missing, the first (missing ${missingTimes(notShader[0])}, held by the lists ${heldTimes(notShader[0])}): ${JSON.stringify(notShader[0].slice(0, 160))}`);
 if (touched.length === 0) failures.push('no string of the build was touched: the step did nothing');
 const DIRECTIVE = /#(?:define|undef|ifdef|ifndef|if|elif|else|endif|include|extension|version|pragma|error|line)\b/g;
 const directivesOf = (found) => {
@@ -173,27 +310,30 @@ const directivesOf = (found) => {
   }
   return { all, joined };
 };
-const directives = { plain: directivesOf(strings.plain), lean: directivesOf(strings.lean), ofThree: directivesOf(new Map(ofThree.map((text) => [text, strings.plain.get(text)]))) };
-if (directives.plain.all - directives.ofThree.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
+const directives = { plain: directivesOf(strings.plain), lean: directivesOf(strings.lean), ofThree: directivesOf(new Map(ofThree.map((text) => [text, strings.plain.get(text)]))), ofParts: directivesOf(new Map(ofParts.map((text) => [text, missingTimes(text)]))) };
+if (directives.plain.all - directives.ofThree.all - directives.ofParts.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out and ${directives.ofParts.all} in the texts that left with the stubs, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofRows.length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), and ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofLists.length - ofQuoted.filter((text) => shaderKind(text) === null).length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state, ${ofUnreached.length} that the ${unreached.length} texts taken out of three's core file hold (${Object.entries(pinned).filter(([name]) => name !== 'quoted' && name !== 'stubs').map(([name, pin]) => `${name} ${pin.count} ${pin.hash}`).join(', ')}), ${ofParts.length} that the ${stubs.length} texts that left with the ${PARTS.length} parts of three's renderer shipped as stubs hold (stubs ${pinned.stubs.count} ${pinned.stubs.hash}), none missing oftener than held, and ${ofQuoted.length} of the ${quotedAll.length} strings in quotes made lean (pinned by their count) missing as written, each with its lean form standing (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out, the ${directives.ofParts.all} that left with the stubs and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
   const run = node(['tests/build-lean.mjs', `--shots=${folder}`], dist ? { WEATHER_DIST: dist } : {});
   if (run.status !== 0 || !existsSync(join(folder, 'shots.json'))) { failures.push(`the stills of ${relative(ROOT, folder)} ended ${run.status}: ${(run.stderr || run.stdout).slice(-400)}`); return null; }
-  return JSON.parse(readFileSync(join(folder, 'shots.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(folder, 'shots.json'), 'utf8')).shots;
 };
 const textOnly = process.argv.includes('--text-only');
-const plainShots = textOnly ? null : shoot(join(OUT, 'plain-stills'), join(OUT, 'plain'));
-const leanShots = textOnly ? null : shoot(join(OUT, 'lean-stills'), null);
+const plainShots = textOnly ? null : shoot(...STILLS_OF.plain);
+const leanShots = textOnly ? null : shoot(STILLS_OF.lean[0], null);
+const reused = [plainShots, leanShots].reduce((sum, all) => sum + (all ?? []).filter((one) => one.reused).length, 0);
 if (textOnly) lines.push('3. NOT RUN (--text-only): the stills and the shader texts handed to the graphics card');
 // Made lean the same way, and then with every space and tab out: the second step of the shaders' text (the spaces
 // beside marks, the lead's ruling of Dec 6, 2026, 10:37 PM MT) leaves the spaces next to a `${...}` standing, so a
 // text put together at run time holds spaces that the same text made lean whole does not. What is held equal is
 // every other character, in order; that no two marks are joined by a space that went is tests/tools-lean.test.mjs.
-const made = (text) => leanPieces([text], [], { marks: true })[0].replace(/[ \t]/g, '');
+// (The product's own options since the ruling of Dec 10, 2026: a number's zeros and the line end after `;`, `{` and
+// `}` go too, from the text of both builds alike.)
+const made = (text) => leanPieces([text], [], PRODUCT_TEXT)[0].replace(/[ \t]/g, '');
 const stills = [];
 if (plainShots && leanShots) {
   for (const [name] of STILLS) {
@@ -212,15 +352,13 @@ if (plainShots && leanShots) {
     const size = (texts) => texts.reduce((sum, text) => sum + text.length, 0);
     stills.push({ name, address: b.address, still: b.still, same: a.still === b.still, texts: { plain: a.texts.length, lean: b.texts.length, different: at.length, charsPlain: size(a.texts), charsLean: size(b.texts) } });
   }
-  lines.push(`3. stills at frame ${FRAME} on Desktop: ${stills.map((one) => `${one.name} ${one.same ? 'the same bytes' : 'DIFFERS'} (${one.still.slice(0, 12)}; ${one.texts.lean} shader texts, ${one.texts.different} different ones the same from both, ${(one.texts.charsPlain / 1024).toFixed(0)} kB as written and ${(one.texts.charsLean / 1024).toFixed(0)} kB lean)`).join('; ')}`);
+  lines.push(`3. stills at frame ${FRAME} on Desktop: ${stills.map((one) => `${one.name} ${one.same ? 'the same bytes' : 'DIFFERS'} (${one.still.slice(0, 12)}; ${one.texts.lean} shader texts, ${one.texts.different} different ones the same from both, ${(one.texts.charsPlain / 1024).toFixed(0)} kB as written and ${(one.texts.charsLean / 1024).toFixed(0)} kB lean)`).join('; ')}; ${reused} of the ${2 * STILLS.length} stills reused from runs before`);
 }
 
 // 4. The strict check on the lean text of every file.
-const files = sourceFiles().map((file) => ({ path: relative(ROOT, file).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') }));
-const searched = searchedIn(files);
 const strict = { files: 0, fails: [0, 0], warns: [0, 0], shaders: [0, 0], textures: [0, 0] };
 for (const file of files) {
-  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, { marks: true });
+  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, PRODUCT_TEXT);
   const a = scanSource(file.path, file.source);
   const b = scanSource(file.path, out ? out.code : file.source);
   if (out) strict.files += 1;
@@ -265,7 +403,7 @@ lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${str
   lines.push(`6. notice: ${ASTRO_NOTICE_FILE} in both builds, the library's head comment letter for letter, ${held} B in the lean build, in no script; its first line there: "${heads[1]}"`);
 }
 
-writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, ofThree: ofThree.length, threeStops: threeStops.length, directives, stills, strict, searched, failures }, null, 1));
+writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, ofThree: ofThree.length, ofParts: ofParts.length, threeStops: threeStops.length, directives, stills, strict, searched, failures }, null, 1));
 if (leanLine) console.log(leanLine);
 for (const line of lines) console.log(line);
 if (failures.length > 0) {
@@ -273,4 +411,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');
+console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : `build-lean: the lean build draws the same; ${reused} of the ${2 * STILLS.length} stills were reused from runs before, each by its build's hash`);
