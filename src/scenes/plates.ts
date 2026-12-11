@@ -11,7 +11,8 @@
 // frame's swell adds (lift, tip) is the drawer's and is not here.
 
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { PLATE_DRAUGHT_SHARE } from './now/settings';
+import { pointOnFrame } from '../motion/touch';
+import { PLATE_COUNT, PLATE_DRAUGHT_SHARE } from './now/settings';
 import { DOME_PLATE_DRAUGHT_SHARE } from './places/settings';
 
 const RAD = Math.PI / 180;
@@ -114,4 +115,39 @@ export function plateDepths(frame: WorldFrame): PlateDepths | null {
     farM: Math.max(...plates.map((plate) => plate.farM)),
     sculptureM: sculpture ? depthOf(frame, sculpture.at.position) : null,
   };
+}
+
+/** The part of the week row's plates on Now. */
+export const WEEK_PLATES_PART = 'platforms';
+
+/** One day's plate of the week row as it is SEEN on a frame, CSS px of the frame. */
+export interface DaySeen {
+  /** The plate's middle across the frame. */
+  x: number;
+  /** The row of the middle of its top face (the box's top less the draught, as `PlatePlace.topM`). */
+  topY: number;
+  /** The disc's width at its middle's depth. */
+  widthPx: number;
+}
+
+/**
+ * Where each day's plate of the week row is seen, by the frame's OWN camera and its OWN plates (kit/spec/MOTION.md, Size to size:
+ * "In both steps each plate and its icon ease to the new layout's size as one whole"), so the day words can ride their plates as the
+ * hours' words ride `ringSeen` (src/scenes/ring.ts). One entry a day, in the days' order (the plate's `values.index`); an entry is
+ * null where that day's plate is not in the frame or is behind the camera; the whole is null where the frame has no plate of the week
+ * row (This Week, Places, the Map). At rest it is the plate the stage stands; in a move it is the plate of that instant, sunk or
+ * moved as the mover has it. What a frame's swell adds (lift, tip) is the drawer's and is not here. Pure.
+ */
+export function weekSeen(frame: WorldFrame): readonly (DaySeen | null)[] | null {
+  const plates = frame.objects.filter((object) => object.part === WEEK_PLATES_PART);
+  if (plates.length === 0) return null;
+  const days: (DaySeen | null)[] = Array.from({ length: PLATE_COUNT[frame.format.layout] }, () => null);
+  for (const plate of plates) {
+    const day = plate.values.index;
+    if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day >= days.length) continue;
+    const place = placeOf(frame, plate, PLATE_DRAUGHT_SHARE);
+    const top = pointOnFrame([place.x, place.topM, place.z], frame.camera, frame.format.height);
+    if (top) days[day] = { x: top.xPx, topY: top.yPx, widthPx: (2 * place.radiusM * frame.camera.focalPx) / top.depthM };
+  }
+  return days;
 }

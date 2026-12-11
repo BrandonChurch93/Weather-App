@@ -143,6 +143,8 @@ export interface SearchFieldProps {
   caret?: boolean;
   /** The iPhone's field (`FIELD_PLACES.phone`); absent or false: Desktop's and iPad's. */
   phone?: boolean;
+  /** LAB (step 2): in a change of size, how far the control is from the round button (0) to the field (1). Left out: the field. */
+  open?: number | undefined;
 }
 
 /**
@@ -175,7 +177,7 @@ export const fieldPaddingRight = (clearShown: boolean): number => (clearShown ? 
 /** The clear button is there while the field in use holds a letter (approved 15, all three layouts). */
 export const clearShown = (inUse: boolean, value: string): boolean => inUse && value.length > 0;
 
-export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false, phone = false }: SearchFieldProps) {
+export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false, phone = false, open = 1 }: SearchFieldProps) {
   const drawnCaret = caret && inUse;
   // With nothing typed the placeholder stands where the letters will: the bar then stands BEFORE it, as far before
   // the letters' start as it stands after a word's end, clear of the first letter (the lead's eye, Dec 6, 2026:
@@ -201,7 +203,9 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           boxShadow: inUse ? `${look.boxShadow}, 0 0 0 ${CONTROL.searchHalo * s}px rgb(255 255 255 / ${CONTROL.searchHaloWhite})` : look.boxShadow,
           position: 'relative',
           width: '100%',
-          padding: `0 ${fieldPaddingRight(clear) * s}px 0 ${at.pad * s}px`,
+          // LAB (step 2): at the round button's end the magnifier stands in the middle of the button's width and nothing else is seen.
+          padding: `0 ${fieldPaddingRight(clear) * s * open}px 0 ${((CONTROL.searchButton - 18) / 2 + (at.pad - (CONTROL.searchButton - 18) / 2) * open) * s}px`,
+          ...(open < 1 ? { overflow: 'hidden' } : {}),
           gap: at.gap * s,
           fontSize: 15 * s,
         }}
@@ -216,7 +220,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           // No shadow of the role's under the field's letters: a field clips its own to its box, and on the page's
           // flat fill that showed as a rectangle 3 of 255 darker round the word (MEASURED, iPhone Search, 3x:
           // x 196 to 412, rows 232 to 260 behind the placeholder).
-          style={{ textShadow: 'none', paddingTop: 0, paddingBottom: lift.foot * s, ...(down === 0 ? {} : { transform: `translateY(${down}px)` }), ...(empty ? {} : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
+          style={{ textShadow: 'none', paddingTop: 0, paddingBottom: lift.foot * s, ...(open < 1 ? { minWidth: 0, opacity: Math.min(1, Math.max(0, (open - 0.6) / 0.3)) } : {}), ...(down === 0 ? {} : { transform: `translateY(${down}px)` }), ...(empty ? {} : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
           type="search"
           role="searchbox"
           aria-label={words}
