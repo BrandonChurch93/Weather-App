@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -1061,12 +1061,13 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
  * The icon inside a jar of Places (the land's part, src/world/land/dome-inside.ts; MOTION 7.5: "the matching icon ... at medium size"): the icon of each
  * object's code at its box's width, as an hour of the ring is drawn. `part`: the name the land asks it by.
  */
-export function createDomeWeatherDrawer(context: PartContext, part: string): PartDrawer {
+export function createDomeWeatherDrawer(context: PartContext, part: string, arrives = false, share = 1): PartDrawer {
   const shop = workshop(context), base = new Matrix4();
   let last: Readout[] = [];
-  const walk = (pass: PartPass): Readout[] => pass.objects.map((body) => {
-    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0];
-    return shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1), 'ring');
+  // `arrives` (Tonight's hours, settings: TONIGHT_HOURS_PART): each is drawn at the grade its arrival hands (./arrival.ts), as an hour of the ring, and not at all while nothing of it stands. `share`: the icon's width as a share of the box's (settings: TONIGHT_HOURS_SHARE).
+  const walk = (pass: PartPass): Readout[] => pass.objects.flatMap((body) => {
+    const [x, y, z] = body.at.position, spanM = body.box[0] * body.at.scale[0] * share, grade = arrives ? gradeOf(body.arrival) : WHOLE;
+    return grade === null ? [] : [shop.draw(pass, base.makeTranslation(x, y, z), body.id, String(body.values.code), spanM, (spanM * pass.frame.camera.focalPx) / (Math.hypot(pass.frame.camera.position[0] - x, pass.frame.camera.position[2] - z) || 1), 'ring', false, grade)];
   });
   return {
     passes: GLASS_PASSES,
@@ -1095,4 +1096,6 @@ export function registerSmallParts(register: (name: string, factory: PartFactory
   for (const part of NIGHT_PARTS) register(part, createNightDrawer(part));
   // The ice crystals on the northern lights' crescent (./ice.ts), in place of the stage's box: after the crescent, so they are drawn over it.
   register(ICE.part, createIceDrawer);
+  // Tonight's hour sculptures (settings: TONIGHT_HOURS_PART), in place of the stage's box: the icon of each hour's code, as an hour of the ring is drawn.
+  register(TONIGHT_HOURS_PART, (context) => createDomeWeatherDrawer(context, TONIGHT_HOURS_PART, true, TONIGHT_HOURS_SHARE));
 }

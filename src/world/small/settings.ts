@@ -31,6 +31,18 @@ export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: 
 /** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
 export const ICON_BOX_PART = 'icon-boxes';
 export const RING_PART_NAME = 'hour-ring';
+/**
+ * Tonight's hour sculptures (part `hour-sculptures`, unit `tonight`; MOTION 7.3: "The hour sculptures, as icons at medium size"; the lead's order of Dec 11, 2026, 12:49 PM MT: a part a visitor
+ * still sees as a flat box is built first). The stage's box an hour is drawn as the icon of its code (`values.code`), the make of an hour of the ring. An hour whose code is no made code draws
+ * nothing. NOT MADE HERE: the glint as the tube's bead passes (MOTION 7.3, Loop and events), the hour now at full strength and the others at half (Supporting), the picture's image in the water.
+ */
+export const TONIGHT_HOURS_PART = 'hour-sculptures';
+/**
+ * An hour of Tonight is this share of the stage's box across. MEASURED Dec 11, 2026, between 1:02 and 1:04 PM MT (the clock read before and after) by a cut, the px of luma over 185 from the first to the last column, iPad 02 beside ours at
+ * the box's whole width, 2388 px wide both: the picture's stars at 1, 3 and 5 AM 148, 146 and 148 px, ours 229, 223 and 229; the picture's moon at 11 PM 107 px, ours 165. Both say 0.65. At 0.65, the same cut: the stars 140 px each (5 in 100 under the picture's: the thin tips fall under the cut's luma sooner), the moon 105. NOT FITTED: the clouds, narrower than
+ * the picture's (not cut), and each icon's own place in its box.
+ */
+export const TONIGHT_HOURS_SHARE = 0.65;
 
 /** How far in front of the camera an icon box stands, metres: nearer than every staged thing, so the interface's icons lie over the scene. */
 export const BOX_DISTANCE_M = 1;
