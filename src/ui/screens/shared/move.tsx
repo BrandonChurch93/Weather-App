@@ -11,7 +11,7 @@ import type { MoveNow } from '../../../motion';
 import type { Route, ScreenPart, ScreenProps } from '../contract';
 
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
-const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
+const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map'];
 
 /** The ring's own type by its parts' names (src/ui/screens/now/): the hours with their degrees, and the word NOW. */
 const RING_TYPE = /^(hour:|own:now-mark)/;
