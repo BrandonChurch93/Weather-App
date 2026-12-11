@@ -77,8 +77,8 @@ await withApp(async ({ browser, origin }) => {
         row.openingAtRest = await page.evaluate(() => window.drawn.info().opening);
       }
       row.opened = opened;
-      const info = await page.evaluate(() => { const i = window.drawn.info(); const pick = {}; for (const k of Object.keys(i)) { const v = i[k]; if (v === null || typeof v !== 'object') pick[k] = v; } return { pick, keys: Object.keys(i), world: i.world ?? null, last: i.last ?? null, standInParts: i.standInParts ?? i.world?.standInParts ?? i.last?.standInParts ?? null, level: i.level ?? null, reducedMotion: i.reducedMotion ?? null, layout: i.layout ?? i.format?.layout ?? null }; });
-      row.info = { standInParts: info.standInParts, level: info.level, reducedMotion: info.reducedMotion, layout: info.layout, keys: info.keys, pick: info.pick };
+      const info = await page.evaluate(() => { const i = window.drawn.info(); const pick = {}; for (const k of Object.keys(i)) { const v = i[k]; if (v === null || typeof v !== 'object') pick[k] = v; } return { pick, keys: Object.keys(i), standIns: i.standInNames ?? null, level: i.tier ?? null }; });
+      row.info = { standIns: info.standIns, level: info.level, keys: info.keys, pick: info.pick };
       row.text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 700);
       const jpg = await page.screenshot({ type: 'jpeg', quality: 72, timeout: 120000 });
       writeFileSync(join(OUT, 'stills', `${name}.jpg`), jpg);
@@ -86,7 +86,7 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
     writeFileSync(file, JSON.stringify(row, null, 1));
     count(name, row);
-    console.log(`[${since()} s] ${name}: pageErrors ${row.pageErrors.length}, console errors ${row.consoleErrors.length}, failed ${row.failed.length}, outside ${row.outside.length}, stand-ins ${JSON.stringify(row.info?.standInParts ?? null)}, level ${row.info?.level}, notes ${row.notes.length}`);
+    console.log(`[${since()} s] ${name}: pageErrors ${row.pageErrors.length}, console errors ${row.consoleErrors.length}, failed ${row.failed.length}, outside ${row.outside.length}, stand-ins ${JSON.stringify(row.info?.standIns ?? null)}, level ${row.info?.level}, notes ${row.notes.length}`);
   }
 });
 console.log(`visitor-sweep: ${tally.pages} pages, ${tally.faulty.length} with a page error, a console error, a failed request, an outside call or a fault of the sweep's own${tally.faulty.length ? `: ${tally.faulty.join(', ')}` : ''}`);
