@@ -75,10 +75,12 @@ export const MAKES_GLASS_LEAST = 0.5;
  * first: the crescent of partly cloudy night to the full moon's ball. Every other change of part keeps the tree's form (the old body
  * holds through the beat and the whole hero is swapped in its last frame) until its own strip is seen: a sun arriving in a cloud's
  * box stood larger than its rest and shrank, and a cloud arriving bit the leaving sun.
+ * `turn` (a first form, Dec 11, 2026; src/motion/stageMove.ts): every other change of part goes by turns through that beat, the old body
+ * thinning to `least` of itself up to this share of it and the new one gathering from `least` after it, each in its own box, so no frame is empty.
  * `stays` (kit/spec/MOTION.md 9.3, Kind to kind: "If both kinds use the same sculpture, the glass stays"): two parts that are one form under two
  * names, the old part first. The glass does not cloud over: it goes whole from its old seat to its new one through the vapour's own beat.
  */
-export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will' } as const;
+export const KIND_BODIES = { beats: ['vapour-moves', 'new-sculpture-gathers'], pairs: [['partly-cloudy-night-crescent', 'full-moon-sphere']], stays: [['partly-cloudy-night-small-stars', 'full-moon-small-stars']], wasGone: 24 / 60, willRest: 52 / 60, was: '.was', will: '.will', turn: 0.5, least: 0.2 } as const;
 export const CHOSEN: readonly ChosenPair[] = [
   { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
 ];
