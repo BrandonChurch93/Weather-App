@@ -97,3 +97,36 @@ describe('the small things: Tonight\'s hours in the water', () => {
     expect(standTight([])).toBe(0);
   });
 });
+
+// The glint (Dec 11, 2026; settings: TONIGHT_GLINT; MOTION 7.3 and line 285).
+import { tonightGlint } from '../src/world/small/motion';
+import { TONIGHT_GLINT } from '../src/world/small/settings';
+import { MOTION as SHARED_MOTION } from '../src/world/shared/motion';
+describe('the small things: Tonight\'s glint', () => {
+  const all = SHARED_MOTION.loopBars * SHARED_MOTION.beatsPerBar, barsOfBeat = (beat: number): number => beat / SHARED_MOTION.beatsPerBar;
+  const on = (bars: number, phase: number, reduced = false): number => tonightGlint(bars, phase, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats, reduced);
+  it('is whole at the instant the loop stands at i ÷ n, for every hour of nine and of five (MOTION 7.3, Tests)', () => {
+    for (const n of [9, 5]) for (let i = 0; i < n; i += 1) expect(on(barsOfBeat((all * i) / n), i / n)).toBeCloseTo(1, 9);
+  });
+  it('rises over a quarter of a beat and fades over half a beat, and is out for the rest of the loop: one a loop', () => {
+    const phase = 3 / 9, at = (all * 3) / 9;
+    expect(on(barsOfBeat(at - TONIGHT_GLINT.riseBeats / 2), phase)).toBeCloseTo(0.5, 9);
+    expect(on(barsOfBeat(at - TONIGHT_GLINT.riseBeats), phase)).toBeCloseTo(0, 9);
+    expect(on(barsOfBeat(at + TONIGHT_GLINT.fadeBeats / 2), phase)).toBeCloseTo(0.5, 9);
+    expect(on(barsOfBeat(at + TONIGHT_GLINT.fadeBeats), phase)).toBeCloseTo(0, 9);
+    let lit = 0; const steps = 960;
+    for (let k = 0; k < steps; k += 1) if (on((SHARED_MOTION.loopBars * k) / steps, phase) > 0) lit += 1;
+    expect(lit / steps).toBeLessThan((TONIGHT_GLINT.riseBeats + TONIGHT_GLINT.fadeBeats) / all + 0.01);
+    expect(TONIGHT_GLINT.riseBeats).toBe(0.25); expect(TONIGHT_GLINT.fadeBeats).toBe(0.5);
+  });
+  it('the first hour\'s rise lies at the end of the loop before, and the loop closes', () => {
+    expect(on(SHARED_MOTION.loopBars - barsOfBeat(TONIGHT_GLINT.riseBeats / 2), 0)).toBeCloseTo(0.5, 9);
+    expect(on(0.3, 4 / 9)).toBeCloseTo(on(0.3 + SHARED_MOTION.loopBars, 4 / 9), 9);
+  });
+  it('with reduced motion fires in every other loop (MOTION line 137)', () => {
+    const phase = 4 / 9, at = barsOfBeat((all * 4) / 9);
+    expect(on(at, phase, true)).toBeCloseTo(1, 9);
+    expect(on(at + SHARED_MOTION.loopBars, phase, true)).toBe(0);
+    expect(on(at + 2 * SHARED_MOTION.loopBars, phase, true)).toBeCloseTo(1, 9);
+  });
+});
