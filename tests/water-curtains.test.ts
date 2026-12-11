@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { closeOf, curtainsRead } from '../src/world/water/curtains';
+import { FOOT_SEA } from '../src/world/water/sunny';
 import { AURORA } from '../src/world/sky/constants';
 
 describe('the curtains\' image on the sea', () => {
@@ -22,12 +23,13 @@ describe('the curtains\' image on the sea', () => {
     expect(pipeline.split('uSkyLow').length - 1).toBe(2); // where the uniform is made and this line
     expect(pipeline.split('uSteep.').length - 1).toBe(2); // the fall's width here, and the cosine it begins from by kind with the camera close (tests/water-sunny.test.ts)
   });
-  it('gives every other kind the old numbers at any nearness, and this kind the old fall on a screen', () => {
+  // Restated Dec 11, 2026 (the frame's foot, ./water-sunny.test.ts): the fall's width is the layout's own times FOOT_SEA's, 1 on iPad and iPhone.
+  it('gives every other kind the layout\'s own numbers at any nearness, the fall wider at the foot on Desktop, and this kind that fall on a screen', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       for (const close of [0, 0.3, 1]) {
-        for (const kind of ['cloudy', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1], farLift: 1, skyLift: WATER.skyLift[layout] });
+        for (const kind of ['cloudy', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] * FOOT_SEA.fallOverTimes[layout], farLift: 1, skyLift: WATER.skyLift[layout] });
       }
-      expect(curtainsRead(WATER.curtainsImage.kind, layout, 0).fallOver).toBe(WATER.steepFall[layout][1]);
+      expect(curtainsRead(WATER.curtainsImage.kind, layout, 0).fallOver).toBe(WATER.steepFall[layout][1] * FOOT_SEA.fallOverTimes[layout]);
       expect(curtainsRead(WATER.curtainsImage.kind, layout, 1).fallOver).toBeCloseTo(WATER.curtainsImage.fallOver, 12);
     }
   });

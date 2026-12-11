@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { curtainsRead } from '../src/world/water/curtains';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { DUST_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
+import { seaStorm } from '../src/world/water/storm';
+import { DUST_SEA, FOOT_SEA, RAINBOW_SEA, SMOKE_SEA, SUNNY_SEA, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, seaFallOverTimes } from '../src/world/water/sunny';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -18,9 +19,13 @@ describe('the sea of sunny: the blue, by kind', () => {
       if (kind !== SUNNY_SEA.kind && kind !== DUST_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaDeepTimes(kind)).toEqual([1, 1, 1]);
       for (const layout of LAYOUTS) {
         if (kind !== RAINBOW_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaDeepFarTimes(kind, layout)).toEqual([0, 0, 0]);
-        if (kind !== SUNNY_SEA.kind && kind !== RAINBOW_SEA.kind && kind !== DUST_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaFallOverTimes(kind, layout)).toBe(1);
+        // Restated Dec 11, 2026 (the foot of the frame, FOOT_SEA): was `toBe(1)` for every such kind on every layout. A storm's sea keeps 1 on
+        // every layout; iPad and iPhone keep 1 for all; on Desktop a kind with no sea of its own (and no kind at all) takes FOOT_SEA's.
+        if (kind !== SUNNY_SEA.kind && kind !== RAINBOW_SEA.kind && kind !== DUST_SEA.kind && kind !== SMOKE_SEA.kind) expect(seaFallOverTimes(kind, layout)).toBe(seaStorm(kind) > 0 ? 1 : FOOT_SEA.fallOverTimes[layout]);
       }
     }
+    expect(FOOT_SEA.fallOverTimes.ipad).toBe(1); expect(FOOT_SEA.fallOverTimes.iphone).toBe(1); expect(FOOT_SEA.fallOverTimes.desktop).toBeGreaterThan(1);
+    for (const storm of ['windy', 'blizzard', 'hurricane', 'tornado']) for (const layout of LAYOUTS) expect(seaFallOverTimes(storm, layout)).toBe(1);
     for (const times of SUNNY_SEA.deepTimes) expect(times).toBeGreaterThan(1);
     expect(SUNNY_SEA.fallOverTimes).toBeGreaterThan(1);
     expect(seaDeepTimes(SUNNY_SEA.kind)).toEqual(SUNNY_SEA.deepTimes);
