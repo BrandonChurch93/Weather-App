@@ -144,6 +144,33 @@ describe('film-tool', () => {
     expect(run('--help').stdout).toContain('ORDER PIN');
   });
 
+  it('--turn records in turns: the cue check is kept, a turn ends by itself with exit 4, and a number under 30 starts nothing', () => {
+    // Dec 11, 2026: one browser at a time and no more than 170 s of it (D61), and the cue check alone takes 143 s.
+    // MEASURED on shots 14 and 16 with --turn 60: turn 1 the cue check, turn 2 shot 14 and its pin and one frame of
+    // shot 16, turn 3 the rest of shot 16, its pin byte for byte the fresh page's, turn 4 the file.
+    const short = run('--turn', '5');
+    expect(short.status).toBe(2);
+    expect(short.stderr).toContain('--turn takes seconds, 30 or more');
+    expect(run('--prompt-from', 'x').status).toBe(2);
+    const help = run('--help').stdout;
+    expect(help).toContain('--turn S           record in turns');
+    expect(help).toContain('--prompt-from N    with --prompt: Part 0 is not drawn again');
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    // What the turns learned stands only for the same commit and the same build of the film page.
+    expect(tool).toContain('const kept = keptTurns && keptTurns.buildHash === buildHash && keptTurns.commit === here.commit ? keptTurns : null;');
+    // The cue check is a turn of its own, and is not made again.
+    expect(tool).toContain("if (inTurns && !checkedBefore) endTurn('the cue check took this turn; the recording starts with the next one');");
+    // A turn over is not a stop: exit 4, and the line says to run the same command again.
+    expect(tool).toContain('TURN OVER (--turn ${turnSeconds}): ${error.message}. Run the same command again to go on.');
+    expect(tool.indexOf('process.exitCode = 4;')).toBeGreaterThan(tool.indexOf('if (error.turnOver) {'));
+    // A turn that starts inside a shot comes to its first frame from the frame before it.
+    expect(tool).toContain('if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);');
+    // A pin that differed and was not noted is taken again; one that was the same stands.
+    expect(tool).toContain("if (pinned >= 0 && (orderPins[pinned].same || flag('pins-noted'))) {");
+    // The record says the file was made in turns.
+    expect(tool).toContain('inTurns: inTurns ? { turns: (kept?.turns ?? 0) + 1, turnSeconds,');
+  });
+
   it('a soft plate is blurred once: the rings are never stroked through a filter on the frame\'s own context', () => {
     // Measured Dec 5, 2026: with the filter on the frame's context every ring was blurred as a whole-frame picture
     // of its own, about 5 s a frame of shot 2 in software drawing.
