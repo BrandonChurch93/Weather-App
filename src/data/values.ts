@@ -154,6 +154,8 @@ export function isActive(w: Warning, instantMs: number): boolean {
 }
 export const TORNADO_WARNING = 'Tornado Warning';
 export const THUNDERSTORM_WARNING = 'Severe Thunderstorm Warning';
+/** A storm of the values from Dec 11, 2026, for the made hurricane kind. The live address asks for the two above alone. */
+export const HURRICANE_WARNING = 'Hurricane Warning';
 export const holdsPlace = (w: Warning, place: { latitude: number; longitude: number }): boolean => w.polygons.some((ring) => inPolygon(place.longitude, place.latitude, ring));
 const sentence = (parts: (string | null)[]): string | null => {
   const kept = parts.filter((part): part is string => part !== null);
