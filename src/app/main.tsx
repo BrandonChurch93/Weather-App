@@ -68,6 +68,56 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
+/** The places an edge of the copy is read down to before it is drawn out (`standOfFrame`): no shape of the edge is drawn out, its colours are. */
+const STAND_SOFT = 8;
+/**
+ * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): the frame drawn last as a picture of `width` by
+ * `height` CSS px, laid by `lay` (the runtime's `layOf`: one scale, and the old frame's corner in the new one), read
+ * before the size is taken and the buffer emptied. Outside the old frame's picture its edge is drawn out, softly, to
+ * the new frame's edges. `held`: the size the frame drawn last has, CSS px. Null where the frame cannot be read.
+ */
+function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: number }, lay: { scale: number; x: number; y: number }, width: number, height: number): HTMLCanvasElement | null {
+  try {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const stand = document.createElement('canvas');
+    stand.width = Math.round(width * ratio); stand.height = Math.round(height * ratio);
+    const soft = document.createElement('canvas');
+    const edge = document.createElement('canvas');
+    const pen = stand.getContext('2d');
+    const softPen = soft.getContext('2d');
+    const edgePen = edge.getContext('2d');
+    if (pen === null || softPen === null || edgePen === null) return null;
+    pen.imageSmoothingQuality = 'high';
+    const left = lay.x * ratio;
+    const top = lay.y * ratio;
+    const wide = held.width * lay.scale * ratio;
+    const tall = held.height * lay.scale * ratio;
+    pen.drawImage(canvas, 0, 0, canvas.width, canvas.height, left, top, wide, tall);
+    // The picture's own rows and columns, one inside its edge: a part of the old frame outside the new one is not drawn out.
+    const l = Math.max(0, Math.ceil(left) + 1);
+    const r = Math.min(stand.width, Math.floor(left + wide) - 1);
+    const t = Math.max(0, Math.ceil(top) + 1);
+    const b = Math.min(stand.height, Math.floor(top + tall) - 1);
+    const out = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void => {
+      if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+      // The edge alone first, place for place: read small straight from the copy, the rows beside it (still empty) came into the read and thinned it.
+      edge.width = sw; edge.height = sh;
+      edgePen.drawImage(stand, sx, sy, sw, sh, 0, 0, sw, sh);
+      soft.width = sw > 1 ? STAND_SOFT : 1; soft.height = sh > 1 ? STAND_SOFT : 1;
+      softPen.imageSmoothingQuality = 'high';
+      softPen.drawImage(edge, 0, 0, soft.width, soft.height);
+      pen.drawImage(soft, dx, dy, dw, dh);
+    };
+    out(l, t, 1, b - t, 0, t, l, b - t);
+    out(r - 1, t, 1, b - t, r, t, stand.width - r, b - t);
+    out(0, t, stand.width, 1, 0, 0, stand.width, t);
+    out(0, b - 1, stand.width, 1, 0, b, stand.width, stand.height - b);
+    return stand;
+  } catch {
+    return null;
+  }
+}
+
 /** A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, beside the shared controls'. */
 const SCREEN_ICONS: IconsOf = screenIcons;
 /**
@@ -813,6 +863,16 @@ function start(): void {
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
     /** What a step of layout does on a live page; written where the tick's own counts are (below). */
     let layoutStep: (sky: string | null) => void = () => undefined;
+    /**
+     * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): the frame drawn last, laid where the step's first
+     * frame will have the world (`standOfFrame`, above), in the canvas's place through the walk; the sky
+     * stays under it. Null where none stands.
+     */
+    let stand: HTMLCanvasElement | null = null;
+    const standOff = (): void => {
+      stand?.remove();
+      stand = null;
+    };
     /** The sky over the world's place (`skyStands`), or null: the canvas seen again and the frame's own ground. */
     const skyOver = (sky: string | null): void => {
       skyStands = sky !== null;
@@ -821,10 +881,14 @@ function start(): void {
       frame.style.backgroundImage = sky ?? '';
       // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
       frame.toggleAttribute('data-sky', skyStands);
+      if (!skyStands) standOff();
     };
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
-      const was = live.drawn.info().format.layout;
+      const held = live.drawn.info().format;
+      const was = held.layout;
+      // A size taken while a copy stands: the copy is of another size's lay, and the sky stands alone as before.
+      standOff();
       // The frame drawn last as a ground (src/app/ground.ts), read before the size is taken and the buffer emptied:
       // once, at a size that steps the layout by the runtime's own rule (R04), and not while a ground already stands.
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
@@ -835,9 +899,17 @@ function start(): void {
         slideFrom = was;
         slideBegun = false;
       }
+      // The copy is read with the stops, before the size is taken: where the runtime says no lay, none is made.
+      const lay = stops !== null ? live.layOf(width, height) : null;
+      const copy = lay !== null ? standOfFrame(canvas, held, lay, width, height) : null;
       live.resize(width, height, window.devicePixelRatio);
       // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
       if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
+      if (copy !== null && skyStands) {
+        copy.className = canvas.className;
+        canvas.after(copy);
+        stand = copy;
+      }
     };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
