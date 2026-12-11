@@ -47,7 +47,7 @@ import { acrossKinds, closeOf, curtainsRead } from './water/curtains';
 import { seaStormLook } from './water/storm';
 import { TUBE, tubeLine } from './water/tube';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
-import { glitterRead, glitterSpots, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
+import { glitterRead, glitterSpots, sunRoad, seaCloseTimes, seaDeepFarTimes, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 // After the sea's shaders, which bring the slush's file first: the page keeps that file's place in its order (this line
 // two lines after `./water/stand` moved it and cost 297 B as sent, MEASURED Dec 8, 2026 on tree 34 at e7133835).
@@ -490,7 +490,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const glitterGeo = new THREE.InstancedBufferGeometry();
   glitterGeo.index = quad.index; glitterGeo.setAttribute('position', quad.attributes.position); glitterGeo.setAttribute('aSpot', new THREE.InstancedBufferAttribute(glitterSpots(), 3)); glitterGeo.instanceCount = SUNNY_GLITTER.count;
   const glitterMat = mat({ vertexShader: GLITTER_VERT, fragmentShader: GLITTER_FRAG, depthWrite: false, ...PREMUL,
-    uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() } } });
+    uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() }, uGlitterTint: { value: new THREE.Vector3(1, 1, 1) } } });
   const sGlitter = single(new THREE.Mesh(glitterGeo, glitterMat));
 
   // Glass: one code path, three routes of its own.
@@ -1248,11 +1248,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     (bgMat.uniforms.uStormLook.value as THREE.Vector4).set(stormLook[1], stormLook[2], stormLook[3], stormLook[4]);
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
     { const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
-    { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
+    { const road = sunRoad(frame.air.kind), ball = road ? frame.objects.find((object) => object.part === road.ball) : undefined; // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, standM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
       (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
       (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
+      (glitterMat.uniforms.uGlitterTint.value as THREE.Vector3).set(lit.tint[0], lit.tint[1], lit.tint[2]);
     }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
