@@ -1,0 +1,147 @@
+{
+  "rule": "after each shot one of its frames is drawn on a fresh page, the way the recording takes it, and must be the recorded frame byte for byte (sha256 of the two files); the first that differs stops the run",
+  "film": "Weather App - Preview 06 - Real Pipeline - 960x540",
+  "build": "b708bc60235f947ec4700892287426434bfd370004620a0af6c3c2081c0472ab",
+  "commit": "8ff5dfb5b11afe4e2362aded0d77c62d940b6c78",
+  "pins": [
+    {
+      "shot": 1,
+      "starts_on": "street:open",
+      "frame": 274,
+      "showsTheApp": false,
+      "recorded": "8af89dddb94f4a5dc9d7dd48d90d6af6211b13ebae16a8cb22d49beae2269064",
+      "fresh": "8af89dddb94f4a5dc9d7dd48d90d6af6211b13ebae16a8cb22d49beae2269064",
+      "recordedFile": "out/work/film-frames/preview-06/shot-01/f000274.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-01-f000274.jpg",
+      "seconds": 16.869,
+      "same": true
+    },
+    {
+      "shot": 2,
+      "starts_on": "home:phone",
+      "frame": 1304,
+      "showsTheApp": true,
+      "recorded": "f502d67c555dd9ce78ce2c608e45ffa8b46bd9b024c34ce769854664326f93a2",
+      "fresh": "f502d67c555dd9ce78ce2c608e45ffa8b46bd9b024c34ce769854664326f93a2",
+      "recordedFile": "out/work/film-frames/preview-06/shot-02/f001304.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-02-f001304.jpg",
+      "seconds": 26.704,
+      "same": true
+    },
+    {
+      "shot": 3,
+      "starts_on": "hand:close",
+      "frame": 1990,
+      "showsTheApp": true,
+      "recorded": "76f38b76c629976da8c7a021d77db9fbee7274412bbc31c819be777f534be004",
+      "fresh": "76f38b76c629976da8c7a021d77db9fbee7274412bbc31c819be777f534be004",
+      "recordedFile": "out/work/film-frames/preview-06/shot-03/f001990.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-03-f001990.jpg",
+      "seconds": 26.966,
+      "same": true
+    },
+    {
+      "shot": 4,
+      "starts_on": "tour:night",
+      "frame": 2606,
+      "showsTheApp": true,
+      "recorded": "cdcfebae03797e228a7fcac6d8a57e52347f9ceab0c7d591ce32449c06a48386",
+      "fresh": "cdcfebae03797e228a7fcac6d8a57e52347f9ceab0c7d591ce32449c06a48386",
+      "recordedFile": "out/work/film-frames/preview-06/shot-04/f002606.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-04-f002606.jpg",
+      "seconds": 17.754,
+      "same": true
+    },
+    {
+      "shot": 5,
+      "starts_on": "tour:week",
+      "frame": 2880,
+      "showsTheApp": true,
+      "recorded": "93b430073ecf6ea5d7f424f6e78402dcecdb938b64d4143b4ae15999ef0eeed6",
+      "fresh": "93b430073ecf6ea5d7f424f6e78402dcecdb938b64d4143b4ae15999ef0eeed6",
+      "recordedFile": "out/work/film-frames/preview-06/shot-05/f002880.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-05-f002880.jpg",
+      "seconds": 22.75,
+      "same": true
+    },
+    {
+      "shot": 6,
+      "starts_on": "tour:map",
+      "frame": 3154,
+      "showsTheApp": true,
+      "recorded": "e70407b7eb145ef74ee6384e6e28ef1a75f060bd5cfd99322a070b3f40e33092",
+      "fresh": "e70407b7eb145ef74ee6384e6e28ef1a75f060bd5cfd99322a070b3f40e33092",
+      "recordedFile": "out/work/film-frames/preview-06/shot-06/f003154.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-06-f003154.jpg",
+      "seconds": 25.869,
+      "same": true
+    },
+    {
+      "shot": 7,
+      "starts_on": "desk:dark",
+      "frame": 3908,
+      "showsTheApp": true,
+      "recorded": "adf5a79c5ea3547b3bb3c007e3587d3b39eca79bad88efbd70a88140dd12bf6a",
+      "fresh": "adf5a79c5ea3547b3bb3c007e3587d3b39eca79bad88efbd70a88140dd12bf6a",
+      "recordedFile": "out/work/film-frames/preview-06/shot-07/f003908.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-07-f003908.jpg",
+      "seconds": 30.109,
+      "same": true
+    },
+    {
+      "shot": 8,
+      "starts_on": "closeups:sunny",
+      "frame": 4594,
+      "showsTheApp": true,
+      "recorded": "b0397c10725b877272c62e4017af1931ed2ea531a18d5d86a2ea17654089168a",
+      "fresh": "b0397c10725b877272c62e4017af1931ed2ea531a18d5d86a2ea17654089168a",
+      "recordedFile": "out/work/film-frames/preview-06/shot-08/f004594.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-08-f004594.jpg",
+      "seconds": 18.097,
+      "same": true
+    },
+    {
+      "shot": 9,
+      "starts_on": "closeups:full_moon",
+      "frame": 4732,
+      "showsTheApp": true,
+      "recorded": "ea0750170dfce6a720be4a5ec57a63615ecdaa9cfd8a867a706bbc7d5a248900",
+      "fresh": "ea0750170dfce6a720be4a5ec57a63615ecdaa9cfd8a867a706bbc7d5a248900",
+      "recordedFile": "out/work/film-frames/preview-06/shot-09/f004732.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-09-f004732.jpg",
+      "seconds": 18.195,
+      "same": true
+    },
+    {
+      "shot": 10,
+      "starts_on": "closeups:snow",
+      "frame": 4868,
+      "showsTheApp": true,
+      "recorded": "60e3ca77b07758677697ae38de3ab22c4a8b5fc7ab4b484fc62350f3e7cd32ae",
+      "fresh": "60e3ca77b07758677697ae38de3ab22c4a8b5fc7ab4b484fc62350f3e7cd32ae",
+      "recordedFile": "out/work/film-frames/preview-06/shot-10/f004868.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-10-f004868.jpg",
+      "seconds": 25.163,
+      "same": true
+    },
+    {
+      "shot": 11,
+      "starts_on": "closeups:hot",
+      "frame": 5006,
+      "showsTheApp": true,
+      "recorded": "1602afb82eab5ae507920a37a3a38ccaeed2f0c537eb84f65d7f2612eaed4115",
+      "fresh": "251bf628de1f47effe25145d083d58b53d8c7685d5c892ba1c0c66be796725b0",
+      "recordedFile": "out/work/film-frames/preview-06/shot-11/f005006.jpg",
+      "freshFile": "out/work/film-frames/preview-06/pin/shot-11-f005006.jpg",
+      "seconds": 19.349,
+      "same": false
+    }
+  ],
+  "stoppedOn": {
+    "shot": 11,
+    "frame": 5006,
+    "recorded": "1602afb82eab5ae507920a37a3a38ccaeed2f0c537eb84f65d7f2612eaed4115",
+    "fresh": "251bf628de1f47effe25145d083d58b53d8c7685d5c892ba1c0c66be796725b0"
+  },
+  "made": "2026-12-09T16:03:42.631Z"
+}

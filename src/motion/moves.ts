@@ -10,7 +10,7 @@ import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } fro
 import {
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
-  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
+  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
 
 export type MoveName =
   | 'opening-first' | 'opening-later' | 'opening-film' | 'kind-to-kind' | 'place-to-place' | 'screen-to-screen'
@@ -178,7 +178,12 @@ export function hourMove(hoursMoved: number): MoveSpec {
 }
 
 /** Size to size. Live: the 2-beat re-flow. Film: the time between the two cues, never less than 2 beats. */
-export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS): MoveSpec {
+export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null): MoveSpec {
+  if (ring) {
+    // LAB (the ring's entrance): the room is made in the first beats where the ring arrives and in the last where it leaves.
+    const whole = Math.max(SIZE_RING.beats, beatsBetweenCues), from = ring === 'arrives' ? 0 : whole - SIZE_RING.room;
+    return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', from, from + SIZE_RING.room), t('parts', 'swell', from, from + SIZE_RING.room)] };
+  }
   const lengthBeats = Math.max(SIZE_REFLOW_BEATS, beatsBetweenCues);
   return { ...MOVES['size-to-size'], lengthBeats, travels: [t('camera', 'swell', 0, lengthBeats), t('parts', 'swell', 0, lengthBeats)] };
 }

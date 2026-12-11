@@ -19,6 +19,9 @@ const FURTHER = poolTiers() - 1;
  * b), so a level's share reaches every list and each list keeps exactly `inUse`. Whether a held slot of a further
  * list falls is still the frame's rate's to say (the shaders' `slotLive()`).
  */
+/** The middle height the drops of a list are born at, in metres over the sea (their mean): the veil's lean is counted down from it. None in the list: 0. */
+export const bornMidM = (list: readonly { beadY: number }[]): number => (list.length ? list.reduce((sum, s) => sum + s.beadY, 0) / list.length : 0);
+
 export const slotInUse = (id: number, inUse: number, count: number, further = FURTHER): boolean =>
   ((id < count ? id : Math.floor((id - count) / Math.max(further, 1))) * inUse) % count >= count - inUse;
 

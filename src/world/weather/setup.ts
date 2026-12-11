@@ -4,7 +4,7 @@ import type { WorldObject } from '../../core/frame';
 import { num, rainBirths, veilShare, type RainBirths } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
-import { rainLean, type LeanAir } from './lean';
+import { leanTan, rainLean, type LeanAir } from './lean';
 import { MOTION } from '../shared/motion';
 import { RAIN } from './settings';
 
@@ -12,8 +12,10 @@ import { RAIN } from './settings';
  * What the pipeline hands the rain: the shutter in shown seconds, the floor in CSS px, the lens in px, and the
  * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`). `pixelRatio` is the
  * device px in one CSS px of the drawing: the floor is never more than `RAIN.floorDevicePx` device px of the layout (D96).
+ * `bornM` is the middle height the list's drops are born at (`bornMidM` of ./slots.ts): the veil's lean is counted
+ * down from it; with none said, from the veil's own top.
  */
-export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; level?: keyof typeof RAIN.levelCount; lean?: { value: THREE.Vector2 } }
+export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; level?: keyof typeof RAIN.levelCount; lean?: { value: THREE.Vector2 }; bornM?: number }
 
 /**
  * The veil by level (RAIN.veil.lost; kit/spec/MOTION.md 2.1): how many times the veil's thickness a metre is taken
@@ -101,6 +103,7 @@ export function rainUniforms(o: RainSetup) {
     uSwell: { value: new THREE.Vector4(RAIN.lead.foot.swellPow, RAIN.hair.swell.share, RAIN.hair.swell.wide, RAIN.lead.edge.sun) },
     uBeadGlint: { value: new THREE.Vector4(RAIN.bead.glint.at[0], RAIN.bead.glint.at[1], RAIN.bead.glint.size, RAIN.bead.glint.light) }, uBeadGlass: { value: new THREE.Vector2(RAIN.bead.glass, RAIN.lead.foot.swellLight) },
     uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky * (o.layout ? RAIN.veil.layoutSky[o.layout] : 1), RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) }, uVeilSoft: { value: new THREE.Vector4(RAIN.veil.soft.side, RAIN.veil.soft.foot, RAIN.veil.soft.top, RAIN.veil.hide) },
+    uVeilLean: { value: new THREE.Vector2(0, o.bornM && o.bornM > 0 ? o.bornM : RAIN.veil.topM) }, // the tangent the veil's column leans by (written each frame) and the height it is counted down from
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
     // The births (./births.ts): seconds since they stopped, the loop less the seconds since they began, the share of
@@ -164,6 +167,8 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
   u.uVeil.value.x = veilPerM(air.visibilityM) * (VEIL_BY_LEVEL.get(u) ?? 1);
+  // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
+  u.uVeilLean.value.x = leanTan(RAIN.veil.leanMm, u.uVeilLean.value.y, lean, MOTION.g);
   const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
   u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
   u.uSpeck.value.z = speck[0]; u.uSpeck.value.w = speck[1]; u.uFoot.value.y = foot[0]; u.uFoot.value.z = foot[1];

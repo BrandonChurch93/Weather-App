@@ -58,7 +58,8 @@ export interface FilmLayer {
   /** The desk's surface, carried by the camera. */
   surface: Rect | null;
   /** The desk's own objects: the monitor's stand, each screen's light on the desk, the room lit by lightning (0 to 1). */
-  desk: { stand: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number } | null;
+  /** `scale`: the desk's size on the frame against the desk at rest. `feet`: the small feet under the iPad and the phone. */
+  desk: { stand: Rect[]; feet: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number; scale: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
   stage: { corner: number } | null;
   /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
