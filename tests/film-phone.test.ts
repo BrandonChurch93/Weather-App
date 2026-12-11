@@ -114,6 +114,26 @@ describe('the phone as a solid', () => {
     expect(readFileSync('src/film/layer.ts', 'utf8')).toContain('layer.street ? plateLight(layer.street,');
   });
 
+  it('carries a shine on its glass: a streak that slides as the phone crosses the frame, the sky\'s light, a rim', () => {
+    const middle = solid.glassShine(home);
+    expect(middle.streak.at).toBeCloseTo(solid.PHONE_SOLID.shine.streak.at, 6);
+    expect(middle.streak.strength).toBe(solid.PHONE_SOLID.shine.streak.strength);
+    expect(middle.colour).toEqual(solid.PHONE_SOLID.shine.colour);
+    expect(middle.rim.px).toBeCloseTo((solid.PHONE_SOLID.shine.rim.px * home.height) / settings.APP_FRAMES.iphone.height, 6);
+    // Right of the middle the streak lies further left on the glass, and the other way round.
+    expect(solid.glassShine({ ...home, x: home.x + 400 }).streak.at).toBeLessThan(middle.streak.at);
+    expect(solid.glassShine({ ...home, x: home.x - 400 }).streak.at).toBeGreaterThan(middle.streak.at);
+    // On the street the sky's hue tints it and the sky's luminance scales it, never under `least` and never over 1.
+    const dusk = { left: { r: 0.1, g: 0.1, b: 0.1 }, right: { r: 0.1, g: 0.1, b: 0.1 }, above: { r: 0.02, g: 0.03, b: 0.06 }, around: { r: 0.1, g: 0.1, b: 0.1 } };
+    const lit = solid.glassShine(home, dusk);
+    expect(lit.colour.b).toBe(255);
+    expect(lit.colour.r).toBeLessThan(lit.colour.b);
+    expect(lit.streak.strength).toBeCloseTo(solid.PHONE_SOLID.shine.streak.strength * solid.PHONE_SOLID.shine.least, 4);
+    const day = { ...dusk, above: { r: 0.6, g: 0.7, b: 0.9 } };
+    expect(solid.glassShine(home, day).streak.strength).toBe(solid.PHONE_SOLID.shine.streak.strength);
+    expect(solid.glassShine(home, day)).toEqual(solid.glassShine(home, day));
+  });
+
   it('reads no clock and no dice, and stands in for no walker, hand or thumb', () => {
     for (const name of readdirSync('src/film/phone')) {
       const source = readFileSync(`src/film/phone/${name}`, 'utf8');
