@@ -10,7 +10,7 @@
 // length. Both reads travel and roll at the layer's speed all the while: the smoke is a stream and never thins in place.
 // No lamp of its own: the frame's sky light (the fill at the horizon and overhead) on the smoke's own two colours.
 import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Quaternion, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
-import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { WorldEvent, WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import { glassOfFrame } from '../glass/dress';
 import { MOTION } from '../shared/motion';
@@ -56,6 +56,19 @@ export const BILLOWS = {
   windMph: 9, windK: [0.5, 2],
   /** MOTION 3.14, Reduced motion: "smoke at half speed". */
   reducedK: 0.5,
+  /**
+   * The event `gust` (MOTION 3.14: "smoke × 1.5 for 3 beats"). Read here as more smoke, not a faster stream: a speed
+   * that changed for a while would leave the stream out of step with its loop. The field stands higher by `gustField`
+   * at the event's height (about half again the thick smoke), and the card before the sculpture thickens by `gustFront`.
+   * It rises over the event's first third and falls over its last.
+   */
+  gust: 'gust', gustField: 0.045, gustFront: 0.8, gustEdge: 1 / 3,
+  /**
+   * The event `flare` (MOTION 3.14: "a gap in the smoke passes the orb", over 1 beat, held 1 beat, closed over 2 beats;
+   * 4 beats in all). The smoke's side of it: the card before the sculpture thins to `flareFront` of itself. The core's
+   * brightening is the orb's own.
+   */
+  flare: 'flare', flareFront: 0.15, flareRise: 0.25, flareHold: 0.5,
   /** The field: the tile's body, puffs and threads, by these shares; its middle level (measured on the tile: 0.58, a tenth of it under 0.45 and a tenth over 0.69); how far the place is bent by a second read (tiles); how far the field rises a loop (tiles). */
   mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
   /** The finer read over the first: how many times finer, and its share of the field. */
@@ -87,9 +100,9 @@ export const BILLOWS_VERT = /* glsl */ `varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 // uLayer: the tile's lengths across and up the card, the seed, the cover. uFlow: the travel a loop (tiles, signed),
-// the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black.
+// the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -108,7 +121,7 @@ void main(){
   float u = vUv.x, v = vUv.y;
   vec2 q = vec2(u * uLayer.x + uLayer.z * 3.0, v * uLayer.y);
   float stands = ${f(B.top)} * smoothstep(0.0, 0.6, v) - ${f(B.foot)} * (1.0 - smoothstep(0.0, ${f(B.footV)}, v)) + ${f(B.left)} * (0.5 - u) * 2.0;
-  float d = smoke(q), x = d + stands;
+  float d = smoke(q), x = d + stands + uMore;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = ${f(B.level)} * topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight));
   vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
@@ -125,6 +138,20 @@ export function billowWind(air: { windFromDeg: number | null; windMph: number | 
   if (air.windMph === null || air.windFromDeg === null || headingDeg === null) return 1;
   const across = -Math.sin((air.windFromDeg - headingDeg) * RAD);
   return (across < 0 ? -1 : 1) * Math.min(B.windK[1], Math.max(B.windK[0], air.windMph / B.windMph));
+}
+
+const ease = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+/** The most any running event of a name gives: two of one name may overlap on the schedule, and the higher one leads, so nothing jumps where one ends inside another. */
+const most = (events: readonly WorldEvent[] | undefined, name: string, of: (event: WorldEvent) => number): number => (events ?? []).reduce((top, one) => (one.name === name && !one.waiting ? Math.max(top, of(one) * one.strength) : top), 0);
+
+/** The event `gust` as a share, 0 to 1: up over its first third, held, down over its last; 0 with no gust. */
+export function gustAt(events: readonly WorldEvent[] | undefined): number {
+  return most(events, B.gust, (event) => ease(event.share / B.gustEdge) * ease((1 - event.share) / B.gustEdge));
+}
+
+/** The event `flare` as a share, 0 to 1: the gap opens over the event's first quarter, is held to its half and closes over the rest; 0 with no flare. */
+export function flareAt(events: readonly WorldEvent[] | undefined): number {
+  return most(events, B.flare, (event) => (event.share < B.flareRise ? ease(event.share / B.flareRise) : event.share < B.flareHold ? 1 : 1 - ease((event.share - B.flareHold) / (1 - B.flareHold))));
 }
 
 /** How many of the layers behind a level draws. */
@@ -147,7 +174,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -159,11 +186,11 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
     u.uHorizonLight = frame.uHorizonLight; u.uZenithLight = frame.uZenithLight; u.uVapourNoise = frame.uVapourNoise;
     return true;
   };
-  const card = (pass: PartPass, object: WorldObject, layer: BillowLayer, share: number, flow: number, slow: number, loop: number, show: number): void => {
+  const card = (pass: PartPass, object: WorldObject, layer: BillowLayer, share: number, flow: number, slow: number, loop: number, show: number, more: number): void => {
     const u = material.uniforms, w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
     (u.uLayer!.value as Vector4).set(layer.across, layer.across * h / w, layer.seed, layer.cover);
     (u.uFlow!.value as Vector4).set(layer.travel * layer.across * flow * slow, layer.roll * slow, loop, show);
-    u.uDark!.value = layer.dark;
+    u.uDark!.value = layer.dark; u.uMore!.value = more;
     cardModel(object, pass.frame.camera.position, share, mesh.matrix);
     renderer.render(scene, pass.camera); made = true; cards += 1;
   };
@@ -174,6 +201,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       if (pass.objects.length === 0 || !lit()) return;
       const frame = pass.frame, loop = loopOf(frame);
       const flow = billowWind(frame.air, frame.camera.headingDeg), slow = frame.reducedMotion === true ? B.reducedK : 1;
+      const gust = gustAt(frame.events), flare = flareAt(frame.events), more = B.gustField * gust;
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;
@@ -183,11 +211,11 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
           // The thin card before the sculpture: at a share of the eye's distance to the sculpture's axis, as a share of the eye's distance to the box.
           const eye = frame.camera.position, [px, py, pz] = object.at.position;
           const toBox = Math.hypot(px - eye[0], py - eye[1], pz - eye[2]), toAxis = Math.hypot(eye[0], eye[2]);
-          if (toBox > 0 && toAxis > 0) card(pass, object, B.front, B.front.at * toAxis / toBox, flow, slow, loop, show);
+          if (toBox > 0 && toAxis > 0) card(pass, object, B.front, B.front.at * toAxis / toBox, flow, slow, loop, show * (1 + B.gustFront * gust) * (1 - (1 - B.flareFront) * flare), more);
           continue;
         }
         const layers = B.layers.slice(B.layers.length - billowLayers(frame.format.tier));
-        for (const layer of layers) card(pass, object, layer, layer.at, flow, slow, loop, show);
+        for (const layer of layers) card(pass, object, layer, layer.at, flow, slow, loop, show, more);
       }
     },
     info: () => ({ part: B.part, cards }),
