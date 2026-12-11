@@ -1,7 +1,7 @@
 // The dust's run along the glass (MOTION 3.15, Leading; src/world/dust/run.ts): what is pure of it.
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
-import { plumeLong, runMesh, runPatterns, streamWay } from '../src/world/dust/run';
+import { plumeLong, runDrift, runMesh, runPatterns, streamWay } from '../src/world/dust/run';
 import { RUN } from '../src/world/dust/settings';
 
 describe("the dust's run along the glass", () => {
@@ -42,5 +42,29 @@ describe("the dust's run along the glass", () => {
     for (let i = 0; i < mesh.positions.length; i += 3) right = Math.max(right, mesh.positions[i]);
     const curls = Math.max(...STREAMS.three.map((s) => 2 * (s.end[0] + 2 * Math.max(s.r0, s.r1))));
     expect(right).toBeGreaterThan(curls);
+  });
+
+  it('has a second size of billow that drifts a whole number of patterns a loop, never none and never more than the first', () => {
+    for (const patterns of [1, 2, 3, 6, 12]) {
+      const drift = runDrift(patterns);
+      expect(Number.isInteger(drift)).toBe(true);
+      expect(drift).toBeGreaterThanOrEqual(1);
+      expect(drift).toBeLessThanOrEqual(patterns);
+    }
+  });
+
+  it("knows how far along its plume each plume's point lies (0 at the curl, 1 at its end), and nothing on a veil; a plume carries less than all its dust", () => {
+    const mesh = runMesh(2, 30), points = mesh.positions.length / 3;
+    expect(mesh.off).toHaveLength(points);
+    let far = 0;
+    for (let i = 0; i < points; i++) {
+      const row = mesh.run[4 * i + 3]!, off = mesh.off[i]!;
+      if (row < STREAMS.three.length) expect(off).toBe(0);
+      else { expect(off).toBeGreaterThanOrEqual(0); expect(off).toBeLessThanOrEqual(1); far = Math.max(far, off); expect(mesh.run[4 * i + 2]!).toBeLessThanOrEqual(RUN.plume.full); }
+    }
+    expect(far).toBe(1);
+    expect(RUN.plume.full).toBeLessThan(1);
+    expect(RUN.tear).toBeGreaterThan(1);
+    expect(RUN.clump.at).toBeLessThan(RUN.clump.to);
   });
 });
