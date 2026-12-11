@@ -927,6 +927,10 @@ vec4 nearRim = vec4(0.0);
 vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
+  // The wall's inner face: a second line further in, the body clear between the two (GLASS.innerRim.second).
+  float s2 = (-g - ${glslFloat(GLASS.innerRim.second.atM)}) / ${glslFloat(GLASS.innerRim.second.widthM)};
+  line += ${glslFloat(GLASS.innerRim.second.share)} * smoothstep(0.0, 0.5, s2) * (1.0 - smoothstep(0.5, 1.0, s2));
+  line *= ${glslFloat(GLASS.innerRim.gain)};
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
   vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
