@@ -1,0 +1,17 @@
+step 223.5
+   union: 58.75 to 63.50 deg, level r 382.8, deepest dip 6.8 px at 62.50 deg, largest change between neighbours 2.8 px at 62.00 deg, largest change of the change 2.7 px
+   neck:  58.75 to 63.50 deg, level r 382.8, deepest dip 5.4 px at 62.50 deg, largest change between neighbours 1.7 px at 62.50 deg, largest change of the change 2.3 px
+step 224
+   union: 58.75 to 63.50 deg, level r 383.6, deepest dip 4.5 px at 62.00 deg, largest change between neighbours 1.3 px at 62.25 deg, largest change of the change 1.8 px
+   neck:  58.75 to 63.50 deg, level r 383.6, deepest dip 3.2 px at 62.00 deg, largest change between neighbours 1.3 px at 62.25 deg, largest change of the change 1.1 px
+step 224.25
+   neck:  58.75 to 63.50 deg, level r 383.6, deepest dip 2.3 px at 61.75 deg, largest change between neighbours 1.1 px at 62.00 deg, largest change of the change 1.0 px
+step 224.75
+   union: 58.75 to 63.50 deg, level r 383.8, deepest dip 2.8 px at 61.50 deg, largest change between neighbours 1.5 px at 61.50 deg, largest change of the change 2.2 px
+   neck:  58.75 to 63.50 deg, level r 383.8, deepest dip 1.7 px at 61.25 deg, largest change between neighbours 1.0 px at 60.50 deg, largest change of the change 0.8 px
+step 225.5
+   union: 58.75 to 63.50 deg, level r 383.8, deepest dip 0.3 px at 58.75 deg, largest change between neighbours 0.2 px at 61.00 deg, largest change of the change 0.2 px
+   neck:  58.75 to 63.50 deg, level r 383.8, deepest dip 0.3 px at 58.75 deg, largest change between neighbours 0.5 px at 61.00 deg, largest change of the change 0.7 px
+step one place
+   union: 58.75 to 63.50 deg, level r 383.6, deepest dip 0.4 px at 59.00 deg, largest change between neighbours 0.2 px at 61.75 deg, largest change of the change 0.2 px
+   neck:  58.75 to 63.50 deg, level r 383.6, deepest dip 0.4 px at 59.00 deg, largest change between neighbours 0.2 px at 61.75 deg, largest change of the change 0.2 px

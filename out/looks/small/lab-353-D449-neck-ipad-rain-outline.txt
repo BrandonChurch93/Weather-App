@@ -1,0 +1,18 @@
+neck-s223_5.png
+   outer line: level r 383.5, deepest dip 6.2 px at 62.50 deg, largest change between neighbours 1.7 px at 62.50 deg, px under its level by over 0.5: 24 of 89
+   inner line: level r 353.8, deepest dip 5.5 px at 62.50 deg, largest change between neighbours 1.6 px at 60.50 deg, px under its level by over 0.5: 20 of 89
+neck-s224.png
+   outer line: level r 383.5, deepest dip 3.2 px at 62.00 deg, largest change between neighbours 1.2 px at 62.25 deg, px under its level by over 0.5: 20 of 89
+   inner line: level r 353.8, deepest dip 2.8 px at 61.75 deg, largest change between neighbours 1.7 px at 60.50 deg, px under its level by over 0.5: 16 of 89
+neck-s224_25.png
+   outer line: level r 383.5, deepest dip 2.2 px at 61.75 deg, largest change between neighbours 1.2 px at 62.00 deg, px under its level by over 0.5: 19 of 89
+   inner line: level r 353.8, deepest dip 1.9 px at 61.75 deg, largest change between neighbours 1.6 px at 60.50 deg, px under its level by over 0.5: 15 of 89
+neck-s224_75.png
+   outer line: level r 383.5, deepest dip 1.4 px at 61.25 deg, largest change between neighbours 1.0 px at 60.50 deg, px under its level by over 0.5: 15 of 89
+   inner line: level r 353.8, deepest dip 1.9 px at 60.75 deg, largest change between neighbours 1.6 px at 60.50 deg, px under its level by over 0.5: 11 of 89
+neck-s225_5.png
+   outer line: level r 383.5, deepest dip 0.8 px at 52.00 deg, largest change between neighbours 0.6 px at 61.00 deg, px under its level by over 0.5: 11 of 89
+   inner line: level r 353.4, deepest dip 1.4 px at 73.50 deg, largest change between neighbours 2.1 px at 72.50 deg, px under its level by over 0.5: 23 of 89
+neck-s226_0625.png
+   outer line: level r 383.5, deepest dip 0.8 px at 52.00 deg, largest change between neighbours 0.5 px at 73.00 deg, px under its level by over 0.5: 11 of 89
+   inner line: level r 353.8, deepest dip 1.1 px at 73.50 deg, largest change between neighbours 0.6 px at 73.25 deg, px under its level by over 0.5: 9 of 89
