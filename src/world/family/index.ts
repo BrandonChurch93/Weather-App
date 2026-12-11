@@ -59,7 +59,7 @@ export interface IconPiece {
  * `pearlFine`: the Moon screen's lit part cut this many times finer than I06's, where the drawer names its level's own (`pearlFines`); left out, the whole (`MOON_BALL.screen.pearlFine`), as before.
  * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before.
  * `sunShape`: the sun's own shape where a caller has one (the drawer hands a shape to an icon that stands over a plate, Now's row, and to no other: `SUN.rowAlone`, its layout's, to the lone sun, and to a sun behind a cloud the row's spike, `SUN.rowBehind`, over `SUN.rowSmall`, the longer rays, where the icon is small; the lead's rules of Dec 8, 2026, 8:18 PM MT and of Dec 10, 2026, 11:05 and 11:38 PM MT, D450 (4) and D452); left out, the icon's, as before. */
-export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape, rowBolt?: number): IconPiece[] {
+export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number, pearlFine?: number, sunShape?: SunShape): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale, 1, sunShape), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
@@ -108,9 +108,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const moon = moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], { ...NIGHT_CLOUD.glass, ...THUNDER_NIGHT.moon }), boltM = spanM * THUNDER_NIGHT.boltShare, at = PLACES.I19.bolt;
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
-  // `rowBolt` (the drawer hands it to I17 and I18 over a plate of Now's row, and to no other): the row's bolt (`BOLT.row`), this many times as high, bevelled, clear with a cream lit edge; left out, the bolt as before.
-  const R = BOLT.row, boltM = spanM * BOLT.heightShare * (rowBolt ?? 1);
-  if (rowBolt !== undefined) return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM, R.band, R.bevel), { reachM: SMALL_GLASS.fingerReachM, blur: R.blur, rim: R.rim, rimThin: R.rimThin, wall: { rimTint: R.rimTint }, milk: { ...paleBody(boltM), cover: R.cover } })];
+  const boltM = spanM * BOLT.heightShare;
   return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM) })];
 }
 
@@ -559,14 +557,12 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         // THE ROW'S SUN (the lead's D450 (4) and D452, Dec 10, 2026, 11:05 and 11:38 PM MT): a sun over a plate of Now's row wears the row's shape: the lone sun its layout's (`SUN.rowAlone`), a sun behind a
         // cloud the row's spike (`SUN.rowBehind`) over the shape it had (`SUN.rowSmall`'s far end where it is small, else the icon's own). An icon over a pillar of This Week does not ride: the week's suns stay
         // as they were, ball, rays and size (the lab's K1, the same sun on both screens, was ruled OUT: it brought the week's rays nearer their picture and took the week's ball further from it).
-        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, rowBolt = floats && (code === 'I17' || code === 'I18') ? BOLT.row.grow[frame.format.layout] : undefined, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}${rowBolt ? '|bolt' + rowBolt : ''}`;
+        const fines = isNaN(moonLit(code)) ? [0] : pearlFines(frame.format), rowSun = !floats ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : scale === 'small' ? ROW_BEHIND.small : ROW_BEHIND.medium, key = `${code}|${scale}|${size(span)}${floats ? '|row' : ''}`;
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
-        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun, rowBolt)).get(fine)!);
+        const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
-        const treePlaces: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
-        // The row's bolt (`BOLT.row.grow`): its top held, so its middle stands lower by half of what its height gained.
-        const places: Readonly<Record<string, readonly [number, number, number]>> = rowBolt && treePlaces.bolt ? { ...treePlaces, bolt: [treePlaces.bolt[0], treePlaces.bolt[1] - ((rowBolt - 1) * BOLT.heightShare) / 2, treePlaces.bolt[2]] } : treePlaces;
+        const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
         for (const piece of pieces) {
