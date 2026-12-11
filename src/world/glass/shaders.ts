@@ -189,7 +189,7 @@ const SLAB_EDGE_TO = 'L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z';
 const SLAB_LINE_IF = 'uSlabLineMore.y > 0.0) && !isSlab';
 const SLAB_WARM_LINE = '      trans += (L.horizon + sunNow) * (uSlabLineMore.y * slBell);\n';
 const SLAB_BAND_LINE = '    if(uSlabBand.x > 0.0 && !isSlab){ float sbn = (N.y - uSlabBand.y) / uSlabBand.z; trans *= 1.0 - uSlabBand.x * exp(-sbn * sbn); }\n';
-const SLAB_SPARK_LINE = '    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){ vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark(vec3(dot(sq, normalize(modelMatrix[0].xyz)), dot(sq, normalize(modelMatrix[1].xyz)), dot(sq, normalize(modelMatrix[2].xyz))) / (isSlab ? uSlabSparkTop.x : 1.0))); }\n';
+const SLAB_SPARK_LINE = '    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){ vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark(vec3(dot(sq, safeNormalize(modelMatrix[0].xyz)), dot(sq, safeNormalize(modelMatrix[1].xyz)), dot(sq, safeNormalize(modelMatrix[2].xyz))) / (isSlab ? uSlabSparkTop.x : 1.0))); }\n';
 const SLAB_SUN_LINE = '      if(uSlabSun.x > 0.0){ vec2 ssN = safeNormalize(vec3(N.x, 0.0, N.z)).xz; vec2 ssS = safeNormalize(vec3(L.sunDir.x, 0.0, L.sunDir.z)).xz; trans += sunNow * (uSlabSun.x * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * (safePow(max(dot(ssN, ssS), 0.0), uSlabSun.y) + uSlabSun.z * safePow(max(dot(ssN, vec2(ssS.x * cos(uSlabSun.w) - ssS.y * sin(uSlabSun.w), ssS.x * sin(uSlabSun.w) + ssS.y * cos(uSlabSun.w))), 0.0), uSlabSun.y))); }\n';
 const slabMore = (text: string): string => {
   for (const words of [SLAB_EDGE_FROM, SLAB_EDGE_TO, SLAB_LINE_IF, SLAB_WARM_LINE]) if (text.split(words).length !== 2) throw new Error('glass: words the slab\'s options stand on are not in the small solid\'s text once');
@@ -377,7 +377,7 @@ const fireLight = /* glsl */ `
     // (exp(0)), and the arms' term is left out there, so atan is never asked for the angle of nothing. (The builder of the family, agreed with the builder of the world Dec 6, 2026, 12:16 AM MT.)
     // Off the axis the core turns with the body, as before, or by a named share stands where it is as the body turns under it (uFireEdge.y: 1, in the world's axes, at the body's own size; 0: with the body).
     // Away from the core the light may also be coloured by more of the body's own glass (uFireCore.z, times the ball's radius of it where the bell is nothing, none at the core's middle; 0: none, as before).
-    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y)); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));
+    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mix(mat3(modelMatrix) * uFireCoreAt * fRb, uFireCoreAt * (fRb * length(modelMatrix[0].xyz)), uFireEdge.y)); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * safeAtan(fcd.y, fcd.x) + uFireArms.z); float fcb = exp(-dot(fcd, fcd) / fcw); fire *= mix(uFireCore.y, 1.0, fcb) * exp(-uAbsorb * (fRa * uFireCore.z * (1.0 - fcb)));
 ${FIRE_SWIRL_TEXT}    }
     // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
     // Two named shares of the family's (uFireRay; 0 and 0: as before): by .x the led light is left uncoloured (a pale ray, not the body's own colour);
@@ -1233,7 +1233,9 @@ ${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', 
     vec3 seen = env(dor);
 #if ROUTE != 1
     vec2 uvr = proj(P3r + dor * uReach);
-    if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+    // A landing further from the pixel than a share of the frame (GLASS.farHold; row 318) is not read, the sky stays: past
+    // it the under wall of the storm cloud read the lit land far off as dotted white rows.
+    if(dot(dor, V) > 0.0 && inFrame(uvr) && length(uvr - suv) < ${GLASS.farHold.toFixed(2)}) seen = texture2D(uBehind, uvr).rgb;
     // At a seam the wall does not end in air: the glass runs on into the body behind it, so nothing is thrown back
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
     // The clear wall is never darker than a named share of the sky straight behind it. Thrown back, it showed the

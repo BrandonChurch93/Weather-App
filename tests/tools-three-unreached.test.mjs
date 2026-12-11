@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { THREE_PINNED } from '../tools/lib/three-chunks.mjs';
+import { BEHIND, BEHIND_WRITTEN, unreachedTexts } from '../tools/lib/three-unreached.mjs';
 import { ANIMATION_WORDS, BUILT_WORDS, JSON_FOUND, JSON_KEPT, JSON_METHODS, JSON_WORDS, RAY_BUILT, RAY_METHODS, RAY_WORDS, THREE_CORE_FILE, WRITES, dropAnimationWrites, dropRaycast, dropToJson, threeUnreached } from '../tools/lib/three-unreached.mjs';
 
 const three = readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8');
@@ -126,6 +127,54 @@ test('no file of the app outside the film names a Raycaster or calls a raycast',
   for (const said of ['new THREE.Raycaster()', 'mesh.raycast(ray, hits)', 'ray.intersectObject(mesh)', 'ray.intersectObjects(list)']) assert.ok(RAY_WORDS.test(said), said);
   for (const said of ['.intersectObject(', '.intersectObjects(', 'this._computeIntersections(']) assert.ok(RAY_BUILT.test(said), said);
   assert.equal(RAY_BUILT.test('raycast(){}'), false);
+});
+
+test('each part hands out the very text it takes, and three without those texts is the step\'s text', () => {
+  const writes = dropAnimationWrites(three);
+  const methods = dropToJson(writes.text);
+  const rays = dropRaycast(methods.text);
+  assert.deepEqual([writes.cut.length, methods.cut.length, rays.cut.length], [WRITES, JSON_METHODS, RAY_METHODS]);
+  // Each text stands in the text its part was handed, and that text without them (a method leaves one line end
+  // in its place) is to the letter what the part hands on: nothing leaves that is not handed out.
+  const without = (text, cut, leaves, inOrder) => {
+    let out = text, from = 0;
+    for (const one of cut) {
+      const at = out.indexOf(one, inOrder ? from : 0);
+      assert.ok(at >= 0, `a text handed out does not stand in three: ${one.slice(0, 60)}`);
+      out = out.slice(0, at) + leaves + out.slice(at + one.length);
+      from = at + leaves.length;
+    }
+    return out;
+  };
+  // The 20 lines come in the file's order; the four tables after them, each written once.
+  assert.ok(without(without(three, writes.cut.slice(0, 20), '', true), writes.cut.slice(20), '', false) === writes.text, 'three without the writes handed out is not the part\'s text');
+  assert.ok(without(writes.text, methods.cut, '\n', true) === methods.text, 'three without the toJSON texts handed out is not the part\'s text');
+  assert.ok(without(methods.text, rays.cut, '\n', true) === rays.text, 'three without the raycast texts handed out is not the part\'s text');
+  for (const one of methods.cut) assert.match(one, /^\n\ttoJSON\(/);
+  for (const one of rays.cut) assert.match(one, /^\n\t(?:raycast|_computeIntersections)\(/);
+});
+
+test('the texts handed out for the proof of the build are the cuts, the declarations behind them and the bundler\'s word', () => {
+  const texts = unreachedTexts(three);
+  const steps = (step) => texts.filter((one) => one.step === step);
+  assert.deepEqual(['writes', 'toJSON', 'raycast', 'behind', 'written'].map((step) => steps(step).length), [WRITES, JSON_METHODS, RAY_METHODS, BEHIND.length, BEHIND_WRITTEN.length]);
+  assert.equal(texts.length, 89);
+  assert.deepEqual(steps('behind').map((one) => one.name), [...BEHIND]);
+  // A declaration behind stands whole in three as it is and in three after the cuts, and begins as one.
+  const after = dropRaycast(dropToJson(dropAnimationWrites(three).text).text).text;
+  for (const one of steps('behind')) {
+    assert.ok(three.includes(one.text) && after.includes(one.text), one.name);
+    assert.match(one.text, new RegExp(`^(?:class|function|const) ${one.name}\\b`), one.name);
+  }
+  // The bundler's word is of a declaration on the list, and three writes it of pieces: it does not stand in three.
+  for (const one of BEHIND_WRITTEN) {
+    assert.ok(BEHIND.includes(one.name));
+    assert.ok(!three.includes(one.text), one.text);
+  }
+  assert.ok(steps('behind').find((one) => one.name === '_reservedRe').text.includes("'[' + _RESERVED_CHARS_RE + ']'"));
+  assert.ok(three.includes("const _RESERVED_CHARS_RE = '\\\\[\\\\]\\\\.:\\\\/';"));
+  // A name that is not at the file's top is refused.
+  assert.throws(() => unreachedTexts(three.replace('\nclass Interpolant {', '\nclass InterpolantElse {')), /Interpolant, behind the unreached parts, is declared 0 times/);
 });
 
 test('the words the build is searched for are the ones three\'s classes say of themselves', () => {

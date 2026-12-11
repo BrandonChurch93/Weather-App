@@ -43,6 +43,7 @@
     "budget": "node tools/budget.mjs",
     "draws": "node tools/draws.mjs",
     "test": "node tools/test.mjs",
+    "test:holds": "node tools/test-holds.mjs",
     "gate": "node tools/gate.mjs",
     "audiomap": "python3 tools/audiomap.py",
     "cut": "node tools/cut.mjs",

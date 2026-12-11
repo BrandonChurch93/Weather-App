@@ -9,11 +9,21 @@
 //      reach whole on the same frame: neither is whole on the frame before the fade's last, both are on the last.
 //
 // Run alone, after a build:  npm run -s build && node tests/motion-fade.mjs
-// One page, about 2 minutes. Limit 5 minutes; the time is printed by step. Exit 0: every line ok.
+// One page, five shares read, each three draws of the whole frame; "about 2 minutes" stood here, and about 60 s a share
+// on the build of Dec 10, 2026. The time is printed by step. Exit 0: every line ok; 1: a line failed; 3: a hang.
+// The limit is a guard against a hang and no expectation of a picture (the lead's rulings of 8:11 and 9:20 PM MT,
+// Dec 10, 2026: the 5 minutes over the whole run that stood here cut an honest run before its fourth share, its three
+// lines ok): it is a share's, set anew at each share's start (tools/lib/step-guard.mjs), with one for the page's
+// opening. The run prints the limits it used in its count line.
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { stepGuard } from '../tools/lib/step-guard.mjs';
 
-const LIMIT_MINUTES = 5;
+/** A single draw over this is a hang (tests/motion-again.mjs holds the same); a share is three draws. */
+const DRAW_LIMIT_SECONDS = 90;
+const DRAWS_A_SHARE = 3;
+/** The browser, the server and the page's first load, before any draw is asked. */
+const OPEN_LIMIT_SECONDS = 180;
 /** The move read: from a screen with no Back pill to one with it, under reduced motion (the long proof's own, tests/motion-move.mjs). */
 const FADE = { from: '/now?kind=thunderstorm&size=desktop', to: '/tonight?kind=rainbow&size=desktop', startedAtBars: 3, reducedMotion: true };
 /** The shares of the fade read against the blend. */
@@ -33,14 +43,18 @@ const PANEL = 'back-pill';
 const config = readJson('config/showcase.json');
 const began = Date.now();
 const lap = (text) => console.log(`[${((Date.now() - began) / 1000).toFixed(1)} s] ${text}`);
-const limit = setTimeout(() => { console.log(`OVER THE LIMIT of ${LIMIT_MINUTES} minutes`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
+const guard = stepGuard({ seconds: DRAW_LIMIT_SECONDS * DRAWS_A_SHARE, over: (line) => { console.log(`[${((Date.now() - began) / 1000).toFixed(1)} s] ${line}`); process.exit(3); } });
 let failed = 0;
-const check = (ok, text) => { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${((Date.now() - began) / 1000).toFixed(1)} s]`); };
+let checks = 0;
+const check = (ok, text) => { checks += 1; if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${((Date.now() - began) / 1000).toFixed(1)} s]`); };
 
+guard.step('the browser and the page open', OPEN_LIMIT_SECONDS);
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
   /** One share of the fade: the held picture, the live one and the fade's frame, read in the panel's box and over the whole frame. */
-  const at = (share) => app.page.evaluate(async ([move, a, id, fadeBars]) => {
+  let shares = 0;
+  const at = (share) => { shares += 1; guard.step(`share ${shares} of the fade, ${share.toFixed(4)}: ${DRAWS_A_SHARE} draws`); return readAt(share); };
+  const readAt = (share) => app.page.evaluate(async ([move, a, id, fadeBars]) => {
     const gl = document.querySelector('canvas').getContext('webgl2');
     const [W, H] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
     const bytes = () => { const out = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, out); return out; };
@@ -93,8 +107,10 @@ await withApp(async ({ browser, origin }) => {
   check(before.offLiveInBox > ONE_LEVEL && before.opacity !== null && before.opacity < 1 && last.offLiveInBox <= ONE_LEVEL && last.opacity === 1,
     "the page's own Back word and its glass on the canvas reach whole on the same frame: neither on the frame before the fade's last, both on the last");
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
+  guard.step('the page closes', OPEN_LIMIT_SECONDS);
   await app.close();
 });
-clearTimeout(limit);
+guard.end();
+console.log(`motion-fade: ${checks} check lines, ${failed} failed, in ${((Date.now() - began) / 1000).toFixed(1)} s; ${guard.line()}`);
 console.log(failed === 0 ? 'PASSED' : `${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

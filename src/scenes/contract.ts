@@ -32,8 +32,8 @@ export interface SceneValue {
  */
 export interface SceneValues {
   get(name: string): SceneValue | undefined;
-  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
-  ids(of: 'city' | 'place' | 'storm'): readonly string[];
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'rain'): number;
+  ids(of: 'city' | 'place' | 'storm' | 'rain'): readonly string[];
 }
 
 /**

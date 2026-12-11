@@ -30,10 +30,13 @@ export const RAIN = {
   // stopped or began, an arrival's share is read as time: `unformBeats` is the beats of motion time
   // the stage plays an unform over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts, and from there to the form's end the air fills (./births.ts, road 2). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // weather starts, and from there to the form's end the air fills (./births.ts, `rainBirths`, its second reading). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO },
+  // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
+  // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
+  // which still stands there).
+  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
@@ -769,7 +772,7 @@ export const EMBERS = {
  * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
  * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
  * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
- * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * glass, lit by light() alone. They stand in the stage's part named pillars (the specks have no
  * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
  * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
  * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
@@ -792,7 +795,7 @@ export const EMBERS = {
 export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
-  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front',
 };
 
 /**

@@ -144,9 +144,11 @@ function report(c) {
     // The count is the register's (parts/PARTS.json: the unit's rows in the state `stand-in`), not the Units table's; where the table holds another number, both are printed.
     const mine = register ? register.filter((p) => p.unit === id) : null;
     const left = mine && mine.length > 0 ? mine.filter((p) => p.state === 'stand-in').length : null;
+    // A part not made (the state `not-made`) is its own number beside the stand-ins: a unit with one is not whole.
+    const notMade = mine ? mine.filter((p) => p.state === 'not-made').length : 0;
     const stand = left === null
       ? (r.standins === null ? `stand-ins not counted yet${mine ? ' (no part of this unit in parts/PARTS.json)' : ''}` : `${r.standins} stand-in${r.standins === 1 ? '' : 's'} by the Units table (no part of this unit in parts/PARTS.json)`)
-      : `${left} stand-in${left === 1 ? '' : 's'} of ${mine.length} part${mine.length === 1 ? '' : 's'}${r.standins !== null && r.standins !== left ? ` (the Units table says ${r.standins})` : ''}`;
+      : `${left} stand-in${left === 1 ? '' : 's'}${notMade ? ` and ${notMade} not made` : ''} of ${mine.length} part${mine.length === 1 ? '' : 's'}${r.standins !== null && r.standins !== left ? ` (the Units table says ${r.standins})` : ''}`;
     out.push(`- ${id}: ${number}, ${stand}, ${r.state || 'no state'}`);
     if (r.score === null) unscored += 1;
     else if (!lowest || r.score < lowest.score) lowest = r;

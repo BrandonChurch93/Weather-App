@@ -233,13 +233,13 @@ const scaleAt = (frame: WorldFrame, widthM: number, x: number, z: number): Scale
 
 function wardrobe(context: PartContext) {
   made = context.config;
-  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; arrives: boolean; loose?: boolean }>();
+  const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number; arrives: boolean; loose?: boolean; held?: boolean }>();
   let frameNo = 0;
   return {
     next() {
       frameNo += 1;
       // Let go: what the frame before did not ask for, where the kept are past their number or the dress was let loose by its seat (`loose`).
-      for (const [key, one] of kept) if (one.drawn < frameNo - 1 && (one.loose || kept.size > KEPT_DRESSES)) { one.dress.dispose(); kept.delete(key); }
+      for (const [key, one] of kept) if (!one.held && one.drawn < frameNo - 1 && (one.loose || kept.size > KEPT_DRESSES)) { one.dress.dispose(); kept.delete(key); }
     },
     // `make` is called only for a key not kept: a mesh, with its dress's options beside it (`opts`), or a piece with its dress (a kind's sun, a thermometer's part, the crystal: their makers build the
     // mesh with the options, so asked for the options alone in every pass of every frame they built a mesh each time, 2 to 3 ms a call; the keep, the lead's ruling of Dec 7, 2026, 6:07 PM MT).
@@ -256,6 +256,8 @@ function wardrobe(context: PartContext) {
     },
     /** A seat that takes a new key (another code, scale or size) lets its old dresses loose, by the head of their keys: each is disposed once a whole frame has not asked for it (another seat may wear it still). */
     loose(head: string) { for (const [key, one] of kept) if (key.startsWith(`${head}|`)) one.loose = true; },
+    /** The dress whose meeting at the door raised the renderer's count of programs is held: never let go, so its program is linked once, behind the preloader, and by no frame of a move. */
+    hold(dress: GlassDress) { for (const one of kept.values()) if (one.dress === dress) one.held = true; },
     dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
   };
 }
@@ -487,7 +489,7 @@ const DOOR_CAMERA = new Camera();
  * door, `dress.warmBuffers(pass)`, one material a call, of the pass the walk stands in alone): it goes on until the renderer's count of programs has risen, and answers "more" then (ONE LINK A CALL: what stands long is a link; the world's word of 8:33 AM MT), or until
  * every dress has answered that none is left. In a draw `open` is false. The walk of a door skips nothing for a body that has not come yet (it will), draws nothing and writes no readout.
  */
-function doorway(context: PartContext) {
+function doorway(context: PartContext, onLink?: (dress: GlassDress) => void) {
   let door: { programs: number; more: boolean } | null = null;
   const programs = () => context.renderer.info?.programs?.length ?? 0;
   return {
@@ -499,7 +501,7 @@ function doorway(context: PartContext) {
       if (!door) return dress.draw(pass, at, places, looks);
       // The dress meets the materials of THIS pass alone (the world's `warmBuffers(pass)`, Dec 7, 2026, 9:26 AM MT: a dress drawn in one pass met two programs no frame draws), two at the most (the glass's and its ring): no more calls
       // than that, so a dress that says "more" for ever (no uniforms published yet) holds the door open and not the page. The call that answers false has made the pass's last link, so the count is read after it too.
-      for (let n = 0; n < 2 && !door.more; n += 1) { const left = dress.warmBuffers(pass.name); door.more = programs() > door.programs || (left && n === 1); if (!left) break; }
+      for (let n = 0; n < 2 && !door.more; n += 1) { const left = dress.warmBuffers(pass.name); door.more = programs() > door.programs || (left && n === 1); if (programs() > door.programs) onLink?.(dress); if (!left) break; }
       return false;
     },
     // Nothing with no frame (no bodies to size) and nothing at 'fill' (all is made at 'empty', as the plates' door). The light is the frame's own by the world's one reckoning (`lightOf`), so a sun's dress is the first frame's.
@@ -514,14 +516,16 @@ function doorway(context: PartContext) {
 
 export function createIconsDrawer(context: PartContext, part = 'small-icons'): PartDrawer {
   const clothes = wardrobe(context);
+  // The door's other wears (see the walk): the pieces cut for them and the first dress met of each shape, for one door.
+  const wears = new Map<string, IconPiece[]>(), shapes = new Map<string, string>();
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
   const moons = new Map<string, NightMoon>(), seats = new Map<string, { key: string; cuts: Map<number, IconPiece[]> }>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // The door behind the preloader (`doorway`): `way.open` in the door's walk, never in a draw.
-  const way = doorway(context), put = way.put;
+  const way = doorway(context, part === 'small-icons' ? (dress) => clothes.hold(dress) : undefined), put = way.put;
   const walk = (pass: PartPass): void => {
       // The frame's suns are written by the week row's drawer alone: the pipeline hands a row of no group (the Moon screen's ball) the real places of every group, and a write there falls on the ring's and the bolt's lights.
-      if (!way.open) { if (pass.name === GLASS_PASSES[0]) clothes.next(); if (part === 'small-icons') writeNear(pass); }
+      if (!way.open) { if (pass.name === GLASS_PASSES[0]) clothes.next(); if (part === 'small-icons') writeNear(pass); if (wears.size) { wears.clear(); shapes.clear(); } }
       const frame = pass.frame, loop = loopAt(frame.motionBars), readout: typeof last = [];
       // A pass the row's icons are not drawn in at this layout and level (`ROW_COST`): nothing of them, and the readout of the glass pass stands.
       if (part === 'small-icons' && rowCost(frame.format)?.iconPasses.includes(pass.name) === false) return;
@@ -561,6 +565,28 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         let seat = seats.get(icon.id);
         if (seat?.key !== key) { if (seat) clothes.loose(seat.key); seats.set(icon.id, (seat = { key, cuts: new Map() })); }
         const cuts = seat.cuts, pieces = (way.open ? fines : fines.slice(0, 1)).flatMap((fine) => cuts.get(fine) ?? cuts.set(fine, iconPieces(code as PlateCode, span, scale, 'one', undefined, fine || undefined, rowSun)).get(fine)!);
+        // THE DOOR'S OTHER WEARS (the lead's order of Dec 10, 2026, 3:18 AM MT; fault: programs of the row's icons linked inside the move Now to This Week). A move asks of a row's icon wears its rest
+        // does not: the other word of size, and for a fire the other dress (`rowSunDress`, on a plate). Each is met here, behind the preloader, where it can be a program the rest has not: a piece with
+        // no fire in the other word alone (it wears one dress a word), a fire in its three other wears; and of dresses of one piece and one shape (the options' names and words and which numbers are 0;
+        // the numbers themselves are uniforms) the first alone. The dress whose meeting links a program is held by the wardrobe (`hold`); the others are let go.
+        if (way.open && part === 'small-icons') {
+          const burns = pieces.some((piece) => piece.fire === true);
+          for (const s of ['small', 'medium'] as const) for (const row of [true, false]) {
+            const plain = s !== scale && row === !!floats;
+            if ((s === scale && row === !!floats) || (!burns && !plain)) continue;
+            const sun2 = !row ? undefined : code === 'I01' ? SUN.rowAlone[frame.format.layout] : s === 'small' ? SUN.rowSmall : undefined, key2 = `${code}|${s}|${size(span)}${row ? '|row' : ''}`;
+            const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
+            for (const piece of cut) {
+              if (piece.fire !== true && !plain) continue;
+              const led = piece.fire === true && pass.name === 'mirror', worn = row && piece.fire ? rowSunDress(dressOf(piece, s, 1, led)) : dressOf(piece, s, 1, led), keyed = `${key2}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`;
+              const shape = `${piece.name}|${led}|${piece.mesh.piece ? 1 : 0}|${JSON.stringify(worn, (_, v) => (typeof v === 'number' ? (v === 0 ? 0 : 1) : v))}`, first = shapes.get(shape);
+              if (first !== undefined && first !== keyed) continue;
+              shapes.set(shape, keyed);
+              put(clothes.get(keyed, () => piece.mesh, worn).dress, pass, model);
+              if (way.more) return;
+            }
+          }
+        }
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
         const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;

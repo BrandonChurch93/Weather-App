@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
 import { iceCountMost, icePlateOf, iceShown } from '../src/world/weather/parts';
-import { ICE } from '../src/world/weather/settings';
+import { MOTION } from '../src/world/shared/motion';
+import { ICE, RAIN } from '../src/world/weather/settings';
 import { ICE_PLATE } from '../src/world/water/ice';
 
 const LOOP_S = 8, S = 0.5, BEAT_S = 1;
@@ -128,6 +129,21 @@ describe('the ice fall', () => {
     const object = { part: 'ice-plate', at: { position: [-0.03, 0.006, -0.21], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [1.06, 0.012, 1.06], values: {} } as unknown as WorldObject;
     expect(icePlateOf([sleet({}), object])).toEqual({ x: -0.03, z: -0.21, r: 0.53, top: ICE_PLATE.thick * 0.53 });
     expect(icePlateOf([sleet({})]).r).toBe(0);
+  });
+
+  it('comes in under a form that says only its share: the air fills from where the glass clears, what was there comes by the share, the stage\'s beats stand over it', () => {
+    const forming = (share: number, weatherBorn = true, values: Record<string, unknown> = {}): WorldObject => ({ ...sleet({ rateMmH: 2.5, ...values }), arrival: { way: 'form', share, weatherBorn } }) as unknown as WorldObject;
+    const from = RAIN.births.formFromShare, beatS = LOOP_S / (MOTION.loopBars * MOTION.beatsPerBar), rest = iceShown(slots, sleet({ rateMmH: 2.5 }), false, LOOP_S);
+    expect(rest.came).toBe(-1); expect(rest.startedS).toBe(Infinity);
+    expect(iceShown(slots, forming(from), false, LOOP_S)).toMatchObject({ came: 0, startedS: 0 });
+    expect(iceShown(slots, forming(from / 2), false, LOOP_S)).toMatchObject({ came: 0, startedS: 0 });
+    const half = iceShown(slots, forming((1 + from) / 2), false, LOOP_S);
+    expect(half.came).toBeCloseTo(0.5, 12); expect(half.startedS).toBeCloseTo(0.5 * (1 - from) * RAIN.births.unformBeats * beatS, 12);
+    const whole = iceShown(slots, forming(1), false, LOOP_S);
+    expect(whole.came).toBe(1); expect(whole.list).toEqual(rest.list);
+    // The stage's beats, where it writes them, are the start and no share is read; a form that is not the weather's own says none.
+    expect(iceShown(slots, forming(0.75, true, { bornStartedBeats: 0.3 }), false, LOOP_S)).toMatchObject({ came: -1, startedS: 0.3 * beatS });
+    expect(iceShown(slots, forming(0.75, false), false, LOOP_S).came).toBe(-1);
   });
 
   it('takes no chance and no clock: the seeded stream alone', () => {

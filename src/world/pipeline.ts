@@ -228,6 +228,14 @@ const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 /** The least side of a pass's picture, in pixels: a target is never made with nothing in it. */
 export const PASS_LEAST_PX = 2;
 
+/**
+ * Where the hands change in a cross-over of two skies (O27; read in `createPipeline`, at the one sun): `at`, the share of the
+ * leaving sky at which the one sun turns from the leaving end's to the arriving end's; `wide`, the share to either side over
+ * which the direct light goes through nothing; `apartDeg`, how far apart the two suns must stand for that. Exported so a part
+ * that follows the change (the land) reads the world's numbers and holds no copy.
+ */
+export const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 } as const;
+
 /** What `passSizePx` needs of a frame: its layout, level and whether it is a capture, its size in CSS pixels and the page's pixel ratio. */
 export interface PassSizeOf { layout: Layout; level: Level; capture: boolean; width: number; height: number; pixelRatio: number }
 
@@ -575,6 +583,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
+  ringMat.uniforms.uBold = { value: 1 }; ringMat.uniforms.uPlates = bgMat.uniforms.uPlates; ringMat.uniforms.uRingAt = { value: ringRect }; // LAB r25 (not on main): the rain's own stamps may ring boldly; written after the feet's copy is made, which holds none of the three (0: no bold ring at a foot)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
@@ -753,7 +762,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // other days between the ends). It is the leaving end's until the hands change (`at`, a share of the leaving sky, in the beat the
   // sculpture is all vapour) and the arriving end's after it, with that end's light, moon and height; where the two suns stand more
   // than `apartDeg` apart the direct light goes through nothing at the change, over `wide` of the share to either side.
-  const SUN_HANDS = { at: 0.59, wide: 0.09, apartDeg: 1 }, SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand'];
+  const SUN_NAMES = ['uSunCol', 'uSunSeen', 'uSunBand']; // SUN_HANDS: this file's export, above
   const sunOne = new THREE.Vector3(); let altTo = 0, altFrom = 0;
   const byAlt = (of: (altitudeDeg: number) => number): number => (skyCross ? of(altFrom) * skyCross.fromPart + of(altTo) * (1 - skyCross.fromPart) : of(sunAt.altitudeDeg));
   function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg, ends: WorldFrame['skyEnds'] = null, restOf: (air: WorldSkyEnd['air'], deg: number) => number = (_air, deg) => deg, reflow: WorldFrame['format']['reflow'] = null, ringed = false) {

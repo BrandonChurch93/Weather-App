@@ -10,14 +10,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import type { WorldFrame, WorldObject } from '../src/core/frame';
+import type { WorldFrame, WorldObject, WorldSkyEnd } from '../src/core/frame';
 import { subsolarPoint, sunAltitudeFromSubsolar } from '../src/data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../src/data/astro/settings';
+import { MOVE_HALF } from '../src/app/settings';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { SKY_HOURS_PER_BEAT } from '../src/motion/settings';
 import { timeBarAt, timeBarPlay, timeBarPlayBeats } from '../src/motion/hand';
 import { stageFrame } from '../src/scenes';
-import { mapLandGiven, mapShownMs } from '../src/scenes/map/land';
+import { mapLandGiven, mapLeftMs, mapShownMs } from '../src/scenes/map/land';
 import { DENVER_DEG, UNDER_SUN_STEP_MS } from '../src/scenes/map/settings';
 import { readJson, ROOT } from './helpers';
 
@@ -107,5 +108,42 @@ describe('the Map\'s light: the place under the sun the stage hands the land', (
     }
     expect(fastest).toBeGreaterThan(0);
     expect(fastest).toBeLessThanOrEqual(SKY_HOURS_PER_BEAT + 1e-6);
+  });
+
+  it('with the two ends of a cross-over handed shows the arriving end\'s instant, and the leaving end\'s by the leaving sky\'s own share', () => {
+    const given = mapLandGiven(config, readers), left = MOMENT, arrived = MOMENT + 9 * HOUR_MS;
+    const end = (worldMs: number): WorldSkyEnd => ({ place: frame.place, worldMs, headingDeg: frame.camera.headingDeg, air: frame.air });
+    // The frame's own instant glides between the ends as the keeper has it; the land does not read it there.
+    const at = (share: number): WorldFrame => ({ ...frame, worldMs: left + (1 - share) * (arrived - left), skyEnds: { from: end(left), to: end(arrived), share, startBars: 0 } });
+    const stepOf = (ms: number): number => Math.floor(ms / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS;
+    for (const share of [1, 0.8, 0.59, 0.3, 0]) {
+      expect(mapShownMs(at(share), slab)).toBe(arrived);
+      expect(given.underSun(at(share), slab)).toEqual(subsolarPoint(stepOf(arrived)));
+    }
+    // The leaving end's part is the leaving sky's own share: whole at the move's first frame, half at its half, none at its last.
+    expect(mapLeftMs(at(1))).toEqual({ ms: left, part: 1 });
+    for (const share of [0.68, 0.59, MOVE_HALF, 0.3]) {
+      expect(mapLeftMs(at(share))!.ms).toBe(left);
+      expect(mapLeftMs(at(share))!.part).toBeCloseTo(share, 12);
+      expect(given.underSunLeft(at(share))!.point).toEqual(subsolarPoint(stepOf(left)));
+      expect(given.underSunLeft(at(share))!.part).toBeCloseTo(share, 12);
+    }
+    expect(mapLeftMs(at(0))).toBeNull();
+    expect(given.underSunLeft(at(0))).toBeNull();
+    // Outside a cross-over there is no leaving end, and the frame's own instant stands as before.
+    expect(mapLeftMs(frame)).toBeNull();
+    expect(given.underSunLeft(frame)).toBeNull();
+    expect(mapShownMs(frame, slab)).toBe(MOMENT);
+    // Through a move of 240 frames the part never rises and no frame takes more than a two hundredth of it.
+    let before = 1, largest = 0;
+    for (let step = 0; step <= 240; step++) {
+      const part = mapLeftMs(at(1 - step / 240))?.part ?? 0;
+      expect(part).toBeLessThanOrEqual(before);
+      largest = Math.max(largest, before - part);
+      before = part;
+    }
+    expect(before).toBe(0);
+    expect(largest).toBeGreaterThan(0);
+    expect(largest).toBeLessThan(0.005);
   });
 });
