@@ -2053,3 +2053,10 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 6. BYTES: the head is over the 614,400 B line (hostcheck says so and exits 1); the order of 1:13 PM MT makes that line no bar. The numbers are in the LAND mail.
 
 6. THE DROP HAS NO DOOR (Dec 11, 2026, 2:28 PM MT; the lead's ruling D517 (a), said to me by TOOLS at 2:27 PM MT): two seats made the drop; the first head to land stands, and that is the world's body (`src/world/glass/drop.ts`, the keeper's f261ee4e). So this head lands the arch and the sun only: the drop's door is out of `src/world/stage/index.ts`, its row in the parts' list is main's again, and points 1, 3 and 5 above read without the drop. The stage's lab drop stays written and undrawn (`dropAir`, `dropWater`, `dropTrim`, `DROP`; whole at commit 1f351a18 of `agent/stage-sun-drop`), for the quality round: its water, bead and gauge marks over the world's body. The glass's switches `inside` and `rimLit` (foreign lines in `src/world/glass/`) have no user until then.
+
+### The Sun on its arch gets its rays (Dec 11, 2026, 3:25 PM MT; the lead's order of 3:03 PM MT, (b))
+
+1. WHAT STANDS. The row `arch-sun` is drawn by the family's one built sun as Sunny wears it (ball, gold body, twelve rays, one draw, the mirror's pass), at the stage's box `sun.arch.sun`: `ARCH_SUN` in `src/world/family/settings.ts`, its door in `src/world/family/index.ts` (the family's parked branch `agent/family-arch-sun` 90d138ba, taken as it stood).
+2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
+3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
+4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
