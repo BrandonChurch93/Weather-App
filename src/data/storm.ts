@@ -8,7 +8,7 @@ import type { Alerts, Warning } from './parse';
 import { BLOCK_MAX_AGE_MIN, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
 import { stateName } from './states';
 import * as u from './units';
-import { THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
+import { HURRICANE_WARNING, THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
 
 /** The cap of 8.2 (D28). */
 export const MAX_STORMS = 8;
@@ -26,7 +26,7 @@ const threatRank = (w: Warning): number => {
 
 /** The storms shown: active warnings in the order of 8.2, the first 8, a warning over a saved place moved to the front of its kind. */
 export function sortStorms(alerts: Alerts | null, instantMs: number, places: readonly { latitude: number; longitude: number }[] = []): Warning[] {
-  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING) && isActive(w, instantMs));
+  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING || w.event === HURRICANE_WARNING) && isActive(w, instantMs));
   const sorted = active
     .map((w, index) => ({ w, index }))
     .sort(
@@ -103,7 +103,7 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     if (text === null || text === '') return;
     values[name] = { text, spoken: spoken ?? text, raw, ...(short ? { short } : {}) };
   };
-  const event = w.event === TORNADO_WARNING ? copy.warning.tornado : w.event === THUNDERSTORM_WARNING ? copy.warning.severeThunderstorm : w.event.toUpperCase();
+  const event = w.event === TORNADO_WARNING ? copy.warning.tornado : w.event === THUNDERSTORM_WARNING ? copy.warning.severeThunderstorm : w.event === HURRICANE_WARNING ? w.event : w.event.toUpperCase();
   put('storm.event', event, w.event, w.event);
   if (w.endsIso !== null) {
     const long = u.writeZonedClock(w.endsIso, 'long');
