@@ -21,7 +21,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, 
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -385,15 +385,23 @@ const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount
  * under it, from its own box. The lone sun alone is smaller by layout (`SUN.aloneTimes`: iPad's ball is the picture's 80 px), about its own middle: the icon stands and hovers by the whole span. It stands
  * over its plate's top face as the row's picture has it (`ICON.gapShares`, by layout), not over the staged box: the plate rides lower than staged, by its draught. `y0`: the staged height.
  */
-function standOf(icon: WorldObject, code: string, plates: readonly WorldObject[], frame: WorldFrame, loop: number) {
+export function standOf(icon: WorldObject, code: string, plates: readonly WorldObject[], frame: WorldFrame, loop: number) {
   const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
   const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
   const floats = plate ? plateAt(plate, frame, plates.length) : null;
-  const whole = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0], span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
   const [x, y0, z] = icon.at.position;
-  const scale = scaleAt(frame, span, x, z);
-  const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + whole / 2 : y0;
-  return { floats, span, scale, x, y0, y: rest + hoverLift(index, loop, whole, scale === 'small', frame.reducedMotion), z };
+  // THE CARRY (faults 360 and 362; a first form, Dec 11, 2026): an icon the stage carries off its plate (Now to This Week and back: one object all the way, `CARRIED`) goes from the plate's size and height
+  // to the stage's box and height by how far it stands from its plate, in plate widths (`carry`, 0 over the plate, 1 from one width away). Before, it rode its sinking plate under the sea and stood whole in
+  // one frame where the move's words change hands. Over its plate every number is as it was, to the bit.
+  const box = icon.box[0] * icon.at.scale[0], own = floats ? floats.widthM * ICON.spanShare : box, carry = floats ? Math.min(1, Math.hypot(x - floats.x, z - floats.z) / floats.widthM) : 0, drawn = own + (box - own) * carry;
+  // On its way (off its plate, or over a pillar still rising from the sea) its meshes are made at the nearest step of a ladder of sizes (`CARRY.ladder`) and drawn `grow` times as large about its middle, so a
+  // move makes a mesh a step and not seven a frame. At a rest `grow` is 1 and the mesh is the size's own.
+  const pillar = floats ? undefined : frame.objects.find((object) => object.part !== icon.part && object.id === icon.id.replace(/\.icon$/, ''));
+  const moving = carry > 0 || (pillar !== undefined && pillar.at.position[1] < (pillar.box[1] * pillar.at.scale[1]) / 2 - CARRY.restM);
+  const whole = moving ? CARRY.ladder ** Math.round(Math.log(drawn) / Math.log(CARRY.ladder)) : drawn, grow = drawn / whole, span = code === 'I01' ? whole * SUN.aloneTimes[frame.format.layout] : whole;
+  const scale = scaleAt(frame, span * grow, x, z);
+  const onPlate = floats ? floats.restTopY + floats.widthM * ICON.gapShares[frame.format.layout] + own / 2 : y0, rest = onPlate + (y0 - onPlate) * carry;
+  return { floats, carry, grow, span, scale, x, y0, y: rest + hoverLift(index, loop, drawn, scale === 'small', frame.reducedMotion), z };
 }
 
 /**
@@ -415,10 +423,10 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     if (makeOf(code) !== 'built') continue;
     const at = (PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>).sun;
     if (!at) continue;
-    const { span, scale, x, y, z } = standOf(icon, code, plates, frame, loop);
+    const { grow, span, scale, x, y, z } = standOf(icon, code, plates, frame, loop), drawn = span * grow;
     const sun = iconPieces(code as PlateCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
-    lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
+    lights.push({ centreM: [x + at[0] * drawn + leanAcross(icon, at[2] * drawn), y + at[1] * drawn, z + at[2] * drawn], radiusM: (sun.acrossM! / 2) * grow, colour: lit === 1 ? colour : (colour.map((c) => c * lit) as [number, number, number]) });
   }
   return lights;
 }
@@ -562,10 +570,12 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const code = codeOf(icon);
         const make = makeOf(code);
         if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
-        const { floats, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        const { floats, carry, grow, span, scale, x, y0, y, z } = standOf(icon, code, plates, frame, loop);
+        // A carried icon (`standOf`): what is put is `grow` times as large about the icon's middle.
+        const grown = (at: Matrix4): Matrix4 => (grow === 1 ? at : at.premultiply(turn.makeScale(grow, grow, grow).setPosition(x * (1 - grow), y * (1 - grow), z * (1 - grow))));
         if (make === 'unbuilt-code-bead' && part === 'small-icons') {
           // The small things' make of the code, drawn after the family's own icons of this pass (below); nothing of it in the door's walk.
-          if (!way.open && glassHere(icon) >= GUEST_FROM) guests.push({ ...icon, box: [span, span, span], at: { ...icon.at, position: [x, y, z], scale: [1, 1, 1] } });
+          if (!way.open && glassHere(icon) >= GUEST_FROM) guests.push({ ...icon, box: [span * grow, span * grow, span * grow], at: { ...icon.at, position: [x, y, z], scale: [1, 1, 1] } });
           readout.push({ id: icon.id, code, scale, triangles: 0, draws: way.open || glassHere(icon) < GUEST_FROM ? 0 : 1 });
           continue;
         }
@@ -579,7 +589,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
           if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg, body.most)));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
-          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, model) ? 1 : 0 });
+          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, grown(model)) ? 1 : 0 });
           continue;
         }
         // The Moon screen's lit part is cut by the frame's level (`pearlFines`): the draw takes its level's pieces, the door those of every level of the layout, each dress by its own key (the mesh's count of points).
@@ -641,14 +651,15 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
               // A showers icon between its bursts: one lane rains (settings: BURSTS).
               if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { lanePlaces[n].makeScale(0, 0, 0); return; }
               const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
-              const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
+              // A carried icon's drops end ever nearer where a pillar's icon's do as it leaves its plate; the end is told in the icon's own size (the put grows it).
+              const off = y0 - span * grow, onPlate = floats ? floats.topY + dx * grow * Math.tan(floats.tipDeg * RAD) : off, top = y + (onPlate + (off - onPlate) * carry - y) / grow;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach)), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
               out += 1;
             });
             if (out === 0 && !way.open) continue;
             model.makeTranslation(x, 0, z);
-            if (put(one.dress, pass, model, lanePlaces)) draws += 1;
+            if (put(one.dress, pass, grown(model), lanePlaces)) draws += 1;
             continue;
           }
           if (piece.parts) {
@@ -662,7 +673,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
               one.dress.inner(list);
             }
             model.makeTranslation(x, y, z);
-            if (put(one.dress, pass, model, stood, piece.parts.map((part) => part.look))) draws += 1;
+            if (put(one.dress, pass, grown(model), stood, piece.parts.map((part) => part.look))) draws += 1;
             continue;
           }
           const p = places[piece.place];
@@ -677,7 +688,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
           // A piece drawn nearer the eye (`nearerM`): the whole of it drawn in toward the eye by one share, so its outline on the screen is where it was.
           if (piece.nearerM) { const [ex, ey, ez] = frame.camera.position, s = 1 - piece.nearerM / Math.hypot(ex - x, ey - y, ez - z); model.premultiply(turn.makeScale(s, s, s).setPosition(ex * (1 - s), ey * (1 - s), ez * (1 - s))); }
-          if (put(one.dress, pass, model)) draws += 1;
+          if (put(one.dress, pass, grown(model))) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
       }

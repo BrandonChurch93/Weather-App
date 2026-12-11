@@ -841,11 +841,17 @@ export const CIRRUS = {
  * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
  * (dim and large low at the left, clear of the tabs on Desktop Now) and of 1:00 AM MT, Dec 8 (the right pieces up at
  * the picture's 4 to 10 degrees, clear of the line; the left mass dim all through; the edges firmer).
+ * edge, edgeWhole and the wider falls of baseKm and topKm, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the cloud
+ * at every size as "one wavy band cut flat above and below"; a FIRST FORM): the band came in over half a kilometre
+ * and went out under the last 0.6 km, the pieces' own share cut by it, so both limits stood as level lines. Now the
+ * falls are 1.1 and 1.2 km and what they take is taken from the pieces' field (edge at the limit itself), so toward a
+ * limit a piece is smaller and stands apart; edgeWhole: the band's share times this is what is left of a piece's
+ * cover, whole from a quarter of the fall, so nothing stands at the limit itself. The limits are where they were.
  */
 export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
   farKm: 22, round: [2, 12] as readonly [number, number], tallKm: [12, 3] as readonly [number, number], at: [0.22, 0.083] as readonly [number, number], gather: 3.5, gatherFrom: 0.6,
-  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2] as readonly [number, number], topKm: [3.4, 4] as readonly [number, number],
+  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2.6] as readonly [number, number], topKm: [2.8, 4] as readonly [number, number], edge: 1.2, edgeWhole: 4,
   lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 0.8, gain: 2.5, thick: 0.85, core: 1.05, swell: 1 / 24,
 };
 
@@ -914,7 +920,15 @@ export const LOW_GLOW = {
   // ring's light so the bodies see it): a smooth bell round the same foot, the light wide at its middle, of the
   // measures wideDeg[0] along the horizon and wideDeg[1 to 3] up by channel, degrees. AUTHORED and FITTED to Showcase
   // Snow's left third (see the report of the head).
-  ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
+  // ownEnd, ownThin and ownFall, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the streak on Desktop as "a pale
+  // flat bar at the left edge on the horizon, cut square at its right end"; a bar is a missing part by order 278): the
+  // end was 0.6 to 1.05 of the reach at one height to its last pixel, and its height fell by the low glow's own power
+  // (fall, 3: a flat top with hard sides). Now it goes out over 0.3 to 1.1 of the reach and thins to ownThin of its
+  // height as it goes, and its height falls by ownFall (2, a bell: soft above and below, as the picture's strip is).
+  // Drawn and dropped: 0.35 to 1.45 with ownThin 0.3 and the power 3, a long hard needle. Level still, as the ruling
+  // asks: its middle keeps one height over the line. The ring's mean (./air.ts) counts the end's two shares and the
+  // bell, not the thinning. A FIRST FORM.
+  ownLiftDeg: 1.15, ownEnd: [0.3, 1.1] as readonly [number, number], ownThin: 0.45, ownFall: 2,
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
   // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
