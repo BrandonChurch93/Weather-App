@@ -369,7 +369,7 @@ export const UNDER_SUN_STEP_MS = 1000;
  * cells and Denver's cloud ride the slab: they come with it, not before it"): the Map's own objects of these parts. Where the
  * land is late and rising, they form by the share of it that is there (./land.ts, `ridingAt`).
  */
-export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'] } as const;
+export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells', 'map-cloud-banks'] } as const;
 /**
  * THE SHARE OF THE LAND'S RISE FROM WHICH ITS RIDERS ARE DRAWN (the lead's ruling of Dec 6, 2026, 4:31 PM MT, on the strip of
  * the late land: "the cells' stand-in boxes float over the water at 0.3 ... do not draw them until the land at their place is

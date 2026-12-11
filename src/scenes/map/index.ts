@@ -39,7 +39,7 @@ const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const 
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', SLAB_PART, 'map-clouds', 'storm-cells', 'hurricane-spiral'],
+  parts: ['sky', 'light', 'water', SLAB_PART, 'map-cloud-banks', 'map-clouds', 'storm-cells', 'hurricane-spiral'],
   fallOf,
   stage(input) {
     const { address, format, config } = input;
@@ -59,6 +59,8 @@ export default defineScene({
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
     const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
     objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
+    // The cloud banks, on the Cloud layer alone (src/world/cloud-banks/): one object the size of the slab, where the slab is; they ride it (`RIDES_THE_SLAB`).
+    if (address.layer === 'cloud') objects.push(box(UNIT, 'map.banks', 'map-cloud-banks', slab.position, slab.box, { layer: address.layer }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     // A hurricane is its own body over its own place (a first form, Dec 11, 2026): the glass spiral of Now's hurricane laid flat over
     // the land, turning, with the kind's rain under it; Denver's cloud and the warned storms' cells are not staged beside it.
