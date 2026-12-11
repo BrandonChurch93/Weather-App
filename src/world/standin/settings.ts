@@ -50,7 +50,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'fog-bank': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
-  'dust-heap': 0x8a6a40,
   'dust-air': 0xb08a5a,
   'windy-vapour': 0xffffff,
   'windy-high-cloud': 0xf4f4f8,
