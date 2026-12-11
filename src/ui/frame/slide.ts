@@ -29,7 +29,7 @@ import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
 /** The slide the frame drawn is in: the layout left, how far the move's word has come (`place`) and its share. */
-export interface SlideNow { from: LayoutName; way: number; share: number; ring?: { x: number; y: number; r: number } | null; /** LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`): its middle and radius, CSS px. */ seat?: { x: number; y: number; r: number } | null; /** The middles of the week row's seven plates as the world stages them in this frame, CSS px across; null where it does not stage all seven. */ week?: readonly number[] | null; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null; /** LAB (step 2): the scale of the frame the slide arrives at, at the size it arrives at. */ scaleTo?: number | null; /** LAB (step 2): the two layouts' frames at their own sizes (capture's road), where the tab pill stands while it unforms and forms. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
+export interface SlideNow { from: LayoutName; way: number; share: number; /** The live road: a visitor's own window, at the size arrived at from the step on (the rests are the frame left and the frame of the instant). */ live?: boolean; ring?: { x: number; y: number; r: number } | null; /** LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (src/scenes/ring.ts, `ringSeen`): its middle and radius, CSS px. */ seat?: { x: number; y: number; r: number } | null; /** The middles of the week row's seven plates as the world stages them in this frame, CSS px across; null where it does not stage all seven. */ week?: readonly number[] | null; /** The row those plates stand on as staged in this frame, CSS px down, and each layout's rise of that row over the day words on its reference picture. */ weekY?: number | null; rise?: Readonly<Partial<Record<LayoutName, number | null>>>; /** The scale of the frame the slide left, at the size it was left at. */ scaleLeft?: number | null; /** LAB (step 2): the scale of the frame the slide arrives at, at the size it arrives at. */ scaleTo?: number | null; /** LAB (step 2): the two layouts' frames at their own sizes (capture's road), where the tab pill stands while it unforms and forms. */ restLeft?: FrameLayout | null; restTo?: FrameLayout | null }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number]; /** LAB (row 358, 5): the search field's own width before `k`, from the layout left's to this one's by the way left (the two layouts state two widths; without it the glass is the new width in the move's first frame). */ wide?: number | undefined; /** Of a part both layouts have that travels: its place in the layout left and how much of its way is left, 1 to 0 (the shade's block of it, shade.ts). */ from?: { at: readonly [number, number]; left: number }; /** How much of the part's icons of the canvas is seen, where it is not `shown`. */ icon?: number | undefined; /** LAB (step 2): how much of the part's GLASS is seen where that is not `shown` (the tab pill's body stands while its words go, and forms before they come). */ glass?: number | undefined; /** LAB (step 2): the search control between the round button (0) and the field (1). */ open?: number | undefined }
@@ -206,12 +206,19 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const fits = begins >= JUMP_FLOOR && begins * JUMP_FLOOR <= 1;
   if (!rests && (!fits || now.from === 'iphone')) {
     const late = clamp(now.share * 4 - 3), size = fits ? begins * left + way : 1;
+    // The live road's first form (MOTION 12.12): with the two rests handed, the tab pill of a cut is two parts as on the film's road, never one that jumps.
+    // Only where one layout has the pill at the foot and the other at the top: two pills at the same edge stand as before.
+    const foot = (at: readonly [number, number] | undefined): boolean => at !== undefined && at[1] > frame.H / 2;
+    const pills = (now.from === 'iphone' || frame.layout === 'iphone') && was.has('tab-pill') && here.has('tab-pill') && foot(was.get('tab-pill')) !== foot(here.get('tab-pill')) && now.restLeft && now.restTo
+      ? pillsAt(props, now.restLeft, now.restTo, now.restTo.W > now.restLeft.W, now.share, now.restTo.W > now.restLeft.W ? PILL.begins : PILL.narrows)
+      : null;
     const pose = (name: string): Slid | null => {
       const at = here.get(name), before = was.get(name);
       if (!at) return null;
+      if (pills && name === 'tab-pill') return { x: 0, y: 0, k: 1, shown: 0, at };
       return before && fits && !/^(tab-p|reading)/.test(name) ? { x: (before[0] - at[0]) * left, y: (before[1] - at[1]) * left, k: sized.has(name) ? 1 : size, shown: 1, at } : { x: 0, y: 0, k: 1, shown: before && (fits || STAND.includes(name)) ? 1 : late, at };
     };
-    return Object.assign(pose, { cut: true, pills: null, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
+    return Object.assign(pose, { cut: true, pills, sizeNow: frame.s * size, olds: [] as Old[], left: null, before: { parts: left0, frame: from.frame }, was: (): Shift | null => null });
   }
   const byRests = !ringAndList(now.from, frame.layout) && rests;
   const sizeNow = byRests ? now.scaleLeft! * left + now.scaleTo! * way : frame.s * (begins * left + way);
@@ -290,7 +297,8 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const toPad = frame.layout !== 'iphone';
   const phoneRing = toPad ? restRingWas : restRingHere, padRing = toPad ? restRingHere : restRingWas;
   const along = phoneRing && padRing ? [padRing.x - phoneRing.x, padRing.y - phoneRing.y] : null;
-  const travel = seat && now.seat && along && phoneRing ? clamp(((seat.x - phoneRing.x) * along[0] + (seat.y - phoneRing.y) * along[1]) / (along[0] ** 2 + along[1] ** 2)) : toPad ? way : left;
+  // On a visitor's own window (`now.live`) the ring stands in the window arrived at from the first frame, so its travel is the move's word.
+  const travel = seat && now.seat && along && phoneRing && !now.live ? clamp(((seat.x - phoneRing.x) * along[0] + (seat.y - phoneRing.y) * along[1]) / (along[0] ** 2 + along[1] ** 2)) : toPad ? way : left;
   const lone = column ? [...(toPad ? here : was).keys()].filter((name) => HOUR.test(name) && !(toPad ? was : here).has(name)).sort((a, b) => Number(a.slice(5)) - Number(b.slice(5))) : [];
   /** How much of a word only iPad has is seen: the ring's travel over its last fifth, each word's own half of it, clockwise from NOW. */
   const loneShown = (name: string): number => { const c = clamp((travel - RIDE.from - (RIDE.span - RIDE.each) * (lone.indexOf(name) / Math.max(1, lone.length - 1))) / RIDE.each); return c * c * (3 - 2 * c); };

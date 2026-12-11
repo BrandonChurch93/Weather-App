@@ -10,6 +10,7 @@ import { ICON_SIDE_SHARES } from '../src/scenes/now/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { codeOf, plateAt, sunLights } from '../src/world/family';
 import { ICON, PLACES, SUN } from '../src/world/family/settings';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -18,7 +19,8 @@ const IPAD_STILL_PX = 2388;
 function staged(layout: (typeof LAYOUTS)[number]) {
   const address = parseAddress('/', config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null };
-  return { ...stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config }), reducedMotion: true };
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return { ...withRowCodes(stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config })), reducedMotion: true };
 }
 /** Each lone sun of the row (I01) with its plate and its light, at rest (reduced motion: no hover, no bob). */
 function suns(layout: (typeof LAYOUTS)[number]) {
