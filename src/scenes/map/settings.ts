@@ -362,7 +362,7 @@ export const UNDER_SUN_STEP_MS = 1000;
  * cells and Denver's cloud ride the slab: they come with it, not before it"): the Map's own objects of these parts. Where the
  * land is late and rising, they form by the share of it that is there (./land.ts, `ridingAt`).
  */
-export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'] } as const;
+export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells', 'map-cloud-banks'] } as const;
 /**
  * THE SHARE OF THE LAND'S RISE FROM WHICH ITS RIDERS ARE DRAWN (the lead's ruling of Dec 6, 2026, 4:31 PM MT, on the strip of
  * the late land: "the cells' stand-in boxes float over the water at 0.3 ... do not draw them until the land at their place is
@@ -393,3 +393,14 @@ export const SLAB_PART = 'map-slab';
  * motion"; law M10, kit/spec/MOTION.md 2.5: nothing slides). Otherwise it is the motion's own length for late objects.
  */
 export const LAND_COME_BARS_REDUCED = 0;
+
+/**
+ * THE HURRICANE ON THE MAP, a first form (Dec 11, 2026; Brandon's order of that day: the missing parts first, each as a first form
+ * that runs). With the kind `hurricane` in view the Map showed a rain cloud over Denver and nothing of the storm. Now the glass spiral
+ * of Now's hurricane (the part `hurricane-spiral`, src/world/glass/hurricane.ts) is staged over the kind's own place, laid flat over
+ * the land (`turnDeg`, about x), `midOverLandM` over the land's top, `widthShare` of the showcase sculpture's width wide, and the kind's
+ * rain falls under it. The place is Miami (kit/spec/DATA.md 10: "Each kind is a full set of the files in 10.3 for Denver alone (Miami
+ * for `hurricane`)"), at the anchor's own point (`ANCHOR_POINTS_DEG`). Every number here is a starting number set by eye on one still
+ * a layout; none is read off an approved picture (no approved Map shows a hurricane).
+ */
+export const HURRICANE: { kind: string; place: string; over: { lat: number; lon: number }; midOverLandM: number; widthShare: number; heightShare: number; thickM: number; turnDeg: [number, number, number] } = { kind: 'hurricane', place: 'miami-fl', over: ANCHOR_POINTS_DEG['miami-fl']!, midOverLandM: 0.16, widthShare: 1.5, heightShare: 0.65, thickM: 0.1, turnDeg: [-90, 0, 0] };

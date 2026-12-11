@@ -41,11 +41,13 @@ describe('a day sheet\'s relief', () => {
 
   it('a hollow keeps a share under 1, a lit mass keeps its level or gains, the band only adds and has a height', () => {
     for (const [kind, row] of Object.entries(DECK_RELIEF.byKind)) {
-      // Both 0: no relief of this kind, the sheet is shut and has the storm's own (DECK_SHUT) or the far wall stands in
-      // its place (DECK_WALL), and only the band stands.
-      if (row.dark === 0 && row.light === 0) expect([...DECK_SHUT.kinds, ...Object.keys(DECK_WALL.byKind)], kind).toContain(kind);
+      // Both 0: no relief of this kind, the far wall stands in its place (DECK_WALL), and only the band stands.
+      if (row.dark === 0 && row.light === 0) expect(Object.keys(DECK_WALL.byKind), kind).toContain(kind);
       else {
-        expect(DECK_SHUT.kinds, kind).not.toContain(kind);
+        // Restated Dec 11, 2026 (order 278, the sky's first form of ice): of the kinds whose sheet is shut (DECK_SHUT)
+        // ice alone has the day sheets' relief too; at its hour the storm's own, by night, is all but gone. It was
+        // "no shut kind has a day relief", when ice's row was 0 and 0.
+        if (DECK_SHUT.kinds.includes(kind)) expect(kind).toBe('ice');
         expect(row.dark, kind).toBeGreaterThan(0);
         expect(row.dark, kind).toBeLessThan(1);
         // A lit mass keeps the sheet's own level or gains: never under the hollow's share.

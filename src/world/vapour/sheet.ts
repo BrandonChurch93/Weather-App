@@ -14,7 +14,8 @@
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { STREAMS } from '../glass/streams';
-import { Camera, DoubleSide, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
+import { MOTION } from '../shared/motion';
+import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { glassOfFrame } from '../glass/dress';
@@ -84,9 +85,9 @@ export const PLUME = {
 /**
  * WINDY'S VAPOUR (kit/spec/MOTION.md 3.16: the white vapour streaming along the glass and peeling off its curls; picture
  * Windy). A first form: the sheet's own text on one card a stream of the wind sculpture, laid from the stream's tail along
- * its run and on past where its curl begins, a little before the glass. No march, no new text. The streams' places are
- * the world's own (`STREAMS.three`, ../glass/streams.ts), read and not changed. It does not yet hover with the glass, bend
- * with the run or wind round the curl.
+ * its run and on past where its curl begins, a little before the glass, and a fainter one off each curl. No march, no
+ * new text. The streams' places are the world's own (`STREAMS.three`, ../glass/streams.ts), read and not changed, and the
+ * cards take the glass's own rise and turn. It does not yet bend with the run or wind round the curl.
  */
 export const WINDY = {
   /** The part whose objects it lies along. */
@@ -103,6 +104,10 @@ export const WINDY = {
   seeds: [0.13, 0.52, 0.81], shares: [1, 0.85, 0.7],
   /** The first card of the row a level draws, as the plume's: a card is a draw. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The glass's own move is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the rise and the turn are `MOTION.hoverShare` and `MOTION.turnDeg`). */
+  ride: 0.13,
+  /** Off the curls, a card a curl: where it begins (of the curl's half width past where the curl begins), its turn from the wind's line in degrees (up where the curl winds up, down where it winds down), its length and width (of the box's width), its seed past the stream's, its share of the stream's cover; the first a level draws (none at medium and low). */
+  peel: { from: 0.6, turnDeg: 10, long: 0.28, wide: 0.085, seed: 0.31, share: 0.5, levelFrom: { final: 0, high: 0, medium: 3, low: 3 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -153,7 +158,7 @@ export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.f
 
 /** A row's cards of one pass: it sets the card's words and its place, then asks for the draw. */
 type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void) => void;
-const model = new Matrix4(), card = new Matrix4(), size = new Vector3();
+const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler();
 
 /** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
@@ -169,19 +174,28 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
   }
 });
 
-/** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run. */
+/** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run, and one off each curl; they ride with the glass. */
 export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
   (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? W.travel / 2 : W.travel;
   (u.uCard!.value as Vector4).set(...W.card);
+  const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== W.of) continue;
-    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    // THE GLASS'S OWN MOVE (../pipeline.ts, the part `windy-streams`): its rise and its turn, one cycle a loop, so the vapour lies on the glass through the loop.
+    ride.makeTranslation(o.at.position[0], o.at.position[1] + o.box[1] * o.at.scale[1] * MOTION.hoverShare * Math.sin(by), o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = W.before * w;
-    STREAMS.three.slice(W.levelFrom[pass.frame.format.tier]).forEach((s, i, row) => {
-      const n = STREAMS.three.length - row.length + i, dx = s.end[0] - s.tail[0], dy = s.end[1] - s.tail[1], long = W.over * Math.hypot(dx, dy), turn = Math.atan2(dy, dx);
-      u.uSeed!.value = W.seeds[n]!; u.uBright!.value = k * W.shares[n]!;
-      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(turn - Math.PI / 2).setPosition((s.tail[0] + 0.5 * long * Math.cos(turn)) * w, (s.tail[1] + 0.5 * long * Math.sin(turn)) * w, s.z * w).scale(size.set(W.wide * w, long * w, 1)));
+    const lay = (x: number, y: number, z: number, turn: number, long: number, wide: number, seed: number, bright: number): void => {
+      u.uSeed!.value = seed; u.uBright!.value = bright;
+      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition((x + 0.5 * long * Math.cos(turn)) * w, (y + 0.5 * long * Math.sin(turn)) * w, z * w).scale(size.set(wide * w, long * w, 1)));
       draw();
+    };
+    STREAMS.three.forEach((s, n) => {
+      if (n >= W.levelFrom[tier]) { const dx = s.end[0] - s.tail[0], dy = s.end[1] - s.tail[1]; lay(s.tail[0], s.tail[1], s.z, Math.atan2(dy, dx), W.over * Math.hypot(dx, dy), W.wide, W.seeds[n]!, k * W.shares[n]!); }
+    });
+    // OFF THE CURLS: a fainter card from the far side of each curl, downwind and a little up or down by the way the curl winds.
+    STREAMS.three.forEach((s, n) => {
+      if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
   }
 });

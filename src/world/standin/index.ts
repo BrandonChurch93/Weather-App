@@ -16,8 +16,10 @@ import type { PartContext, PartDrawer } from '../index';
 import { exposureOf } from '../sky';
 import { BOB_SHARE, BODY_LIFT, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_CORNER_SHARE, THIN_PIECES, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
-/** Flags the stand-in drawer for the stand-in count and the `standins` view. */
-export const STAND_IN_DRAWER = true;
+// A stand-in's drawer until Dec 11, 2026: the flag STAND_IN_DRAWER went that day, when the last row of parts/PARTS.json
+// drawn here was built (the Sun's arch and its sun) and no page under any kind gave an object without a drawer of its
+// own (tests/standin-none-left.test.ts). What is left here is the way a part with no body yet is seen (a flat box by
+// `SHAPES`, src/world/index.ts hands such an object over) and the whole picture of the `standins` view.
 
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
