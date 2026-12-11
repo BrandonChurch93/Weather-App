@@ -535,7 +535,10 @@ function start(): void {
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
     // LAB (step 2): the glass of the tab pill as a layout forms it at its own size.
     const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
-    return slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    const posed = slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
+    // The film's way back to the interface (`ui=<share>`, src/app/address.ts): the glass and the icons on it arrive by `form`, each phase under the share.
+    const share = at.uiShare;
+    return share < 1 ? { ...posed, panels: posed.panels.map((panel) => ({ ...panel, phase: panel.phase * share })), icons: posed.icons.map((icon) => ({ ...icon, phase: icon.phase * share })) } : posed;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
@@ -547,7 +550,9 @@ function start(): void {
     // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
     // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.
     const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
-    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
+    const blocks = shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
+    // Under `ui=<share>` the dark under the type comes with the type (the film fades the type itself).
+    return at.uiShare < 1 ? blocks.map((block) => ({ ...block, share: (block.share ?? 1) * at.uiShare })) : blocks;
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside

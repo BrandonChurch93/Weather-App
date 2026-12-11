@@ -174,13 +174,17 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // not reached; 0 fail, 930 s", no FAIL line, no name of the list told. The tool named c7ba8e05, the last take in that
 // head's history, and the head stands whole in the tree (take 175, 8cb2a968). So `proven` here says: walked on take 169
 // and the world's head over it; the takes past 169 are counted behind it by the tool until a whole set runs again.
+// BACK IN, Dec 11, 2026, by the tools' whole set on main itself: `node tools/compile.mjs --whole` in a clean worktree
+// at 0cc3ef16 (main after 41 joins of order 278), ended 2:59 PM MT, exit 1: "16 pages (3 sizes drawn now), 2606 programs
+// linked, 216 program texts, 0 failed; shader texts of src/: 112 of 115 reached whole, 1 in part, 2 not reached; 5 fail,
+// 1112 s". `kind hurricane` (1 text no kept step linked), `screen tonight` (7) and `map wind` (1) failed by name, and
+// their lines are struck: the hurricane's new parts, Tonight's tube with the hours in the water, and the Map's flow
+// lines are walked by the gate's set again. 12 names are left; their `proven` is not written by this (that run was not
+// green: two texts of src/world/glass/shaders.ts line 575 were not reached).
 export const LET_OUT = [
   { name: 'kind fog', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
-  { name: 'screen tonight', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
   { name: 'screen humidity', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
   { name: 'map temperature', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
-  { name: 'map wind', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
   { name: 'map cloud', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
   { name: 'warning', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
   { name: 'places edit', date: 'Dec 7, 2026', proven: 'c7ba8e05', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
