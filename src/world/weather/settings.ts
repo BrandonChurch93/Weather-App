@@ -801,6 +801,33 @@ export const BUBBLES = {
 };
 
 /**
+ * The tornado's spray (the part `tornado-spray`; kit/spec/MOTION.md 3.19: "a ring of spray at its foot", which "whirls
+ * the same way and throws droplets up and out that fall back"). A FIRST FORM (the lead's order of Dec 11, 2026,
+ * 1:13 PM MT: a part that runs in place of the flat box, below the bar): specks of light through the pillars' own
+ * speck program (BUBBLE_VERT, no shader text of its own), in the stage's box about the funnel's foot. Two kinds by a
+ * speck's seed. The mound: wide soft specks low on the water, from the foot out. The thrown: small bright specks that
+ * leave the foot, rise and fall back further out. Every length is a share of the box (its half width across, its top
+ * in height), so the spray is one spray on every size. `count`: the specks of a level; `reducedK`, `reducedHigh`: the
+ * share of them and of their height under reduced motion ("the spray low and soft"). `lifeBeats`, `lifeK`: a speck's
+ * life in beats, shortest to longest by its seed. `turns`: the ring's whole turns a loop, counterclockwise from above
+ * (the near face goes left to right); `swing`: the further turn a speck makes in its own life; `stride`: the golden
+ * step round the ring from one birth to the next. `foot`: where the specks leave, as a share of the half width;
+ * `ends`: the share of a life over which a speck comes and goes. Of a kind: `reach` how far out it ends, `high` its
+ * height in box tops (the thrown: least to most by the seed), `size` its width in box widths, `light` its light, both
+ * least to most. `share`: the thrown's share of the specks. `spread`: how far the mound drifts out in a life.
+ * `fill`: the share of light()'s zenith a speck gives back; of light()'s sun it gives the share the pillars' specks
+ * give on their far wall (every speck is handed the side away from the sun, so the ring is lit evenly: drops throw
+ * the sky's light every way). No lamp, no colour of its own. `soft`: the width of its soft round fall in its own widths.
+ */
+export const SPRAY = {
+  count: { high: 1400, medium: 840, low: 460 }, reducedK: 0.5, reducedHigh: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  lifeBeats: 2, lifeK: [0.6, 1.4] as const, turns: 1, swing: 0.12, stride: 0.618, foot: 0.18, ends: 0.2,
+  mound: { reach: 0.75, spread: 0.3, high: 0.8, size: [0.02, 0.06] as const, light: [0.01, 0.03] as const },
+  thrown: { share: 0.4, reach: 1.0, high: [0.5, 2.2] as const, size: [0.002, 0.008] as const, light: [0.06, 0.3] as const },
+  fill: 30, soft: 2, pass: 'front',
+};
+
+/**
  * THE RAIN'S FIELD ON THE MAP (approved 09; the lead's rulings of Dec 8, 2026, 2:31, 5:03, 5:16 and 5:47 PM MT): the
  * grain that lies in the milk under a rain cloud, and the band under a storm cell. Its numbers are the rain's; the land
  * lays and draws it through its own burst's maker (src/world/land/burst.ts, the form of its cell's burst: the specks'
