@@ -1,6 +1,8 @@
 // The tornado's spray (the part `tornado-spray`; kit/spec/MOTION.md 3.19): a first form, specks through the pillars' own program.
 import { describe, expect, it } from 'vitest';
-import { registerWeatherParts, sprayAt, sprayShown } from '../src/world/weather/parts';
+import { EVENT_FORMS } from '../src/motion/eventLines';
+import { MOTION } from '../src/world/shared/motion';
+import { registerWeatherParts, sprayAt, sprayEvents, sprayShown } from '../src/world/weather/parts';
 import { SPRAY } from '../src/world/weather/settings';
 import { slotsAlone } from '../src/world/weather/slots';
 
@@ -56,5 +58,28 @@ describe('the tornado\'s spray', () => {
       const whole = sprayAt(slot, 0.3, LOOP_S, BEAT_S, box), low = sprayAt(slot, 0.3, LOOP_S, BEAT_S, box, SPRAY.reducedHigh);
       if (whole && low) expect(low.y).toBeCloseTo(whole.y * SPRAY.reducedHigh, 9);
     }
+  });
+
+  it('widens by a third in a gust and bursts out as the funnel touches, and does neither under reduced motion', () => {
+    const none = sprayEvents(undefined, 0, false);
+    expect(none).toEqual({ wide: 1, high: 1, stands: 1 });
+    // A gust: a third wider through its middle, as it was at its two ends.
+    expect(SPRAY.gust.wide).toBeCloseTo(1 / 3, 9);
+    expect(sprayEvents([{ name: 'gust', share: 0.5, startBars: 0 }], 0.375, false).wide).toBeCloseTo(1 + 1 / 3, 9);
+    expect(sprayEvents([{ name: 'gust', share: 0, startBars: 0 }], 0, false).wide).toBe(1);
+    expect(sprayEvents([{ name: 'gust', share: 1, startBars: 0 }], 0.75, false).wide).toBe(1);
+    // The touch: the stage's own instant, read from its line; before it the spray is as it stands, after it the ring is wider and higher, and whole again at the end.
+    const line = EVENT_FORMS['funnel.touch'];
+    expect(line.instants?.touch).toBe(SPRAY.touch.touchBeats);
+    const at = (beats: number) => sprayEvents([{ name: 'funnel.touch', share: beats / line.lengthBeats, startBars: 2 }], 2 + beats / MOTION.beatsPerBar, false);
+    expect(at(1)).toEqual({ wide: 1, high: 1, stands: SPRAY.touch.before });
+    const just = at(SPRAY.touch.touchBeats + (line.lengthBeats - SPRAY.touch.touchBeats) * SPRAY.touch.out);
+    expect(just.wide).toBeGreaterThan(1 + SPRAY.touch.wide * 0.7);
+    expect(just.high).toBeGreaterThan(1 + SPRAY.touch.high * 0.7);
+    expect(at(line.lengthBeats).wide).toBeCloseTo(1, 9);
+    expect(sprayEvents([{ name: 'gust', share: 0.5, startBars: 0 }, { name: 'funnel.touch', share: 0.9, startBars: 0 }], 0.9, true)).toEqual(none);
+    // A wider ring moves the specks out and leaves their size as it was.
+    const slot = slots[3], a = sprayAt(slot, 0.3, LOOP_S, BEAT_S, box, 1, 1), b = sprayAt(slot, 0.3, LOOP_S, BEAT_S, box, 1, 1.5);
+    if (a && b) { expect(Math.hypot(b.x - box.x, b.z - box.z)).toBeCloseTo(1.5 * Math.hypot(a.x - box.x, a.z - box.z), 9); expect(b.wideM).toBe(a.wideM); }
   });
 });

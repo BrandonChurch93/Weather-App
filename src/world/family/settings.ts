@@ -1,8 +1,14 @@
 // Named settings of the small family: the row of plates and the icons over them (kit/03-METHOD.md part 11,
 // kit/spec/MOTION.md 2.5, 4 and 7.2). Sizes the kit names by a config key come through the stage, never from here.
 
-/** STAND-IN, flagged: the showcase moment's seven codes, TODAY to WED (kit/sheets/rainbow.md 4.8). Used only where an icon object carries `code: null`; the stage will pass `day[d].icon`. */
-export const STAND_IN_SHOWCASE_CODES: readonly string[] = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
+/**
+ * The code an icon object shows where the stage hands it none (the day's value absent: a place met before its values, src/capture/drawn.ts "missing"): no code of the 39, so nothing is drawn over the
+ * plate and the plate stands alone. Until Dec 11, 2026 a flagged stand-in stood here (the showcase moment's seven codes, TODAY to WED, kit/sheets/rainbow.md 4.8: rain, sun, sun and cloud, sun, thunder,
+ * rain, sun and cloud), from before the stage passed `day[d].icon`: a visitor whose place had no values yet saw a week of weather nobody had forecast. Ended by Brandon's order of that day.
+ */
+export const NO_CODE = 'none';
+/** The row's most: seven plates and seven icons (kit/spec/MOTION.md 2.5; the table's cap of medium objects on screen, BUDGET.medium.onScreen). */
+export const ROW_DAYS = 7;
 
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
