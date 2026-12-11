@@ -16,7 +16,7 @@ const FULL_TURN_DEG = 360;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'instrument-ring', 'wind-arrow', 'pressure-ticks'],
+  parts: ['sky', 'light', 'water', 'instrument-ring', 'wind-figure', 'wind-arrow', 'pressure-ticks'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -41,6 +41,12 @@ export default defineScene({
     // (`ringAsideM`: the body stands aside of its box; the lead's ruling of Dec 8, 2026, 4:53 PM MT, form A). The arrow keeps its hub.
     objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, [hub[0] + asideM, hub[1], hub[2]]));
     const middle: [number, number, number] = [hub[0] + ring.widthM * ARROW_HUB_EAST_SHARE[layout], hub[1], hub[2]];
+    // The figure (approved 04: three streams of glass with curled ends about the arrow), drawn by the stage (src/world/stage/streams.ts):
+    // one body about the middle of the ring as it is drawn, in the ring's plane and turned as the ring is (about the upright, the right side
+    // nearer the eye), its streams running to where the wind goes (east as it is made: a quarter turn less than the arrow's). It stands the
+    // ring's own depth nearer the eye, so the streams cross in front of the ring's far side. A first form.
+    const ringTurnDeg = (-Math.acos(Math.min(1, ring.widthM / ring.heightM)) * HALF_TURN_DEG) / Math.PI;
+    objects.push(box(UNIT, 'wind.figure', 'wind-figure', [hub[0] + asideM, hub[1], hub[2] + ring.widthM * RING_DEPTH_SHARE], [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, towardDeg }, [0, ringTurnDeg, HALF_TURN_DEG / 2 - (towardDeg ?? 0)]));
     // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,
     // 11:44 AM MT), so the shaft's own middle stands half a head back of the hub.

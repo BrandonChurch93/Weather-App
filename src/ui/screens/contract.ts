@@ -25,7 +25,7 @@ export type { Across, Down, FrameLayout, Insets, LayoutName, PhoneBands } from '
  * Who draws a panel's glass (kit/03-METHOD.md part 15). False: the canvas draws it (the frame's own panels and the
  * ones a screen names in `screenPanels`), and a screen draws type, hairlines and touch areas alone. True: the page's
  * own fill is the one in force (the named fallback, `PANELS_BY` in src/ui/frame/settings.ts), and a screen that has
- * such a fill lays it. A plain setting, no flag: `STAND_IN_CONTROLS` was read for this until the flip.
+ * such a fill lays it. A plain setting, no flag.
  */
 export const PAGE_FILLS_PANELS: boolean = PANELS_BY === 'page';
 

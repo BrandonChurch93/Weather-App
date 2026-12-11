@@ -14,6 +14,7 @@ import { MOTION } from '../shared/motion';
 import { marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
+import { STREAMS, streamsBody } from './streams';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -181,8 +182,9 @@ export function ribbonGlow(pieces: readonly WorldObject[], sunrise: WorldObject 
  * holds the sets equal; the ring's box is one row of the config). The whole forms as one body about that place, by the middle
  * object's arrival.
  */
-export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2), lights?: (pass: PartPass) => GlassInnerLight[]): PartDrawer {
-  const model = new Matrix4();
+export function createMarksDrawer(context: PartContext, body: (marks: readonly WorldObject[]) => GlassMesh = marksMesh, dress = (marks: readonly WorldObject[]): GlassDressOptions => rodDress(marks[0].box[0] / 2), lights?: (pass: PartPass) => GlassInnerLight[], turned = false): PartDrawer {
+  // `turned`: the body is turned by the middle object's own rotation (Wind's figure: the wind's bearing and the ring's turn); the others stand as made.
+  const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let one: { dress: GlassDress; triangles: number } | null = null;
   let last = { rods: 0, triangles: 0, draws: 0 };
   return {
@@ -202,7 +204,9 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
       one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
       // The body's own lights where the part has them (the ribbon's gold), told anew for each draw.
       if (lights) one.dress.inner(lights(pass));
-      if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]))) last.draws += 1;
+      model.makeTranslation(middle.at.position[0] + Number(middle.values.asideM ?? 0), middle.at.position[1], middle.at.position[2]);
+      if (turned) model.multiply(turn.makeRotationFromEuler(euler.set(middle.at.rotation[0] * RAD, middle.at.rotation[1] * RAD, middle.at.rotation[2] * RAD, 'XYZ')));
+      if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model)) last.draws += 1;
       if (first) last.triangles = one.triangles;
     },
     info: () => ({ stage: 'marks', ...last }),
@@ -221,6 +225,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
   register('pressure-hub', (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed })));
+  // Wind's figure, the page's one body, turned by its staged rotation: ./streams.ts, `streamsBody` (the box's second number is the ring's height)
+  register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed }), undefined, true));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
   // Tonight's ribbon: the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress with lights of its own
   // inside: the gold from the sunrise on (`ribbonGlow`). The part `sunrise-glow` is that light: its object says where the sunrise
