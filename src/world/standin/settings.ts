@@ -45,7 +45,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'blizzard-plume': 0xf4f8fc,
-  'ice-icicles': 0xbfe0f0,
   'fog-bank': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
