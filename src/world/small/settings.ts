@@ -43,6 +43,15 @@ export const TONIGHT_HOURS_PART = 'hour-sculptures';
  * the picture's (not cut), and each icon's own place in its box.
  */
 export const TONIGHT_HOURS_SHARE = 0.65;
+/**
+ * THE GLINT of an hour of Tonight (MOTION 7.3: "Each hour sculpture catches a `glint` as the bead passes under it"; "`glint`: one per sculpture per loop"; the Tests line: "The bead passes
+ * sculpture number i of n at loop position i ÷ n"; the event, MOTION line 285: "a small star of light on a rim or bubble, rising over 0.25 beat and fading over 0.5 beat, less than 1% of the
+ * frame"). A FIRST FORM (the lead's order of Dec 11, 2026, 1:13 PM MT): one small star of the ring's make at the hour's foot, the side the tube lies on, its size and the light at its heart
+ * by the event's rise and fall; it is drawn only while the event is on. `span`: the star across, a share of the hour's icon; `foot`: its middle under the icon's middle, a share of the icon;
+ * `amount`, `radius`: the light at its heart (a share of the star for the radius). With reduced motion it fires every other loop (MOTION line 137: "`glint` at half rate").
+ * NOT FITTED to a picture (no approved picture shows the event) and not yet tied to the stage's bead, which is not made: the time is the kit's i ÷ n.
+ */
+export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats: 0.5, amount: 8, radius: 0.08 } as const;
 
 /** How far in front of the camera an icon box stands, metres: nearer than every staged thing, so the interface's icons lie over the scene. */
 export const BOX_DISTANCE_M = 1;

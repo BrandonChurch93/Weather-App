@@ -19,4 +19,4 @@ export const SCULPTURE_WIDTH_M = 0.373;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.08 };
 export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
-export const BAND: FarBox = { bearingDeg: 0, lowDeg: 2, highDeg: 6, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+export const BAND: FarBox = { bearingDeg: 0, lowDeg: 6, highDeg: 10, widthDeg: 100, distanceM: 60, depthShare: 0.02 };

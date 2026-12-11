@@ -12,10 +12,10 @@
     {
       "name": "page-icon",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/pageIcon.ts",
-      "sha256": "818ae4fecbb68a9312b4e1750c9ac0668e0774c07fb29d390cef8493e771a0bb",
-      "says": "The page's own icon (O28). Stand-in, in a first form since Dec 11, 2026: the page's head declares a drawn icon in a data address (an SVG in index.html: the cloud and the bow of the film's home screen icon on the deep sky going to rose), so that a visitor's tab shows an icon and no browser asks the host's root for `/favicon.ico`. Before that day the address was the empty one (`data:,`). It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
+      "sha256": "425418e37c797744d01022a4afcbeacb86979eda417b86a05671760c4920bede",
+      "says": "The page's own icon and the installed app (O28; kit/spec/SCREENS.md, section 11; P17). Built, a first form (Dec 11, 2026): index.html names the tab's icon and the home screen's from the page's own folder (`./icons/`), so that no browser asks the host's root for `/favicon.ico`, and `public/manifest.webmanifest` gives the app's names (config/showcase.json, `app`), the start address in the page's own folder, the display mode `standalone`, the opening's blue and the icon in its four sizes: 180, 192 and 512 px, and a 512 px one with the cloud inside the centre 80%. The icon is a still frame of the build's own glass cloud, drawn by the build in capture. What it lacks: the frame is the cloud in the sky of the opening's sixth beat, not yet the cloud alone on the flat deep blue; no launch from a real home screen has been made. src/app/pageIcon.ts holds the list; tests/page-own-folder.test.ts holds the page, the manifest and the files to it."
     },
     {
       "name": "screen-now",
@@ -158,7 +158,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "402d891843adea793afbeb7ec86602d6d1fd9db59d6851ebc6e8d4e973891485",
+      "sha256": "fbb39c0b6fd2f785264cda1edb2aad47939118a27c8f8f513aee0db0aae11209",
       "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
@@ -172,26 +172,26 @@
     {
       "name": "ring-of-light",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "cc4933a2892ad64ff2cf6f33548f862b22ffd1180b68f1a10c9e9bb11516beca",
-      "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
+      "sha256": "5065e6ddc1b4635dde6594d844f5687424d42ab1caa1818a4cc40c9bf5be1f33",
+      "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
       "name": "search-pill-on-phone",
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "9b547e4f436a22d7f72a516874e4dd3766876e9f58981b3b74153cd1e1284a67",
+      "sha256": "3721183f96326c4f9418ea21bf85f70dfcf56c13a3a34667137625141e3f955d",
       "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
     },
     {
       "name": "level-steps",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/level.ts",
-      "sha256": "121ce4682720b3c43b681071e2f297667eb8cdc344749777fae9f4d3ba24eb8a",
-      "says": "A live page does not step its level (kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it). Stand-in: the level the probe picks before the first frame stands for as long as the page does. The rule is whole in src/app/level.ts and runs only on a page whose address starts it (`level=from-high`, a builder's word), because a step today builds in its frame: the pipeline is made anew (src/world/pipeline.ts, `madeFor`), and the tower's and the rod's meshes for the new level are built (src/world/stage/tower.ts, src/world/stage/index.ts); fault 149. Struck when tests/level-probe.mjs counts nothing made across a forced step in all three places."
+      "sha256": "5d78870fc41e9ff534a32c2c95708b508a48bf9d6fc0f6a8622a3b889c675fa8",
+      "says": "A live page steps its level by the rule of kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it, from the level the probe picks before the first frame. Built, a first form (Dec 11, 2026): a step still makes the pipeline anew and builds the tower's and the rod's meshes in its frame (src/world/pipeline.ts, `madeFor`; src/world/stage/tower.ts, src/world/stage/index.ts; fault 149, open), so the frame of a step is a long one; for that reason the product's rule does not step up again to a level it stepped down from while the page stands (`LEVEL_ONCE`). A level named in the address (`level=high`) never steps; a builder's word (`level=from-high`) runs the plain rule. The step makes nothing new once tests/level-probe.mjs counts nothing made across a forced step in all three places."
     },
     {
       "name": "live-motion-clock",
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "79de5891acec0845eb993efd19b35e565eadc9412f57cda4c979e3ec1c2835fa",
+      "sha256": "a5ae46084cb480bc7893d5dbb1eeb76e3fd3abb803bd34da264656fc60f61646",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -262,7 +262,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "2e9eb4d0531b57669e8ca08acc575ce5d13071d18cf68964c19ca6c241f769f6",
+      "sha256": "918732bcdabbac835dd3de8ee59b5549da8b7a4d1a878effe9c7b8e635646184",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is two bodies in two draws: a clear glass wall, and inside it a made pale core, a thinner ring that leans to the tube's side away from the light all round and carries the sixty ticks; the core is made, not a read of the glass (the glass draws the wall's two lines and an even body, not the light a rod gathers on its far side), it has no light of its own, and it is a real body on every frame and size, not a stand-in (the lead's ruling of Dec 5, 2026, 10:27 PM MT); full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts); in a move every hour, the tube and the NOW mark are drawn at the three grades their arrival hands (glass, vapour, opacity) in 8 levels: as the glass clouds over a body of vapour stands through them and their rim and own light go, and as they thin they are mixed into what is behind them from the outline inward (src/world/small/arrival.ts, tests/small-arrival.test.ts; the glass has no presence of its own to hand, so the thinning is the outline's fade, widened). No stand-in path is left in it. The tube takes the sun by where it faces: its wall's body is one soft mass toward the sun of light() and its core's two, toward the sun and away, so the arc that looks to the sun is cream and the arcs that run along the light are clear (settings RING.tubeBody, RING.core); the ticks are of the wall's glass. A clear night's body (the moon alone, the stars) stands outside the tube's line at 11, 12 and 1 of the clock face by a table fitted to the pictures (RING.nightOut), no rule of the kit's, each body measured against its own tube (the picture's ring is no true circle; a soft measure, said so in the settings). At the third look: by radial cuts of Dec 5, 2026, 11:10 PM MT on iPad 01 (cut.py, rays at the angle and 1 degree each side, the mean between the tube's two lines) the tube's body is (149, 133, 146) at 285 degrees against the picture's (149, 135, 144), (50, 55, 86) at 345 against (47, 76, 107), (112, 100, 116) at 315 against (96, 100, 122); still unlike the picture: the tube's two lines are blue white where the picture's are warm white and as bright on the top arc as on the left where the picture's dim, the dark line by its far edge is missing, the sculptures on iPhone are the list-size shapes. Dec 5, 2026, 11:50 PM MT: on iPad the moon is a full cream body inside the glass's bright thin line with one still glint on its outer rim line (MEASURED on iPad 01's 10 PM moon, the mean of the pixels whose red, green and blue sum over 450: (191, 178, 187) against the picture's (200, 183, 177): bluer than the picture's, and without the picture's dark line inside the rim and its fine sparkles), and the stars are faceted glass with a bright line and a bead at the heart (the bead is the sun's warm colour where the picture's is white; on iPhone it glows wider than the picture's). Dec 6, 2026, 4:40 PM MT (the lead's rulings of 4:14 PM and 4:37 PM MT): the ring's cloud is the family's mesh in this folder's dress (CLEAR_CLOUD.ring): a filled body, not seen through, its middle inside 10 levels a channel of the picture's on iPad and iPhone 01 Now (148,130,138 against 155,136,138; 142,121,136 against 146,130,136), a thin wall with the bright line at the edge, pale masses apart with creases between, three still glints. Still unlike the picture, plainly: seven soft puffs where the picture has four blown lobes; blue-violet creases where the picture's are neutral dark; no dark middle low at the centre; the outline one even white line all round where the picture's is broken glass light, brighter at the top; on iPhone the body is paler and pinker than the picture's grey mauve and the low margin is pink; no line where the forms meet inside the body. THE DOOR AND THE SHARE (Dec 7, 2026, 1:05 AM MT; kit/FAULTS.md 162; src/world/small/door.ts, settings DOOR and RING_SHARE; tests/small-door.test.ts, tests/small-share.test.ts): behind the preloader the drawer's warmBuffers makes, one piece a call, the ring of the frame last handed as it stands at rest at every level with the NOW mark's 13 levels, then every program the ring can ever be drawn by (58, counted on a card that draws nothing); after it a frame at rest and a bar of it make no program and no buffer, and the ways in, a fade, the sun's, the eye's, a width's and a level's step, another code, kind or layout make no program. NOT REACHED by the door: the buffers of the ways in, of a width's, the eye's and the sun's step, and the ring's buffers at rest when the frame behind the preloader stages no hours. The ring has no image in the water on either layout (neither approved picture has one); iPhone's ring is drawn in the eye's pass alone (light glass never reads the back pass); on iPad at medium and low the hours take their small recipes in the eye's pass alone. On the showcase day: iPhone 17 calls and 18,844 triangles at every level, iPad 34 and 64,136 at high, 20 and 25,040 at medium and low. NOT HELD: twelve hours alike of a cloud with its weather (two draws) are 27 calls on iPhone (share 20 at low, 24 at medium), 30 on iPad at low (26), 54 on iPad at high (40). Dec 7, 2026, 1:40 AM MT: the five stars of an hour (I07) have half the steps along a spindle at the small size, the section kept (settings RING_STAR_SMALL: 1,440 triangles for 2,400; twelve of them were 34,996 on iPhone against 30,000 at low and are 23,476). It is by size, so iPhone's capture has it too: 8,746 px of 3,013,524 differ by more than 8 on iPhone Now, frame 600 (the upright arms' edge a little brighter). A cut of four sides was tried first (1,040) and dropped: 30,033 px, a white edge and a halo the picture lacks. An earlier line of this row called the stars suns and held them to a small thing's 1,200: both in error, an hour sculpture's cap is 6,000 (kit/03-METHOD.md part 15). THE DOOR, LIVE (the lead's word of Dec 7, 2026, 1:48 AM MT): the door is proven on the card (tests/small-door.test.ts), UNKNOWN live: no live page has been measured through the app's own call of the world's door. THE SMALL STAR'S STAIRS (Dec 7, 2026, 2:16 AM MT; settings RING_STAR_SMALL, RING_STAR_SMALL_LOOK, GLEAM.ringStar.own; out/looks/small/RECIPE.md): at the small size the hour's star is 0.86 of its reach with tips 3 px and 1.7 px wide, its outline fading over 3 px, its line lower and cooler, its body brighter and its heart a white light of its own colour held to the hour; iPhone Now by one cut: 38 by 49 px, mean 147, 142, 160 beside the picture's 37 by 46 px, mean 157, 153, 165 (before: 43 by 55 px, heart peach). STILL DIFFERS: the outermost pixel is on or off, so at 3x the arms still step; no white spine with darker flanks along an arm; iPad's star at high keeps its hard edge. A CLOUD AND ITS WEATHER AS ONE DRAW (Dec 7, 2026, 3:19 AM MT, the lead's ruling by the stills; settings RING_JOIN; src/world/small/join.ts): I27 (fog) is one draw at every level and in capture, I03 (partly cloudy) and I12 (rain) at the level low alone (the tree's two draws stand at medium, high and capture; the ruling of 3:39 AM MT); I09 and I17 are never joined (the moon stays the tree's; the bolt's white does not live in a join). On the showcase day the ring is 16 calls on iPhone at low (17) and 19 on iPad at low (20). STILL DIFFERS: joined, the fog's bars are whiter and flatter; a joined drop holds one light (its point, no pale foot); the small joined I03's cloud is white to its foot where the tree's base is clear glass (a body with a fire has no hollow), with about 2 px of grey left above the foot's line. THE RING'S CRESCENT (Dec 7, 2026, 4:59 AM MT, the lead's ruling by the sheet; settings MOON_SHAPES.ringMedium and ringSmall, RIM_LIGHT.pearl and silver): its shape is the pictures' by a cut of two circles (iPad 01 outer 42.4 px, inner 39.4, 30.4 apart; ours 42.3, 38.9, 31.5; iPhone 01 38.0, 31.7, 23.8; ours 38.3, 31.5, 24.1); its body is two rows of small pale masses at the outlines and a middle row, 150 in all, so a dark line stands inside the lit outline; at the small scale its face is a darker silver (iPhone 01's face 137, 122, 132; ours 134, 109, 111). STILL DIFFERS: iPad's face is flat cream with no grain and its lit line is 5 px for the picture's 2, on the side to the sun alone; iPhone's face is brown-mauve for a blue silver with the tube seen through it, with no bright line round the hollow; on iPad at medium and low the ring's moon wears the small scale's shape and face and changes at the step from high. THE DOOR BY NAME (Dec 7, 2026, 5:38 AM MT; the world's partsOf and warmPart): the ring's door reads the frame that will be drawn and walks it at rest, and at the step fill it is done at once and makes nothing. STILL MADE by the first frame after the door, measured in capture on iPhone thunderstorm: 5 programs that differ from the door's in the output colour space alone (no target is bound before the first frame) and 4 geometries keyed by the frame's light, which no door has before the first frame."
     },
     {
@@ -286,7 +286,7 @@
       "unit": "icons",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "2e9eb4d0531b57669e8ca08acc575ce5d13071d18cf68964c19ca6c241f769f6",
+      "sha256": "918732bcdabbac835dd3de8ee59b5549da8b7a4d1a878effe9c7b8e635646184",
       "says": "ENDED as a stand-in Dec 8, 2026, 4:08 AM MT (the lead's order of Dec 7, 8:08 PM MT, 4: the 24 codes; D300: a gated head retires stand-in rows). Every icon code of src/data/codes.ts (I01 to I39) has a make of its own in src/world/small/index.ts (piecesOf; the numbers in src/world/small/settings.ts, each code's row with its cut's measures, its looks and what is NOT the picture's), in the hours' list and on the hour ring of iPad and iPhone; the last made was I08 Mostly clear night. The stand-in (one plain bead of pale glass for every code not made; the lead's order of Dec 6, 2026, 12:44 AM MT) is out of the code: its flag STAND_IN_CODES_NOT_MADE, its bead NOT_MADE, its path in piecesOf, the drawers' standIns lists and the door's stand-in dress. tests/small-standin.test.ts holds that this folder makes every code the data layer names and that the flag and the bead are gone; a name that is no made code draws nothing. Built means made, not judged: where each code's look falls short of its approved cut is written in settings.ts beside its row and in the builder's reports, and goes to the score. The draws over METHOD's 1 for a small thing stay flagged under the part icon-boxes (STAND_IN_ICON_BOX_DRAWS)."
     },
     {
@@ -294,7 +294,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Since Dec 6, 2026, 12:45 PM MT its wall holds a few warm points in the glass's body, lit by the sun of light() (PLATE.sparkle): the sources of the water's glints under a plate, whose images the water draws, on Desktop and iPad only (none on a plate whose icon is small, the iPhone's, where they stood as coarse crumbs); they are round dots, not yet the picture's short upright strokes. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -302,7 +302,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; its light swirls about a knot near its middle by the glass's seam (fire.swirl, the world's; SUN.swirl, amount 0.12: at an icon's size the threads fade to their mean, so a pale gold middle with broad arms reads, no wires); the drops of a rain icon are one mesh and one draw (the glass's pieces). Besides the four, on plates alone (PLATE_CODES; the hour ring and the lists draw the small things' own): I09, Partly Cloudy Night, the crescent drawn first and a clear cloud before it that is told less than whole so the moon shows through (2 draws, 4,724 triangles; small 820 and 2 draws, a cost against METHOD's table of 1 draw entered by the lead in kit/FAULTS.md). I09 is a look in progress, NOT the approved picture yet (Dec 6, 2026, 11:50 AM MT): the cloud reads as an outline round an empty dark inside, its rim a flat pale band of one width, not a thick rolled rim with the sky's image and fine specks in it, and the moon is still the brightest thing of the icon; the moon is a pale pearl, not clear glass, and carries no warm light where its lower horn meets the cloud; its upper horn is about 7 degrees short of the picture's. A visitor meets it where the row asks I09 (sky code sct at night, src/data/codes.ts). And I19, Thunderstorm at night (THUNDER_NIGHT): the crescent and the bolt one mesh of two pieces under one dress (the glass's pieceLook: the crescent clear, the bolt its pale body), drawn first, then I17's dark cloud (2 draws, 4,748 triangles; small 844 and 2 draws). I19 is a second look, NOT the approved picture yet (Dec 6, 2026, 12:45 PM MT): the smoke (I17's too) is one soft dark knot in clear glass, not the picture's black twisting wisps; the crescent's light within is set by the measure against the picture (Dec 6, 2026, 6:45 PM MT: the picture's crescent's median luma 199 of 255; ours 65 at lightShare 0.03, 104 at 0.1, 128 at 0.2, so 0.2), and by eye it is a flat tan body, smaller beside its cloud than the picture's and half hidden by it, not thick clear glass bright on its rim; no forecast kind of the build's fixed stills gives I19 (kind=thunderstorm is I17 by day and by night), so it is seen only where the row asks it (sky code tsra_sct or tsra_hi at night); the bolt is I17's height and reaches as low as I17's but is a pale blade, not clear glass with bright edges; at night the cloud and the bolt go near black; no lightning (D7, D8), no light of the bolt on the plate and the water, the moon is not seen through the cloud's clear rim, the bolt carries the crescent's rim and inner line for its own. No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one); the cloud before the sun carries no stand-in of its own (STAND_IN_CLOUD_BESIDE_SUN, off since light() carried the sun's ball, is taken out). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts. THE DOOR (Dec 7, 2026, the lead's orders of 8:21 and 8:32 AM MT): the drawer has a door behind the preloader (warmBuffers): asked with the frame that will be drawn it makes the dresses that frame's passes draw the icons with, by the draw's own walk, and meets their programs one link a call (the glass's own door of a dress, asked by the name of the pass the walk stands in, so a dress drawn in one pass meets that pass's program and no other: no program the frame never draws is linked); the frame's draw then makes none (tests/family-door.test.ts). It answers only when it is asked with a frame that holds the icons. GROUP 1 (Dec 7, 2026, 11:26 AM MT; the lead's ruling of 10:13 AM MT; first making, on plates alone): I02, I04, I05, I08 and I10 are each a row of two shares (PAIRS: the body behind's and the cloud's) and a row of places, two draws, the body behind first: I02 and I04 the sun and I03's cloud before it (the cloud takes the sun as light()'s nearby light, as I03's does), I08 and I10 I06's crescent in I09's lighter mesh and the cloud, I05 the white cloud cut less fine (CLOUD.backDetail) and greyer (CLOUD.backBright 0.4 of the front cloud's light; since Dec 7, 2026, 12:10 PM MT: it was I17's dark cloud, a black hole by night, the lead's fault of 11:44 AM MT) behind the cloud. No new body, dress or shader text. NOT the approved pictures yet: every cloud is one shape, an opaque pale body by day and dark at night where the pictures' are clear glass with white vapour and specks; I05's back cloud is a greyer cloud of the one shape where the picture's is clear glass with grey smoke (LOOKED AT Dec 7, 2026, 12:55 PM MT by day, at dusk and by night beside the picture, out/looks/family sheet 57: by night a dim blue-grey cloud a little darker than the front one and no hole; by day nearly as white as the front one, where the picture's back cloud holds dark smoke); at night the cloud before a sun is a warm brown body lit by its sun where the row's other clouds are dark; I08's crescent is I06's thinner one. MOTION 4.5's slides are made: the small cloud of I02 and of I08 as I03's, I05's back cloud at 0.75 of it (0.015 m on the 0.6 m sculpture); the light that slides in the cloud (I04, I05, I10) is not."
     },
     {
@@ -310,7 +310,7 @@
       "unit": "icons",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "BUILT (Dec 6, 2026; it was the stand-in crescent of faults 87 and 92). TODAY's plate at night, when moonRule asks I37, I38 or I39 (the half, the gibbous, the full moon): the family's icons drawer draws the ball moon of icons/platform I37 to I39 (settings.ts, MOON_BALL; index.ts, moonBallPieces): a whole ball of clear glass that bends what lies behind it as a ball does (the sea's line stands turned over in the clear half; its leaving ray lands the glass's own 2.5 m behind it), then on it a pearl half ball a hair larger than the ball (1.02 of its radius: inside the ball the ball's depth hid it whole), its dome turned from the right toward the eye by the code (0 degrees the half, 22 the gibbous, 90 the full), so the line between pearl and clear is the half ball's own edge. Two bodies of the one glass at one place, two draws. The pearl is the moon's own light (a moon is a light, D91): the glass's inner light in NIGHT_MOON.light's colour, one bell high on the lit part (brightest above, falling off below, so the pearl has a ball's form) and the gleam's band crossing it once a loop (MOTION 4.4), held to its fit on the screen at every hour (moonShare); no fill, no lamp, no pass, and it throws nothing on the plate or the sea. I06 is the family's crescent (settings.ts, MOON) and has no row here. LACKS: the ball does not turn (MOTION 4.5: the clear dark half catches a thin rim light as the ball turns); the pearl is matte, with no soft highlight and no warm cast low down as the pictures have, and a little of its light stands in the clear half beside the line; the clear half shows the night's sea turned over, dark and faint beside the pictures' dusk, and mirrors nothing on its front; the full moon is a pearl with no glass seen round it; the turn is cut in three steps, not led by the moon's lit share; in the lists and on the ring the three codes are the small icons' own."
     },
     {
@@ -318,8 +318,8 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/bead.ts",
-      "sha256": "7f3848dfc20521ddcd18a5fae164ba5ac70cad0f178e5720d69cbd207445a88e",
-      "says": "STAND-IN. A plate is never empty: every code of I01 to I39 the family has not built (it builds I01, I03, I12 and I17, I06 and I07 since Dec 6, 2026, 6:50 AM MT, I09 on plates since Dec 6, 2026, 9:28 AM MT, I19 on plates since Dec 6, 2026, 11:55 AM MT and I37, I38 and I39, the ball moons, since Dec 6, 2026, 5:50 PM MT, I02, I04, I05, I08 and I10 on plates since Dec 7, 2026, 11:26 AM MT, I11 and I13 on plates since Dec 7, 2026, 9:22 PM MT (head A 06f978e8, gated whole), and I14, I15 and I18 on plates since Dec 7, 2026, 10:28 PM MT (the option's head 28080641, gated whole); 18 codes take the bead: I16 and I20 to I36) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built."
+      "sha256": "a8e6a3ce76397486cb2f816cb60934f852a7f08284feb408e54e23cfd784833a",
+      "says": "STAND-IN, a FIRST FORM since Dec 11, 2026 (Brandon's order of that day: the missing parts first, each as a first form that runs). The 18 codes the family has not built as platform sculptures (I16 and I20 to I36: rain with a rainbow, snow, blizzard, rain and snow, sleet, freezing rain, windy, windy and cloudy, fog, haze, smoke, dust, hot, cold, tornado, hurricane, tropical storm, aurora) are drawn over their plates and pillars by the small things' own make of that code (src/world/small/, `createDomeWeatherDrawer`, the same road the jars of Places take for such a code: src/world/land/dome-inside.ts), at the icon's place and span, in place of the clear bead that said nothing of the weather. So a plate now shows the right icon of its day. It still stands in for the platform sculpture of icons/platform: it is a small thing's detail; it does not form with its plate (it stands whole once half the icon's glass is here, `GUEST_FROM`); its programs are made at its first draw and not behind the preloader. The bead itself (bead.ts, `beadBody`) is kept and is drawn nowhere a visitor sees. A code leaves this row when its own make is built."
     },
     {
       "name": "place-at",
@@ -342,7 +342,7 @@
       "unit": "tonight",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "Tonight's long glass tube across the sea (MOTION 7.3). Built, a first making, by the stage's builder Dec 11, 2026: one round tube of clear glass on a smooth line through the picture's rows, one mesh (src/world/stage/geometry.ts, `ribbonBody`), in the rod's dress as it stands. Not yet on the night's temperature line; not yet like its picture (no warm light inside, no hour marks). It was a run of still boxes."
     },
     {
@@ -350,15 +350,15 @@
       "unit": "tonight",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "2e9eb4d0531b57669e8ca08acc575ce5d13071d18cf68964c19ca6c241f769f6",
-      "says": "The hour sculpture over each hour of the ribbon (MOTION 7.3), made by the small things' builder: the glass icon of the hour's code (the stage hands `values.code`), as an hour of the ring is drawn, at 0.65 of the stage's box (settings: TONIGHT_HOURS_SHARE; registered in registerSmallParts). Built Dec 11, 2026. Not made: the glint as the bead passes, the hour now at full strength and the others at half, the image in the water. It was a stand-in: one turning box an hour."
+      "sha256": "918732bcdabbac835dd3de8ee59b5549da8b7a4d1a878effe9c7b8e635646184",
+      "says": "The hour sculpture over each hour of the ribbon (MOTION 7.3), made by the small things' builder: the glass icon of the hour's code (the stage hands `values.code`), as an hour of the ring is drawn, at 0.65 of the stage's box (settings: TONIGHT_HOURS_SHARE; registered in registerSmallParts). Built Dec 11, 2026. Its image stands in the water (the water's stand: STAND.hourPart, standTight) and each hour gives one glint a loop, a star of light at its foot as the loop stands at i ÷ n (settings: TONIGHT_GLINT; motion: tonightGlint; with reduced motion every other loop). Not made: the hour now at full strength and the others at half; the glint is timed by the loop, not yet by the stage's travelling bead. It was a stand-in: one turning box an hour."
     },
     {
       "name": "pillars",
       "unit": "week",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "This week's seven glass pillars standing in the sea (MOTION 7.4; approved 03). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): each day's staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as the rod with no marks, one closed round mesh as wide and as tall as the box (0.1 m wide, the heights in the order of the showcase highs), a flat top and a foot with rounded edges, dressed as the rod is (clear solid glass at the full grade bent by its own radius) and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles a pillar in capture on every size; on Desktop 960 at high and medium and 384 at low; on iPad and iPhone 384 at high and medium and 192 at low (ROD.less, as the rod). It was a stand-in (one still box a day in src/world/standin/index.ts) until then. What it lacks: the picture's pillars end in a full round dome and this top is flat with a small rounding; the heights are the showcase's own order and not the days' highs; no light of its own, no rising in the move beyond the forming (MOTION 7.4); a pillar is made when it is first met, at its layout's three levels in that frame, not behind the preloader."
     },
     {
@@ -374,7 +374,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/vapour/sheet.ts",
-      "sha256": "2ea74b7a2fdd0e2578875726f931b21ac2108d875cf1dab392bac1e31c94b510",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
       "says": "The white wisp that climbs inside each of This week's seven pillars (MOTION 7.4: \"In each a white wisp climbs from foot to top; the pillar for TODAY leads, at full brightness, the others at 70% (start)\", \"Each wisp climbs its pillar once per loop\", \"Wisps and bubbles close every loop\"; approved 03). Built Dec 8, 2026, never a stand-in, as its first making (the lead's ruling of Dec 8, 2026, 7:10 AM MT, on the sixth sitting's form): drawn by its own drawer (`createWispSheetDrawer` in this file, registered with the world by `registerVapourParts`) with no object of its own. It reads the frame's pillars (the stage's, read and never written) and draws ONE upright card inside each under one shader material of the vapour's own: not the cloud's march. The card is built from the pillar's own box as handed (0.8 of its width, from its foot to half a width under its top, never under 0.55 of its height). Its text is one veil about a centre line that wanders and stands off the pillar's middle, two curling strands each spread into a feather and thinned where the frame's own noise tile is high; the cover is two to the power of minus a sum of falls, 0.33 at its densest, so the sky reads through all of it. Everything travels as one function of the height less the loop's share, by whole tiles and whole turns a loop, so the loop closes by construction. TODAY's stands at full brightness and the others at 70 %; under the reduced-motion word every wisp stands at half brightness and climbs at the same speed (MOTION 7.4, Reduced motion); it fades with its pillar's arrival (the glass's share times the opacity). Drawn after the glass (the pass `front`) WITH the depth test and writing no depth: each point is tested nearer the eye than it stands by 1.25 of the pillar's half depth along its own ray, so it lies on the eye's side of the near wall at the same place on the screen and whatever stands before that wall hides it; drawn in the sea's mirror too. Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, the glass's very uniforms, read and never written): no lamp and no tint of its own. Its one program is made behind the preloader (`warmBuffers`). STILL DIFFERENT from the picture, by the lead's eye and the builder's at 1 to 1 (at frame size it reads as smoke, rose-white): it is a winding band with smooth sides where the picture has feathered, see-through filaments; creases show where the two strands cross; a lump stands low in the fourth pillar and the foot spreads in the third; it is brighter and more solid than the picture's; the pillar's glass does not bend it (it is drawn after the glass); the sea holds no wisp's image at the pillars' feet (the sea reads its mirror as a blurred, dimmed column)."
     },
     {
@@ -382,7 +382,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3; approved 04 and 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of about 9:54 PM MT, row 1): ONE mesh for the page (ringBody in geometry.ts), a round hoop made by the family's ringMesh by import, as tall as the staged box and turned about its upright until it is as wide as the box, with a pointed mark out of it and one into it at each quarter (cones by taperMesh; the points stand outside the box, which is the ring without them); drawn by the marks' own drawer (createMarksDrawer in index.ts, handed the mesh and the dress) in the pillars' dress as it stands (ROD.domed), in the glass's three passes, forming in a move as one body by its arrival. The same mesh at every level, on every layout and on both screens. It was a stand-in (one bobbing tan ring in src/world/standin/index.ts) until then. What it lacks: it reads as two fine warm lines where the pictures have a thick glass tube with broad white highlights, a second line inside and sparkle; its line is warm all round where the pictures' is a cool white, warm only low on the left; the points are plain cones where the pictures' are spindles with a bulb at the hoop, the north and south ones longer; nothing at the foot, where the pictures' south point meets the water with a ripple and an image; the hoop is about 5 percent larger than the pictures' on Desktop by eye (the staged box, not measured); no lighter cut at the low level; the scene's value pointM is not read (the points' length is a share of the box's height)."
     },
     {
@@ -406,7 +406,7 @@
       "unit": "moon",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Moon's glass ball (MOTION 6.5; approved Desktop 8, iPad 8, iPhone 8). Built by the family's builder in src/world/family/ (a seam the lead granted Dec 7, 2026, 11:22 AM MT; first making): the family's clear ball of I37 to I39 as wide as the stage's box, cut finer (MOON_BALL.screen in settings.ts), and in it the lit part at the day's own share of the ball's face by area (the stage's values lit and waxing of the object, from moon.lit and moon.phase), on the right of a moon that grows and on the left of one that wanes: under the half, I06's crescent between its outline and the terminator's half ellipse (crescentForm in geometry.ts); from the half up the half ball of I37 to I39, turned; under half a percent, and with no value, the clear ball alone. Two draws in each of the glass's three passes, by the icons' own drawer and its door behind the preloader, asked by the row's name (createIconsDrawer(context, 'moon-ball'): the door is the icons' own, so the ball's programs are met before the first frame). The lit part is drawn nearer the eye along the eye's own line and smaller by as much (nearerM), so it is seen where it stands in the ball and the ball's front face does not hide it. tests/family-moon-screen.test.ts holds MOTION 6.5's test (the lit share within 2 points at 0, 21, 50 and 100 percent and between, and its side). It wears a glass of its own size (MOON_BALL.screen.ball and .glass: a quieter glint, a fine outline, a pearl with no image through it), by eye in five lab stills. LOOKED AT Dec 7, 2026, 1:00 PM MT on the three sizes beside the three approved pictures (out/looks/family, sheets 58 and 59), and it is NOT the approved picture yet: the crescent at the day's own 21 percent by area is as wide at its thickest as the picture's (MEASURED Dec 7, 2026, 2:30 PM MT on Desktop's still and the picture at luma 160 and over, along the ball's radius at its middle height: 92 px of the 1x cell, the picture's 93; it was written here as a third as wide before it was measured, which was wrong) but thins sooner toward its horns, which wrap 163 degrees of the ball's outline where the picture's wrap 213 (the picture's crescent is drawn fatter than its 16 percent: it keeps its full width from 60 degrees under the middle to 20 over), and it stands upright where the picture's leans (its horns' middle about 20 degrees under the ball's); the pearl is a flat even white with no mottle (its top horn stood toothed at three times the size, the lead's fault of 1:14 PM MT: the crescent was I06's cut, a plate icon's, and is cut four times finer since 2:30 PM MT, MOON_BALL.screen.pearlFine; the steps of one pixel along its edge are the page's own and stay); the clear part is a dark navy with a hard line of the sea turned over, where the picture's is bright clear glass with a thick wall, sparks and a soft horizon; the left limb carries a soft warm arc where the picture has a fine line and one bright point; nothing of the ball lies on the sea below it. NOT made yet: the ball's turn of 2 degrees (a clear round ball shows none), the stars inside it (the row moon-stars). Before the family it was one bobbing box in src/world/standin/index.ts."
     },
     {
@@ -454,7 +454,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, and in two where the sculpture's row keeps it out of the sea's image (TOWER.less, mirror; fault 144, item 1), forming in a move by its own arrival. At a size's lower levels it has fewer faces round and fewer points a rounding (ROD.less; fault 144): 3,680 triangles in capture on every size; on Desktop 3,680 at high and medium and 1,536 at low; on iPad and iPhone 1,536 at high and medium and 800 at low, so a live high on iPad and iPhone draws the fewer rod where capture draws the whole one (accepted by the lead, Dec 6, 2026, 7:00 PM MT). It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top; the rod with no marks is made at the three levels of the layout in hand in the drawer's door behind the preloader (warmBuffers, the world's seam; fault 149), ONE mesh a call, which the app does not call yet, and a rod whose marks come with a value is made at its layout's three levels in its first frame, so a change of level makes no mesh; when no mesh is left a call of the door is handed on to each dress's own door (the glass's warmBuffers), so the GPU's buffers and programs of a dress are made behind the preloader too."
     },
     {
@@ -478,7 +478,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Sunny's ring of glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.65 of the ball; since Dec 7, 2026 the body carries the world's swirl, `fire.swirl` with the world's `FIRE_SWIRL`: two sets of threads, a knot a little right of and under the middle, sparks along the threads, four plain seed dots; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). Since Dec 7, 2026, 8:11 AM MT each ray carries a line of fire down its middle (the glass's `fire.rayLine`, Sunny's `rayLine` 24 and 10; the body's colour at the line's edges, light()'s sun at its middle) in a thinner outline (`rayRimThin` 2). LACKS: the rays are the picture's stout pins in outline and read as clear glass with one smooth cream-white line down the middle, where the approved Sunny's are warm gold glass, the line broken and sparkling, with a bright tip, a lit bulb at the root and warm outlines with glints; the rays away from light()'s sun are dim; no flare and no glint event (MOTION 3.1); the sun's short bright broken images in the water are the water's. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet."
     },
     {
@@ -486,7 +486,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Sunny's clear glass ball. It is in the one draw of `sunny-rays` (one body of glass: the ball and its rays) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.65 of the ball; since Dec 7, 2026 the body carries the world's swirl, `fire.swirl` with the world's `FIRE_SWIRL`: two sets of threads, a knot a little right of and under the middle, sparks along the threads, four plain seed dots; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). LACKS: the ball's rim is one thin line where the approved Sunny's is a thick double ring; the clear shell between the rim and the body shows the dark sky bent where the picture's is bright clear glass; the white light on its top is one small arc (`look.glint`) where the picture has several small stars; four seed bubbles where the picture has many."
     },
     {
@@ -494,7 +494,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Sunny's fire in the ball. It is in the one draw of `sunny-rays` (the amber body and the one inner light of the family's sun, inside the ball) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.65 of the ball; since Dec 7, 2026 the body carries the world's swirl, `fire.swirl` with the world's `FIRE_SWIRL`: two sets of threads, a knot a little right of and under the middle, sparks along the threads, four plain seed dots; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). LACKS: the body is pale combed wires on a flat peach field with short dashes for grains, where the approved Sunny's is deep orange with white-gold masses and round grains (MEASURED on the close view: its grains at luminance 245 and over cover about 0.4% of the body against the picture's 1.12%; the sparks' light stands at 14, the most that leaves Now's size without white grains); its glow does not breathe and the swirl does not flow (MOTION 3.1). The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -518,7 +518,7 @@
       "unit": "partly_cloudy",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The glass sun behind the cloud's shoulder (MOTION 3.2). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.partly_cloudy` in settings.ts (a larger ball with short rays, the gold body nearly filling it, in the stage's box behind the cloud's shoulder). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the built cloud in front of it hides what it covers, where the picture's clear glass shows the sun's ball and its left rays through the cloud; the core is an even gold disc where the approved Partly Cloudy's is a swirl; no glint event. The sun stands BEHIND the built cloud's shoulder since tree 34 at 45ec4e3e (the world's built cloud; seen in the family's thirty-eighth sheets, Dec 6, 2026, 4:49 PM MT): the place is the stage's box, the order of drawing the pipeline's, and the family moved nothing. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -558,7 +558,7 @@
       "unit": "showers",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The glass sun behind the cloud's shoulder (MOTION 3.5, the sun of 3.2). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.showers` in settings.ts (a larger ball with short rays, the gold body nearly filling it, in the stage's box behind the cloud's shoulder). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the built cloud in front of it hides what it covers, where the picture's clear glass shows the sun's ball and its left rays through the cloud; the core is an even gold disc where the approved Showers' is a swirl; it does not light the rain gold by a number of its own (light() does). The sun stands BEHIND the built cloud's shoulder since tree 34 at 45ec4e3e (the world's built cloud; seen in the family's thirty-eighth sheets, Dec 6, 2026, 4:49 PM MT): the place is the stage's box, the order of drawing the pipeline's, and the family moved nothing. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -628,10 +628,10 @@
     {
       "name": "blizzard-plume",
       "unit": "blizzard",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The plume tearing off the lee side (MOTION 3.10). Stand-in: one box at the right of the cloud, the wind being from screen left."
+      "state": "built",
+      "file": "src/world/vapour/sheet.ts",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
+      "says": "The plume tearing off the lee side of the blizzard's cloud (MOTION 3.10: \"a plume tearing off the lee side\", \"the plume tears off the lee side in rags\", \"veils, eddy and plume are streams\"; picture Blizzard). Built Dec 8, 2026 (the lead's ruling of 5:20 PM MT: the sheet's drawer WITH the streaks' uniform, three draws, no mirror pass), in place of the stand-in's box: drawn by `createPlumeSheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text), on three cards laid along the wind in the box the stage hands (the wind is from screen left, so along the box's own width), with four numbers of the text handed as one uniform in place of the wisp's own (the tile's width across a card 4, the strands' width 0.28, two whole lengths of its read a loop, the sky's share of the frame's two lights 0.8; the wisp's stand at 1.15, 0.22, 1 and 0.3 as before). The three feet stand 0.3 of the box's width inside the sculpture, low on its lee lobe, where the text's foot comes in behind the glass (it is drawn after the glass WITH the depth test, at its own place, writing no depth); they fan from near the wind's line down toward the sea, the longest the widest and faintest and the shortest the steepest and densest, so the body is densest at the glass and thins downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop. The loop closes by construction (whole lengths, tiles and turns a loop); under the reduced-motion word it travels one length a loop, half the speed (MOTION 3.10). It comes with its object's arrival (the vapour's share times the opacity). Lit by the frame's own light alone (the sun's colour and the sky's fill at the horizon, read and never written): no lamp and no tint of its own. Not drawn in the sea's mirror. By the level the frame names it draws three cards at high and in a capture, the two at the glass at medium and none at low (the lead's ruling of 6:11 PM MT, Dec 8: each card is a draw, and the frame's draws have a line by level). STILL DIFFERENT from the picture, by the builder's eye at 1 to 1: it is a torn rag of fine level streaks where the picture has a soft bright mist that breaks into scattered grains; its end is blunt, short of the picture's reach, because it gives way to the hours' column; it does not come down to the sea (the cloud stands higher over the sea than the picture's); its lower cards reach under the stage's box by about 0.4 of its height; it travels far slower than the wind's own speed; on iPhone and iPad it passes behind the hour ring."
     },
     {
       "name": "ice-cloud",
@@ -646,7 +646,7 @@
       "unit": "ice",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The 16 or so icicles on the underside, with drips (MOTION 3.11). A FIRST FORM, built Dec 11, 2026 by the family's builder under Brandon's order of that day (the missing parts first, each as a first form that runs): sixteen tapered, ridged rods of clear glass in one mesh and one draw (`iciclesMesh`, `createIciclesDrawer`; settings ICICLES), hung from the top of the stage's box `now.icicles`, lengths and places read by eye on the approved picture Showcase Freezing Rain and Sleet. Still: the film of water running down each, the bead at a tip and the glaze over the cloud are not built. The drips that fall are `ice-fall`'s. Before: a stand-in, one box hanging under the cloud."
     },
     {
@@ -686,7 +686,7 @@
       "unit": "fog",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Built, a first making, by the vapour's builder on Dec 7, 2026 (the lead's orders of 10:25 and 10:40 AM MT): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Eight reckoned masses in a row inside the box the stage hands (settings.ts, VAPOUR.bodies, `bank`), drawn at half their height, the march crossing the bank through its section; its read travels left to right through it by whole lengths of its tile a loop, one at 3 mph and up to three by the wind (the row's `travel`), so the loop closes. Its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Fog: it stands under the sculpture's foot where the picture's streak crosses its lower middle (the stage's box ends there; its top is the stage's number, src/scenes/fog/settings.ts); it is a soft streak with ends, where the picture's runs out of the frame on both sides; its top fringe is paler than the air; none of it is in front of the glass (MOTION's \"through\"); reduced motion's half speed is not made (whole lengths alone close the loop)."
     },
     {
@@ -694,7 +694,7 @@
       "unit": "haze",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Haze's glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.haze` in settings.ts (little amber and an even low light with no core: a flat dull peach disc). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Haze's are grey glass with a body; no glint event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. In this kind's dim air the lines are set low, or the rim read as a white ring."
     },
     {
@@ -702,23 +702,23 @@
       "unit": "haze",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Haze's sun orb. It is in the one draw of `haze-rays` and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.haze` in settings.ts (little amber and an even low light with no core: a flat dull peach disc). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the disc does not dim and clear as thicker haze passes it and its edge does not soften and firm (MOTION 3.13); no flare event. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
       "name": "haze-band",
       "unit": "haze",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dark band of haze across the middle sky (MOTION 3.13). Stand-in: one far box over the horizon."
+      "state": "built",
+      "file": "src/world/haze/index.ts",
+      "sha256": "577896d00a4b5f0a2bb984a5fc5da49f4b08d07bf802e87dbd06ecf78c9c90e7",
+      "says": "The dark band of haze across the middle sky (MOTION 3.13). Built, a first making, by the data's keeper on Dec 11, 2026 (the lead's order of 1:13 PM MT: missing parts first, each as a first form that runs) in src/world/haze/: ONE upright card where the stage's box stands, as wide as the box and 3.2 of its heights tall, with a small text of its own and no texture, drawn in `mirror` and `behind` (so the glass reads it and the sea holds its image). It takes light away and adds none: what the thickest haze leaves of the light behind it (settings.ts, `HAZE.left`) is multiplied into the frame. Two layers, each a soft body about a wandering middle line made of sines, softer above than below, swelling and pinching, with thinner stretches; they creep sideways 1% and 0.5% of the frame's width a beat, times the wind over 3 mph (1 to 2 times); the visibility sets the cover (whole at 4 km and under, 0.6 of it at 16 km and over). The loop closes: each layer is read at its place this loop and one loop on, mixed by the loop's share. The cover is none on the card's four edges. LACKS, by the eye against approved Haze: it is a smooth dark body with no grain and no wisps (the picture's band is cloud, with a ragged lit top and pale streaks under and over it); it holds no light of the sun (no warm lower edge); the peach disc does not dim and clear as thicker haze passes it (the family's row haze-orb); the event `flare` is not made; the stage's box (src/scenes/haze/settings.ts, BAND) was raised by the data's keeper from 2 to 6 degrees over the horizon to 6 to 10, where the band crosses behind the orb's lower half on Desktop as in the picture; it is ONE box for all layouts, so on iPad the band crosses the top of the hours' ring and on iPhone it stands over the ring, not behind the orb; the same form on every level."
     },
     {
       "name": "smoke-rays",
       "unit": "smoke",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Smoke's glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.smoke` in settings.ts (the amber takes the green too and the light is low: an ember-red body). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Smoke's are lit red from the core; no flare event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. In this kind's dim air the lines are set low, or the rim read as a white ring."
     },
     {
@@ -726,7 +726,7 @@
       "unit": "smoke",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Smoke's sun orb. It is in the one draw of `smoke-rays` and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.smoke` in settings.ts (the amber takes the green too and the light is low: an ember-red body). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the body carries the world's swirl faintly (dim ember threads, `KIND_SUNS.smoke.fire.swirl`) where the approved Smoke's is a brighter ember-red swirl, and its glass holds none of the picture's blue; it does not flow at half speed nor dim to a coal when smoke crosses it (MOTION 3.14). The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -756,10 +756,10 @@
     {
       "name": "dust-heap",
       "unit": "dust",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The heap of dust held in the top curl (MOTION 3.15). Stand-in: one small box at the upper right."
+      "state": "built",
+      "file": "src/world/dust/index.ts",
+      "sha256": "f62dbbd5e98ea459724e37f0983a892eed26bff3bf52171d450112d298d3df83",
+      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: grains that hop, the stream that feeds and sheds it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
       "name": "windy-streams",
@@ -772,10 +772,10 @@
     {
       "name": "windy-vapour",
       "unit": "windy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16). Stand-in: one box at the lee side, in front."
+      "state": "built",
+      "file": "src/world/vapour/sheet.ts",
+      "sha256": "ef3e3241ddae8352d559b207c471e05ea6c3694082daeef6fc6af94ac82a39e2",
+      "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16; picture Windy). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278 of 1:13 PM MT: missing parts first, each as a first form that runs), in place of the stand-in's box: drawn by `createWindySheetDrawer` in this file, registered with the world by `registerVapourParts`. It is the sheet's very text, the pillars' wisp's (no march, no new shader text, no lamp, no tint), on one card a stream of the wind sculpture, laid from the stream's tail along its run and past where its curl begins, a little before the glass; the streams' places are the world's own (`STREAMS.three`, src/world/glass/streams.ts), read and not changed; the box the stage hands is not read. Three cards at high and in a capture, two at medium, none at low. Lacks: it does not hover or turn with the glass, does not bend with the run, does not wind round the curls or peel off them."
     },
     {
       "name": "windy-high-cloud",
@@ -790,7 +790,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Hot's 12 glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.hot` in settings.ts (Sunny's body wider, its amber taking more green and far more blue: an orange body, gold low in it). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: no glare round the rays (MOTION 3.17: the 12 rays in glare) and no shimmer; the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Hot's are warm glass with a body; no flare, no glint event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet."
     },
     {
@@ -798,7 +798,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "Hot's sun orb. It is in the one draw of `hot-rays` (one body of glass: the ball, its fire and its rays) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.hot` in settings.ts (Sunny's body wider, its amber taking more green and far more blue: an orange body, gold low in it). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the body carries the world's swirl (gold threads, `KIND_SUNS.hot.fire.swirl`) but is paler and more even than the approved Hot's bright gold swirl, and the ball over it reads blue with a white cap where the picture's is warm; the ball's thick double rim; it does not breathe or flow. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -806,7 +806,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The glass thermometer with red liquid about 70% of the way up (MOTION 3.17). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): the drawer `createThermometerDrawer` in index.ts, the shape `bulbTubeMesh` in geometry.ts (a bulb under a round-topped tube, closed and round), the numbers `THERMOMETER` and `KIND_THERMOMETERS.hot` in settings.ts. Two meshes of the one shape, two draws in each of the glass's three passes, at grade full: the liquid first (a white body lit by light(), its colour what the liquid takes of it; no light of its own), then the glass round it, less than whole so the liquid shows through. It stands where the stage puts it, as tall as its box, the liquid at the stage's level (`values.levelShare`). LACKS: the liquid is a flat coral red where the approved Hot's is a deep red-orange with a bright core; the glass shows by its bright outlines alone (`KIND_THERMOMETERS.hot.glass`, stronger than the frosted one's since Dec 6, 2026, 6:04 PM MT), with little body of its own (no thick clear wall, no highlight down its side, no bubbles); thinner than the picture's (the stage's box, not moved); no scale marks; the level does not move; no glare, no shimmer round it."
     },
     {
@@ -814,7 +814,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The haze rising off the water (MOTION 3.17). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the cold's sea smoke): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Hot: it is one soft pale streak lying on the near water under the orb, seen from above, where the picture's haze stands over the far water at the horizon across the whole frame (the stage's box is on the near water, src/scenes/hot/settings.ts); nothing rises: the slow leaning columns of 3.17 are not made (the read travels across, not up); the stage hands it no wind, so the wind neither leans it nor speeds it; it is pale and cool where the picture's is warm and lit from behind (the tone is the world's). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -822,23 +822,23 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The large glass snow crystal with six arms (MOTION 3.18). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): one closed round mesh (`crystalMesh` in geometry.ts: a hub smaller than a spine's foot that only closes the middle, so the six arms meet in a small star and no ball is seen, six spines, on each six pairs of blades leaning 50 degrees outward, each a bar with level sides, a neck where it leaves the arm and a pointed end (thicker since Dec 6, 2026, 8:23 PM MT, the spine too, so the sun's line down each lies in a body), longest about the arm's middle so an arm's outline is a long diamond, the three longest pairs each with a pair of smaller ones; 13,120 triangles; numbers `CRYSTAL` in settings.ts), dressed by the one glass as clear glass, less than whole, with nothing in it and no light of its own (`crystalDress`), drawn by `createCrystalDrawer` in index.ts where the stage puts the kind's sculpture and as tall as its box, one draw a pass, turning in its own plane one arm spacing (60 degrees) a loop, an arm upright at frame 600 (it starts three quarters of a spacing on). LACKS: the picture's facets (ours are smooth round bars; the ridge is the sun's mirrored line down each, not a cut edge); the thin points of the shorter twigs show past the wider blades as thorns; its longest twigs stand nearer the hub than ours; the arms' ends are bare needles past the last twig; the frost at the arms' ends; the star at its middle is the arms' meeting only, not the picture's small bright one; light running out along each arm as it passes upright; the events `glint` and `frost.grow`; the small form's own mesh."
     },
     {
       "name": "cold-halo",
       "unit": "cold",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Stand-in: one thin bar where the ring's top stands; the ring itself needs a round shape of the drawer."
+      "state": "built",
+      "file": "src/world/light/halo.ts",
+      "sha256": "c1d3b041328c5ceb08cd85101a9bd621e99aab0a741de10c69691a9414d1ce3c",
+      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Built, a first form, Dec 11, 2026 (the order of 1:13 PM MT: a part that is missing is built first), by `src/world/light/halo.ts` and the part's lines in `src/world/pipeline.ts`: light only on an upright plane behind the crystal, drawn in the pass `behind` as the bow is: a soft band warm on its inner edge, a round light with a level streak at its left and right, and ice dust over both, thickest where the light is, each crystal flashing a whole number of times a loop; the ring and its spots shimmer by 6 % and are steady under reduced motion. Still to come: its image in the sea, the event `pulse`, flashes of 1 to 3 frames."
     },
     {
       "name": "cold-thermometer",
       "unit": "cold",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "6fb66afd289702dacc7c18ab45f9b99fe77a30cad73a13770c3df042408545bc",
+      "sha256": "4b6c77eb0d52882c193012d2b344ccebed4d3ce11cb453cbd2d9d4d00dbdee4c",
       "says": "The frosted glass thermometer with blue liquid low in it (MOTION 3.18). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): the drawer `createThermometerDrawer` in index.ts, the shape `bulbTubeMesh` in geometry.ts (a bulb under a round-topped tube, closed and round), the numbers `THERMOMETER` and `KIND_THERMOMETERS.cold` in settings.ts. Two meshes of the one shape, two draws in each of the glass's three passes, at grade full: the liquid first (a white body lit by light(), its colour what the liquid takes of it; no light of its own), then the glass round it, less than whole so the liquid shows through. It stands where the stage puts it, as tall as its box, the liquid at the stage's level (`values.levelShare`). Its frost is a thin white body cast in the glass itself (`frost`), so the glass reads milky and the liquid still shows. LACKS: the rime. The approved Cold's glass is white with ice needles standing out of it; this one is smooth and only milky (more frost made a white stick that hid the liquid). Also: thinner than the picture's (the stage's box, not moved); no scale marks; the level does not move; no image of it in the water beyond the mirror pass's own."
     },
     {
@@ -846,7 +846,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Built, a first making, by the vapour's builder on Dec 8, 2026 (the lead's order of 4:13 AM MT, one head with the hot's haze): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Six heaps of uneven height on the floor of the box the stage hands, joined in one row between two of no size (settings.ts, VAPOUR.bodies, `heaps`), drawn long, the march crossing the row through its section; its read travels left to right through it by one whole length of its tile a loop, so the loop closes. Thin by its kind's own density; its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Cold: it is one flat pale level bar with a strip of sky between its foot and the sea, where the picture's smoke stands on the sea itself, higher, soft and seen through, brightest in the middle, with tufts; nothing rises, leans or curls (the read travels across, not up; the stage hands it no wind); on iPhone it is a pale bar behind the ring and the crystal; its heaps reach past the box handed in depth (0.45 m each way of a box 1.2 m deep, src/scenes/cold/settings.ts). THE ROW FOLLOWS ITS BOX (the lead's order of Dec 8, 2026, 5:27 AM MT): its fineness and its length are reckoned from the form of the box handed (`high`, `across` in settings.ts), so the march sees the same body in a box of any width and height; in depth it does not follow yet (a heap is as deep as it is high)."
     },
     {
@@ -918,7 +918,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "0fc91b6e8893db24f942f64dab190a3118431d9fcf7875912e12fb8bb35f8339",
+      "sha256": "b1950e44823cc09ae3cb487fea6956829694ca9bfbe8aeda42787fc877ae3042",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {
@@ -1054,16 +1054,16 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "111e175783e41156a6e0766d73b125e9120116a9cb32580ea952e3e147bd76ce",
+      "sha256": "c8b0ea3f487a70c627fe353ac704f380bd35a2cbb6581e15ea55acfeb952c3a8",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
       "name": "sunrise-glow",
       "unit": "tonight",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
-      "says": "Tonight's warm glow on the ribbon at the time of sunrise (SCREENS section 4). Stand-in: one bobbing ball on the tube."
+      "state": "built",
+      "file": "src/world/stage/index.ts",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
+      "says": "The gold glow at the sunrise end of Tonight's ribbon (MOTION 7.3). ENDED as a stand-in Dec 11, 2026, a first form by the stage's builder: gold light inside the tube's own glass from where the sunrise falls on the line to the tube's east end, rising and falling by 5 percent once a loop (src/world/stage/index.ts, `ribbonGlow`; settings RIBBON.glow). No body and no draw of its own. Not yet like its picture: its colours are not yet on the water. It was a flat orange ball on the tube."
     },
     {
       "name": "arch-sun",
@@ -1078,7 +1078,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "Wind's arrow that points where the wind is going (SCREENS section 4; approved 04). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the two staged boxes are drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts): the shaft as the rod with no marks and the head as a rod that narrows to a point (taperMesh in geometry.ts; the stage's value `tip` of 0, ARROW_HEAD_TIP_SHARE), a turned cone, each turned to the wind's bearing by its box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles the shaft and 160 the head in capture; 384 and 96, then 192 and 64 at the lesser levels (the rod's sides). It was a stand-in (one bar through the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub and tail; the shaft's ends are the rod's flat ends; no swing of its own beyond the stage's bearing; made when first met, not behind the preloader."
     },
     {
@@ -1086,7 +1086,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "Pressure's needle (SCREENS section 4, R20; approved 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as a rod that narrows (taperMesh in geometry.ts) from the ring's middle outward to 0.2 of its foot's radius (the stage's value `tip`, NEEDLE_TIP_SHARE), turned to R20's angle by the box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 240 triangles in capture; 144 and 96 at the lesser levels (the rod's sides). It was a stand-in (one bar from the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub at the ring's middle (later, by the lead's word); no swing or settle of its own beyond the stage's angle; made when first met, not behind the preloader."
     },
     {
@@ -1094,7 +1094,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "The instrument ring's marks on Wind and on Pressure (SCREENS section 4, R20; approved 04 and 06): the part keeps the name `pressure-ticks` for now (the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B; a rename is the lead's). Built, plain first, by the stage's builder in src/world/stage/: 56 hair marks, one each 6 degrees but the four quarters where the ring's pointed marks stand, each fifth longer, staged as ONE set under one set of names on both screens (ringMarks in src/scenes/instruments.ts), so a change between the two screens holds them whole. All of them are ONE mesh and ONE draw a pass (createMarksDrawer in index.ts, marksMesh in geometry.ts), made once for the page and the same at every level: each mark a plain round bar of six faces from one end of its box to the other, by the stage's own taperMesh, dressed as the rod is (clear solid glass, bent by its own radius) and forming as one body. LEFT: the marks are clear glass and read darker than the pictures' bright hairs; the points of light that slide round the marks (MOTION 5) are not made; on Desktop and iPad the pictures' ring is seen turned and the stand-in ring faces the eye, so the marks stand on a true circle; the body is made when first met, in that frame, not behind the preloader."
     },
     {
@@ -1102,7 +1102,7 @@
       "unit": "moon",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "eec0975514b2d99ad32e6b115dee31b9ebfd6c093597736279f8fbcf1f6701c8",
+      "sha256": "ff8665b1cf8ab71189d1b2ceffe49b38fb6aec6d85c7550d20ba4d5e8be54324",
       "says": "Moon's glass stars inside the ball (SCREENS section 4; MOTION 6.5; approved Desktop 8, iPad 8, iPhone 8). Built Dec 8, 2026 by the stage's builder (src/world/stage/, `STAR`, `starBody`, the rods' drawer): each staged box one clear glass star of eight points as wide as the box (four long, four short, each a cone of four faces with a ridge to the eye, reaches measured on approved Desktop 08), in the pillars' dress, drawn after the family's ball in the glass's passes, with a light of its own at its heart that brightens once a loop at the star's own turn. What it still lacks: the stars do not hover or turn with the ball; no twinkle event; iPhone 08 shows other stars than Desktop 08 and the stage hands one table; the body is darker than the picture's."
     },
     {
@@ -1158,11 +1158,10 @@
     {
       "name": "pressure-hub",
       "unit": "pressure",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 06 Pressure - 2816x1584.png",
-      "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the needle stands with no hub (src/scenes/pressure/index.ts stages the ring, its marks and the needle, and no hub). The stage's seat: owner named by the lead at 5:04 PM MT, seat not heard."
+      "state": "built",
+      "file": "src/world/stage/hub.ts",
+      "sha256": "7d6537f8b5b7d4c2a78e1cdc2e924bd6ba5361ba108f6fe2a2cb6d6429cea9b7",
+      "says": "Pressure's hub: the ribbed glass disc at the needle's foot in the middle of the ring, as approved 06 has it. A FIRST FORM, built Dec 11, 2026 (it was entered not-made on Dec 10 on the lead's ruling of 5:04 PM MT): one closed body turned from a profile, a round disc whose two faces carry eight rings of ribs about a small boss, laid in the ring's plane and turned as the ring is, in the ring's own dress; drawn as the page's one body by the marks' drawer (src/world/stage/index.ts) and staged by src/scenes/pressure/index.ts as `pressure.hub`, 0.31 of the ring's height across. Its numbers are read by eye on approved 06 at half size and are not yet held beside the picture."
     }
   ]
 }
