@@ -82,9 +82,11 @@ function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: 
     const stand = document.createElement('canvas');
     stand.width = Math.round(width * ratio); stand.height = Math.round(height * ratio);
     const soft = document.createElement('canvas');
+    const edge = document.createElement('canvas');
     const pen = stand.getContext('2d');
     const softPen = soft.getContext('2d');
-    if (pen === null || softPen === null) return null;
+    const edgePen = edge.getContext('2d');
+    if (pen === null || softPen === null || edgePen === null) return null;
     pen.imageSmoothingQuality = 'high';
     const left = lay.x * ratio;
     const top = lay.y * ratio;
@@ -98,9 +100,12 @@ function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: 
     const b = Math.min(stand.height, Math.floor(top + tall) - 1);
     const out = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void => {
       if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
+      // The edge alone first, place for place: read small straight from the copy, the rows beside it (still empty) came into the read and thinned it.
+      edge.width = sw; edge.height = sh;
+      edgePen.drawImage(stand, sx, sy, sw, sh, 0, 0, sw, sh);
       soft.width = sw > 1 ? STAND_SOFT : 1; soft.height = sh > 1 ? STAND_SOFT : 1;
       softPen.imageSmoothingQuality = 'high';
-      softPen.drawImage(stand, sx, sy, sw, sh, 0, 0, soft.width, soft.height);
+      softPen.drawImage(edge, 0, 0, soft.width, soft.height);
       pen.drawImage(soft, dx, dy, dw, dh);
     };
     out(l, t, 1, b - t, 0, t, l, b - t);
