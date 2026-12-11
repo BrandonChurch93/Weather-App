@@ -36,7 +36,11 @@ export const RAIN = {
   // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
   // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
   // which still stands there).
-  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  // `leaveBeats`: the beats the stage plays an unform over where a page is left (the stage's FORM_BEATS; tests/rain-births.test.ts
+  // ties the two): the open fall under a leaving cloud reads its share by these, so the births stopped as the unform began and
+  // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
+  // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
+  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
   // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
   // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
   // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
