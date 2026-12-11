@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT } from './settings';
+import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -65,6 +65,17 @@ export const moonGleam = (loop: number): number => { const off = 2.5 * MOON.glea
 
 /** Where the pulse of light stands on the bolt, 0 at its top to 1 at its tip. */
 export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * loop);
+/**
+ * The bolt's light at a share of the loop (settings: BOLT.pulse; MOTION 4.4, `bolt`): where it stands on the bolt (0 its top, 1 its tip; null: the whole bolt, from its middle) and how strong it is, 0 to 1.
+ * Medium: it crawls, strongest in the bolt's middle and `low` at its two ends, so the step from the tip back to the top is no jump. Small: it stands and swells once a crawl. Reduced motion: once a loop.
+ */
+export function boltLight(loop: number, small: boolean, reduced: boolean): { at: number | null; level: number } {
+  const low = BOLT.pulse.low, swell = (turns: number): number => low + (1 - low) * (0.5 - 0.5 * Math.cos(TURN * turns));
+  if (reduced) return { at: null, level: swell(loop) };
+  if (small) return { at: null, level: swell(BOLT.pulsesPerLoop * loop) };
+  const at = boltPulse(loop);
+  return { at, level: low + (1 - low) * Math.sin(Math.PI * at) };
+}
 
 /**
  * One drop of a lane (METHOD part 11: drops that fall and return). `fall` is 0 under the cloud and 1 on the plate;
@@ -81,6 +92,16 @@ export function dropAt(lane: number, loop: number, lanes: readonly { start: numb
   if (f < 1) return { fall: f * f, size: 1 };
   const rest = (u - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare);
   return { fall: 1, size: 1 - ease(rest) };
+}
+
+/**
+ * True where a lane of a showers icon rains at `bars` of the piece (settings: BURSTS): the first lane always; another only the drop it let go inside a burst, for that drop's whole cycle.
+ * The drop's cycle is `dropAt`'s own (DROPS.cycles a loop, the lane's `start` into it), so a drop is whole from its swelling to its sinking or is not there at all.
+ */
+export function laneRains(lane: number, bars: number, lanes: readonly { start: number }[] = DROPS.lanes): boolean {
+  if (lane === 0) return true;
+  const cycleBars = MOTION.loopBars / DROPS.cycles, born = (Math.floor(bars / cycleBars - lanes[lane].start + 1e-9) + lanes[lane].start) * cycleBars, at = fract(born / BURSTS.everyBars) * BURSTS.everyBars;
+  return BURSTS.at.some((from) => at >= from - 1e-9 && at < from + BURSTS.bars - 1e-9);
 }
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */

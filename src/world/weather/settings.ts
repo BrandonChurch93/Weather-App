@@ -37,6 +37,14 @@ export const RAIN = {
   // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
   // which still stands there).
   births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
+  // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
+  // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
+  // gathered and not added: a drop born while the event runs is born nearer the curtain's line, by the line's place on the
+  // beat of its own birth, and keeps that place for its whole fall. `name`: the event's name on the frame. `rateK`: how
+  // many times denser the births stand on the line. `beats`: the event's length. `wide`: the curtain's half width (one
+  // sigma) as a share of the area's depth.
+  sheet: { name: 'sheet', rateK: 1.6, beats: 4, wide: 0.18 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the

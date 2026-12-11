@@ -107,3 +107,35 @@ export function slotBorn(slot: Slot, loop: number, loopS: number, births: RainBi
 /** The share of the veil that stands: it thins as the last drops land and gathers as the first ones fall. */
 export const veilShare = (births: RainBirths): number =>
   Math.min(Math.max(1 - births.stoppedS / RAIN.births.airShownS, 0), Math.min(births.startedS / RAIN.births.airShownS, 1));
+
+/**
+ * A sheet on one frame (RAIN.sheet; MOTION 3.7), for the rain's uniforms `uSheet` and `uSheetB`: the beats since the
+ * event began, the beats of it a drop may be born on (its length less the longest a drop is in the air, so the last
+ * drop gathered has landed when the event ends and none changes place in the air), the curtain's half width in
+ * metres, and how far a drop on the line is drawn to it (1 less one over the rate's multiple: the births there stand
+ * `rateK` times denser). `nth`: which of the frame's running sheets, the earliest begun first (a schedule may run two
+ * at once). None under reduced motion ("no sheet"), none while the event waits, and none where no such event runs.
+ */
+export function sheetNow(events: readonly { name: string; startBars: number; waiting?: boolean }[] | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean }, nth = 0): readonly [number, number, number, number] {
+  const beatS = at.loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar), born = Math.max(RAIN.sheet.beats - RAIN.births.airShownS / beatS, 0);
+  const none = [0, born, RAIN.sheet.wide * RAIN.areaM[1], 0] as const;
+  if (at.reducedMotion === true || born <= 0) return none;
+  const beatsOf = (one: { startBars: number }): number => (at.bars - one.startBars) * MOTION.beatsPerBar;
+  const event = (events ?? []).filter((one) => one.name === RAIN.sheet.name && !one.waiting && beatsOf(one) >= 0 && beatsOf(one) <= RAIN.sheet.beats).sort((a, b) => a.startBars - b.startBars)[nth];
+  return event ? [beatsOf(event), born, none[2], 1 - 1 / RAIN.sheet.rateK] : none;
+}
+
+/**
+ * Where in depth a drop is born under the frame's sheets, in metres: the same lines as RAIN_VERT's (./shaders.ts).
+ * `z`: the slot's own depth; `ageBeats`: the beats since its birth; `sheets`: `sheetNow`'s fours, the earliest begun
+ * first: the first one the drop was born under draws it, and no other; `midZ`: the area's middle.
+ */
+export function sheetBornZ(z: number, ageBeats: number, sheets: readonly (readonly [number, number, number, number])[], midZ: number = RAIN.areaMidM[1]): number {
+  for (const sheet of sheets) {
+    const on = sheet[0] - ageBeats;
+    if (!(sheet[3] > 0) || on < 0 || on > sheet[1]) continue;
+    const u = z - (midZ + (on / Math.max(sheet[1], 1e-4) - 0.5) * RAIN.areaM[1]);
+    return z - sheet[3] * u * Math.exp((-0.5 * u * u) / (sheet[2] * sheet[2]));
+  }
+  return z;
+}
