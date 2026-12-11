@@ -144,7 +144,7 @@ describe('the sea across a change of kind', () => {
     expect(acrossKinds({ kind: 'sunny' }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'sunny', kindShare: 0.37 }, () => own)).toEqual(own);
     expect(acrossKinds({ kind: 'cloudy', kindFrom: 'sunny', kindTo: 'cloudy', kindShare: 0.5 }, (kind) => (kind === 'sunny' ? [3] : [1]))).toEqual([2]);
-    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(3); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts, and the close view's (seaCloseTimes)
+    expect(pipeline.split('acrossKinds(frame.air, ').length - 1).toBe(4); // the two lines of tests/water-sunny.test.ts and tests/water-curtains.test.ts, the close view's (seaCloseTimes) and the storm sea's (seaStorm, tests/water-storm.test.ts)
   });
 
   it('a thing at rest is whole, and a fall with neither word lies whole (no still at rest moves)', () => {
