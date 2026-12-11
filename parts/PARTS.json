@@ -174,7 +174,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "fa78e5b3dda8afae7c88a7942ffcd316b1ed0ffd56b694eeb20ffa062d9f2802",
+      "sha256": "1f7c097e1480e1219867d8e01b3c20fa4590b15db301fa13975e550f327fd153",
       "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
