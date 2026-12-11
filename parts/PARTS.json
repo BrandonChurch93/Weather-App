@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "713193ea66b76d5f7a2aad96d06016505ff0eff3d13f251e2acc87b014a9ff5b",
+      "sha256": "537d1e00ceb88ff039f4dd4db9da17dbd3514f39645669ad0023c39e2990f2d3",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -246,7 +246,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "2148f4190f23abb83dd239e8108df9209d1fb0c45cb87e87e48f11852621832f",
+      "sha256": "50d44e7194d99e47982df5e4b75d0af8de67ad32e9f4ebe4b39f8edaa3ee549b",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -900,18 +900,18 @@
     {
       "name": "hurricane-spiral",
       "unit": "hurricane",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The glass spiral with two trailing arms, wrapped in white cloud bands (MOTION 3.20). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/glass/hurricane.ts",
+      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "says": "The glass spiral with two trailing arms (MOTION 3.20). Built, a first make, Dec 11, 2026 (the order of 12:52 PM MT: a part that is missing is built first), by `src/world/glass/hurricane.ts` and the part's lines in `src/world/pipeline.ts`: two like arms of clear glass that wind out from the eye and trail to a point, the lower a little shallower as the picture has it, and the eye's ring, ONE closed mesh of three bodies through the glass's own dress (the wind sculpture's), fitted to picture Hurricane and cut at three levels (7,168, 3,168 and 1,440 triangles) made at the first frame that carries the part. The glass is rigid: it hovers and turns as a whole, one cycle a loop, and forms by its own arrival. Still to come: the white cloud bands along the arms, their rags and the wisps in the eye (the vapour's), the dish of the arms and the bubbles in the glass."
     },
     {
       "name": "hurricane-eye",
       "unit": "hurricane",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The clear ring for an eye (MOTION 3.20). Stand-in: one box at the middle, toward the camera."
+      "state": "built",
+      "file": "src/world/glass/hurricane.ts",
+      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "says": "The clear ring for an eye (MOTION 3.20). Built, a first make, Dec 11, 2026, by `src/world/glass/hurricane.ts`: the family's own ring, one body of the spiral's mesh and drawn with it, so this part draws nothing of its own. Still to come: the wisps of cloud at its rim (the vapour's)."
     },
     {
       "name": "clear-night-crescent",
