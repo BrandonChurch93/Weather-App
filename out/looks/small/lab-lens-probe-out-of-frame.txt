@@ -1,0 +1,18 @@
+LENS at index 1.20 (turn at h 0.3, 0.5, 0.7, 0.85: 6.0, 10.8, 17.5, 26.2 degrees)
+  share of the band's drawn area (|h| to 0.85) whose turned sight leaves the frame: 16.1 % (by the TOP edge 8.1, the BOTTOM 4.4, a SIDE 3.5, behind the eye 0.0)
+  degrees of the ring where the TOP row is read by ANY of the width: 218.0; by a QUARTER of the width or more: 55.5; by HALF or more: 0.0
+  degrees of the ring where any edge is read by ANY of the width: 360.0; by a QUARTER of the width or more: 55.5; by HALF or more: 0.0
+  the TOP row by ring degree, share of the width: 0: 0.00, 15: 0.00, 30: 0.06, 45: 0.17, 60: 0.24, 75: 0.28, 90: 0.30, 105: 0.28, 120: 0.24, 135: 0.17, 150: 0.06, 165: 0.00, 180: 0.00
+  the BOTTOM row by ring degree: 180: 0.00, 195: 0.00, 210: 0.00, 225: 0.09, 240: 0.15, 255: 0.19, 270: 0.20, 285: 0.19, 300: 0.15, 315: 0.09, 330: 0.00, 345: 0.00
+  a SIDE by ring degree: 0: 0.12, 30: 0.02, 60: 0.00, 90: 0.00, 120: 0.00, 150: 0.02, 180: 0.12, 210: 0.07, 240: 0.00, 270: 0.00, 300: 0.00, 330: 0.07
+  at 90 degrees the sight leaves by the top for h -0.99 to -0.35 (the inner, lower side looks up)
+
+LENS at index 1.33 (turn at h 0.3, 0.5, 0.7, 0.85: 8.8, 15.8, 25.3, 37.0 degrees)
+  share of the band's drawn area (|h| to 0.85) whose turned sight leaves the frame: 30.5 % (by the TOP edge 13.8, the BOTTOM 9.4, a SIDE 7.3, behind the eye 0.0)
+  degrees of the ring where the TOP row is read by ANY of the width: 276.0; by a QUARTER of the width or more: 93.5; by HALF or more: 0.0
+  degrees of the ring where any edge is read by ANY of the width: 360.0; by a QUARTER of the width or more: 237.0; by HALF or more: 0.0
+  the TOP row by ring degree, share of the width: 0: 0.00, 15: 0.00, 30: 0.15, 45: 0.26, 60: 0.32, 75: 0.35, 90: 0.36, 105: 0.35, 120: 0.32, 135: 0.26, 150: 0.15, 165: 0.00, 180: 0.00
+  the BOTTOM row by ring degree: 180: 0.00, 195: 0.00, 210: 0.08, 225: 0.18, 240: 0.24, 255: 0.27, 270: 0.28, 285: 0.28, 300: 0.24, 315: 0.18, 330: 0.08, 345: 0.00
+  a SIDE by ring degree: 0: 0.26, 30: 0.04, 60: 0.00, 90: 0.00, 120: 0.00, 150: 0.04, 180: 0.26, 210: 0.09, 240: 0.00, 270: 0.00, 300: 0.00, 330: 0.09
+  at 90 degrees the sight leaves by the top for h -0.99 to -0.24 (the inner, lower side looks up)
+
