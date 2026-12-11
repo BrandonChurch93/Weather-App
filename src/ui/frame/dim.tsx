@@ -5,7 +5,9 @@
 //   flat    THE NAMED FALLBACK (D214; `search-dim` in parts/PARTS.json, state `fallback`): where the canvas draws no
 //           panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') one flat layer over the whole frame
 //           dims the interface under it and the picture alike.
-//   plain   iPhone and the small sizes: Search is a plain dark screen over the canvas (SCREENS line 547).
+//   plain   iPhone and the small sizes where the canvas draws no panels: Search is a plain dark screen over the
+//           canvas (SCREENS line 547). Where it draws them the means is `canvas` there too: the ground is the
+//           canvas's own panel `search-ground` and this layer is clear (a first form, Dec 11, 2026).
 // tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other.
 import { SEARCH_DIM_BRIGHTNESS, SEARCH_PLAIN_DARK } from './settings';
 import styles from './Frame.module.css';
@@ -14,7 +16,9 @@ export type SearchDimBy = 'canvas' | 'flat' | 'plain';
 
 /** Which means dims behind Search: `wide` is Desktop or iPad, `canvasGlass` whether the canvas draws this page's panels. */
 export function searchDimBy(wide: boolean, canvasGlass: boolean): SearchDimBy {
-  if (!wide) return 'plain';
+  // Off Desktop and iPad the canvas draws the ground too where it draws the glass (the panel `search-ground`, the
+  // world's builder's first form of Dec 11, 2026): the layer is clear there, and the rows' icons are seen.
+  if (!wide) return canvasGlass ? 'canvas' : 'plain';
   return canvasGlass ? 'canvas' : 'flat';
 }
 
