@@ -1,0 +1,7 @@
+== heart-t1: lock taken 08:37:27 MT; 1 pages planned, 70 s with the spare; free 1777811456 B
+hrt1 k tier null programs 100 calls 138 hours 12 6d051dbf33 errors 0 in 30.2 s
+hrt1 ab tier null programs 100 calls 138 hours 12 1339d186e9 errors 0 in 14.3 s
+hrt1 h50 tier null programs 101 calls 138 hours 12 cc21deab27 errors 0 in 14.4 s
+hrt1 h75 tier null programs 101 calls 138 hours 12 89e742c11d errors 0 in 14.0 s
+hrt1 w75 tier null programs 101 calls 138 hours 12 7bd0409c24 errors 0 in 14.4 s
+== heart-t1: ended 08:39:06 MT, exit 0

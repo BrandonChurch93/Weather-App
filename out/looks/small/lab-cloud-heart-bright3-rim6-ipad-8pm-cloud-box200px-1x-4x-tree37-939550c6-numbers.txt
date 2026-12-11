@@ -1,0 +1,18 @@
+PICTURE, approved iPad 01 Now
+   P 92 (105 88 91) = 0.77 of ground;  M 94 (99 91 102) = 0.79
+   left lobes' row: 122 to 164, mean 151 (167 147 149) = 1.28 of ground; ground 118
+k: bright 3, rim 6, NO heart
+   P 108 (132 101 105) = 1.09 of ground;  M 119 (134 114 124) = 1.20
+   left lobes' row: 94 to 175, mean 129 (156 122 121) = 1.31 of ground; ground 99
+ab: the foil, absorb 1.4 a span
+   P 88 (110 81 90) = 0.89 of ground;  M 94 (108 89 104) = 0.95
+   left lobes' row: 78 to 170, mean 114 (140 107 108) = 1.16 of ground; ground 99
+h50: heart 0.5, half over 0.1
+   P 105 (130 98 103) = 1.07 of ground;  M 106 (123 100 110) = 1.07
+   left lobes' row: 93 to 175, mean 129 (155 121 120) = 1.30 of ground; ground 99
+h75: heart 0.75, half over 0.1
+   P 104 (129 97 102) = 1.05 of ground;  M 98 (116 92 101) = 0.99
+   left lobes' row: 93 to 175, mean 128 (155 121 120) = 1.30 of ground; ground 99
+w75: heart 0.75, half over 0.16
+   P 101 (126 94 99) = 1.02 of ground;  M 94 (113 88 98) = 0.95
+   left lobes' row: 93 to 175, mean 127 (153 120 118) = 1.28 of ground; ground 99
