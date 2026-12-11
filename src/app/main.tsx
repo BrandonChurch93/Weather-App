@@ -35,7 +35,7 @@ import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import { beatsOfBars, type MoveNow } from '../motion';
+import { beatsOfBars, mapStepAlone, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
@@ -300,7 +300,7 @@ function start(): void {
   let shown: Address | null = null;
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
-    shown = moving !== null && moving.state.share < MOVE_HALF ? moving.from : store.address();
+    shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
@@ -840,7 +840,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
-        if (moving !== null && moving.state.share < MOVE_HALF) store.load(move.from);
+        if (moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF) store.load(move.from);
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
