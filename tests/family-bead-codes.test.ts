@@ -27,8 +27,9 @@ describe('family-bead-codes: a plate of a code the family has not built shows th
     expect(GUEST_FROM).toBeLessThanOrEqual(1);
   });
 
-  it('the parts list names it a fallback and no longer a stand-in', () => {
-    const rows = (JSON.parse(readFileSync(join(ROOT, 'parts/PARTS.json'), 'utf8')) as { parts: { name: string; state: string }[] }).parts.filter((part) => part.name === 'unbuilt-code-bead');
-    expect(rows.map((row) => row.state)).toEqual(['fallback']);
+  it('the parts list still names it a stand-in (for the platform sculptures), and says what a plate now shows', () => {
+    const rows = (JSON.parse(readFileSync(join(ROOT, 'parts/PARTS.json'), 'utf8')) as { parts: { name: string; state: string; says: string }[] }).parts.filter((part) => part.name === 'unbuilt-code-bead');
+    expect(rows.map((row) => row.state)).toEqual(['stand-in']);
+    expect(rows[0].says).toMatch(/small things' own make/);
   });
 });
