@@ -3,7 +3,7 @@
 // middle. Authored shares of the sheet's seen light; the fills do not take them.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DECK_RELIEF, DECK_SHUT, DECK_WALL } from '../src/world/sky/constants';
+import { DECK_RELIEF, DECK_SHEET, DECK_SHUT, DECK_WALL } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
 
@@ -19,9 +19,24 @@ describe('a day sheet\'s relief', () => {
     for (const kind of Object.keys(showcase.kinds)) {
       const u = sky(kind, 40), row = DECK_RELIEF.byKind[kind];
       expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
-      expect(u.uDeckBand.value, kind).toEqual(row ? [...row.band] : [0, 0, 0]);
+      // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
+      expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...row.band] : [0, 0, 0]);
     }
     for (const kind of Object.keys(DECK_RELIEF.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
+  });
+
+  it('a kind with a twilight row keeps its band whole with the sun on or under the horizon and loses it by the day\'s turn (fault 349)', () => {
+    const rows = Object.entries(DECK_RELIEF.byKind).filter(([kind]) => kind in DECK_SHEET.duskByKind);
+    expect(rows.map(([kind]) => kind)).toContain('ice');
+    for (const [kind, row] of rows) {
+      // The kind's own hour (07:10 of its day: the sun 1.8 degrees under) and the horizon: the row's band to the bit.
+      for (const deg of [-12, -1.8, 0]) expect(sky(kind, deg).uDeckBand.value, `${kind} at ${deg}`).toEqual([...row.band]);
+      const half = sky(kind, DECK_SHEET.dayByDeg / 2).uDeckBand.value as number[];
+      half.forEach((v, i) => expect(v, kind).toBeCloseTo(row.band[i]! / 2, 9));
+      for (const deg of [DECK_SHEET.dayByDeg, 30, 60]) expect(sky(kind, deg).uDeckBand.value, `${kind} at ${deg}`).toEqual([0, 0, 0]);
+    }
+    // A kind with no twilight row keeps its band at every height.
+    for (const deg of [-12, 0, 4, 60]) expect(sky('cloudy', deg).uDeckBand.value, `cloudy at ${deg}`).toEqual([...DECK_RELIEF.byKind.cloudy!.band]);
   });
 
   it('a hollow keeps a share under 1, a lit mass keeps its level or gains, the band only adds and has a height', () => {

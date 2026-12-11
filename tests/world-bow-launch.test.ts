@@ -110,8 +110,8 @@ describe('the head of the bow', () => {
     expect(BOW_FRAG).not.toContain('exp(-80.0');
   });
 
-  it('leaves the bow at rest as it was: the faded end is still counted from the written angle', () => {
-    expect(BOW_FRAG).toContain('float limb = (ang - uBowArc.x) / (uBowArc.y - uBowArc.x);');
+  it('leaves the bow at rest as it was: the faded end is still counted from the written angle, to the band\'s end or the quarter turn, whichever is less (with the ring at rest the end is never past it)', () => {
+    expect(BOW_FRAG).toContain('float limb = (ang - uBowArc.x) / (min(uBowArc.y, 1.5707964) - uBowArc.x);');
     expect(BOW_FRAG).toContain('float endFade = 1.0 - uBowArc.w * smoothstep(0.8, 1.0, limb);');
   });
 

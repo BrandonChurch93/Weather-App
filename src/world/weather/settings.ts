@@ -1,4 +1,5 @@
 // Named settings of the rain.
+import { MOTION } from '../shared/motion';
 
 // kit/spec/MOTION.md 2.2, row 1.5 mm/h (the rate of `rainbow`, config kinds.rainbow.rateMmH): born per second on
 // screen at S 0.5, with the planner's density gain of 3 (a starting number) already in it.
@@ -11,9 +12,14 @@ const BORN_AT_GAIN_3 = 98;
 // gave 106, long streaks half as long again), so one frame's count moves more with the seeds than with the gain.
 // 26 is kept.
 const GAIN_OVER_TABLE = 26;
+// The rain's own clock (Brandon, Dec 9, 2026: the rain "happens a bit too fast"; the lead's ruling of 2:45 PM MT, one
+// clock; of 3:27 PM MT, the hang stays): this share of the kind's time scale (MOTION.S). The fall, the crowns and the
+// rings the drops make run on it; a bead hangs as long as before. The births a shown second go by it, so the count in
+// the air holds, and the fall's share of the longest time in the air and the open shutter's share go by one over it.
+const TEMPO = 0.5;
 
 export const RAIN = {
-  bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE, crownShare: 0.12, tallShare: 0.008,
+  S: MOTION.S * TEMPO, bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE * TEMPO, crownShare: 0.12, tallShare: 0.008,
   areaM: [0.42, 0.2], // the oval under the cloud; same
   // Where the oval's middle stands against the sculpture's middle, in metres. The wind carries the fall to screen
   // right (MOTION 2.3), so the oval stands a little upwind for the fall to stand under the cloud. Fitted with
@@ -21,13 +27,21 @@ export const RAIN = {
   areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
   // The births (MOTION 9.1, 9.2, law M11; ./births.ts). Where the stage does not say in beats when the births
-  // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
-  // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
+  // stopped or began, an arrival's share is read as time: `unformBeats` is the beats of motion time
+  // the stage plays an unform over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // weather starts, and from there to the form's end the air fills (./births.ts, `rainBirths`, its second reading). `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
   // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.224 },
+  // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
+  // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
+  // which still stands there).
+  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
+  // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
+  // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
+  // object carries neither, the frame the layout arrived in is kept.
+  turn: { saidBeats: 'layoutTurnedBeats', saidFrom: 'layoutTurnedFrom', layouts: ['desktop', 'ipad', 'iphone'] as const },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
@@ -150,6 +164,8 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
+  // The dark edge of a mark (rL28): how much of the ground it takes, how many of its widths off the axis, the most.
+  take: { k: 0.45, at: 2.5, most: 0.4 },
   hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0, swell: { share: 0.6, wide: 0.4 } },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
@@ -194,7 +210,7 @@ export const RAIN = {
   // 46 and peak 81 against the picture's 88, 62 and 96. With the phone's thread as wide as the tablet's
   // (`lead.layoutWide`) and its specks showing more (`layoutSpeck`): specks 85, lines 51, peak 90.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
-    speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
+    speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15 / TEMPO, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
     // length from the shortest to the longest, and how far the seed leans to the short (1: even).
     lenBy: { share: [0.25, 1.25], skew: 1.3 },
@@ -544,7 +560,7 @@ export const SNOW = {
   large: { sizeM: [0.017, 0.045] as const, depth: [-0.25, 0.5] as const },
   small: { sizeM: [0.003, 0.008] as const, depth: [-0.5, 0.1] as const },
   /** The fall's steady speed (MOTION 3.9: 0.2 to 0.4 m/s shown). A flake takes the whole number of falls a loop nearest its own. */
-  fallMS: [0.2, 0.4] as const,
+  fallMS: [0.1, 0.2] as const, tempo: 0.5, // `tempo` (Brandon, Dec 9, 2026: the snow falls too fast): the fall is this share of MOTION 3.9's 0.2 to 0.4, and the lean reads the fall as it was
   /** The sway side to side: its reach as a share of the flake's size (MOTION: 6 mm on a flake of 8 to 15) and its period (0.6 to 1.2 s real, at S 0.5). */
   sway: { perSize: 0.5, periodS: [1.2, 2.4] as const },
   /** The rock about the sight's line, degrees each way, and its period. */
@@ -756,7 +772,7 @@ export const EMBERS = {
  * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
  * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
  * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
- * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * glass, lit by light() alone. They stand in the stage's part named pillars (the specks have no
  * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
  * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
  * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
@@ -779,7 +795,7 @@ export const EMBERS = {
 export const BUBBLES = {
   perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
   climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
-  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front',
 };
 
 /**

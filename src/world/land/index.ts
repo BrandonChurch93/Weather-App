@@ -4,7 +4,7 @@
 // laying of the stage, and hands it to the world's glass with a `solid` dress, as the family's bodies are handed.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
 import type { Layout } from '../../core/config';
-import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { WorldFrame, WorldObject, WorldSkyEnd, WorldSkyEnds } from '../../core/frame';
 import type { InjectedClock } from '../../core/time';
 import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
@@ -15,9 +15,10 @@ import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, typ
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
-import { cloudCome, cloudGlows, offFrame } from './clouds';
+import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { heldLight, nightPicture, type NightPicture } from './night';
+import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import type { GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
@@ -55,6 +56,8 @@ export interface LandGiven {
    * the whole land in the day's light. Not given: no such light at all, and the land is lit alike as before.
    */
   underSun?(frame: WorldFrame, object: WorldObject): SubsolarPoint | null;
+  /** The leaving end of a move whose sky crosses over, with its part of the land's light (./night.ts, `lay`); null or not given: none. */
+  underSunLeft?(frame: WorldFrame): { point: SubsolarPoint; part: number } | null;
   /**
    * THE LAND THAT COMES LATE (kit/FAULTS.md 132): frames were drawn with the slab and no land, because its files had not
    * come (a page opened alone at the Map). The land then comes over this long, in the frame's own bars (`motionBars`), and is
@@ -166,6 +169,21 @@ export function comeDropM(share: number, highestM: number): number {
  */
 export function rideM(slab: WorldObject, builtToM: number): number {
   return slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 - builtToM;
+}
+
+/** A sun's height, degrees, from how far up its direction points. */
+const degOf = (up: number): number => (Math.asin(Math.min(1, Math.max(-1, up))) * 180) / Math.PI;
+
+/**
+ * THE DAY HELD AND THE BURST'S HOUR BETWEEN THE TWO ENDS of a move whose sky crosses over (`WorldFrame.skyEnds`): each by
+ * each end's own sun, mixed by the leaving end's part as the land's light is (./night.ts, `lay`). The frame's one sun
+ * changes hands in one frame of such a move, and what went by it alone stepped in that frame; nothing here reads it.
+ * A whole part is the leaving end's own, as it stood at rest; a part of 0 the arriving end's.
+ */
+export function heldBetween(ends: WorldSkyEnds, part: number, set: typeof NIGHT = NIGHT): { held: [number, number, number]; hour: number } {
+  const degAt = (end: WorldSkyEnd): number => degOf(lightOf({ worldMs: end.worldMs, place: end.place, camera: end }).sunDirection[1]);
+  const toDeg = degAt(ends.to), fromDeg = degAt(ends.from), to = heldLight(toDeg, set), from = heldLight(fromDeg, set);
+  return { held: [to[0] + (from[0] - to[0]) * part, to[1] + (from[1] - to[1]) * part, to[2] + (from[2] - to[2]) * part], hour: burstHour(toDeg) + (burstHour(fromDeg) - burstHour(toDeg)) * part };
 }
 
 /** The drawer of the Map's land. */
@@ -434,12 +452,16 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         // The day held by the frame's own sun (./night.ts, heldLight; fault 155): whole where the pipeline hands no light.
         const sunUp = pass.shared?.light?.sunDirection[1];
-        const sunDeg = sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, held = sunDeg === undefined ? undefined : heldLight(sunDeg, nightSet);
+        const sunDeg = sunUp === undefined ? undefined : degOf(sunUp);
+        let held = sunDeg === undefined ? undefined : heldLight(sunDeg, nightSet), hour = burstHour(sunDeg);
+        // In a move whose sky crosses over, both by each end's own sun and the leaving end's part (`heldBetween`).
+        const ends = pass.frame.skyEnds, left = ends ? given.underSunLeft?.(pass.frame) ?? null : null;
+        if (ends && held) ({ held, hour } = heldBetween(ends, left?.part ?? 0, nightSet));
         pass.objects.forEach((object, index) => {
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout), held)) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), held, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -463,16 +485,17 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
             const body = given.riding?.(rider) ?? rider, field = rainField(one.burst, body, rider.id, pass.frame.format.layout);
             if (!field) continue;
-            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), there = come.opacity * (cell ? come.glow : 1);
-            if (there <= 0) continue;
-            const lit = { share: there * burstHour(sunDeg) * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
+            const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1) * hour * grow * grow * (3 - 2 * grow);
+            if (light * come.glow <= 0) continue;
+            const lit = { share: light * come.glow, cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
             if (cell) {
               const { x, z, widthM } = burstPlace(body), half = widthM / 2;
               // A cell whose width about its burst's place lies wholly off the frame: its burst and the band through it are not drawn, as the cell is not (./clouds.ts).
               if (offFrame(pass.camera, [x - half, 0, z - half, x + half, 0, z - half, x - half, 0, z + half, x + half, 0, z + half])) continue;
               one.burst(rider.id, x, z, widthM).draw(pass.camera, model, lit);
             }
-            field.draw(pass.camera, model, lit);
+            // The field goes with its cloud (fault 376): its grains by their number, each at its own light; the glow at its middle by light.
+            field.draw(pass.camera, model, { ...lit, share: light, number: come.glow });
           }
         });
       },

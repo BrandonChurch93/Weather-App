@@ -5,11 +5,20 @@
 // that differs between the two draws is printed with its two values.
 //
 // Run alone, after a build:  npm run -s build && node tests/motion-again.mjs
-// One page, ten draws, about 100 s. Limit 5 minutes; the time is printed by step. Exit 0: one picture; 1: two.
+// One page, thirteen draws (frame 0; then three times: the last frame, the frame read, frame 0, the frame read), 20 to
+// 27 s a draw on the build of Dec 10, 2026. The time is printed by step. Exit 0: one picture; 1: two; 3: a hang.
+// The limit is a guard against a hang and no expectation of a picture (the lead's ruling of 8:11 PM MT, Dec 10, 2026:
+// the 5 minutes over the whole run that stood here cut an honest run at its thirteenth draw, every hash equal): it is a
+// draw's, set anew at each draw's start (tools/lib/step-guard.mjs), with a longer one for the page's opening. The run
+// prints the limits it used in its count line.
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { stepGuard } from '../tools/lib/step-guard.mjs';
 
-const LIMIT_MINUTES = 5;
+/** A single draw over this is a hang. */
+const DRAW_LIMIT_SECONDS = 90;
+/** The browser, the server and the page's first load, before any draw is asked. */
+const OPEN_LIMIT_SECONDS = 180;
 /** The loop's frame read: a sixteenth of the loop before its first quarter, inside the first change of kind. */
 const frameRead = (frames) => Math.round(frames / 4) - Math.round(frames / 32);
 /** Counters that grow with every draw and reach no pixel. */
@@ -20,7 +29,7 @@ const WORDS_PRINTED = 40;
 const config = readJson('config/showcase.json');
 const began = Date.now();
 const lap = (text) => console.log(`[${((Date.now() - began) / 1000).toFixed(1)} s] ${text}`);
-const limit = setTimeout(() => { console.log(`OVER THE LIMIT of ${LIMIT_MINUTES} minutes`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
+const guard = stepGuard({ seconds: DRAW_LIMIT_SECONDS, over: (line) => { console.log(`[${((Date.now() - began) / 1000).toFixed(1)} s] ${line}`); process.exit(3); } });
 const differing = (a, b, path, out) => {
   if (JSON.stringify(a) === JSON.stringify(b)) return;
   if (a && b && typeof a === 'object' && typeof b === 'object') {
@@ -29,10 +38,14 @@ const differing = (a, b, path, out) => {
 };
 
 let failed = 0;
-const check = (ok, text) => { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${((Date.now() - began) / 1000).toFixed(1)} s]`); };
+let checks = 0;
+const check = (ok, text) => { checks += 1; if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${((Date.now() - began) / 1000).toFixed(1)} s]`); };
+guard.step('the browser and the page open', OPEN_LIMIT_SECONDS);
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
-  const read = (n) => app.page.evaluate(async (frame) => {
+  let draws = 0;
+  const read = (n) => { draws += 1; guard.step(`draw ${draws}, loop frame ${n}`); return draw(n); };
+  const draw = (n) => app.page.evaluate(async (frame) => {
     const at = await window.drawn.loopFrame(frame);
     const info = window.drawn.info();
     const safe = (name, time) => { try { return window.drawn.readout(name, time); } catch (error) { return String(error); } };
@@ -61,12 +74,14 @@ await withApp(async ({ browser, origin }) => {
   console.log(`frame ${n} after the last frame ${afterLast.map((one) => one.hash).join(' ')}; after frame 0 ${afterStart.map((one) => one.hash).join(' ')}`);
   console.log(`${words.length} words differ between the two draws${words.length ? ':' : ''}`);
   for (const line of words.slice(0, WORDS_PRINTED)) console.log(`   ${line}`);
+  guard.step('the page closes', OPEN_LIMIT_SECONDS);
   check(new Set(afterLast.map((one) => one.hash)).size === 1 && new Set(afterStart.map((one) => one.hash)).size === 1, 'drawn after the same frame, the frame is the same picture three times out of three');
   check(afterLast[0].hash === afterStart[0].hash, `loop frame ${n} is one picture whatever was drawn before it (Q39)`);
   check(words.length === 0, 'and no word of the frame, the objects, the events, the move or the world differs between the two draws');
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   await app.close();
 });
-clearTimeout(limit);
+guard.end();
+console.log(`motion-again: ${checks} check lines, ${failed} failed, in ${((Date.now() - began) / 1000).toFixed(1)} s; ${guard.line()}`);
 console.log(failed === 0 ? 'PASSED' : `${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

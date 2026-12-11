@@ -66,9 +66,9 @@ export interface SourceValues extends Values, SceneValues {
    */
   updated?(of: 'reading' | 'storm' | 'rain' | 'field'): Value | undefined;
   /** As the contract's, and the rows of Search (`result`): at most six, for the typed text of the address (9.2). */
-  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'result'): number;
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'rain' | 'result'): number;
   /** As the contract's, and the place ids of the rows of Search, in the order shown. */
-  ids(of: 'city' | 'place' | 'storm' | 'result'): readonly string[];
+  ids(of: 'city' | 'place' | 'storm' | 'rain' | 'result'): readonly string[];
   /** True while the rows of Search are the last places opened (R31): the field is empty and the app hands the list in. */
   recent: boolean;
   /** The values of another place the set holds (a cell of Places, a row of Search). Undefined for a place it does not hold. */

@@ -7,7 +7,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
-import { createWispSheetDrawer, wispPillars } from './sheet';
+import { createWispSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -77,6 +77,9 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
 /** Gives the vapour's built parts their drawers. */
 export function registerVapourParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses) register(name, (context) => createFreeBodyDrawer(context, name));
-  // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged.
-  register('pillar-wisp', createWispSheetDrawer, (frame) => wispPillars(frame).length > 0);
+  // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged. Its word
+  // is yes on every frame, so every page's warm list names it and its program is made at the page's door (the lead's order
+  // of Dec 10, 2026, 2:36 AM MT): a move to This Week from a page with no pillar links nothing of it. Where no pillar
+  // stands it draws nothing (./sheet.ts).
+  register('pillar-wisp', createWispSheetDrawer, () => true);
 }

@@ -27,9 +27,9 @@ const AT = [0, 0.5844, 0.1519] as const, WIDTH_M = 0.6, HEIGHT_M = 0.3544;
 const body = (arrival?: Arrival): WorldObject => ({ id: 'map.cloud.denver', part: 'map-clouds', unit: 'map', at: { position: [...AT], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [WIDTH_M, HEIGHT_M, 0.3], values: {}, ...(arrival ? { arrival } : {}) });
 /** The matrix a body is drawn with in the cloud's own pass. */
 const drawnWith = (kind: 'cloud' | 'cell', object: WorldObject): number[] => {
-  const drawer = mapCloudPart(kind)({ renderer: {}, config: {}, seed: 1 } as never);
+  const drawer = mapCloudPart(kind)({ renderer: {}, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
   const seen: number[][] = [];
-  drawer.draw({ name: drawer.passes![0], objects: [object], seen } as never);
+  drawer.draw({ name: drawer.passes![0], objects: [object], seen, frame: { motionBars: 0, reducedMotion: false } } as never);
   expect(seen).toHaveLength(1);
   return seen[0]!;
 };

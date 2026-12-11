@@ -143,8 +143,9 @@ describe('the rain\'s marks', () => {
   it('is handed the level by the stage, in the one call that makes its uniforms, so the veil follows the level as the count does (seam (world), the lead\'s ruling of Dec 6, 7:56 PM MT)', () => {
     const stage = readFileSync('src/world/pipeline.ts', 'utf8');
     const calls = stage.match(/rainUniforms\(\{[^\n]*\}\)/g) ?? [];
-    expect(calls).toHaveLength(1); // the one call that hands the rain's drawer its context
+    expect(calls).toHaveLength(2); // the call that hands the rain's drawer its context, and the dress of a layout left in a turn of size (tests/rain-turn.test.ts)
     expect(calls[0]).toContain('pixelRatio: pr, layout, level, lean: slotU.uLeanK'); // the one word
+    expect(calls[1]).toContain('pixelRatio: pr, layout: of, level, lean: slotU.uLeanK'); // and the dress left is handed the same word: its veil follows the level too
     expect(stage).toContain('const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];'); // the count's own line reads the same word
     const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
     const veil = (level: 'high' | 'medium' | 'low') => { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level }); updateRainUniforms(u, air); return u.uVeil.value.x; };

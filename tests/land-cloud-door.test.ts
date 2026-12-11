@@ -49,7 +49,7 @@ describe('the door of the Map\'s clouds', () => {
       const part = kind === 'cell' ? 'storm-cells' : 'map-clouds', other = kind === 'cell' ? 'map-clouds' : 'storm-cells';
       // A renderer that counts the scenes drawn through it (the cell's bolt is the world's own channel, drawn as a scene).
       const renderer = { getRenderTarget: () => null, setRenderTarget: () => undefined, getDrawingBufferSize: <T>(into: T): T => into, render: () => { made.scenes += 1; } };
-      const drawer = mapCloudPart(kind)({ renderer, config: {}, seed: 1 } as never);
+      const drawer = mapCloudPart(kind)({ renderer, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
       const kept = (): number => (drawer.info!() as { kept: number }).kept;
       const dresses = made.dresses, programs = made.programs, scenes = made.scenes;
       // No frame named, and a frame with none of the kind's bodies: nothing is made and the door says no more.
@@ -67,7 +67,7 @@ describe('the door of the Map\'s clouds', () => {
       // Called again it does nothing; and the frame that draws them makes nothing.
       expect(through(drawer, { objects })).toBe(1);
       expect(made.scenes - scenes).toBe(kind === 'cell' ? 1 : 0);
-      for (const name of drawer.passes!) drawer.draw({ name, objects: objects.slice(0, 3) } as never);
+      for (const name of drawer.passes!) drawer.draw({ name, objects: objects.slice(0, 3), frame: { motionBars: 0, reducedMotion: false } } as never);
       expect(made.dresses - dresses).toBe(2);
       expect(made.programs - programs).toBe(6);
       expect(kept()).toBe(2);
@@ -86,7 +86,7 @@ describe('the door of a cell\'s burst', () => {
       layingOf: () => ({ key: 'one', lay, fields: { grid: fields.grid, rectangle }, wallM: 0.07 }),
       underSun: () => ({ latDeg: 10, lonDeg: -100 }),
     };
-    const drawer = landPart(given)({ renderer: null } as never);
+    const drawer = landPart(given)({ renderer: null, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
     // The files, then the door with no frame named: the land and its towns, and no burst.
     expect((drawer as unknown as Door).warmBuffers(null, 'none')).toBe('wait');
     await drawer.settled!();

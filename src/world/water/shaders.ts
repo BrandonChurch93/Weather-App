@@ -71,6 +71,7 @@ uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radi
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
+uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
@@ -112,12 +113,21 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
+#if FOOTA > 2
+    // Row 340: in a change of size to or from a layout of two reads, this layout's reads fold in pairs onto
+    // the two reads' places and level by uTapFold (0 at rest, 1 where the layout's word turns), so both sides of the
+    // turn read the sea the same way. At rest uTapFold is 0 and every place and level is the layout's own.
+    tapA = mix(tapA, clamp(log2(max(reach / 2.0 / uTile.z, 1.0)), 0.0, top), uTapFold);
+    for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTA) - 0.5, (float(j * 2 / FOOTA) + 0.5) / 2.0 - 0.5, uTapFold) * reach)) * uTile.x, tapA).rg - 0.5;
+#else
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
+#endif
     // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
     // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
 #if FOOTB > 2
-    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)});
-    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)}) * (1.0 - uTapFold); // row 340: the reads to either side of the line come onto it as the reads fold
+    tapB = mix(tapB, clamp(log2(max(reach / 2.0 / uTile.w, 1.0)), 0.0, top), uTapFold);
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (mix((float(j) + 0.5) / float(FOOTB) - 0.5, (float(j * 2 / FOOTB) + 0.5) / 2.0 - 0.5, uTapFold) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
 #else
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
 #endif
@@ -395,9 +405,11 @@ ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
 uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
-varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
+uniform float uBold; uniform vec4 uPlates[${WATER.platesMost}]; uniform vec3 uRingAt, uCamPos; // LAB r25: 1 on the rain's own stamps (the feet's copy holds none); the plates of the frame; where the rain stands (the stamps are made about its axis); the eye
+varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
-  int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
+  float mm = abs(aRing.w); // LAB fit 2e: a size below nought is a large drop that waits (./rings.ts, ringStamps)
+  int cls = mm >= uClassMm.y ? 2 : (mm >= uClassMm.x ? 1 : 0);
   float reach = uReach[cls]; float life = uLife[cls];
   float ar = aRing.z;
   // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
@@ -409,17 +421,30 @@ void main(){
   float train = uCrests[cls] * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${f(RINGS.growS)}, ar));
   vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
-  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
+  float tall = min(uHeight.x * safePow(mm / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
-  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  vHollow = vec2(mm >= uClassMm.y ? uHollow.z : uHollow.y, mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  // LAB r25: a large drop whose landing the eye sees clear of the plates before it rings boldly (see settings, RINGS.bold).
+  vBold = 0.0;
+  if(uBold > 0.0 && aRing.w >= ${f(RINGS.bold.fromMm)}){
+    vec2 way = aRing.xy + uRingAt.xy - uCamPos.xz; float far = length(way); way /= max(far, 1e-5);
+    float clear = 1.0;
+    for(int i = 0; i < ${WATER.platesMost}; i++){
+      vec2 to = uPlates[i].xy - uCamPos.xz; float along = dot(to, way);
+      if(uPlates[i].z > 1e-5 && along > 0.0 && along < far) clear = min(clear, smoothstep(uPlates[i].z * ${f(RINGS.bold.clear[0])}, uPlates[i].z * ${f(RINGS.bold.clear[1])}, abs(to.x * way.y - to.y * way.x)));
+    }
+    vBold = clear * uBold;
+    // Its stamp is a whole disc, wide enough for the oval and for the tree's train it fades from.
+    if(vBold > 0.0) vP = position.xy * (max(cover, ${f(RINGS.bold.alongView)} * min(${f(RINGS.bold.reachM)}, ${f(RINGS.bold.startM)} + uRingSpeed * ar + uRingPad)) * uRingOut * position.z);
+  }
   gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
 }`;
 
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
-uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos; uniform vec2 uHollowShape;
-varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
+uniform float uRingSpeed, uCrestGap, uPix, uRingPad; uniform vec3 uCamPos, uRingAt; uniform vec2 uHollowShape;
+varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
   float r = length(vP); float ar = vRing.x;
   float rf = ${f(RINGS.frontStartM)} + uRingSpeed * ar;        // the front
@@ -445,6 +470,27 @@ void main(){
   // The hollow under the landing (D227): a soft dark disc, its middle a little toward the eye, in the third channel.
   float hr = length(vP + view * (vHollow.x * uHollowShape.y));
   float hollow = vHollow.y * (1.0 - smoothstep(vHollow.x * (1.0 - uHollowShape.x), vHollow.x, hr));
+  if(vBold > 0.0){
+    // LAB r25: the bold ring (see settings, RINGS.bold). The place in the oval's own round measure, q; the way its
+    // height falls on the water, g. A crest's top is lit and its faces slope as steeply all the way round.
+    // Its stamp is wider than the tree's, which cut the hollow at its own edge: the hollow keeps that edge.
+    hollow *= step(r, min(vRing.y, rf + uRingPad));
+    vec2 vw = safeNormalize2(vC + uRingAt.xy - uCamPos.xz);
+    vec2 q = vP - vw * (dot(vP, vw) * ${f(1 - 1 / RINGS.bold.alongView, 5)}), g = q - vw * (dot(q, vw) * ${f(1 - 1 / RINGS.bold.alongView, 5)});
+    float rb = length(q), fb = ${f(RINGS.bold.startM)} + uRingSpeed * ar;
+    // LAB fit 2d: the crest's breadth grows with the ring (a share of the front's distance out, from a floor, gapM at most).
+    float lb = clamp(${f(RINGS.bold.breadth[0])} * fb, ${f(RINGS.bold.breadth[1])}, ${f(RINGS.bold.gapM)});
+    float ub = (fb - rb) / (${f(RINGS.bold.crests)} * lb);
+    float phb = 6.2831853 * ${f(RINGS.bold.crests)} * clamp(ub, 0.0, 1.0);
+    float shape = step(0.0, ub) * step(ub, 1.0) * smoothstep(0.0, ${f(RINGS.bold.flat[0])}, ub) * smoothstep(1.0, ${f(RINGS.bold.flat[1])}, ub)
+      * smoothstep(${f(RINGS.bold.reachM)}, ${f(0.7 * RINGS.bold.reachM)}, rb) * (1.0 - smoothstep(${f(RINGS.bold.fadeFrom * RINGS.bold.lifeS)}, ${f(RINGS.bold.lifeS)}, ar)) * smoothstep(0.0, ${f(RINGS.bold.riseS)}, ar);
+    float top = exp(${f(RINGS.bold.ridge)} * (-cos(phb) - 1.0)) * (1.0 + ${f(RINGS.bold.narrowLit)} * (1.0 - lb / ${f(RINGS.bold.gapM)}));
+    vec2 sv = safeNormalize2(g) * (-${f(RINGS.bold.slope)} * sin(phb) * shape);
+    float tw = dot(sv, vw); // over 0: a face turned to the eye
+    if(tw > 0.0) sv -= vw * (tw - ${f(RINGS.bold.faceMost)} * (1.0 - exp(-tw / ${f(RINGS.bold.faceMost)})));
+    gl_FragColor = vec4(mix(out2 * slope, sv, vBold), hollow - ${f(RINGS.bold.lit)} * top * shape * vBold, 1.0);
+    return;
+  }
   gl_FragColor = vec4(out2 * slope, hollow, 1.0);
 }`;
 

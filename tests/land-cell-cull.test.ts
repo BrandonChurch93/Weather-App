@@ -19,8 +19,8 @@ const body = (part: string, x: number, z = 0): WorldObject => ({ id: `${part}.${
 const camera = new PerspectiveCamera(40, 1179 / 2556, 0.1, 100);
 camera.position.set(0, 0.3, 3); camera.updateMatrixWorld();
 const drawsOf = (kind: 'cloud' | 'cell', object: WorldObject, seen: object | null): { draws: number; triangles: number; bodies: number } => {
-  const drawer = mapCloudPart(kind)({ renderer: { getRenderTarget: () => null, getDrawingBufferSize: <T>(into: T): T => into, render: () => undefined }, config: {}, seed: 1 } as never);
-  for (const name of drawer.passes!) drawer.draw({ name, objects: [object], ...(seen ? { camera: seen } : {}) } as never);
+  const drawer = mapCloudPart(kind)({ renderer: { getRenderTarget: () => null, getDrawingBufferSize: <T>(into: T): T => into, render: () => undefined }, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
+  for (const name of drawer.passes!) drawer.draw({ name, objects: [object], frame: { motionBars: 0, reducedMotion: false }, ...(seen ? { camera: seen } : {}) } as never);
   return drawer.info!() as { draws: number; triangles: number; bodies: number };
 };
 

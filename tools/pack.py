@@ -100,17 +100,21 @@ def standins_of(unit, held):
     parts = json.load(open(os.path.join(ROOT, 'parts', 'PARTS.json'), encoding='utf-8'))['parts']
     own = [part for part in parts if part.get('unit') == unit]
     stand = [part for part in own if part['state'] == 'stand-in']
+    # A part not made (the state `not-made`) is its own number beside the stand-ins: a unit with one is not whole.
+    not_made = [part for part in own if part['state'] == 'not-made']
     frames = []
     for row in drawable(held['stills'], say=False):
         record = frame_record(os.path.join(ROOT, row['file'])) or {}
         frames.append((row['id'], record.get('standIns'), record.get('standInNames') or []))
     counts = sorted({n for _, n, _ in frames if n is not None})
     text = [f'# Stand-ins: `{unit}`', '',
-            f'- Parts of this unit in the parts register (`parts/PARTS.json`): {len(own)}, of which stand-ins: **{len(stand)}**.',
+            f'- Parts of this unit in the parts register (`parts/PARTS.json`): {len(own)}, of which stand-ins: **{len(stand)}**, not made: **{len(not_made)}**.',
             f'- Stand-ins in the whole register, as each judged frame itself reports: {", ".join(str(n) for n in counts) if counts else "not reported"} (of {len(parts)} parts in all; this counts every unit, not this one alone).',
             '- A stand-in anywhere in a unit holds its score at 4 or less (the quality bar, rule 35).', '']
     if stand:
         text += ['| Stand-in | What the register says of it |', '| --- | --- |'] + [f'| `{part["name"]}` | {str(part.get("says", "")).replace("|", "/")} |' for part in stand]
+    if not_made:
+        text += ['', '| Not made | What the register says of it |', '| --- | --- |'] + [f'| `{part["name"]}` | {str(part.get("says", "")).replace("|", "/")} |' for part in not_made]
     return '\n'.join(text) + '\n', len(stand), counts
 
 

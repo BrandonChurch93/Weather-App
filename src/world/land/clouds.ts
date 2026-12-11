@@ -16,11 +16,14 @@ import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
-import { createBolt } from '../light/bolt';
+import { boltShare, createBolt } from '../light/bolt';
+import { LIGHTNING, strokesOf } from '../light/lightning';
+import { lightningTimetable } from '../../motion/clock';
+import { BEATS_PER_BAR } from '../../core/settings';
 import { burstHour } from './burst';
 import { drawnSize, warmScene } from './door';
 
-const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom;
+const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom, VAPOUR = MAP_CLOUDS.arrival.vapour;
 
 /**
  * The passes a cloud is drawn in: its back faces, then the body in the pass after the scene and its panels, where the
@@ -70,7 +73,7 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
   const widest = masses.reduce((most, mass) => Math.max(most, mass[3]), 0);
   return {
     body: 'solid', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
-    arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
+    arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread, radiusM: widthM * VAPOUR.radiusShare, grain: [(2 * Math.PI * VAPOUR.lumps) / widthM, VAPOUR.eat, VAPOUR.dim, VAPOUR.soft] },
     rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
     milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade, ...('facet' in M ? { facet: M.facet, tint: M.tint, heart: [M.heart[0], M.heart[1], M.heart[2], M.heart[3] * widthM], unlit: M.unlit, litPerM: M.litAcross / widthM } : {}) },
@@ -83,10 +86,11 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
  * and the glow rise over the arrival's share and fall over the leaving's, never in one frame; a forming cloud is never a
  * flat grey shape). What STANDS of it, 0 to 1: the mean of the stage's vapour and glass (vapour, then glass: MOTION
  * 2.4). How far it has COME: the lesser of that and the share of its way (a leaving one's left).
- * `body`: the glass's share handed to the dress, by what stands. The cloud's own vapour is its body, so it stands in the
- * outline from the first, clearing from where it faces the eye to its outline (the dress's `spread`); a body the stage
- * carries whole with a share (the sculpture handed over to the Map's cloud: vapour 1, glass 1) is whole on every frame.
- * `lines`: the share of its bright lines. `glow`: of the light it throws on the land and of the light it holds. Both by
+ * `body`: how much of the body stands, evenly over its window: vapour in lumps over the first half of it, the clear glass
+ * over the second (the draw below; fault 376: a leaving cloud thins to vapour and the vapour thins away, never one frame);
+ * a body the stage carries whole with a share (the sculpture handed over to the Map's cloud: vapour 1, glass 1) is whole
+ * on every frame.
+ * `lines`: the share of its bright lines, never over the body's (they never run ahead of the body they lie on). `glow`: of the light it throws on the land and of the light it holds. Both by
  * how far it has come, so the carried one's go by its share alone. Each over its own window (settings.ts,
  * MAP_CLOUDS.arrival). No arrival: whole.
  */
@@ -98,7 +102,8 @@ export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
   if (!arrival) return WHOLE;
   const A = MAP_CLOUDS.arrival, way = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1;
   const stands = (unit(arrival.vapour) + unit(arrival.glass)) / 2, come = Math.min(stands, unit(way));
-  return { body: over(A.body, stands), lines: over(A.lines, come), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
+  const body = unit((stands - A.body[0]) / (A.body[1] - A.body[0]));
+  return { body, lines: Math.min(body, over(A.lines, come)), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
 }
 
 /**
@@ -180,9 +185,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
           const one = bodyOf(widthM, heightM);
-          // The body by its coming; no cover of plain vapour stands in for it (MAP_CLOUDS.arrival.cover). Its bright lines
-          // are dressed at their least (`rimFrom` of the kind's) and raised to the kind's own as it comes.
-          one.dress.arrival(come.body, come.body, come.opacity);
+          // The body by its coming: its vapour gathers over the first half (MAP_CLOUDS.arrival.vapour), its glass clears over
+          // the second; a leaving one the other way round. Its bright lines are dressed at their least (`rimFrom` of the
+          // kind's) and raised to the kind's own as it comes.
+          one.dress.arrival(unit(2 * come.body - 1), Math.pow(unit(2 * come.body), VAPOUR.power), come.opacity);
           one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
           // Its vapour's light by its way: the sculpture's where the part changes, the kind's own at rest (`cloudLight`).
           const light = from ? cloudLight(object.arrival) : 1;
@@ -191,8 +197,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             one.dress.milkLight(mix(from.bright, rest.bright, light), mix(from.cover, rest.cover, light), mix(from.sun, rest.sun, light), mix(from.shade, rest.shade, light), [mix(from.fill[0], rest.fill[0], light), mix(from.fill[1], rest.fill[1], light), mix(from.fill[2], rest.fill[2], light)]);
           }
           if (kind === 'cell') {
-            const I = MAP_CLOUDS.cell.inner;
-            one.dress.inner([{ at: [I.at[0] * widthM, I.at[1] * widthM, I.at[2] * widthM], radiusM: I.radiusShare * widthM, amount: I.amount * come.glow }]);
+            const I = MAP_CLOUDS.cell.inner, T = I.at, up = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object)).swell;
+            one.dress.inner([{ at: [mix(I.at[0], T[0], up) * widthM, mix(I.at[1], T[1], up) * widthM, mix(I.at[2], T[2], up) * widthM], radiusM: mix(I.radiusShare, CELL_STRIKE.innerRadius, up) * widthM, amount: mix(I.amount, CELL_STRIKE.innerTop, up) * come.glow }]);
           }
           // Where the stage hangs it and as the stage turns it. The body stands on the foot of its box (the stage's hang is
           // the clear way under it) and leans back about that foot, the land's own lean, so its side faces the pitched view.
@@ -210,7 +216,8 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             const B = MAP_CLOUDS.cell.bolt!, sunUp = pass.shared?.light?.sunDirection[1];
             at.set(B.topAt[0] * widthM, B.topAt[1] * widthM, B.topAt[2] * widthM).applyMatrix4(model);
             // Its light by the hour as the burst's (`burstHour`), so it reads after the exposure as it was fitted.
-            strike(object, widthM, [at.x, at.y, at.z], B.share * come.glow * come.opacity * burstHour(sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI));
+            const now = cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, ...indexOf(object));
+            strike(object, widthM, [at.x, at.y, at.z], (1 + (CELL_STRIKE.stroke - 1) * now.share) * B.share * come.glow * come.opacity * burstHour(sunUp === undefined ? undefined : (Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI));
             if (bolt.lit) { bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
           }
         }
@@ -241,12 +248,44 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
  * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
  * to u and v, 0 to 1).
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = ''): NightGlow[] {
+/** The schedule's length in beats (kit/spec/MOTION.md 2.1: 8 bars). */
+const SCHEDULE_BEATS = 8 * BEATS_PER_BAR;
+/** The cell's light between strikes (1: as it stands) and in a stroke (`stroke` times it); the inner light's amount and its radius (a share of the cell's width) in a stroke, at the belly; a stroke's afterglow (`tail` of the stroke, gone in `tailBeats`); the beats a strike is looked for; the swell's steps; with reduced motion the light's swell (`calm` of full, over `calmBeats`). */
+export const CELL_STRIKE = { rest: 1, stroke: 2, innerTop: 2.5, innerRadius: 0.10, tail: 0.35, tailBeats: 0.25, overBeats: 1, steps: 40, perSchedule: 4, screen: 'map', calm: 0.09, calmBeats: 2 } as const;
+export interface CellStrike { light: number; swell: number; share: number; grown: number; shape: number }
+const tables = new Map<string, number[]>();
+/**
+ * The cell's strike at this frame: the screen's one timetable (`lightningTimetable`), strike n to the cell whose index
+ * is n by the count of cells. `light`: the cell's own light, `rest` between strikes, up to `stroke` with a stroke and down
+ * again over `overBeats`; `swell`: how far of that way, 0 to 1. `share`, `grown`, `shape`: the channel's.
+ */
+export function cellStrike(seed: number, beatS: number, motionBars: number, reducedMotion: boolean, index = 0, of = 1): CellStrike {
+  const key = `${seed} ${beatS}`;
+  let table = tables.get(key);
+  if (!table) { table = lightningTimetable(seed, CELL_STRIKE.screen, CELL_STRIKE.perSchedule, beatS); tables.set(key, table); }
+  const beat = (((motionBars * BEATS_PER_BAR) % SCHEDULE_BEATS) + SCHEDULE_BEATS) % SCHEDULE_BEATS;
+  for (let n = 0; n < table.length; n++) {
+    const since = beat - table[n]!;
+    if (n % Math.max(1, of) !== index % Math.max(1, of) || since < 0 || since >= (reducedMotion ? CELL_STRIKE.calmBeats : CELL_STRIKE.overBeats)) continue;
+    // Reduced motion (kit/spec/MOTION.md 441): no stroke and no bolt; the light swells and fades over `calmBeats` by `calm` of full.
+    if (reducedMotion) return { light: CELL_STRIKE.rest + CELL_STRIKE.calm * Math.sin((Math.PI * since) / CELL_STRIKE.calmBeats), swell: 0, share: 0, grown: 0, shape: 0 };
+    const sinceS = since * beatS, strokes = strokesOf(seed, LIGHTNING.strike, table[n]! / BEATS_PER_BAR), share = boltShare(strokes, sinceS);
+    let most = 0;
+    // The cloud's light is the strokes' own: each falls in the channel's time (`LIGHTNING.fadeS`) to a short afterglow.
+    for (const stroke of strokes) { const d = sinceS - stroke.atS; if (d >= 0) most = Math.max(most, stroke.share * Math.max(1 - d / LIGHTNING.fadeS, CELL_STRIKE.tail * (1 - d / (CELL_STRIKE.tailBeats * beatS)))); }
+    const swell = Math.round(most * CELL_STRIKE.steps) / CELL_STRIKE.steps;
+    return { light: CELL_STRIKE.rest + (CELL_STRIKE.stroke - CELL_STRIKE.rest) * swell, swell, share, grown: 0, shape: 0 };
+  }
+  return { light: CELL_STRIKE.rest, swell: 0, share: 0, grown: 0, shape: 0 };
+}
+const indexOf = (object: WorldObject): [number, number] => [typeof object.values.index === 'number' ? object.values.index : 0, typeof object.values.of === 'number' ? object.values.of : 1];
+
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number, layout = '', strikeOf?: (index: number, of: number) => CellStrike): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
     if (!kind) continue;
-    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow;
+    const own = MAP_CLOUDS[kind].glow, G = { ...own, ...own.by?.[layout] }, come = cloudCome(object.arrival), there = come.opacity * come.glow * (kind === 'cell' && strikeOf ? strikeOf(...indexOf(object)).light : 1);
     if (there <= 0) continue;
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.

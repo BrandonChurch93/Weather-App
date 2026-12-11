@@ -6,8 +6,8 @@
 // WHAT IS SHADER TEXT. A template literal of a file under src/ whose own text (each `${...}` read as a name) either
 // reads as a whole shader (the marks the strict check goes by, tools/lib/strict.mjs) or as a PART of one, for the
 // shaders put together at run time from parts: a declaration of a GLSL type (`float x =`, `vec3 n;`), a
-// constructor (`vec3(`), a `gl_` name or a line of the preprocessor. A string in quotes is never touched, and a
-// template literal with none of those marks is never touched.
+// constructor (`vec3(`), a `gl_` name or a line of the preprocessor. A string in quotes is never touched (but for the one
+// kind of note named below, in the product's build), and a template literal with none of those marks is never touched.
 //
 // WHAT IS TAKEN OUT, and what never is:
 // - a line note (`// ...`) up to its line's end, and a block note (`/* ... */`). A block note on one line leaves one
@@ -15,6 +15,8 @@
 // - the spaces and tabs at a line's start and end, and empty lines. A line end is never taken out where it is the
 //   only one between two lines of text, so no `#` line is joined to another line; the first and the last line end
 //   of each piece between two `${...}` stay too, since a part may be joined to another at run time.
+//   The spaces next to a `${...}`, and next to the literal's own two ends, stay as written in both passes: what a
+//   `${...}` holds at run time is not known here (`${TYPE} name` with the space gone is one word).
 // - a note that runs into a `${...}`, or to the very end of a literal with no line end, is left as it is: what
 //   follows it at run time is not known here.
 // - `://` is an address and never a note: its line is left as it is.
@@ -25,6 +27,36 @@
 //   words are notes with their leading spaces). Every word a file of shader text searches for is read from the
 //   code (`searchedOf`), and a line of shader text on which such a word stands over anything that would be taken
 //   out is left wholly as it is, with the whole of any note that reaches it.
+//
+// TWO MORE KINDS OF NOTE (the lead's ruling of Dec 9, 2026, 8:03 PM MT, a lab head on tree 36), in the product's
+// build alone (`notes`); the rules above stand as they were for every other caller:
+// - A NOTE THAT RUNS INTO A `${NAME}` is taken out where what follows it at run time IS known here: NAME is a name
+//   the file imports from another file under src/, that file gives it once as `export const NAME =` and a template with
+//   no `${...}` before its first character, and that first character is a line end. The note then ends at the
+//   `${NAME}` whatever else is so, and goes as any other. A name the file also gives to anything of its own (a
+//   constant, a function, an argument) is not known. (`lineStartNames`.)
+// - A NOTE IN A STRING IN QUOTES that is shader text, by the marks above or as the value of a `${...}` of a
+//   template literal that is (`quotedOf` says by what roads): from its `//` to the next `\n`
+//   written in the string, with the spaces before it where text of the same string stands before them on the line.
+//   Never a note that runs to the string's end (what follows at run time is not known), never `://`, never a line
+//   that holds a backslash of the shader's own (`\\`) nor the line after it, never where a searched word stands on
+//   the note or is the note (`// LOBE_RIM`), and never in a string that holds a block note, or an escape that is
+//   not one of `\n`, `\t`, `\'`, `\"`, `\\`. Nothing else of a string in quotes is ever touched: not its spaces, not
+//   its line ends. (`leanQuoted`.)
+//
+// TWO MORE THINGS TAKEN OUT (the lead's ruling of Dec 10, 2026, 9:00 AM MT, after the byte hunt on tree 37), each
+// under its own option and in the product's build alone; every other caller gets the text as above:
+// - A NUMBER'S ZEROS (`zeros`): the zeros before a float's dot and those that end it (`0.5` is `.5`, `1.0` is `1.`,
+//   `10.50` is `10.5`, `0.0` is `0.`). The number read is the same float to the bit: only how it is written changes.
+//   Never a number with an exponent or a suffix (`1.0e-3`, `1.0f`), never one with a letter, a digit or a dot right
+//   beside it, never one at a piece's two ends (what a `${...}` holds may be the rest of the number), never on a
+//   line of the preprocessor, never on a held line, and never where a searched word stands over it.
+// - THE LINE END AFTER `;`, `{` AND `}` (`ends`): it goes where the row before it ends on one of the three, so the
+//   two rows are two statements whatever follows. Never where either row is a line of the preprocessor (a `#` line
+//   stays whole and alone on its line, and so does the row before it: three's own search for an unrolled loop
+//   wants the line end between `}` and `#pragma`), never where either is held or empty, never the first nor the
+//   last line end of a piece (a part may be joined to another at run time), never where a searched word stands
+//   over it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
@@ -59,8 +91,20 @@ function templatesOf(source, lang) {
   const found = [];
   walkAll(parseAst(source, { lang }), (node) => {
     if (node.type !== 'TemplateLiteral') return true;
-    const pieces = node.quasis.map((quasi) => ({ start: quasi.start, end: quasi.end, text: source.slice(quasi.start, quasi.end) }));
-    found.push({ start: node.start, pieces, kind: shaderKind(pieces.map((piece) => piece.text).join('_I_')) });
+    // The parser's piece comes WITH the marks that open and close it: the backtick or the `}` before it, the `${` or
+    // the backtick after it. They are the template's, not the shader's: a piece handed on with them had its `}` read
+    // as a mark of the shader, and the spaces next to a `${...}` went (fault 262). So a piece is its own text alone,
+    // and what is put back in its place is that text alone. (A parser that gives the text alone is read as it gives.)
+    const marked = source[node.quasis[0].start] === '`';
+    const whole = node.quasis.map((quasi) => source.slice(quasi.start, quasi.end));
+    const pieces = node.quasis.map((quasi, index) => {
+      const start = quasi.start + (marked ? 1 : 0);
+      const end = quasi.end - (marked ? (index === node.quasis.length - 1 ? 1 : 2) : 0);
+      return { start, end, text: source.slice(start, end) };
+    });
+    // What is shader text is told as before, from the pieces as the parser gives them: the mend changes no answer
+    // to that question.
+    found.push({ start: node.start, pieces, kind: shaderKind(whole.join('_I_')), names: node.expressions.map((one) => (one.type === 'Identifier' ? one.name : null)) });
     return true;
   });
   return found;
@@ -115,12 +159,32 @@ export function searchedOf(source, lang) {
   return { words: [...words], patterns: [...patterns], unread };
 }
 
+/** How the product's build makes shader text lean, the app's own and three's: the spaces beside marks, a number's zeros, the line end after `;`, `{` and `}`. tools/build.mjs builds by it and tests/build-lean.mjs reads the build by it. */
+export const PRODUCT_TEXT = Object.freeze({ marks: true, zeros: true, ends: true });
+
+/**
+ * A NUMBER'S ZEROS, as a way of writing and nothing more: every float of `text` written as the product's build may
+ * write it (`0.5` is `.5`, `1.0` is `1.`, `10.50` is `10.5`, `0.0` is `0.`), by the same pattern and the same rule as
+ * the pass of `leanPieces` (never a number with an exponent or a suffix, never one with a letter, a digit or a dot
+ * right beside it). It knows no held line, no line of the preprocessor and no piece's end: it is NOT what the build
+ * does to a text, it is the ONE spelling two texts are put into before one is searched for in the other, so that a
+ * search finds a number whether the build took its zeros or left them (the compile read's count of the shader texts
+ * of src/, tools/compile.mjs). Give it the text with its white space still in: beside a letter a number is not one.
+ * It reads nothing outside itself: tools/compile.mjs hands its text to the page (`leanZeros.toString()`).
+ */
+export function leanZeros(text) {
+  return String(text).replace(/(?<![\w.])(\d+)\.(\d+)(?![\w.])/g, (whole, before, after) => {
+    const b = before.replace(/^0+/, ''), a = after.replace(/0+$/, '');
+    return `${b === '' && a === '' ? '0' : b}.${a}`;
+  });
+}
+
 /**
  * The pieces of one template literal between its `${...}`, as written in the source, made lean. The same count of
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched
  * for (never taken apart).
  */
-export function leanPieces(pieces, searched = [], { marks = false } = {}) {
+export function leanPieces(pieces, searched = [], { marks = false, startsLine = [], zeros = false, ends: endsOut = false } = {}) {
   const words = searched.filter((word) => word.trim() !== '');
   let open = null; // what note runs on from the piece before: null, 'line' or 'block'
   let hashOpen = false; // whether the piece before ended inside a line of the preprocessor
@@ -161,7 +225,13 @@ export function leanPieces(pieces, searched = [], { marks = false } = {}) {
       if (line >= 0 && (block < 0 || line < block)) {
         const end = piece.indexOf('\n', line);
         const to = end < 0 ? piece.length : end;
-        if ((line > 0 && piece[line - 1] === ':') || end < 0) {
+        if (end < 0 && !last && startsLine[index] === true && !(line > 0 && piece[line - 1] === ':')) {
+          // A note that runs into a `${NAME}` known to begin with a line end: it ends there, and goes as any other.
+          // (A piece is its own text alone, without the `${` that follows it: the note runs to the piece's end.)
+          notes.push({ from: line, to: piece.length, leaves: '' });
+          from = piece.length;
+          continue;
+        } else if ((line > 0 && piece[line - 1] === ':') || end < 0) {
           // An address, or a note to the piece's end (into a `${...}`, or to the literal's end): its line stays.
           held.add(lineOf(line));
           if (end < 0 && !(line > 0 && piece[line - 1] === ':') && !last) openAfter = 'line';
@@ -246,6 +316,48 @@ export function leanPieces(pieces, searched = [], { marks = false } = {}) {
           i = j;
         }
       });
+      // A NUMBER'S ZEROS and THE LINE END AFTER `;`, `{` AND `}` (the lead's ruling of Dec 10, 2026, 9:00 AM MT), for
+      // the product's build alone (`zeros`, `ends`), after everything above so both read what is left.
+      if (zeros || endsOut) {
+        // The rows of what is left now, each as the places of its characters, and the place of the line end after each.
+        const rowsNow = [[]]; const endsNow = [];
+        for (let at = 0; at < piece.length; at += 1) {
+          if (stays[at] === false) continue;
+          const char = stays[at] === true ? piece[at] : stays[at];
+          if (char === '\n') { endsNow.push(at); rowsNow.push([]); } else rowsNow[rowsNow.length - 1].push(at);
+        }
+        const info = rowsNow.map((row, r) => {
+          const seen = row.filter((at) => !blank(at));
+          return { held: row.some((at) => held.has(lineOf(at))), hash: (seen.length > 0 && piece[seen[0]] === '#') || (r === 0 && hashBefore), empty: seen.length === 0, last: seen.length > 0 ? seen[seen.length - 1] : -1 };
+        });
+        if (zeros) {
+          // A NUMBER'S ZEROS: `0.5` is `.5`, `1.0` is `1.`, `0.0` is `0.`. Never on a line of the preprocessor, on a held
+          // line, at a piece's two ends (a `${...}` may be the rest of the number), nor with a letter, a digit or a dot beside it.
+          const rowOf = new Int32Array(piece.length).fill(-1);
+          rowsNow.forEach((row, r) => { for (const at of row) rowOf[at] = r; });
+          for (const found of piece.matchAll(/(?<![\w.])(\d+)\.(\d+)(?![\w.])/g)) {
+            const a = found.index, z = a + found[0].length;
+            if (a === 0 || z === piece.length) continue;
+            let whole = true;
+            for (let at = a; at < z && whole; at += 1) whole = stays[at] === true && rowOf[at] === rowOf[a];
+            if (!whole || rowOf[a] < 0 || info[rowOf[a]].held || info[rowOf[a]].hash) continue;
+            const before = found[1].replace(/^0+/, ''), after = found[2].replace(/0+$/, '');
+            const keepZero = before === '' && after === '';
+            for (let i = 0; i < found[1].length - before.length - (keepZero ? 1 : 0); i += 1) stays[a + i] = false;
+            for (let i = 0; i < found[2].length - after.length; i += 1) stays[z - 1 - i] = false;
+          }
+        }
+        if (endsOut) {
+          // THE LINE END AFTER `;`, `{` AND `}`: it goes where the row before it ends on one of the three and neither that
+          // row nor the next is a line of the preprocessor, is held or is empty. The first and the last line end of a piece stay.
+          for (let r = 1; r < endsNow.length - 1; r += 1) {
+            const here = info[r], next = info[r + 1];
+            if (here.held || next.held || here.hash || next.hash || here.empty || next.empty || held.has(lineOf(endsNow[r]))) continue;
+            if (stays[here.last] !== true || !';{}'.includes(piece[here.last])) continue;
+            stays[endsNow[r]] = false;
+          }
+        }
+      }
       // A searched word standing over anything taken out or changed holds the lines it stands on.
       let grew = false;
       for (const word of words) {
@@ -264,18 +376,230 @@ export function leanPieces(pieces, searched = [], { marks = false } = {}) {
   });
 }
 
-/** One file's source with its shader text made lean, or null when nothing changes. `lang`: 'ts' or 'tsx'. */
+/**
+ * The strings in quotes of a file that are shader text, as written: `{ start, end, raw }`. A string is shader text
+ * where its own text has the marks, or where it is the VALUE of a `${...}` of a template literal that is shader
+ * text: the string itself, or one reached from that `${...}` through `a ? b : c`, `a + b`, `a || b`, `a && b`,
+ * brackets, the text put in by `.replace(words, text)`, a template literal's own `${...}`, the name of a constant
+ * the file gives once, and a call of such a constant that is an arrow function of one expression. An argument of
+ * a call is never a value of the text (the words searched for least of all). Never an attribute
+ * of JSX, nor the name of a file imported.
+ */
+function quotedOf(source, lang) {
+  const tree = parseAst(source, { lang });
+  const skipped = new Set();
+  const given = new Map(); // a name to how many times the file gives it
+  const count = (node) => { if (node?.type === 'Identifier') given.set(node.name, (given.get(node.name) ?? 0) + 1); };
+  const templates = [];
+  walkAll(tree, (node) => {
+    if ((node.type === 'JSXAttribute' && node.value?.type === 'Literal') || node.type === 'JSXText') skipped.add((node.value ?? node).start);
+    if ((node.type === 'ImportDeclaration' || node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration' || node.type === 'ImportExpression') && node.source) skipped.add(node.source.start);
+    if (node.type === 'VariableDeclarator') count(node.id);
+    if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') for (const param of node.params ?? []) count(param.type === 'AssignmentPattern' ? param.left : param);
+    if (node.type === 'TemplateLiteral' && shaderKind(node.quasis.map((quasi) => source.slice(quasi.start, quasi.end)).join('_I_')) !== null) templates.push(node);
+    return true;
+  });
+  const constants = new Map(); // the constants at the file's top that it gives once
+  for (const node of tree.body ?? []) {
+    const all = node.type === 'ExportNamedDeclaration' && node.declaration?.type === 'VariableDeclaration' ? node.declaration : node.type === 'VariableDeclaration' ? node : null;
+    if (!all || all.kind !== 'const') continue;
+    for (const one of all.declarations) if (one.id?.type === 'Identifier' && given.get(one.id.name) === 1 && one.init) constants.set(one.id.name, one.init);
+  }
+  const values = new Set(); // where each string that is a value of shader text begins
+  const reach = (node, depth = 0) => {
+    if (!node || depth > 12) return;
+    if (node.type === 'Literal' && typeof node.value === 'string') values.add(node.start);
+    else if (node.type === 'ConditionalExpression') { reach(node.consequent, depth + 1); reach(node.alternate, depth + 1); }
+    else if (node.type === 'BinaryExpression' && node.operator === '+') { reach(node.left, depth + 1); reach(node.right, depth + 1); }
+    else if (node.type === 'LogicalExpression') { if (node.operator !== '&&') reach(node.left, depth + 1); reach(node.right, depth + 1); }
+    else if (node.type === 'TSAsExpression' || node.type === 'TSNonNullExpression' || node.type === 'ParenthesizedExpression') reach(node.expression, depth + 1);
+    else if (node.type === 'Identifier' && constants.has(node.name)) reach(constants.get(node.name), depth + 1);
+    else if (node.type === 'TemplateLiteral') for (const one of node.expressions) reach(one, depth + 1);
+    else if (node.type === 'ArrowFunctionExpression' && node.expression === true) reach(node.body, depth + 1);
+    else if (node.type === 'CallExpression' && node.callee?.type === 'Identifier' && constants.get(node.callee.name)?.type === 'ArrowFunctionExpression') reach(constants.get(node.callee.name), depth + 1);
+    else if (node.type === 'CallExpression' && node.callee?.type === 'MemberExpression' && !node.callee.computed) {
+      const name = node.callee.property?.name;
+      if (name === 'replace' || name === 'replaceAll') { reach(node.callee.object, depth + 1); reach(node.arguments[1], depth + 1); }
+      else if (name === 'slice') reach(node.callee.object, depth + 1);
+    }
+  };
+  for (const template of templates) for (const one of template.expressions) reach(one);
+  const found = [];
+  walkAll(tree, (node) => {
+    if (node.type !== 'Literal' || typeof node.value !== 'string' || skipped.has(node.start)) return true;
+    const raw = source.slice(node.start, node.end);
+    if ((raw[0] === "'" || raw[0] === '"') && raw[raw.length - 1] === raw[0] && raw.includes('//') && (shaderKind(node.value) !== null || values.has(node.start))) found.push({ start: node.start, end: node.end, raw });
+    return true;
+  });
+  return found;
+}
+
+/** The escapes a string in quotes may hold and still be read here, each with the character it writes. */
+const ESCAPES = { n: '\n', t: '\t', "'": "'", '"': '"', '\\': '\\' };
+
+/**
+ * One string in quotes, as written with its quotes, without the line notes of the shader text it holds: each from
+ * its `//` to the next `\n` written in it (see the head of this file). The same string comes back where nothing may
+ * go. `searched`: the words a text may be searched for.
+ */
+export function leanQuoted(raw, searched = []) {
+  const quote = raw[0];
+  const body = raw.slice(1, -1);
+  // The string as its units: one character as written, or one escape, each with what it writes.
+  const units = [];
+  for (let at = 0; at < body.length; at += 1) {
+    if (body[at] !== '\\') { units.push({ text: body[at], says: body[at], escape: false }); continue; }
+    const says = ESCAPES[body[at + 1]];
+    if (says === undefined) return raw;
+    units.push({ text: body.slice(at, at + 2), says, escape: true });
+    at += 1;
+  }
+  const says = units.map((unit) => unit.says).join('');
+  if (says.includes('/*') || says.includes('*/') || says.includes('\r') || units.some((unit) => !unit.escape && unit.says === '\n')) return raw;
+  const words = searched.filter((word) => word.trim() !== '');
+  const blank = (unit) => unit.says === ' ' || unit.says === '\t';
+  // The lines of the string: the units of each, and whether a line end written in the string closes it.
+  const lines = [{ from: 0, to: 0, closed: false }];
+  units.forEach((unit, at) => {
+    const line = lines[lines.length - 1];
+    if (unit.says === '\n') { line.to = at; line.closed = true; lines.push({ from: at + 1, to: at + 1, closed: false }); } else line.to = at + 1;
+  });
+  const gone = new Array(units.length).fill(false);
+  let held = false; // the line after one that holds a backslash of the shader's own
+  for (const [index, line] of lines.entries()) {
+    const backslash = units.slice(line.from, line.to).some((unit) => unit.says === '\\');
+    const skip = held || backslash;
+    held = backslash;
+    if (skip || !line.closed) continue;
+    let note = -1;
+    for (let at = line.from; at + 1 < line.to && note < 0; at += 1) if (units[at].says === '/' && units[at + 1].says === '/') note = at;
+    if (note < 0 || (note > line.from && units[note - 1].says === ':')) continue;
+    // The spaces before the note go with it where text of this string stands before them on the line, or the line
+    // began in this string; at the string's own start they stay, since what stands before them is not known here.
+    let from = note;
+    while (from > line.from && blank(units[from - 1])) from -= 1;
+    if (from === line.from && index === 0) from = note;
+    // A searched word that stands on what would go, or that the note itself is, holds the note.
+    const text = units.slice(note, line.to).map((unit) => unit.says).join('') + '\n';
+    const before = units.slice(0, from).map((unit) => unit.says).join('').length;
+    const after = units.slice(0, line.to).map((unit) => unit.says).join('').length;
+    let wordHere = false;
+    for (const word of words) {
+      for (let at = says.indexOf(word); at >= 0 && !wordHere; at = says.indexOf(word, at + 1)) wordHere = at < after && at + word.length > before;
+      const tail = word.includes('//') ? word.slice(word.indexOf('//')) : null;
+      if (tail !== null && (text.startsWith(tail) || tail.startsWith(text))) wordHere = true;
+    }
+    if (wordHere) continue;
+    for (let at = from; at < line.to; at += 1) gone[at] = true;
+  }
+  if (!gone.includes(true)) return raw;
+  return quote + units.filter((_, at) => !gone[at]).map((unit) => unit.text).join('') + quote;
+}
+
+/**
+ * The strings in quotes of a file whose line notes the build takes out, each as written and as shipped:
+ * `[{ raw, lean }]`, with their quotes. `lang`: 'ts' or 'tsx'; `searched`: the words a text may be searched for.
+ * For the proof that reads the build (tests/build-lean.mjs): such a string may be missing from the product only
+ * where its own lean form stands there.
+ */
+export function quotedLean(source, lang, searched = []) {
+  if (!source.includes('//')) return [];
+  return quotedOf(source, lang).map((string) => ({ raw: string.raw, lean: leanQuoted(string.raw, searched) })).filter((one) => one.lean !== one.raw);
+}
+
+/**
+ * The names each file may take as beginning with a line end: for every file, the names it imports from another
+ * file of `files` that gives the name once as `export const NAME =` and a template whose first character, before any
+ * `${...}`, is a line end, and that the file gives to nothing of its own. `files`: `[{ path, source }]`, paths
+ * from the root with `/`. Comes back as a Map of path to a Set of names.
+ */
+export function lineStartNames(files) {
+  const langOf = (path) => (path.endsWith('.tsx') ? 'tsx' : 'ts');
+  const trees = new Map();
+  const treeOf = (file) => { if (!trees.has(file.path)) trees.set(file.path, parseAst(file.source, { lang: langOf(file.path) })); return trees.get(file.path); };
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  // What each file gives: the exported constants that are a template beginning with a line end, each given once.
+  const given = new Map();
+  const givenOf = (file) => {
+    if (given.has(file.path)) return given.get(file.path);
+    const names = new Map();
+    for (const node of treeOf(file).body ?? []) {
+      const all = node.type === 'ExportNamedDeclaration' && node.declaration?.type === 'VariableDeclaration' ? node.declaration : node.type === 'VariableDeclaration' ? node : null;
+      if (!all) continue;
+      for (const one of all.declarations) {
+        if (one.id?.type !== 'Identifier') continue;
+        const exported = node.type === 'ExportNamedDeclaration' && all.kind === 'const' && one.init?.type === 'TemplateLiteral';
+        const first = exported ? one.init.quasis[0].value.raw[0] : null;
+        names.set(one.id.name, names.has(one.id.name) ? false : first === '\n');
+      }
+    }
+    const out = new Set([...names].filter(([, begins]) => begins === true).map(([name]) => name));
+    given.set(file.path, out);
+    return out;
+  };
+  const out = new Map();
+  for (const file of files) {
+    if (!file.source.includes('`') || !file.source.includes('import')) continue;
+    const tree = treeOf(file);
+    const taken = new Map(); // the name here to how many imports give it, and whether each begins with a line end
+    const own = new Set(); // every name the file gives to a thing of its own
+    const bind = (node) => {
+      if (!node) return;
+      if (node.type === 'Identifier') own.add(node.name);
+      else if (node.type === 'ObjectPattern') for (const property of node.properties) bind(property.type === 'RestElement' ? property.argument : property.value);
+      else if (node.type === 'ArrayPattern') for (const element of node.elements) bind(element);
+      else if (node.type === 'RestElement') bind(node.argument);
+      else if (node.type === 'AssignmentPattern') bind(node.left);
+      else if (node.type === 'TSParameterProperty') bind(node.parameter);
+    };
+    walkAll(tree, (node) => {
+      if (node.type === 'ImportDeclaration') {
+        const from = String(node.source.value);
+        const folder = file.path.slice(0, file.path.lastIndexOf('/'));
+        const parts = `${folder}/${from}`.split('/');
+        const flat = [];
+        for (const part of parts) { if (part === '.' || part === '') continue; if (part === '..') flat.pop(); else flat.push(part); }
+        const target = from.startsWith('.') ? [`${flat.join('/')}.ts`, `${flat.join('/')}.tsx`, `${flat.join('/')}/index.ts`].map((path) => byPath.get(path)).find(Boolean) : null;
+        for (const one of node.specifiers ?? []) {
+          const begins = Boolean(target) && one.type === 'ImportSpecifier' && one.imported?.type === 'Identifier' && givenOf(target).has(one.imported.name);
+          const seen = taken.get(one.local.name);
+          taken.set(one.local.name, seen === undefined ? begins : false);
+        }
+        return false;
+      }
+      if (node.type === 'VariableDeclarator') bind(node.id);
+      if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression' || node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
+        bind(node.id);
+        for (const param of node.params ?? []) bind(param);
+      }
+      if (node.type === 'CatchClause') bind(node.param);
+      return true;
+    });
+    const names = new Set([...taken].filter(([name, begins]) => begins === true && !own.has(name)).map(([name]) => name));
+    if (names.size > 0) out.set(file.path, names);
+  }
+  return out;
+}
+
+/** One file's source with its shader text made lean, or null when nothing changes. `lang`: 'ts' or 'tsx'. `options.notes`: `{ starts }`, the names known to begin with a line end (the two more kinds of note). */
 export function leanSource(source, lang, searched = [], options = {}) {
-  if (!source.includes('`')) return null;
+  if (!source.includes('`') && !options.notes) return null;
   const edits = [];
   let literals = 0;
   for (const template of templatesOf(source, lang)) {
     if (template.kind === null) continue;
     literals += 1;
-    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, options);
+    const startsLine = options.notes ? template.names.map((name) => name !== null && options.notes.starts.has(name)) : [];
+    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, { marks: options.marks, startsLine, zeros: options.zeros, ends: options.ends });
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });
+  }
+  if (options.notes && source.includes('//')) {
+    for (const string of quotedOf(source, lang)) {
+      const lean = leanQuoted(string.raw, searched);
+      if (lean !== string.raw) edits.push({ start: string.start, end: string.end, text: lean });
+    }
   }
   if (edits.length === 0) return null;
   edits.sort((a, b) => b.start - a.start);
@@ -313,6 +637,8 @@ export function leanShaders(root, files, options = { marks: true }) {
   const totals = { files: 0, literals: 0, saved: 0 };
   const searched = searchedIn(files);
   const under = `${root.replace(/\\/g, '/')}/src/`;
+  // The two more kinds of note go with the spaces beside marks: in the product's build, not in the first step alone.
+  const starts = options.marks ? lineStartNames(files) : null;
   return {
     name: 'lean-shaders',
     enforce: 'pre',
@@ -322,7 +648,7 @@ export function leanShaders(root, files, options = { marks: true }) {
     transform(code, id) {
       const path = id.split('?')[0].replace(/\\/g, '/');
       if (!path.startsWith(under) || !/\.tsx?$/.test(path) || /\.(test|d)\.tsx?$/.test(path)) return null;
-      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, options);
+      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, starts ? { ...options, notes: { starts: starts.get(path.slice(under.length - 4)) ?? new Set() } } : options);
       if (!lean) return null;
       totals.files += 1;
       totals.literals += lean.literals;
