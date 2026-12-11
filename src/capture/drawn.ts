@@ -329,6 +329,14 @@ export interface Runtime {
    */
   layOf(width: number, height: number): { scale: number; x: number; y: number } | null;
   /**
+   * LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows the
+   * world over the whole window"): after `resize` past a boundary, one frame of the state the mover stands on, drawn at
+   * the size held as the step's first frame will stage it (the layout left on the new frame, the step's word at share
+   * 0; `layOf` says where the old picture lies in it). No clock is read: motion time stands, and the mover is told
+   * nothing. False, and nothing drawn, where `layOf` would say null.
+   */
+  drawStand(): boolean;
+  /**
    * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
    * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
    * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
@@ -714,7 +722,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * in the move by its own word. Null at rest, in every other move and under reduced motion. Handed to a staging's input and to the
    * frame drawn under the same names (the lead's rulings of Dec 9, 2026, 11:06 AM and 11:41 AM MT).
    */
+  /** LAB (stop 00): the layout a step of layout goes to, while `drawStand` draws; null at every other frame. */
+  let standTo: Layout | null = null;
   const reflowNow = (): { reflow?: { from: Layout; to: Layout; share: number; beat?: number; beats?: number } } => {
+    // LAB (stop 00): the frame drawn at a step of layout before its move stands (`drawStand`).
+    if (standTo !== null) return { reflow: { from: mover.shown.layout, to: standTo, share: 0 } };
     const moving = moveNow(mover, motionBars);
     if (moving === null || moving.move.name !== 'size-to-size') return {};
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
@@ -1581,6 +1593,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (old.horizonY === null || next.horizonY === null) return null;
       const scale = next.focalPx / old.focalPx;
       return { scale, x: next.axisX - old.axisX * scale, y: next.horizonY - old.horizonY * scale };
+    },
+    drawStand() {
+      if (!clock || !world || seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return false;
+      const to = layout();
+      if (to === mover.shown.layout) return false;
+      standTo = to;
+      try {
+        draw();
+      } finally {
+        standTo = null;
+      }
+      return true;
     },
     resize(width, height, ratio) {
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
