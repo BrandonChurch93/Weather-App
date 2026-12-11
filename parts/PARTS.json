@@ -12,10 +12,10 @@
     {
       "name": "page-icon",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/app/pageIcon.ts",
-      "sha256": "91485bf6b122a4b974e990a3a414388106218ac8a318ca354ffc8d05bd472462",
-      "says": "The page's own icon (O28). Stand-in: the page's head declares an empty icon (`data:,` in index.html), so that no browser asks the host's root for `/favicon.ico`. It stands in for the app's icon, a still frame of the build's own glass cloud on the deep sky (kit/spec/SCREENS.md, the pictures' table, row 7; kit/spec/MOTION.md, The home screen). It ends when that render exists and the page names it from its own folder; the flag `STAND_IN_PAGE_ICON` in src/app/pageIcon.ts goes with it."
+      "sha256": "425418e37c797744d01022a4afcbeacb86979eda417b86a05671760c4920bede",
+      "says": "The page's own icon and the installed app (O28; kit/spec/SCREENS.md, section 11; P17). Built, a first form (Dec 11, 2026): index.html names the tab's icon and the home screen's from the page's own folder (`./icons/`), so that no browser asks the host's root for `/favicon.ico`, and `public/manifest.webmanifest` gives the app's names (config/showcase.json, `app`), the start address in the page's own folder, the display mode `standalone`, the opening's blue and the icon in its four sizes: 180, 192 and 512 px, and a 512 px one with the cloud inside the centre 80%. The icon is a still frame of the build's own glass cloud, drawn by the build in capture. What it lacks: the frame is the cloud in the sky of the opening's sixth beat, not yet the cloud alone on the flat deep blue; no launch from a real home screen has been made. src/app/pageIcon.ts holds the list; tests/page-own-folder.test.ts holds the page, the manifest and the files to it."
     },
     {
       "name": "screen-now",

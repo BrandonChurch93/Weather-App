@@ -4,8 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Weather App</title>
-    <!-- The page's icon is an empty one until the build's own render of its glass cloud is made: with none declared a browser asks the host's root for one. -->
-    <link rel="icon" href="data:," />
+    <!-- The installed app (kit/spec/SCREENS.md, section 11): the page's icon is a still frame of the build's own glass cloud, named from the page's own folder (with none declared a browser asks the host's root for one), and the manifest gives it in its four sizes with the app's short name. src/app/pageIcon.ts holds the list. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0b1f4a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Weather" />
   </head>
   <body>
     <!-- The preloader's cover (src/app/preloader.ts): the ground and one hairline, painted before any script of the program has loaded. The line under it sets the ground from what the device keeps (src/app/ground.ts). -->
