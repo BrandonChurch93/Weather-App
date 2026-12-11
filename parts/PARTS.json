@@ -756,10 +756,10 @@
     {
       "name": "dust-heap",
       "unit": "dust",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The heap of dust held in the top curl (MOTION 3.15). Stand-in: one small box at the upper right."
+      "state": "built",
+      "file": "src/world/dust/index.ts",
+      "sha256": "f62dbbd5e98ea459724e37f0983a892eed26bff3bf52171d450112d298d3df83",
+      "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: grains that hop, the stream that feeds and sheds it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
       "name": "windy-streams",
@@ -1054,7 +1054,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "b0b38f0adb9190f152411f554143801560630136bb3d7fd0d554126342a29378",
+      "sha256": "f0c2449734f9e062850f8353aee17372deb236aa20a74d6e5b6778169e6f25f1",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
