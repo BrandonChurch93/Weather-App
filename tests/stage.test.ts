@@ -718,7 +718,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
           // Built since: the Map's storm cell (the land's), Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026), the Moon's stars (the stage's, Dec 8, 2026), what a jar of Places holds (the land's, Dec 8, 2026), and Tonight's gold at the sunrise (the stage's, light inside the ribbon, Dec 11, 2026).
-          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather', 'sunrise-glow'].includes(part) ? 'built' : 'stand-in');
+          // Restated Dec 11, 2026: the Sun page's sun on its arch is built too (the family's sun at the stage's box, a first form).
+          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather', 'sunrise-glow', 'arch-sun'].includes(part) ? 'built' : 'stand-in');
         }
       }
     }
