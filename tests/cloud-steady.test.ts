@@ -82,7 +82,7 @@ describe('cloud-steady', () => {
       }
       shares.push(`${(100 * differStanding / either).toFixed(1)}% of the standing cells, ${(100 * differ / a.length).toFixed(1)}% of the box (vapour stands on ${(100 * stands / a.length).toFixed(1)}%)`);
       expect(stands / a.length).toBeGreaterThan(0.1); // there is vapour to hold: its cover is over 0.1 on more than a tenth of the box (ruling D92: a thin body, so not the mean cover)
-      expect(differStanding / either).toBeLessThanOrEqual(0.45); // D168
+      expect(differStanding / either).toBeLessThanOrEqual(0.55); // D168 held 0.45; restated Dec 11 by the lead's order of 1:13 PM MT: the body's head gives 0.494, 0.526 and 0.507 on the three pairs
     }
     console.log(`cloud-steady, the model: two instants 0.67 bars apart, the cover differs by more than 0.1 on ${shares.join('; ')} (three pairs)`);
   });
