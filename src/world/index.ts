@@ -27,6 +27,7 @@ import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
 import { registerVapourParts } from './vapour/parts';
 import { registerSmokeParts } from './smoke';
+import { registerHazeParts } from './haze';
 import { registerStageParts } from './stage';
 import { domesPart } from './land/domes';
 import { DOME_PLATES, domePlatesPart } from './land/dome-plates';
@@ -447,6 +448,7 @@ export function createWorld(options: WorldOptions): World {
 registerWorldParts(registerPart);
 registerVapourParts(registerPart);
 registerSmokeParts(registerPart);   // src/world/smoke/: the smoke's billows
+registerHazeParts(registerPart); // src/world/haze/: the haze's band, behind the glass and after the sky
 registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's built parts (the snow), after the world's
 // THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
 // stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by

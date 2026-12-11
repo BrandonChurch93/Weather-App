@@ -256,8 +256,16 @@ describe('the small icons of a screen', () => {
       }
     });
 
-    it('no panel on iPhone, Short and Glance, on a screen that is not Search, or when nothing stands in the list', () => {
-      for (const layout of ['iphone', 'short', 'glance'] as const) expect(screenPanels(propsOf('#/search?q=Sea', layout, results(true))), layout).toEqual([]);
+    it('on iPhone and Short one ground over the whole frame; no panel on Glance, on a screen that is not Search, or when nothing stands in the list', () => {
+      // Restated Dec 11, 2026 (the world's builder): before, iPhone and Short had no panel either (the plain dark screen).
+      for (const layout of ['iphone', 'short'] as const) {
+        const props = propsOf('#/search?q=Sea', layout, results(true));
+        const ground = screenPanels(props);
+        expect(ground.map((panel) => `${panel.id} ${panel.kind}`), layout).toEqual(['search-ground glass']);
+        const { rect } = ground[0]!;
+        expect(rect.x < 0 && rect.y < 0 && rect.x + rect.width > props.frame.W && rect.y + rect.height > props.frame.H, layout).toBe(true);
+      }
+      expect(screenPanels(propsOf('#/search?q=Sea', 'glance', results(true)))).toEqual([]);
       for (const hash of ['#/', '#/tonight', '#/map?layer=rain', '#/places', '#/wind']) expect(screenPanels(propsOf(hash, 'desktop', showcase)), hash).toEqual([]);
       const none = { get: () => undefined, count: () => 0, ids: () => [], of: never, recent: false, locationOn: true, mode: 'showcase' } as unknown as Values;
       const props = propsOf('#/search?q=Zz', 'desktop', none);
