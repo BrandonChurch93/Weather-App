@@ -128,7 +128,7 @@ void main(){
   float s = (r - uBow.z * (1.0 - uBowArc.z)) / (uBow.z * uBowArc.z);
   float ang = safeAtan(q.x, q.y);
   float u = (ang - uBowEdge) / (uBowArc.y - uBowEdge); // the run's share: 0 at the edge of the glass, 1 at the end
-  float limb = (ang - uBowArc.x) / (uBowArc.y - uBowArc.x);
+  float limb = (ang - uBowArc.x) / (min(uBowArc.y, 1.5707964) - uBowArc.x); // the fade ends at the centre's level: through a move between two sizes the band runs on to the water under it
   float lit = uBowState.x;
   // The run widens with its head: on the launch beat the band behind the point is as thin as the point, and it has
   // its width when the head has its size. At rest (lit 1) the band is whole.

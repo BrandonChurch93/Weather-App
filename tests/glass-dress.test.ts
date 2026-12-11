@@ -170,7 +170,7 @@ describe('glass dressed on any closed mesh', () => {
     expect(sun).toContain('uSlabSun.z * safePow('); expect(sun.length).toBeLessThan(520);
     const spark = more.slice(more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){'), more.indexOf('\n', more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){')) + 1);
     // The points are lit by the one sun and the zenith of light() alone, and stand in the body's own axes.
-    expect(spark).toContain('trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark('); expect(spark).toContain('normalize(modelMatrix[0].xyz)'); expect(spark.length).toBeLessThan(480);
+    expect(spark).toContain('trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark('); expect(spark).toContain('safeNormalize(modelMatrix[0].xyz)'); expect(spark.length).toBeLessThan(480);
     expect(more.split(band).length).toBe(2); expect(more.split(sun).length).toBe(2); expect(more.split(spark).length).toBe(2);
     // Taking the additions out gives the plain small text back, to the letter.
     const back = more.replace(uniforms, '').replace(band, '').replace(spark, '').replace(sun, '')

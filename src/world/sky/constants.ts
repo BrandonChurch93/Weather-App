@@ -241,7 +241,7 @@ export const DUSK = {
  * the picture's outer eighths over the horizon: see the report of the head).
  * A kind not named has no term and is as it was to the bit: `rainbow` keeps its fit (its look is taken only for a
  * named fault); thunderstorm, tornado and hurricane stand at or over their pictures' upper sky already; snow and ice
- * have the sun under the horizon at their own hour, where the term is nothing, and wait for a picture of their day;
+ * have the sun under the horizon at their own hour, where the term is nothing, and their day is the row's (dayByKind);
  * the kinds whose weather is the air (fog, haze, smoke, dust) have their own many-times light.
  * shareByKind: how much of the deck a kind has, 0 to 1 (1 where not named): a kind of broken cloud shows the clear
  * air between, and its approved picture is a clear blue day with fair-weather cloud (the cumulus class, so the
@@ -271,8 +271,19 @@ export const DUSK = {
  * 0.00143, 0.00253, 0.02356 there (air.ts skyAir), brought down by what the air under the sheet adds toward the
  * line (the fourth trial's whole sky stood over the pictures' by a tenth to a fifth by channel, MEASURED). It
  * follows the zenith's light down into the night.
- * duskDayDeg: the sun's heights between which the twilight's share falls from all to nothing, so that by day these
- * kinds are as they were to the bit (their day waits for a picture of it). AUTHORED.
+ * dayByKind, dayByDeg (fault 349, the lead's rulings of 12:46 PM and 1:11 PM MT, Dec 9, 2026: Snow drew its noon
+ * darker than its dawn, a near black sky, since the row went out by 6 degrees of sun and no depth was named for the
+ * day; "the sheet keeps its dawn colour into the day"). The row stays the sheet's light at every hour. The clear
+ * zenith over it loses its blue as the sun climbs (this model's exposed zenith, thousandths: 5.8, 10.2, 94.9 with the
+ * sun on the horizon; 5.6, 10.9, 29.0 at 14.9 degrees; 7.4, 14.3, 32.8 at 29.2), so the dawn's shares would turn the
+ * sheet green and then grey (MEASURED on a trial: 71, 87, 79 at 9:00). The shares therefore turn, by a smooth step
+ * of the sun's height from 0 to dayByDeg, from the dawn's set to the kind's day set; with the sun on or under the
+ * horizon nothing moves, to the bit. AUTHORED and FITTED, a STAND-IN as the row is: snow's set so that the open sky
+ * reads blue over green over red with blue at least 1.3 times green from 8:00 to 14:00 on Jan 15 (MEASURED 1.72,
+ * 1.51, 1.38, 1.42) and no hour's frame is darker than the dawn's; ice's set lower, at the level where the judge of
+ * the type (tests/standin-type.mjs) counts no word under 3 to 1 on the noon sky on the three sizes (at 4.3, 4.7,
+ * 4.6 it counted three at 2.95 to 2.98). No depth is named for these two: the white sun through the sheet greyed
+ * the noon (MEASURED on a trial at depth 60: blue 1.25 times green).
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -280,14 +291,22 @@ export const DUSK = {
  * MT, Dec 6, 2026: approved Cloudy 151, 167, 186 against 92, 93, 96; approved Rain 102, 127, 149 against 90, 91,
  * 95), and approved Heavy Rain is the darkest sky of the set (21, 40, 59 at its top where ours stood at 65, 73, 85).
  * FITTED to each picture's sky at six spots clear of its showcase (see the report of the head).
+ * blizzard (the lead's ruling of 7:57 AM MT, Dec 10, 2026): approved Showcase Blizzard is a deep blue storm by day
+ * where the sheet's own light at its depth is a flat slate. FITTED to the picture's two upper corners (boxes of 176
+ * by 40 px at rows 55 to 95 of 792, Desktop, interface off): the picture 11, 38, 62 and 13, 42, 68; before the row
+ * 39, 43, 52 and 42, 45, 55; with it 11, 43, 68 and 16, 45, 71. By night the sheet has no light and the row moves
+ * nothing. LACKS: the picture's paler middle (DECK_WALL's row is a part of it), its white low haze and its slanting
+ * streaks of light; from the late afternoon to the end of twilight the storm was already a blue with no red in it
+ * before this row, and the row deepens that blue.
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
   slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
-  duskDayDeg: [0, 6] as readonly [number, number],
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6] } as Readonly<Record<string, readonly [number, number, number]>>,
+  dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
+  dayByDeg: 8,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45] } as Readonly<Record<string, readonly [number, number, number]>>,
 } as const;
 
 /**
@@ -311,6 +330,9 @@ export const DECK_SHEET = {
  * its place, DECK_WALL). band, the gain by channel the
  * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
  * relief and no band and is as it was to the bit.
+ * In a kind with a twilight row (DECK_SHEET.duskByKind: ice, whose 14, 5, 2 is the warm line of its picture's hour)
+ * the band goes out as the day turns (air.ts dayTurn), whole with the sun on or under the horizon: by day it stood
+ * as a pink band behind the type (fault 349, MEASURED Dec 9, 2026).
  * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
  * the pictures' level (1.8 on cloudy, 2.4 on rain; 1: none). Where the shade's blocks stand it falls to 1 and the
  * hollows stay, so each size has its pale gaps where its type is not and a frame with no type has the whole pale
@@ -377,10 +399,25 @@ export const DECK_RELIEF = {
  * Hot's middle a dark amber for the picture's blown gold, a cool lilac streak level across its amber, its lean to
  * the left half there, a dusty mauve in the passage between its heights (the gains go straight to 1, 1, 1 on a
  * blue sky), and a red morning where the sun stands before the camera.
+ * blizzard: not matter in the air but the storm's paler middle (the lead's ruling of 7:57 AM MT, Dec 10, 2026), as a
+ * TENT: its dark and light gains are 1, 1, 1 and its mid alone lifts, so the sky is lifted where the share is near a
+ * half and is the sheet's own to the bit where the share is held at 0 or at 1. The share leans across the frame
+ * alone (with the height it was a level pale band over the line, shut by the lead at 7:57 AM), so the lift stands
+ * behind the body and is gone at both sides, where Desktop's type stands. The approved Showcase Blizzard is paler
+ * only in its upper middle: at rows 55 to 95 of 792, in eight boxes across, 11, 38, 62; 23, 55, 83; 39, 74, 108;
+ * 68, 103, 137; 69, 106, 142; 45, 81, 115; 20, 52, 81; 13, 42, 68. With this row the same boxes read 11, 43, 68;
+ * 10, 42, 67; 24, 57, 87; 37, 71, 104; 38, 72, 105; 23, 55, 84; 11, 43, 68; 16, 45, 71 (all MEASURED on Desktop,
+ * interface off). The mid gain is the second of three trials and the highest tried; at it "Now" in the bar falls
+ * from 6.26 to 5.47 to 1 by the type's count (tests/standin-type.mjs), a fall of 0.79 where a word that ends under
+ * 7 may fall 1.0, so the picture's own middle is not reached. iPad and iPhone have their type inside the tent and their own mid.
+ * sun: none of it with the sun on or under the horizon (https://en.wikipedia.org/wiki/Sunset), whole from 6 degrees
+ * up (AUTHORED), and no height by day takes it away: in the twilight it was a pale blue beam in a dark blue sky.
+ * LACKS: the picture's middle is 30 levels paler still and has slanting streaks; the lift is an upright soft band
+ * from the top of the frame to the line whose sides the eye can find above the body; nothing in it moves.
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {
@@ -620,6 +657,32 @@ export const FILL = {
   // The sea throws back this share of what falls on it. STATED: https://en.wikipedia.org/wiki/Albedo (open ocean 0.06).
   seaAlbedo: 0.06,
 };
+
+// A change of size (the frame's seam WorldFormat.reflow, whose share is the move's eased place, the part of the way
+// the frame's width has gone): `at`, the share at which the layout of the instant changes its name, by the two
+// layouts. From the layout's own rule (src/ui/layout/layout.ts LAYOUT_RULES: Desktop from 1300 px, iPad from 931 px,
+// 24 px of give past the boundary) and the three frames' widths (config sizes: 393, 1194, 1408): up at 955 and 1324
+// px, down at 1276 and 907 px. MEASURED to agree on tree 36's capture: iPhone to iPad flips between 949.9 and 959.2
+// px, iPad to Desktop between 1322.3 and 1324.9, Desktop to iPad between 1279.7 and 1274.5, iPad to iPhone between
+// 912.0 and 892.7. `half`: the cross's reach each side of it, in the same share; AUTHORED, about 8 frames of the
+// move's 120 there, and short enough that the sky is each layout's own at the move's half, where the type is judged.
+// A pair with no row mixes by the share alone. `lean`: the cross's centre stands `lean` halves from the flip, so -1
+// ends it at the flip and 1 begins it there. The two iPhone moves lean wholly to the iPhone's side: MEASURED by the
+// type's judge, the iPad's hours need the iPad's sky whole (runs over the limit rose by 2 to 3 under a part iPhone
+// sky), and the iPhone's type does not mind a part iPad sky (6 became 5 and 4 at an even mix).
+export const REFLOW_TURN = {
+  at: { 'iphone>ipad': 0.7016, 'ipad>desktop': 0.6075, 'desktop>ipad': 0.6168, 'ipad>iphone': 0.3583 } as Readonly<Record<string, number>>,
+  lean: { 'iphone>ipad': -1, 'ipad>iphone': 1 } as Readonly<Record<string, number>>,
+  half: 0.1,
+};
+// The cross's price, held by tests/sky-reflow.test.ts and read by nothing that draws: the most any set of the sky may
+// move between two frames one apart in a change of size, as a part of the way between its two layouts. Today 0.0933
+// at the most (iPad to iPhone; the cross's soft step at its middle, 1.5 over 2 x `half`, times the move's own swell,
+// 1.5 at its middle, over the shortest move's 120 frames: 0.0938 where the two middles meet). MEASURED on what it
+// costs the picture, sunny at noon, iPhone to iPad, the low sky's band: 8.40 levels of 255 at its steepest pair two
+// frames apart, against the tree's 4.52 there, for a step of 22.89 at the flip become 3.68 beside 3.79 and 3.52.
+// AUTHORED a little over today's: a shorter cross, or a shorter move, is seen here before it is seen in the picture.
+export const REFLOW_STEEPEST = 0.1;
 
 // The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
 // pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter

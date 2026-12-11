@@ -5,11 +5,17 @@
 // alone, the end is the arrived address drawn alone at the same motion time, and after the end the weather
 // has moved on. The moves are those of the table of 9.3 a change of address starts: kind to kind, place to
 // place, screen to screen and hour to hour on each layout, and size to size across the layouts.
+// A move whose end frame still says a word of a fall (the stage's own, tools/lib/fall-words.mjs: a drop or a flake
+// born before the end can still be in the air, or the new fall is not yet full) is, at its end, not yet the arrived
+// address alone; for such a move ONLY the "pixel for pixel" line is asked at the first instant neither word is said,
+// the end plus FALL_AFTER_BEATS (the lead's ruling of Dec 10, 2026, 7:55 PM MT, (e)). Every other move is asked at
+// its end, as before.
 // A record goes to out/work/motion/held.json.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { fallFreeAtBars, fallSettings, fallWordsSaid } from '../tools/lib/fall-words.mjs';
 import { startOfMove } from './motion-start.mjs';
 import { steps } from './motion-steps.mjs';
 
@@ -36,12 +42,16 @@ const MOVES = {
 /** The size moves, each run on the page of the size it leaves: the film's length of a size step (2 beats between its cues). */
 const SIZE_MOVES = { iphone: 'ipad', ipad: 'desktop', desktop: 'ipad' };
 const SIZE_STEP_BEATS = 2;
+/** The fall's two words, FALL_AFTER_BEATS and the beats of a bar, each from its own line of the source. */
+const FALL = fallSettings();
 const work = 'out/work/motion';
 mkdirSync(work, { recursive: true });
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
 const LIMIT_MINUTES = 25;
 const { failures, check, lap } = steps(LIMIT_MINUTES);
 const record = [];
+/** The moves whose "pixel for pixel" line was asked past the end, by their labels: those whose end frame still said a fall's word. */
+const gaveWay = [];
 
 await withApp(async ({ browser, origin }) => {
   for (const layout of LAYOUTS) {
@@ -53,7 +63,7 @@ await withApp(async ({ browser, origin }) => {
     };
     const draw = (move, bars) => app.page.evaluate(async ([m, t, r]) => {
       await window.drawn.setMove(m, null, t);
-      return { hash: await window.drawn.pixelHash(), end: (window.drawn.readout('move', m.startedAtBars) ?? { state: null }).state, ...(new Function(`return (${r})()`))() };
+      return { hash: await window.drawn.pixelHash(), end: (window.drawn.readout('move', m.startedAtBars) ?? { state: null }).state, handed: window.drawn.readout('objects', t), ...(new Function(`return (${r})()`))() };
     }, [move, bars, read.toString()]);
     const alone = (address, bars) => app.page.evaluate(async ([a, t, r]) => {
       await window.drawn.setAddress(a, null, t);
@@ -85,12 +95,27 @@ await withApp(async ({ browser, origin }) => {
       check(new Set(frames.map((frame) => frame.hash)).size === frames.length, `${label}: its ${frames.length} instants are ${frames.length} pictures`);
       const endAt = times[times.length - 1];
       const arrived = await alone(one.to, endAt);
-      check(arrived.hash === frames[frames.length - 1].hash, `${label}: the end is the arrived address drawn alone at ${endAt} bars, pixel for pixel`);
+      // The words of a fall the end frame still says, as the world was handed them (none for a move that ends and begins no fall).
+      const said = fallWordsSaid(frames[frames.length - 1].handed, FALL.words);
+      let fall = null;
+      if (said.length === 0) {
+        check(arrived.hash === frames[frames.length - 1].hash, `${label}: the end is the arrived address drawn alone at ${endAt} bars, pixel for pixel`);
+      } else {
+        const freeAt = fallFreeAtBars(endAt, FALL);
+        const free = await draw(move, freeAt);
+        const still = fallWordsSaid(free.handed, FALL.words);
+        const arrivedFree = await alone(one.to, freeAt);
+        console.log(`     ${label}: its end frame still says a fall's word (${said.join(', ')}), so "pixel for pixel" is asked at ${freeAt} bars: the end at ${endAt} bars plus FALL_AFTER_BEATS (${FALL.afterBeats} beats, src/motion/settings.ts); at ${endAt} bars the move's end ${arrived.hash === frames[frames.length - 1].hash ? 'IS' : 'IS NOT'} the arrived address alone`);
+        check(still.length === 0 && free.motionTime === freeAt && free.calls > 0, `${label}: ${FALL.afterBeats} beats past its end, at ${freeAt} bars, neither word of the fall is said any more (${still.join(', ') || 'none said'})`);
+        check(arrivedFree.hash === free.hash, `${label}: the end is the arrived address drawn alone at ${freeAt} bars, the first instant both of the fall's words are null (the end plus FALL_AFTER_BEATS), pixel for pixel`);
+        fall = { said, endSameAsAlone: arrived.hash === frames[frames.length - 1].hash, freeAtBars: freeAt, stillSaid: still, moveHash: free.hash, aloneHash: arrivedFree.hash };
+        gaveWay.push(`${label} (at ${freeAt} bars)`);
+      }
       const later = await alone(one.to, endAt + AFTER_BARS);
       check(later.hash !== arrived.hash && later.calls > 0 && later.motionTime === endAt + AFTER_BARS, `${label}: ${AFTER_BARS} bar after the end the arrived address is another picture: the weather has moved on`);
       if (one.key === 'size') check(frames[0].width !== frames[frames.length - 1].width && frames[1].width !== frames[0].width, `${label}: the frame follows, ${frames.map((frame) => `${frame.width} ${frame.layout}`).join(', ')}`);
       await startOfMove(app.page, check, move, label);
-      record.push({ layout, move: one.name, from: one.from, to: one.to, lengthBars, frames: frames.map((frame, i) => ({ bars: times[i], hash: frame.hash, calls: frame.calls, objects: frame.objects, triangles: frame.triangles, share: frame.move ? frame.move.share : null, layout: frame.layout, width: frame.width })) });
+      record.push({ layout, move: one.name, from: one.from, to: one.to, lengthBars, fall, frames: frames.map((frame, i) => ({ bars: times[i], hash: frame.hash, calls: frame.calls, objects: frame.objects, triangles: frame.triangles, share: frame.move ? frame.move.share : null, layout: frame.layout, width: frame.width })) });
       lap(`${label}: ${one.from} to ${one.to}, ${lengthBars} bars`);
     }
     check(app.errors.length === 0, `${layout}: the page threw nothing (${app.errors.join('; ')})`);
@@ -99,5 +124,6 @@ await withApp(async ({ browser, origin }) => {
   }
 });
 writeFileSync(join(work, 'held.json'), `${JSON.stringify({ startedAtBars: STARTED_AT_BARS, shares: SHARES, moves: record }, null, 2)}\n`);
+console.log(`motion held: "pixel for pixel" was asked ${FALL.afterBeats} beats past the end for ${gaveWay.length} of ${record.length} moves, those whose end frame still said a fall's word: ${gaveWay.join('; ') || 'none'}`);
 console.log(failures.length === 0 ? `motion held: pass, ${record.length} moves on ${LAYOUTS.join(', ')}` : `motion held: ${failures.length} failed`);
 process.exit(failures.length === 0 ? 0 : 1);

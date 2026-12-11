@@ -2,7 +2,7 @@
 // temperature outside each hour sculpture, and the word NOW by the lit mark.
 // The ring and its sculptures are the world's. The ring's band is a control
 // here (SCREENS.md, R50): a drag on it turns the hours, a tap opens Tonight.
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
@@ -11,6 +11,7 @@ import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
+import { RING_NEAR_SHADOW, TYPE_SHADOW } from '../../type/settings';
 
 export interface Ring {
   /** Centre and the reach of the type's centres, px of the frame. */
@@ -67,6 +68,15 @@ export interface RingFit {
 }
 
 /** How far out, at most, an hour's type is moved to stand clear, and the step it is tried in, px of the frame. */
+/** The shadow of every word of the ring (hour, degrees, chance of rain, NOW): the type's one soft shadow and the near one over it. */
+const SHADE = `rgb(${TYPE_SHADOW.rgb.join(' ')} / `;
+const RING_NEAR: CSSProperties = {
+  textShadow: [
+    `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${TYPE_SHADOW.share})`,
+    ...Array.from({ length: RING_NEAR_SHADOW.times }, () => `0 0 calc(${RING_NEAR_SHADOW.blurPx}px * var(--type-s)) ${SHADE}${RING_NEAR_SHADOW.share})`),
+  ].join(', '),
+};
+
 const FIT_MOST = 48;
 const FIT_STEP = 0.25;
 
@@ -378,9 +388,9 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
-          <T role="label">{label.text}</T>
-          <T role="value">{temp.text}</T>
-          {pop ? <T role="chanceOfRain">{pop.text}</T> : null}
+          <T role="label" style={RING_NEAR}>{label.text}</T>
+          <T role="value" style={RING_NEAR}>{temp.text}</T>
+          {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
         </span>
       ),
     });
@@ -405,10 +415,10 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
           {turned && hours ? (
             // While the hours are turned the word is a control of its own: 44 x 44 px centred on it.
             <Press onPress={() => hours.toNow()} spoken={copy.readAloud.returnToNow} part="own:now-mark" style={{ display: 'block' }}>
-              <T role="label">{copy.nowLabel}</T>
+              <T role="label" style={RING_NEAR}>{copy.nowLabel}</T>
             </Press>
           ) : (
-            <T role="label" lit>{copy.nowLabel}</T>
+            <T role="label" lit style={RING_NEAR}>{copy.nowLabel}</T>
           )}
         </span>
       ),

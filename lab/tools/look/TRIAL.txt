@@ -1,0 +1,139 @@
+THE LOOK LOCK'S TRIAL: THE TONE CURVE AND THE GRADE ON WHOLE FRAMES (lab only; nothing here is shipped)
+Read on Dec 8, 2026, 9:46 PM to 10:18 PM MT, by the tools' seat, on the lead's order of 9:42 PM MT (fault 302; kit/04-LOOK.md section 5).
+The lock written on these numbers: AgX, saturation 1.08, contrast 1.06 as they stand; line 20's cut stays (main b7f8b272).
+
+WHAT WAS DRAWN
+Take 178, commit 7e1c0028, code 22fb06a0b83d. The lab build is that take plus look-lab.patch (beside this file): two lab
+uniforms in the last pass, set from window.__look on the page; with none set it is the take as it stands (rainbow's Now,
+frame 0: pixels 202bc56b2c3c479a on the take's own build and on the lab build).
+Desktop 1408 x 792 at 2, capture, drawn as the kinds sheets draw them (the interface on): Now under rainbow, sunny, hot,
+clear night, northern lights, snow, fog at frame 0; thunderstorm at frame 1321; rainbow's close-up at frame 240.
+The arms: K0 as it stands (AgX, saturation 1.08, contrast 1.06). K1 saturation 1.25. K2 saturation 1.40. K3 saturation
+1.40 with contrast 1.15. K4 three's ACES Filmic in line 20's place with K0's grade and the factor 1.92027 on the exposure
+(rainbow's Now middle value 30.5 against K0's 30.75; three's chunk itself multiplies by exposure over 0.6). K5 the same
+line with the factor 0.93648 (rainbow's Now 95th percentile 152.5 against the picture's 152.4; its middle value 13.0).
+K0b = K0 with line 20's outer max(c, vec3(0.0)) dropped and nothing else.
+"page" = the page's own px. "RECKONED" = K0's still with the grade turned round per px and the arm's laid (no page).
+The reckoning's proof on rainbow's Now (largest channel difference per px against the page's own): K1 middle 1 level,
+99th percentile 1, worst 33; K2 middle 1, 99th 2, worst 102; K3 middle 1, 99th 3, worst 103. Middle value and strength
+agree to 0.15 level and 0.003.
+A CORRECTION TO THE RECKONED LINES: the share of px with a channel at 0 is OVER-READ by the reckoning. On rainbow's Now
+the page has 18.77% (K1), 22.98% (K2), 23.67% (K3) where the reckoning gave 24.01%, 31.32%, 31.87%. Read every
+RECKONED "a channel at 0" and "newly cut" below as about three quarters of what is printed.
+
+THE MEASURES
+Per still: the 5th | 25th | middle | 75th | 95th percentile of coded brightness (709 weights, 0 to 255); the mean colour
+strength (largest less smallest channel, over the largest); the share of px with all three channels at 250 or more, and at
+8 or less; the share with a channel at 0 in the 8 bits; the count of runs of type over their ink's limit (the rule of
+tests/type-ground.mjs laid on each arm's ground still). The seven showcase pictures carry no interface; ours do.
+The sums that judge the arms run over five stills; hot, thunderstorm, clear night and fog stand outside by the lead's
+ruling (their distance from the pictures is the scene's light, not the look).
+
+now-rainbow
+  picture  : 13 | 17 | 36 | 78 | 152; strength 0.601; at 250+ 1.06%; at 8- 0.00%; a channel at 0 0.49%
+  K0  page    : 12 | 15 | 31 | 72 | 146; strength 0.616; at 250+ 1.06%; at 8- 0.00%; a channel at 0 5.44%; type over 0 of 61
+  K1  page    : 11 | 15 | 30 | 72 | 146; strength 0.656; at 250+ 1.06%; at 8- 0.00%; a channel at 0 18.77%; type over 0 of 61
+  K2  page    : 11 | 15 | 30 | 71 | 146; strength 0.682; at 250+ 1.06%; at 8- 0.00%; a channel at 0 22.98%; type over 0 of 61
+  K3  page    : 8 | 11 | 24 | 64 | 139; strength 0.704; at 250+ 1.06%; at 8- 0.00%; a channel at 0 23.67%; type over 0 of 61
+  K4  page    : 11 | 15 | 30 | 86 | 197; strength 0.605; at 250+ 1.10%; at 8- 0.00%; a channel at 0 0.24%; type over 2 of 61
+  K5  page    : 4 | 5 | 13 | 48 | 152; strength 0.672; at 250+ 1.07%; at 8- 0.00%; a channel at 0 6.01%; type over 0 of 61
+now-sunny
+  picture  : 42 | 59 | 87 | 133 | 193; strength 0.620; at 250+ 0.04%; at 8- 0.00%; a channel at 0 0.06%
+  K0  page    : 52 | 75 | 87 | 106 | 171; strength 0.569; at 250+ 1.02%; at 8- 0.00%; a channel at 0 0.00%; type over 0 of 57
+  K1  RECKONED: 50 | 72 | 86 | 105 | 171; strength 0.659; at 250+ 1.02%; at 8- 0.00%; a channel at 0 7.82% (newly cut 7.33%); type over 0 of 57
+  K2  RECKONED: 49 | 71 | 84 | 104 | 171; strength 0.725; at 250+ 1.02%; at 8- 0.00%; a channel at 0 26.46% (newly cut 26.13%); type over 0 of 57
+  K3  RECKONED: 43 | 65 | 77 | 97 | 165; strength 0.746; at 250+ 1.01%; at 8- 0.00%; a channel at 0 27.25% (newly cut 26.13%); type over 0 of 57
+  K4  page    : 56 | 86 | 108 | 139 | 221; strength 0.623; at 250+ 1.24%; at 8- 0.00%; a channel at 0 3.17%; type over 30 of 57
+  K5  page    : 28 | 48 | 62 | 87 | 188; strength 0.752; at 250+ 1.08%; at 8- 0.00%; a channel at 0 19.12%; type over 0 of 57
+now-northern_lights
+  picture  : 21 | 36 | 70 | 126 | 197; strength 0.509; at 250+ 0.00%; at 8- 0.10%; a channel at 0 0.02%
+  K0  page    : 14 | 26 | 63 | 89 | 170; strength 0.539; at 250+ 0.94%; at 8- 0.32%; a channel at 0 0.66%; type over 0 of 59
+  K1  RECKONED: 14 | 25 | 62 | 88 | 170; strength 0.623; at 250+ 0.94%; at 8- 0.31%; a channel at 0 3.44% (newly cut 2.15%); type over 1 of 59
+  K2  RECKONED: 13 | 25 | 61 | 87 | 169; strength 0.696; at 250+ 0.94%; at 8- 0.29%; a channel at 0 22.73% (newly cut 20.83%); type over 1 of 59
+  K3  RECKONED: 9 | 20 | 54 | 79 | 163; strength 0.723; at 250+ 0.94%; at 8- 0.37%; a channel at 0 23.81% (newly cut 20.83%); type over 0 of 59
+  K4  page    : 14 | 26 | 76 | 116 | 220; strength 0.589; at 250+ 1.09%; at 8- 0.31%; a channel at 0 2.08%; type over 13 of 59
+  K5  page    : 4 | 11 | 41 | 68 | 188; strength 0.691; at 250+ 0.98%; at 8- 1.76%; a channel at 0 13.00%; type over 0 of 59
+now-snow
+  picture  : 33 | 50 | 69 | 97 | 148; strength 0.634; at 250+ 0.00%; at 8- 0.00%; a channel at 0 0.00%
+  K0  page    : 7 | 54 | 66 | 91 | 146; strength 0.651; at 250+ 0.82%; at 8- 0.00%; a channel at 0 0.01%; type over 1 of 63
+  K1  RECKONED: 7 | 51 | 64 | 90 | 146; strength 0.737; at 250+ 0.82%; at 8- 0.00%; a channel at 0 3.73% (newly cut 2.46%); type over 1 of 63
+  K2  RECKONED: 7 | 51 | 62 | 89 | 145; strength 0.791; at 250+ 0.82%; at 8- 0.00%; a channel at 0 32.60% (newly cut 31.80%); type over 1 of 63
+  K3  RECKONED: 4 | 45 | 56 | 82 | 138; strength 0.811; at 250+ 0.82%; at 8- 0.00%; a channel at 0 35.59% (newly cut 31.80%); type over 1 of 63
+  K4  page    : 8 | 56 | 74 | 114 | 193; strength 0.678; at 250+ 0.85%; at 8- 0.00%; a channel at 0 0.16%; type over 7 of 63
+  K5  page    : 2 | 28 | 39 | 67 | 145; strength 0.786; at 250+ 0.83%; at 8- 10.58%; a channel at 0 12.27%; type over 1 of 63
+close-rainbow
+  picture  : 15 | 29 | 56 | 95 | 157; strength 0.572; at 250+ 0.01%; at 8- 0.00%; a channel at 0 0.51%
+  K0  page    : 10 | 13 | 43 | 84 | 144; strength 0.611; at 250+ 0.00%; at 8- 0.00%; a channel at 0 9.75%; type over 0 of 0
+  K1  RECKONED: 10 | 13 | 43 | 84 | 144; strength 0.646; at 250+ 0.00%; at 8- 0.00%; a channel at 0 33.16% (newly cut 19.67%); type over 0 of 0
+  K2  RECKONED: 10 | 13 | 43 | 84 | 144; strength 0.669; at 250+ 0.00%; at 8- 0.00%; a channel at 0 37.51% (newly cut 27.08%); type over 0 of 0
+  K3  RECKONED: 7 | 9 | 36 | 76 | 137; strength 0.687; at 250+ 0.00%; at 8- 0.00%; a channel at 0 37.87% (newly cut 27.08%); type over 0 of 0
+  K4  page    : 10 | 12 | 45 | 106 | 198; strength 0.605; at 250+ 0.01%; at 8- 0.00%; a channel at 0 0.00%; type over 0 of 0
+  K5  page    : 3 | 5 | 21 | 61 | 150; strength 0.671; at 250+ 0.00%; at 8- 0.00%; a channel at 0 7.97%; type over 0 of 0
+now-hot (OUTSIDE THE SUMS: the scene, not the look)
+  picture  : 54 | 96 | 147 | 202 | 243; strength 0.459; at 250+ 1.33%; at 8- 0.00%; a channel at 0 0.05%
+  K0  page    : 13 | 50 | 66 | 84 | 139; strength 0.496; at 250+ 1.03%; at 8- 0.00%; a channel at 0 0.00%; type over 0 of 57
+  K1  RECKONED: 12 | 49 | 65 | 84 | 138; strength 0.549; at 250+ 1.03%; at 8- 0.00%; a channel at 0 0.45% (newly cut 0.44%); type over 0 of 57
+  K2  RECKONED: 12 | 48 | 65 | 83 | 138; strength 0.595; at 250+ 1.03%; at 8- 0.00%; a channel at 0 0.84% (newly cut 0.84%); type over 0 of 57
+  K3  RECKONED: 8 | 41 | 57 | 75 | 131; strength 0.631; at 250+ 1.03%; at 8- 0.00%; a channel at 0 0.84% (newly cut 0.84%); type over 0 of 57
+  K4  page    : 13 | 53 | 77 | 105 | 186; strength 0.519; at 250+ 1.11%; at 8- 0.00%; a channel at 0 0.31%; type over 12 of 57
+  K5  page    : 4 | 27 | 41 | 61 | 139; strength 0.608; at 250+ 1.06%; at 8- 0.00%; a channel at 0 0.66%; type over 0 of 57
+now-thunderstorm (OUTSIDE THE SUMS: the scene, not the look)
+  picture  : 7 | 16 | 26 | 45 | 111; strength 0.601; at 250+ 0.02%; at 8- 0.09%; a channel at 0 0.07%
+  K0  page    : 7 | 10 | 18 | 36 | 92; strength 0.655; at 250+ 0.89%; at 8- 0.13%; a channel at 0 0.24%; type over 0 of 63
+  K1  RECKONED: 7 | 10 | 18 | 36 | 92; strength 0.712; at 250+ 0.89%; at 8- 0.12%; a channel at 0 1.11% (newly cut 0.21%); type over 0 of 63
+  K2  RECKONED: 7 | 10 | 18 | 36 | 92; strength 0.753; at 250+ 0.89%; at 8- 0.12%; a channel at 0 1.81% (newly cut 0.95%); type over 0 of 63
+  K3  RECKONED: 4 | 6 | 13 | 29 | 84; strength 0.793; at 250+ 0.89%; at 8- 0.17%; a channel at 0 6.09% (newly cut 0.95%); type over 0 of 63
+  K4  page    : 8 | 11 | 19 | 38 | 118; strength 0.613; at 250+ 1.01%; at 8- 0.12%; a channel at 0 0.35%; type over 0 of 63
+  K5  page    : 2 | 3 | 7 | 18 | 73; strength 0.690; at 250+ 0.92%; at 8- 26.10%; a channel at 0 2.39%; type over 0 of 63
+now-clear_night (OUTSIDE THE SUMS: the scene, not the look)
+  picture  : 7 | 13 | 19 | 33 | 170; strength 0.697; at 250+ 0.04%; at 8- 0.04%; a channel at 0 0.68%
+  K0  page    : 1 | 3 | 8 | 11 | 71; strength 0.798; at 250+ 0.95%; at 8- 18.88%; a channel at 0 12.64%; type over 0 of 57
+  K1  RECKONED: 1 | 3 | 8 | 11 | 71; strength 0.830; at 250+ 0.95%; at 8- 14.14%; a channel at 0 23.28% (newly cut 5.92%); type over 0 of 57
+  K2  RECKONED: 1 | 3 | 8 | 11 | 71; strength 0.854; at 250+ 0.95%; at 8- 13.04%; a channel at 0 33.99% (newly cut 12.89%); type over 0 of 57
+  K3  RECKONED: 0 | 2 | 5 | 7 | 63; strength 0.884; at 250+ 0.95%; at 8- 29.09%; a channel at 0 45.93% (newly cut 12.89%); type over 0 of 57
+  K4  page    : 2 | 4 | 9 | 11 | 86; strength 0.726; at 250+ 1.02%; at 8- 13.94%; a channel at 0 1.95%; type over 0 of 57
+  K5  page    : 0 | 1 | 2 | 4 | 49; strength 0.787; at 250+ 0.95%; at 8- 63.27%; a channel at 0 29.32%; type over 0 of 57
+now-fog (OUTSIDE THE SUMS: the scene, not the look)
+  picture  : 92 | 148 | 186 | 214 | 230; strength 0.052; at 250+ 0.03%; at 8- 0.00%; a channel at 0 0.00%
+  K0  page    : 14 | 132 | 164 | 166 | 230; strength 0.116; at 250+ 1.07%; at 8- 0.00%; a channel at 0 0.00%; type over 36 of 57
+  K1  RECKONED: 14 | 132 | 164 | 166 | 230; strength 0.129; at 250+ 1.07%; at 8- 0.00%; a channel at 0 0.00% (newly cut 0.00%); type over 36 of 57
+  K2  RECKONED: 14 | 132 | 164 | 166 | 230; strength 0.138; at 250+ 1.07%; at 8- 0.00%; a channel at 0 0.07% (newly cut 0.07%); type over 36 of 57
+  K3  RECKONED: 9 | 124 | 158 | 160 | 228; strength 0.150; at 250+ 1.05%; at 8- 0.00%; a channel at 0 0.07% (newly cut 0.07%); type over 36 of 57
+  K4  page    : 15 | 182 | 218 | 220 | 251; strength 0.097; at 250+ 5.85%; at 8- 0.00%; a channel at 0 0.00%; type over 37 of 57
+  K5  page    : 5 | 134 | 181 | 183 | 245; strength 0.130; at 250+ 2.23%; at 8- 0.00%; a channel at 0 0.05%; type over 36 of 57
+SUMS (distance from the picture)
+  K0 : the five: middle 27.6, strength 0.151, 95th 70, type over 1 of 240 | all nine: middle 150.1, strength 0.408, 95th 292, type over 37 of 474
+  K1  RECKONED: the five: middle 32.7, strength 0.385, 95th 71, type over 2 of 240 | all nine: middle 156.1, strength 0.796, 95th 295, type over 38 of 474
+  K2  RECKONED: the five: middle 39.2, strength 0.626, 95th 73, type over 2 of 240 | all nine: middle 163.2, strength 1.158, 95th 298, type over 38 of 474
+  K3  RECKONED: the five: middle 72.8, strength 0.736, 95th 105, type over 1 of 240 | all nine: middle 218.0, strength 1.386, 95th 354, type over 37 of 474
+  K4 : the five: middle 49.1, strength 0.164, 95th 181, type over 52 of 240 | all nine: middle 169.9, strength 0.310, 95th 349, type over 101 of 474
+  K5 : the five: middle 142.7, strength 0.637, 95th 24, type over 1 of 240 | all nine: middle 289.3, strength 1.043, 95th 303, type over 37 of 474
+
+K0b AGAINST K0 (the page's own px; lab build code d5afd0d436e9)
+now-rainbow: pixels K0 202bc56b2c3c479a K0b 202bc56b2c3c479a; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 30.82 -> 30.82; strength 0.6155 -> 0.6155; type over 0 of 61
+now-sunny: pixels K0 354674905b43ce77 K0b 354674905b43ce77; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 87.47 -> 87.47; strength 0.5686 -> 0.5686; type over 0 of 57
+now-hot: pixels K0 30f4b8a1720f6ac8 K0b 30f4b8a1720f6ac8; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 66.14 -> 66.14; strength 0.4960 -> 0.4960; type over 0 of 57
+now-thunderstorm: pixels K0 3b210d9b496cc760 K0b 3b210d9b496cc760; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 18.09 -> 18.09; strength 0.6550 -> 0.6550; type over 0 of 63
+now-clear_night: pixels K0 f5a9b3a63733ea52 K0b f5a9b3a63733ea52; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 7.88 -> 7.88; strength 0.7982 -> 0.7982; type over 0 of 57
+now-northern_lights: pixels K0 108dc8145e492ac8 K0b 108dc8145e492ac8; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 63.19 -> 63.19; strength 0.5386 -> 0.5386; type over 0 of 59
+now-snow: pixels K0 b19ea4edc28671e9 K0b b19ea4edc28671e9; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 66.44 -> 66.44; strength 0.6509 -> 0.6509; type over 1 of 63
+now-fog: pixels K0 24d1adb4cb6e7bd6 K0b 24d1adb4cb6e7bd6; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 163.56 -> 163.56; strength 0.1159 -> 0.1159; type over 36 of 57
+close-rainbow: pixels K0 5373b2998070ba26 K0b 5373b2998070ba26; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 43.42 -> 43.42; strength 0.6109 -> 0.6109; type over 0 of 0
+now-rainbow frame 600: pixels K0 4a3543ca910fd315 K0b 4a3543ca910fd315; differ at all 0, over 2 levels 0, over 8 0 of 4460544; worst 0; middle 31.26 -> 31.26; strength 0.6149 -> 0.6149; type over 0 of 61
+  the family's box x 2436 to 2457, y 953 to 962 (220 px): differ 0, over 2 0, over 8 0, worst 0
+The place x 2436 to 2457, y 953 to 962 on rainbow's Desktop Now, frame 600, is the half sun's body in the SUNSET
+reading's icon.
+
+FRI'S SUN on rainbow's Now, frame 0: centre | left 0.30 | down-right 0.30 of the circle's radius (mean of 5 x 5 px;
+circle: picture centre (752, 1184), ours (751, 1186), radius 54 px)
+  picture (247,193,93) | (205,90,6) | (248,219,154)
+  K0 (255,226,187) | (249,191,136) | (253,206,153)
+  K1 (255,225,178) | (254,189,121) | (255,205,141)
+  K2 (255,224,171) | (255,187,107) | (255,204,129)
+  K3 (255,222,165) | (255,182,99) | (255,200,122)
+  K4 (255,250,220) | (255,237,160) | (255,244,186)
+  K5 (255,242,181) | (255,215,93) | (255,229,127)
+
+THE SHEETS (beside this file, JPEG at quality 92 of the sheets as sent; cells 560 px wide, the crops 468 x 300 px unscaled)
+  sheet-1-rainbow-sunny-hot.jpg; sheet-2-thunderstorm-clear-night-northern-lights.jpg;
+  sheet-3-snow-fog-rainbow-close-up.jpg; sheet-4-crops-1-to-1.jpg

@@ -56,7 +56,7 @@ async function land(layout: string): Promise<{ drawer: ReturnType<ReturnType<typ
     layingOf: () => ({ key: 'one', lay, fields: { grid: fields.grid, rectangle }, wallM: 0.07 }),
     underSun: () => ({ latDeg: 10, lonDeg: -100 }),
   };
-  const drawer = landPart(given)({ renderer: null } as never);
+  const drawer = landPart(given)({ renderer: null, config: { motion: { liveBeatSeconds: 1 } }, seed: 1 } as never);
   expect((drawer as unknown as Door).warmBuffers(null, layout)).toBe('wait');
   await drawer.settled!();
   through(drawer, layout);

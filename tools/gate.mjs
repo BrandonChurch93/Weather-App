@@ -5,12 +5,14 @@
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
-import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
+import { ADDRESS_PARTS, addressPartKept, addressPartText, addressPartsLine } from './lib/address-parts.mjs';
+import { HELD_LAYOUTS, heldArgs, heldKept, heldLayoutLine } from './lib/held-layouts.mjs';
+import { MOVE_PARTS, movePartKept, movePartText, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
 import { GATE_BASE_REF, gateCountLine, owedGateLines, owedLine, owedNow } from './lib/owed.mjs';
 
@@ -137,7 +139,9 @@ finish();
 function finish() {
   const parts = existsSync(join(ROOT, 'parts', 'PARTS.json')) ? readJson('parts/PARTS.json').parts : [];
   const standIns = parts.filter((part) => part.state === 'stand-in');
-  console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}`);
+  // A part not made (the state `not-made`: a thing of the approved pictures no file makes yet) is no stand-in: it is counted apart, on the same line.
+  const notMade = parts.filter((part) => part.state === 'not-made');
+  console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}; not made: ${notMade.length}${notMade.length ? ` (${notMade.map((part) => part.name).join(', ')})` : ''}`);
   // A script not owed by the head's paths (NOT OWED) is no pass: it is counted apart (tools/lib/owed.mjs).
   console.log(gateCountLine(phase, lines));
 }
@@ -302,8 +306,23 @@ async function phaseTwo() {
     say(walk && walk.status === 0 ? 'PASS' : 'FAIL', 'every address opens on the three reference frames, the interface alone: no world is drawn, so no weather is proven by this line (node tests/every-address.mjs)',
       walk ? `${lastLine(walk.text)}, ${walk.seconds}` : 'not run: npm run build failed');
     if (long) {
-      const world = built ? timed(() => heavy('tests/every-address.mjs', '--world')) : null;
-      say(world && world.status === 0 ? 'PASS' : 'FAIL', 'every address opens over the world, one frame each (node tests/every-address.mjs --world)', world ? `${lastLine(world.text)}, ${world.seconds}` : 'not run: npm run build failed');
+      // Over the world the file runs in its parts, one after another, each a hold of its own under the part's own
+      // limit (the file's, tools/lib/address-parts.mjs) and each kept whole in out/work/gate/ as soon as it ends: on
+      // Dec 10 the whole no longer ended in one hold (the lead's ruling of 7:55 PM MT). The line is green only where
+      // every part ended 0 with its count line and the parts' addresses are the whole list's in sum.
+      const what = `every address opens over the world, one frame each, in ${ADDRESS_PARTS.length} parts (node tests/every-address.mjs --world --part ${ADDRESS_PARTS.map((part) => part.name).join(' | ')})`;
+      if (!built) say('FAIL', what, 'not run: npm run build failed');
+      else {
+        const runs = ADDRESS_PARTS.map((part) => {
+          rmSync(join(ROOT, addressPartKept(part.name)), { force: true });
+          const one = timed(() => heavy('tests/every-address.mjs', '--world', '--part', part.name));
+          mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+          writeFileSync(join(ROOT, addressPartKept(part.name)), addressPartText(one.text, clean(one.stderr)));
+          return { part: part.name, ...one };
+        });
+        const line = addressPartsLine(runs);
+        say(line.pass ? 'PASS' : 'FAIL', what, line.note);
+      }
     }
   }
 
@@ -323,8 +342,27 @@ async function phaseTwo() {
     }
   }
   // In a browser, on the built app: the keeper's list, each a script that opens one browser, one at a time.
+  // The first of them by layout, three lines, each under the file's own limit and each with its own exit code and
+  // count line: on this machine the file with no switch does not end inside its limit (tools/lib/held-layouts.mjs).
+  for (const layout of HELD_LAYOUTS) {
+    const file = 'tests/motion-held.mjs';
+    const what = `the weather held and let go, on ${layout} (node ${heldArgs(layout).join(' ')})`;
+    if (!there(file)) say('FAIL', what, `${file} is not on this tree`);
+    else if (!built) say('FAIL', what, 'not run: npm run build failed');
+    else {
+      const kept = heldKept(layout);
+      // The file's record of an earlier run is not taken for this one's: a run the limit ends writes none.
+      for (const stale of ['out/work/motion/held.json', kept.record]) rmSync(join(ROOT, stale), { force: true });
+      const one = timed(() => heavy(...heldArgs(layout)));
+      mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+      writeFileSync(join(ROOT, kept.log), one.text);
+      if (there('out/work/motion/held.json')) copyFileSync(join(ROOT, 'out/work/motion/held.json'), join(ROOT, kept.record));
+      const line = heldLayoutLine(layout, one);
+      say(line.pass ? 'PASS' : 'FAIL', what, line.note);
+    }
+  }
   const live = [
-    ['tests/motion-held.mjs', 'the weather held and let go'], ['tests/live-move.mjs', 'the live path of a move: a tap and a link, to the arrived picture'],
+    ['tests/live-move.mjs', 'the live path of a move: a tap and a link, to the arrived picture'],
     ['tests/motion-opening-live.mjs', 'the opening, live'], ['tests/motion-touch-live.mjs', 'the touches, live'],
     ['tests/motion-live.mjs', 'the hours dragged, let go and back to NOW, and the Map\'s time bar, twice the same'],
     ['tests/motion-map-live.mjs', 'the Map, live'], ['tests/motion-reduced-live.mjs', 'reduced motion, live'],
@@ -341,7 +379,8 @@ async function phaseTwo() {
   // base and the count of changed paths; one not owed is printed NOT OWED with its reason; where the paths tell nothing it is run.
   for (const line of owedLines(built, 'npm run build failed')) say(...line);
   // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
-  // must end 0. The line quotes each part's own count line and their sum (tools/lib/move-parts.mjs).
+  // must end 0. The line quotes each part's own count line and their sum, and a red part's FAIL lines whole; the whole
+  // of what each part printed is kept in out/work/gate/motion-move-part-N.log (tools/lib/move-parts.mjs).
   if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
   else {
     const file = 'tests/motion-move.mjs';
@@ -349,7 +388,14 @@ async function phaseTwo() {
     if (!there(file)) say('FAIL', what, `${file} is not on this tree`);
     else if (!built) say('FAIL', what, 'not run: npm run build failed');
     else {
-      const runs = MOVE_PARTS.map((part) => ({ part, ...timed(() => heavy(file, '--part', part)) }));
+      // Each part's whole output is kept as soon as the part ends, before the next begins: a red part's lines are not lost with the run.
+      const runs = MOVE_PARTS.map((part) => {
+        rmSync(join(ROOT, movePartKept(part)), { force: true });
+        const one = timed(() => heavy(file, '--part', part));
+        mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+        writeFileSync(join(ROOT, movePartKept(part)), movePartText(one.text, clean(one.stderr)));
+        return { part, ...one };
+      });
       const line = movePartsLine(runs);
       say(line.pass ? 'PASS' : 'FAIL', what, line.note);
     }
@@ -391,14 +437,15 @@ async function phaseTwo() {
   // 7. Every part registered: every stand-in flagged in code is in parts/PARTS.json and the reverse, and each row's file is there.
   {
     const parts = there('parts/PARTS.json') ? readJson('parts/PARTS.json').parts : [];
-    const noFile = parts.filter((part) => !part.file || !there(part.file)).map((part) => part.name);
+    // A part not made has no file (tests/stand-ins.test.ts holds it to none): the made rows alone are asked for theirs.
+    const noFile = parts.filter((part) => part.state !== 'not-made' && (!part.file || !there(part.file))).map((part) => part.name);
     const test = there('tests/stand-ins.test.ts') ? timed(() => heavy('tools/test.mjs', 'stand-ins')) : null;
     const units = new Set(parts.map((part) => part.unit));
     const none = config.units.map((unit) => unit.id).filter((id) => !units.has(id));
     const pass = parts.length > 0 && noFile.length === 0 && test && test.status === 0;
     say(pass ? 'PASS' : 'FAIL', 'every part registered (parts/PARTS.json; npm run test -- stand-ins)',
       parts.length === 0 ? 'parts/PARTS.json holds no part' : noFile.length ? `rows whose file is not there: ${noFile.slice(0, 5).join(', ')}` : !test ? 'tests/stand-ins.test.ts is not on this tree' : test.status !== 0 ? `npm run test -- stand-ins failed, ${test.seconds}`
-        : `${parts.length} parts, ${parts.filter((part) => part.state === 'stand-in').length} stand-ins; ${config.units.length - none.length} of ${config.units.length} units have a row${none.length ? ` (none for: ${none.join(', ')}; whether each shares its parts is read by hand)` : ''}`);
+        : `${parts.length} parts, ${parts.filter((part) => part.state === 'stand-in').length} stand-ins, ${parts.filter((part) => part.state === 'not-made').length} not made; ${config.units.length - none.length} of ${config.units.length} units have a row${none.length ? ` (none for: ${none.join(', ')}; whether each shares its parts is read by hand)` : ''}`);
   }
 
   // 8. The judged list written: every unit's four stills have their frames and its clip its length (`units` of the config).

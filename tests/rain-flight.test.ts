@@ -25,6 +25,8 @@ const rnd = stream(7, 'rain.flight.test');
 const births = Array.from({ length: count }, (_, i) => Math.fround((i + rnd()) / count));
 const runs = flightParts(births, parts);
 const age = (loop: number, birth: number) => (((loop - birth) % 1) + 1) % 1;
+/** The count in the air: the set frame, the frames a second it is of, and the share the two clocks' counts may stand apart. */
+const AIR = { frame: 300, fps: 60, within: 0.05 };
 
 describe('the drops in flight', () => {
   it('cuts the list into runs that hold every slot once, each with its least and greatest birth', () => {
@@ -139,7 +141,7 @@ describe('the drops in flight', () => {
       "const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];",
       'const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];',
       'return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) };',
-      'const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH)]));',
+      'const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH)]));',
       'const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));',
       'const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];',
       'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
@@ -169,7 +171,7 @@ describe('the drops in flight', () => {
         const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
         return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) };
       };
-      const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => { const slots = made.get(count) ?? buildSlots(7, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH); made.set(count, slots); return [count, slots] as const; }));
+      const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => { const slots = made.get(count) ?? buildSlots(7, count, lobes, GLASS.smoothK, RAIN, MOTION.g, RAIN.S, RAIN.rate.poolMmH); made.set(count, slots); return [count, slots] as const; }));
       const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));
       const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
       const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
@@ -196,10 +198,20 @@ describe('the drops in flight', () => {
     }
     // [the strokes' list, all its runs with the pool's, the mirror's list, all, the crowns' list, all], as the setting stands
     expect(got).toEqual({
-      'desktop high': [22, 86, 9, 36, 16, 66], 'desktop medium': [22, 86, 9, 36, 16, 66], 'desktop low': [11, 44, 4, 17, 8, 33],
-      'ipad high': [29, 93, 11, 46, 21, 85], 'ipad medium': [29, 93, 11, 46, 21, 85], 'ipad low': [14, 58, 5, 22, 10, 42],
-      'iphone high': [24, 88, 9, 39, 18, 73], 'iphone medium': [24, 88, 9, 39, 18, 73], 'iphone low': [12, 49, 4, 19, 9, 37],
+      'desktop high': [11, 44, 4, 17, 8, 33], 'desktop medium': [11, 44, 4, 17, 8, 33], 'desktop low': [5, 21, 2, 8, 4, 16],
+      'ipad high': [14, 58, 5, 22, 10, 42], 'ipad medium': [14, 58, 5, 22, 10, 42], 'ipad low': [7, 29, 2, 10, 5, 21],
+      'iphone high': [12, 49, 4, 18, 9, 36], 'iphone medium': [12, 49, 4, 18, 9, 36], 'iphone low': [6, 24, 2, 9, 4, 17],
     });
+    // What Brandon was told (the lead's ruling of Dec 9, 2026, 5:23 PM MT): the fall at half its speed holds as many drops in the air. At a set
+    // frame on Desktop at `high`, the drops between their letting go and their landing: on this clock, and as the tree before it had them
+    // (tree 35, 3407463b: the births a shown second not halved, the fall on MOTION.S), from the same maker of the list.
+    const inAir = (S: number, born: number, frame: number) => {
+      const list = Math.round(born * loopSec * RAIN.layoutCount.desktop * RAIN.levelCount.high), slots = buildSlots(7, list, lobes, GLASS.smoothK, RAIN, MOTION.g, S, RAIN.rate.poolMmH), loop = (frame / AIR.fps / loopSec) % 1;
+      return slots.list.filter((slot, id) => slotInUse(id, list, list) && age(loop, slot.birth) * loopSec >= RAIN.hangShownS && age(loop, slot.birth) * loopSec < RAIN.hangShownS + slot.fallShownS).length;
+    };
+    const airNow = inAir(RAIN.S, RAIN.bornPerShownSecond, AIR.frame), airBefore = inAir(MOTION.S, (RAIN.bornPerShownSecond * MOTION.S) / RAIN.S, AIR.frame);
+    expect([airNow, airBefore]).toEqual([3292, 3287]);
+    expect(Math.abs(airNow - airBefore) / airBefore).toBeLessThanOrEqual(AIR.within);
     // the lead's ruling of Dec 7, 2026, 6:12 AM MT: no level cuts a list of the crowns into more runs than the tree before the rule made of it,
     // 64 where the level keeps every drop and 32 at `low` (the list and the further lists each)
     for (const layout of ['desktop', 'ipad', 'iphone']) for (const [level, most] of [['high', 64], ['medium', 64], ['low', 32]] as const) {
@@ -218,7 +230,7 @@ describe('the drops in flight', () => {
   it('never leaves out a run that holds a drop of a boxed rain still over its floor, however high the box (fault 175), and asks no more of an open rain', () => {
     const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     const loopS = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
-    const fallS = (highM: number) => Math.sqrt((2 * highM) / MOTION.g) / MOTION.S;
+    const fallS = (highM: number) => Math.sqrt((2 * highM) / MOTION.g) / RAIN.S;
     const openHighM = 0.474; // the open rain's longest fall on the phone, metres (MEASURED: 0.6216 shown seconds)
     const from = -RAIN.flight.marginShare, to = (RAIN.hangShownS + fallS(openHighM)) / loopS + RAIN.flight.marginShare; // what the pipeline asks for the strokes
     const lostAt = (airShare: number) => {
@@ -262,7 +274,7 @@ describe('the drops in flight', () => {
       let open = 0; for (let step = 0; step < 480; step++) for (const run of runs) if (partInFlight(run, step / 480, from, to)) open++; // as the open frame's update left the word
       expect(open).toBe(shown(0)); // after the open frame's update the word is 0
       expect(shown(boxedAirShare(0.85, loopS))).toBeGreaterThan(open); // and a high box does ask for more runs: it is not free
-      const crownFrom = (RAIN.hangShownS + fallS(0.2)) / loopS, crownTo = to + CROWN.lifeS / MOTION.S / loopS; // a crown is asked from its drop's landing: the box's word does not widen it
+      const crownFrom = (RAIN.hangShownS + fallS(0.2)) / loopS, crownTo = to + CROWN.lifeS / RAIN.S / loopS; // a crown is asked from its drop's landing: the box's word does not widen it
       const crowns = (word: number) => { sayBoxedAir(word); let n = 0; for (let step = 0; step < 480; step++) for (const run of runs) if (partInFlight(run, step / 480, crownFrom, crownTo)) n++; return n; };
       expect(crowns(0.9)).toBe(crowns(0));
     } finally { sayBoxedAir(0); }

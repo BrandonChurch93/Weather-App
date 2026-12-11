@@ -6,7 +6,7 @@ import { glassFrag } from '../src/world/glass/shaders';
 import * as THREE from 'three';
 import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, crossingAt, flashLine, forkClearM, strikeFoot, strikeLights } from '../src/world/light/bolt';
 import { eventsOfFrame } from '../src/motion/events';
-import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
+import { LIGHTNING, closeCut, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
 // Lightning through light() (the lead's order of Dec 6, 2026, 6:33 AM MT; kit/spec/MOTION.md 3.8 and M10; METHOD, One
 // sky, one light). A flash is a running event of the frame; src/world/light/lightning.ts turns it into light()'s
@@ -108,10 +108,27 @@ describe('the frame\'s flashes become light()\'s nearby lights, and nothing else
     expect(lightningShare(3, 0.01)).toBe(LIGHTNING.most);
   });
 
+  it('a near view takes less of the stroke: whole up to `near.area` of the frame, the square root of that over the cloud\'s share above; never more than whole, never under nothing (fault 318, law M10)', () => {
+    expect(closeCut(LIGHTNING.near.area)).toBe(1);
+    expect(closeCut(LIGHTNING.near.area / 4)).toBe(1); // a far view: the Now page's cloud, the week's
+    expect(closeCut(0)).toBe(1);
+    expect(closeCut(LIGHTNING.near.area * 4)).toBeCloseTo(0.5, 12); // four times the area, half the light
+    expect(closeCut(1)).toBeCloseTo(Math.sqrt(LIGHTNING.near.area), 12); // the cloud fills the frame
+    expect(closeCut(1e9)).toBeGreaterThan(0);
+    for (let share = 0.01; share < 2; share += 0.01) expect(closeCut(share + 0.01)).toBeLessThanOrEqual(closeCut(share)); // never brighter nearer
+    expect(LIGHTNING.near.area).toBeGreaterThan(0);
+    expect(LIGHTNING.near.area).toBeLessThanOrEqual(1);
+  });
+
   it('the pipeline enters the flash through light() alone and the glass reads it from light() alone; with no flash the glass reads nothing', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);');
     expect(pipeline).toContain('cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);');
+    // The nearness cut (fault 318) is on the cloud's own lights, its bolt and its channel, by one share; the tower's stroke keeps its own (`towerLights`, below).
+    expect(pipeline).toContain('const bolts = sculptureHere ? lightningLights(flashes, flashBody, strokeShare) : [];');
+    expect(pipeline).toContain('const strokeShare = lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value) * closeCut(');
+    expect(pipeline.split('* strokeShare').length - 1).toBe(2); // the bolt and the channel's lights
+    expect(pipeline.split('closeCut(').length - 1).toBe(1);
     const large = glassFrag(0, true, 'shell', true, { vapour: 'lift', arrival: true });
     expect(large).toContain('if(uNearLine.x > 0.0) lines += light(Wp, -N).nearby * (uNearLine.x * skyShare);');
     expect(large).toContain('if(uNearLine.y > 0.0) nearRim = vec4(Wp, uNearLine.y);');

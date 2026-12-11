@@ -71,9 +71,10 @@ export interface NightPicture {
    * Lays the picture for a place under the sun; true where the bytes changed. Null: the whole land in the day's light.
    * `glows`: lights thrown on the land from over it (a cloud's rain light, a cell's violet), each turning a place's own
    * light toward its own, held at `most`; none where none is given. `held`: the share of each colour the whole keeps
-   * (`heldLight`), the thrown lights with it; whole where none is given.
+   * (`heldLight`), the thrown lights with it; whole where none is given. `left`: a second place under the sun and the
+   * part of each place's light that is that sun's (the leaving end of a move whose sky crosses over); none where none.
    */
-  lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[], held?: readonly [number, number, number]): boolean;
+  lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[], held?: readonly [number, number, number], left?: { point: SubsolarPoint; part: number } | null): boolean;
   /** The sun's height at a texel's middle for the place under the sun last laid, degrees; NaN with none laid. */
   sunDegAt(u: number, v: number): number;
 }
@@ -88,10 +89,19 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
   }
   const bytes = new Uint8Array(width * height * 4), own = new Float64Array(width * height * 4);
   let laid: SubsolarPoint | null | undefined, laidGlows = '';
+  // The leaving end's own light, made when a move first asks for it.
+  let ownLeft: Float32Array | null = null, laidLeft = '';
   const picture: NightPicture = {
     width, height, bytes, most,
-    lay(underSun, glows = [], held = WHOLE) {
-      const thrown = `${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
+    lay(underSun, glows = [], held = WHOLE, left = null) {
+      // The leaving end's part goes by whole steps too, and its light is worked out once for a place under the sun.
+      const part = left ? Math.round(Math.min(1, Math.max(0, left.part)) * HELD_STEPS) / HELD_STEPS : 0, leftAt = left && part > 0 ? `${left.point.latDeg} ${left.point.lonDeg}` : '';
+      if (left && leftAt !== '' && leftAt !== laidLeft) {
+        ownLeft ??= new Float32Array(width * height * 4);
+        for (let i = 0; i < width * height; i++) ownLeft.set(nightLight(sunAltitudeFromSubsolar(left.point, latitudes[i]!, longitudes[i]!), set), i * 4);
+        laidLeft = leftAt;
+      }
+      const thrown = `${part} ${leftAt}|${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.wide ?? 1} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -105,14 +115,15 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
       // The share kept goes by whole steps, so a sun that climbs lays the picture again only when a step is passed.
       const hold = held.map((share) => Math.round(share * HELD_STEPS) / HELD_STEPS);
       for (let i = 0; i < width * height; i++) {
-        let red = own[i * 4]!, green = own[i * 4 + 1]!, blue = own[i * 4 + 2]!;
+        let red = own[i * 4]!, green = own[i * 4 + 1]!, blue = own[i * 4 + 2]!, lines = own[i * 4 + 3]!;
+        if (part > 0 && ownLeft) { red += (ownLeft[i * 4]! - red) * part; green += (ownLeft[i * 4 + 1]! - green) * part; blue += (ownLeft[i * 4 + 2]! - blue) * part; lines += (ownLeft[i * 4 + 3]! - lines) * part; }
         for (const glow of glows) {
           const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, wide = glow.wide ?? 1, far = (du * du / (wide * wide) + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
           const share = Math.min(1, Math.max(0, glow.share) * Math.exp(-far));
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
-        bytes[i * 4] = Math.round((Math.min(most, red * hold[0]!) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green * hold[1]!) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue * hold[2]!) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, own[i * 4 + 3]!)) * 255);
+        bytes[i * 4] = Math.round((Math.min(most, red * hold[0]!) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green * hold[1]!) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue * hold[2]!) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, lines)) * 255);
       }
       return true;
     },
