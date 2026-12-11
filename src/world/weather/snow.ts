@@ -82,7 +82,31 @@ export interface SnowBox { x: number; z: number; w: number; d: number; top: numb
  * none the stream stays in its box. `view`: what a level eye sees, as tangents: half the frame across, the frame's top
  * over the eye's level, and the view's turn about the upright; with none the stream fills its box's whole section.
  */
-export interface SnowAir { across: number; windMph: number; driving: boolean; eye?: readonly [number, number, number]; view?: readonly [number, number, number] }
+export interface SnowAir { across: number; windMph: number; driving: boolean; eye?: readonly [number, number, number]; view?: readonly [number, number, number]; /** The frame's gust or lull on the open driving snow (`snowWind`); absent: none. */ wind?: SnowWind }
+
+/** What the frame's events do to the open driving snow: `speedK`, its speed times this now; `aheadS`: how far ahead of its own place a fleck is, in shown seconds of its own travel. */
+export interface SnowWind { speedK: number; aheadS: number }
+
+/**
+ * The frame's gust and lull on the open driving snow (SNOW.gust, SNOW.lull; MOTION 3.10). Over an event's share `s` the
+ * speed is 1 + (speedK - 1) * (cos(4 pi s) - cos(2 pi s)) / 2: the stream's own at both ends, the event's at its
+ * middle, and the same travel in all as with no event. Undefined with none running, and under reduced motion.
+ */
+export function snowWind(events: readonly { name: string; startBars: number; waiting?: boolean }[] | undefined, at: { bars: number; loopSeconds: number; beatsPerBar: number; loopBars: number; reducedMotion?: boolean }): SnowWind | undefined {
+  if (at.reducedMotion === true) return undefined;
+  const beatS = at.loopSeconds / (at.loopBars * at.beatsPerBar);
+  let speedK = 1, aheadS = 0, any = false;
+  for (const event of events ?? []) {
+    const set = event.name === SNOW.gust.name ? SNOW.gust : event.name === SNOW.lull.name ? SNOW.lull : null;
+    if (!set || event.waiting) continue;
+    const s = ((at.bars - event.startBars) * at.beatsPerBar) / set.beats;
+    if (!(s > 0 && s < 1)) continue;
+    any = true;
+    speedK += (set.speedK - 1) * (Math.cos(2 * TURN * s) - Math.cos(TURN * s)) / 2;
+    aheadS += (set.speedK - 1) * set.beats * beatS * (Math.sin(2 * TURN * s) / (2 * TURN) - Math.sin(TURN * s) / TURN) / 2;
+  }
+  return any ? { speedK, aheadS } : undefined;
+}
 /** A flake on one frame. `scale`: its size as a share of its mesh's (0: not there). `ageS`: shown seconds since this fall began. `falls`: how many times a loop it falls its box or, driven, crosses its stream, so one round of it is the loop over this. */
 export interface FlakeNow { x: number; y: number; z: number; turn: number; rock: number; roll: number; sizeM: number; grown: number; ageS: number; falls: number; /** Its speed along its path, shown m/s (in a box under a cloud the stream's own, which its dash is drawn by), and the path's angle in the picture's plane, radians (0: level, to screen right). */ speedMS: number; pathRad: number; /** The driving snow's layer it is of (SNOW.driving.layers), nearest first; -1: a falling flake. */ layer: number }
 
@@ -176,7 +200,9 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
       wide = Math.min(wide, seen); top = Math.min(top, eyeY + atM * view[1] * set.margin);
     }
     falls = Math.max(1, Math.round((loopS * speed) / wide));
-    const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
+    // A gust or a lull (air.wind): the fleck is ahead of or behind its own place by its own crossings; a whole round of them more keeps the count from under nothing.
+    const ahead = air.wind ? falls + (air.wind.aheadS * falls) / loopS : 0, gustK = air.wind ? air.wind.speedK : 1;
+    const total = loop * falls + flake.phase + ahead, n = Math.floor(total) % falls, u = total - Math.floor(total);
     const dropM = wide * tanDrop;
     x = midX + side * wide * (u - 0.5);
     // Down its path from its own row of this crossing; under the water it is the next flake in at the top, on the same path.
@@ -184,7 +210,7 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
     y = row - Math.floor(row / top) * top;
     z = (eye ? eye[2] - atM : box.z + (fallShare(flake.own, 2 * n + 1) - 0.5) * box.d) + wide * Math.tan(SNOW.driving.scatterDeg * RAD * flake.scatter) * (u - 0.5);
     low = smooth(u / set.ends) * smooth((1 - u) / set.ends) * smooth(y / (set.ends * top)) * smooth((top - y) / (set.ends * top));
-    return { x, y: y + sway, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: (wide * falls) / loopS, pathRad: Math.atan2(-tanDrop, side), layer };
+    return { x, y: y + sway, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, falls, speedMS: ((wide * falls) / loopS) * gustK, pathRad: Math.atan2(-tanDrop, side), layer };
   }
   const fall = flakeFalls(flake, loopS, box.top, air.windMph);
   falls = fall.falls;
