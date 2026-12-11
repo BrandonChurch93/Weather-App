@@ -13,6 +13,7 @@ import type { PartFactory } from '..';
  * sunny-horizon-cloud: the far banks of small heaped cloud low over the line of `sunny` (DAY_HEAPS, constants.ts).
  * windy-high-cloud: the streaks of high ice cloud in the blue sky of `windy` (CIRRUS, constants.ts).
  * partly-cloudy-night-sky-cloud: the small broken cloud in the night sky of `partly_cloudy_night` (NIGHT_BROKEN, constants.ts).
+ * milky-way: the band of light in the stars of `clear_night` and `stars` (MILKY, shaders.ts skyMilky), a first form.
  */
 export const SKY_PARTS = {
   overcast: 'DECK_SHEET.depthByKind.cloudy, DECK_SHEET.depthByKind.rain',
@@ -22,6 +23,7 @@ export const SKY_PARTS = {
   'sunny-horizon-cloud': 'DAY_HEAPS',
   'windy-high-cloud': 'CIRRUS',
   'partly-cloudy-night-sky-cloud': 'NIGHT_BROKEN',
+  'milky-way': 'MILKY',
 } as const satisfies Record<string, string>;
 
 /** Gives the registry the sky's own parts. Called once, inside registerWorldParts (src/world/pipeline.ts). */

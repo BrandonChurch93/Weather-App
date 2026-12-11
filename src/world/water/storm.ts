@@ -16,7 +16,17 @@ import { f } from './num';
 
 export const STORM = {
   /** The kinds whose sea is a storm, each with its share (1: whole). */
-  kinds: { hurricane: 1 } as Readonly<Record<string, number>>,
+  kinds: { hurricane: 1, blizzard: 0.8, tornado: 0.7, dust: 1 } as Readonly<Record<string, number>>,
+  // Each storm kind's own look (a FIRST MAKING of Dec 11, 2026 for the film's shots 13, 16 and 18, whose seas stood
+  // level where the approved Showcase Blizzard, Dust and Tornado have a rough sea): `body`, the light its waves'
+  // faces give back (see `body` below; hurricane's is the one measured there), and `foam`, the share of the white
+  // on its crests (dust's picture has tan crests and no white).
+  looks: {
+    hurricane: { body: [0.084, 0.2, 0.34], foam: 1 },
+    blizzard: { body: [0.07, 0.16, 0.28], foam: 1 },
+    tornado: { body: [0.05, 0.13, 0.12], foam: 0.7 },
+    dust: { body: [0.3, 0.19, 0.08], foam: 0 },
+  } as Readonly<Record<string, { body: readonly [number, number, number]; foam: number }>>,
   // The layout's own two sets of waves stand this many times steeper in a storm: the long set, then the fine
   // ripple. (With both at 3, the fifth still of Dec 11, 2026, the fine ripple stood near the foot in an even
   // crossed weave.)
@@ -41,13 +51,24 @@ export const STORM = {
   // 6 13 27 where the picture's is 39 60 76, with the darkest tenth alike, 5 12 25 and 9 22 33; with a third of
   // this colour, the fourth still, it stood at 13 27 43; with `by` 0.25 and the fine ripple at 1.4 times, the
   // sixth, at 15 30 47.)
-  body: { colour: [0.084, 0.2, 0.34] as [number, number, number], by: 0.12 },
+  body: { by: 0.12 }, // the colour is the kind's own (`looks`)
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
 /** The storm's share of a kind's sea: 0 for every kind but a storm's. */
 export function seaStorm(kind: string | null): number {
   return kind == null ? 0 : (STORM.kinds[kind] ?? 0);
+}
+
+/**
+ * What the sea's pass is handed for a kind: the storm's share, its body's light times that share (red, green,
+ * blue) and its foam's share times that share. All 0 for every kind but a storm's, so a change of kind mixes them.
+ */
+export function seaStormLook(kind: string | null): [number, number, number, number, number] {
+  const share = seaStorm(kind);
+  const look = kind == null ? undefined : STORM.looks[kind];
+  if (share === 0 || !look) return [0, 0, 0, 0, 0];
+  return [share, look.body[0] * share, look.body[1] * share, look.body[2] * share, look.foam * share];
 }
 
 const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
@@ -77,7 +98,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
       float fallT = (textureLod(uSea, (qT - vec2(eT, 0.0)) * tileT, lodF).r - textureLod(uSea, (qT + vec2(eT, 0.0)) * tileT, lodF).r
                    + textureLod(uSea, (qT - vec2(0.0, eT)) * tileT, lodF).g - textureLod(uSea, (qT + vec2(0.0, eT)) * tileT, lodF).g) * (gainT / TILE_GAIN_T);
       float raggedT = (textureLod(uSea, p.xz * uTile.y, max(lodB, 1.0)).b - 0.5) * (${f(STORM.foam.ragged, 3)} * gainT / TILE_GAIN_T);
-      stormFoam = uStorm * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
+      stormFoam = uStormLook.a * smoothstep(${f(STORM.foam.crest[0], 4)}, ${f(STORM.foam.crest[1], 4)}, fallT + raggedT);
     }
 `;
 
@@ -85,7 +106,7 @@ export const STORM_SLOPE_GLSL = /* glsl */ `
 // the faces looked into. The foam is a white face turned
 // up, lit by the low sky before the eye and the sun of the one light(); under a plate there is none.
 export const STORM_COLOUR_GLSL = /* glsl */ `
-    if(uStorm > 0.0) col += vec3(${f(STORM.body.colour[0], 4)}, ${f(STORM.body.colour[1], 4)}, ${f(STORM.body.colour[2], 4)}) * (uStorm * (1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
+    if(uStorm > 0.0) col += uStormLook.rgb * ((1.0 - m.a) * smoothstep(0.0, ${f(STORM.body.by, 3)}, stormFace));
     if(stormFoam > 0.0){
       Light Lf = light(p, n);
       vec3 foamLit = vec3(${f(STORM.foam.white[0], 3)}, ${f(STORM.foam.white[1], 3)}, ${f(STORM.foam.white[2], 3)})

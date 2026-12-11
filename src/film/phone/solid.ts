@@ -40,6 +40,22 @@ export const PHONE_SOLID = {
     edge: { colour: 0x9fbcff, strength: 2.2, from: { x: 1, y: 0.15, z: 0.25 } },
   },
   /**
+   * The shine on the front glass (Order 277, Dec 11: the glass showed no light of the room). Three parts laid over the
+   * pane, inside its corner: a soft streak slanting across the upper glass, the sky's light fading down from the top
+   * edge, and a thin lit rim. `at` and `width` are shares of the pane's diagonal run; the streak slides by `slide`
+   * of the pane's width as the phone crosses the frame, so it moves when the phone does. Strengths are opacities in
+   * the named light; on the street they are scaled by the plate's sky (its luminance times `plateGain`, held between
+   * `least` and 1) and take the sky's hue.
+   */
+  shine: {
+    colour: { r: 255, g: 244, b: 232 },
+    streak: { angleDeg: 118, at: 0.24, width: 0.26, strength: 0.17, slide: 0.35 },
+    sky: { reach: 0.32, strength: 0.13 },
+    rim: { px: 1.2, strength: 0.16 },
+    plateGain: 4,
+    least: 0.7,
+  },
+  /**
    * The street plate's light on the body (the fallback's "in the same light"): the mean of the plate's pixels the
    * frame shows left of the phone lights it from the left, the mean right of it from the right, the mean of the
    * top third (the sky) from above, the mean of the whole frame all round. Each light's colour is its mean's own
@@ -155,4 +171,39 @@ export function plateMeans(pixels: Uint8ClampedArray | readonly number[], width:
     return { r: round(r), g: round(g), b: round(b) };
   };
   return { left: mean(x0, split, y0, y1), right: mean(split, x1, y0, y1), above: mean(x0, x1, y0, skyTo), around: mean(x0, x1, y0, y1) };
+}
+
+/** The shine on the glass for a frame: the three backgrounds' numbers, worked from the pane's place and the plate's sky. */
+export interface GlassShine {
+  /** The light's colour, 0 to 255 a channel. */
+  colour: { r: number; g: number; b: number };
+  /** The streak: where its middle lies along the slanted run (a share), its half width (a share), its opacity. */
+  streak: { angleDeg: number; at: number; half: number; strength: number };
+  /** The sky's light from the top edge: how far down it reaches (a share of the height) and its opacity at the edge. */
+  sky: { reach: number; strength: number };
+  /** The rim: its width in film px and its opacity. */
+  rim: { px: number; strength: number };
+}
+
+export function glassShine(pane: FilmRect, plate: PlateMeans | null = null): GlassShine {
+  const { colour, streak, sky, rim, plateGain, least } = PHONE_SOLID.shine;
+  let tint: { r: number; g: number; b: number } = colour;
+  let scale = 1;
+  if (plate) {
+    const top = Math.max(plate.above.r, plate.above.g, plate.above.b);
+    if (top > 0) {
+      // The sky's own hue, half way to white: a reflection on glass keeps the lamp's colour but not all of it.
+      const half = (v: number) => Math.round(255 * (0.5 + (0.5 * v) / top));
+      tint = { r: half(plate.above.r), g: half(plate.above.g), b: half(plate.above.b) };
+    }
+    scale = Math.min(1, Math.max(least, luminance(plate.above) * plateGain));
+  }
+  const across = (pane.x + pane.width / 2) / FILM_PAGE.width - 0.5;
+  const round = (v: number) => Math.round(v * 10000) / 10000;
+  return {
+    colour: tint,
+    streak: { angleDeg: streak.angleDeg, at: round(streak.at - across * streak.slide), half: streak.width / 2, strength: round(streak.strength * scale) },
+    sky: { reach: sky.reach, strength: round(sky.strength * scale) },
+    rim: { px: Math.max(1, (rim.px * pane.height) / APP_FRAMES.iphone.height), strength: round(rim.strength * scale) },
+  };
 }

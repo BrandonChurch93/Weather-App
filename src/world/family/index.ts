@@ -14,11 +14,11 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
-import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -818,6 +818,44 @@ export function createCrystalDrawer(): PartFactory {
   };
 }
 
+/** `ice`'s icicles for the stage's box: the one body (`iciclesMesh`) and its dress, clear glass with nothing in it and no light of its own (`ICICLES.glass`). */
+export function iciclesDress(widthM: number, heightM: number, depthM: number): { piece: IconPiece; dress: GlassDressOptions } {
+  const G = ICICLES.glass;
+  const piece: IconPiece = { name: 'icicles', place: 'cloud', body: 'solid', tint: null, mesh: iciclesMesh(widthM, heightM, depthM), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
+  const dress = dressOf(piece, 'medium');
+  dress.glint = G.glint;
+  return { piece, dress };
+}
+
+/** `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass; still (the film of water down each is not built yet). */
+export function createIciclesDrawer(): PartFactory {
+  return (context) => {
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4();
+    let last = { triangles: 0, draws: 0, widthM: 0 };
+    const walk = (pass: PartPass): void => {
+        if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
+        for (const object of pass.objects) {
+          if (!here(object)) continue;
+          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1], depthM = object.box[2] * object.at.scale[2];
+          const one = clothes.get(`icicles|${size(widthM)}|${size(heightM)}|${size(depthM)}`, () => iciclesDress(widthM, heightM, depthM));
+          const [glass, vapour, opacity] = arrivalOf(object);
+          if (one.arrives) one.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity); else if (!way.open && glassHere(object) <= 0) continue;
+          const [x, y, z] = object.at.position;
+          model.makeTranslation(x, y, z);
+          const drawn = way.put(one.dress, pass, model) ? 1 : 0;
+          if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
+        }
+    };
+    return {
+      passes: GLASS_PASSES,
+      warmBuffers: way.warm(ICICLES.row, walk),
+      draw: walk,
+      info: () => ({ family: 'kind-icicles', kind: 'ice', ...last }),
+      dispose: () => clothes.dispose(),
+    };
+  };
+}
+
 /** Gives the registry the family's drawers. Called once, inside `registerWorldParts` (src/world/pipeline.ts). */
 export function registerFamilyParts(register: (name: string, factory: PartFactory) => void): void {
   register('platforms', createPlatesDrawer);
@@ -830,4 +868,6 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   for (const kind of Object.keys(KIND_THERMOMETERS) as (keyof typeof KIND_THERMOMETERS)[]) register(KIND_THERMOMETERS[kind].row, createThermometerDrawer(kind));
   // `cold`'s crystal (the lead's D300, item 3).
   register(CRYSTAL.row, createCrystalDrawer());
+  // `ice`'s icicles (a first form in place of the stand-in's box).
+  register(ICICLES.row, createIciclesDrawer());
 }
