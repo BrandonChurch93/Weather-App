@@ -26,6 +26,9 @@ const READERS: Record<string, { parts: string[]; onMap?: string }> = {
   'src/scenes/fog/index.ts': { parts: [] },
   'src/scenes/windy/index.ts': { parts: [] },
   'src/world/family/index.ts': { parts: ['platforms'] },
+  // Read against the Map Dec 11, 2026 (the data's haze band, built that day): the band's drift goes by the wind's speed and never under its written pace
+  // (src/world/haze/index.ts, `windOf`), so in the Map's still air it drifts at that pace.
+  'src/world/haze/index.ts': { parts: ['haze-band'], onMap: 'the drift at its written pace, the least' },
   'src/world/pipeline.ts': { parts: ['rain'], onMap: 'plumb: the ruling' },
   'src/world/small/index.ts': { parts: ['small-icons'] },
   // Read against the Map Dec 11, 2026: the Map stages the smoke's billows under the kind smoke; in its still air their travel is the least share the smoke's own settings hold it to (src/world/smoke/index.ts, `billowWind`, `windK`), to the side the wind's direction gives.
