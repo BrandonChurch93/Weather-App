@@ -39,12 +39,15 @@ mkdirSync(OUT, { recursive: true });
  * Runs in the page before any of its own scripts. Changes the last pass's text on its way to the card:
  * `green` swaps the mark's magenta for green, `put` writes a not-a-number into a corner of 8 by 8 px.
  * Counts what it changed, so the check knows the text it looks for is still there.
+ * The mark is found in both spellings of its numbers: as src/ writes it (`vec3(1.0, 0.0, 1.0)`) and as the product's
+ * build writes it since it takes a number's zeros (`vec3(1.,0.,1.)`, tools/lib/lean.mjs; the lead's ruling of Dec 11,
+ * 2026, 8:16 AM MT). In spelling only: a shader with neither is still a shader without the mark, and the check fails.
  */
 const probe = ({ green, put }) => {
   window.__markSwaps = 0;
   window.__markSeen = 0;
   window.__nanPuts = 0;
-  const MARK = /(c\.r\s*==\s*c\.r\s*&&\s*c\.g\s*==\s*c\.g\s*&&\s*c\.b\s*==\s*c\.b\s*\)\s*\)\s*c\s*=\s*)vec3\(\s*1\.0\s*,\s*0\.0\s*,\s*1\.0\s*\)/;
+  const MARK = /(c\.r\s*==\s*c\.r\s*&&\s*c\.g\s*==\s*c\.g\s*&&\s*c\.b\s*==\s*c\.b\s*\)\s*\)\s*c\s*=\s*)vec3\(\s*1\.0?\s*,\s*0\.0?\s*,\s*1\.0?\s*\)/;
   const FIRST = /(vec3\s+c\s*=\s*texture2D\(\s*uTex\s*,\s*vUv\s*\)\.rgb\s*\*\s*uExposure\s*;)/;
   const original = WebGL2RenderingContext.prototype.shaderSource;
   WebGL2RenderingContext.prototype.shaderSource = function shaderSource(shader, source) {

@@ -25,6 +25,12 @@
 // page handed to the driver. A text none of whose pieces reached the driver is NOT REACHED: the set has a hole (or
 // the text is dead), and the run ends 1 until an address is added to the set (tools/lib/compile-set.mjs) or the
 // text is entered in NOT_LINKED here with its reason.
+// Both sides of that search are put into one spelling of numbers first (the lead's word of Dec 11, 2026, 8:16 AM
+// MT): the product's build writes a number without its zeros (`0.0` is `0.`, tools/lib/lean.mjs, `zeros`), so the
+// piece of src/ and the driver's text each go through `leanZeros` before the white space is taken out
+// (`zeroless` of `shaderPieces`; the page's side in tools/lib/compile-texts.mjs). Searched letter for letter as
+// written, a piece with a number in it is never found in a build made lean (`d.y>=0.0?` of src/ is `d.y>=0.?` in
+// the build): 50 texts read as NOT REACHED on the dry tip 9456cdc0 by that search.
 //
 // TWO SETS FROM ONE LIST (the lead's ruling of Dec 7, 2026, 12:48 PM MT). The whole set is every step and every
 // live level; it runs at each join's whole check and whenever a head changes a shader's text or a door, and has no
@@ -50,6 +56,7 @@ import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
+import { KEEP_TEXTS } from './lib/compile-texts.mjs';
 import { shaderPieces } from './lib/strict.mjs';
 
 const config = readJson('config/showcase.json');
@@ -104,27 +111,13 @@ const kind = only ? '-part' : wholeSet ? '' : '-gate';
 const pieces = shaderPieces();
 
 /**
- * Runs in the page before any of its own, after the hook: keeps the text of every shader handed to the driver,
- * comments and all white space out, as `shaderPieces` cuts the text of src/.
+ * Which pieces the page's shaders hold: for each text of src/, for each of its pieces, true or false. Both sides are
+ * in the one spelling of numbers (`zeroless`): the piece of src/ and the text the driver was handed.
  */
-const KEEP_TEXTS = `(() => {
-  const kept = new Set();
-  window.__shaderTexts = kept;
-  for (const Context of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
-    if (typeof Context !== 'function') continue;
-    const source = Context.prototype.shaderSource;
-    Context.prototype.shaderSource = function shaderSource(shader, text) {
-      kept.add(String(text).replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').replace(/\\/\\/[^\\n]*/g, ' ').replace(/\\s+/g, ''));
-      return source.call(this, shader, text);
-    };
-  }
-})();`;
-
-/** Which pieces the page's shaders hold: for each text of src/, for each of its pieces, true or false. */
 const piecesReached = (page) => page.evaluate((all) => {
-  const texts = [...(window.__shaderTexts ?? [])];
+  const texts = [...(window.__shaderTextsZeroless ?? [])];
   return all.map((list) => list.map((piece) => texts.some((text) => text.includes(piece))));
-}, pieces.map((text) => text.pieces));
+}, pieces.map((text) => text.zeroless));
 
 const told = (links, before) => ({ programs: links.programs, texts: links.texts.length, newTexts: links.texts.length - before });
 
@@ -241,7 +234,7 @@ if (flag('same-as-full')) {
 }
 
 const dist = distHash();
-const key = sha256(JSON.stringify({ dist, flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, ratio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, pieces: pieces.map((text) => text.pieces) }));
+const key = sha256(JSON.stringify({ dist, flags: LAUNCH_FLAGS, steps, live: lives, frame: FRAME, ratio: fullPixels ? 'the size\'s own' : CAPTURE_PIXEL_RATIO, pieces: pieces.map((text) => text.pieces), zeroless: pieces.map((text) => text.zeroless) }));
 const pages = [];
 const started = Date.now();
 let drawn = 0;
@@ -272,7 +265,7 @@ for (const size of sizes) {
 // The pages opened once: one record for both sets.
 if (onces.length > 0) {
   const file = join(folder, 'once.json');
-  const onceKey = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, pages: onces, frames: LIVE_FRAMES, pieces: pieces.map((text) => text.pieces) }));
+  const onceKey = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, pages: onces, frames: LIVE_FRAMES, pieces: pieces.map((text) => text.pieces), zeroless: pieces.map((text) => text.zeroless) }));
   const kept = !flag('fresh') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (kept && kept.key === onceKey) {
     pages.push(...kept.pages);
