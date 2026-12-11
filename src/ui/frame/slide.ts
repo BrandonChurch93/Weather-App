@@ -48,8 +48,10 @@ export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x
  * leaves from `begins` over `leaves`; the top's part begins `gap` later (25 of 60: its room at the middle is there from then) over
  * `comes`. On the pair laid by the window the same over the room's step, from `pair`. `rim`: px past the edge, for the glass's rim.
  * Before this the two parts thinned and formed in place (way 2): refused by the lead's look (no pill at all for most of the move).
+ * LAB (cell PD, the lead's order D441 of Dec 10, 2026, about 9:36 PM MT): between iPhone and iPad the clock is by the direction of the
+ * change, `begins` where the window widens and `narrows` where it narrows. The two ways are then no mirrors of each other.
  */
-export const PILL = { leaves: 0.4, comes: 0.4, gap: 0.1, begins: 27 / 60, pair: 13 / 60, rim: 6 } as const;
+export const PILL = { leaves: 0.4, comes: 0.4, gap: 0.1, begins: 19 / 60, narrows: 27 / 60, pair: 13 / 60, rim: 6 } as const;
 /**
  * LAB (step 2; the lead's ruling of Dec 9, 2026, 8:46 PM MT): the search control ends its travel at `long` of the move's time, on its own
  * ease over that window, so the pill that forms beside it forms beside a neighbour that has arrived ("room first, then the forming").
@@ -219,7 +221,7 @@ function slideBetween(props: ScreenProps, partsOf: (props: ScreenProps) => Scree
   const stands = (name: string): boolean => (now.from === 'iphone' || frame.layout === 'iphone') && name.startsWith('reading') && !(column && sized.has(name));
   // LAB (step 2, way 2): the tab pill where one layout has it at the foot and the other at the top (every leg with iPhone): two parts.
   const pills = (now.from === 'iphone' || frame.layout === 'iphone') && was.has('tab-pill') && here.has('tab-pill') && now.restLeft && now.restTo
-    ? pillsAt(props, now.restLeft, now.restTo, now.restTo.W > now.restLeft.W, now.share, PILL.begins)
+    ? pillsAt(props, now.restLeft, now.restTo, now.restTo.W > now.restLeft.W, now.share, now.restTo.W > now.restLeft.W ? PILL.begins : PILL.narrows)
     : null;
   // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
   const shown = clamp(now.share * 4 - 3);
