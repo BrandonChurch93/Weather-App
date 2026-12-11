@@ -1,0 +1,7 @@
+== joint-t1: lock taken 08:21:11 MT; 3 pages planned, 140 s with the spare; free 1715433472 B
+jn1 k tier null programs 100 calls 138 hours 12 8acbb731e3 errors 0 in 33.6 s
+jn1 j45 tier null programs 100 calls 138 hours 12 a382d6dd65 errors 0 in 14.4 s
+jn1 j20 tier null programs 100 calls 138 hours 12 9d3a71f561 errors 0 in 14.3 s
+jn1 j0 tier null programs 100 calls 138 hours 12 758eb87e93 errors 0 in 14.4 s
+jn1 s0 tier null programs 100 calls 138 hours 12 7dba115dc7 errors 0 in 14.6 s
+== joint-t1: ended 08:22:56 MT, exit 0

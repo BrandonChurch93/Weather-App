@@ -1,5 +1,7 @@
-# cell.py <rim|cover>: the lead's ruling of Dec 11, 2:28 AM MT, 2 and 3: two lab cells on the ring's cloud (CLEAR_CLOUD.ring, settings.ts 376; read at index.ts 135).
+# cell.py <rim|cover|joint|mass>: the lead's ruling of Dec 11, 2:28 AM MT, 2 and 3: two lab cells on the ring's cloud (CLEAR_CLOUD.ring, settings.ts 376; read at index.ts 135).
 # rim: the rim alone (30 as it stands, 15, 6, 2, 0) with bright 3. cover: the cover alone (0.52 as it stands, 0.7, 0.85, 1.0) with bright 1.5 and the rim at 30.
+# joint (my pick carried as lab only by the lead's word of Dec 11, 8:16 AM MT): a check, then bright 0.45, 0.2, 0 with cover 1.0 and rim 6, then bright 0 with cover 0.52 and rim 6.
+# mass (the same word): shrink 0.78 as it stands, 1.0, 1.25, 1.6, and 1.25 with thinBright 4, all at bright 0.1, cover 1.0, rim 6.
 # Tree 37's build (939550c6) + one lab knob (in no tree); ONE page, iPad at rest (frame 600, rain).
 # ONE box of 200 px, x 774..974 y 814..1014, for the picture and every frame; 1 to 1 above, 3 times below (nearest). The same upright cut and boxes as bright.py and sky.py.
 import sys
@@ -11,6 +13,12 @@ op=lambda p:Image.open(p).convert('RGB')
 if which=='rim':
     F=[('rim 30 AS IT STANDS, bright 3','rim1-r30'),('rim 15, bright 3','rim1-r15'),('rim 6, bright 3','rim1-r6'),('rim 2, bright 3','rim1-r2'),('rim 0, bright 3','rim1-r0')]
     T="LAB CELL, THE RING'S CLOUD'S RIM ALONE (CLEAR_CLOUD.ring.rim, the outline's lit line) with the body at bright 3"
+elif which=='joint':
+    F=[('CHECK bright 1.5, cover 1.0, rim 30','jn1-k'),('bright 0.45, cover 1.0, rim 6','jn1-j45'),('bright 0.2, cover 1.0, rim 6','jn1-j20'),('bright 0, cover 1.0, rim 6','jn1-j0'),('bright 0, cover 0.52, rim 6','jn1-s0')]
+    T="LAB CELL, THE RING'S CLOUD, JOINT (CLEAR_CLOUD.ring.bright, .cover and .rim together)"
+elif which=='mass':
+    F=[('shrink 0.78 AS IT STANDS; bright 0.1, cover 1, rim 6','ms1-m78'),('shrink 1.0; bright 0.1, cover 1, rim 6','ms1-m100'),('shrink 1.25; bright 0.1, cover 1, rim 6','ms1-m125'),('shrink 1.6; bright 0.1, cover 1, rim 6','ms1-m160'),('shrink 1.25, thinBright 4; bright 0.1, cover 1, rim 6','ms1-t125')]
+    T="LAB CELL, THE RING'S CLOUD'S MASSES (CLEAR_CLOUD.ring.shrink, and .thinBright) at bright 0.1, cover 1.0, rim 6"
 else:
     F=[('cover 0.52 AS IT STANDS, bright 1.5','cov1-c52'),('cover 0.7, bright 1.5','cov1-c70'),('cover 0.85, bright 1.5','cov1-c85'),('cover 1.0, bright 1.5','cov1-c100')]
     T="LAB CELL, THE RING'S CLOUD'S COVER ALONE (CLEAR_CLOUD.ring.cover, the most the vapour hides) with bright 1.5 and the rim at 30"
@@ -36,7 +44,7 @@ for n in names:
     p=n.startswith('PICTURE'); (bx,by),(ux,uy)=((871,912),(858,888)) if p else ((876,905),(862,884))
     m=np.median(a[n][by-8:by+8,bx-8:bx+8].reshape(-1,3),0); u=np.median(a[n][uy-6:uy+6,ux-6:ux+6].reshape(-1,3),0)
     g=[np.median(a[n][y-6:y+6,x-6:x+6].reshape(-1,3),0) for x,y in ((790,870),(790,905),(950,905))]
-    out.append('%-52s middle %3d %3d %3d (%3d); lobe %3d %3d %3d (%3d); ground %s; middle/ground %.2f, lobe/ground %.2f'%(n,m[0],m[1],m[2],lum(m),u[0],u[1],u[2],lum(u),', '.join('%d'%lum(v) for v in g),lum(m)/lum(g[0]),lum(u)/lum(g[0])))
+    out.append('%-58s middle %3d %3d %3d (%3d); lobe %3d %3d %3d (%3d); ground %s; middle/ground %.2f, lobe/ground %.2f'%(n,m[0],m[1],m[2],lum(m),u[0],u[1],u[2],lum(u),', '.join('%d'%lum(v) for v in g),lum(m)/lum(g[0]),lum(u)/lum(g[0])))
 out.append('')
 out.append('A LEVEL ROW through the body, luma a px (mean of 5 rows), every 4th px: the picture y 912 x 812..932; ours y 905 x 820..940:')
 for n in names:
