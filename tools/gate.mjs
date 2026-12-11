@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
+import { ADDRESS_PARTS, addressPartKept, addressPartText, addressPartsLine } from './lib/address-parts.mjs';
 import { HELD_LAYOUTS, heldArgs, heldKept, heldLayoutLine } from './lib/held-layouts.mjs';
 import { MOVE_PARTS, movePartKept, movePartText, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
@@ -305,8 +306,23 @@ async function phaseTwo() {
     say(walk && walk.status === 0 ? 'PASS' : 'FAIL', 'every address opens on the three reference frames, the interface alone: no world is drawn, so no weather is proven by this line (node tests/every-address.mjs)',
       walk ? `${lastLine(walk.text)}, ${walk.seconds}` : 'not run: npm run build failed');
     if (long) {
-      const world = built ? timed(() => heavy('tests/every-address.mjs', '--world')) : null;
-      say(world && world.status === 0 ? 'PASS' : 'FAIL', 'every address opens over the world, one frame each (node tests/every-address.mjs --world)', world ? `${lastLine(world.text)}, ${world.seconds}` : 'not run: npm run build failed');
+      // Over the world the file runs in its parts, one after another, each a hold of its own under the part's own
+      // limit (the file's, tools/lib/address-parts.mjs) and each kept whole in out/work/gate/ as soon as it ends: on
+      // Dec 10 the whole no longer ended in one hold (the lead's ruling of 7:55 PM MT). The line is green only where
+      // every part ended 0 with its count line and the parts' addresses are the whole list's in sum.
+      const what = `every address opens over the world, one frame each, in ${ADDRESS_PARTS.length} parts (node tests/every-address.mjs --world --part ${ADDRESS_PARTS.map((part) => part.name).join(' | ')})`;
+      if (!built) say('FAIL', what, 'not run: npm run build failed');
+      else {
+        const runs = ADDRESS_PARTS.map((part) => {
+          rmSync(join(ROOT, addressPartKept(part.name)), { force: true });
+          const one = timed(() => heavy('tests/every-address.mjs', '--world', '--part', part.name));
+          mkdirSync(join(ROOT, 'out', 'work', 'gate'), { recursive: true });
+          writeFileSync(join(ROOT, addressPartKept(part.name)), addressPartText(one.text, clean(one.stderr)));
+          return { part: part.name, ...one };
+        });
+        const line = addressPartsLine(runs);
+        say(line.pass ? 'PASS' : 'FAIL', what, line.note);
+      }
     }
   }
 
