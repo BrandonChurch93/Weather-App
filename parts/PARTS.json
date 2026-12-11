@@ -732,10 +732,10 @@
     {
       "name": "smoke-billows",
       "unit": "smoke",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The brown and black billows of smoke (MOTION 3.14). Stand-in: one far box over the horizon."
+      "state": "built",
+      "file": "src/world/smoke/index.ts",
+      "sha256": "b627a419936f02ae42eb015ced965afcc9402fef30b09ddadaa9464b66eaafab",
+      "says": "The brown and black billows of smoke (MOTION 3.14). Built Dec 11, 2026, a first form: drawn by its own drawer `createBillowsDrawer` (this file, given to the world by `registerSmokeParts`). Four upright cards in the box the scene hands (0 to 40 degrees over the horizon, 110 degrees wide), one behind another as the eye sees them, in the sea's image and behind the glass, and one thin card on the eye's side of the sculpture in the pass `front`. Each card reads the frame's own noise tile as a field of smoke that travels across with the frame's wind and turns over in the tile's depth, the near layers faster; pale where thin, brown, black at the core of the near layers; the light climbs each billow by a second read a step toward the light. The loop closes by two reads mixed by the loop's share. Levels draw 4, 3 or 2 of the cards behind; reduced motion halves the speed. LACKS: it is cards and a field, not a march through a body, so no billow has a true volume and the layers do not part much as the eye moves; no `flare` and no `gust` event; the orb does not dim to a coal as smoke crosses it; the card before the orb is thin and soft; the masses do not stand as the approved Smoke's do (black upper left and behind the orb, pale haze low right) and their edges are softer than the picture's; the light's level is one number read by eye, not the frame's."
     },
     {
       "name": "smoke-embers",
@@ -1062,7 +1062,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "bea69fa8096fd87e27d716de2dfaef76303daa4c58635afce2a19dcec4bd1d93",
+      "sha256": "702ed27ebd7c42c7cdcd09b75fe07904f665e85f1098d79f11c93c26602f0d00",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
