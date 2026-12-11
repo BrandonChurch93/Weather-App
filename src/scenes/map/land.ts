@@ -25,7 +25,8 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
-import { parseFieldsMeta, type FieldGrid } from '../../data/fields';
+import { parseFieldsMeta, readLayerNow, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { SHOWCASE_DAY } from '../../data/shipped';
 import { form } from '../../motion/ease';
 import { LATE_OBJECTS_BEATS } from '../../motion/settings';
 import type { LandGiven } from '../../world/land/index';
@@ -74,6 +75,8 @@ export interface MapLandReaders {
   file(path: string): Promise<Uint8Array>;
   /** Reads a shipped file by its path from the repo's root (`shippedReader` of src/data/shipped.ts); null where it is not shipped. */
   shipped(path: string): Promise<unknown>;
+  /** SCRATCH SEAM (the land's lab, the layers' cell): the bytes of a shipped picture by its path from the repo's root; null where it is not shipped. */
+  picture?(path: string): Promise<Uint8Array | null>;
 }
 
 /** The fields' grid and the rectangle the land's pictures cover on it, once read. */
@@ -87,7 +90,7 @@ export function slabTopOf(slab: { position: readonly [number, number, number]; b
   return 'at' in slab ? slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 : slab.position[1] + slab.box[1] / 2;
 }
 
-export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock'>> {
+export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock' | 'temp' | 'tempRead'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
   /** The leaving end of a cross-over of the sky and its part of the land's light (`mapLeftMs`); null outside one and once the arriving end stands alone. */
@@ -241,8 +244,21 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
 
   // The app's one live clock for the land's budget of slices (src/world/land/budget.ts), made when a live frame first reads it: never on a capture page.
   let live: ReturnType<typeof createLiveClock> | null = null;
+  // SCRATCH SEAM (the land's lab, the layers' cell): the Temperature layer's picture at the instant the slab shows, read once.
+  let tempShown: { picture: Picture; layer: FieldLayer } | null = null, tempRead: Promise<void> | null = null;
   return {
     read,
+    temp(frame, object) {
+      if (object.values.layer !== 'temperature' || !readers.picture) return null;
+      if (!tempRead) {
+        const fields = `${SHOWCASE_DAY}/fields/`;
+        tempRead = readLayerNow('temp', mapShownMs(frame, object), (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) tempShown = { picture: got.picture, layer }; })
+          .catch(() => undefined);
+      }
+      return tempShown;
+    },
+    tempRead: () => tempRead,
     clock: { seconds: () => (live ??= createLiveClock()).seconds() },
     ahead(frame) {
       // The frame is drawn. The share the land said stays while the slab is in the frames: the frame after is staged by it

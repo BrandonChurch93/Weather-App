@@ -12,7 +12,7 @@ import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Layout } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
-import { shippedReader } from '../data/shipped';
+import { shippedPictureAddress, shippedReader } from '../data/shipped';
 import { mapLandGiven } from '../scenes/map/land';
 import { stormSlabGiven } from '../scenes/storm/land';
 import type { NearUniforms } from './light/bodies';
@@ -454,7 +454,7 @@ registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's
 // THE STORM'S PIECE OF THE LAND (src/world/land/storm.ts), hung in place of the stage's box: the part `storm-slab`, given by the Storm stage (src/scenes/storm/land.ts).
 registerPart('storm-slab', (context) => stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
 registerPart('map-slab', (context) => {
-  const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader });
+  const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader, picture: async (path) => { const at = await shippedPictureAddress(path); return at === null ? null : appFile(at); } });
   const drawer = landPart(given)(context);
   return {
     ...drawer,

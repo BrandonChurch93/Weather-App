@@ -115,7 +115,7 @@ export const NIGHT = {
   bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
-  picture: [160, 94],
+  picture: [320, 188],
   // The most a light thrown on the land (./night.ts, a cloud's rain light) may turn a place's own light to: the picture's bytes hold this much (at 14 the edge of night stands within 0.43% of the slab's width, MEASURED by tests/map-night.test.ts; the bytes' step moves it, so a new number is measured there first).
   thrownMost: 14,
   lineLeast: 0.3,
@@ -564,5 +564,25 @@ export const JARS = {
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
+  },
+} as const;
+
+/**
+ * LAB (the layers' cell, Temperature; never committed): the field's own light. `stops`: the legend's colours as the interface
+ * draws its bar (a share of the bar, then red, green, blue of 255); `fromF` and `toF`: the degrees at the bar's two ends;
+ * `gain`: the light a texel takes over the linear colour of its stop, in the measure of `NIGHT.day`; `share`: how far the
+ * field takes the day's place (1: wholly); `night`: the share of the night's dimming the field keeps (the kit: lit from within);
+ * `lapseFKm`: degrees F the field falls a km of height over the broad ground (the field is laid from few points and knows no
+ * range); `broad`: that ground's reach, a share of the picture's width; `glow`: the share of the legend's colour, at the frame's
+ * white, that comes out from inside the body where its face mirrors nothing (the kit: the light inside the slab).
+ */
+export const FIELD = {
+  temp: {
+    glow: 0.6,
+    swell: { rise: 0.04, driftBeat: 0.01, wide: 0.08, loopBars: 2 },
+    ground: { flatKm: 60, anchors: [[39.7392, -104.9903, 1609, 0], [33.749, -84.388, -1, 0], [40.7128, -74.006, -1, 0], [47.6062, -122.3321, -1, 0], [33.4484, -112.074, -1, 0], [41.8781, -87.6298, -1, 0], [25.7617, -80.1918, -1, 0], [32.7767, -96.797, -1, 0], [34.0522, -118.2437, -1, 0], [37.7749, -122.4194, -1, 0], [44.9778, -93.265, -1, 0], [41.2565, -95.9345, -1, 0], [35.0844, -106.6504, -1, 0], [31.7619, -106.485, -1, 0], [43.615, -116.2023, -1, 0], [38.5, -100.6, -1, 0], [41.4, -101.2, -1, 0], [40.485, -106.8317, 2052, 300], [41.3114, -105.5911, 2184, 300], [38.5458, -106.9253, 2348, 300]] as readonly (readonly [number, number, number, number])[] },
+    fromF: -10, toF: 110, share: 1, night: 0.25, lapseFKm: 11.7, broad: 0.06,
+    stops: [[0.0, 222, 232, 248], [0.083333, 170, 150, 224], [0.208333, 112, 84, 190], [0.333333, 58, 54, 160], [0.458333, 44, 78, 186], [0.583333, 63, 113, 213], [0.625, 65, 134, 211], [0.6875, 69, 169, 208], [0.75, 133, 194, 179], [0.791667, 195, 205, 148], [0.833333, 243, 209, 120], [0.895833, 240, 164, 85], [0.958333, 230, 116, 69], [1.0, 220, 84, 62]],
+    gain: [0.7, 2.0, 3.73],
   },
 } as const;
