@@ -3093,3 +3093,26 @@ STATED: a longer reach makes the tube darker and nothing in it paler, as the fam
 UNKNOWN: where the landed sight falls at 10 m (off the picture behind, or on the dark near sea), and so why no sky comes into the tube; that is the glass's, not read by me. Whether the beads and the specks are the glass's sampling or my tube's facets.
 STOPPED on the ruling: no value turns the view over; the question goes to the world (D72) with this sheet. No further tube cell drawn.
 Free disk 1895591936 B.
+
+## 5.128 D450: the sky and sea by degrees (read), and the 10 m tube on the sky's lab h1c (tube turn 2) (clock read 10:59:15 PM MT, Dec 10)
+Lab only, no head. Item 1 a read, no draw: `rest-sky-sea-rows-ipad01-by-degrees.txt` (tool beside it). Item 2 one lock turn, 22:57:20 to 22:58:03 MT (43 s), one page, one still, hash e8d3af30b8: the tube's reach 10 m on SKY-h1c-lab.patch.txt (11,961 B, sha256 b241f4a683bf058d6f719685f8c9190945565c57f6d4ec3a56690c6bd2d58b50, as the sky's seat attached it), applied unchanged and clean over tree 37 (939550c6) in /tmp/wt-join with the tube's reach knob. Built 1,835,500 written, 603,780 sent. Sheet `lab-ringtube-reach10m-skyh1c-ipad-turn2-box120px-4x.png`, numbers `lab-ringtube-reach10m-skyh1c-ipad-turn2-box120px-4x-numbers.txt`, tool `lab-ringtube-reach10m-skyh1c-ipad-turn2-box120px-4x.py`.
+The four stills of tube turn 1 had gone (10:49:45 PM, on D449 (2)) before D450 came: item 1's read of ours is on sun1-a0.png (main at rest, the same fixture), and the sheet's middle column is turn 1's 10 m cell as it stands in the pushed sheet of 5.127.
+WRONG BY EYE, first:
+A: on the lifted sky the tube's dark bands stay as dark as they were. The sea and sky about the ring come up bluer and paler; the bands do not move. No pale band comes low. Against the lifted ground the tube reads as a darker rod than before.
+B: upper arc: two dark lines with a mid blue band between, now darker than the sky behind; the picture's is pale all through.
+C: the picture's sky at 6 to 15 degrees is navy, as ours is. Its pale is the low bank within about 3 degrees of the line.
+MEASURED:
+The lead's rows check: focal 1433 (config), pitch 0, horizon at device rows 937 to 947 of ours, 937 to 941 of the picture. Device rows: +15 degrees 174, +10 437, +6 641, -5 1193, -10 1447.
+Sky and sea, median of a box 21 rows high, left of the ring (x 300 to 700) and right of it (x 1700 to 2100):
++15: picture 9 28 55, 3 18 43; main 4 22 56, 3 19 51; h1c 14 38 72, 7 29 62.
++10: picture 28 47 79, 6 30 57; main 23 44 83, 11 31 68; h1c 34 61 100, 20 44 80.
++6: picture 57 62 96, 16 50 88; main 71 72 97, 22 43 83; h1c 71 72 98, 31 57 96.
++1: picture 200 148 150, 70 74 107; main 200 146 138, 78 73 101; h1c the same as main.
+-5: picture 49 56 81, 6 27 50; main 45 48 70, 17 32 63; h1c 45 48 72, 22 41 73. Under the arc (x 1100 to 1290): picture 21 45 70; main 27 33 58; h1c 30 41 66.
+The tube at 10 m, the two dark bands at 255 degrees (r 374 low on the screen, r 361 high): main's sky 20 28 59 and 21 28 53; h1c 20 29 59 and 22 30 54. The sea beside the cut: 44 47 76 (luma 48) on main, 49 59 88 (luma 59) on h1c. At 285 degrees r 361: 14 26 51, then 16 27 52.
+Seven points less the ground on h1c: 255 degrees +74, -30, +6, -2, -29, +7, +68 (picture +29, +76, +55, -15, -36, -15, +33); 285 degrees +87, -3, +1, -4, -33, +8, +83 (picture +46, +57, +58, -7, -19, 0, +46); 75 degrees +39, -18, +26, -4, +11, -17, +101 (picture +38, +26, +32, +22, +45, +36, +38).
+The picture's pale band 124 149 177 (luma 144); the picture's own sky from 6 degrees up in these boxes luma 16 to 63.
+STATED: the sky rose by 9 to 16 levels of luma at 10 and 15 degrees and the sea by 7; the tube's bands rose by 0 to 2. So what the bands show is not the sky by the body at 6 to 23 degrees as the frame shows it, nor the near sea as the frame shows it: either the sight lands where the bell does not reach, or what the glass reads does not carry the bell. The turn is not proven by measure. And by the picture's own sky, a ray-true rod would not be pale there either: the picture's pale band is brighter than anything in its sky above 3 degrees.
+Item 3, read in the code: the ring's tube dress does not name `tube` (uBodyTube's amount 0), so the straight-behind read of shaders.ts lines 422 to 432 is not taken. Over a turned view lie the blur 0.3, the cream mass (RING.tubeBody cover 0.25), the rim (9, thin 1, tint 1 0.72 0.36) and the lit core's own draw.
+UNKNOWN: what the bands land on; whether the glass's read of the sky (by direction) carries the sky's lab bell.
+Free disk 1950068736 B.
