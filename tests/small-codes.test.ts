@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, RING_JOIN, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
+import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, RING_JOIN, SMOKE, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -123,7 +123,6 @@ describe('the small things: the later codes', () => {
     // The funnel narrows to its tail, and its rings with it, from the top down.
     expect(T.wide[0]).toBeGreaterThan(T.wide[1]);
     for (const [n, ring] of T.rings.entries()) if (n) expect([ring[1] < T.rings[n - 1][1], ring[2] < T.rings[n - 1][2]], `ring ${n}`).toEqual([true, true]);
-    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
   });
   it('I29 Smoke is ONE draw on the list and on the ring: the sun stands still, the three strands stand before it and never move, and a light climbs each, 2 climbs a loop (MOTION 4.4 `strands`), 1 with the reduced-motion word; the loop closes', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);
@@ -263,12 +262,11 @@ describe('the small things: the later codes', () => {
       expect(lanes(0)).toEqual(lanes(1).map((pose) => ({ ...pose!, y: expect.closeTo(pose!.y, 9) })));
       // The three drops are of the cut's three sizes, the middle one whole and the lowest.
       expect([lanes(0).map((pose) => pose!.size), Math.min(...U.at.map((p) => p[1]))]).toEqual([[1, U.at[1][2], U.at[2][2]], U.at[0][1]]);
-      // The table's caps (METHOD part 15): a small thing 1,200 triangles; an hour sculpture 2 draws, the sun and the joined cloud and drops. The list's 3 draws are over the table's 1: the flag says so.
+      // The table's caps (METHOD part 15): a small thing 1,200 triangles; an hour sculpture 2 draws, the sun and the joined cloud and drops. The list's 3 draws are over the table's 1: the table of ICON_BOX_DRAWS says so (restated Dec 11, 2026; before: the flag STAND_IN_ICON_BOX_DRAWS true).
       expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
       expect(drawsOf(made)).toBe(where === 'ring' ? 2 : 3);
       expect([sun.join, made[1].join !== undefined, under.join !== undefined]).toEqual([undefined, where === 'ring', where === 'ring']);
     }
-    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
   });
   it('I18 Thunderstorm with sun and I19 Thunderstorm at night: rows of SUN_BEHIND with a `bolt`: the cloud, and ONE draw of the thunder hour\'s own bolt with the sun (the moon) behind the cloud; the bolt\'s glow swells (MOTION 4.5, small) and nothing else moves; 2 draws on the list and on the ring', () => {
     for (const code of ['I18', 'I19'] as const) for (const where of ['box', 'ring'] as const) {
@@ -322,7 +320,6 @@ describe('the small things: the later codes', () => {
       expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
       expect([drawsOf(made), moon.join, cloud.join]).toEqual([2, undefined, undefined]);
     }
-    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
   });
   it('I08 Mostly clear night: a row of SUN_BEHIND whose `first` is the clear night\'s own moon, `live` and turned by the row: its gleam crosses as in its own hour (MOTION 4.5, small: gleam crosses), kept with the reduced-motion word; the cloudy hour\'s cloud stands small and low before it and its light stands; 2 draws on the list and on the ring', () => {
     for (const where of ['box', 'ring'] as const) {
@@ -376,7 +373,6 @@ describe('the small things: the later codes', () => {
     }
     // Mostly sunny's sun is the larger and its cloud the smaller, as the cuts have them.
     expect(SUN_BEHIND.I02.first[1] > SUN_BEHIND.I04.first[1] && SUN_BEHIND.I02.cloud < SUN_BEHIND.I04.cloud).toBe(true);
-    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
   });
   it('I31 Hot is ONE draw on the list and on the ring: the family\'s sun, its rays turning as its own code\'s do (MOTION 4.5, small: rays turn), set where the cut has it, and the thermometer beside it, whose liquid stands high; within the table\'s 1,200 triangles', () => {
     for (const where of ['box', 'ring'] as const) {

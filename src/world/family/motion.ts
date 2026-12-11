@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, ICON, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -109,4 +109,17 @@ export function dropMiddleY(state: { fall: number; size: number }, cloudFootY: n
   const h = heightM * state.size;
   const hung = cloudFootY - h / 2, landed = plateTopY + h / 2;
   return hung + (landed - hung) * state.fall;
+}
+
+/**
+ * The thermometer's level under the event `mercury.set` (`MERCURY`): with no such event in the frame, the level as it stands; held off by a cue, the bulb (0); running, the climb from the bulb
+ * to `pastShare` past the level over the climb's beats, then back to the level over the settle's. Each part eases in and out, so the liquid is still at the bulb, at its most and at its rest.
+ */
+export function mercuryLevel(level: number, events: readonly { name: string; share: number; waiting?: boolean }[] | undefined): number {
+  const run = events?.find((one) => one.name === MERCURY.event);
+  if (!run) return level;
+  if (run.waiting) return 0;
+  const ease = (u: number) => u * u * (3 - 2 * u);
+  const share = Math.min(1, Math.max(0, run.share)), climb = MERCURY.climbBeats / (MERCURY.climbBeats + MERCURY.settleBeats), most = Math.min(1, level * (1 + MERCURY.pastShare));
+  return share < climb ? most * ease(share / climb) : most - (most - level) * ease((share - climb) / (1 - climb));
 }

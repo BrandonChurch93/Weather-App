@@ -20,7 +20,7 @@ describe('the rain is drawn while the frame holds a rain object', () => {
   // rain object goes untouched to the rain's own reader (src/world/weather/setup.ts); the crowns and the rings
   // follow the same births.
   it('the frame\'s rain object is handed to the rain\'s reader once a frame, after the air', () => {
-    const call = "rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, reducedMotion: frame.reducedMotion === true });";
+    const call = "rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, kind: frame.air.kind, reducedMotion: frame.reducedMotion === true, events: frame.events });";
     expect(lines).toContain(call);
     expect(lines.indexOf(call)).toBe(lines.findIndex((line) => line.startsWith('updateRainUniforms(rainOwn,')) + 3);
     expect(lines[lines.indexOf(call) - 1]).toBe("const rain = frame.objects.find((object) => object.part === 'rain');");
