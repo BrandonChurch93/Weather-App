@@ -69,6 +69,41 @@ const screenFindings = [];
 const OWN_SCREENS = new Set(['wind', 'humidity', 'pressure', 'sun', 'moon']);
 const record = { names: {}, states: {}, review: {}, behind: {}, focus: {}, time: {}, stills: [] };
 
+/**
+ * The parts of the screen a mark of a device bar lies on (the device bars in a move, below). Boxes are in px of the frame, from
+ * its top left. ONLY THE PART OF THE MARK INSIDE THE FRAME IS JUDGED, and with nothing of the mark inside the frame there is no
+ * cross: the frame's pane shows nothing past its own box (src/ui/Shell.module.css, `overflow: hidden`; read from the page on
+ * every run as `cut`). The lead's ruling D443 item 4 of Dec 10, 2026, 9:57 PM MT. Before it a mark wholly under the frame's foot
+ * was still told as lying on a part whose box reached past that foot. That early word is kept as `unseen`: the parts whose own
+ * box crosses the mark's where none of the mark is inside the frame. It is printed as a NOTE and is never a failure.
+ */
+const liesOn = (parts, mark, height) => {
+  if (mark === null) return { on: [], unseen: [] };
+  const top = Math.max(0, mark.top), bottom = Math.min(height, mark.bottom);
+  const across = parts.filter((r) => r.right > mark.left && r.left < mark.right);
+  if (bottom > top) return { on: across.filter((r) => r.bottom > top && r.top < bottom).map((r) => r.name), unseen: [] };
+  return { on: [], unseen: across.filter((r) => r.bottom > mark.top && r.top < mark.bottom).map((r) => r.name) };
+};
+/**
+ * Three named cases of that rule (the ruling's term b), judged before any page is opened. Each is the home bar and the tab pill
+ * of the move ipad to iphone with `chrome=1` as MEASURED on the capture road on Dec 10, 2026 (the lab's read of every twentieth
+ * of the move): the frame's height, the home bar's box and the pill's.
+ */
+const NAMED_BARS = [
+  // The pill in two parts (lab340pd 5a90aeeb): the frame ends at 837.9 px and the home bar begins at 842.1, wholly out of sight.
+  { name: 'PD at share 0.3', height: 837.9, home: { top: 842.1, bottom: 847.1, left: 443.5, right: 577.5 }, pill: { name: 'tab-pill', top: 824.1, bottom: 868.1, left: 394, right: 627 }, red: false },
+  // One pill (219619aa): 2 px of the home bar are inside the frame and the pill is across them.
+  { name: 'J2 at share 0.5', height: 843, home: { top: 841, bottom: 846, left: 329.8, right: 463.8 }, pill: { name: 'tab-pill', top: 807.4, bottom: 851.4, left: 280.3, right: 513.2 }, red: true },
+  // The same build one twentieth earlier: 0.3 px of the home bar are inside the frame and the pill is across them.
+  { name: 'J2 at share 0.45', height: 841.6, home: { top: 841.3, bottom: 846.3, left: 359.7, right: 493.7 }, pill: { name: 'tab-pill', top: 822.7, bottom: 866.7, left: 310.2, right: 543.2 }, red: true },
+];
+for (const one of NAMED_BARS) {
+  const { on, unseen } = liesOn([one.pill], one.home, one.height);
+  if ((on.length > 0) !== one.red) failures.push(`device bars, the named case ${one.name}: the home bar ${on.length > 0 ? 'lies on the pill' : 'does not lie on the pill'}, the rule says ${one.red ? 'it does' : 'it does not'}`);
+  if (!one.red && unseen.length !== 1) failures.push(`device bars, the named case ${one.name}: the early word is not kept as a note (${unseen.length} parts noted, 1 crosses the home bar out of sight)`);
+  console.log(`device bars, the named case ${one.name}: frame ${one.height} px high, the home bar from ${one.home.top} to ${one.home.bottom} px, the pill from ${one.pill.top} to ${one.pill.bottom} px: ${on.length > 0 ? 'the home bar lies on the pill' : 'no cross'}${unseen.length > 0 ? ' (NOTE: they cross out of sight)' : ''}, the rule says ${one.red ? 'a cross' : 'no cross'}`);
+}
+
 const read = () => {
   const face = document.querySelector('[data-interface]');
   const live = (el) => !el.closest('[inert]');
@@ -726,7 +761,8 @@ await withApp(async ({ browser, origin }) => {
     // at 9 shares of the move from its half, where the frame takes the iPhone's layout, to its end, where each bar
     // must be whole at its resting place.
     {
-      const readBars = () => page.evaluate(() => {
+      const readBars = async () => {
+        const seen = await page.evaluate(() => {
         const face = document.querySelector('[data-interface]');
         const frame = face.getBoundingClientRect();
         const box = (el) => {
@@ -740,14 +776,29 @@ await withApp(async ({ browser, origin }) => {
         const home = face.querySelector('[data-chrome="home-bar"]');
         const insets = face.dataset.insets.split(' ').map(Number);
         const parts = Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ name: el.dataset.part, ...box(el) })).filter((r) => r.bottom > r.top && r.right > r.left);
-        // The parts of the screen whose own box crosses a mark's, as much of the mark as is inside the frame.
-        const underOf = (mark) => (mark === null ? [] : parts.filter((r) => r.right > mark.left && r.left < mark.right && r.bottom > Math.max(0, mark.top) && r.top < Math.min(frame.height, mark.bottom)).map((r) => r.name));
+        // The pane that cuts the frame: the nearest element over the interface that shows nothing past its own box.
+        let cut = null;
+        for (let el = face.parentElement; el && cut === null; el = el.parentElement) {
+          const held = getComputedStyle(el);
+          if (held.overflowY !== 'visible') {
+            const r = el.getBoundingClientRect();
+            cut = { by: el.dataset.frame ? `data-frame="${el.dataset.frame}"` : el.tagName.toLowerCase(), overflow: held.overflowY, top: r.top - frame.top, bottom: r.bottom - frame.top };
+          }
+        }
         return {
           layout: face.dataset.layout, top: insets[0], bottom: insets[2], height: frame.height,
-          status: status ? box(status) : null, clock, signs, home: home ? box(home) : null,
-          under: underOf(clock), underSigns: signs.flatMap(underOf), underHome: underOf(home ? box(home) : null),
+          status: status ? box(status) : null, clock, signs, home: home ? box(home) : null, parts, cut,
         };
-      });
+        });
+        // The parts of the screen whose own box crosses a mark's, as much of the mark as is inside the frame (`liesOn`, above).
+        const { parts, ...told } = seen;
+        const marks = [liesOn(parts, told.clock, told.height), ...told.signs.map((sign) => liesOn(parts, sign, told.height)), liesOn(parts, told.home, told.height)];
+        return {
+          ...told,
+          under: marks[0].on, underSigns: marks.slice(1, -1).flatMap((one) => one.on), underHome: marks[marks.length - 1].on,
+          unseen: marks.flatMap((one) => one.unseen),
+        };
+      };
       const judge = (label, seen, wantBars) => {
         if (seen.layout !== 'iphone') {
           if (seen.status !== null || seen.home !== null) failures.push(`device bars ${label}: drawn on a ${seen.layout} frame`);
@@ -761,6 +812,8 @@ await withApp(async ({ browser, origin }) => {
         for (const sign of seen.signs) if (sign.bottom > seen.top + 0.5) failures.push(`device bars ${label}: a sign ends at ${sign.bottom.toFixed(1)} px, under its band of ${seen.top} px`);
         if (seen.underSigns.length > 0) failures.push(`device bars ${label}: a sign lies on ${seen.underSigns.join(', ')}`);
         if (seen.underHome.length > 0) failures.push(`device bars ${label}: the home bar lies on ${seen.underHome.join(', ')}`);
+        // The early word, kept and not failed: a mark wholly out of the frame whose box a part's box crosses there.
+        if (seen.unseen.length > 0) console.log(`NOTE device bars ${label}: out of sight, past the frame's edge, a mark of a bar and ${[...new Set(seen.unseen)].join(', ')} cross (the frame is ${seen.height.toFixed(1)} px high${seen.home ? `, the home bar from ${seen.home.top.toFixed(1)} to ${seen.home.bottom.toFixed(1)} px` : ''}); nothing of the mark is inside the frame, so it is not a cross`);
         if (seen.home !== null && seen.height - seen.home.top > seen.bottom + 0.5) failures.push(`device bars ${label}: the home bar begins ${(seen.height - seen.home.top).toFixed(1)} px over the bottom, its band is ${seen.bottom} px`);
       };
       await page.evaluate(() => window.drawn.setAddress('/?size=iphone&chrome=1', null, 0));
@@ -786,7 +839,7 @@ await withApp(async ({ browser, origin }) => {
       if (inMove.filter((one) => one.layout === 'iphone' && one.top > 0 && one.top < config.sizes.iphone.insets.top && one.status !== null).length < 2) failures.push(`device bars in a move: fewer than two instants read on the iPhone layout with a short band (layouts ${inMove.map((one) => one.layout).join(', ')}; top insets ${inMove.map((one) => one.top).join(', ')})`);
       record.insetsInMove.deviceBars = { rest, inMove };
       const count = (list) => list.map((one) => one.length).join(', ');
-      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom, parts under the clock, the signs and the home bar ${rest.under.length}, ${rest.underSigns.length} and ${rest.underHome.length}; at shares ${inMove.map((one) => one.share).join(', ')} the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, the signs end at ${inMove.map((one) => (one.signs.length ? Math.max(...one.signs.map((sign) => sign.bottom)).toFixed(1) : 'none')).join(', ')} px, the home bar begins ${inMove.map((one) => (one.home ? (one.height - one.home.top).toFixed(1) : 'none')).join(', ')} px over the bottom in a band of ${inMove.map((one) => one.bottom).join(', ')} px, parts under the clock ${count(inMove.map((one) => one.under))}, under the signs ${count(inMove.map((one) => one.underSigns))}, under the home bar ${count(inMove.map((one) => one.underHome))}; at share 1 the bars are where they rest: ${placed(end) === placed(rest)}; layouts ${inMove.map((one) => one.layout).join(', ')}`);
+      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom, parts under the clock, the signs and the home bar ${rest.under.length}, ${rest.underSigns.length} and ${rest.underHome.length}; at shares ${inMove.map((one) => one.share).join(', ')} the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, the signs end at ${inMove.map((one) => (one.signs.length ? Math.max(...one.signs.map((sign) => sign.bottom)).toFixed(1) : 'none')).join(', ')} px, the home bar begins ${inMove.map((one) => (one.home ? (one.height - one.home.top).toFixed(1) : 'none')).join(', ')} px over the bottom in a band of ${inMove.map((one) => one.bottom).join(', ')} px, parts under the clock ${count(inMove.map((one) => one.under))}, under the signs ${count(inMove.map((one) => one.underSigns))}, under the home bar ${count(inMove.map((one) => one.underHome))}; at share 1 the bars are where they rest: ${placed(end) === placed(rest)}; layouts ${inMove.map((one) => one.layout).join(', ')}; the pane that cuts the frame is ${rest.cut ? `${rest.cut.by} (overflow ${rest.cut.overflow})` : 'none'}, its foot ${rest.cut ? (rest.cut.bottom - rest.height).toFixed(1) : 'none'} px from the frame's at rest and ${inMove.map((one) => (one.cut ? (one.cut.bottom - one.height).toFixed(1) : 'none')).join(', ')} px in the move; out of sight a mark and a part cross at ${[rest, ...inMove].filter((one) => one.unseen.length > 0).length} of these reads (NOTE lines, not failures)`);
     }
     for (const problem of problems) failures.push(`insets in a move: ${problem}`);
     await context.close();
