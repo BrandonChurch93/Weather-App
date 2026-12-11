@@ -1,0 +1,17 @@
+CHANGED PIXELS against the page as it stands (any channel by more than 2), the whole page 2388 x 1668 and the box:
+line 2 (tree 37 939550c6 + lab knob): all 2011, in the box 2011, outside it 0; the changed px span x 820..926 y 857..929; max change 64; mean luma change over the changed px +11.7
+line 4 (tree 37 939550c6 + lab knob): all 6079, in the box 6079, outside it 0; the changed px span x 810..935 y 844..944; max change 86; mean luma change over the changed px +8.8
+line 6.5 (tree 37 939550c6 + lab knob): all 10259, in the box 10259, outside it 0; the changed px span x 802..942 y 838..960; max change 95; mean luma change over the changed px +8.7
+
+UPRIGHT CUT down through the big lobe top, luma a px (mean of 3 columns), y 866..895:
+PICTURE, approved iPad 01 Now              x 865: 161 157 154 152 150 147 143 139 141 147 129  95  82 103 122 112  97 115 125 118 114 113 129 126 127 123 118 118 118 115
+line 0.5, AS IT STANDS (tree 37 939550c6 + lab knob) x 869:  68  69  71  72  82  85  93 110 152 224 163 169 127  97 106 111 117 125 135 144 152 157 162 165 168 172 174 176 177 175
+line 2 (tree 37 939550c6 + lab knob)       x 869:  71  72  75  75  85  88  96 112 154 226 195 219 175 105 108 113 119 127 137 145 153 158 163 165 169 172 175 177 177 175
+line 4 (tree 37 939550c6 + lab knob)       x 869:  76  77  80  81  90  93 101 116 157 229 213 236 199 113 113 117 123 130 139 147 154 159 164 166 170 173 175 177 178 176
+line 6.5 (tree 37 939550c6 + lab knob)     x 869:  81  83  85  87  96  99 107 121 160 232 222 244 214 123 118 122 127 133 142 150 156 161 165 168 171 174 176 178 178 177
+
+PICTURE, approved iPad 01 Now              px in the box of luma >= 200: 1260; >= 170: 2811
+line 0.5, AS IT STANDS (tree 37 939550c6 + lab knob) px in the box of luma >= 200: 1288; >= 170: 2729
+line 2 (tree 37 939550c6 + lab knob)       px in the box of luma >= 200: 1512; >= 170: 3005
+line 4 (tree 37 939550c6 + lab knob)       px in the box of luma >= 200: 1654; >= 170: 3064
+line 6.5 (tree 37 939550c6 + lab knob)     px in the box of luma >= 200: 1709; >= 170: 3121

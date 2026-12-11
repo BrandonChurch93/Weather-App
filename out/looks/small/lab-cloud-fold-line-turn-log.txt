@@ -1,0 +1,6 @@
+== cloud-t1: lock taken 02:03:43 MT; 3 pages planned, 140 s with the spare; free 1799966720 B
+cloud1 c0 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 29.0 s
+cloud1 c2 tier null programs 100 calls 138 hours 12 4629c1554e errors 0 in 14.4 s
+cloud1 c4 tier null programs 100 calls 138 hours 12 87333c49e0 errors 0 in 14.1 s
+cloud1 c6 tier null programs 100 calls 138 hours 12 5d2da8d2b1 errors 0 in 14.2 s
+== cloud-t1: ended 02:05:07 MT, exit 0
