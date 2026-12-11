@@ -16,7 +16,7 @@ import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
 import { PLACE_AT_VALUES } from '../settings';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -273,6 +273,11 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
  * the form an address holds (`lat,lon,span`, hundredths), so the camera, the seen box, the cities' points and the hand all read it
  * as they read a written view. NOT YET: the seat is the place's own point, not the middle of its region, so a place on a coast
  * shows the sea beside it.
+ * THE TYPE STANDS CLEAR OF THE LAND ON iPHONE (the lead's order of 4:04 PM MT, Dec 11, 2026: "the headline clear of the land on
+ * iPhone"): with the place at the frame's middle the land north of a southern place (Miami: 23.6 degrees of it) ran up under the
+ * headline and the rain legend. The narrow view's seat now goes north of the place by `SEAT_NARROW.northShare` of the land that
+ * lies north of it, and the view is `SEAT_NARROW.widerPerDeg` degrees wider for each degree it went: the place stands under the
+ * frame's middle, the land's far edge under the type's foot, as approved iPhone 09 holds Denver's land under its legend.
  */
 export function mapViewAsked(address: Readonly<Pick<Address, 'view'> & Partial<Pick<Address, 'place'>>>, values: MapCityValues | null, format: MapFrame, config: AppConfig): string | null {
   if (address.view !== null && VIEW_FORM.test(address.view)) return address.view;
@@ -285,8 +290,13 @@ export function mapViewAsked(address: Readonly<Pick<Address, 'view'> & Partial<P
   if (at.lat < SLAB_BOX_DEG.south || at.lat > SLAB_BOX_DEG.north || at.lon < SLAB_BOX_DEG.west || at.lon > SLAB_BOX_DEG.east) return null;
   // Where the opening view holds the whole land the seat goes part of the way only, from the opening view's own middle.
   const open = wide ? mapRestView(config, format) : null;
-  const seat = open ? { lat: open.latDeg + (at.lat - DENVER_DEG.lat) * SEAT_WIDE_SHARE, lon: open.lonDeg + (at.lon - DENVER_DEG.lon) * SEAT_WIDE_SHARE } : at;
-  return [seat.lat, seat.lon, REST_VIEW_WIDTH_DEG[layout]].map((one) => (Math.round(one * VIEW_TEXT_STEPS) / VIEW_TEXT_STEPS).toString()).join(',');
+  // Where the view is narrower than the land: the land north of the place stands ABOVE it on the frame, under the page's type. The
+  // seat goes north by a share of that land, so the place stands lower and the land's far edge comes down, and the view is wider by
+  // that much, so the land above is shorter on the frame (`SEAT_NARROW`).
+  const northDeg = Math.max(SLAB_BOX_DEG.north - at.lat, 0) * SEAT_NARROW.northShare;
+  const seat = open ? { lat: open.latDeg + (at.lat - DENVER_DEG.lat) * SEAT_WIDE_SHARE, lon: open.lonDeg + (at.lon - DENVER_DEG.lon) * SEAT_WIDE_SHARE } : { lat: at.lat + northDeg, lon: at.lon };
+  const span = REST_VIEW_WIDTH_DEG[layout] + (open ? 0 : northDeg * SEAT_NARROW.widerPerDeg);
+  return [seat.lat, seat.lon, span].map((one) => (Math.round(one * VIEW_TEXT_STEPS) / VIEW_TEXT_STEPS).toString()).join(',');
 }
 
 /**

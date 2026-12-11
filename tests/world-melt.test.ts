@@ -46,7 +46,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
 
   it('its numbers are named settings, handed as two values; the round face is rounder than the outline\'s join', () => {
     expect(GLASS.melt).toEqual({ roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 });
-    expect(GLASS.smoothK).toBe(0.03); // moved twice by the lead's orders: Dec 5, 2026, 8:04 PM MT (the First look's fault 65, to 0.045) and 11:53 PM MT (the creases at the silhouette, to 0.03)
+    expect(GLASS.smoothK).toBe(0.02); // moved three times by the lead's orders: Dec 5, 2026, 8:04 PM MT (the First look's fault 65, to 0.045), 11:53 PM MT (the creases at the silhouette, to 0.03) and Dec 11, 2026, 4:04 PM MT (one smooth line where the picture has creased lobes, to 0.02)
     expect(GLASS.melt.roundM).toBeGreaterThan(GLASS.smoothK);
     expect(pipeline).toContain('uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }');
   });
