@@ -9,7 +9,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
+import { readLayerAtStep, readTempAtStep } from '../src/data/fieldDoor';
+import { cellValue, type LayerRead } from '../src/data/fields';
 import * as load from '../src/data/load';
+import * as seam from '../src/data/stepSeam';
 import { createSource } from '../src/data/source';
 
 const config = loadConfig();
@@ -53,5 +56,57 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'recorded', ID, 'fields', 'index.
     expect(rows.find((row) => row[0] === 'new-york-ny')!.slice(1).map((value) => Math.round(value as number))).toEqual([64, 62, 58, 56, 51, 47, 44]);
     // A town that had a value at NOW has one at every step the recording holds.
     for (const row of shown) for (const step of [1, 2, 3, 4, 5, 6]) expect(typeof row[1 + step], `${row[0]} step ${step}`).toBe('number');
+  });
+});
+
+// THE LEAD'S CONDITIONS (D526, Dec 11, 2026): only on a fresh reading; one rule for the chips and for the Temperature
+// layer's colour (src/data/stepSeam.ts, src/data/fieldDoor.ts `readTempAtStep`).
+describe('the seam: only on a fresh reading, and one rule for the colour', () => {
+  it('a reading that is not fresh carries nothing into the steps', () => {
+    expect(seam.easedTemp(53, 64, 54, 1, false)).toBe(53);
+    expect(seam.easedTemp(53, 64, 54, 1, true)).toBe(Math.round(53 + 10 * (1 - 1 / seam.STEP_SEAM_HOURS)));
+  });
+  it('a field is fresh when it is of the now family and valid within 90 minutes of the instant', () => {
+    expect(seam.STEP_SEAM_FRESH_MS).toBe(90 * 60000);
+    expect(seam.freshField({ family: 'now', validMs: INSTANT - 61 * 60000 }, INSTANT)).toBe(true);
+    expect(seam.freshField({ family: 'now', validMs: INSTANT - 91 * 60000 }, INSTANT)).toBe(false);
+    expect(seam.freshField({ family: 'forecast', validMs: INSTANT }, INSTANT)).toBe(false);
+    expect(seam.freshField(null, INSTANT)).toBe(false);
+  });
+  it('the picture of a step is the forecast\'s moved cell by cell by the chips\' rule; a cell with no data keeps the forecast\'s', () => {
+    const layer = { columns: 2, rows: 1, stride: 1, centreOfFirstCell: 0, offset: -60, step: 1, bytes: 1, noData: 255, parts: [] };
+    const meta = { grid: { any: 1 }, layers: { temp: layer } } as unknown as LayerRead['meta'];
+    const of = (a: number, b: number): LayerRead => ({ meta, picture: { width: 2, height: 1, channels: 1, data: new Uint8Array([a, b]) } });
+    // Forecast of the step 53 and 40 F, of the hour of NOW 54 and no data, shown at NOW 64 and 70.
+    const got = seam.easedTempPicture(of(113, 100), of(114, 255), of(124, 130), 3);
+    expect(Array.from(got.data)).toEqual([113 + 5, 100]);
+    expect(Array.from(seam.easedTempPicture(of(113, 100), of(114, 255), of(124, 130), seam.STEP_SEAM_HOURS).data)).toEqual([113, 100]);
+  });
+});
+
+describe.skipIf(!existsSync(join(ROOT, 'data', 'showcase', 'day', 'fields', 'index.json')))('the colour of a step on the showcase day', () => {
+  const FIELDS = join('data', 'showcase', 'day', 'fields');
+  const fieldJson = (path: string): Promise<unknown | null> => json(join(FIELDS, path));
+  const fieldBytes = (path: string): Promise<Uint8Array | null> => bytesOf(join(FIELDS, path));
+  const DAY = Date.parse(config.showcase.moment);
+  it('step 0 is the field of NOW, a step inside the seam lies between NOW and the forecast, the last hour of the seam is the forecast itself', async () => {
+    const now = await readTempAtStep(DAY, 0, fieldJson, fieldBytes), one = await readTempAtStep(DAY, 1, fieldJson, fieldBytes);
+    const plain = await readLayerAtStep('temp', DAY, 1, fieldJson, fieldBytes), last = await readTempAtStep(DAY, seam.STEP_SEAM_HOURS, fieldJson, fieldBytes);
+    const lastPlain = await readLayerAtStep('temp', DAY, seam.STEP_SEAM_HOURS, fieldJson, fieldBytes);
+    expect(now?.family).toBe('now');
+    expect(one).not.toBeNull();
+    expect(plain).not.toBeNull();
+    expect(last?.picture.data).toEqual(lastPlain?.picture.data);
+    // The mean move from NOW to step 1, over the cells all three hold: no larger eased than as the forecast stands.
+    const L = one!.meta.layers.temp!, N = now!.meta.layers.temp!;
+    let eased = 0, raw = 0, cells = 0;
+    for (let row = 0; row < L.rows; row += 7) for (let column = 0; column < L.columns; column += 7) {
+      const n = cellValue(N, now!.picture, column, row), e = cellValue(L, one!.picture, column, row), f = cellValue(L, plain!.picture, column, row);
+      if (n === null || e === null || f === null) continue;
+      eased += Math.abs(e - n); raw += Math.abs(f - n); cells += 1;
+    }
+    expect(cells).toBeGreaterThan(100);
+    if (process.env.SEAM_TABLE) console.log(`SEAM colour: cells ${cells}, mean move NOW to step 1: forecast as it stands ${(raw / cells).toFixed(2)} F, eased ${(eased / cells).toFixed(2)} F, fresh ${seam.freshField(now, DAY)}`);
+    expect(eased).toBeLessThanOrEqual(raw + 1e-6);
   });
 });

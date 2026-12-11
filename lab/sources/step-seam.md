@@ -54,5 +54,20 @@ Written Dec 11, 2026, 3:31 PM MT. Every line is labelled MEASURED, STATED or REA
 | Miami | 78 | 78 | 77 | 77 | 77 | 76 | 75 |
 | Dallas | 80 | 78 | 76 | 75 | 74 | 73 | 71 |
 
-- What it does not mend: the colour of the Temperature layer still steps from the `now` picture to the forecast's; a real fall at sunset stays (Los Angeles 66 to 62, the forecast's own 65 to 60).
+- What it does not mend: a real fall at sunset stays (Los Angeles 66 to 62, the forecast's own 65 to 60).
+- CORRECTED at 4:10 PM MT: "the colour of the Temperature layer still steps from the `now` picture to the forecast's" was wrong. READ on main 0a70e2c9: `src/scenes/map/index.ts` handed the world the layer and no step, and `src/scenes/map/land.ts` read the Temperature picture once. The colour did not step at all.
 - It departs from 7.6's sentence for steps 1 to 5 (the chip is not the field's bare value there). DECIDED BY ME, Dec 11, 2026; the lead may rule otherwise.
+
+## The lead's ruling (D526, Dec 11, 2026, 4:04 PM and 4:11 PM MT)
+
+- STATED by the lead: the seam is accepted as a departure from `kit/spec/DATA.md` 7.6 line 770 (also `kit/spec/SCREENS.md` line 465 and DATA.md 3.8 line 240), recorded as D526 in `kit/PROGRESS.md`, on three conditions.
+- Condition 1, only on a fresh reading. READ in `src/data/stepSeam.ts` and `src/data/load.ts`: a saved place's own reading carries into the steps unless it is marked stale (the station ladder's step 3, DATA.md 3.2); a city that shows the field carries only where the field is of the `now` family and valid within 90 minutes of the instant (`STEP_SEAM_FRESH_MS`; DECIDED BY ME: the ladder's own 90 minutes). With no fresh reading the forecast stands as it is. MEASURED on the recorded day: the `now` field is 61 minutes old, so it is fresh.
+- Condition 2, one rule for chips, headline and colour. READ: `src/data/stepSeam.ts` holds the rule once (`easedTemp` for a chip, `easedTempPicture` for the Temperature picture, cell by cell); `src/data/fieldDoor.ts` `readTempAtStep` hands the picture of a step; LAND's `agent/map-step` hands the world the hour of the bar (`values.hours` on `map.slab`), and `temp()` in `src/scenes/map/land.ts` reads through `readTempAtStep`. The headline and its line are hidden away from step 0 by the kit (SCREENS.md line 465), so no rule of theirs steps.
+- Condition 3: this note.
+- The Cloud banks step by the same hour: at a step they are the forecast's field of that hour (`readLayerAtStep`), crossed from the one before.
+
+## What is still short
+
+- A cell where any of the three pictures holds no data keeps the forecast's own, so a coast can show a thin line at steps 1 to 5. NOT MEASURED on a picture yet.
+- The cloud and wind layers have no seam of their own: their step 1 is the forecast's hour as it stands.
+- On a Live page each step of the Temperature layer is up to three pictures through the door the first time (the step's, the hour of NOW's, NOW's). They count under the page's ceiling of calls.

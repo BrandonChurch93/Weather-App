@@ -14,7 +14,8 @@ import { readLayerAtStep } from '../../data/fieldDoor';
 import { stepHourMs } from '../../data/fields';
 import { SHOWCASE_DAY, shippedPictureAddress, shippedReader } from '../../data/shipped';
 import { mapStagingOf } from '../../scenes/map/chips';
-import { mapLandLay, mapShownMs, slabTopOf } from '../../scenes/map/land';
+import { mapLandLay, mapNumber, mapShownMs, slabTopOf } from '../../scenes/map/land';
+import { SLAB_PART } from '../../scenes/map/settings';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { crossOf } from '../land/cross';
 import { MOTION } from '../shared/motion';
@@ -194,7 +195,9 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
       if (pass.name === BANKS.passes[0]) last = { banks: pass.objects.length, draws: 0, hour: null };
       for (const object of pass.objects) {
         if (object.values.layer !== BANKS.layer) continue;
-        const one = fieldOf(mapShownMs(pass.frame, object), typeof object.values.step === 'number' ? object.values.step : 0);
+        // The hour of the time bar: the stage writes it on the slab (`mapNumber(slab, 'hours')`), not on the banks; they ride the slab.
+        const land = pass.frame.objects.find((other) => other.part === SLAB_PART), hours = land ? mapNumber(land, 'hours') : 0;
+        const one = fieldOf(mapShownMs(pass.frame, object), Math.max(0, Math.round(hours)));
         // The hour's own field once it is in; until then the one last drawn, so a step of the time bar never blinks.
         const bars = pass.frame.motionBars as number, atOnce = pass.frame.format.capture;
         if (one.texture && one !== shown) {
