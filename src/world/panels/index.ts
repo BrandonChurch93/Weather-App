@@ -14,7 +14,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { nearUniforms } from '../light/bodies';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
-import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
+import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, RING, SHADOW, SOFT, type PanelLook } from './settings';
 import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 
 // `interface-panels` in parts/PARTS.json. Every panel the frame carries is drawn, in every view: where the page lays
@@ -63,7 +63,7 @@ export function lookOf(state: string, id = ''): PanelLook {
  * A panel as the interface hands it (src/ui/frame/panels.ts `InterfacePanel.touch`): beside its state, how far its
  * hover and its press have come this frame (MOTION 9.6). The field rides on the frame's own panel objects.
  */
-export interface TouchedPanel extends WorldPanel { touch?: { hover: number; press: number } }
+export interface TouchedPanel extends WorldPanel { touch?: { hover: number; press: number; ring?: { share: number; atPx: readonly [number, number] } } }
 
 const between = (from: number, to: number, share: number): number => from + (to - from) * share;
 const three = (from: readonly [number, number, number], to: readonly [number, number, number], share: number): [number, number, number] =>
@@ -93,12 +93,27 @@ export function lookDrawn(panel: TouchedPanel): PanelLook {
   return lookMixed(lookMixed(LOOKS.rest!, LOOKS.hover!, touch.hover), LOOKS.pressed!, touch.press);
 }
 
+/** What the panel's program is handed for a ring of light: the point it spreads from and its radius (CSS px of the frame), the light it adds, and the band's half width (CSS px). */
+export interface RingDrawn { ring: [number, number, number, number]; widePx: number }
+
+/**
+ * The ring of light a panel is drawn with this frame (MOTION 9.6; `RING`): a band at the radius the press's share has
+ * reached, about the point touched, fading as it goes. Null where there is none: no touch, no ring on its way, a dim
+ * layer, or a share outside 0 up to 1. `scale` is the frame's width over its layout's reference width.
+ */
+export function ringDrawn(panel: TouchedPanel, scale = 1): RingDrawn | null {
+  const ring = panel.touch?.ring;
+  if (!ring || panel.kind !== 'glass' || !(ring.share >= 0 && ring.share < 1)) return null;
+  const reach = RING.reach * Math.max(panel.rect.width, panel.rect.height);
+  return { ring: [ring.atPx[0], ring.atPx[1], ring.share * reach, RING.gain * (1 - ring.share)], widePx: Math.max(reach * RING.wide, RING.leastPx * scale) };
+}
+
 /** The panels of a frame that are drawn: those that have arrived at all and have a size. */
 export function drawnPanels(frame: WorldFrame): WorldPanel[] {
   return frame.panels.filter((panel) => panel.phase > 0 && panel.rect.width > 0 && panel.rect.height > 0 && (panel.kind === 'glass' || panel.brightness < 1));
 }
 
-interface Readout { id: string; kind: string; state: string; phase: number; rect: FrameRect; radius: number }
+interface Readout { id: string; kind: string; state: string; phase: number; rect: FrameRect; radius: number; ring: RingDrawn | null }
 
 export function createPanelDrawer(context: PartContext): PartDrawer {
   const { renderer, config } = context;
@@ -116,7 +131,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
-    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
+    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] }, uRing: { value: [0, 0, 0, 0] as number[] }, uRingWide: { value: 1 }, uRingCol: { value: [RING.colour[0], RING.colour[1], RING.colour[2]] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
     uSunDir: { value: sunDir }, uGlowAt: { value: dark.uGlowAt.value }, uGlowCol: { value: dark.uGlowCol.value }, ...sky,
   };
@@ -187,7 +202,8 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       const margin = (SHADOW.dropPx + SHADOW.softPx) * scale + 2;
       const readout: Readout[] = [];
       for (const one of panels) {
-        const glass = one.kind === 'glass', look = lookDrawn(one);
+        const glass = one.kind === 'glass', look = lookDrawn(one), ring = ringDrawn(one, scale);
+        panelU.uRing.value = ring ? ring.ring : [0, 0, 0, 0]; panelU.uRingWide.value = ring ? ring.widePx : 1;
         panelU.uRect.value = [one.rect.x, one.rect.y, one.rect.width, one.rect.height];
         panelU.uRadius.value = one.radius; panelU.uPhase.value = Math.min(1, one.phase);
         panelU.uDim.value = glass ? 0 : 1 - Math.max(0, Math.min(1, one.brightness));
@@ -200,7 +216,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
         panelU.uEdge.value = [RIM.linePx, RIM.bendPx * look.bend, RIM.reachPx * look.reach, RIM.toEye];
         panelU.uQuad.value = quadOf(one.rect, glass ? margin : 0, wide, high);
         renderer.render(sPanel, eye);
-        readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius });
+        readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius, ring });
       }
       last = { panels: readout, copies: copies.map((c): [number, number] => [c.width, c.height]), taps, sigmaTexels };
     },

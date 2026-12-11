@@ -176,7 +176,7 @@ describe('a screen\'s own panels for the canvas', () => {
     // The flag `icons-on-panels` ended for Search's rows alone (the lead, Dec 6, 2026, 10:35 PM MT; before: Search's own
     // icon that stands on its list was not handed): it is handed, named with its list, as the one beside the list is.
     expect(STAND_IN_ICONS_ON_PANELS).toBe(true);
-    expect(ICONS_DRAWN_OVER).toEqual(['search-list', 'search-row-lit']);
+    expect(ICONS_DRAWN_OVER).toEqual(['search-list', 'search-row-lit', 'search-ground']);
     expect(ids).toContain('search:inside');
     expect(ids).toContain('search:beside');
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.find((icon) => icon.id === 'search:inside')?.panel).toBe('search-list');
@@ -261,8 +261,10 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     expect(touch(hovered, 1 + BEAT / 2)).toEqual({ hover: 1, press: 0 });
     expect(face('#/wind', hovered, 1 + BEAT / 8).panels.filter((panel) => panel.touch !== undefined).map((panel) => panel.id)).toEqual(['back-pill']);
     // Pressed from rest and from under a hover: the press is whole in the frame it is set in.
-    expect(touch(touchPress(null, 'back-pill', at, 2), 2)).toEqual({ hover: 0, press: 1 });
-    expect(touch(touchPress(hovered, 'back-pill', at, 2), 2)).toEqual({ hover: 1, press: 1 });
+    // Restated Dec 11, 2026 (the stand-in `ring-of-light` ended). Old: `{ hover, press }` alone. New: the ring of light
+    // of the press rides with them, at share 0 from the point pressed, in the frame the press is set in.
+    expect(touch(touchPress(null, 'back-pill', at, 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: at } });
+    expect(touch(touchPress(hovered, 'back-pill', at, 2), 2)).toEqual({ hover: 1, press: 1, ring: { share: 0, atPx: at } });
     // A finger lifted: the press goes back with `spring`, a hair past rest on the way, and is gone on the beat.
     const lifted = touchRelease(touchPress(null, 'back-pill', at, 2), 3);
     const first = touch(lifted, 3 + BEAT / 10)!;
@@ -287,8 +289,9 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     const touch = (touched: Touched | null, bars: number) => face('#/', touched, bars).panels.find((panel) => panel.id === 'tab-pill')?.touch;
     const hovered = touchHover(null, 'tab-pill', 1);
     expect(touch(hovered, 1.125)).toBeUndefined();
-    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
-    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
+    // Restated Dec 11, 2026 (the stand-in `ring-of-light` ended). Old: `{ hover: 0, press: 1 }` alone. New: with the ring.
+    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: [704, 40] } });
+    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1, ring: { share: 0, atPx: [704, 40] } });
   });
 
   it('the Back pill by its own part, and the iPhone search button by the field\'s part it stands in', () => {

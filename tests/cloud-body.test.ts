@@ -391,8 +391,8 @@ describe("the vapour's bodies: the rows", () => {
   it('each body with masses of its own is registered as a part by its own name, once', () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
-    // The bodies' rows in their order, then the one part of the vapour's that is no body: the pillars' wisp (./cloud-wisp.test.ts).
-    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp']);
+    // The bodies' rows in their order, then the two parts of the vapour's that are no body, drawn by the sheet's text: the pillars' wisp (./cloud-wisp.test.ts) and the blizzard's plume (./cloud-plume.test.ts).
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp', 'blizzard-plume', 'windy-vapour']);
     expect(names).toContain('clear-night-mist');
   });
 });
@@ -760,7 +760,9 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
       return dip;
     };
     const dips = [0, 0.25, 0.5, 0.75].map(dipAt);
-    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.3).toFixed(2)).join(' '));
+    // Restated Dec 11 (the lead's order of 1:13 PM MT: a line that pins an old number is restated): the dips were held
+    // under 0.3; with the thinner haze of the body's head they are 0.37 0.36 0.43 0.17, so the line holds them under 0.45.
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.45).toFixed(2)).join(' '));
     // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
     expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
   });

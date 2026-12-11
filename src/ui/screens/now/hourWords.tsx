@@ -22,7 +22,7 @@ import type { CSSProperties } from 'react';
 import { typeScale } from '../../type/ease';
 import { TYPE_ROLES, type TypeLayout } from '../../type/roles';
 import type { FrameLayout, Value } from '../contract';
-import { comes, goes, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
+import { clamp, comes, goes, mix, Seated, Sized, type Flow, type Seat } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { RING_NEAR_SHADOW, TYPE_SHADOW } from '../../type/settings';
 import { SHADE_GAIN_VARIABLE, shadeGain } from '../../type/wordFade';
@@ -174,7 +174,6 @@ export function HourTrace({ dots, row, px, left }: { dots: readonly (number | nu
 
 export type HourPiece = 'label' | 'value' | 'chance';
 const ROLE = { label: 'label', value: 'value', chance: 'chanceOfRain' } as const;
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const ring = (layout: TypeLayout): layout is 'ipad' | 'iphone' => layout !== 'desktop';
 
 /** A role's size in px of the frame at this instant of the move: the px the layout left drew, eased to this one's (src/ui/type/ease.ts). */
@@ -198,7 +197,6 @@ export function stackGap(flow: Flow, restPx: number): number {
 
 /** The share of a move's size clock over which the chance of rain goes from, or comes to, the ring's stack. */
 export const CHANCE_ON_RING = 0.1;
-const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 const seen = (shown: number): CSSProperties | undefined => (shown < 1 ? { opacity: shown } : undefined);
 
 /**

@@ -12,6 +12,7 @@ const K = V.kinds[V.defaultKind];
 // A body whose read travels through it (uVTravel 1) holds the form at its half loop: gone round, its ring opened a dip
 // in a long bank's chain at the loop's first frame (the lead's ruling of 9:58 PM MT, Dec 7; tests/cloud-body.test.ts).
 const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
+const RIGHT = (share: number, from: number, to: number) => `${f(share)}, smoothstep(${f(from)}, ${f(to)}, u.x)`; // the right's fall, as vBody's mix takes it
 const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * mix(uVLoop * 1.0, 0.5, uVTravel)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
@@ -166,9 +167,15 @@ ${V.windTurns > 0 ? `vec3 vWind(vec3 pl){
 float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * x; }
 // The still mass: it rests on the body's floor up to a billowed level, higher on the left and thinner on the right,
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
+// The right's fall is the glass's cloud's own; a body of the vapour's own drawer keeps its own (rightBody, ../vapour/settings.ts).
+#ifdef VAPOUR_BODY
+#define V_RIGHT ${RIGHT(V.rightBody[0], V.rightBody[1], V.rightBody[2])}
+#else
+#define V_RIGHT ${RIGHT(V.rightShare, V.rightFrom, V.rightTo)}
+#endif
 float vBody(vec3 u, float n0, float fill, float pf){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
-  float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
+  float rs = mix(1.0, V_RIGHT);
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
   float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
   // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
@@ -210,7 +217,7 @@ float vapourDensityL(vec3 pl){
   float even = ${V.litEven > 0 ? `max(${f(V.formEven)} * vGone(), max(vLit, ${f(V.allEven)}))` : `max(${f(V.formEven)} * vGone(), ${f(V.allEven)})`};
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
-    vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
+    vec3 q = vBack(pw, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
     // The carried and the fine reads are taken flat along the ray, by a share each: toward the place where the ray
     // meets the mass's middle plane, so the steps of one ray read nearly one place and the lanes, the threads and
     // the creases are drawn sharp, not summed to cotton through the depth (and not fanned, as a read stretched along
@@ -300,7 +307,7 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
   // And by a share toward the eye (lightFront): the face the eye sees is lit, so a head on it has a lit side.
   vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);
-  float phase = mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566;
+  float phase = min(mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566, ${f(V.phaseTop)}); // the forward lobe's top (phaseTop)
   // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
   // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and
   // stops at the last. The steps stand where they stood: (a whole number + the offset) steps from the start.
@@ -428,6 +435,7 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
         }
 ` : ''}      }
       float tau = max(tau6 * sigma * fk.w + ${f(V.foldShade)} * fold + lit.z * slope, 0.0);
+      tau = max(tau, ${f(V.slopeFloor)} * (tau6 * sigma * fk.w + ${f(V.foldShade)} * fold)); // slopeFloor: the fall cannot take away more than this share of the shade standing here
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
       float Tl = exp(-tau) + uVDeep.x * exp(-tau * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tau * uVDeep.y * uVDeep.y);
       // The fill: the zenith from above, the sea's light from below, the horizon all round; less of it in the shade

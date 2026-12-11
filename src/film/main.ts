@@ -243,7 +243,11 @@ async function start(): Promise<void> {
       const onPhone = state.layer.phone !== null && state.layer.phone.screen === 'app';
       appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : onPhone ? `${STAGE.corner.iphone}px` : '0';
       appBox.style.overflow = frost || onPhone ? 'hidden' : 'visible';
-      appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
+      // On the stage the pane has a line of light round its edge, a shadow under it and its own light round it.
+      const perK = 1 / (pane.height / size.height);
+      appBox.style.boxShadow = frost
+        ? `0 0 0 ${perK}px ${STAGE.edge},0 ${STAGE.shadow.down * perK}px ${STAGE.shadow.blur * perK}px ${STAGE.shadow.colour},0 0 ${STAGE.halo.blur * perK}px ${STAGE.halo.colour}`
+        : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       // On the way back the interface is let through by degrees (INTERFACE_RETURNS), a stand-in for the app's `form`.
       appBox.style.setProperty('--film-interface', String(interfaceShown(n)));
