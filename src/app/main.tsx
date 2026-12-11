@@ -16,7 +16,7 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, pickLayout, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { slidFace, slideOf, type SlideNow } from '../ui/frame/slide';
+import { slidFace, slideOf, type RingRun, type SlideNow } from '../ui/frame/slide';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
@@ -441,28 +441,90 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
+  let scaleDrawn: number | null = null;
+  let slideScale: number | null = null;
   /**
-   * From where the parts stand: the way the slide has come (`slideWay`, its pose now) and how much of the whole way
-   * it began with (`slideLeft`): 1, or, where a step turns back inside a slide to the layout that slide left, the way
-   * come until then. `slideOld` is the move that stood at the step: the slide's own is the next one.
+   * From where the parts stand: the way the slide has come (`slideWay`, its pose now). `slideOld` is the move that stood
+   * at the step: the slide's own is the next one.
+   * LAB (the lead's ruling of Dec 10, 2026, 11:37 AM MT): ONE CLOCK. A step that turns back inside a slide is mirrored by the
+   * mover alone (src/motion/mover.ts, `startLeg`: the move back starts at the mirror of the instant it turned at), so the
+   * slide reads that move's place and share as they are; it keeps no way come and no share turned at of its own.
    */
   let slideWay = 0;
-  let slideLeft = 1;
   let slideOld: unknown = null;
+  /**
+   * LAB (capture's road): the layout a move between two layouts arrives at, while that move stands and no live step
+   * began a slide. There (`setMove`: capture, the film) the frame is laid in that layout from the move's first instant
+   * and the slide is the move's and the instant's alone: nothing a frame before left is read.
+   * LAB (step 2, the lead's ruling of Dec 9, 2026, 7:29 PM MT): share 0 lays the layout LEFT, whole and unposed, so the
+   * move's first instant is the rest it leaves, to the pixel; the layout arrived at is laid from the first share over 0.
+   */
+  /**
+   * LAB (the lead's ruling of Dec 9, 2026, 10:41 PM MT): between iPhone and Desktop the mover holds the window at the size left through the
+   * room's step. There the frame is laid as a visitor's drag lays it, by the window's width of the instant (src/capture/layout.ts,
+   * `layoutOfInstant`): the layout left while the window stands, each next layout only once the width is past its own boundary. No layout
+   * is laid in a window narrower than its own smallest width, so that pair is not staged in the layout arrived at.
+   */
+  const byWindow = (from: string, to: string): boolean => (from === 'iphone' && to === 'desktop') || (from === 'desktop' && to === 'iphone');
+  const arrives = (moving: MoveNow | null): LayoutName | undefined =>
+    slideFrom === null && moving !== null && moving.move.name === 'size-to-size' && moving.state.share > 0 && !byWindow(moving.move.from, moving.move.to) ? (moving.move.to as LayoutName) : undefined;
+  /** LAB W: the week row's plates as the world stages them in this frame: their middles across and their row, CSS px (the stage's readout `week`), and each layout's rise of that row. */
+  const weekNow = (): Pick<SlideNow, 'week' | 'weekY' | 'rise'> => {
+    const plates = runtime ? (runtime.drawn.readout('week', 0) as { staged: { xPx: number | null; yPx: number | null }[] }).staged : [];
+    const rows = plates.map((plate) => plate.yPx).filter((y): y is number => y !== null), across = plates.map((plate) => plate.xPx).filter((x): x is number => x !== null);
+    return { week: plates.length === 7 && across.length === 7 ? across : null, weekY: rows.length === 7 ? rows.reduce((sum, y) => sum + y, 0) / 7 : null, rise: { desktop: platesOnReference.desktop?.rise ?? null, ipad: platesOnReference.ipad?.rise ?? null, iphone: platesOnReference.iphone?.rise ?? null } };
+  };
+  /** LAB (the same ruling): the ring's own run on that pair (src/ui/frame/slide.ts, `RingRun`), from the move's first share over 0; null on every other move and at rest. */
+  const ringRun = (moving: MoveNow | null): RingRun | null => {
+    if (moving === null || moving.move.name !== 'size-to-size' || !(moving.state.share > 0) || !byWindow(moving.move.from, moving.move.to)) return null;
+    // LAB (G4 on this pair): the two sizes at their rests, for the tab pill's two parts.
+    const rest = (name: string): FrameLayout => { const size = config.sizes[name as 'desktop' | 'ipad' | 'iphone']; return frameLayout(size.width, size.height, size.insets); };
+    return { up: moving.move.to === 'desktop', share: moving.state.share, ...weekNow(), restLeft: rest(moving.move.from), restTo: rest(moving.move.to) };
+  };
+  /** The word the parts travel by (LAB R): the mover's `parts` traveller where the move has one (the room's step of a move that brings or takes the ring). */
+  const partsPlace = (moving: MoveNow): number => moving.state.travels.find((one) => one.name === 'parts')?.place ?? moving.state.place;
   const slideNow = (moving: MoveNow | null): SlideNow | null => {
-    if (slideFrom === null) return null;
-    const runs = moving !== null && moving.move.name === 'size-to-size' && moving.move !== slideOld;
-    if (!runs && slideBegun) return null;
-    slideBegun = runs;
-    slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
-    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+    const staged = arrives(moving) !== undefined;
+    if (slideFrom === null && !staged) return null;
+    const runs = moving !== null && moving.move.name === 'size-to-size' && (staged || moving.move !== slideOld);
+    // LAB (one clock; MEASURED Dec 10, 2026, 11:46 AM MT: without this the one frame laid at a step that turns back stood at way 0 and a reading
+    // stepped 266 px for it): the step's own frame, laid before the mover's move back stands. The move that stood at the step is still the
+    // mover's; where the step turns back on it (it was running to the layout left, from the layout laid now) this frame reads it by the mover's
+    // own rule (src/motion/mover.ts, `startLeg`): 1 less its place and its share. Nothing is kept: from the mover's next frame its move is read as it is.
+    const turns = !staged && !runs && moving !== null && moving.move === slideOld && moving.move.name === 'size-to-size' && moving.state.share < 1
+      && moving.move.to === slideFrom && runtime !== null && runtime.drawn.info().format.layout === moving.move.from;
+    if (!staged) {
+      if (!runs && slideBegun) return null;
+      slideBegun = runs;
+      slideWay = runs ? partsPlace(moving) : turns ? 1 - partsPlace(moving!) : 0;
+    }
+    const way = staged ? partsPlace(moving!) : slideWay;
+    // LAB A1b: the ring as the world stages it in this frame: the middle of its twelve hour marks and their mean reach, CSS px.
+    const read = runtime ? (runtime.drawn.readout('ring', 0) as { staged: { id: string; xPx: number | null; yPx: number | null }[]; seen: { x: number; y: number; radiusPx: number } | null }) : null;
+    const marks = read ? read.staged.filter((mark) => mark.xPx !== null && mark.id.includes('.hour.')) : [];
+    const x = marks.reduce((sum, mark) => sum + mark.xPx!, 0) / marks.length, y = marks.reduce((sum, mark) => sum + mark.yPx!, 0) / marks.length;
+    const ring = marks.length === 12 ? { x, y, r: marks.reduce((sum, mark) => sum + Math.hypot(mark.xPx! - x, mark.yPx! - y), 0) / 12 } : null;
+    // LAB RIDING: the ring as the frame of this instant shows it, by the stage's one function (the readout `ring`, `seen`): the seat the hour words ride between iPhone and iPad.
+    const seen = read ? read.seen : null;
+    const seat = seen ? { x: seen.x, y: seen.y, r: seen.radiusPx } : null;
+    // The scale of the frame left: capture's is the size's own reference frame, the live road's the frame drawn before the step.
+    const sizeLeft = staged ? config.sizes[moving!.move.from as 'desktop' | 'ipad' | 'iphone'] : null;
+    const scaleLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets).s : staged ? null : slideScale;
+    // LAB (step 2): the scale of the frame arrived at, at its own size (capture's road alone: the live road has no size it arrives at before it is there).
+    const sizeTo = staged ? config.sizes[moving!.move.to as 'desktop' | 'ipad' | 'iphone'] : null;
+    const restLeft = sizeLeft ? frameLayout(sizeLeft.width, sizeLeft.height, sizeLeft.insets) : null, restTo = sizeTo ? frameLayout(sizeTo.width, sizeTo.height, sizeTo.insets) : null;
+    const scaleTo = restTo ? restTo.s : null;
+    return { from: staged ? (moving!.move.from as LayoutName) : slideFrom!, way, share: runs ? moving.state.share : turns ? 1 - moving!.state.share : 0, ring, seat, ...weekNow(), scaleLeft, scaleTo, restLeft, restTo };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
     const face = faceOf(props, under, fontWordWidth(frame.layout), SCREEN_ICONS, SCREEN_PANELS, other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null);
     // A step of layout's slide: the glass and the icons in the poses the page's parts have (src/ui/frame/slide.ts).
-    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving));
-    return slide ? slidFace(face, slide) : face;
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
+    // LAB (step 2): the glass of the tab pill as a layout forms it at its own size.
+    const pillOf = (rest: FrameLayout, layout: LayoutName): InterfacePanel[] => faceOf({ ...props, frame: rest }, null, fontWordWidth(layout), null).panels.filter((panel) => panel.id.startsWith('tab-pill'));
+    return slide ? slidFace(face, slide, SCREEN_ICONS, pillOf) : face;
   };
   /**
    * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
@@ -470,7 +532,11 @@ function start(): void {
    */
   const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
     const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
-    return shadeBlocksOf(side(facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead)), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST);
+    const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
+    // LAB (row 358): in a step of layout's slide the blocks ride the same poses as the page's parts and the glass (`faceWith`).
+    // LAB (the lead's ruling of Dec 10, 2026, 10:30 AM MT, 2): on the legs that take tree 37's road (slide.ts, `cut`) the shade is handed what tree 37 hands it: no slide, the blocks as they rest.
+    const slide = slideOf(props, (of) => SCREENS[of.address.route].parts(of), slideNow(moving), ringRun(moving));
+    return shadeBlocksOf(side(props), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST, slide?.cut ? null : slide);
   };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
@@ -502,13 +568,14 @@ function start(): void {
    */
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
-    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
+    scaleDrawn = frame.s;
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
   const shadeNow = (): ShadeBlock[] => {
     const now = shownAddress();
-    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
     return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
   };
   /**
@@ -518,7 +585,8 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
+    // LAB (capture's road): inside a move between two layouts the face is the arriving layout's, slid from the one left.
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -560,10 +628,12 @@ function start(): void {
             reducedMotion={reducedMotion}
             canvasGlass={canvasGlass && !skyStands}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
+            layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
+            ringRun={ringRun(runtime ? runtime.moveNow() : null)}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
             touch={runtime ? runtime.drawn.touch : null}
@@ -752,6 +822,9 @@ function start(): void {
       // The type that names a thing the canvas draws is not shown while the canvas is not (Frame.module.css, `data-sky`).
       frame.toggleAttribute('data-sky', skyStands);
     };
+    /** LAB (stop 00): how long the frame drawn at the last step of layout held the page, ms of the wall; null before one. */
+    let standMs: number | null = null;
+    Object.assign(window.drawn as object, { standMs: () => standMs });
     /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
     const sizeTo = (width: number, height: number): void => {
       const was = live.drawn.info().format.layout;
@@ -760,14 +833,27 @@ function start(): void {
       const stops = !skyStands && pickLayout(width, height, was) !== was ? stopsOfFrame(canvas, footOfSky((live.drawn.info() as { world?: unknown }).world)) : null;
       // A step of layout: the interface slides from the layout left (`slideNow`), where motion is not reduced.
       if (!reducedMotion && pickLayout(width, height, was) !== was) {
-        slideLeft = slideFrom === pickLayout(width, height, was) ? slideWay : 1;
         slideOld = live.moveNow()?.move;
+        if (slideFrom === null) slideScale = scaleDrawn;
         slideFrom = was;
         slideBegun = false;
       }
       live.resize(width, height, window.devicePixelRatio);
+      // LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows
+      // the world over the whole window"): at a step of layout taken at rest one frame is drawn at the size taken, in this
+      // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
+      // the walk and the interface is laid on that frame. No sky stands
+      // then. Where no such frame is drawn (a move in hand, reduced motion, a sky that stands) the sky stands as before.
+      const from = performance.now();
+      const drew = stops !== null && live.drawStand();
+      if (drew) {
+        standMs = performance.now() - from;
+        // The frame drawn stood in the move for its one frame; the mover is back at rest, and the slide is to begin with the move itself.
+        slideBegun = false;
+        flushSync(render);
+      }
       // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
-      if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
+      if (live.drawn.info().format.layout !== was) layoutStep(drew ? null : stops && groundOfStops(stops, shadeNow(), frameHeight()));
     };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
