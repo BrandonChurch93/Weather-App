@@ -1038,6 +1038,12 @@ export const DROPS = {
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
 
+/**
+ * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
+ * the one before, and drawn up to half a step larger or smaller about the icon's middle. `restM`: how far under its rest a pillar's middle must stand for its icon to be on its way.
+ */
+export const CARRY = { ladder: 1.05, restM: 1e-9 } as const;
+
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
   outline: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5], [0.3, 0.1], [0.06, 0.1], [0.28, 0.5]],

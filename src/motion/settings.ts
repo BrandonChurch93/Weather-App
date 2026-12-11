@@ -65,6 +65,8 @@ export const SIZE_REFLOW_BEATS = 2;
  */
 export const SIZE_RING = { beats: 6, room: 2, ringless: 'desktop', route: 'now' } as const;
 export const HOUR_MOVE_MIN_BEATS = 4;
+/** A step of the Map's time bar: one beat, the bar's own pace of an hour a beat (kit/spec/MOTION.md 8.2). src/motion/mover.ts, `moveBetween`. */
+export const MAP_STEP_BEATS = 1;
 /** Interface parts arrive a quarter beat apart. kit/spec/MOTION.md, 9.3 (Opening, first launch). */
 export const ARRIVAL_GAP_BEATS = 0.25;
 /** A live move is lengthened by up to 1 beat so that it ends on a beat. kit/spec/MOTION.md, 9.2. */
