@@ -982,7 +982,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const worldMinutes = held ? minutesOfLocalDay(worldMs, offsetOf(held.place, worldMs)) : localMinutes(worldMs);
     faceAsked = true;
     try {
-      const size = { width: css.width, height: css.height, layout: frame.format.layout };
+      // LAB (stop 00): the face of the frame drawn at a step is the face of the layout arrived at, as the move's first frame has it; the
+      // layout left is handed to the world alone (`standLeft`).
+      const size = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
