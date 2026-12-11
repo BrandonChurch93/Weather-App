@@ -900,18 +900,18 @@
     {
       "name": "hurricane-spiral",
       "unit": "hurricane",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The glass spiral with two trailing arms, wrapped in white cloud bands (MOTION 3.20). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/glass/hurricane.ts",
+      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "says": "The glass spiral with two trailing arms (MOTION 3.20). Built, a first make, Dec 11, 2026 (the order of 12:52 PM MT: a part that is missing is built first), by `src/world/glass/hurricane.ts` and the part's lines in `src/world/pipeline.ts`: two like arms of clear glass that wind out from the eye and trail to a point, the lower a little shallower as the picture has it, and the eye's ring, ONE closed mesh of three bodies through the glass's own dress (the wind sculpture's), fitted to picture Hurricane and cut at three levels (7,168, 3,168 and 1,440 triangles) made at the first frame that carries the part. The glass is rigid: it hovers and turns as a whole, one cycle a loop, and forms by its own arrival. Still to come: the white cloud bands along the arms, their rags and the wisps in the eye (the vapour's), the dish of the arms and the bubbles in the glass."
     },
     {
       "name": "hurricane-eye",
       "unit": "hurricane",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The clear ring for an eye (MOTION 3.20). Stand-in: one box at the middle, toward the camera."
+      "state": "built",
+      "file": "src/world/glass/hurricane.ts",
+      "sha256": "9346b54b2c1b8648559feb8f40291e7ac4d5204d8af4529b75e107bc5f824281",
+      "says": "The clear ring for an eye (MOTION 3.20). Built, a first make, Dec 11, 2026, by `src/world/glass/hurricane.ts`: the family's own ring, one body of the spiral's mesh and drawn with it, so this part draws nothing of its own. Still to come: the wisps of cloud at its rim (the vapour's)."
     },
     {
       "name": "clear-night-crescent",
