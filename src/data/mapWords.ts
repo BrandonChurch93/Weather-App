@@ -183,7 +183,7 @@ export interface CityAtStep {
   wind?: WindAt;
   cloud?: number;
 }
-/** The fields at the headline cities at the steps after NOW: by step (1 on), then by city id. */
+/** The fields at the headline cities at the steps after NOW: by step (1 on), then by city id. Step 0 is the forecast's own word on the hour NOW stands for: no chip shows it, the steps after are eased from it. */
 export type MapSteps = Record<number, Record<string, CityAtStep>>;
 
 /** A field a chip reads its value from. */
