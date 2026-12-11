@@ -841,11 +841,17 @@ export const CIRRUS = {
  * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
  * (dim and large low at the left, clear of the tabs on Desktop Now) and of 1:00 AM MT, Dec 8 (the right pieces up at
  * the picture's 4 to 10 degrees, clear of the line; the left mass dim all through; the edges firmer).
+ * edge, edgeWhole and the wider falls of baseKm and topKm, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the cloud
+ * at every size as "one wavy band cut flat above and below"; a FIRST FORM): the band came in over half a kilometre
+ * and went out under the last 0.6 km, the pieces' own share cut by it, so both limits stood as level lines. Now the
+ * falls are 1.1 and 1.2 km and what they take is taken from the pieces' field (edge at the limit itself), so toward a
+ * limit a piece is smaller and stands apart; edgeWhole: the band's share times this is what is left of a piece's
+ * cover, whole from a quarter of the fall, so nothing stands at the limit itself. The limits are where they were.
  */
 export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
   farKm: 22, round: [2, 12] as readonly [number, number], tallKm: [12, 3] as readonly [number, number], at: [0.22, 0.083] as readonly [number, number], gather: 3.5, gatherFrom: 0.6,
-  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2] as readonly [number, number], topKm: [3.4, 4] as readonly [number, number],
+  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2.6] as readonly [number, number], topKm: [2.8, 4] as readonly [number, number], edge: 1.2, edgeWhole: 4,
   lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 0.8, gain: 2.5, thick: 0.85, core: 1.05, swell: 1 / 24,
 };
 
@@ -914,7 +920,15 @@ export const LOW_GLOW = {
   // ring's light so the bodies see it): a smooth bell round the same foot, the light wide at its middle, of the
   // measures wideDeg[0] along the horizon and wideDeg[1 to 3] up by channel, degrees. AUTHORED and FITTED to Showcase
   // Snow's left third (see the report of the head).
-  ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
+  // ownEnd, ownThin and ownFall, Dec 11, 2026 (a visitor's sweep of 3:41 PM MT read the streak on Desktop as "a pale
+  // flat bar at the left edge on the horizon, cut square at its right end"; a bar is a missing part by order 278): the
+  // end was 0.6 to 1.05 of the reach at one height to its last pixel, and its height fell by the low glow's own power
+  // (fall, 3: a flat top with hard sides). Now it goes out over 0.3 to 1.1 of the reach and thins to ownThin of its
+  // height as it goes, and its height falls by ownFall (2, a bell: soft above and below, as the picture's strip is).
+  // Drawn and dropped: 0.35 to 1.45 with ownThin 0.3 and the power 3, a long hard needle. Level still, as the ruling
+  // asks: its middle keeps one height over the line. The ring's mean (./air.ts) counts the end's two shares and the
+  // bell, not the thinning. A FIRST FORM.
+  ownLiftDeg: 1.15, ownEnd: [0.3, 1.1] as readonly [number, number], ownThin: 0.45, ownFall: 2,
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
   // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
@@ -1192,8 +1206,13 @@ export const NEAR_SUN = { afterAir: false };
  * where the purple top begins, where it is whole, the height in which it falls; AUTHORED by eye beside the picture,
  * whose purple stands low over the green, lower than the red line's own height).
  * AUTHORED, fitted by eye beside the picture, no measurement behind them: farKm (how far north each sheet stands
- * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11 and 5
- * degrees up), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
+ * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11, 5 and 0.3
+ * degrees up. The fourth, 1100 km off, is a FIRST FORM of Dec 11, 2026 (the lead's line of 3:03 PM MT: the black
+ * skyline block): with three sheets nothing stood between the third's lower edge and the line, and the rag of
+ * that edge over the plain dark read as a skyline over a black block 5 degrees high. A sheet that far has its
+ * lower edge at the earth's curve, so its green rises from the line itself, as the picture's does), topShare (how
+ * much of its purple top each sheet has: the far sheet's top stands 3 to 7 degrees up, where the picture is green;
+ * at its whole top the low sky was magenta columns, drawn Dec 11, 2026), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
  * higher on one side, as the picture's do), edgeGain and edgeGlowKm (the lower edge is the brightest: how many
  * times, and the height in which that falls), topPatch (the noise levels between which a length has a purple top
  * at all), bendKm and bendOverKm
@@ -1207,15 +1226,20 @@ export const NEAR_SUN = { afterAir: false };
  * purple and magenta, not the pure 557.7 nm and 630 nm lines, which no screen holds), level (their strength, scene
  * light before the night's exposure), gainAt (MOTION 3.25 Data: the strength by the aurora number A, 0.5 at 30 to 2
  * at 100, straight between), a (the Showcase set's A).
+ * level, Dec 11, 2026: 0.22 to 0.18. At 0.22 the type judge found words under 3 to 1 on the curtains' bright rays
+ * (MEASURED on main: "1 AM" 2.96 and "17°" 2.95 on iPad, "mph" 2.79 on iPhone). The soft shade cannot reach them: the
+ * ring's labels beside the showcase ask the side field for nothing (SHADE_FORM.sideFrom) and iPhone's readings stand
+ * past the field's depth; a greater need was drawn (the light at a block taken 1.3 times over) and moved Desktop
+ * alone. At 0.19 the same words read 3.12, 3.12 and 3.01; 0.18 leaves a little room for the frames the judge does not draw.
  */
 export const AURORA = {
   kind: 'northern_lights',
   earthKm: 6371, baseKm: 100, edgeKm: 8, greenKm: 45, topKm: [60, 140, 90] as const,
-  farKm: [260, 420, 640] as const, leanBy: [-0.5, 0.45, -0.2] as const,
+  farKm: [260, 420, 640, 1100] as const, leanBy: [-0.5, 0.45, -0.2, 0.15] as const, topShare: [1, 1, 1, 0.2] as const,
   bendKm: 45, bendOverKm: 110, foldKm: 3, rayTileKm: 72, fineTileKm: 18, fineShare: 0.45, patchTileKm: 520, liftKm: 24, ragKm: 10,
   rayLeast: 0.25, patch: [0.3, 0.75] as const, topPatch: [0.35, 0.65] as const, slantMost: 2.5,
   edgeGain: 3, edgeGlowKm: 20,
-  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.22,
+  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.18,
   gainAt: [[30, 0.5], [100, 2]] as const, a: 60,
 } as const;
 

@@ -36,7 +36,11 @@ export const RAIN = {
   // `outShare`: the share of an unform by which a boxed fall has run out under its leaving cloud (the land's count of the Map's cloud,
   // Desktop: the cloud's change is under a tenth at 26.1 of its 30 frames; tests/rain-births.test.ts ties it to the cloud's own vapour,
   // which still stands there).
-  births: { unformBeats: 1, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
+  // `leaveBeats`: the beats the stage plays an unform over where a page is left (the stage's FORM_BEATS; tests/rain-births.test.ts
+  // ties the two): the open fall under a leaving cloud reads its share by these, so the births stopped as the unform began and
+  // every drop in the air has landed at its own speed before the object is gone (MEASURED in the mover, Dec 11, 2026: read by
+  // `unformBeats` the object left with the drops born in its second beat still in the air, all cut in one frame).
+  births: { unformBeats: 1, leaveBeats: 2, formFromShare: 0.5, airShownS: 0.6 + 0.624 / TEMPO, outShare: 0.87 },
   // The sheet (MOTION 3.7; 3.20: "sheet (3.7) in the rain shafts"): "a denser curtain (rate x 1.6) crosses the area under the
   // cloud from back to front over 4 beats". A FIRST FORM, on the lead's order of Dec 11, 2026, 1:13 PM MT: the pool holds no
   // drop past its heaviest row (`rate.poolMmH`), and both kinds that carry the event stand at that row, so the curtain is
@@ -554,7 +558,12 @@ export const RAIN = {
     // the veil. At 0, or with every drop kept, the veil is the frame's visibility's alone. Fitted so the column under
     // the cloud returns at `low` the light it returns with every drop (MEASURED on iPhone's Now in thunderstorm,
     // frame 600, the mean of the column's box: 38.4 with every drop; at `low` 35.9 at 0, 37.3 at 1, 39.7 at 3).
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0 },
+    // `out`: a column the wind leans far stands out from under its cloud, over the open sky and the week's row, and
+    // there a veil thicker than its drops reads as one flat pale band (the kinds' sweep of Dec 11, 2026, 3:41 PM MT:
+    // Hurricane at the low level and under reduced motion). Between these two tangents of the veil's lean the rule
+    // of `lost` gives way to the count's own: leaned past the second the veil is taken by the share of the drops
+    // the level keeps, and under reduced motion by the share that law keeps (`reduced.countK`). A first form.
+    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
 
 /**
@@ -668,6 +677,17 @@ export const SNOW = {
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
+  /**
+   * The blizzard's two events on the open driving snow (MOTION 3.10; the frame's events), a first form. `gust`: "speed
+   * x 1.4 ... for 3 beats"; `lull`: "speed x 0.6 for 4 beats". `speedK`: the stream's speed at the event's middle, times
+   * its own; `beats`: the event's length. The speed goes by one smooth wave over the event that begins and ends at the
+   * stream's own speed and adds no travel in all (it draws back a little on each side of its middle, `snowWind` of
+   * ./snow.ts), so a fleck is where it would have been when the event ends and nothing jumps. The gust's "density x
+   * 1.5" is not here: Desktop's table of draws has no room for half as many flecks again (`driving`, above). None under
+   * reduced motion (MOTION 3.10: "no gust").
+   */
+  gust: { name: 'gust', speedK: 1.4, beats: 3 },
+  lull: { name: 'lull', speedK: 0.6, beats: 4 },
   /**
    * The lay of the large flakes of the open fall, a table and no search: each takes a lane across (`across` of the width on from the
    * one before) and starts its fall `phase` on from the one before; a fall's own place moves it only by `jitter`, a share of the width

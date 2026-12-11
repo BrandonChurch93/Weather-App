@@ -181,9 +181,12 @@ export const TOWER = {
    * of the half width) the floor is sunk `sunkShare` of the height and is `floorShare` of the half width across: the
    * column stands on it, so the dish's upper face is not seen as a strip before the column's foot. `tallShare`: the dish's
    * height over its staged box's, grown upward from the box's under side (the picture's is 50 px tall on Desktop where the box
-   * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is near black with one bright lip).
+   * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is DARK GLASS with a bright lip:
+   * dark at its middle, clearer toward its rim). FIRST MEND, Dec 11, 2026 (the land's note of 2:53 PM MT: a black base disc under
+   * the sculpture): 60, 56, 48 a metre drew a flat black disc on Desktop; of two trials read beside approved 13, 12 a metre
+   * (dark middle, a lighter rim) stands nearer than 3. Not yet: the lip's bright highlights and the drips under it.
    */
-  base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
+  base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [12, 11, 9.6] },
 } as const;
 
 /**
@@ -275,16 +278,6 @@ export const RIBBON = {
  * how wide], in half widths of the outer end, read on approved Desktop 07 at 6 to 1 (a round end, not a square one). Starting numbers.
  */
 export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] } } as const;
-
-/**
- * THE SUN ON THE ARCH, a first form (the lead's order of Dec 11, 2026, 1:13 PM MT: missing parts first; SCREENS section 4;
- * approved 07): one round ball of glass where the scene stages it (src/scenes/sun/index.ts, `sun.arch.sun`), in the middle of its
- * staged box, in the rod's dress with a light of its own at its heart (the dress's `inner`, as the Moon's star has). `part`
- * its part. `ballShare`: the ball's width as a share of the staged box's (the box is the whole sun's, rays and all: on approved
- * Desktop 07 the ball is about half of it). `sides`: the faces round it; `steps`: the rings from pole to pole. `core`: the light: `radius` in times of the
- * ball's width, `amount` its strength, `rgb` its own colour (it glows: kit/03-METHOD.md). No rays yet. Starting numbers, by eye.
- */
-export const ARCH_SUN = { part: 'arch-sun', ballShare: 0.52, sides: 32, steps: 16, core: { radius: 0.2, amount: 0.8, rgb: [1, 0.4, 0.05] } } as const;
 
 /**
  * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass

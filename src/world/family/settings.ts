@@ -1038,6 +1038,12 @@ export const DROPS = {
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
 
+/**
+ * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
+ * the one before, and drawn up to half a step larger or smaller about the icon's middle. `restM`: how far under its rest a pillar's middle must stand for its icon to be on its way.
+ */
+export const CARRY = { ladder: 1.05, restM: 1e-9 } as const;
+
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
   outline: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5], [0.3, 0.1], [0.06, 0.1], [0.28, 0.5]],
@@ -1264,6 +1270,15 @@ export const CRYSTAL = {
    */
   glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
 } as const;
+
+/**
+ * The Sun page's sun on its arch (the stage's row `arch-sun`, kit/spec/SCREENS.md section 4; Brandon's order of Dec 11, 2026, by the lead at 1:13 PM MT: the missing parts first, each as a
+ * first form that runs). A FIRST FORM, in place of the stand-in's flat yellow ball: the family's one built sun as Sunny wears it (`kind`), drawn at the stage's box, which sits at the share of
+ * the day that has passed. `widthShare`: the sun from ray tip to ray tip over the box's width (read by eye on approved Desktop 07 Sun: the picture's sun is about 325 px tip to tip where the
+ * stand-in's ball was 305); `at`: its middle off the box's middle, in shares of the box. NOT YET: the picture's deeper orange ball at dusk and its broken gold road on the water under it; the
+ * sun does not dim or redden as it nears a foot; it is not seen through the arch's glass.
+ */
+export const ARCH_SUN = { row: 'arch-sun', kind: 'sunny', widthShare: 1.06, at: [0, 0, 0] } as const;
 
 /**
  * The thermometer's liquid on arrival (kit/spec/MOTION.md 3.17, the event `mercury.set`: "in the bar after arrival the liquid climbs from the bulb to its level over 2 beats, passes it by 3% and
