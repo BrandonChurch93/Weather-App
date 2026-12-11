@@ -595,7 +595,9 @@ vec3 skyGlow(vec3 d){
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
   // Its form is a level streak (LOW_GLOW.ownLiftDeg, ownEnd): one height along its length over the line, a soft end;
   // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
-  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z, 1e-2), ${f(LOW_GLOW.fall)})) * (1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2)));
+  // Toward its end it thins as it dims (LOW_GLOW.ownThin), so the end is a point that goes out and not the square end of a bar.
+  float ownLeft = 1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2));
+  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z * mix(${f(LOW_GLOW.ownThin)}, 1.0, ownLeft), 1e-2), ${f(LOW_GLOW.ownFall)})) * ownLeft;
   vec3 bell = exp(-0.5 * (az * az / ${f(LOW_GLOW.wideDeg[0] * LOW_GLOW.wideDeg[0])} + el * el / vec3(${f(LOW_GLOW.wideDeg[1] * LOW_GLOW.wideDeg[1])}, ${f(LOW_GLOW.wideDeg[2] * LOW_GLOW.wideDeg[2])}, ${f(LOW_GLOW.wideDeg[3] * LOW_GLOW.wideDeg[3])})));
   return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
 }
@@ -877,7 +879,10 @@ vec3 skySharp(vec3 d){
     vec2 q = vec2(safeAtan(up.x, -up.z) / 6.28318530718, up.y / level * ${f(NIGHT_BROKEN.farKm)} + ${f((NIGHT_BROKEN.farKm * NIGHT_BROKEN.farKm) / (2 * AURORA.earthKm))});
     float piece = skyNightPiece(q);
     float deep = piece + ${f(NIGHT_BROKEN.gather)} * (texture(uNoise, vec3(q.x * ${f(NIGHT_BROKEN.round[0])} + ${f(NIGHT_BROKEN.at[0])}, q.y / ${f(NIGHT_BROKEN.tallKm[0])} + ${f(NIGHT_BROKEN.at[1])}, 0.5)).r - ${f(NIGHT_BROKEN.gatherFrom)});
-    float shred = smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, deep) * smoothstep(${f(NIGHT_BROKEN.baseKm[0])}, ${f(NIGHT_BROKEN.baseKm[1])}, q.y) * (1.0 - smoothstep(${f(NIGHT_BROKEN.topKm[0])}, ${f(NIGHT_BROKEN.topKm[1])}, q.y));
+    // Toward its base and its top the band takes from the pieces' own field (NIGHT_BROKEN.edge), so a piece there is
+    // smaller and stands apart and the band ends in pieces, not on a level line above and below.
+    float band = smoothstep(${f(NIGHT_BROKEN.baseKm[0])}, ${f(NIGHT_BROKEN.baseKm[1])}, q.y) * (1.0 - smoothstep(${f(NIGHT_BROKEN.topKm[0])}, ${f(NIGHT_BROKEN.topKm[1])}, q.y));
+    float shred = smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, deep - ${f(NIGHT_BROKEN.edge)} * (1.0 - band)) * clamp(band * ${f(NIGHT_BROKEN.edgeWhole)}, 0.0, 1.0);
     col = mix(col, vec3(${NIGHT_BROKEN.lit.map(f).join(', ')}) * mix(${f(NIGHT_BROKEN.dim)}, ${f(1 + NIGHT_BROKEN.rim)}, clamp((piece - skyNightPiece(q + vec2(0.0, ${f(NIGHT_BROKEN.stepKm)}))) * ${f(NIGHT_BROKEN.gain)} + 0.5, 0.0, 1.0)) * (1.0 - ${f(NIGHT_BROKEN.thick)} * smoothstep(${f(NIGHT_BROKEN.fine[1])}, ${f(NIGHT_BROKEN.core)}, deep)), shred * uNightBroken * skyNightOwn());
   }
   float open = 0.0;

@@ -1,6 +1,7 @@
 // The Map's opening view sits on the place in view (Dec 11, 2026; the lead's order of 3:03 PM MT: "the camera's seat follows the
 // story's place on the three sizes"). Held here: on iPhone, whose opening view is narrower than the land, a place in view that is not
-// Denver is seen at the frame's middle, at the opening view's own width; with Denver in view, and with no place known, the camera is
+// Denver stands under the frame's middle with the land north of it under the type's foot (the seat goes north by a share of that land
+// and the view is wider by that much); with Denver in view, and with no place known, the camera is
 // the rest camera as it was; on Desktop and iPad, whose opening view holds the whole land, the seat goes part of the way (`SEAT_WIDE_SHARE`):
 // the place comes inward and the land's far points stay on the frame; a written view wins over the seat; and the cities' points are projected by the same camera.
 import { describe, expect, it } from 'vitest';
@@ -10,21 +11,31 @@ import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { mapCityPoints, mapPointOf, mapRestView, mapSeenBox, mapViewAsked } from '../src/scenes/map/chips';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SEAT_WIDE_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT, PLACE_AT_VALUES } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const MIAMI = ANCHOR_POINTS_DEG['miami-fl'];
-/** CSS px: how near the frame's middle the place is seen (the view's text holds hundredths of a degree). */
+/** CSS px: how near two readings of one point are (the view's text holds hundredths of a degree). */
 const SEAT_PX = 1;
-/** Degrees: how near each other the two halves of the frame's middle row are about the place (the row is read where the sight meets the slab). */
-const SIDES_DEG = 1;
+/** CSS px: how far to a side of the frame's middle a place may stand on iPhone (the land's map is a cone's: north of the place the meridians lean). */
+const SEAT_SIDE_PX = 30;
+/** The lowest a place stands on iPhone, as a share of the frame's height: over the layer tabs (near row 600 of 852). */
+const PLACE_LOWEST_SHARE = 0.65;
+/** CSS px from the frame's top on iPhone: the foot of the page's type under a headline of two lines (the legend's words end near row 256). */
+const TYPE_FOOT_PX = 262;
+/** Degrees: points along the land's north side and its north east coast, west to east. */
+const LAND_NORTH_DEG: readonly (readonly [number, number])[] = [[49, -124], [49, -116], [49, -108], [49, -100], [49, -95], [48, -89], [46.5, -84.5], [45, -83], [43, -79], [45, -75], [45, -71.5], [47.3, -68.3], [45, -67]];
 /** Degrees, latitude and longitude: the land's far points a seat on Desktop and iPad keeps on the frame (Cape Flattery, San Diego, Maine's north, Key Largo). */
 const LAND_FAR_DEG: readonly (readonly [number, number])[] = [[48.4, -124.7], [32.5, -117.1], [47.3, -68.3], [25.1, -80.4]];
-/** The least the row's degrees are of the opening view's own, on a seat south of Denver's (the land's map is a cone's: a degree of longitude widens southward). */
-const ROW_LEAST_SHARE = 0.75;
+/** The narrow view's seat as the rule writes it: north of the place by a share of the land north of it, wider by that much. */
+const hundredths = (one: number): string => (Math.round(one * 100) / 100).toString();
+function narrowSeat(at: { lat: number; lon: number }): string {
+  const north = (SLAB_BOX_DEG.north - at.lat) * SEAT_NARROW.northShare;
+  return [at.lat + north, at.lon, REST_VIEW_WIDTH_DEG.iphone + north * SEAT_NARROW.widerPerDeg].map(hundredths).join(',');
+}
 
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null });
 const valuesAt = (at: { lat: number; lon: number } | null): SceneValues => ({
@@ -38,22 +49,41 @@ function frameAt(path: string, layout: Layout, values: SceneValues | null): Worl
 }
 
 describe('the Map\'s opening view sits on the place in view', () => {
-  it('iPhone: Miami in view is seen at the frame\'s middle, at the opening view\'s width', () => {
+  it('iPhone: Miami in view stands under the frame\'s middle, and the land north of it under the type\'s foot', () => {
     const format = formatOf('iphone'), address = parseAddress('/map', config);
     const view = mapViewAsked(address, valuesAt(MIAMI), format, config);
-    expect(view).toBe(`${MIAMI.lat},${MIAMI.lon},${REST_VIEW_WIDTH_DEG.iphone}`);
+    expect(view).toBe(narrowSeat(MIAMI));
+    const [lat, lon, width] = view!.split(',').map(Number);
+    expect(lat).toBeGreaterThan(MIAMI.lat);
+    expect(lon).toBe(MIAMI.lon);
+    expect(width).toBeGreaterThan(REST_VIEW_WIDTH_DEG.iphone);
     const seen = mapPointOf({ config, format, address: { view } }, MIAMI.lat, MIAMI.lon)!;
-    expect(Math.abs(seen.x - format.width / 2)).toBeLessThan(SEAT_PX);
-    expect(Math.abs(seen.y - format.height / 2)).toBeLessThan(SEAT_PX);
+    expect(seen.inFrame).toBe(true);
+    expect(Math.abs(seen.x - format.width / 2)).toBeLessThan(SEAT_SIDE_PX);
+    expect(seen.y).toBeGreaterThan(format.height / 2);
+    expect(seen.y).toBeLessThan(format.height * PLACE_LOWEST_SHARE);
+    // The land's north side where it is in frame: under the type's foot (the headline, its line and the legend).
+    let inFrame = 0;
+    for (const [farLat, farLon] of LAND_NORTH_DEG) {
+      const far = mapPointOf({ config, format, address: { view } }, farLat, farLon)!;
+      if (far.x < 0 || far.x > format.width) continue;
+      inFrame += 1;
+      expect(far.y, `${farLat},${farLon}`).toBeGreaterThan(TYPE_FOOT_PX);
+    }
+    expect(inFrame).toBeGreaterThan(0);
     const [west, , east] = mapSeenBox(config, format, view);
     expect(west).toBeLessThan(MIAMI.lon);
     // The east side of the frame's middle row looks past the slab's east edge there, and is held to it.
     expect(east).toBeLessThanOrEqual(SLAB_BOX_DEG.east);
-    // The camera stands as near as at rest (the view's width is the opening one's), so the frame's middle row is as wide on the slab as Denver's; a degree
-    // of longitude is wider on the land's own map at Miami's latitude than at Denver's, so the row holds fewer degrees, and Miami stands at its middle.
-    expect(Math.abs(MIAMI.lon - west - (east - MIAMI.lon))).toBeLessThan(SIDES_DEG);
-    expect(east - west).toBeLessThan(REST_VIEW_WIDTH_DEG.iphone);
-    expect(east - west).toBeGreaterThan(REST_VIEW_WIDTH_DEG.iphone * ROW_LEAST_SHARE);
+  });
+
+  it('iPhone: a place with little land north of it stays near the frame\'s middle, at near the opening view\'s width', () => {
+    const format = formatOf('iphone'), seattle = { lat: 47.61, lon: -122.33 };
+    const view = mapViewAsked(parseAddress('/map', config), valuesAt(seattle), format, config)!;
+    expect(view).toBe(narrowSeat(seattle));
+    expect(Number(view.split(',')[2]) - REST_VIEW_WIDTH_DEG.iphone).toBeLessThan(1);
+    const seen = mapPointOf({ config, format, address: { view } }, seattle.lat, seattle.lon)!;
+    expect(Math.abs(seen.y - format.height / 2)).toBeLessThan(SEAT_SIDE_PX);
   });
 
   it('iPhone: the stage\'s camera is that view\'s, and differs from Denver\'s; the slab says the box seen', () => {
@@ -61,7 +91,8 @@ describe('the Map\'s opening view sits on the place in view', () => {
     expect(denver.camera).toEqual(none.camera);
     expect(miami.camera.position[0]).toBeGreaterThan(denver.camera.position[0]);
     expect(miami.camera.position[2]).toBeGreaterThan(denver.camera.position[2]);
-    expect(miami.camera.position[1]).toBeCloseTo(denver.camera.position[1], 9);
+    // The view is wider than the opening one, so the camera stands farther along its sight: higher.
+    expect(miami.camera.position[1]).toBeGreaterThan(denver.camera.position[1]);
     expect(miami.camera.focalPx).toBe(denver.camera.focalPx);
     const seen = miami.objects.find((object) => object.id === 'map.slab')!.values.seen as number[];
     expect(seen[0]).toBeLessThan(MIAMI.lon);
@@ -70,7 +101,7 @@ describe('the Map\'s opening view sits on the place in view', () => {
 
   it('with no values the address\'s place is read on the anchors\' table; a place not on it, and Denver, is the rest camera', () => {
     const format = formatOf('iphone');
-    expect(mapViewAsked({ view: null, place: 'miami-fl' }, null, format, config)).toBe(`${MIAMI.lat},${MIAMI.lon},${REST_VIEW_WIDTH_DEG.iphone}`);
+    expect(mapViewAsked({ view: null, place: 'miami-fl' }, null, format, config)).toBe(narrowSeat(MIAMI));
     expect(mapViewAsked({ view: null, place: 'denver-co' }, null, format, config)).toBeNull();
     expect(mapViewAsked({ view: null, place: 'nowhere-zz' }, null, format, config)).toBeNull();
     expect(mapViewAsked({ view: null }, null, format, config)).toBeNull();
@@ -108,13 +139,15 @@ describe('the Map\'s opening view sits on the place in view', () => {
     }
   });
 
-  it('the cities\' points are projected by the stage\'s own camera: Miami\'s dot at the frame\'s middle on iPhone', () => {
+  it('the cities\' points are projected by the stage\'s own camera: Miami\'s dot where the seat sees Miami on iPhone', () => {
     const format = formatOf('iphone');
     const values = { ...valuesAt(MIAMI), ids: (of: string) => (of === 'city' ? ['miami-fl', 'denver-co'] : []) } as SceneValues;
     const points = mapCityPoints({ config, format, address: parseAddress('/map', config), values });
     const miami = points.find((point) => point.id === 'miami-fl')!;
-    expect(Math.abs(miami.x - format.width / 2)).toBeLessThan(SEAT_PX);
-    expect(Math.abs(miami.y - format.height / 2)).toBeLessThan(SEAT_PX);
+    const own = mapPointOf({ config, format, address: { view: narrowSeat(MIAMI) } }, MIAMI.lat, MIAMI.lon)!;
+    expect(Math.abs(miami.x - own.x)).toBeLessThan(SEAT_PX);
+    expect(Math.abs(miami.y - own.y)).toBeLessThan(SEAT_PX);
+    expect(miami.inFrame).toBe(true);
     expect(points.find((point) => point.id === 'denver-co')!.inFrame).toBe(false);
   });
 });

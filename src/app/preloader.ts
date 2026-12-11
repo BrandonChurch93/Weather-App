@@ -1,6 +1,9 @@
 // The preloader, the page's half (fault 154; kit/03-METHOD.md lines 303, 308 and 381; the lead's rulings of Dec 6,
-// 2026, 10:48 PM MT). What a visitor sees before the first frame: the ground (src/app/ground.ts) and ONE hairline.
-// No word and no picture: type arrives with the first frame (SCREENS R47).
+// 2026, 10:48 PM MT). What a visitor sees before the first frame: the ground (src/app/ground.ts), ONE bar, and the
+// page's own type over the ground once the page has it (kit/03-METHOD.md line 381: "the page, its type and the
+// preloader"; SCREENS R47: the place and the temperature stand in type from the first frame when data is on hand;
+// src/app/main.tsx, `unseen`; the lead's order of Dec 11, 2026, 4:17 PM MT). No picture: the world arrives with the
+// first frame.
 //
 // The cover itself is index.html's (`#pre`): it is painted before any script of the program has loaded, by one
 // inline line that reads what the device keeps. This file is what the program does with it:
