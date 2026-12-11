@@ -56,7 +56,7 @@ export default defineScene({
     const heard = mapFallHeard();
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
     const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
-    objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
+    objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, hours: address.step, temperature: address.layer === 'temperature' ? 1 : 0, wind: address.layer === 'wind' ? 1 : 0, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
     // The cloud banks, on the Cloud layer alone (src/world/cloud-banks/): one object the size of the slab, where the slab is; they ride it (`RIDES_THE_SLAB`).
     if (address.layer === 'cloud') objects.push(box(UNIT, 'map.banks', 'map-cloud-banks', slab.position, slab.box, { layer: address.layer }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).

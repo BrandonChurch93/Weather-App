@@ -25,8 +25,8 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
-import { parseFieldsMeta, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
-import { readLayerShown, readStepShown } from '../../data/fieldDoor';
+import { parseFieldsMeta, stepHourMs, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { readStepShown, readTempAtStep } from '../../data/fieldDoor';
 import { SHOWCASE_DAY } from '../../data/shipped';
 import { form } from '../../motion/ease';
 import { LATE_OBJECTS_BEATS } from '../../motion/settings';
@@ -164,9 +164,22 @@ export function frameAtRest(frame: WorldFrame): boolean {
  *   - a slab that is LEAVING where the leaving end alone is handed (`skyFrom`) keeps the instant it left with.
  */
 export function mapShownMs(frame: WorldFrame, object: WorldObject): number {
-  if (frame.skyEnds) return frame.skyEnds.to.worldMs;
+  const ahead = mapNumber(object, 'hours') * HOUR_MS;
+  if (frame.skyEnds) return frame.skyEnds.to.worldMs + ahead;
   const leaving = object.arrival?.way === 'unform' || frame.unit !== object.unit;
-  return leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs;
+  return (leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs) + ahead;
+}
+
+const HOUR_MS = 3600000;
+/**
+ * A NUMBER THE STAGE WRITES ON THE SLAB (./index.ts; a first form, Dec 11, 2026): `hours`, the hours the time bar stands past
+ * now, and `temperature` and `wind`, 1 on that layer and 0 off it. They are numbers so that the fold of a move glides them
+ * (src/motion/stageMove.ts): through a step of the bar the hour runs from one whole hour to the next, and through a change of
+ * layer a layer's share runs between 0 and 1, the same on a capture page as on a live one. 0 where the slab has none.
+ */
+export function mapNumber(object: WorldObject, name: 'hours' | 'temperature' | 'wind'): number {
+  const value = object.values?.[name];
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
 /**
@@ -245,30 +258,36 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
 
   // The app's one live clock for the land's budget of slices (src/world/land/budget.ts), made when a live frame first reads it: never on a capture page.
   let live: ReturnType<typeof createLiveClock> | null = null;
-  // SCRATCH SEAM (the land's lab, the layers' cell): the Temperature layer's picture at the instant the slab shows, read once.
-  let tempShown: { picture: Picture; layer: FieldLayer } | null = null, tempRead: Promise<void> | null = null;
-  let tempAgain: number | null = null;
-  // SCRATCH SEAM (the land's lab, cell W): the Wind layer's picture of the hour the slab shows, of the showcase day's forecast, one read an hour.
+  // The Temperature layer's picture of the hour the slab shows, one read an hour, and the Wind layer's the same way (of the
+  // showcase day's forecast). A layer is read from the frame its share leaves 0 (`mapNumber`), so it is there to cross in.
+  // THE DATA'S LINES (Dec 11, 2026; the lead's D526): the picture is read through the data's door (src/data/fieldDoor.ts), so
+  // a Live page draws the data repository's field; at a step of the bar it is the forecast's hour eased from the field of NOW
+  // by the chips' own rule (`readTempAtStep`, src/data/stepSeam.ts); a read that gave no field is asked again a minute after.
+  const temps = new Map<number, { picture: Picture; layer: FieldLayer } | null>(), tempAgain = new Map<number, number>();
+  let tempRead: Promise<void> | null = null;
   const winds = new Map<number, Picture | null>();
   let windRead: Promise<void> | null = null;
+  const hourOf = (frame: WorldFrame, object: WorldObject): number => Math.round(mapShownMs(frame, object) / HOUR_MS) * HOUR_MS;
   return {
     read,
     temp(frame, object) {
-      if (object.values.layer !== 'temperature' || !readers.picture) return null;
-      // A read that gave no field (Live: the data repository late or refused) is asked again a minute of the instant shown after.
-      if (!tempRead || (tempAgain !== null && mapShownMs(frame, object) >= tempAgain)) {
-        const fields = `${SHOWCASE_DAY}/fields/`, shownMs = mapShownMs(frame, object);
-        tempAgain = null;
-        tempRead = readLayerShown('temp', shownMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
-          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) tempShown = { picture: got.picture, layer }; else tempAgain = shownMs + 60000; })
-          .catch(() => { tempAgain = shownMs + 60000; });
+      if (!(mapNumber(object, 'temperature') > 0) || !readers.picture) return null;
+      // The instant of NOW under the bar, and the whole hours the hour shown stands past NOW's own: the step the chips are on.
+      const hourMs = hourOf(frame, object), shownMs = mapShownMs(frame, object), nowMs = shownMs - mapNumber(object, 'hours') * HOUR_MS;
+      const step = Math.max(0, Math.round((hourMs - stepHourMs(nowMs, 0)) / HOUR_MS)), key = hourMs + step, again = tempAgain.get(key);
+      if (!temps.has(key) || (again !== undefined && shownMs >= again)) {
+        temps.set(key, null); tempAgain.delete(key);
+        const fields = `${SHOWCASE_DAY}/fields/`;
+        tempRead = readTempAtStep(nowMs, step, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) temps.set(key, { picture: got.picture, layer }); else tempAgain.set(key, shownMs + 60000); })
+          .catch(() => { tempAgain.set(key, shownMs + 60000); });
       }
-      return tempShown;
+      return temps.get(key) ?? null;
     },
     tempRead: () => tempRead,
     wind(frame, object) {
-      if (object.values.layer !== 'wind' || !readers.picture) return null;
-      const hourMs = Math.round(mapShownMs(frame, object) / 3600000) * 3600000;
+      if (!(mapNumber(object, 'wind') > 0) || !readers.picture) return null;
+      const hourMs = hourOf(frame, object);
       if (!winds.has(hourMs)) {
         winds.set(hourMs, null);
         const fields = `${SHOWCASE_DAY}/fields/`;
