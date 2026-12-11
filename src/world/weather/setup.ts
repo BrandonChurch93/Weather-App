@@ -1,7 +1,7 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
-import { num, rainBirths, veilShare, type RainBirths } from './births';
+import { num, rainBirths, sheetNow, veilShare, type RainBirths } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { leanTan, rainLean, type LeanAir } from './lean';
@@ -109,6 +109,9 @@ export function rainUniforms(o: RainSetup) {
     // The births (./births.ts): seconds since they stopped, the loop less the seconds since they began, the share of
     // the slots the rate drops, the rate's multiple. All 0 is the whole rain.
     uBirths: { value: new THREE.Vector4(0, 0, 0, 1) },
+    // The sheets (./births.ts, `sheetNow`): the event's beat, the beats a drop may be born on, the curtain's half width, the draw. A draw of 0 is no
+    // sheet. Two, the earliest begun first: a schedule may run two at once.
+    uSheet: { value: new THREE.Vector4(0, 1, RAIN.sheet.wide * RAIN.areaM[1], 0) }, uSheetB: { value: new THREE.Vector4(0, 1, RAIN.sheet.wide * RAIN.areaM[1], 0) },
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
     uPlace: { value: new THREE.Vector2(0, 0) },
@@ -207,7 +210,8 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
  * undefined where the frame holds none; `at.reducedMotion` is the frame's `reducedMotion` (law M10: half the count).
  * Returns the births, for whoever draws the rings by `slotBorn` and the crowns by `reduced`.
  */
-export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean }): RainBirths {
+export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean; events?: readonly { name: string; startBars: number; waiting?: boolean }[] }): RainBirths {
+  u.uSheet.value.set(...sheetNow(at.events, at)); u.uSheetB.value.set(...sheetNow(at.events, at, 1)); // the frame's sheets, where the event runs (RAIN.sheet)
   // A rain that states its box is the frame's rain, whichever rain object the caller found first (RAIN.box): the
   // births are its own, and boxed whole none of its drops lands at the sea.
   const held = HELD.get(u) ?? null;
