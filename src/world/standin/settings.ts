@@ -14,7 +14,6 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   arch: 'still',
   domes: 'still',
   'dome-plates': 'still',
-  'arch-sun': 'still',
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
   'fog-bank': 'still',
@@ -40,7 +39,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'dome-plates': 0x8fa0b0,
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
-  'arch-sun': 0xf7c948,
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'fog-bank': 0xb0b8c0,
@@ -101,7 +99,6 @@ export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab'
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
   'moon-ball': 'sphere',
   'sunrise-glow': 'sphere',
-  'arch-sun': 'sphere',
   'cold-halo': 'ring',
 };
 

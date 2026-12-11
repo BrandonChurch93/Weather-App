@@ -914,7 +914,7 @@ varying vec2 vUv;
 // rise over its run; north: the cosine of its bearing. The place where the sight line meets the sheet is found by
 // three steps toward it; the height there, over a round earth, gives the colour: nothing under the lower edge, the
 // green from it up and brightest at it, the purple top above where the length has one.
-vec3 skyCurtain(vec2 h, float rise, float north, float away, float lean, float fi){
+vec3 skyCurtain(vec2 h, float rise, float north, float away, float lean, float fi, float topShare){
   float den = north - lean * h.x;
   if(den < 0.05) return vec3(0.0);
   float turn = 6.28318530718 * uLoop, t = away / den, x = h.x * t;
@@ -932,12 +932,12 @@ vec3 skyCurtain(vec2 h, float rise, float north, float away, float lean, float f
   float high = max(above, 0.0);
   float green = smoothstep(0.0, ${f(AURORA.edgeKm)}, above) * (exp(-high / (${f(AURORA.greenKm)} * (0.5 + ray))) + ${f(AURORA.edgeGain)} * exp(-high / ${f(AURORA.edgeGlowKm)}));
   float top = smoothstep(${f(AURORA.topKm[0])}, ${f(AURORA.topKm[1])}, above) * exp(-max(above - ${f(AURORA.topKm[1])}, 0.0) / ${f(AURORA.topKm[2])}) * smoothstep(${f(AURORA.topPatch[0])}, ${f(AURORA.topPatch[1])}, lump.g) * (0.5 + ray);
-  return lit * (${v3(AURORA.green)} * green + ${v3(AURORA.top)} * top) * min(1.0 / den, ${f(AURORA.slantMost)}) * smoothstep(0.05, 0.3, den);
+  return lit * (${v3(AURORA.green)} * green + ${v3(AURORA.top)} * (top * topShare)) * min(1.0 / den, ${f(AURORA.slantMost)}) * smoothstep(0.05, 0.3, den);
 }
 void main(){
   float y = clamp(vUv.y, 0.0, 1.0), run = sqrt(max(1.0 - y * y, 1e-4)), b = (vUv.x - 0.5) * ${f((2 * AURORA_MAP.spanDeg * Math.PI) / 180)};
   vec2 h = vec2(sin(b), -cos(b));
   vec3 sum = vec3(0.0);
-${AURORA.farKm.map((km, i) => `  sum += skyCurtain(h, y / run, -h.y, ${f(km)}, ${f(AURORA.leanBy[i])}, ${f(i)});`).join('\n')}
+${AURORA.farKm.map((km, i) => `  sum += skyCurtain(h, y / run, -h.y, ${f(km)}, ${f(AURORA.leanBy[i])}, ${f(i)}, ${f(AURORA.topShare[i])});`).join('\n')}
   gl_FragColor = vec4(sum, 1.0);
 }`;
