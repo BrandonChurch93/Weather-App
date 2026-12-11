@@ -36,6 +36,7 @@ import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } fr
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, type MoveNow } from '../motion';
+import { LIVE_FRAME_CAP_SECONDS } from '../motion/settings';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
@@ -77,6 +78,8 @@ const SCREEN_ICONS: IconsOf = screenIcons;
 const SCREEN_PANELS: PanelsOf = screenPanels;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
+/** How many of motion time's caps (`LIVE_FRAME_CAP_SECONDS`) two frames running must each take, shown to shown, for the page to end its own opening. A first number. */
+const OPENING_SLOW_FRAMES = 5;
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
 const KEPT_VISITED = 'visited';
 /** The preloader's own part of its list, before the world's (src/app/preloader.ts). */
@@ -1241,6 +1244,15 @@ function start(): void {
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
+    /**
+     * A card that cannot play the opening. Motion time takes no more than `LIVE_FRAME_CAP_SECONDS` from any one frame
+     * (MOTION 2.1, line 111), so where a frame costs more than that the opening's beats are counted in frames: measured
+     * Dec 11, 2026, drawn in software, its 8 beats took 80 frames of 2.4 s. Where two frames running were each shown
+     * more than `OPENING_SLOW_FRAMES` caps of the wall after the one before, the page ends its opening as a visitor's
+     * tap does (MOTION 9.3), and the next frame is the page at rest. One long frame alone (a tab come back to) is not it.
+     */
+    let shownWall: number | null = null, slowRun = 0, openingCut = false;
+    Object.assign(window.drawn as object, { openingCut: () => openingCut });
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
@@ -1294,6 +1306,15 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
+      if (opening !== null && !openingCut) {
+        const wall = liveClock!.seconds();
+        slowRun = shownWall !== null && wall - shownWall > OPENING_SLOW_FRAMES * LIVE_FRAME_CAP_SECONDS ? slowRun + 1 : 0;
+        shownWall = wall;
+        if (slowRun >= 2 && openingRuns()) {
+          (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
+          openingCut = true;
+        }
+      }
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);
