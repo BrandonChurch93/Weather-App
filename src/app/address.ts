@@ -56,6 +56,11 @@ export interface Address {
   opening: number | null;
   /** `ui=0`: false, and no interface is drawn at all, the canvas alone. True when absent. */
   ui: boolean;
+  /**
+   * `ui=<share>`: how far the interface has arrived, 0 to 1, a fraction is allowed: the canvas's glass and the icons on it are
+   * formed by it (their `phase`), for the film's way back to the interface (cut/CUES.md, `closeups:desktop`). 1 when absent.
+   */
+  uiShare: number;
   /** `ahead=<hours>`: hours ahead of now on the hour ring, 0 to 23, a fraction is allowed. 0 when absent. */
   hoursAhead: number;
   /** `closeup=<share>`: how far the close view (`diag=closeup`) has travelled, 0 the screen's own frame to 1 the close-up, a fraction is allowed (Q47). Null when absent: the whole close-up. */
@@ -236,7 +241,8 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     mode,
     diag: mode === 'capture' ? get('diag') : null,
     opening: mode === 'capture' ? fraction(get('opening'), 0, 100000) : null,
-    ui: !(mode === 'capture' && get('ui') === '0'),
+    ui: !(mode === 'capture' && fraction(get('ui'), 0, 1) === 0),
+    uiShare: mode === 'capture' ? fraction(get('ui'), 0, 1) ?? 1 : 1,
     hoursAhead: mode === 'capture' ? fraction(get('ahead'), 0, 23) ?? 0 : 0,
     closeup: mode === 'capture' ? fraction(get('closeup'), 0, 1) : null,
     touch: mode === 'capture' ? parseTouch(get('touch')) : null,
@@ -270,6 +276,7 @@ export function formatQuery(address: Address): string {
   if (address.diag !== null) query.set('diag', address.diag);
   if (address.opening !== null) query.set('opening', String(address.opening));
   if (!address.ui) query.set('ui', '0');
+  else if (address.uiShare < 1) query.set('ui', String(address.uiShare));
   if (address.hoursAhead !== 0) query.set('ahead', String(address.hoursAhead));
   if (address.closeup !== null) query.set('closeup', String(address.closeup));
   if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);

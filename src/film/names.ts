@@ -20,6 +20,8 @@ export interface CaptureNames {
   closeView: boolean;
   /** True where the cut list asks for no interface (the close-ups). */
   noInterface: boolean;
+  /** How far the interface has come back on the way back (INTERFACE_RETURNS), over 0 and under 1; null where it is whole or there is none. The app forms its glass and icons by it (`ui=<share>`). */
+  interfaceShare: number | null;
   /** Hours the hour ring stands ahead of now; null when it stands on now. */
   ahead: number | null;
   /** The control touched and the touch's state, in the words of src/app/address.ts; null when nothing is touched. */
@@ -34,7 +36,8 @@ export function captureNames(frame: number): CaptureNames {
   return {
     opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
     closeView: closeViewAt(frame),
-    noInterface: state.address !== null && !state.interface,
+    noInterface: state.address !== null && (!state.interface || interfaceShown(frame) === 0),
+    interfaceShare: state.address !== null && state.interface && interfaceShown(frame) > 0 && interfaceShown(frame) < 1 ? interfaceShown(frame) : null,
     ahead: state.hoursAhead > 0 ? round(state.hoursAhead) : null,
     touch: touch ? { control: touch.kind === 'drag' ? 'ring' : 'now', state: touch.kind === 'drag' ? (frame === cueFrame('hand:close') ? 'down' : 'drag') : 'down' } : null,
   };
@@ -47,6 +50,7 @@ export function withCaptureNames(address: string, frame: number): string {
   if (names.opening !== null) added.push(`opening=${names.opening}`);
   if (names.closeView) added.push(CLOSE_VIEW_WORDS);
   if (names.noInterface) added.push('ui=0');
+  else if (names.interfaceShare !== null) added.push(`ui=${names.interfaceShare}`);
   // With the hours handed to the runtime's scripted hand, `ahead=` is left out: the two would add.
   if (names.ahead !== null && !HAND_SCRIPT_IN_THE_APP) added.push(`ahead=${names.ahead}`);
   if (names.touch) added.push(`touch=${names.touch.control},${names.touch.state}`);
