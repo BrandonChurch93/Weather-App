@@ -29,7 +29,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
@@ -78,8 +78,6 @@ const SCREEN_ICONS: IconsOf = screenIcons;
 const SCREEN_PANELS: PanelsOf = screenPanels;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
-/** How many of motion time's caps (`LIVE_FRAME_CAP_SECONDS`) two frames running must each take, shown to shown, for the page to end its own opening. A first number. */
-const OPENING_SLOW_FRAMES = 5;
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
 const KEPT_VISITED = 'visited';
 /** The preloader's own part of its list, before the world's (src/app/preloader.ts). */
@@ -907,10 +905,10 @@ function start(): void {
       // turn, before the walk of the doors: the size move's own first frame (`drawStand`). The canvas stays seen through
       // the walk and the interface is laid on that frame. No sky stands
       // then. Where no such frame is drawn (a move in hand, reduced motion, a sky that stands) the sky stands as before.
-      const from = performance.now();
+      const from = liveClock!.seconds();
       const drew = stops !== null && live.drawStand();
       if (drew) {
-        standMs = performance.now() - from;
+        standMs = (liveClock!.seconds() - from) * 1000;
         // The frame drawn stood in the move for its one frame; the mover is back at rest, and the slide is to begin with the move itself.
         slideBegun = false;
         flushSync(render);
@@ -1244,15 +1242,9 @@ function start(): void {
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
-    /**
-     * A card that cannot play the opening. Motion time takes no more than `LIVE_FRAME_CAP_SECONDS` from any one frame
-     * (MOTION 2.1, line 111), so where a frame costs more than that the opening's beats are counted in frames: measured
-     * Dec 11, 2026, drawn in software, its 8 beats took 80 frames of 2.4 s. Where two frames running were each shown
-     * more than `OPENING_SLOW_FRAMES` caps of the wall after the one before, the page ends its opening as a visitor's
-     * tap does (MOTION 9.3), and the next frame is the page at rest. One long frame alone (a tab come back to) is not it.
-     */
-    let shownWall: number | null = null, slowRun = 0, openingCut = false;
-    Object.assign(window.drawn as object, { openingCut: () => openingCut });
+    /** A card that cannot play the opening ends it (src/app/hold.ts, `createSlowOpening`). `window.drawn.openingCut()` says whether this page did. */
+    const slowOpening = createSlowOpening(LIVE_FRAME_CAP_SECONDS);
+    Object.assign(window.drawn as object, { openingCut: () => slowOpening.cut() });
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
@@ -1306,15 +1298,7 @@ function start(): void {
       }
       preloader.frame();
       shownAt = at;
-      if (opening !== null && !openingCut) {
-        const wall = liveClock!.seconds();
-        slowRun = shownWall !== null && wall - shownWall > OPENING_SLOW_FRAMES * LIVE_FRAME_CAP_SECONDS ? slowRun + 1 : 0;
-        shownWall = wall;
-        if (slowRun >= 2 && openingRuns()) {
-          (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
-          openingCut = true;
-        }
-      }
+      if (opening !== null && openingRuns() && slowOpening.shown(liveClock!.seconds())) (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);
