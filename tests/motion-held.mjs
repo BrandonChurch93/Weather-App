@@ -63,7 +63,7 @@ await withApp(async ({ browser, origin }) => {
     };
     const draw = (move, bars) => app.page.evaluate(async ([m, t, r]) => {
       await window.drawn.setMove(m, null, t);
-      return { hash: await window.drawn.pixelHash(), end: (window.drawn.readout('move', m.startedAtBars) ?? { state: null }).state, handed: window.drawn.readout('objects', t), ...(new Function(`return (${r})()`))() };
+      return { hash: await window.drawn.pixelHash(), end: (window.drawn.readout('move', m.startedAtBars) ?? { state: null }).state, spec: (window.drawn.readout('move', m.startedAtBars) ?? { move: null }).move, handed: window.drawn.readout('objects', t), ...(new Function(`return (${r})()`))() };
     }, [move, bars, read.toString()]);
     const alone = (address, bars) => app.page.evaluate(async ([a, t, r]) => {
       await window.drawn.setAddress(a, null, t);
@@ -83,9 +83,21 @@ await withApp(async ({ browser, origin }) => {
         continue;
       }
       const lengthBars = start.end.endBars - STARTED_AT_BARS;
+      // The order of steps (restated Dec 11, 2026; no check line changed): the size move is drawn at the half of the ROOM'S step and at
+      // its end. The room's step is the beats in which the camera and the pane go from one size to the other, the move's own `camera`
+      // traveller (src/motion/moves.ts, `sizeMove`), or the whole move where it names none. A move that is all room (the 2-beat step
+      // this test was written on) is drawn at its half, as before; a move whose parts travel first is no longer asked for the room's
+      // half at the half of the whole.
+      let shares = SHARES;
+      if (one.key === 'size') {
+        const camera = start.spec && start.spec.travels ? start.spec.travels.find((traveller) => traveller.name === 'camera') : undefined;
+        const beats = lengthBars * 4, from = camera ? camera.fromBeat : 0, to = camera ? camera.toBeat : beats;
+        shares = [(from + to) / 2 / beats, 1];
+        console.log(`     ${label}: the move is ${beats} beats; the room's step is beats ${from} to ${to}${camera ? '' : ' (the move names no camera traveller)'}; drawn at shares ${shares.map((share) => share.toFixed(4)).join(' and ')}`);
+      }
       const frames = [start];
-      for (const share of SHARES) frames.push(await draw(move, STARTED_AT_BARS + share * lengthBars));
-      const times = [STARTED_AT_BARS, ...SHARES.map((share) => STARTED_AT_BARS + share * lengthBars)];
+      for (const share of shares) frames.push(await draw(move, STARTED_AT_BARS + share * lengthBars));
+      const times = [STARTED_AT_BARS, ...shares.map((share) => STARTED_AT_BARS + share * lengthBars)];
       check(frames.every((frame) => frame.calls > 0 && frame.objects > 0 && frame.triangles > 0),
         `${label}: at each of its ${frames.length} instants the world drew its frame (draw calls ${frames.map((frame) => frame.calls).join(' ')}; objects ${frames.map((frame) => frame.objects).join(' ')})`);
       check(frames.every((frame, i) => frame.motionTime === times[i]) && times.every((time, i) => i === 0 || time > times[i - 1]),
