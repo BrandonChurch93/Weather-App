@@ -72,10 +72,14 @@ describe('a kind\'s glow with a light of its own', () => {
     // ownLiftDeg. The wide part of the same light is a smooth bell: its width's whole sum times its height's sum over
     // the ring by channel.
     expect(LOW_GLOW.fall).toBe(3);
+    // The streak's own fall up and down is a bell since Dec 11, 2026 (ownFall; it was the low glow's fall, 3: a bar).
+    expect(LOW_GLOW.ownFall).toBe(2);
+    expect(LOW_GLOW.ownThin).toBeGreaterThan(0);
+    expect(LOW_GLOW.ownThin).toBeLessThan(1);
     const over = (fn: (el: number) => number): number => { let sum = 0; for (let i = 0; i < 1500; i += 1) sum += fn((i + 0.5) / 100) / 100; return sum; };
     for (const [kind, g] of Object.entries(LOW_GLOW.ownByKind)) {
       const sun = sunOf(kind), own = ownGlow(kind, sun.direction, sun.altitudeDeg);
-      const ofRing = (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * over((el) => Math.exp(-0.5 * Math.pow(Math.abs(el - LOW_GLOW.ownLiftDeg) / g.heightDeg, LOW_GLOW.fall)))) / (360 * 15);
+      const ofRing = (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * over((el) => Math.exp(-0.5 * Math.pow(Math.abs(el - LOW_GLOW.ownLiftDeg) / g.heightDeg, LOW_GLOW.ownFall)))) / (360 * 15);
       for (let c = 0; c < 3; c += 1) {
         const wideOfRing = (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * over((el) => Math.exp(-0.5 * Math.pow(el / LOW_GLOW.wideDeg[c + 1]!, 2)))) / (360 * 15);
         expect(own.ring[c]!).toBeCloseTo(g.light[c]! * ofRing + g.wide[c]! * wideOfRing, 9);
