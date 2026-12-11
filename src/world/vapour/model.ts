@@ -29,6 +29,7 @@ const hg = (mu: number, g: number) => (1 - g * g) / (12.566 * Math.pow(Math.max(
 export function makeVapourModel(scene: ModelScene) {
   const size = VAPOUR.noise.size;
   const data = buildVapourNoiseData(scene.seed, size);
+  const rightOf = (scene.kind ?? '') in VAPOUR.bodies ? VAPOUR.rightBody : [VAPOUR.rightShare, VAPOUR.rightFrom, VAPOUR.rightTo]; // the right's fall: the glass's cloud's own; a body of the vapour's own drawer keeps its own
   const kind = kindSet(scene.kind); // the kind's whole row, as the uniforms carry it (uVKind, uVGain, uVShade, uVFill, uVLit)
   const W = scene.widthM, H = scene.heightM;
   const tileM = scene.tileM ?? VAPOUR.tileM;
@@ -146,7 +147,7 @@ export function makeVapourModel(scene: ModelScene) {
   let face = 0; // the face's widening for the march's own step count (vapourFace): set by the march, 0 at capture's count
   const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
-    const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
+    const right = 1 + (rightOf[0] - 1) * smoothstep(rightOf[1], rightOf[2], u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
     const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn - face, VAPOUR.depthOut + face, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
@@ -176,7 +177,7 @@ export function makeVapourModel(scene: ModelScene) {
     let dn = 0, hzKeep = 0;
     for (let k = 0; k < 2; k++) {
       const fk = fr(f0 + 0.5 * k);
-      const q0 = back(p, VAPOUR.windSeconds + (fk - 0.5) * loopSeconds); const q: Vec3 = [q0[0] + bend[0], q0[1] + bend[1], q0[2] + bend[2]];
+      const q0 = back(pw, VAPOUR.windSeconds + (fk - 0.5) * loopSeconds); const q: Vec3 = [q0[0] + bend[0], q0[1] + bend[1], q0[2] + bend[2]];
       const rz = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], fl = (C[2] - p[2]) / rz;
       const qc: Vec3 = [q[0] + VAPOUR.carryFlat * ray[0] * fl, q[1] + VAPOUR.carryFlat * ray[1] * fl, q[2] + VAPOUR.carryFlat * ray[2] * fl];
       const carried = (c: number) => noise(qc[0] * cs, qc[1] * cs, qc[2] * cs / VAPOUR.depthStretch, c);
@@ -220,7 +221,7 @@ export function makeVapourModel(scene: ModelScene) {
     const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, (Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend) * (1 - VAPOUR.lightLevel), Lt.sunDir[2] * (1 - bend)];
     const ll0 = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const lf: Vec3 = [lm[0] / ll0 - kind.lightFront * ray[0], lm[1] / ll0 - kind.lightFront * ray[1], lm[2] / ll0 - kind.lightFront * ray[2]]; // by a share toward the eye
     const ll = Math.max(Math.hypot(lf[0], lf[1], lf[2]), 1e-6); const ld: Vec3 = [lf[0] / ll, lf[1] / ll, lf[2] / ll]; sunWay = ld;
-    const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
+    const phase = Math.min((hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566, VAPOUR.phaseTop);
     for (let i = 0; i < 128; i++) {
       if (i >= steps || T < VAPOUR.stopLight) break;
       const t = ds * (i + jitter);
@@ -275,7 +276,7 @@ export function makeVapourModel(scene: ModelScene) {
           const up = density([p[0], p[1] + VAPOUR.skyUpM, p[2]], loop); carry = carryHere;
           cutUp = mixn(1, VAPOUR.skyOpen * Math.exp(-VAPOUR.skyCover * up), smoothstep(VAPOUR.skyCutFrom, VAPOUR.skyCutTo, tauL));
         }
-        tau = Math.max(tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere + kind.slope * slopeHere, 0);
+        { const tauB = tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere; tau = Math.max(tauB + kind.slope * slopeHere, VAPOUR.slopeFloor * tauB); }
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);

@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN, type PlateTurn } from './settings';
+import { BOLT, CLOUD, CRYSTAL, DROPS, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN, type PlateTurn } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -399,6 +399,24 @@ export function ears(outline: readonly (readonly [number, number])[]): number[] 
   }
   out.push(left[0], left[1], left[2]);
   return out;
+}
+
+/**
+ * `ice`'s icicles for a box `widthM` by `heightM` by `depthM` (`ICICLES`): each a turned rod, widest at its root and ridged, hung point down from the box's top; one closed mesh each, all in one mesh.
+ * The box's middle is the origin. The ridges' places differ from one to the next by a fixed step (no chance in it).
+ */
+export function iciclesMesh(widthM: number, heightM: number, depthM: number): FamilyMesh {
+  const K = ICICLES, top = heightM / 2 + K.buryShare * widthM;
+  return merge(K.list.map(([x, long, root, z], n) => {
+    const L = long * widthM + K.buryShare * widthM, R = root * widthM, tip = R * K.tipShare, waves = K.ridges.perWidth * (L / widthM), shift = (n * 0.618034) % 1;
+    const at = (u: number) => Math.max(tip, R * Math.pow(u, K.taper) * (1 + K.ridges.amount * Math.sin(TURN * (waves * u + shift))));
+    const profile: [number, number, number][] = [[0, -L - tip, tip]];
+    for (let k = 0; k <= K.rings; k++) { const u = k / K.rings; profile.push([at(u), -L + L * u, Math.max(at(u), tip)]); }
+    profile.push([0, R * 0.5, R]);
+    const one = lathe(profile, K.steps);
+    for (let v = 0; v < one.positions.length; v += 3) { one.positions[v] += x * widthM; one.positions[v + 1] += top; one.positions[v + 2] += z * depthM; }
+    return one;
+  }));
 }
 
 /** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
