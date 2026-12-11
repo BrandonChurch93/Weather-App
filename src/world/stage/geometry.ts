@@ -3,8 +3,8 @@
 import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
 import { ringMesh } from '../family/geometry';
-import { tube } from '../small/geometry';
-import { RIBBON, RING, ROD, STAR } from './settings';
+import { taperTube } from '../small/geometry';
+import { ARCH, DROP, RIBBON, RING, ROD, STAR } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -99,24 +99,48 @@ export function taperMesh(radiusM: number, heightM: number, tip: number, sides: 
 }
 
 /**
- * Small marks in one plane as ONE mesh (one draw): each staged box a plain round bar of its own width and length at the least
- * count (`ROD.markSides` faces round it, no rounding: a hair 2 px wide shows no sides), turned in the plane by its own turn
- * and set at its place about the middle mark's.
+ * Small forms in one plane, each made about its own middle by `form`, turned in the plane by its mark's own turn and set at its
+ * place about the middle mark's: the lists of one mesh, each vertex with its own form's radius.
  */
-export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[]): GlassMesh {
+function placed(marks: readonly Pick<WorldObject, 'at' | 'box' | 'values'>[], form: (mark: Pick<WorldObject, 'at' | 'box' | 'values'>) => GlassMesh) {
   const [x, y] = marks[marks.length >> 1].at.position;
-  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [], radius: number[] = [];
   for (const mark of marks) {
-    const bar = taperMesh(mark.box[0] / 2, mark.box[1], 1, ROD.markSides), turn = (mark.at.rotation[2] * Math.PI) / 180;
+    const bar = form(mark), turn = (mark.at.rotation[2] * Math.PI) / 180;
     const c = Math.cos(turn), s = Math.sin(turn), px = mark.at.position[0] - x, py = mark.at.position[1] - y, base = positions.length / 3;
     for (let v = 0; v < bar.positions.length; v += 3) {
       const [ax, ay, az] = bar.positions.subarray(v, v + 3), [nx, ny, nz] = bar.normals.subarray(v, v + 3);
       positions.push(px + ax * c - ay * s, py + ax * s + ay * c, az);
       normals.push(nx * c - ny * s, nx * s + ny * c, nz);
+      radius.push(typeof bar.radius === 'number' ? bar.radius : bar.radius[v / 3]);
     }
     for (const index of bar.indices) indices.push(base + index);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: marks[0].box[0] / 2 };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+}
+
+/**
+ * Small marks in one plane as ONE mesh (one draw): each staged box a plain round bar of its own width and length at the least
+ * count (`ROD.markSides` faces round it, no rounding: a hair 2 px wide shows no sides), turned in the plane by its own turn
+ * and set at its place about the middle mark's.
+ */
+export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box' | 'values'>[]): GlassMesh {
+  return { ...placed(marks, (mark) => taperMesh(mark.box[0] / 2, mark.box[1], 1, ROD.markSides)), radius: marks[0].box[0] / 2 };
+}
+
+/**
+ * The arch's tick marks as ONE mesh about the middle mark's place (LAB, cell arch, turn 6; ./settings.ts, `ARCH.sliver`): each a
+ * small sliver of glass along its staged box's length, round about its own line. It is as wide as its box at the outer end and
+ * round there (`dome`: the joints of the end, each how far from the end and how wide, in half widths; the last comes to the
+ * end's point), and runs in a straight taper to the width its mark carries for the inner end (the value `ARCH.innerValue`).
+ * By the small icons' `taperTube`, read only.
+ */
+export function sliversMesh(marks: readonly Pick<WorldObject, 'at' | 'box' | 'values'>[]): GlassMesh {
+  return placed(marks, (mark) => {
+    const half = mark.box[0] / 2, end = mark.box[1] / 2, inner = Number(mark.values[ARCH.innerValue]) / 2;
+    const joints: [number, number][] = [[inner - end, inner], ...ARCH.sliver.dome.map(([back, wide]): [number, number] => [end - back * half, wide * half])];
+    return taperTube(joints.map(([along]): [number, number] => [0, along]), (u) => joints[Math.round(u * (joints.length - 1))][1], ARCH.sliver.sides, 1);
+  });
 }
 
 /**
@@ -221,28 +245,206 @@ export function ringBody(box: readonly [number, number, number]): GlassMesh {
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
 }
 
+/** The cubic through four values, a share `t` of the way from the second to the third; its slope at each of those two is its two neighbours'. */
+const smooth = (a: number, b: number, c: number, d: number, t: number): number => ((-t * t * t + 2 * t * t - t) * a + (3 * t * t * t - 5 * t * t + 2) * b + (-3 * t * t * t + 4 * t * t + t) * c + (t * t * t - t * t) * d) / 2;
+
 /**
  * Tonight's ribbon as ONE mesh about the middle piece's place (./settings.ts, `RIBBON`): the stage hands the tube's pieces,
  * each a length along the line (its box's first number) turned about the depth axis; their joints are the line. The tube
- * (the small icons' `tube`, by import) runs through the joints on a smooth line: between two joints `RIBBON.steps` rings
- * stand on the cubic through them whose slope at a joint is its two neighbours'. Its radius is half the pieces' thickness.
+ * (the small icons' `taperTube`, by import) runs through the joints on a smooth line: between two joints `RIBBON.steps` rings
+ * stand on the cubic through them (`smooth`). Its radius at a joint is half the thickness of the two pieces that meet there
+ * (their boxes' second number), and runs between joints on the same cubic: pieces of one thickness make a tube of one radius.
  */
 export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
-  const RAD = Math.PI / 180, middle = pieces[pieces.length >> 1].at.position;
+  const RAD = Math.PI / 180, middle = pieces[pieces.length >> 1].at.position, last = pieces.length;
   const end = (piece: WorldObject, side: number): [number, number] => {
     const turn = piece.at.rotation[2] * RAD, half = (piece.box[0] / 2) * side;
     return [piece.at.position[0] + Math.cos(turn) * half - middle[0], piece.at.position[1] + Math.sin(turn) * half - middle[1]];
   };
+  const near = (k: number) => Math.min(last, Math.max(0, k));
   const joints: [number, number][] = [end(pieces[0], -1), ...pieces.map((piece) => end(piece, 1))];
+  const halves = joints.map((_, k) => (pieces[Math.max(0, k - 1)].box[1] + pieces[Math.min(last - 1, k)].box[1]) / 4);
   const path: [number, number][] = [];
-  const at = (k: number) => joints[Math.min(joints.length - 1, Math.max(0, k))];
-  for (let k = 0; k < joints.length - 1; k++) {
+  for (let k = 0; k < last; k++) {
+    for (let step = 0; step < RIBBON.steps; step++) path.push([0, 1].map((n) => smooth(joints[near(k - 1)][n], joints[k][n], joints[k + 1][n], joints[near(k + 2)][n], step / RIBBON.steps)) as [number, number]);
+  }
+  path.push(joints[last]);
+  const halfAt = (share: number): number => {
+    const k = Math.min(last - 1, Math.floor(share * last));
+    return smooth(halves[near(k - 1)], halves[k], halves[k + 1], halves[near(k + 2)], share * last - k);
+  };
+  return taperTube(path, halfAt, RIBBON.sides, RIBBON.round);
+}
+
+/**
+ * The Sun's arch as ONE mesh about the middle object's place (LAB, cell arch; ./settings.ts, `ARCH`): the tube through the
+ * pieces (`ribbonBody`) and the tick marks (`sliversMesh`; the objects that carry the value `ARCH.tickValue`), two lists
+ * joined, each vertex with the radius of its own body.
+ */
+export function archBody(all: readonly WorldObject[]): GlassMesh {
+  const origin = all[all.length >> 1].at.position;
+  const ticks = all.filter((one) => typeof one.values[ARCH.tickValue] === 'number'), pieces = all.filter((one) => typeof one.values[ARCH.tickValue] !== 'number');
+  const about = (place: readonly [number, number, number]): [number, number] => [place[0] - origin[0], place[1] - origin[1]];
+  return joined([[ribbonBody(pieces), about(pieces[pieces.length >> 1].at.position)], ...(ticks.length ? [[sliversMesh(ticks), about(ticks[ticks.length >> 1].at.position)] as const] : [])]);
+}
+
+/** Meshes joined into ONE (one draw), each shifted in its plane by its own two numbers, each vertex with the radius of its own body. */
+export function joined(list: readonly (readonly [GlassMesh, readonly [number, number]])[]): GlassMesh {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [], radius: number[] = [];
+  for (const [mesh, shift] of list) {
+    const base = radius.length;
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      positions.push(mesh.positions[v] + shift[0], mesh.positions[v + 1] + shift[1], mesh.positions[v + 2]);
+      normals.push(mesh.normals[v], mesh.normals[v + 1], mesh.normals[v + 2]);
+      radius.push(typeof mesh.radius === 'number' ? mesh.radius : mesh.radius[v / 3]);
+    }
+    for (const index of mesh.indices) indices.push(base + index);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+}
+
+/**
+ * The drop's outline as a profile about the middle of its box (LAB, cell humidity; ./settings.ts, `DROP`): from the floor's pole
+ * to the cap's, `DROP.steps` rings between two stations on the cubic through them whose slope at a station is its two neighbours'.
+ */
+export function dropProfile(box: readonly [number, number, number]): ProfilePoint[] {
+  const stations = DROP.outline, at = (k: number) => stations[Math.min(stations.length - 1, Math.max(0, k))];
+  const points: ProfilePoint[] = [];
+  for (let k = 0; k < stations.length - 1; k += 1) {
     const [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
-    for (let step = 0; step < RIBBON.steps; step++) {
-      const t = step / RIBBON.steps, t2 = t * t, t3 = t2 * t;
-      path.push([0, 1].map((n) => ((-t3 + 2 * t2 - t) * a[n] + (3 * t3 - 5 * t2 + 2) * b[n] + (-3 * t3 + 4 * t2 + t) * c[n] + (t3 - t2) * d[n]) / 2) as [number, number]);
+    for (let step = 0; step < DROP.steps; step += 1) {
+      const t = step / DROP.steps, t2 = t * t, t3 = t2 * t;
+      const [up, half] = [0, 1].map((n) => ((-t3 + 2 * t2 - t) * a[n] + (3 * t3 - 5 * t2 + 2) * b[n] + (-3 * t3 + 4 * t2 + t) * c[n] + (t3 - t2) * d[n]) / 2);
+      if (k > 0 || step > 0) points.push([Math.max(0, half) * box[0], (up - 0.5) * box[1]]);
+      else points.push([0, (up - 0.5) * box[1]]);
     }
   }
-  path.push(joints[joints.length - 1]);
-  return tube(path, pieces[0].box[1] / 2, RIBBON.sides);
+  points.push([0, (stations[stations.length - 1][0] - 0.5) * box[1]]);
+  return points;
+}
+
+/** The drop's two bodies' profiles, cut at the water's top (`level`: a share of the box's height from its lowest point): [the water's, the air's]. */
+export function dropCut(box: readonly [number, number, number], level: number): [ProfilePoint[], ProfilePoint[]] {
+  const profile = dropProfile(box), edge = DROP.edgeShare * box[1];
+  const low = profile[0][1] + 2 * edge, high = profile[profile.length - 1][1] - 2 * edge;
+  const y = Math.min(high, Math.max(low, (level - 0.5) * box[1]));
+  const halfAt = (height: number): number => {
+    for (let k = 1; k < profile.length; k += 1) if (profile[k][1] >= height) { const a = profile[k - 1], b = profile[k]; return a[0] + ((b[0] - a[0]) * (height - a[1])) / (b[1] - a[1] || 1); }
+    return 0;
+  };
+  const rim: ProfilePoint = [Math.max(edge / 2, halfAt(y) - edge), y];
+  return [
+    [...profile.filter((point) => point[1] < y - edge), [halfAt(y - edge), y - edge], rim, [0, y]],
+    [[0, y], rim, [halfAt(y + edge), y + edge], ...profile.filter((point) => point[1] > y + edge)],
+  ];
+}
+
+/** The level a drop's staged object carries (`DROP.levelValue`); the box's middle where it carries none. */
+const levelOf = (drop: Pick<WorldObject, 'values'>): number => { const level = drop.values[DROP.levelValue]; return typeof level === 'number' ? level : 0.5; };
+
+/**
+ * A plain round bar that lies level along a path of points in space (two, or more: short lengths, one after another, so that the
+ * bar follows a curved wall), `sides` faces round it, flat ends: a hair on a curved wall.
+ */
+export function barMesh(path: readonly (readonly [number, number, number])[], radiusM: number, sides: number): GlassMesh {
+  const last = path.length - 1, positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  // The bar's level direction at a joint: from the joint before it to the one after.
+  const along = (k: number): [number, number] => {
+    const a = path[Math.max(0, k - 1)], b = path[Math.min(last, k + 1)], length = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    return [(b[0] - a[0]) / length, (b[2] - a[2]) / length];
+  };
+  // Round the bar at each joint: the upright first, then the level line square to the bar (the bar's direction crossed with the upright).
+  for (let k = 0; k <= last; k += 1) {
+    const [wx, wz] = along(k), at = path[k];
+    for (let j = 0; j < sides; j += 1) {
+      const t = (TURN * j) / sides, up = Math.cos(t), side = Math.sin(t);
+      positions.push(at[0] - wz * side * radiusM, at[1] + up * radiusM, at[2] + wx * side * radiusM); normals.push(-wz * side, up, wx * side);
+    }
+  }
+  const [ax, az] = along(0), [bx, bz] = along(last), ends = (last + 1) * sides;
+  positions.push(path[0][0], path[0][1], path[0][2], path[last][0], path[last][1], path[last][2]); normals.push(-ax, 0, -az, bx, 0, bz);
+  for (let j = 0; j < sides; j += 1) {
+    const j1 = (j + 1) % sides;
+    for (let k = 0; k < last; k += 1) indices.push(k * sides + j, k * sides + j1, (k + 1) * sides + j, k * sides + j1, (k + 1) * sides + j1, (k + 1) * sides + j);
+    indices.push(ends, j1, j, ends + 1, last * sides + j, last * sides + j1);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: radiusM };
+}
+
+/**
+ * The drop's LEAN (`DROP.outline`, each station's third number): a body about the box's middle with every point moved sideways
+ * by its height's own centre, the stations' centres joined by straight lines (the box's width times the share; under the first
+ * station and over the last, theirs). The picture's drop is not upright: its middle stands further left the higher it is.
+ */
+function leaned(mesh: GlassMesh, box: readonly [number, number, number]): GlassMesh {
+  const stations = DROP.outline, last = stations.length - 1;
+  for (let v = 0; v < mesh.positions.length; v += 3) {
+    const height = mesh.positions[v + 1] / box[1] + 0.5;
+    let k = 1;
+    while (k < last && stations[k][0] < height) k += 1;
+    const a = stations[k - 1], b = stations[k], t = Math.min(1, Math.max(0, (height - a[0]) / (b[0] - a[0])));
+    mesh.positions[v] += (a[2] + (b[2] - a[2]) * t) * box[0];
+  }
+  return mesh;
+}
+
+/**
+ * THE WATER INSIDE the drop (LAB, cell humidity, turn 6; ./settings.ts, `DROP.wall`, `DROP.meniscus`): its profile about the box's
+ * middle. Its outline is the drop's set in along the outline's own normal by the wall of that height; its top stands at the level
+ * (`level`: a share of the box's height from its lowest point) and rises to the wall as a meniscus.
+ */
+export function dropInside(box: readonly [number, number, number], level: number): ProfilePoint[] {
+  const profile = dropProfile(box), last = profile.length - 1, edge = DROP.edgeShare * box[1];
+  const wallAt = (height: number): number => {
+    const stations = DROP.wall, end = stations.length - 1;
+    let k = 1;
+    while (k < end && stations[k][0] < height) k += 1;
+    const a = stations[k - 1], b = stations[k], t = Math.min(1, Math.max(0, (height - a[0]) / (b[0] - a[0])));
+    return (a[1] + (b[1] - a[1]) * t) * box[0];
+  };
+  // Each point moved in along the outline's normal there (square to the line through its two neighbours).
+  const inner: ProfilePoint[] = profile.map((point, k) => {
+    const a = profile[Math.max(0, k - 1)], b = profile[Math.min(last, k + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, wall = wallAt(point[1] / box[1] + 0.5);
+    return [k === 0 ? 0 : point[0] - (wall * (b[1] - a[1])) / length, point[1] + (wall * (b[0] - a[0])) / length];
+  });
+  const halfAt = (height: number): number => {
+    for (let k = 1; k < inner.length; k += 1) if (inner[k][1] >= height) { const a = inner[k - 1], b = inner[k]; return a[0] + ((b[0] - a[0]) * (height - a[1])) / (b[1] - a[1] || 1); }
+    return 0;
+  };
+  const rise = DROP.meniscus.riseShare * box[1], reach = DROP.meniscus.reachShare * box[0];
+  const y = Math.min(profile[last][1] - 2 * edge - rise, Math.max(inner[0][1] + 2 * edge, (level - 0.5) * box[1])), crest = y + rise;
+  const rim = halfAt(crest) - edge;
+  const top: ProfilePoint[] = [];
+  for (let n = 1; n <= DROP.meniscus.steps; n += 1) { const t = n / DROP.meniscus.steps; top.push([rim - reach * t, y + rise * (1 - t) * (1 - t)]); }
+  return [inner[0], ...inner.filter((point, k) => k > 0 && point[0] > 0 && point[1] > inner[0][1] && point[1] < crest - edge), [halfAt(crest - edge), crest - edge], [rim, crest], ...top, [0, y]];
+}
+
+/** THE WATER in the drop (turn 6: the body inside the shell, `dropInside`): ONE mesh about the box's middle. */
+export function dropWater(drops: readonly WorldObject[]): GlassMesh {
+  return leaned(turned(dropInside(drops[0].box, levelOf(drops[0])), DROP.sides, drops[0].box[0] / 2), drops[0].box);
+}
+
+/** THE BEAD that hangs under the drop and THE GAUGE MARKS on its wall (`DROP.marks`): ONE mesh about the box's middle (turn 6: a body of their own, drawn last). */
+export function dropTrim(drops: readonly WorldObject[]): GlassMesh {
+  const box = drops[0].box, bead = DROP.beadShare * box[1], marks = DROP.marks, profile = dropProfile(box);
+  const ball: ProfilePoint[] = [];
+  for (let k = 0; k <= DROP.beadSteps; k += 1) { const t = (Math.PI * k) / DROP.beadSteps; ball.push([k === 0 || k === DROP.beadSteps ? 0 : bead * Math.sin(t), -bead * Math.cos(t)]); }
+  const hairs: (readonly [GlassMesh, readonly [number, number]])[] = [];
+  for (let k = 0; k < marks.count; k += 1) {
+    const y = (marks.from + ((marks.to - marks.from) * k) / (marks.count - 1) - 0.5) * box[1];
+    let half = 0;
+    for (let n = 1; n < profile.length; n += 1) if (profile[n][1] >= y) { const a = profile[n - 1], b = profile[n]; half = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1] || 1); break; }
+    // On the body's face toward the eye (+z), from the left: each end stands on the round of the body at its height.
+    const from = marks.inShare * box[0] - half, to = Math.min(0, from + (k % marks.longEach === 0 ? marks.longShare : marks.shortShare) * box[0]);
+    const onFace = (x: number): [number, number, number] => [x, y, Math.sqrt(Math.max(0, half * half - x * x))];
+    // TURN 5: in short lengths (`pieceShare`), each joint on the face, so the hair lies on the round its whole length.
+    const pieces = Math.max(1, Math.ceil((to - from) / (marks.pieceShare * box[0])));
+    if (to > from) hairs.push([barMesh(Array.from({ length: pieces + 1 }, (_, n) => onFace(from + ((to - from) * n) / pieces)), marks.hairShare * box[0], marks.sides), [0, 0]]);
+  }
+  return leaned(joined([[turned(ball, DROP.sides, bead), [0, bead - box[1] / 2]], ...hairs]), box);
+}
+
+/** THE SHELL of the drop (turn 6: the WHOLE drop, floor to cap): ONE mesh about the box's middle. */
+export function dropAir(drops: readonly WorldObject[]): GlassMesh {
+  return leaned(turned(dropProfile(drops[0].box), DROP.sides, drops[0].box[0] / 2), drops[0].box);
 }

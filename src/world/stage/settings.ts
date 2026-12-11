@@ -246,10 +246,11 @@ export const STAR = {
  * TONIGHT'S RIBBON (LAB, cell ribbon; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 7.3 and line 1417):
  * one round tube of clear glass through the stage's pieces, ONE mesh. `part` its part; `sides` the points round its section;
  * `steps` how many rings stand between two pieces' joints, on a smooth line through the joints, so the tube has no corner.
+ * `round`: the tube's section, 1 a true round (the small icons' `taperTube` takes how far it is pressed flat).
  * Its dress is the rod's, as it stands. Starting numbers.
  */
 export const RIBBON = {
-  part: 'ribbon', sides: 24, steps: 4,
+  part: 'ribbon', sides: 24, steps: 4, round: 1,
   /**
    * THE GOLD AT THE SUNRISE END (kit/spec/MOTION.md 7.3: "Gold begins where sunrise (5:32 AM) falls on the line"; "The gold glow at
    * the sunrise end rises and falls by 5%, once per loop"), a first form (the lead's order of Dec 11, 2026, 1:13 PM MT). It is light
@@ -261,4 +262,63 @@ export const RIBBON = {
    * Starting numbers, read by eye on approved Desktop 02.
    */
   glow: { part: 'sunrise-glow', bands: 8, radius: 0.9, amount: 0.9, least: 0.15, swell: 0.05, rgb: [1, 0.5, 0.12] },
+} as const;
+
+/**
+ * THE SUN'S ARCH (LAB, cell arch; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.4): one round tube through the
+ * stage's pieces, ONE mesh, by the ribbon's own body (./geometry.ts, `ribbonBody`; no second tube maker). `part` its part.
+ * `waterCut`: it stands IN the sea, so the glass cuts it at the resting water (the glass's own `waterCut`, as the Map's land has it:
+ * the sea is a picture and hides nothing); `softPx` the waterline's soft edge, pixels of the frame. Its dress is the rod's, as it
+ * stands. `tickValue`: the value an object of the part carries when it is a tick mark and not a piece of the tube (./geometry.ts,
+ * `archBody`). TURN 6, the ticks' form (./geometry.ts, `sliversMesh`): `innerValue`: the value a tick carries for its inner end's
+ * width, metres. `sliver`: `sides` faces round a tick; `dome`: the joints of its round outer end, each [how far back from the end,
+ * how wide], in half widths of the outer end, read on approved Desktop 07 at 6 to 1 (a round end, not a square one). Starting numbers.
+ */
+export const ARCH = { part: 'arch', waterCut: { levelM: 0, softPx: 1 }, tickValue: 'tick', innerValue: 'inner', sliver: { sides: 8, dome: [[1, 1], [0.5, 0.8], [0.2, 0.2]] } } as const;
+
+/**
+ * HUMIDITY'S DROP (LAB, cell humidity; the lead's order of Dec 10, 2026, 3:54 PM MT; kit/spec/MOTION.md 6.2 and line 1420): a glass
+ * tear half full of water. TWO bodies that meet at the water's top and do not nest (the glass writes depth: a body inside another
+ * is not seen): THE WATER, a solid from the floor to the level with a flat top, with the bead that hangs under it, and THE AIR over
+ * it, a shell from the level to the cap with a flat floor. Both are the one outline turned about the upright axis, each in a dress
+ * of the glass as it stands (the rod's solid, and a plain shell). `part` its part. `levelValue`: the value the staged object
+ * carries, the water's top as a share of the box's height from its lowest point. `outline`: the body's stations, MEASURED on
+ * approved Desktop 05 by the outermost strong step of each row of the picture, about 2 px (box rows 164 to 709, 299 px wide; rows 693, 690, 686, 680, 665, 650, then each 25 to 425, 400, 350, 300, 275 to 200, 190, 180, 172, 168, 165): [height as a share of the box's height from its lowest
+ * point, half width as a share of the box's width], rising from the floor's pole to the cap's. `steps`: the rings between two
+ * stations, on the smooth line through them; `sides`: the points round. `edgeShare`: how far from the level's corner its two
+ * rings stand, a share of the box's height (a crisp rim). `beadShare`: the radius of the bead under the body, a share of the
+ * box's height; its lowest point is the box's. `marks`: the gauge marks on the wall's left, toward the eye, each a level hair on the
+ * body's face (MEASURED on the picture: about 41 from row 590 up to row 285, 7.6 px apart; each begins 19 px inside the outline
+ * and runs 17.5 px, a long one 30): `count` of them from `from` up to `to` (shares of the box's height), each `longEach`th long;
+ * `inShare`, `shortShare`, `longShare` and the hair's radius `hairShare`, shares of the box's width; `sides` round a hair. The
+ * picture's long marks stand unevenly (rows 311, 347, 467, 560); each fifth is long here. Starting numbers.
+ * TURN 4 (the lead's ruling of Dec 10, 2026, 5:08 PM MT, D6 and D417: the outline by the picture, its lean too): each station is
+ * now [height, half width, CENTRE], the centre a share of the box's width from the box's middle, toward the left when under 0
+ * (./geometry.ts, `leaned`). READ on approved Desktop 05 beside the lab's turn 3 by one ruler (the outermost strong step of a row,
+ * the median of 7 rows): the picture's middle stands at column 832.5 at row 200, 834 at row 300, 835 at row 350 and 836 to 837 from
+ * row 525 down, where the lab's stood at 836.65 all the way: 0 from the belly down, then 0.012 px a row to 3.9 px at row 200,
+ * 4.1 px on the cap. Each half width is turn 3's times the picture's over what turn 3 drew at that row (the lab drew the shoulders
+ * 1.3 to 2.4 px a side wide). THE CAP by eye at 6 to 1: a smooth round dome, its top at row 165.3 about column 832.5, half widths
+ * 7, 11.6, 17, 22.5 and 27 px at rows 166.5, 168, 172, 180 and 190; turn 3's cap stood 3 px too high with a flat top and a neck.
+ * TURN 5 (the lead's ruling of Dec 10, 2026, 5:08 PM MT): `marks.pieceShare`: a mark is made of short lengths, none longer across
+ * than this share of the box's width (4.5 px on Desktop: a short mark in 4, a long one in 7), each joint ON the body's face. Before,
+ * a mark was one straight bar between its two ends on the face, so its middle stood under the face (at the belly about
+ * 1.3 px on a short mark and 3 px on a long one) inside the water. A starting number.
+ * TURN 6 (the lead's ruling of Dec 10, 2026, 7:55 PM MT, point 8, and the GO of 8:14 PM MT): THE FILL AS STRUCTURE. The two bodies
+ * no longer meet at the level: THE SHELL is the WHOLE drop, floor to cap, and THE WATER is a body INSIDE it, drawn after it by the
+ * glass's own option `inside` (a body drawn only where one that wrote its depth stands before it). `wall`: the water's outline is
+ * the shell's set in along its own normal by the wall, stations [height as a share of the box's height, the wall as a share of the
+ * box's width], straight between, the first's below and the last's above: 12 px at the belly and 16 px at the level on Desktop,
+ * read on approved Desktop 05 (where the pale band beside the water falls by half). `meniscus`: the water's top rises to the wall,
+ * by `riseShare` of the box's height (3 px) over the last `reachShare` of its width (10 px), in `steps` rings on a curve that
+ * leaves the flat top level; read on approved Desktop 05 at 4 to 1. The bead and the gauge marks are a third body, drawn last.
+ * Starting numbers. LAB TURN 7 (the lead's D432 of Dec 10, 2026, 8:39 PM MT): `rimLit`: the shell's dress names the glass's own
+ * swollen lit rim (GlassDressOptions.rimLit, one share; the whole of GLASS.rimLit at 1), aimed at the unlit wall of the empty top;
+ * the glass's own numbers are not touched. A starting number, not measured.
+ */
+export const DROP = {
+  part: 'drop', levelValue: 'level', sides: 48, steps: 4, edgeShare: 0.002, beadShare: 0.0215, beadSteps: 8, rimLit: 1,
+  wall: [[0.3376, 0.0401], [0.5193, 0.0535]], meniscus: { riseShare: 0.0055, reachShare: 0.0334, steps: 4 },
+  marks: { count: 41, from: 0.2183, to: 0.778, longEach: 5, inShare: 0.0635, shortShare: 0.0585, longShare: 0.1003, hairShare: 0.0033, sides: 6, pieceShare: 0.015 },
+  outline: [[0.0294, 0.0, 0.0], [0.0349, 0.087, 0.0], [0.0422, 0.1455, 0.0], [0.0532, 0.1839, 0.0], [0.0807, 0.2722, 0.0], [0.1083, 0.3294, 0.0], [0.1541, 0.398, 0.0], [0.2, 0.4415, 0.0], [0.2459, 0.4722, 0.0], [0.2917, 0.491, 0.0], [0.3376, 0.4967, 0.0], [0.3835, 0.4906, -0.001], [0.4294, 0.4789, -0.002], [0.4752, 0.4582, -0.003], [0.5211, 0.4341, -0.004], [0.567, 0.406, -0.005], [0.6587, 0.3361, -0.007], [0.7505, 0.2559, -0.009], [0.7963, 0.2137, -0.0099], [0.8422, 0.1709, -0.0109], [0.8881, 0.1324, -0.0119], [0.9339, 0.097, -0.0129], [0.9468, 0.0876, -0.0133], [0.9651, 0.0729, -0.0136], [0.9798, 0.0552, -0.0136], [0.9872, 0.0378, -0.0136], [0.9899, 0.0227, -0.0136], [0.9921, 0.0, -0.0136]],
 } as const;

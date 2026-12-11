@@ -11,8 +11,8 @@ import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
-import { marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
-import { RIBBON, RING, ROD, STAR } from './settings';
+import { archBody, dropAir, dropTrim, dropWater, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { ARCH, DROP, RIBBON, RING, ROD, STAR } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -209,6 +209,11 @@ export function createMarksDrawer(context: PartContext, body: (marks: readonly W
   };
 }
 
+/** Two drawers of one part as one (LAB, cell humidity: the drop's water and the air over it): in each pass the first draws, then the second. */
+export function both(first: PartDrawer, second: PartDrawer): PartDrawer {
+  return { passes: first.passes, draw(pass: PartPass) { first.draw(pass); second.draw(pass); }, info: () => ({ first: first.info?.(), second: second.info?.() }), dispose() { first.dispose?.(); second.dispose?.(); } };
+}
+
 /**
  * The stage's built bodies, registered in the order they are drawn in (the lead's word of Dec 6, 2026, 3:29 PM MT: one
  * line in src/world/index.ts, `registerStageParts(registerPart);`).
@@ -224,6 +229,12 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // falls and it has no body, so its drawer draws nothing.
   register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), inner: { own: RIBBON.glow.rgb } }), (pass) => ribbonGlow(pass.objects, pass.frame.objects.find((object) => object.part === RIBBON.glow.part), pass.frame.motionBars / MOTION.loopBars)));
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
+  // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
+  register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
+  // LAB (cell clear, turn 1): the arch above and the drop's two bodies carry `clear` (the glass's lab switch: never darker than what stands straight behind).
+  // Humidity's drop (LAB, cell humidity): the water (a solid, the rod's dress) and then the air over it (a plain shell), two bodies of one part.
+  // LAB (cell humidity, turn 6): the shell whole, then the water INSIDE it (the glass's own `inside`), then the bead and the gauge marks.
+  register(DROP.part, (context) => both(both(createMarksDrawer(context, dropAir, () => ({ body: 'shell', grade: 'full', clear: true, rimLit: DROP.rimLit })), createMarksDrawer(context, dropWater, (drops) => ({ ...rodDress(drops[0].box[0] / 2), clear: true, inside: true }))), createMarksDrawer(context, dropTrim, (drops) => ({ ...rodDress(drops[0].box[0] / 2), clear: true }))));
   // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
   register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }
