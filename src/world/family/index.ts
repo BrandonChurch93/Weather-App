@@ -18,7 +18,7 @@ import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -789,15 +789,17 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
         for (const object of pass.objects) {
           if (!here(object)) continue;
-          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1], level = thermometerLevel(object);
-          const key = `${kind}|${size(widthM)}|${size(heightM)}|${Math.round(level * 1000)}`;
+          const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
+          // The liquid's level, under the event `mercury.set` while it runs (MOTION 3.17 and 3.18; `mercuryLevel`): the liquid alone is made anew for a new level, the glass round it is kept.
+          const level = mercuryLevel(thermometerLevel(object), pass.frame.events);
+          const body = `${kind}|${size(widthM)}|${size(heightM)}`, key = `${body}|${Math.round(level * 1000)}`;
           const [x, y, z] = object.at.position;
           model.makeTranslation(x, y, z);
           let triangles = 0, drawn = 0;
           for (const part of ['liquid', 'glass'] as const) {
             // A door that has linked its one program makes no more this call.
             if (way.more) return;
-            const one = clothes.get(`${key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
+            const one = clothes.get(`${part === 'glass' ? body : key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part]);
             const [glass, vapour, opacity] = arrivalOf(object);
             if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? KIND_THERMOMETERS[kind].glass?.opacity ?? THERMOMETER.glass.opacity : 1)); else if (!way.open && glassHere(object) <= 0) continue;
             triangles += one.triangles; drawn += way.put(one.dress, pass, model) ? 1 : 0;
