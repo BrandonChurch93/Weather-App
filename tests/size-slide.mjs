@@ -64,6 +64,11 @@
 //     swell that is a quarter gone and three quarters gone where the part is; what is left of its way is 1 less
 //     swell(its clock's share), within TRAVEL_WITHIN, at every stop, never growing; outside the room each stands
 //     within ROOM_WITHIN px of its rest (arriving) or of the walk's pose (leaving).
+//   - THE OTHER AXIS TOO (the lead's ruling of Dec 11, 2026, 2:33 AM MT; in every case, with a ring or none): a part
+//     whose way along its shorter axis is OTHER_FROM px or more is judged on that axis too, by the same swell and
+//     tolerances, its own line (where a ring arrives or leaves: on the part's ONE clock, the axis's own beside it);
+//     and no travelling part stands further than BEYOND_WITHIN px beyond the box between its start and its rest at
+//     any stop, along x or along y.
 //   - AT THE FIRST FRAME: arriving, no hour of the ring is seen and every row of the list left is; leaving, every
 //     hour of the ring is seen whole on its seat and no row is.
 //   - THE WALK'S POSE IS THE START'S for every part SEEN in either stop, a piece of the layout left among them.
@@ -108,6 +113,10 @@ const CASES = {
 /** Every case that is not named as failing, or the cases asked for. */
 /** LAB (the ring's entrance on capture's road): the case that is drawn by `setMove`, not by a window (see the end of this file). */
 const CAPTURE_RING = 'capture-ring';
+/** LAB: `SIZE_SLIDE_RING=off` reads the ring's two cases by the plain bounds, for a build that has no ring (tree 37, the dry tip). */
+const RING_OFF = process.env.SIZE_SLIDE_RING === 'off';
+/** The other axis is judged from this way on (px); how far beyond the box between its start and its rest a part may stand (px). */
+const OTHER_FROM = 2, BEYOND_WITHIN = 1;
 const asked = process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(CASES).filter((name) => !CASES[name].named), CAPTURE_RING];
 const STILLS = [1, 4, 8, 9, 12, 16, 20, 24, 32];
 const WAIT_MS = 600000;
@@ -191,7 +200,8 @@ const step = (a, b) => {
 
 for (const name of asked) {
   if (name === CAPTURE_RING) continue;
-  const the = CASES[name];
+  const the = RING_OFF && CASES[name].ring ? { ...CASES[name], ring: undefined } : CASES[name];
+  if (RING_OFF && CASES[name].ring) console.log(`${name}: SIZE_SLIDE_RING=off, read by the plain bounds (a build with no ring)`);
   if (!the) throw new Error(`no case "${name}"`);
   if (the.named) console.log(`${name}: named as failing: ${the.named}`);
   const out = join(OUT, name);
@@ -351,9 +361,31 @@ for (const name of asked) {
           leftBefore = left;
         }
         say(off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(whole))) && !grew, `"${part}" goes its way by the move's word (${whole.toFixed(1)} px along ${axis}; the most off ${off.toFixed(3)} of it)`);
+        // The other axis too, where the part goes 2 px or more along it (the lead's ruling of Dec 11, 2026, 2:33 AM MT, a).
+        const other = axis === 'x' ? 'y' : 'x', across = first.parts[part][other] - rest.parts[part][other];
+        if (Math.abs(across) >= OTHER_FROM) {
+          let offAcross = 0;
+          for (const one of inMove) offAcross = Math.max(offAcross, Math.abs((one.parts[part][other] - rest.parts[part][other]) / across - (1 - swell(one.move.share))));
+          say(offAcross <= Math.max(TRAVEL_WITHIN, 0.6 / Math.abs(across)), `"${part}" goes its way along its other axis too by the move's word (${across.toFixed(1)} px along ${other}; the most off ${offAcross.toFixed(3)} of it)`);
+        }
         longest = Math.max(longest, Math.hypot(first.parts[part].x - rest.parts[part].x, first.parts[part].y - rest.parts[part].y));
       }
       console.log(`${name}: the longest way ${longest.toFixed(0)} px; the frame's short side ${Math.min(the.to.width, the.to.height)} px`);
+      // No part stands beyond the box between its start and its rest (the lead's ruling of Dec 11, 2026, 2:33 AM MT, b):
+      // every stop read, along x and along y, where the ring arrives or leaves and where there is none.
+      const beyond = [];
+      for (const part of travelling) {
+        let most = 0, where = null;
+        for (const one of stops) for (const side of ['x', 'y']) {
+          if (!one.parts[part]) continue;
+          const [low, high] = [Math.min(first.parts[part][side], rest.parts[part][side]), Math.max(first.parts[part][side], rest.parts[part][side])];
+          const by = Math.max(low - one.parts[part][side], one.parts[part][side] - high, 0);
+          if (by > most) { most = by; where = `${part} ${by.toFixed(1)} px along ${side} at frame ${one.stop}`; }
+        }
+        if (most > BEYOND_WITHIN) beyond.push({ most, where });
+      }
+      beyond.sort((a, b) => b.most - a.most);
+      say(beyond.length === 0, `no travelling part stands further than ${BEYOND_WITHIN} px beyond the box between its start and its rest at any stop (${beyond.slice(0, 6).map((one) => one.where).join('; ')})`);
       const small = [];
       if (the.ring) {
         // The narrower and the wider of a part's two rest widths: the layout left's before the step, the layout arrived at's.
@@ -436,6 +468,15 @@ for (const name of asked) {
               if (!arrives && at.share < room.from - 1e-9) out = Math.max(out, far(at.one.parts[way.part], walk.parts[way.part]));
             }
             say((short || clock !== null) && off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(way.whole))) && !grew && out <= ROOM_WITHIN, `"${way.part}" goes its way by swell on its own clock inside the room (${way.whole.toFixed(1)} px along ${way.axis}; ${short ? 'under 2 px, no clock read' : clock === null ? 'it is never a quarter and three quarters gone between two stops' : `its clock runs from ${clock.from.toFixed(3)} to ${clock.to.toFixed(3)} of the move`}; the most off ${off.toFixed(3)} of it; outside the room the most ${out.toFixed(1)} px from ${arrives ? 'its rest' : 'the walk\'s pose or its rest'})`);
+            // The other axis too, where the part goes 2 px or more along it: on the part's ONE clock (the lead's rulings of
+            // Dec 11, 2026, 1:46 AM MT, a part travels on one clock, and 2:33 AM MT, a); the axis's own clock is said beside it.
+            const other = way.axis === 'x' ? 'y' : 'x', across = first.parts[way.part][other] - rest.parts[way.part][other];
+            if (Math.abs(across) >= OTHER_FROM) {
+              const acrossWay = { part: way.part, axis: other, whole: across }, alone = clockOf(acrossWay);
+              let offAcross = 0;
+              for (const at of timed) offAcross = Math.max(offAcross, Math.abs(leftOf(at.one, acrossWay) - (1 - swell(shareIn(at.share)))));
+              say(clock !== null && offAcross <= Math.max(TRAVEL_WITHIN, 0.6 / Math.abs(across)), `"${way.part}" goes its way along its other axis too by swell on the part's one clock (${across.toFixed(1)} px along ${other}; the most off ${offAcross.toFixed(3)} of it; read alone, this axis's clock ${alone === null ? 'cannot be read' : `runs from ${alone.from.toFixed(3)} to ${alone.to.toFixed(3)} of the move`})`);
+            }
             longest = Math.max(longest, Math.hypot(first.parts[way.part].x - rest.parts[way.part].x, first.parts[way.part].y - rest.parts[way.part].y));
           }
           console.log(`${name}: where the ring ${the.ring} the longest way of the others is ${longest.toFixed(0)} px`);
