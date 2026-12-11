@@ -43,6 +43,8 @@ export const CITIES_BY_VIEW_WIDTH: readonly (readonly [number, number | null])[]
  * The Map's view, as the frame hands it with a request for values (D71): the layout's name, and the box the frame
  * sees in degrees. With no box the whole country stands for the view and the layout's forms are still used.
  */
+/** The share of an iPhone frame's width, from its east side, in which a town is not named by the Map's words. */
+export const PHONE_EAST_MARGIN = 0.12;
 export interface MapSeen {
   layout: string;
   west?: number;
@@ -263,7 +265,10 @@ export function mapFieldUnder(read: MapRead, context: MapContext, view: MapSeen 
 function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null = null): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
   const box = boxOf(view);
   const phone = view?.layout === 'iphone';
-  const seen = box === null ? whole.cities : whole.cities.filter((city) => inBox(box, city.latitude, city.longitude));
+  // On iPhone a town within `PHONE_EAST_MARGIN` of the frame's east side is not one the words name: its chip has no room
+  // to its right and the frame leaves it out, so a visitor would read a town he cannot see (Dec 11, 2026: "21 mph in Omaha.").
+  const eastmost = box !== null && phone ? box.east - (box.east - box.west) * PHONE_EAST_MARGIN : Infinity;
+  const seen = box === null ? whole.cities : whole.cities.filter((city) => inBox(box, city.latitude, city.longitude) && city.longitude <= eastmost);
   const cells = whole.cells;
   const holds = (latitude: number, longitude: number): boolean => inBox(box, latitude, longitude);
   const stormAt = context.storm;

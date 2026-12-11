@@ -1008,8 +1008,9 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // The data repo. The round: STORMS, aurora, the list twice, two meta files, 9 pictures = 15. The Map: the meta
     // file and the three pictures of NOW = 4; three layers stepped, a meta file and 24 pictures each = 75; the
     // rain's meta file and two pictures = 3. 97 in all, each tried 3 times.
-    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 75 + 3) * 3);
-    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(582);
+    // Until Dec 11, 2026: (15 + 4 + 75 + 3) * 3 and 582. The 8 are the world's drawers on a Live Map (MAP_DOOR_CALLS, src/data/fieldDoor.ts).
+    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 75 + 3 + 8) * 3);
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(630);
     expect(ceilingOf('example.com', 3)).toBe(0);
   });
   it('the ceiling holds against a loop inside one turn, and the host is asked again 60 seconds on', async () => {

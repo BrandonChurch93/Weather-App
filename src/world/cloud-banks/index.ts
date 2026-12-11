@@ -9,7 +9,8 @@
 import { BufferAttribute, BufferGeometry, Camera, ClampToEdgeWrapping, DataTexture, DoubleSide, Euler, LinearFilter, Matrix4, Mesh, NormalBlending, Quaternion, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector3, type WebGLRenderer } from 'three';
 import type { Layout } from '../../core/config';
 import type { WorldFrame } from '../../core/frame';
-import { readLayerNow, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { readLayerShown } from '../../data/fieldDoor';
 import { SHOWCASE_DAY, shippedPictureAddress, shippedReader } from '../../data/shipped';
 import { mapStagingOf } from '../../scenes/map/chips';
 import { mapLandLay, mapShownMs, slabTopOf } from '../../scenes/map/land';
@@ -128,7 +129,7 @@ const ownReaders: BanksReaders = {
   },
 };
 
-interface Held { hour: number; read: Promise<void>; texture: DataTexture | null; layer: FieldLayer | null; grid: FieldGrid | null }
+interface Held { hour: number; read: Promise<void>; texture: DataTexture | null; layer: FieldLayer | null; grid: FieldGrid | null; again: number | null }
 
 /** The drawer: the sheets of one object of the part, on the Cloud layer. */
 export function createBanksDrawer(context: PartContext, readers: BanksReaders = ownReaders): PartDrawer {
@@ -145,18 +146,21 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
   const fieldOf = (ms: number): Held => {
     const hour = Math.floor(ms / HOUR_MS);
     let one = held.find((h) => h.hour === hour);
+    // A read that gave no field (Live: the data repository late, refused or resting) is asked again after `BANKS.againMs`.
+    if (one && one.again !== null && ms >= one.again) { held.splice(held.indexOf(one), 1); one = undefined; }
     if (one) return one;
-    one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null };
+    one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null, again: null };
     const mine = one;
-    mine.read = readLayerNow('cloud', ms, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
+    mine.read = readLayerShown('cloud', ms, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
       .then((got) => {
         const layer = got?.meta.layers.cloud;
-        if (!got || !layer || !held.some((h) => h === mine)) return;
+        if (!got || !layer) { mine.again = ms + BANKS.againMs; return; }
+        if (!held.some((h) => h === mine)) return;
         const texture = new DataTexture(coverBytes(got.picture, layer), got.picture.width, got.picture.height, RedFormat, UnsignedByteType);
         texture.minFilter = LinearFilter; texture.magFilter = LinearFilter; texture.wrapS = ClampToEdgeWrapping; texture.wrapT = ClampToEdgeWrapping; texture.unpackAlignment = 1; texture.needsUpdate = true;
         mine.texture = texture; mine.layer = layer; mine.grid = got.meta.grid;
       })
-      .catch(() => undefined);
+      .catch(() => { mine.again = ms + BANKS.againMs; });
     held.push(mine); lastRead = mine.read;
     while (held.length > BANKS.held) held.shift()?.texture?.dispose();
     return mine;

@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "d9ce12f1caac0858dc6b08110cc4ef52cbca6c8cb8c021381069aed9cfb8bbae",
+      "sha256": "a75f7addd48dfe25f04a4c53d1b9a21e223be05317e00a6d8d8ddb5eb0a2de7d",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -1142,7 +1142,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/cloud-banks/index.ts",
-      "sha256": "b4f1ceefd101be33ca1c1c7f7f8704b5fc8e2ddc28b5dda12bb3d1493aa5e5fd",
+      "sha256": "d0f95f3781c080710ee11460d67fa4bbeea88cd13384ee2608dc375a29228b3c",
       "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; on a live page nothing is drawn (the made day's field is the one read; the live field of the data's repository is not yet handed to the drawer); the look is not judged."
     },
     {
