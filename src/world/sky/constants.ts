@@ -346,6 +346,11 @@ export const DECK_SHEET = {
  * block, the column from the showcase's box up to the frame's top counts as standing type in a frame with a shade.
  * The light that falls on the bodies and the sea is the sheet's own and does not take it; the panorama does, so
  * the sea's mirror and the glass show the masses.
+ * hurricane (a FIRST FORM, Dec 11, 2026; the sky was one even slate with no mass and no gap): the storm's sheet
+ * with dark hollows and a pale grey gap over the line, toward the approved Showcase Hurricane, whose sky reads 150
+ * to 185 of 255 in its lowest 60 px and 19 to 79 above 160 px (half size, MEASURED). With this row Desktop reads
+ * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
+ * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -355,6 +360,7 @@ export const DECK_RELIEF = {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
+    hurricane: { dark: 0.6, light: 1.1, lit: 1, band: [9.4, 7.8, 5.5], up: 0.09 },
     ice: { dark: 0, light: 0, lit: 1, band: [14, 5, 2], up: 0.02 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,

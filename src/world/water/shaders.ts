@@ -10,6 +10,7 @@ import { shadeSceneLine } from '../shared/shade';
 import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from './ice';
 import { PANS_COLOUR_GLSL, PANS_LIST_GLSL, PANS_SLOPE_GLSL } from './pans';
 import { SLUSH_COLOUR_GLSL, SLUSH_PADS_GLSL } from './slush';
+import { STORM_COLOUR_GLSL, STORM_SLOPE_GLSL } from './storm';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -58,6 +59,8 @@ uniform vec3 uFarLift; // the night's dark band under the line: the rise now, wh
 uniform vec4 uFarPatch; // the far sea's broad patches: their axes on the water, along the wind (x, z) and across it (x, z), each over its tile's length (see settings, farPatch)
 uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
+uniform float uStorm;      // the storm's share of this frame's sea by kind: 0 for every kind but a storm's (see ./storm.ts)
+#define TILE_GAIN_T ${f(WATER.tileGain, 2)}
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
 uniform float uPlateSoft;  // the share of the long waves alone in the push of a plate's tight image (see settings, plateImageSoft)
 uniform vec3 uPlateDim;    // the share of its light a plate's tight image keeps, and the brightest channel from which and by which a glint keeps the whole (see settings, plateImageDim, plateImageGlint)
@@ -147,7 +150,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       for(int j = 0; j < FOOTA; j++) slS += textureLod(uSea, (turn * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + uSwellAt) * (uTile.x / max(uSwell.x, 1e-4)), lodS).rg - 0.5;
       sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${f(WATER.tileGain, 2)});
     }
-    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
+    // The storm sea (./storm.ts): the waves steeper, a swell of its own and the white of its crests; nothing read with no storm.${STORM_SLOPE_GLSL}    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${f(WATER.columnLevel, 2)})).rg - 0.5) * chop.x / ${f(WATER.tileGain, 2)};
@@ -172,6 +175,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     float cWave = dot(-d, n);
     float calmAt = ${f(WATER.nearCalm.share)} * (1.0 - close) * (1.0 - smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y))
       * (1.0 - smoothstep(uStand.x * ${f(WATER.nearCalm.behind[0])}, uStand.x * ${f(WATER.nearCalm.behind[1])}, dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz))));
+    calmAt *= 1.0 - uStorm; // a storm's sea has no calm (./storm.ts); times one with no storm
     if(calmAt > 0.0) cWave = mix(cWave, -d.y, calmAt);
     float c = min(max(cWave, 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
@@ -377,7 +381,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue, 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(hueBy, 2)}, 1.0));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
-    // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The storm sea (./storm.ts): the white of a breaking crest; nothing read with no storm.${STORM_COLOUR_GLSL}    // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
     // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
     float skyFoot = 1.0 - ${f(DECK.seaEdgeShade)} * uBreakShape.z;
