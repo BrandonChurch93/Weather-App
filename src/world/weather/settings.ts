@@ -832,6 +832,14 @@ export const SPRAY = {
   lifeBeats: 2, lifeK: [0.6, 1.4] as const, turns: 1, swing: 0.12, stride: 0.618, foot: 0.18, ends: 0.2,
   mound: { reach: 0.75, spread: 0.3, high: 0.8, size: [0.02, 0.06] as const, light: [0.01, 0.03] as const },
   thrown: { share: 0.4, reach: 1.0, high: [0.5, 2.2] as const, size: [0.002, 0.008] as const, light: [0.06, 0.3] as const },
+  // The spray's two events (MOTION 3.19; the frame's `events`), a first form. `gust`: "the spray ring widens by a third for
+  // 3 beats": `wide` more reach, risen over the first `rise` of the event's share and eased back over its last `fall`.
+  // `touch` (`funnel.touch`): "the spray ring bursts out as it touches": from the touch (the event's `touchBeats`, the
+  // stage's own instant in src/motion/eventLines.ts) to the event's end the ring stands `wide` wider and its specks fly
+  // `high` higher, out within `out` of that time and easing back over the rest. `before`: the share of the spray that
+  // stands before the touch: 1 while the world's funnel stands at the water through the event and does not lower.
+  gust: { name: 'gust', wide: 1 / 3, rise: 0.25, fall: 0.35 },
+  touch: { name: 'funnel.touch', touchBeats: 3, wide: 0.5, high: 0.6, out: 0.15, before: 1 },
   fill: 30, soft: 2, pass: 'front',
 };
 
