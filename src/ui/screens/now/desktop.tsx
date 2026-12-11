@@ -3,7 +3,7 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Press } from '../../controls/Press';
 import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
-import type { FrameLayout, Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
+import type { FrameLayout, Place, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { DayColumn, dayColumnInks, type DayArrangement } from '../shared/DayColumn';
 import { hoursShown } from './hoursFrom';
 import { hourShown, type HourShown } from './ring';
@@ -14,7 +14,10 @@ import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import type { TypeLayout } from '../../type/roles';
 import { frameLayout } from '../../layout/layout';
-import { typeScale } from '../../type/ease';
+import { easedSize, typeScale } from '../../type/ease';
+import { PICTURE_TRACKING_EM, TEXT_SIZE_FACTOR, TEXT_SIZE_VARIABLE } from '../../type/settings';
+import { titleWidth } from '../../type/width';
+import { ringSeen } from './ringSeen';
 import { between, comes, Crossed, flowOf, fromOld, goes, Seated, Sized, sizedIn, type Flow, type Seat } from '../shared/reflow';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { HOUR_DOT as DOT, HOUR_LIST, HOUR_ROW, HourRowWords, dotLight, dotPlaces, HourTrace, TRACE, tracePath, tracePoints } from './hourWords';
@@ -114,28 +117,107 @@ export function addShows(tap: AddTap | null, place: string, bars: number, offer:
   return offer ? 'add' : null;
 }
 
-function AddPill({ s, place, offer, full, bars, save }: { s: number; place: string; offer: boolean; full: boolean; bars: number; save: (place: string) => void }) {
+/** The text size factor f of R44 as the type's classes read it (src/ui/type/css.ts): a length that hangs on a word's width follows it on the page. */
+const F = `clamp(${TEXT_SIZE_FACTOR.min}, var(${TEXT_SIZE_VARIABLE}, 1), ${TEXT_SIZE_FACTOR.max})`;
+
+/** What the pill's place hangs on, px of the frame: the right end of the place name from the block's corner, the name's height and the size of the pill's word. */
+interface NameEnd {
+  end: number;
+  high: number;
+  word: number;
+}
+
+/** The place's name as a layout writes it: with its state (the canonical form) or alone. */
+function placeWords(values: Values, as: 'canonical' | 'short'): string | null {
+  const name = values.get('place.name');
+  const region = values.get('place.state');
+  return name ? (as === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null;
+}
+
+/**
+ * Where the place name ends, from the type's own advances (src/ui/type/width.ts), so the page and the canvas place
+ * the pill by one number. Inside a move between two layouts the sizes are the eased ones the block wears (`Sized`)
+ * and the end follows the name as it is drawn: a name that grows makes room over the first half, one that shrinks
+ * closes up over the second, one whose letters differ steps at the half, where the letters cross.
+ */
+function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | null {
+  const { frame, values } = props;
+  const here = placeWords(values, form);
+  if (here === null) return null;
+  const flow = flowOf(props, 'place');
+  const px = (role: 'title' | 'rowWord'): number =>
+    flow
+      ? easedSize(roleSize(role, flow.from), roleSize(role, flow.here), { layout: flow.from, s: flow.rests?.[0] ?? flow.was }, { layout: flow.here, s: flow.s, rest: flow.rests?.[1] }, flow.size) * typeScale(flow.here, flow.s)
+      : roleSize(role, frame.layout) * typeScale(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone', frame.s);
+  const high = px('title');
+  const wide = (words: string): number => titleWidth(words, high, PICTURE_TRACKING_EM.title);
+  let end = wide(here);
+  const was = flow ? placeWords(values, PLACE_ON_NOW[flow.from].form) : null;
+  if (flow && was !== null && was !== here) {
+    const share = here.startsWith(was) ? Math.min(1, 2 * flow.arrange) : was.startsWith(here) ? Math.max(0, 2 * flow.arrange - 1) : flow.arrange < 0.5 ? 0 : 1;
+    end = wide(was) + (end - wide(was)) * share;
+  }
+  return { end, high, word: px('rowWord') };
+}
+
+/** The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle on the name's. */
+function pillBox(seat: NameEnd, word: string, s: number): { x: number; y: number; width: number; height: number } {
+  const height = ADD.height * s;
+  return { x: seat.end + ADD.gap * s, y: (seat.high - height) / 2, width: 2 * ADD.pad * s + lineWide(word, seat.word), height };
+}
+
+/** What a place offers: true where it is neither saved nor the current place. */
+const addOffered = (props: ScreenProps): boolean => !props.values.ids('place').includes(props.address.place) && props.values.get('place.is_current')?.raw !== true;
+
+/**
+ * The pill's glass, for the canvas (`screenPanels`, icons.ts): the box the page draws the pill in, in px of the
+ * frame, while "Add" or "Added" stands; null where neither does. Pure but for the last tap, which the pill keeps.
+ */
+export function addPanelBox(props: ScreenProps): { x: number; y: number; width: number; height: number } | null {
+  const { frame, address, state } = props;
+  if (!address.place || state.bare) return null;
+  const shows = addShows(addRead(), address.place, props.time.motionBars, addOffered(props));
+  if (shows !== 'add' && shows !== 'added') return null;
+  const on = placeOn(frame);
+  const seat = nameEnd(props, on.form);
+  if (seat === null) return null;
+  const box = pillBox(seat, shows === 'add' ? copy.action.add : copy.action.added, frame.s);
+  const inFrame = on.at.space === 'frame';
+  return { ...box, x: (inFrame ? on.at.x : frame.x(on.at.x)) + box.x, y: (inFrame ? on.at.y : frame.y(on.at.y)) + box.y };
+}
+
+/**
+ * The pill, at its seat after the name. Its glass is the canvas's (`addPanelBox`); the fill here is the page's own,
+ * the named fallback, which the frame sets to nothing where the canvas draws the glass.
+ */
+function AddPill({ s, seat, place, offer, full, bars, save }: { s: number; seat: NameEnd; place: string; offer: boolean; full: boolean; bars: number; save: (place: string) => void }) {
   const tap = useSyncExternalStore(addListen, addRead, addRead);
   const shows = addShows(tap, place, bars, offer);
   const held = shows === 'added' || shows === 'refused' ? { refused: shows === 'refused' } : null;
-  if (held?.refused) return <span role="status" data-add="refused"><T role="body">{copy.placesLimit}</T></span>;
+  // The line of R34 is type alone: it stands where the pill would, its middle on the name's.
+  if (held?.refused) return <span role="status" data-add="refused" style={{ position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: 0, height: `calc(${seat.high}px * ${F})`, display: 'flex', alignItems: 'center' }}><T role="body">{copy.placesLimit}</T></span>;
   if (!held && !offer) return null;
-  const height = ADD.height * s;
-  const look: CSSProperties = { display: 'flex', alignItems: 'center', height, padding: `0 ${ADD.pad * s}px`, borderRadius: height / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${FLAT.edge}` };
-  if (held) return <span role="status" data-add="added" style={look}><T role="rowWord" lit>{copy.action.added}</T></span>;
+  const box = pillBox(seat, held ? copy.action.added : copy.action.add, s);
+  // With the text size raised (R44) the name and the word are wider by f: the pill follows them on the page.
+  const at: CSSProperties = { position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
+  const look: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: `calc(${2 * ADD.pad * s}px + ${box.width - 2 * ADD.pad * s}px * ${F})`, height: box.height, borderRadius: box.height / 2, background: `var(--page-glass, ${FLAT.glass})`, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px var(--page-edge, ${FLAT.edge})` };
+  if (held) return <span role="status" data-add="added" style={{ ...at, ...look }}><T role="rowWord" lit>{copy.action.added}</T></span>;
+  // `data-glass-of`: the name of the pill's glass on the canvas (`screenPanels`), which the pointer reads before the part's.
   return (
-    <Press
-      glass
-      part="add"
-      onPress={() => {
-        tapped = { place, bars, refused: full };
-        addTold.forEach((changed) => changed());
-        if (!full) save(place);
-      }}
-      style={look}
-    >
-      <T role="rowWord" lit>{copy.action.add}</T>
-    </Press>
+    <span style={at} data-glass-of="place:add">
+      <Press
+        glass
+        part="add"
+        onPress={() => {
+          tapped = { place, bars, refused: full };
+          addTold.forEach((changed) => changed());
+          if (!full) save(place);
+        }}
+        style={look}
+      >
+        <T role="rowWord" lit>{copy.action.add}</T>
+      </Press>
+    </span>
   );
 }
 
@@ -147,18 +229,12 @@ function turnedHour(props: ScreenProps): HourShown | null {
 /**
  * The place block inside a move between two layouts. A line whose longer form begins with its shorter one keeps
  * those words standing and brings the rest in over the second half of `arrange` (or lets it go over the first); the
- * pill beside the name is shifted by the rest's width over the other half, so it follows the name's end and its
- * shift ends at nothing. A line whose letters differ otherwise goes out whole, then comes in.
+ * pill beside the name moves over the other half, so it follows the name's end (`nameEnd`). A line whose letters
+ * differ otherwise goes out whole, then comes in.
  */
 function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY, lineYWas, children }: { frame: FrameLayout; flow: Flow; place: string | null; placeWas: string | null; line: string; lineWas: string; note: string | null; lineY: number; lineYWas: number; children?: ReactNode }) {
   const grows = place !== null && placeWas !== null ? restAfter(place, placeWas) : null;
   const shrinks = place !== null && placeWas !== null ? restAfter(placeWas, place) : null;
-  const rest = grows ?? shrinks;
-  // The rest's width as the type's own advances give it (src/ui/type/width.ts), px of the frame, at the size of the layout that has it.
-  const restWide = rest === null ? 0 : lineWide(rest, roleSize('title', grows !== null ? flow.here : flow.from)) * (grows !== null ? typeScale(flow.here, flow.rests?.[1] ?? flow.s) : typeScale(flow.from, flow.rests?.[0] ?? flow.was));
-  // Wider: the pill makes room over the first half and the letters come over the second. Narrower: the letters go
-  // over the first half and the pill closes up over the second, the room kept by the letters unseen.
-  const pillShift = grows !== null ? -restWide * Math.max(0, 1 - 2 * flow.arrange) : shrinks !== null ? -restWide * Math.max(0, 2 * flow.arrange - 1) : 0;
   const lineGrows = note === null ? restAfter(line, lineWas) : null;
   const lineShrinks = note === null ? restAfter(lineWas, line) : null;
   // The two lines differ by one stretch in their middle (the clock time before the day's mode): the words both have
@@ -183,18 +259,16 @@ function PlaceInMove({ frame, flow, place, placeWas, line, lineWas, note, lineY,
       <Box>
         {place !== null ? (
           <Put frame={frame} y={0}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
-              {grows !== null ? (
-                <T role="title" heading>{placeWas}<span data-comes="" style={seen(comes(flow))}>{grows}</span></T>
-              ) : shrinks !== null ? (
-                <T role="title" heading>{place}<span data-goes="" style={seen(goes(flow))}>{shrinks}</span></T>
-              ) : place === placeWas || placeWas === null ? (
-                <T role="title" heading>{place}</T>
-              ) : (
-                <Crossed flow={flow} was={<T role="title" heading>{placeWas}</T>}><T role="title" heading>{place}</T></Crossed>
-              )}
-              {children ? <span data-rides="" style={{ display: 'block', transform: pillShift !== 0 ? `translateX(${pillShift}px)` : undefined }}>{children}</span> : null}
-            </span>
+            {grows !== null ? (
+              <T role="title" heading>{placeWas}<span data-comes="" style={seen(comes(flow))}>{grows}</span></T>
+            ) : shrinks !== null ? (
+              <T role="title" heading>{place}<span data-goes="" style={seen(goes(flow))}>{shrinks}</span></T>
+            ) : place === placeWas || placeWas === null ? (
+              <T role="title" heading>{place}</T>
+            ) : (
+              <Crossed flow={flow} was={<T role="title" heading>{placeWas}</T>}><T role="title" heading>{place}</T></Crossed>
+            )}
+            {children}
           </Put>
         ) : (
           <Unseen>{copy.tab.now}</Unseen>
@@ -226,6 +300,17 @@ export const PLACE_ON_NOW: Record<TypeLayout, { form: 'canonical' | 'short'; lin
   iphone: { form: 'short', lineY: 27 },
 };
 
+/**
+ * Where a layout puts the place block and how it sets it: the one arithmetic the layouts' parts and the pill's glass
+ * read. iPhone with no bands of its own (and any layout with none of these) is laid as Desktop is.
+ */
+export function placeOn(frame: FrameLayout): { at: Place; form: 'canonical' | 'short'; lineY: number } {
+  if (frame.layout === 'ipad') return { at: { x: 44, y: 43 }, ...PLACE_ON_NOW.ipad };
+  if (frame.layout === 'short') return { at: { x: frame.margin, y: frame.top, space: 'frame' }, form: 'short', lineY: 25 };
+  if (frame.layout === 'iphone' && frame.bands && ringSeen(frame)) return { at: { x: frame.margin, y: frame.bands.controlsTop + frame.s, space: 'frame' }, ...PLACE_ON_NOW.iphone };
+  return { at: { x: 50, y: 47 }, ...PLACE_ON_NOW.desktop };
+}
+
 /** `whole` as what `less` begins with, the one stretch `less` lacks, and what `less` ends with; null where `less` is not `whole` with a stretch out of its middle. */
 function midOf(whole: string, less: string): [string, string, string] | null {
   let head = 0;
@@ -239,14 +324,11 @@ function restAfter(whole: string, begins: string): string | null {
   return whole !== begins && begins !== '' && whole.startsWith(begins) ? whole.slice(begins.length) : null;
 }
 
-export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
+export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; form: 'canonical' | 'short'; lineY: number } = placeOn(props.frame)): ScreenPart[] {
   const { frame, values, address, state } = props;
-  const name = values.get('place.name');
-  const region = values.get('place.state');
   const date = state.bare ? undefined : values.get('place.date');
   const time = state.bare ? undefined : values.get('place.time');
-  const placeIn = (as: 'canonical' | 'short'): string | null => (name ? (as === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null);
-  const place = placeIn(form);
+  const place = placeWords(values, form);
   // While the hours are turned the line gives the hour shown wherever it gives a time (R50). Past midnight it names
   // the next day by its weekday: no value carries that day's date written out.
   const shown = turnedHour(props);
@@ -268,6 +350,9 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   const sizeOf = (role: 'title' | 'body'): number => roleSize(role, frame.layout);
   const lineWords = line === '' && state.note === null ? '' : `${line}${state.note !== null ? `${SEPARATOR}${state.note}` : ''}`;
   const wide = Math.max(lineWide(place, sizeOf('title')), lineWide(lineWords, sizeOf('body')));
+  // The pill after the name, at the seat the name's end gives it; its glass is handed to the canvas from the same seat (`addPanelBox`).
+  const seat = address.place && !state.bare ? nameEnd(props, form) : null;
+  const pill = seat ? <AddPill s={frame.s} seat={seat} place={address.place} offer={addOffered(props)} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} /> : null;
   return [
     {
       name: 'place',
@@ -277,21 +362,15 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       title: true,
       content:
         flow && old ? (
-          <PlaceInMove frame={frame} flow={flow} place={place} placeWas={placeIn(old.form)} line={line} lineWas={lineIn(old.form)} note={state.note} lineY={lineY} lineYWas={old.lineY}>
-            {address.place && !state.bare ? (
-              <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} />
-            ) : null}
+          <PlaceInMove frame={frame} flow={flow} place={place} placeWas={placeWords(values, old.form)} line={line} lineWas={lineIn(old.form)} note={state.note} lineY={lineY} lineYWas={old.lineY}>
+            {pill}
           </PlaceInMove>
         ) : (
         <Box>
           {place !== null ? (
             <Put frame={frame} y={0}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
-                <T role="title" heading>{place}</T>
-                {address.place && !state.bare ? (
-                  <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} />
-                ) : null}
-              </span>
+              <T role="title" heading>{place}</T>
+              {pill}
             </Put>
           ) : (
             <Unseen>{copy.tab.now}</Unseen>
@@ -728,7 +807,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
 
 export function desktopParts(props: ScreenProps): ScreenPart[] {
   return [
-    ...placePart(props, { x: 50, y: 47 }, PLACE_ON_NOW.desktop.form, PLACE_ON_NOW.desktop.lineY),
+    ...placePart(props),
     ...heroPart(props, { x: 50, y: 150 }, heroRowsOn('desktop', props.frame)),
     ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),

@@ -36,7 +36,6 @@ export const WORLD_THINGS: readonly WorldThing[] = [
   { id: 'world.band', part: null, parts: { haze: 'haze-band' } },
   { id: 'world.billows', part: null, parts: { smoke: 'smoke-billows' } },
   { id: 'world.embers', part: null, parts: { smoke: 'smoke-embers' } },
-  { id: 'world.dust', part: null, parts: { dust: 'dust-air' } },
   { id: 'world.high-cloud', part: null, parts: { windy: 'windy-high-cloud' } },
   { id: 'world.haze', part: null, parts: { hot: 'hot-haze' } },
   { id: 'world.sea-smoke', part: null, parts: { cold: 'cold-sea-smoke' } },

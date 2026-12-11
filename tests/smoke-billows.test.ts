@@ -1,0 +1,77 @@
+// The smoke's billows (kit/spec/MOTION.md 3.14) as a first form: "Billows roll as they travel, turning over on
+// themselves, in at least 4 depth layers, some passing in front of the orb"; "near smoke 4% of the frame's width per
+// beat, far smoke 1.5%"; under reduced motion "smoke at half speed"; the check "smoke has depth and rolling, never
+// only thins in place". Pinned here: what the words say, not the look's numbers.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel } from '../src/world/smoke';
+import type { WorldObject } from '../src/core/frame';
+
+const text = readFileSync('src/world/smoke/index.ts', 'utf8');
+const world = readFileSync('src/world/index.ts', 'utf8');
+
+describe("smoke's billows", () => {
+  it('stand in at least 4 depth layers behind the sculpture and one before it, the near ones faster', () => {
+    expect(BILLOWS.layers.length).toBeGreaterThanOrEqual(4);
+    expect(billowLayers('final')).toBe(BILLOWS.layers.length);
+    expect(billowLayers('high')).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < BILLOWS.layers.length; i++) {
+      expect(BILLOWS.layers[i]!.at).toBeLessThan(BILLOWS.layers[i - 1]!.at);
+      expect(BILLOWS.layers[i]!.travel).toBeGreaterThan(BILLOWS.layers[i - 1]!.travel);
+    }
+    expect(BILLOWS.front.travel).toBeGreaterThan(BILLOWS.layers[BILLOWS.layers.length - 1]!.travel);
+    expect(BILLOWS.passes).toContain('front');
+    expect(BILLOWS.passes).toContain('behind');
+  });
+
+  it('never hides the orb: the card before the sculpture is thin', () => {
+    expect(BILLOWS.front.cover).toBeLessThanOrEqual(0.4);
+    expect(BILLOWS.front.cover).toBeGreaterThan(0);
+  });
+
+  it('every layer travels and rolls: none only thins in place', () => {
+    for (const layer of [...BILLOWS.layers, BILLOWS.front]) {
+      expect(layer.travel).toBeGreaterThan(0);
+      expect(layer.roll).toBeGreaterThan(0);
+    }
+    // Both reads of the loop move at the layer's speed; the loop's share only mixes them.
+    expect(BILLOWS_FRAG).toContain('mix(field(q, l), field(q, l - 1.0), l)');
+    expect(BILLOWS_FRAG).toContain('q.x - uFlow.x * t');
+    expect(BILLOWS_FRAG).toContain('uLayer.z + uFlow.y * t');
+  });
+
+  it('goes with the wind across the view, and to the right where the frame has no wind', () => {
+    expect(billowWind({ windFromDeg: null, windMph: null }, 0)).toBe(1);
+    // The eye looks north; a wind from the west blows to the east: to the right.
+    expect(billowWind({ windFromDeg: 270, windMph: BILLOWS.windMph }, 0)).toBeCloseTo(1, 6);
+    expect(billowWind({ windFromDeg: 90, windMph: BILLOWS.windMph }, 0)).toBeCloseTo(-1, 6);
+    // Held between its two shares.
+    expect(billowWind({ windFromDeg: 270, windMph: 100 }, 0)).toBe(BILLOWS.windK[1]);
+    expect(billowWind({ windFromDeg: 270, windMph: 0 }, 0)).toBe(BILLOWS.windK[0]);
+  });
+
+  it('goes at half speed under reduced motion', () => {
+    expect(BILLOWS.reducedK).toBe(0.5);
+    expect(text).toContain('frame.reducedMotion === true ? B.reducedK : 1');
+  });
+
+  it('a nearer card fills the same part of the view from where the eye stands', () => {
+    const object = { box: [10, 4, 0.2], at: { position: [0, 3, -60], rotation: [0, 0, 0], scale: [1, 1, 1] } } as unknown as WorldObject;
+    const eye: [number, number, number] = [0, 1, 2];
+    for (const share of [1, 0.6, 0.3]) {
+      const m = cardModel(object, eye, share);
+      const corner = new Vector3(0.5, 0.5, 0).applyMatrix4(m), far = new Vector3(0.5, 0.5, 0).applyMatrix4(cardModel(object, eye, 1));
+      const a = corner.sub(new Vector3(...eye)), b = far.sub(new Vector3(...eye));
+      expect(a.clone().normalize().distanceTo(b.clone().normalize())).toBeLessThan(1e-6);
+      expect(a.length() / b.length()).toBeCloseTo(share, 6);
+    }
+  });
+
+  it('is given to the world as a built part, with no lamp and no clock of its own', () => {
+    expect(world).toContain("import { registerSmokeParts } from './smoke'");
+    expect(world).toContain('registerSmokeParts(registerPart);');
+    expect(text).not.toMatch(/Date\.now|performance\.now|Math\.random/);
+    expect(text).toContain('glassOfFrame(renderer)');
+  });
+});
