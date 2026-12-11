@@ -23,7 +23,7 @@ import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
 /** The slide the frame drawn is in: the layout left, how far the move's word has come (`place`) and its share. */
-export interface SlideNow { from: LayoutName; way: number; share: number }
+export interface SlideNow { from: LayoutName; way: number; share: number; /** LAB (the fade cell): a visitor's own window: the address names no size. Never so on the film's road, which hands no slide. */ own?: boolean }
 
 /** One part's pose: a shift in px of the frame and a scale about `at`, its top left at rest; `shown` is how much of it is seen. */
 export interface Slid { x: number; y: number; k: number; shown: number; at: readonly [number, number] }
@@ -72,7 +72,10 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   // From iPhone the tab pill and the four readings stand (see the head of this file).
   const held = now.from === 'iphone' ? /^(tab-p|reading)/ : null;
   // What comes in does so over the move's last quarter: by then the picture under it has under a sixth of its way left.
-  const shown = clamp(now.share * 4 - 3);
+  // LAB (the fade cell; the lead's D447 item 3 and D449 item 4): on a cut in a visitor's own window (`now.own`) the world stands as arrived
+  // from the move's first frame (the seam cell, src/capture/drawn.ts `cutNow`), so what comes in does so with it, over the move's FIRST
+  // quarter: nothing is still on its way under the words.
+  const shown = now.own && !fits ? clamp(now.share * 4) : clamp(now.share * 4 - 3);
   return (name) => {
     const at = here.get(name);
     if (!at) return null;

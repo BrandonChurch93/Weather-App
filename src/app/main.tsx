@@ -455,7 +455,8 @@ function start(): void {
     if (!runs && slideBegun) return null;
     slideBegun = runs;
     slideWay = 1 - slideLeft * (runs ? 1 - moving.state.place : 1);
-    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0 };
+    // LAB (the fade cell): `own` says the window is the visitor's own (the address names no size), where a cut lets the world stand as arrived.
+    return { from: slideFrom, way: slideWay, share: runs ? moving.state.share : 0, own: !isSized() };
   };
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels => {
     const props = facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead);
