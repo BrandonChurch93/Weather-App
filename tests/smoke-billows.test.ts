@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
 const text = readFileSync('src/world/smoke/index.ts', 'utf8');
@@ -94,6 +94,14 @@ describe("smoke's billows", () => {
     expect(flareAt([event('flare', 1), event('flare', 0.5)])).toBe(1);
     expect(BILLOWS.flareFront).toBeGreaterThanOrEqual(0);
     expect(BILLOWS.flareFront).toBeLessThan(1);
+  });
+
+  it("the orb's core: 20% brighter in a `flare`, a dull coal in a `gust`, and as it was with neither", () => {
+    expect(coreLevel(undefined)).toBe(1);
+    expect(coreLevel([event('flare', 0.4)])).toBeCloseTo(1.2, 9);
+    expect(coreLevel([event('gust', 0.5)])).toBeCloseTo(1 - BILLOWS.coreCoal, 9);
+    expect(coreLevel([event('gust', 0.5)])).toBeLessThan(0.7);
+    expect(coreLevel([event('flare', 1), event('gust', 0)])).toBeCloseTo(1, 9);
   });
 
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {

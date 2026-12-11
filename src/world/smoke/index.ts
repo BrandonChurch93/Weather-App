@@ -69,6 +69,12 @@ export const BILLOWS = {
    * brightening is the orb's own.
    */
   flare: 'flare', flareFront: 0.15, flareRise: 0.25, flareHold: 0.5,
+  /**
+   * The orb's core by the two events (MOTION 3.14: in a `flare` "the core brightens 20%"; it "dims to a dull coal when
+   * thick smoke crosses it"). The thick smoke is the event `gust` here, not a read of the field where the orb stands:
+   * at the gust's height the core keeps `1 - coreCoal` of its light.
+   */
+  coreFlare: 0.2, coreCoal: 0.5,
   /** The field: the tile's body, puffs and threads, by these shares; its middle level (measured on the tile: 0.58, a tenth of it under 0.45 and a tenth over 0.69); how far the place is bent by a second read (tiles); how far the field rises a loop (tiles). */
   mix: [0.5, 0.38, 0.12], mean: 0.58, warp: 0.16, rise: 0.04,
   /** The finer read over the first: how many times finer, and its share of the field. */
@@ -152,6 +158,11 @@ export function gustAt(events: readonly WorldEvent[] | undefined): number {
 /** The event `flare` as a share, 0 to 1: the gap opens over the event's first quarter, is held to its half and closes over the rest; 0 with no flare. */
 export function flareAt(events: readonly WorldEvent[] | undefined): number {
   return most(events, B.flare, (event) => (event.share < B.flareRise ? ease(event.share / B.flareRise) : event.share < B.flareHold ? 1 : 1 - ease((event.share - B.flareHold) / (1 - B.flareHold))));
+}
+
+/** The level of the orb's core by the smoke's events, as a factor on its light: up by `coreFlare` in a `flare`, down by `coreCoal` in a `gust`; 1 with neither. */
+export function coreLevel(events: readonly WorldEvent[] | undefined): number {
+  return (1 + B.coreFlare * flareAt(events)) * (1 - B.coreCoal * gustAt(events));
 }
 
 /** How many of the layers behind a level draws. */
