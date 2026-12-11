@@ -49,7 +49,7 @@ export interface PillRest { layout: LayoutName; frame: FrameLayout; s: number; x
  * `comes`. On the pair laid by the window the same over the room's step, from `pair`. `rim`: px past the edge, for the glass's rim.
  * Before this the two parts thinned and formed in place (way 2): refused by the lead's look (no pill at all for most of the move).
  */
-export const PILL = { leaves: 0.4, comes: 0.4, gap: 0.1, begins: 19 / 60, pair: 13 / 60, rim: 6 } as const;
+export const PILL = { leaves: 0.4, comes: 0.4, gap: 0.1, begins: 27 / 60, pair: 13 / 60, rim: 6 } as const;
 /**
  * LAB (step 2; the lead's ruling of Dec 9, 2026, 8:46 PM MT): the search control ends its travel at `long` of the move's time, on its own
  * ease over that window, so the pill that forms beside it forms beside a neighbour that has arrived ("room first, then the forming").
