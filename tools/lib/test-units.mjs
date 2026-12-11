@@ -89,9 +89,9 @@ export function outcomeOf({ timedOut, hadSeconds, own = false, beganHold = false
   return !own && !beganHold && hadSeconds < WHOLE_HOLD_SECONDS ? 'cut' : 'ran out';
 }
 
-/** A run's own count lines out of its output: vitest's two, or node's six. */
+/** A run's own count lines out of its output, the colour codes of a terminal taken off first: vitest's two, or node's six. */
 export function countsOf(kind, text) {
-  const clean = String(text);
+  const clean = String(text).replace(/\x1b\[[0-9;]*m/g, '');
   const lines = clean.split('\n').filter((line) => (kind === 'typed' ? /^\s*(Test Files|Tests)\s/.test(line) : /^# (tests|pass|fail|cancelled|skipped|todo) \d+$/.test(line.trim())));
   return lines.map((line) => line.trim().replace(/\s+/g, ' ')).join('; ');
 }
