@@ -1,13 +1,14 @@
 // The `tonight` unit's staging (kit/spec/MOTION.md 7.3 and 12.6): a long
 // glass tube across the sea, cut by both side edges, with an hour sculpture
-// over each hour. Stand-in boxes; the tube runs where the approved pictures
-// have it and each hour object hovers over it under its label, not yet on the
-// night's temperatures.
+// over each hour. The tube is one round glass body (the stage's part `ribbon`)
+// and each hour is the family's own icon by staging; the glow at the sunrise is
+// still a named stand-in. The tube runs where the approved pictures have it and
+// each hour hovers over it under its label, not yet on the night's temperatures.
 
 import { defineScene, iconCodeOf, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_ICON_PART, HOUR_OVER_TUBE_PX, HOUR_POINTS, LAB_BORROWED, LAB_HOUR_WIDTHS, LAB_SUNRISE_GLOW_SEEN, LAB_TUBE_M, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
+import { HOUR_ICON_PART, HOUR_OVER_TUBE_PX, HOUR_POINTS, LAB_BORROWED, LAB_HOUR_WIDTHS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
 
 const UNIT = 'tonight';
 
@@ -17,14 +18,14 @@ const DEG_PER_RAD = 180 / Math.PI;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'ribbon', HOUR_ICON_PART, ...(LAB_SUNRISE_GLOW_SEEN ? ['sunrise-glow'] : [])],
+  parts: ['sky', 'light', 'water', 'ribbon', HOUR_ICON_PART, 'sunrise-glow'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
     const heroes = cameraConfig(config).heroes;
     const rest = screenRest(config, UNIT, layout);
     const mPerPx = metresPerPx(config, layout, rest.distanceM);
-    const tube = LAB_TUBE_M;
+    const tube = heroes.ribbon.tubeM;
     const hour = heroes.hourSculpture.widthM;
     const hover = heroes.ribbon.hoverM[layout];
     const frameWidthM = config.sizes[layout].width * mPerPx;
@@ -127,7 +128,7 @@ export default defineScene({
     };
     const wanted = hours === null ? centres[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)].x : columnAt(hours);
     const glowX = Math.min(end, Math.max(-end, wanted));
-    if (LAB_SUNRISE_GLOW_SEEN) objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
+    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
