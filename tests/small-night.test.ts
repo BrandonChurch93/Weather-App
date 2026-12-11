@@ -7,8 +7,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume } from '../src/world/family/geometry';
 import { builtParts } from '../src/world';
-import { NIGHT_PARTS, nightDress, nightMesh, nightSpanM } from '../src/world/small/night';
-import { NIGHT_BODIES } from '../src/world/small/settings';
+import { KIND_BODIES } from '../src/motion/travellers';
+import { arrivalDress, DOOR_GRADES } from '../src/world/small/arrival';
+import { programName } from '../src/world/small/door';
+import { leavingDress, NIGHT_PARTS, nightDress, nightMesh, nightSpanM } from '../src/world/small/night';
+import { ARRIVAL, CROSSING, NIGHT_BODIES } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 import { readJson } from './helpers';
 
@@ -39,6 +42,32 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
       expect(dress.grade).toBe('full');
       expect(dress.fire).toBeUndefined();
       expect(dress.inner).toBeUndefined();
+    }
+  });
+  it('a change of hero between two night bodies (fault 313): one text a body whole or leaving, the leaving body whole in form and melting by its level, the old part drawn first', () => {
+    // Every night body names the glass's plain arrival, so the leaving body's blend is no text of its own (the lead's term: 0 more programs).
+    for (const part of NIGHT_PARTS) expect(nightDress(NIGHT_BODIES[part]).arrival, part).toEqual({ plain: true, disc: [0, CROSSING.from] });
+    expect(CROSSING.from).toBeGreaterThan(0);
+    expect(CROSSING.from).toBeLessThan(1);
+    expect(CROSSING.grow).toBeGreaterThan(0);
+    expect(KIND_BODIES.pairs.length).toBeGreaterThan(0);
+    for (const [was, will] of KIND_BODIES.pairs) {
+      // The leaving body is drawn by the arriving part's drawer after its own: that drawer must come later in a frame.
+      expect(NIGHT_PARTS.indexOf(was), was).toBeGreaterThanOrEqual(0);
+      expect(NIGHT_PARTS.indexOf(will), will).toBeGreaterThan(NIGHT_PARTS.indexOf(was));
+      const body = NIGHT_BODIES[was], rest = nightDress(body), clouded = arrivalDress(rest, DOOR_GRADES[1], 1, 100);
+      let before = 1;
+      for (let here = 1; here <= ARRIVAL.levels; here += 1) {
+        const dress = leavingDress(body, 1, 100, { glass: 0, here });
+        // The door's own text of a clouded body (./door.ts: a program is made by what a dress names), and not thinned from its outline.
+        expect(programName({ opts: dress, pieced: false }), `${was} ${here}`).toBe(programName({ opts: clouded, pieced: false }));
+        expect(dress.edgeCoverPx).toBe(rest.edgeCoverPx);
+        expect(dress.blur).toBeCloseTo(1 - (1 - (rest.blur ?? 0)) * (here / ARRIVAL.levels), 12);
+        expect(dress.blur!).toBeLessThanOrEqual(before);
+        before = dress.blur!;
+      }
+      expect(before).toBeCloseTo(rest.blur ?? 0, 12);
+      expect(leavingDress(body, 1, 100, { glass: ARRIVAL.levels, here: ARRIVAL.levels })).toEqual(rest);
     }
   });
   it('each body is closed, outward, the same on every make, and inside its budget', () => {

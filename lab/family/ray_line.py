@@ -1,14 +1,14 @@
 # ray_line.py: the picture's ray read ACROSS its width (the lead's order of Dec 9, 2026, 4:20 AM MT, item 3): the bright lines, the darker place between them, the sea just outside.
-# Use, from the repo's root: python3 lab/family/ray_line.py desktop|iphone [<our still.png> <middle x> <middle y> <ball px> <tips px>] [u ...]   (u: the share of the seen way out, from 1.04 of the ball's outline to the tips; unsaid 0.35 0.5 0.65)
+# Use, from the repo's root: python3 lab/family/ray_line.py desktop|ipad|iphone [<our still.png> <middle x> <middle y> <ball px> <tips px>] [u ...]   (u: the share of the seen way out, from 1.04 of the ball's outline to the tips; unsaid 0.35 0.5 0.65)
 # The week row's lone sun (FRI) on the approved Now page, at 1 to 1, or on a still of ours. The twelve rays' ways out: how far the colour stands off its ground (the median of a 41 px
 # window, summed over the channels), summed on nine circles from 0.3 to 0.7 of the seen way out and smoothed over 6 degrees; the twelve highest tops at least 18 degrees apart. Through each middle one straight cut ACROSS the ray, 14 px to each side, read every quarter pixel (bilinear). On a cut: the sea is the median of the two ends (the
-# outer 4 px of each); the ray runs from the first to the last place, within 10 px of the middle (7 on iPhone), that stands above the sea by a quarter of the highest rise (two lines with a dim middle are one ray); an edge's line is the highest place in that edge's 40% of the ray,
+# outer 4 px of each); the ray runs from the first to the last place, within 10 px of the middle (8.5 on iPad, 7 on iPhone), that stands above the sea by a quarter of the highest rise (two lines with a dim middle are one ray); an edge's line is the highest place in that edge's 40% of the ray,
 # its width where it stands above half way from the middle's lowest to its peak; the middle is the lowest place between the two lines, its colour the mean of 1 px about it.
 # A side is named by the way its edge FACES on the screen (the outward normal of that edge, degrees, 0 right, 90 down, 270 up).
 import sys, glob, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-P={'desktop':(glob.glob('references/approved/screens/desktop/*01 Now*')[0],(752.0,1184.3),56.25,90.8),'iphone':(glob.glob('references/approved/screens/iphone/*01 Now*')[0],(281.3,2039.9),31.0,53.5)}
+P={'desktop':(glob.glob('references/approved/screens/desktop/*01 Now*')[0],(752.0,1184.3),56.25,90.8),'ipad':(glob.glob('references/approved/screens/ipad/*01 Now*')[0],(653.2,1338.9),41.75,67.8),'iphone':(glob.glob('references/approved/screens/iphone/*01 Now*')[0],(281.3,2039.9),31.0,53.5)}
 def rays_at(A,cx,cy,R,tip,x0,y0):
     d=np.abs(A-np.stack([nd.median_filter(A[:,:,k],size=41) for k in range(3)],axis=2)).sum(axis=2); n=1440; th=np.arange(n)*2*np.pi/n; sc=np.zeros(n)
     for u in np.linspace(0.3,0.7,9):
@@ -27,7 +27,7 @@ def read(layout,u,say=True,ours=None):
         s=np.arange(-14,14.01,0.25); tx,ty=-np.sin(t),np.cos(t)
         c=np.stack([nd.map_coordinates(a[:,:,k],[cy+r*np.sin(t)+s*ty,cx+r*np.cos(t)+s*tx],order=1) for k in range(3)],axis=1); l=c.mean(axis=1)
         ends=np.concatenate([c[:16],c[-16:]]); sea=np.median(ends,axis=0); sl=sea.mean()
-        reach=(10 if layout=='desktop' else 7); inside=np.abs(s)<=reach
+        reach={'desktop':10,'ipad':8.5,'iphone':7}[layout]; inside=np.abs(s)<=reach
         on=(l>sl+0.25*(l[inside].max()-sl))&inside; idx=np.where(on)[0]; a0,a1=idx[0],idx[-1]; w=(a1-a0+1)/4
         if w<3: continue
         k=max(int((a1-a0)*0.4),1); p0=a0+int(l[a0:a0+k+1].argmax()); p1=a1-k+int(l[a1-k:a1+1].argmax())

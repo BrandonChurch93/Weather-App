@@ -8,16 +8,36 @@
         "hours": 24,
         "words": "Hi, you've been doing a wonderful job, but the quality is not good enough yet for the graphics and the 3-D work, or the animations let's do another 24 hours of constant iteration and let's take a look at where we are at then?",
         "date": "2026-12-08"
+      },
+      {
+        "hours": 12,
+        "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better.",
+        "date": "2026-12-09"
+      },
+      {
+        "hours": 12,
+        "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better. [Brandon, Dec 9, 10:28 AM MT. Applied a second time at the 72-hour expiry by the lead under decision D397; no new words from him.]",
+        "date": "2026-12-09"
+      },
+      {
+        "hours": 12,
+        "words": "We need to extend the quality hours until this looks perfect the animations need to be much much better. [Brandon, Dec 9, 10:28 AM MT. Applied a third time at the 84-hour expiry by the lead under decision D397; no new words from him.]",
+        "date": "2026-12-10"
+      },
+      {
+        "hours": 18,
+        "words": "There is no time limit just keep working until it's close as you can possibly get it bare minimum of 18 hours [Brandon, Dec 10, 2:30 PM MT, in the chat, one minute after his 2:29 PM message \"Please give me an update on where you're at? I just looked at your most recent images and they still don't look nowhere near as good as the approved images. We need to keep working on that.\" Applied by quality-bar rule 24: 18 hours added. His \"no time limit\" is logged under Notes from Brandon and in D412.]",
+        "date": "2026-12-10"
       }
     ],
-    "usedHours": 56.7461,
+    "usedHours": 98.8511,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
     "check": "answered"
   },
-  "lastTickAt": "2026-12-09T14:58:39.684Z",
-  "lastStatusAt": "2026-12-09T14:58:39.684Z",
+  "lastTickAt": "2026-12-11T09:04:58.802Z",
+  "lastStatusAt": "2026-12-11T09:04:58.802Z",
   "log": [
     {
       "event": "start",
@@ -77,9 +97,9 @@
     {
       "event": "build time",
       "phase": "3",
-      "hours": 74.7212,
+      "hours": 116.8262,
       "firstAt": "2026-12-06T12:23:32.733Z",
-      "lastAt": "2026-12-09T14:58:39.684Z"
+      "lastAt": "2026-12-11T09:04:58.802Z"
     },
     {
       "event": "start",
@@ -108,6 +128,38 @@
     {
       "event": "quality on",
       "at": "2026-12-08T18:14:03.434Z"
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-09T17:34:43.283Z",
+      "hours": 12,
+      "newLimit": 72
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-10T06:22:51.897Z",
+      "hours": 12,
+      "newLimit": 84
+    },
+    {
+      "event": "check waiting",
+      "at": "2026-12-10T17:17:18.723Z"
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-10T18:14:11.386Z",
+      "hours": 12,
+      "newLimit": 96
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-10T21:37:43.858Z",
+      "hours": 18,
+      "newLimit": 114
+    },
+    {
+      "event": "check answered",
+      "at": "2026-12-10T21:37:44.036Z"
     }
   ]
 }

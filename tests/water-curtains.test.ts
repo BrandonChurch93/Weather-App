@@ -20,7 +20,7 @@ describe('the curtains\' image on the sea', () => {
     const line = '{ const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver, farLift, skyLift] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver, read.farLift, read.skyLift]; }); bgMat.uniforms.uSkyLow.value = skyLow; bgMat.uniforms.uSkyLift.value = skyLift; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; (bgMat.uniforms.uFarLift.value as THREE.Vector3).x *= Math.max(farLift, 0); }';
     expect(pipeline.split(line).length - 1).toBe(1);
     expect(pipeline.split('uSkyLow').length - 1).toBe(2); // where the uniform is made and this line
-    expect(pipeline.split('uSteep.').length - 1).toBe(1);
+    expect(pipeline.split('uSteep.').length - 1).toBe(2); // the fall's width here, and the cosine it begins from by kind with the camera close (tests/water-sunny.test.ts)
   });
   it('gives every other kind the old numbers at any nearness, and this kind the old fall on a screen', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
