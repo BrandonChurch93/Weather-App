@@ -488,8 +488,10 @@ ${GUARD}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform float uBehindAll;
 varying vec3 vWp;
 uniform vec2 uPlace;
+uniform vec2 uVeilLean; // the tangent the column leans by, and the height in metres it is counted down from (./setup.ts)
 void main(){
   vec3 wp = vec3(uAreaMid.x + position.x * uVeilOval.x, (position.y + 0.5) * uVeil.y, uAreaMid.y + position.z * uVeilOval.y);
+  wp.x += uVeilLean.x * (uVeilLean.y - wp.y); // the column leans as its drops lean: at each height it stands where they stand
   // vWp stays about the sculpture's axis; the column is set down at its place (uPlace) as it is drawn.
   vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp + vec3(uPlace.x, 0.0, uPlace.y), 1.0);
   gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
@@ -501,13 +503,16 @@ ${GUARD}${ENV_PANO}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft; uniform float uCoat;
 varying vec3 vWp;
 uniform vec2 uPlace;
+uniform vec2 uVeilLean;
 void main(){
   // The eye, about the sculpture's axis: the column stands uPlace from it, so the eye is moved back by the same way.
   vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
   // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
   // sea and the belly.
   vec3 d = safeNormalize(vWp - eye);
-  vec2 o = (eye.xz - uAreaMid) / uVeilOval.xy; vec2 e = d.xz / uVeilOval.xy;
+  // The column leans (uVeilLean): the ray is read in the column's own upright frame, where each height is moved back
+  // by its lean. The move is straight in the ray's length, so the lengths along the ray stay true.
+  vec2 o = (eye.xz - vec2(uVeilLean.x * (uVeilLean.y - eye.y), 0.0) - uAreaMid) / uVeilOval.xy; vec2 e = (d.xz + vec2(uVeilLean.x * d.y, 0.0)) / uVeilOval.xy;
   float qa = max(dot(e, e), 1e-9), qb = dot(o, e), qc = dot(o, o) - 1.0; float disc = qb * qb - qa * qc;
   float root = sqrt(max(disc, 0.0)); float t0 = (-qb - root) / qa, t1 = (-qb + root) / qa;
   float dy = abs(d.y) > 1e-6 ? d.y : 1e-6;
