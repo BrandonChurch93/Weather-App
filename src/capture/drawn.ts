@@ -1548,9 +1548,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (seenDrawn === null || mover.reducedMotion || moverStages(mover, motionBars)) return null;
       const to = stagingFor(width, height, config, frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height)));
       if (to === mover.shown.layout) return null;
-      const input = inputOf(mover.shown);
-      const old = stageFrame(input).camera;
-      const next = stageFrame({ ...input, format: { ...input.format, width, height, reflow: { from: mover.shown.layout, to, share: 0 } } }).camera;
+      const old = stageFrame(inputOf(mover.shown)).camera;
+      // The state shown as the step's first frame stages it: the layout left on the size asked, the interface's own
+      // places (the ring, the week row) by the frame's arithmetic at that size (`seamsOf` reads the size held).
+      const held = css;
+      css = { width, height };
+      let asked: Parameters<typeof stageFrame>[0];
+      try {
+        asked = inputOf(mover.shown);
+      } finally {
+        css = held;
+      }
+      const next = stageFrame({ ...asked, format: { ...asked.format, reflow: { from: mover.shown.layout, to, share: 0 } } }).camera;
       if (old.horizonY === null || next.horizonY === null) return null;
       const scale = next.focalPx / old.focalPx;
       return { scale, x: next.axisX - old.axisX * scale, y: next.horizonY - old.horizonY * scale };
