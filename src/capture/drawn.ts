@@ -28,7 +28,7 @@ import { changedHands } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
-import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
+import { mapPointOf, mapViewAsked, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { RING_PART, ringSeen } from '../scenes/ring';
@@ -677,7 +677,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     reducedMotion: () => mover.reducedMotion,
     bars: () => motionBars,
     lens: mapLens,
-    base: () => mapViewNamed(address.view),
+    // The view the stage's camera has: with none written, the opening view's seat by the place in view (`mapViewAsked`, the stage's line, Dec 11, 2026).
+    base: () => mapViewNamed(mapViewAsked(address, options.values ? options.values(address, worldMs) : null, mapFrame(), config)),
   });
   /** The address as the stage and the face are asked with it: the Map's with the hand's view, while the hand holds one. */
   const seenAddress = (one: Address): Address => {
