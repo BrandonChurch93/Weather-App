@@ -20,7 +20,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, 
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -716,10 +716,12 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
  * A kind's sun at the sculpture's size (the lead's D300): the family's one built sun, drawn where the stage puts the kind's sculpture and as wide as its box (`KIND_SUNS`).
  * `draws`: the kind's first row draws the one body; its other rows are in that draw and draw nothing of their own (a ball with fire in it and a ring of rays is one body of glass, one draw).
  */
-export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean): PartFactory {
+export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean, own?: { readonly row: string; readonly widthShare: number; readonly at: readonly [number, number, number] }): PartFactory {
   return (context) => {
     if (!draws) return { passes: [], draw() {}, info: () => ({ family: 'kind-sun', kind, inTheDrawOf: KIND_SUNS[kind].rows[0] }), dispose() {} };
-    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4(), K: KindSun = KIND_SUNS[kind];
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4();
+    // `own`: the kind's sun on a row of another page (the Sun page's sun on its arch, `ARCH_SUN`): the kind's body and look, the row's own name, width and place.
+    const K: KindSun = own ? { ...KIND_SUNS[kind], rows: [own.row], widthShare: own.widthShare, at: own.at } : KIND_SUNS[kind];
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
@@ -906,4 +908,6 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   register(CRYSTAL.row, createCrystalDrawer());
   // `ice`'s icicles (a first form in place of the stand-in's box).
   register(ICICLES.row, createIciclesDrawer());
+  // The Sun page's sun on its arch (a first form in place of the stand-in's flat ball): Sunny's sun at the stage's box.
+  register(ARCH_SUN.row, createKindSunDrawer(ARCH_SUN.kind, true, ARCH_SUN));
 }

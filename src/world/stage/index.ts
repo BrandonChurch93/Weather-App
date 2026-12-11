@@ -240,8 +240,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
-  // The Sun on the arch, a first form: one glass ball in the middle of its staged box (`ARCH_SUN.ballShare` of its width), the rod's dress with a gold light of its own at its heart.
-  register(ARCH_SUN.part, (context) => createMarksDrawer(context, (suns) => ballBody((suns[0].box[0] * ARCH_SUN.ballShare) / 2), (suns) => ({ ...rodDress((suns[0].box[0] * ARCH_SUN.ballShare) / 2), inner: { own: ARCH_SUN.core.rgb } }), (pass) => pass.objects.length ? [{ at: [0, 0, 0], radiusM: pass.objects[0].box[0] * ARCH_SUN.core.radius, amount: ARCH_SUN.core.amount }] : []));
+  // LAB TRIAL (the rays, the lead's 3:03 PM (b)): the Sun on the arch has no door here; the family's sun with its rays draws the row (src/world/family/index.ts, `ARCH_SUN`).
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
   // Humidity's drop has NO door here (the lead's ruling D517 (a), Dec 11, 2026, 2:26 PM MT: two seats made the part, the first to land stands, and that
   // is the world's body, src/world/glass/drop.ts). The stage's lab drop (./geometry.ts, `dropAir`, `dropWater`, `dropTrim`; ./settings.ts, `DROP`: the
