@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -954,7 +954,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const faceAddress = (): Address => {
     const moving = moveNow(mover, motionBars);
     if (!moving) return moverTarget(mover).address;
-    return moving.move.name !== 'reduced-fade' && moving.state.share < FACE_TURNS_AT_SHARE ? moving.from : moving.to;
+    return moving.move.name !== 'reduced-fade' && !mapStepAlone(moving.from, moving.to) && moving.state.share < FACE_TURNS_AT_SHARE ? moving.from : moving.to;
   };
   /**
    * Now to an instrument and back (9.4; the lead's ruling D256 i 3; src/motion/glyph.ts): the reading's glyph is carried by the move, from

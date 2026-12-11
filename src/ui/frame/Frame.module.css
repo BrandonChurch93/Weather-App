@@ -21,6 +21,10 @@
 .part[data-title] {
   outline: none;
 }
+/* The page held behind the preloader's cover (src/app/main.tsx, `unseen`): its type alone is seen, over the cover's ground. */
+[data-held] .part {
+  visibility: visible;
+}
 /* A step of layout on a live page (`skyOver`, src/app/main.tsx): while the last frame's sky stands in the world's
    place the canvas draws nothing, so the labels of a thing it draws are not shown: the storm's ladder, each label with its tick,
    the hours of the ring and of the plates with the ring's word NOW, the seven days, and what stands on the Map's land
