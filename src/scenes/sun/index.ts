@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { instrumentCamera, instrumentPlace } from '../instruments';
-import { ARCH_DEPTH_SHARE, ARCH_LEG_SHARE, ARCH_PIECES, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
+import { ARCH_PIECES, LAB_ARCH_LEG_IN, LAB_ARCH_OUTLINE, LAB_ARCH_TICKS, LAB_ARCH_TUBE_M, LAB_ARCH_UNDER_SHARE, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'sun';
@@ -22,22 +22,60 @@ export default defineScene({
     const make = heroes.archNarrow.layouts.includes(layout) ? 'narrow' : 'wide';
     const arch = make === 'narrow' ? heroes.archNarrow : heroes.archWide;
     const place = instrumentPlace(config, layout, UNIT);
-    const leg = arch.widthM * ARCH_LEG_SHARE;
-    const depth = arch.widthM * ARCH_DEPTH_SHARE;
     const objects = worldOf(input);
-    // The arch is a half ellipse standing on the water, as the approved pictures 07 have it, made of `ARCH_PIECES` straight pieces: its
-    // centre line reaches the ruled width at the feet and the ruled height at the crown, each piece turned to lie along it.
-    const acrossM = (arch.widthM - leg) / 2;
-    const upM = arch.heightM - leg / 2;
-    const point = (index: number): [number, number] => {
-      const turnAt = (Math.PI * index) / ARCH_PIECES;
-      return [place.x + acrossM * Math.cos(turnAt), upM * Math.sin(turnAt)];
+    // LAB (cell arch, turn 5): the arch is ONE round tube standing in the sea, flat on, its two outlines the picture's BY STATION
+    // (`LAB_ARCH_OUTLINE`): round the half turn the outer and the inner outline run smooth through the stations' radii about the
+    // round's middle, and under that middle each leg stands straight with its foot station's two. The tube's middle line is the
+    // mean of the two outlines and its thickness their difference. It is staged as `ARCH_PIECES` pieces along that line, each
+    // turned to lie along it and as thick as the tube is at its middle; the stage's one body runs smooth through their joints.
+    // Each leg runs on under the water by `LAB_ARCH_UNDER_SHARE` of its thickness, where the glass cuts it.
+    const halfM = arch.widthM / 2, middleM = Math.max(0, arch.heightM - halfM);
+    const outline = LAB_ARCH_OUTLINE[make], spans = outline.length - 1;
+    const outlineAt = (turnShare: number, which: 0 | 1): number => {
+      const along = Math.min(spans, Math.max(0, turnShare * spans)), from = Math.min(spans - 1, Math.floor(along)), t = along - from, t2 = t * t, t3 = t2 * t;
+      const at = (station: number) => outline[Math.min(spans, Math.max(0, station))][which] * halfM;
+      return ((-t3 + 2 * t2 - t) * at(from - 1) + (3 * t3 - 5 * t2 + 2) * at(from) + (-3 * t3 + 4 * t2 + t) * at(from + 1) + (t3 - t2) * at(from + 2)) / 2;
+    };
+    const lineAt = (turnShare: number) => (outlineAt(turnShare, 0) + outlineAt(turnShare, 1)) / 2;
+    // TURN 8: how far a leg stands in toward the arch's middle at a height under the round's middle (`LAB_ARCH_LEG_IN`), metres.
+    const legIn = (leg: 'right' | 'left', heightM: number): number => {
+      const list = LAB_ARCH_LEG_IN[make][leg], ends = list.length - 1;
+      if (ends < 1 || middleM <= 0) return list[0] * halfM;
+      const along = Math.min(ends, Math.max(0, (1 - heightM / middleM) * ends)), from = Math.min(ends - 1, Math.floor(along)), t = along - from, t2 = t * t, t3 = t2 * t;
+      const at = (station: number) => list[Math.min(ends, Math.max(0, station))] * halfM;
+      return ((-t3 + 2 * t2 - t) * at(from - 1) + (3 * t3 - 5 * t2 + 2) * at(from) + (-3 * t3 + 4 * t2 + t) * at(from + 1) + (t3 - t2) * at(from + 2)) / 2;
+    };
+    const thickAt = (turnShare: number) => outlineAt(turnShare, 0) - outlineAt(turnShare, 1);
+    const rightLegM = middleM + thickAt(0) * LAB_ARCH_UNDER_SHARE, leftLegM = middleM + thickAt(1) * LAB_ARCH_UNDER_SHARE;
+    const bowM = (Math.PI * (lineAt(0) + lineAt(1))) / 2, lengthM = rightLegM + bowM + leftLegM;
+    // A joint of the line: its place and where it is of the half turn (0 down the right leg, 1 down the left).
+    const point = (index: number): [number, number, number] => {
+      const along = (lengthM * index) / ARCH_PIECES;
+      if (along <= rightLegM) return [place.x + lineAt(0) - legIn('right', middleM - rightLegM + along), middleM - rightLegM + along, 0];
+      if (along >= lengthM - leftLegM) return [place.x - lineAt(1) + legIn('left', middleM - leftLegM + lengthM - along), middleM - leftLegM + lengthM - along, 1];
+      const turnShare = (along - rightLegM) / bowM, turnAt = Math.PI * turnShare;
+      return [place.x + lineAt(turnShare) * Math.cos(turnAt), middleM + lineAt(turnShare) * Math.sin(turnAt), turnShare];
     };
     for (let index = 0; index < ARCH_PIECES; index += 1) {
-      const [fromX, fromY] = point(index);
-      const [toX, toY] = point(index + 1);
-      objects.push(box(UNIT, `sun.arch.${index}`, 'arch', [(fromX + toX) / 2, (fromY + toY) / 2, place.z], [Math.hypot(toX - fromX, toY - fromY), leg, depth], { make, index, of: ARCH_PIECES }, [0, 0, Math.atan2(toY - fromY, toX - fromX) * DEG_PER_RAD]));
+      const [fromX, fromY, fromShare] = point(index);
+      const [toX, toY, toShare] = point(index + 1);
+      const thick = thickAt((fromShare + toShare) / 2);
+      objects.push(box(UNIT, `sun.arch.${index}`, 'arch', [(fromX + toX) / 2, (fromY + toY) / 2, place.z], [Math.hypot(toX - fromX, toY - fromY), thick, thick], { make, index, of: ARCH_PIECES }, [0, 0, Math.atan2(toY - fromY, toX - fromX) * DEG_PER_RAD]));
     }
+    // LAB (cell arch, turns 3, 4, 6 and 6b): the tick marks (`LAB_ARCH_TICKS`), the arch's own, in its one body: each a small sliver
+    // inside the tube, pointing across it: round the crown about the round's middle, the middle one at the top, then down each leg.
+    // TURN 6b, their line: a tick's OUTER end stands one gap (`gap`) under the tube's inner outline where the tick is, so their line
+    // follows that outline; its middle is half its length further in, so a longer one reaches further in. A tick's box is its outer
+    // end's width and its length; it carries its inner end's width. The step down the legs is as it was (turn 4's round, `radiusShare`).
+    const ticks = LAB_ARCH_TICKS[make], last = ticks.round - 1, gapM = arch.widthM * ticks.gap, legM = middleM;
+    const tickStepM = (ticks.stepDeg / DEG_PER_RAD) * (halfM - LAB_ARCH_TUBE_M[make] / 2) * ticks.radiusShare;
+    const tick = (index: number, deg: number, downM: number, [long, outer, inner]: readonly [number, number, number]) => {
+      const turnAt = deg / DEG_PER_RAD, inM = outlineAt(Math.min(1, Math.max(0, 0.5 - deg / 180)), 1) - gapM - (arch.widthM * long) / 2;
+      const leanM = downM > 0 ? legIn(deg > 0 ? 'right' : 'left', legM - downM) : 0; // turn 8: a leg's tick leans with its leg (6b: the ticks' line follows the inner outline)
+      objects.push(box(UNIT, `sun.arch.tick.${index}`, 'arch', [place.x + Math.sin(turnAt) * (inM - leanM), legM + Math.cos(turnAt) * inM - downM, place.z], [arch.widthM * outer, arch.widthM * long, arch.widthM * outer], { make, tick: index, of: ticks.round + 2 * ticks.legs, inner: arch.widthM * inner }, [0, 0, -deg]));
+    };
+    for (let index = 0; index <= last; index += 1) tick(index, (index - last / 2) * ticks.stepDeg, 0, index * 2 === last ? ticks.top : index === 0 || index === last ? ticks.ends : ticks.plain);
+    for (let down = 1; down <= ticks.legs; down += 1) for (const side of [-1, 1]) tick(ticks.round + 2 * (down - 1) + (side + 1) / 2, side * 90, down * tickStepM, ticks.plain);
     // The glass sun (SCREENS section 4), a named stand-in: on a half ellipse inside the arch (`ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE`; the hero's seen box stays the arch's), at the share of the
     // day that has passed (0 at sunrise on the left foot, 1 at sunset on the right); with no value, at the top with `share` null.
     const rise = input.values?.get('sun.rise')?.raw;
