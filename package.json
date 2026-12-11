@@ -25,6 +25,7 @@
     "compare": "python3 tools/compare.py",
     "seq": "node tools/seq.mjs",
     "clip": "node tools/clip.mjs",
+    "sweep:visitor": "node tools/visitor-sweep.mjs",
     "measure": "node tools/measure.mjs",
     "keep": "python3 tools/keep.py",
     "glare": "python3 tools/glare.py",
