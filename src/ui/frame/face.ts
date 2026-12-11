@@ -114,20 +114,12 @@ export function litMove(move: MoveNow | null): LitMove | null {
 /** What every id of the screen under Search starts with, as the shared controls' do (`interfacePanels`). */
 export const UNDER_ID = 'under:';
 
-// STAND-IN (`icons-on-panels` in parts/PARTS.json). The canvas draws the small icons in its pass `glass` and the
-// interface's panels after them in `over`, so an icon that stands on a panel would lie under its glass and show as a
-// soft smear through it. The interface names the panel each icon stands on (`WorldIcon.panel`), and the world has a
-// pass after the panels (`over-glass`); until the small icons are drawn in that pass by that word (MEASURED on main
-// `6f684392`: `src/world/small/index.ts` draws its icon boxes in `passes: ['glass']` and nothing under `src/world/`
-// reads `panel`), the interface hands the canvas no icon of the screen in view whose centre stands on a glass panel
-// of that screen: today Search's row icons on Desktop and iPad, which stand on its list. The flag is struck, and
-// this filter with it, when the icons are drawn there.
-// ENDED FOR SEARCH'S ROWS ALONE (the lead, Dec 6, 2026, 10:35 PM MT): the canvas draws those over their glass now
-// (`icon('d', 'I07', 'row')` reads `over` true in tests/small-glyphs.test.ts), so the icons that stand on the panels
-// named in `ICONS_DRAWN_OVER` are handed. Every other glass panel of a screen keeps the flag until its glyph is drawn.
-export const STAND_IN_ICONS_ON_PANELS = true;
-/** The glass panels of a screen whose icons the canvas draws over the glass: the flag above no longer holds theirs back. */
-export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit', 'search-ground'];
+// ICONS ON PANELS (`icons-on-panels` in parts/PARTS.json; built Dec 11, 2026). The canvas draws the interface's panels
+// in its pass `over`, after the glass of the scene. An icon that stands on a panel is drawn in the pass after the
+// panels by the word the interface gives it (`WorldIcon.panel`, named below by `onPanel`; src/world/small/index.ts
+// reads it as `over`). So every icon of the screen in view is handed, on a panel or not. Until this day the
+// interface held back an icon whose centre stood on a glass panel of its own screen, Search's list, its lit row and
+// its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went.
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Whether the centre of `rect` stands inside `on`. */
@@ -259,12 +251,10 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // Every icon names the panel it stands on, among the panels handed in this frame.
   const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, out.panels);
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
-  // STAND-IN (`icons-on-panels`): an icon of the screen in view whose centre stands on a glass panel of that screen is
-  // not handed while the canvas draws the small icons under the panels. Search's list and its lit row are out of it.
-  const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass' && !ICONS_DRAWN_OVER.includes(panel.id)).map((panel) => panel.rect) : [];
-  const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map(named);
+  // Every icon of the screen in view is handed: one that stands on a glass panel is drawn over it (`icons-on-panels`).
+  const own = iconsOf(props).map(named);
   // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share
   // (`phase`, the screens' `partShown` for that side), so an icon goes as its number goes and none changes at a cut.
-  const crossed = other ? iconsOf(other).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map((icon) => named({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];
+  const crossed = other ? iconsOf(other).map((icon) => named({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];
   return { ...out, icons: [...out.icons.map(named), ...below, ...crossed, ...own] };
 }
