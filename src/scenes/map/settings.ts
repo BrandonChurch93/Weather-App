@@ -255,6 +255,15 @@ export const SEAT_SAME_DEG = 0.05;
  * frame's left side; at 0.2 it stands 35 px inside, and Miami comes 120 px inward and 52 px up on Desktop, clear of the hour bar.
  */
 export const SEAT_WIDE_SHARE = 0.2;
+/**
+ * Where the opening view is narrower than the land (iPhone): how the seat stands off the place in view so the page's type is clear of
+ * the land (the lead's order of 4:04 PM MT, Dec 11, 2026). `northShare`: the share of the land north of the place (to the slab's
+ * north side) that the view's middle goes north of it. `widerPerDeg`: the degrees the view is wider for each degree it went.
+ * Starting numbers, worked on iPhone's frame (393 by 852) for Miami: at 0.35 and 0.8 the view is `34.03,-80.19,30.02`, Miami stands
+ * at row 521, the land's highest point in frame (Maine) at row 278 where the legend's foot is near row 256, and a point 3.5 degrees
+ * south of Miami at row 566, over the layer tabs near row 600. At Denver's rest the land's top is at row 293.
+ */
+export const SEAT_NARROW = { northShare: 0.35, widerPerDeg: 0.8 } as const;
 export const VIEW_TEXT_STEPS = 100;
 
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */

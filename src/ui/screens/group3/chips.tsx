@@ -235,6 +235,11 @@ export interface ChipsInput {
   /** The frame inside its margins. */
   within: Box;
   cap?: number;
+  /**
+   * The cities shown at NOW (ruling D516, the lead's order of 4:04 PM, Dec 11): at a step of the time bar they are
+   * taken before the rest, in their own order, so the count never drops a town a visitor was looking at. Then the rest, to the cap.
+   */
+  first?: readonly string[];
 }
 
 /** The width of a label with these words, CSS px at scale 1. */
@@ -296,7 +301,9 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
     return over > 0 && over <= CHIP_SLIDE * input.scale ? shape(input, point, kind, side, words, note, over) : chip;
   };
 
-  for (const point of input.points) {
+  const kept = new Set(input.first ?? []);
+  const order = kept.size === 0 ? input.points : [...input.points.filter((point) => kept.has(point.id)), ...input.points.filter((point) => !kept.has(point.id))];
+  for (const point of order) {
     if (placed.length >= cap) break;
     if (!point.inFrame || points.has(point.id)) continue;
     const words = input.words(point.id);
