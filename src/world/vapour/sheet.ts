@@ -13,6 +13,7 @@
 // THE BLIZZARD'S PLUME (the lead's ruling of 5:20 PM MT, Dec 8, 2026) is the same text and the same drawer on cards of
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
+import { STREAMS } from '../glass/streams';
 import { Camera, DoubleSide, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -80,8 +81,34 @@ export const PLUME = {
   passes: ['front'],
 } as const;
 
+/**
+ * WINDY'S VAPOUR (kit/spec/MOTION.md 3.16: the white vapour streaming along the glass and peeling off its curls; picture
+ * Windy). A first form: the sheet's own text on one card a stream of the wind sculpture, laid from the stream's tail along
+ * its run and on past where its curl begins, a little before the glass. No march, no new text. The streams' places are
+ * the world's own (`STREAMS.three`, ../glass/streams.ts), read and not changed. It does not yet hover with the glass, bend
+ * with the run or wind round the curl.
+ */
+export const WINDY = {
+  /** The part whose objects it lies along. */
+  of: 'windy-streams',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. */
+  across: 3, strand: 0.3, travel: 2, skyShare: 0.5,
+  /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [0.25, 2, 1, 0.6],
+  /** The cover of a card at its densest. */
+  cover: 0.4,
+  /** A card: its length, of the chord from the stream's tail to where its curl begins; its width, of the box's width; how far before the glass it is read, of the box's width. */
+  over: 1.25, wide: 0.17, before: 0.06,
+  /** The three cards' seeds and shares of the cover, in the streams' order. */
+  seeds: [0.13, 0.52, 0.81], shares: [1, 0.85, 0.7],
+  /** The first card of the row a level draws, as the plume's: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -139,6 +166,23 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + long * Math.cos(turn * RAD)) * w / 2, y * h / 2 + long * Math.sin(turn * RAD) * w / 2, 0).scale(size.set(wide * h, long * w, 1)));
       draw();
     }
+  }
+});
+
+/** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run. */
+export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? W.travel / 2 : W.travel;
+  (u.uCard!.value as Vector4).set(...W.card);
+  for (const o of pass.frame.objects) {
+    if (o.part !== W.of) continue;
+    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    u.uNear!.value = W.before * w;
+    STREAMS.three.slice(W.levelFrom[pass.frame.format.tier]).forEach((s, i, row) => {
+      const n = STREAMS.three.length - row.length + i, dx = s.end[0] - s.tail[0], dy = s.end[1] - s.tail[1], long = W.over * Math.hypot(dx, dy), turn = Math.atan2(dy, dx);
+      u.uSeed!.value = W.seeds[n]!; u.uBright!.value = k * W.shares[n]!;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(turn - Math.PI / 2).setPosition((s.tail[0] + 0.5 * long * Math.cos(turn)) * w, (s.tail[1] + 0.5 * long * Math.sin(turn)) * w, s.z * w).scale(size.set(W.wide * w, long * w, 1)));
+      draw();
+    });
   }
 });
 
