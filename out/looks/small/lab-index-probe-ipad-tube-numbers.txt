@@ -1,0 +1,59 @@
+picture                                  255 deg: ground  56  70  95 luma  68 | 7 points less ground:  +29  +76  +55  -15  -36  -15  +33 | colours: 77 102 132, 124 149 177, 112 126 148, 42 55 71, 22 34 50, 47 54 71, 90 103 128
+    whole cut r 383..350, outer to inner, less ground: +2 -3 -11 +29 +39 +36 +39 +76 +83 +75 +61 +54 +55 +27 +3 -6 -10 -15 -22 -27 -32 -36 -37 -41 -37 -15 -18 -42 -42 +0 +33 +14 +3 +7
+index 1.52, as it stands (tree 37, lab)  255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +79   +5  +11   +6   +0  +21  +73 | colours: 127 129 125, 52 52 81, 59 58 85, 53 53 81, 41 48 79, 66 70 83, 125 122 119
+    whole cut r 382..349, outer to inner, less ground: +6 +9 +10 +79 +112 +58 +9 +4 +5 +18 +33 +18 +11 +17 +17 +7 +6 +6 +2 +4 +0 +0 -6 -3 -8 -7 +21 +51 +104 +118 +73 +25 +24 +23
+index 1.33 (tree 37, lab)                255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78   +2  +11   +6   +1  +15  +72 | colours: 127 128 124, 46 50 80, 59 58 85, 53 53 80, 44 49 80, 59 64 78, 125 121 118
+    whole cut r 382..349, outer to inner, less ground: +6 +9 +10 +78 +116 +45 +4 +1 +2 +17 +33 +18 +11 +17 +11 +5 +6 +7 +4 +2 +4 +1 +0 +0 -7 -1 +15 +45 +97 +116 +72 +25 +24 +23
+index 1.2 (tree 37, lab)                 255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78  +13  +11   +6   +2  +11  +72 | colours: 127 128 124, 65 59 82, 59 58 85, 53 53 80, 47 50 80, 55 60 79, 125 121 118
+    whole cut r 382..349, outer to inner, less ground: +6 +9 +10 +78 +104 +38 +5 +3 +13 +19 +33 +18 +11 +9 +6 +3 +6 +7 +5 +5 +3 +2 +4 +4 +0 +0 +11 +39 +89 +113 +72 +25 +24 +23
+index 1.12 (tree 37, lab)                255 deg: ground  44  47  76 luma  48 | 7 points less ground:  +78  +16  +11   +5   +5  +14  +71 | colours: 127 128 124, 70 62 84, 59 58 85, 52 53 80, 51 53 82, 58 63 85, 124 120 118
+    whole cut r 382..349, outer to inner, less ground: +6 +9 +10 +78 +95 +31 +18 +17 +16 +18 +33 +18 +11 +4 +4 +3 +5 +6 +7 +6 +6 +5 +5 +4 +2 +4 +14 +32 +82 +108 +71 +25 +24 +23
+
+picture                                  285 deg: ground  31  55  83 luma  52 | 7 points less ground:  +46  +57  +58   -7  -19   +0  +46 | colours: 85 101 126, 91 112 141, 98 112 136, 36 45 66, 26 33 51, 46 53 71, 86 100 121
+    whole cut r 386..354, outer to inner, less ground: +3 +3 +12 +46 +94 +76 +28 +57 +98 +99 +71 +58 +58 +46 +9 +3 -7 +2 -2 -16 -19 -14 -25 -26 -18 +0 +7 -9 -9 +46 +24 +6 +5
+index 1.52, as it stands (tree 37, lab)  285 deg: ground  38  50  83 luma  49 | 7 points less ground:  +90   +0   +1   +0   +0  +24  +86 | colours: 138 141 135, 36 50 88, 43 51 83, 43 50 82, 38 50 82, 67 75 89, 141 135 137
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +90 +99 +56 +1 +0 +0 +0 +0 +0 +1 +1 +3 +2 +0 -1 -2 -1 -3 +0 -4 -8 -6 -2 +24 +54 +85 +117 +86 +8 +9 +10
+index 1.33 (tree 37, lab)                285 deg: ground  38  50  83 luma  49 | 7 points less ground:  +89   +0   +1   +1   -2  +21  +86 | colours: 137 140 134, 36 50 88, 43 51 83, 44 50 82, 35 48 83, 63 72 90, 141 135 137
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +89 +96 +49 +1 +0 +0 +0 +0 +0 +1 +1 +3 +2 +1 -1 -2 -2 -2 -2 -3 +0 -3 -3 +21 +45 +80 +115 +86 +8 +9 +10
+index 1.2 (tree 37, lab)                 285 deg: ground  38  50  83 luma  49 | 7 points less ground:  +87   +0   +1   +1   -1  +15  +85 | colours: 135 138 133, 36 50 88, 43 51 83, 44 51 82, 36 48 82, 57 66 88, 140 134 136
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +87 +92 +42 +3 +0 +0 +0 +0 +0 +1 +1 +3 +2 +1 +0 -1 -2 -2 -1 -2 -1 -2 -2 +15 +38 +74 +112 +85 +8 +9 +10
+index 1.12 (tree 37, lab)                285 deg: ground  38  50  83 luma  49 | 7 points less ground:  +84   +0   +1   +1   -1  +11  +85 | colours: 132 135 131, 36 50 88, 43 51 83, 44 51 82, 37 48 81, 52 62 87, 140 134 136
+    whole cut r 382..349, outer to inner, less ground: +2 +2 +2 +84 +87 +35 +6 +0 +0 +0 +0 +0 +1 +1 +3 +1 +1 +0 +0 +0 -1 -1 -3 -2 -2 -2 +11 +32 +65 +110 +85 +8 +9 +10
+
+picture                                   75 deg: ground  10  42  76 luma  38 | 7 points less ground:  +38  +26  +32  +22  +45  +36  +38 | colours: 56 79 107, 55 66 82, 50 73 106, 26 67 102, 47 90 126, 52 78 111, 57 79 108
+    whole cut r 390..357, outer to inner, less ground: +1 -5 +9 +38 +13 -21 -5 +7 +26 +47 +42 +32 +32 +28 +25 +22 +22 +20 +19 +22 +27 +45 +64 +58 +33 +13 +36 +73 +107 +86 +38 +4 -3 +0
+index 1.52, as it stands (tree 37, lab)   75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +45   +9  +12  +11  +17   +8 +103 | colours: 66 75 89, 19 40 79, 24 42 83, 24 42 82, 23 49 95, 17 39 78, 130 133 129
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +45 +20 +12 +10 +9 +9 +10 +10 +12 +12 +13 +11 +11 +11 +11 +1 +3 +17 +44 +8 +7 +8 +18 +48 +86 +103 +1 +1 +1
+index 1.33 (tree 37, lab)                 75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +41   +9  +11  +11  +17   +8 +101 | colours: 62 71 87, 20 40 79, 24 42 82, 24 42 82, 23 49 95, 19 39 79, 128 131 127
+    whole cut r 380..349, outer to inner, less ground: +0 +6 +16 +41 +18 +11 +10 +9 +10 +10 +11 +11 +11 +12 +11 +11 +11 +11 +1 +3 +17 +44 +9 +8 +8 +16 +44 +82 +101 +1 +1 +1
+index 1.2 (tree 37, lab)                  75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +37  +10  +11  +11  +17   +9  +97 | colours: 57 67 85, 22 41 80, 24 42 82, 24 42 82, 23 49 95, 21 40 81, 124 127 124
+    whole cut r 380..349, outer to inner, less ground: +0 +5 +16 +37 +16 +11 +11 +10 +11 +11 +11 +11 +11 +12 +11 +11 +11 +11 +1 +3 +17 +44 +10 +9 +9 +16 +39 +78 +97 +1 +1 +1
+index 1.12 (tree 37, lab)                 75 deg: ground  11  30  68 luma  29 | 7 points less ground:  +32  +11  +11  +12  +17  +10  +93 | colours: 51 62 83, 24 41 81, 24 42 82, 24 42 83, 23 49 95, 22 41 82, 120 123 122
+    whole cut r 380..349, outer to inner, less ground: +0 +5 +16 +32 +15 +12 +12 +11 +11 +11 +11 +11 +11 +12 +11 +11 +12 +12 +1 +3 +17 +44 +11 +10 +10 +15 +35 +71 +93 +1 +1 +1
+
+picture                                  105 deg: ground  13  47  83 luma  42 | 7 points less ground:  +27  -15  +36  +24  +37  +33  +81 | colours: 52 72 102, 17 29 43, 61 81 112, 31 74 108, 47 86 125, 51 80 114, 107 127 154
+    whole cut r 389..356, outer to inner, less ground: +2 -1 +0 +27 +37 -15 -17 -15 +15 +47 +35 +32 +36 +33 +29 +24 +21 +24 +28 +21 +27 +37 +51 +59 +71 +33 +5 +36 +87 +105 +81 +22 +3 +0
+index 1.52, as it stands (tree 37, lab)  105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +49  +13  +16  +15  +23  +13  +96 | colours: 72 79 91, 25 43 82, 30 46 86, 30 45 85, 26 55 102, 24 44 83, 122 126 122
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +49 +22 +15 +13 +13 +14 +14 +14 +16 +15 +15 +16 +16 +15 +2 +3 +8 +23 +37 +66 +41 +13 +21 +48 +93 +96 +0 +0 +1
+index 1.33 (tree 37, lab)                105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +46  +14  +16  +15  +23  +14  +93 | colours: 68 76 90, 26 44 83, 30 46 86, 30 45 85, 26 55 102, 26 45 84, 119 124 121
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +46 +20 +15 +13 +14 +15 +15 +15 +16 +15 +15 +16 +16 +15 +2 +3 +8 +23 +37 +66 +41 +14 +21 +45 +90 +93 +0 +0 +1
+index 1.2 (tree 37, lab)                 105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +42  +15  +16  +15  +23  +16  +89 | colours: 63 72 88, 29 45 85, 30 46 86, 30 45 85, 26 55 102, 28 46 86, 115 120 118
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +42 +19 +15 +14 +15 +16 +15 +15 +16 +15 +15 +16 +16 +15 +2 +3 +8 +23 +37 +66 +41 +16 +20 +40 +85 +89 +0 +0 +1
+index 1.12 (tree 37, lab)                105 deg: ground  10  30  68 luma  28 | 7 points less ground:  +37  +15  +16  +16  +23  +17  +86 | colours: 58 67 86, 30 45 85, 30 46 86, 30 46 85, 26 55 102, 29 47 87, 112 117 115
+    whole cut r 380..349, outer to inner, less ground: +0 +0 +0 +37 +18 +16 +15 +15 +16 +15 +15 +16 +15 +15 +16 +16 +16 +2 +3 +8 +23 +37 +66 +41 +17 +20 +36 +79 +86 +0 +0 +1
+
+picture                                  315 deg: ground  34  90 100 luma  78 | 7 points less ground:  -18  +42  +73   +4  -13  -40  -45 | colours: 43 62 92, 118 121 135, 149 151 172, 76 83 107, 55 66 86, 29 40 55, 40 31 40
+    whole cut r 385..352, outer to inner, less ground: -18 -18 -17 -18 -18 -18 -14 +42 +102 +87 +41 +25 +73 +76 +82 +66 +29 +4 -1 -2 -2 -13 -33 -43 -41 -40 -34 -38 -44 -43 -45 -35 +0 +31
+index 1.52, as it stands (tree 37, lab)  315 deg: ground  35  48  84 luma  47 | 7 points less ground: +108 +127  +47  +13   +0  +11  +94 | colours: 156 157 150, 200 170 158, 109 90 102, 58 59 88, 35 47 81, 53 59 83, 166 136 129
+    whole cut r 382..349, outer to inner, less ground: +5 +5 +20 +108 +95 +123 +160 +170 +127 +108 +108 +75 +47 +34 +28 +23 +13 +4 +1 +1 +0 +0 +0 -1 -1 -1 +11 +49 +135 +135 +94 +24 +16 +11
+index 1.33 (tree 37, lab)                315 deg: ground  34  48  84 luma  47 | 7 points less ground: +106 +127  +47  +13   +0  +10  +94 | colours: 153 156 147, 200 170 158, 109 90 102, 58 59 88, 36 48 82, 51 58 85, 166 136 129
+    whole cut r 382..349, outer to inner, less ground: +5 +5 +20 +106 +91 +123 +160 +170 +127 +108 +108 +75 +47 +34 +28 +23 +13 +3 +3 +3 +0 +0 +0 +0 +0 +0 +10 +49 +135 +135 +94 +24 +16 +11
+index 1.2 (tree 37, lab)                 315 deg: ground  34  48  84 luma  47 | 7 points less ground: +103 +127  +47  +13   +2   +8  +94 | colours: 150 152 145, 200 170 158, 109 90 102, 58 59 88, 38 50 86, 47 56 85, 166 136 129
+    whole cut r 382..349, outer to inner, less ground: +5 +5 +20 +103 +87 +123 +160 +170 +127 +108 +108 +75 +47 +34 +28 +22 +13 +3 +4 +4 +3 +2 +1 +0 +0 +0 +8 +49 +135 +135 +94 +24 +16 +11
+index 1.12 (tree 37, lab)                315 deg: ground  34  48  84 luma  47 | 7 points less ground:  +99 +127  +47  +13   +3   +7  +94 | colours: 145 148 141, 200 170 158, 109 90 102, 58 59 88, 39 51 86, 45 55 86, 166 136 129
+    whole cut r 382..349, outer to inner, less ground: +5 +5 +20 +99 +85 +123 +160 +170 +127 +108 +108 +75 +47 +34 +28 +22 +13 +3 +4 +4 +3 +3 +3 +3 +2 +2 +7 +49 +135 +135 +94 +24 +16 +11
+
+CHANGED PIXELS against the page as it stands (any channel by more than 2); the tube is r 347..383 from (1192.1, 739.1); one page, four frames
+index 1.33 (tree 37, lab): all 8896 | r 0..300: 0 px, max 1 | r 300..347: 1720 px, max 34 | r 347..383: 7176 px, max 52 | r 383..420: 0 px, max 1 | r 420..3000: 0 px, max 1 | in the tube: mean abs change 0.7 levels, mean luma change -0.2
+index 1.2 (tree 37, lab): all 15154 | r 0..300: 0 px, max 1 | r 300..347: 2651 px, max 38 | r 347..383: 12503 px, max 56 | r 383..420: 0 px, max 1 | r 420..3000: 0 px, max 1 | in the tube: mean abs change 1.2 levels, mean luma change -0.5
+index 1.12 (tree 37, lab): all 17891 | r 0..300: 0 px, max 1 | r 300..347: 3121 px, max 42 | r 347..383: 14770 px, max 58 | r 383..420: 0 px, max 1 | r 420..3000: 0 px, max 1 | in the tube: mean abs change 1.7 levels, mean luma change -0.8
