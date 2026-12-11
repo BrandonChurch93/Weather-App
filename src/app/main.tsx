@@ -70,13 +70,18 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 /** The places an edge of the copy is read down to before it is drawn out (`standOfFrame`): no shape of the edge is drawn out, its colours are. */
 const STAND_SOFT = 8;
+/** Around a glass panel of the frame copied, CSS px of that frame: its shadow's reach, painted out of the copy with it (`standOfFrame`). */
+const STAND_GLASS_ROOM = 12;
 /**
  * LAB (stop 00, the lead's order of Dec 11, 2026, 12:34 AM MT): the frame drawn last as a picture of `width` by
  * `height` CSS px, laid by `lay` (the runtime's `layOf`: one scale, and the old frame's corner in the new one), read
  * before the size is taken and the buffer emptied. Outside the old frame's picture its edge is drawn out, softly, to
  * the new frame's edges. `held`: the size the frame drawn last has, CSS px. Null where the frame cannot be read.
+ * LAB (stop 00's mend, the lead's order of Dec 11, 2026, 8:16 AM MT): `glass`, the glass panels the frame drawn last
+ * carries (its controls at the layout left, CSS px of that frame), are painted out of the copy: each box, with
+ * `STAND_GLASS_ROOM` around it for its shadow, takes column by column the way from the row over it to the row under it.
  */
-function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: number }, lay: { scale: number; x: number; y: number }, width: number, height: number): HTMLCanvasElement | null {
+function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: number }, lay: { scale: number; x: number; y: number }, width: number, height: number, glass: readonly { x: number; y: number; width: number; height: number }[] = []): HTMLCanvasElement | null {
   try {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     const stand = document.createElement('canvas');
@@ -93,6 +98,17 @@ function standOfFrame(canvas: HTMLCanvasElement, held: { width: number; height: 
     const wide = held.width * lay.scale * ratio;
     const tall = held.height * lay.scale * ratio;
     pen.drawImage(canvas, 0, 0, canvas.width, canvas.height, left, top, wide, tall);
+    for (const box of glass) {
+      const x0 = Math.max(0, Math.floor(left + (box.x - STAND_GLASS_ROOM) * lay.scale * ratio)), x1 = Math.min(stand.width, Math.ceil(left + (box.x + box.width + STAND_GLASS_ROOM) * lay.scale * ratio));
+      const y0 = Math.max(0, Math.floor(top + (box.y - STAND_GLASS_ROOM) * lay.scale * ratio) - 1), y1 = Math.min(stand.height, Math.ceil(top + (box.y + box.height + STAND_GLASS_ROOM) * lay.scale * ratio) + 1);
+      if (x1 - x0 < 1 || y1 - y0 < 3) continue;
+      const read = pen.getImageData(x0, y0, x1 - x0, y1 - y0), rows = y1 - y0, across = x1 - x0;
+      for (let x = 0; x < across; x += 1) for (let y = 1; y < rows - 1; y += 1) for (let c = 0; c < 4; c += 1) {
+        const over = read.data[x * 4 + c]!, under = read.data[((rows - 1) * across + x) * 4 + c]!;
+        read.data[(y * across + x) * 4 + c] = over + ((under - over) * y) / (rows - 1);
+      }
+      pen.putImageData(read, x0, y0);
+    }
     // The picture's own rows and columns, one inside its edge: a part of the old frame outside the new one is not drawn out.
     const l = Math.max(0, Math.ceil(left) + 1);
     const r = Math.min(stand.width, Math.floor(left + wide) - 1);
@@ -901,7 +917,8 @@ function start(): void {
       }
       // The copy is read with the stops, before the size is taken: where the runtime says no lay, none is made.
       const lay = stops !== null ? live.layOf(width, height) : null;
-      const copy = lay !== null ? standOfFrame(canvas, held, lay, width, height) : null;
+      const glass = lay !== null ? ((live.drawn.readout('face', 0) as Face | null)?.panels ?? []).filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => panel.rect) : [];
+      const copy = lay !== null ? standOfFrame(canvas, held, lay, width, height, glass) : null;
       live.resize(width, height, window.devicePixelRatio);
       // The ground is laid under the type of the layout arrived at: its blocks, by the frame's own arithmetic at the new size.
       if (live.drawn.info().format.layout !== was) layoutStep(stops && groundOfStops(stops, shadeNow(), frameHeight()));
