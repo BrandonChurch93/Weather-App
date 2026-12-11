@@ -11,8 +11,8 @@ import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
-import { archBody, ballBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
-import { ARCH, ARCH_SUN, RIBBON, RING, ROD, STAR } from './settings';
+import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
 import { STREAMS, streamsBody } from './streams';
 import { createTowerDrawer, towerLess } from './tower';
@@ -240,8 +240,8 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register(RIBBON.glow.part, () => ({ passes: [], draw() {}, info: () => ({ stage: 'glow', in: RIBBON.part }), dispose() {} }));
   // The Sun's arch (LAB, cell arch): the same one body, cut at the water it stands in.
   register(ARCH.part, (context) => createMarksDrawer(context, archBody, (pieces) => ({ ...rodDress(pieces[0].box[1] / 2), waterCut: ARCH.waterCut, clear: true })));
-  // The Sun on the arch, a first form: one glass ball in the middle of its staged box (`ARCH_SUN.ballShare` of its width), the rod's dress with a gold light of its own at its heart.
-  register(ARCH_SUN.part, (context) => createMarksDrawer(context, (suns) => ballBody((suns[0].box[0] * ARCH_SUN.ballShare) / 2), (suns) => ({ ...rodDress((suns[0].box[0] * ARCH_SUN.ballShare) / 2), inner: { own: ARCH_SUN.core.rgb } }), (pass) => pass.objects.length ? [{ at: [0, 0, 0], radiusM: pass.objects[0].box[0] * ARCH_SUN.core.radius, amount: ARCH_SUN.core.amount }] : []));
+  // The Sun on the arch has NO door here (the lead's order of Dec 11, 2026, 3:03 PM MT, (b)): the family's one built sun with its rays draws the row
+  // `arch-sun` at the stage's box (src/world/family/index.ts and settings.ts, `ARCH_SUN`); the stage's first ball without rays is gone with its settings.
   // LAB (cell clear, turn 1): the arch above carries `clear` (the glass's lab switch: never darker than what stands straight behind).
   // Humidity's drop has NO door here (the lead's ruling D517 (a), Dec 11, 2026, 2:26 PM MT: two seats made the part, the first to land stands, and that
   // is the world's body, src/world/glass/drop.ts). The stage's lab drop (./geometry.ts, `dropAir`, `dropWater`, `dropTrim`; ./settings.ts, `DROP`: the

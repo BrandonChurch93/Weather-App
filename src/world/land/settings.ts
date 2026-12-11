@@ -598,6 +598,8 @@ export const JARS = {
  * white, that comes out from inside the body where its face mirrors nothing (the kit: the light inside the slab).
  */
 export const FIELD = {
+  /** How long a layer's colour or marks take to come or go, in bars of the motion's time (./cross.ts): the two beats of the Map's move from one layer to another (kit/spec/MOTION.md, tab to tab). A starting number. */
+  cross: { bars: 0.5 },
   temp: {
     glow: 0.6,
     swell: { rise: 0.04, driftBeat: 0.01, wide: 0.08, loopBars: 2 },

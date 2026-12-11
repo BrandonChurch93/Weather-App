@@ -154,6 +154,8 @@ export function isActive(w: Warning, instantMs: number): boolean {
 }
 export const TORNADO_WARNING = 'Tornado Warning';
 export const THUNDERSTORM_WARNING = 'Severe Thunderstorm Warning';
+/** A storm of the values from Dec 11, 2026, for the made hurricane kind. The live address asks for the two above alone. */
+export const HURRICANE_WARNING = 'Hurricane Warning';
 export const holdsPlace = (w: Warning, place: { latitude: number; longitude: number }): boolean => w.polygons.some((ring) => inPolygon(place.longitude, place.latitude, ring));
 const sentence = (parts: (string | null)[]): string | null => {
   const kept = parts.filter((part): part is string => part !== null);
@@ -464,7 +466,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
         look = code ? hourLookOf({ code: code.code, day, intensity: strongest, moon: day ? null : moonAt(instantMs), tempF: t, feelsF: null }) : null;
       }
       const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
-      const low = d === 0 ? lowF : fahrenheit(nightPeriod?.temperature ?? null);
+      // After midnight the 14 periods end on the seventh day's daytime, so that day has no night period (the night kinds, at 1 AM):
+      // its low is then the grid's own for that night, read at 5 AM of the morning after, as today's is (`fiveAm`).
+      const low = d === 0 ? lowF : (fahrenheit(nightPeriod?.temperature ?? null) ?? fahrenheit(layerAt(grid, 'minTemperature', localInstant(d + 1, 5))));
       days.push({ noon: dayNoon, icon: look?.icon ?? null, highF: high, lowF: low });
       put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? copy.title.today : u.writeWeekday(dayNoon, zone));
       if (look) put(`day[${d}].icon`, look.icon, look.icon, lower(look.words), { short: look.words });
