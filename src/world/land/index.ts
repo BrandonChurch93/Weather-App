@@ -37,6 +37,12 @@ export { landTopM } from './top';
 export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
+/**
+ * A layer's share as the stage writes it on the slab (a number the fold of a move glides, 0 to 1; src/scenes/map/index.ts).
+ * 1 where the slab has none: the layer is then whole whenever its picture is handed.
+ */
+const partOf = (object: WorldObject, name: 'temperature' | 'wind'): number => { const value = object.values?.[name]; return typeof value === 'number' ? Math.min(1, Math.max(0, value)) : 1; };
+
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface LandGiven {
   /** Reads a file of the app's own address, by its path under the app's folder (`land/land.json`). */
@@ -482,8 +488,13 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.temp) { const now = baked ? given.temp(pass.frame, object) : null, far = tempCross(now !== null, pass.frame.motionBars, pass.frame.format.capture); if (now) tempHeld = now; else if (!(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), held, left)) one.night.shown.needsUpdate = true;
+          if (one.night && given.temp) { const now = baked ? given.temp(pass.frame, object) : null, part = partOf(object, 'temperature'); if (now) tempHeld = now; const far = tempCross(tempHeld && part > 0 ? part : 0, pass.frame.motionBars, pass.frame.format.capture); if (!now && !(far > 0)) tempHeld = null; const temp = tempHeld, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night, far); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set((far * FIELD.temp.glow) / FIELD.temp.gain[0], (far * FIELD.temp.glow) / FIELD.temp.gain[1], (far * FIELD.temp.glow) / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
+          // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
+          // the day of that hour at the frame's place, by the same sun the pipeline's light is worked out from, so the land is
+          // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
+          const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
+          const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
@@ -507,7 +518,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // Never in one frame (./cross.ts): the marks come and go by the layer's cross, and an hour's marks give way to the next
           // hour's by a cross of their own (the hour before is held, `flowWas`, until the new one is whole).
           if (pass.name === FRONT_PASS && given.wind) {
-            const bars = pass.frame.motionBars, atOnce = pass.frame.format.capture, far = windCross(wind !== null, bars, atOnce);
+            const bars = pass.frame.motionBars, atOnce = pass.frame.format.capture, part = partOf(object, 'wind'), far = windCross((wind || one.flow) && part > 0 ? part : 0, bars, atOnce);
             if (wind && one.flow?.of !== wind) { one.flowWas?.drawn.dispose(); one.flowWas = one.flow; one.flow = { of: wind, drawn: one.flowOf(wind) }; hourCross(false, bars, true); }
             const hour = one.flow ? hourCross(true, bars, atOnce || !one.flowWas) : 1, shown = grow * grow * (3 - 2 * grow) * far;
             if (one.flowWas && !(hour < 1)) { one.flowWas.drawn.dispose(); delete one.flowWas; }
