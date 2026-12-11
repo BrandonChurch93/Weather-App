@@ -1,0 +1,123 @@
+// The hurricane's cloud bands (kit/spec/MOTION.md 3.20; picture Hurricane: white bands of cloud wound along the two glass
+// arms). A first form (the lead's order of Dec 11, 2026, 3:05 PM MT: the hurricane has no cloud in it at all): the
+// sheet's very text (./cloud-wisp.test.ts) on cards laid chord by chord along each arm of every spiral the frame holds.
+// No march, no new text, no lamp, no tint.
+import { readFileSync } from 'node:fs';
+import { Vector3, Vector4, type Camera, type Mesh, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import type { WorldFormat, WorldFrame } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { publishGlass } from '../src/world/glass/dress';
+import { HURRICANE } from '../src/world/glass/hurricane';
+import type { PartFactory, PartPass } from '../src/world/index';
+import { registerVapourParts } from '../src/world/vapour/parts';
+import { armAt, BANDS, createBandsSheetDrawer, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
+
+const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+const B = BANDS, NAME = 'hurricane-bands';
+
+/** Now in a kind as the stage hands it on a size, at the loop's start, at a level. */
+const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop', tier: WorldFormat['tier'] = 'final'): WorldFrame => {
+  const at = config.sizes[size];
+  const format: WorldFormat = { layout: size, width: at.width, height: at.height, pixelRatio: 1, tier, capture: tier === 'final', diagnostic: null };
+  return stageFrame({ address: parseAddress(`/now?size=${size}&kind=${kind}`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+};
+/** What one ask of the renderer held. */
+interface Ask { matrix: number[]; seed: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string }
+/** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
+const stand = () => {
+  const asks: Ask[] = [];
+  const renderer = { autoClear: true, render: (scene: Scene) => {
+    const mesh = scene.children[0] as Mesh, m = mesh.material as ShaderMaterial, u = m.uniforms;
+    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader });
+  } } as unknown as WebGLRenderer & { autoClear: boolean };
+  publishGlass(renderer, { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null } });
+  const drawer = createBandsSheetDrawer({ renderer, config, seed: config.seed });
+  const draw = (of: WorldFrame) => drawer.draw({ name: 'front', frame: of, objects: of.objects.filter((object) => object.part === NAME), camera: {} as Camera } as unknown as PartPass);
+  return { asks, drawer, draw };
+};
+
+describe("the hurricane's cloud bands", () => {
+  it('is registered by its own name, once, and has no object of its own: its word is yes where a spiral stands and no elsewhere', () => {
+    const said: { name: string; factory: PartFactory; without?: (frame: WorldFrame) => boolean }[] = [];
+    registerVapourParts((name, factory, without) => { said.push({ name, factory, ...(without ? { without } : {}) }); });
+    const own = said.filter((one) => one.name === NAME);
+    expect(own.length).toBe(1);
+    expect(own[0]!.factory).toBe(createBandsSheetDrawer);
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const frame = frameOf('hurricane', size);
+      expect(own[0]!.without!(frame)).toBe(true);
+      expect(frame.objects.filter((object) => object.part === NAME)).toEqual([]);
+      expect(frame.objects.filter((object) => object.part === B.of).length).toBe(1);
+    }
+    expect(own[0]!.without!(frameOf('clear'))).toBe(false);
+    expect(own[0]!.without!(frameOf('windy'))).toBe(false);
+  });
+
+  it('is the sheet\'s very text on cards along both arms, after the glass, WITH the depth test and writing no depth: five an arm at high and in a capture, three at medium, none at low, none where no spiral stands', () => {
+    expect(B.passes).toEqual(['front']);
+    expect(B.per).toEqual({ final: 5, high: 5, medium: 3, low: 0 });
+    for (const [tier, per] of [['final', 5], ['high', 5], ['medium', 3], ['low', 0]] as const) {
+      const { asks, drawer, draw } = stand();
+      expect(drawer.passes).toEqual(['front']);
+      draw(frameOf('hurricane', 'desktop', tier));
+      expect(asks.length).toBe(2 * per);
+      for (const ask of asks) {
+        expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG);
+        expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false);
+        expect(ask.streak).toEqual([B.across, B.strand, B.travel, B.skyShare]);
+      }
+      // No two cards of a frame share a seed.
+      expect(new Set(asks.map((ask) => ask.seed)).size).toBe(2 * per);
+    }
+    const { asks, draw } = stand();
+    draw(frameOf('clear')); draw(frameOf('windy'));
+    expect(asks).toEqual([]);
+  });
+
+  it('reads the arms from the world\'s own numbers: a point of an arm\'s line stands where the glass\'s does, the lower arm the upper turned half a turn and made shallower', () => {
+    const H = HURRICANE;
+    for (const u of [0, 0.3, 0.7, 1]) {
+      const [x, y, half] = armAt(u, 1), [lx, ly, lhalf] = armAt(u, -1), far = H.root + H.out * u ** H.power;
+      expect(Math.hypot(x - H.eye[0], y - H.eye[1])).toBeCloseTo(far, 9);
+      expect(lx - H.eye[0]).toBeCloseTo(-(x - H.eye[0]), 9); expect(ly - H.eye[1]).toBeCloseTo(-(y - H.eye[1]) * H.lowTall, 9);
+      expect(lhalf).toBe(half); expect(half).toBeGreaterThanOrEqual(0); expect(half).toBeLessThanOrEqual(H.half);
+    }
+    // The root stands at the turn the arm starts at, the tip at the turn it ends at.
+    expect(Math.atan2(armAt(0, 1)[1] - H.eye[1], armAt(0, 1)[0] - H.eye[0]) * 180 / Math.PI + 360).toBeCloseTo(H.from, 6);
+    expect(Math.atan2(armAt(1, 1)[1] - H.eye[1], armAt(1, 1)[0] - H.eye[0]) * 180 / Math.PI).toBeCloseTo(H.to, 6);
+  });
+
+  it('lays each card on its chord of the arm, from the tip\'s side to the root\'s, as wide as the arm there times its share, a little before the glass, thinner toward the tip, at the spiral\'s own place on every layout', () => {
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const frame = frameOf('hurricane', size), o = frame.objects.find((object) => object.part === B.of)!, w = o.box[0] * o.at.scale[0], { asks, draw } = stand();
+      draw(frame);
+      const per = B.per.final;
+      asks.forEach((ask, i) => {
+        const way = i < per ? 1 : -1, n = i % per, e = ask.matrix;
+        const u0 = B.run[0] + (B.run[1] - B.run[0]) * n / per, u1 = B.run[0] + (B.run[1] - B.run[0]) * (n + 1) / per, um = (u0 + u1) / 2;
+        const [x0, y0] = armAt(u0, way), [x1, y1] = armAt(u1, way), chord = Math.hypot(x0 - x1, y0 - y1);
+        // Its length (the model's second column) and width (its first), in metres.
+        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(B.over * chord * w, 9);
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(B.wide * 2 * armAt(um, way)[2] * w, 9);
+        expect(ask.near).toBeCloseTo(B.before * w, 12);
+        expect(ask.bright).toBeCloseTo(B.cover * (1 - B.thin * um), 12);
+        expect(ask.seed).toBeCloseTo(B.seed[0] + B.seed[1] * n + (way < 0 ? B.seed[2] : 0), 12);
+        // Its middle stands within the spiral's box, about the spiral's own place.
+        expect(Math.abs(e[12]! - o.at.position[0])).toBeLessThan(0.6 * w); expect(Math.abs(e[13]! - o.at.position[1])).toBeLessThan(0.6 * w);
+      });
+      // Thinner toward the tip: the cards of an arm in their order.
+      for (let i = 1; i < per; i += 1) expect(asks[i]!.bright).toBeLessThan(asks[i - 1]!.bright);
+    }
+  });
+
+  it('halves the travel under the reduced-motion word (3.10: "at half the speed")', () => {
+    const { asks, draw } = stand();
+    draw({ ...frameOf('hurricane'), reducedMotion: true });
+    for (const ask of asks) expect(ask.streak[2]).toBe(B.travel / 2);
+    expect(asks.length).toBe(2 * B.per.final);
+  });
+});

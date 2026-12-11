@@ -16,6 +16,7 @@ import { lightOf } from '../light/frame';
 import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
+import { coreLevel } from '../smoke';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
@@ -729,7 +730,8 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
           const one = clothes.get(`${kind}|${size(widthM)}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, 1, led));
           // Sunny's core breathes (MOTION 3.1, Ambient): the fire's level 4% either way, one cycle a loop, no dress made by it; none under reduced motion.
-          one.dress.fireLight(kind === 'sunny' && !pass.frame.reducedMotion ? fire * coreBreath(loop) : fire);
+          // Smoke's core by its events (MOTION 3.14): brighter in a `flare`, a dull coal in a `gust` (`coreLevel`, src/world/smoke).
+          one.dress.fireLight(kind === 'sunny' && !pass.frame.reducedMotion ? fire * coreBreath(loop) : kind === 'smoke' ? fire * coreLevel(pass.frame.events) : fire);
           if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
