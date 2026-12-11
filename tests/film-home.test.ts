@@ -17,7 +17,7 @@ g.__FILM_RECORDED__ = ['20261205T0639Z'];
 
 const all = (one: Made): Made[] => [one, ...one.children.flatMap(all)];
 const named = (root: Made, name: string) => all(root).filter((one) => one.dataset.film === name);
-const written = (root: Made) => JSON.stringify(root, (key, value) => (typeof value === 'function' ? undefined : value));
+const written = (root: Made) => JSON.stringify(root, (_key, value) => (typeof value === 'function' ? undefined : value));
 
 let home: typeof import('../src/film/home/draw');
 let settings: typeof import('../src/film/settings');
