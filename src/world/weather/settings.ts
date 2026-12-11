@@ -66,13 +66,15 @@ export const RAIN = {
   // beat of the burst it is born on. `name`: the event's name on the frame; `beats`: the event's length. The fall is the
   // beats left less the longest a drop is in the air (`births.airShownS`), so the last drop a burst adds has landed when the
   // event ends and none leaves the air but by landing. "Reduced motion: no swing and no burst."
-  // The gust (MOTION 3.6, Events: "`gust`, the wind rises from 9 to 17 mph over 1 beat, holds 2 beats, eases back over 3
-  // beats; a 1.2 mm drop swings out to 40 degrees on screen, the veil streams"). A FIRST FORM, on the lead's order of Dec 11,
-  // 2026, 1:13 PM MT: while the event runs the wind the lean's law reads stands higher by the gust over the wind, so the
-  // law and the side it leans to are the frame's own and only the wind in it rises. `name`: the event's name on the
-  // frame. `kinds`: the kinds whose gust is the rain's (the others' are their own parts'). `fromMph`, `toMph`: the wind
-  // and the gust of config/showcase.json's `rainbow` (pinned to it by test). `riseBeats`, `holdBeats`, `beats`: the rise,
-  // the hold and the event's length; the ease back is the rest. Reduced motion: "no gust".
+  // The gust. kit/spec/MOTION.md 3.6 `rainbow`, Events: "`gust`, the wind rises from 9 to 17 mph over 1 beat, holds 2 beats,
+  // eases back over 3 beats; a 1.2 mm drop swings out to 40° on screen, the veil streams and a cat's paw crosses the water;
+  // 2 per schedule." Reduced motion: "no `gust`; half the count; the bow steady." A FIRST FORM, on the lead's order of
+  // Dec 11, 2026, 1:13 PM MT (D532): while the event runs the wind the lean's law reads stands higher by the gust over
+  // the wind, so the law and the side it leans to are the frame's own and only the wind in it rises (by the law a 1.2 mm
+  // drop then leans 39°). The cat's paw is the water's. `name`: the event's name on the frame. `kinds`: the kinds whose
+  // gust is the rain's: 3.6 alone gives the rain one (the gusts of 3.10, 3.14, 3.15, 3.16, 3.19 and 3.20 are their own
+  // parts'). `fromMph`, `toMph`: the wind and the gust of config/showcase.json's `rainbow` (pinned to it by test).
+  // `riseBeats`, `holdBeats`, `beats`: the rise, the hold and the event's length; the ease back is the rest.
   gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6 },
   swing: { kind: 'showers', third: 1 / 3 },
   burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
