@@ -15,10 +15,23 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { ADDRESS_PART_NAMES } from './address-parts.mjs';
 import { ROOT } from './facts.mjs';
 
 /** The walk that makes a list a verdict: the run's own words as the log holds them. */
 export const WALK = 'tests/every-address.mjs --world';
+
+/**
+ * The same walk in its parts (./address-parts.mjs; the lead's ruling of Dec 10, 2026, 7:55 PM MT: over the world the
+ * file runs in parts, each a hold of its own): each part's run in its own words.
+ */
+export const WALK_PARTS = ADDRESS_PART_NAMES.map((part) => `${WALK} --part ${part}`);
+
+/**
+ * Whether a log's runs hold the whole walk: the walk in one run, or every part of it. A run that ended red is entered
+ * under other words (its exit code after them), so a red part is no part of a walk.
+ */
+export const walkedBy = (runNames) => runNames.includes(WALK) || WALK_PARTS.every((name) => runNames.includes(name));
 
 /**
  * Files of the folder that are meant to be asked outside a walk: each with its reason in a word, and what asks for it.

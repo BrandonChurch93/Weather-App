@@ -151,7 +151,11 @@ test('lean: the stand-in rows of parts/PARTS.json are shipped with the fields th
   assert.deepEqual(JSON.parse(leanPartsText('{"parts":[{"name":"a","state":"built","says":"x"},{"name":"b","state":"stand-in","says":"y"},{"name":"c","state":"fallback"}]}')), { parts: [{ name: 'b', state: 'stand-in' }] });
   // The words stay in the repo: none of them is in what is shipped.
   const lean = leanPartsText(text);
-  for (const row of whole) assert.ok(!lean.includes(row.sha256), `${row.name}: its stamp is shipped`);
+  // A row not made holds no stamp (it has no file); a made row holds one, and it is not shipped.
+  for (const row of whole) {
+    if (row.state === 'not-made') assert.equal(row.sha256, null, `${row.name}: a row not made holds a stamp`);
+    else assert.ok(/^[0-9a-f]{64}$/.test(row.sha256) && !lean.includes(row.sha256), `${row.name}: its stamp is shipped, or it holds none`);
+  }
   assert.ok(lean.length < text.length / 10, `${lean.length} of ${text.length} characters are shipped`);
   assert.throws(() => leanPartsText('{"rows":[]}'), /holds no list/);
 });

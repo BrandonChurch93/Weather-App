@@ -29,16 +29,12 @@ export const TOP_UNDER_LABEL_PX: Readonly<Record<Layout, number>> = { desktop: 4
  * The tube's centre line on the approved pictures 02, reference px: its row at the frame's left edge, under each labelled hour's column
  * and at the right edge. MEASURED with a grid, about 5 px either way (the lead's second order, Dec 5, 2026): the tube is about 30, 23 and
  * 17 px thick on Desktop, iPad and iPhone; it dips under 3 AM and 5 AM and climbs to the right edge. A stand-in for the curve of the
- * hours' temperatures (MOTION 7.3), which this line is on the showcase night. LAB (cell ribbon, turn 3, Dec 10, 2026): Desktop's row is
- * measured again on the picture at its own 2816 px, a column of five px at each point, the tube's upper and lower edge read off the
- * brightness, about 1 px either way (it was left 475, under 491, 518, 540, 554, 565, 568, 537, 470, 410, right 382). Turn 6: iPad's
- * and iPhone's the same way on their pictures at 2388 and 1179 px (they were left 461, under 476, 497, 516, 529, 537, 541, 515, 452,
- * 401, right 385, and left 515, under 531, 552, 562, 554, 498, right 462; iPhone's last two points are sure to about 2 px only).
+ * hours' temperatures (MOTION 7.3), which this line is on the showcase night.
  */
 export const TUBE_ROWS: Readonly<Record<Layout, { left: number; right: number; under: readonly number[] }>> = {
-  desktop: { left: 475, under: [495.5, 523, 539, 551.5, 563.5, 565, 530.5, 475, 419], right: 389 },
-  ipad: { left: 461.75, under: [480.5, 502.75, 517.5, 526.75, 537, 540, 511.5, 463.5, 415.5], right: 389.25 },
-  iphone: { left: 516.75, under: [534.5, 552.5, 560.5, 555.75, 497.25], right: 465 },
+  desktop: { left: 475, under: [491, 518, 540, 554, 565, 568, 537, 470, 410], right: 382 },
+  ipad: { left: 461, under: [476, 497, 516, 529, 537, 541, 515, 452, 401], right: 385 },
+  iphone: { left: 515, under: [531, 552, 562, 554, 498], right: 462 },
 };
 
 /**
@@ -70,32 +66,3 @@ export const OVERRUN_SHARE = 1.2;
  */
 export const SUNRISE_GLOW_SHARE = 0.45;
 export const SUNRISE_NO_VALUE_HOUR_SHARE = 1;
-
-/**
- * The part that draws an hour's icon over the ribbon (LAB, cell ribbon, turn 3): the family's, as over a pillar on This week (MOTION 4.1:
- * "above the ribbon on Tonight (Desktop 2)" at medium size). It was the stand-in `hour-sculptures`.
- */
-export const HOUR_ICON_PART = 'small-icons';
-
-/**
- * Cell ribbon, turn 5 (the lead's rulings of Dec 10, 2026, 4:17 PM MT), kept at the head as starting numbers.
- *
- * `LAB_BORROWED` (ruling a): the body an hour seat shows for a code the family does not build. I16 Rainbow borrows I12 until the family
- * makes it. Since the NOW seat reads h0 (`hour[1]`) no seat of the showcase night asks for I16; the row stays for a night that does.
- *
- * `LAB_HOUR_WIDTHS` (ruling b), THE FAMILY'S TO OWN: an hour icon's width by kind with no plate under it. `pictureM`: the width on
- * approved Desktop 02 (128.5, 116.5, 70, 98 and 90 px, read to about 3 px) in metres at the tube's depth (1.31 m over 1046 px).
- * `fill`: what the family's body filled of a 0.16 m box on turn 3's still, read by eye to about 4 px (the rain cloud's was not seen:
- * 1). The box handed to the family is `pictureM / fill`, so that what is drawn is the picture's width.
- *
- * AT THE HEAD (Dec 11, 2026): the tube's thickness is the kit's again (`heroes.ribbon.tubeM`, kit/spec/MOTION.md line 1417; the lab's
- * 0.0355 m stood against it and is out), and the named stand-in ball at the sunrise stands on the tube as before (the lab page left it out).
- */
-export const LAB_BORROWED: Readonly<Record<string, string>> = { I16: 'I12' };
-export const LAB_HOUR_WIDTHS: readonly { kind: string; codes: readonly string[]; pictureM: number; fill: number }[] = [
-  { kind: 'rain cloud', codes: ['I12'], pictureM: 0.161, fill: 1 },
-  { kind: 'cloud with moon', codes: ['I08', 'I09', 'I10'], pictureM: 0.146, fill: 1.07 },
-  { kind: 'moon', codes: ['I06'], pictureM: 0.088, fill: 0.81 },
-  { kind: 'stars', codes: ['I07'], pictureM: 0.123, fill: 0.99 },
-  { kind: 'sun', codes: ['I01'], pictureM: 0.113, fill: 0.955 },
-];

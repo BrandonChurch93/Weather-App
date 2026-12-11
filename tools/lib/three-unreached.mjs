@@ -32,6 +32,7 @@
 // tests, the lab's pages and the looks' builds never meet it.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { parseAst } from 'rolldown/parseAst';
 import { THREE_PINNED } from './three-chunks.mjs';
 
 /** The one file of three the classes stand in, by its last names (node_modules may be a link). */
@@ -66,42 +67,89 @@ export const RAY_WORDS = /\bRaycaster\b|\.raycast\s*\(|\bintersectObjects?\b|_co
 /** What may not be left in what is built: a Raycaster's own method, or a call of the method that left. */
 export const RAY_BUILT = /\bintersectObjects?\b|_computeIntersections/;
 
-/** three's text without its `raycast` methods that have a body, and how many left. */
+/** three's text without its `raycast` methods that have a body, how many left, and the very text of each (`cut`). */
 export function dropRaycast(text) {
-  let methods = 0;
-  const out = text.replace(RAYCAST, () => { methods += 1; return '\n'; });
-  return { text: out, methods };
+  const cut = [];
+  const out = text.replace(RAYCAST, (method) => { cut.push(method); return '\n'; });
+  return { text: out, methods: cut.length, cut };
 }
 
-/** three's text without the `toJSON` methods of every class but the kept ones: the text, how many were found and how many left. */
+/** three's text without the `toJSON` methods of every class but the kept ones: the text, how many were found, how many left, and the very text of each that left (`cut`). */
 export function dropToJson(text) {
   // Each class of the file by where it begins, so a method is known by the class it stands in.
   const classes = [...text.matchAll(/\nclass (\w+)/g)].map((found) => ({ at: found.index, name: found[1] }));
-  let found = 0, methods = 0, next = 0, owner = null;
+  const cut = [];
+  let found = 0, next = 0, owner = null;
   const out = text.replace(TO_JSON, (method, at) => {
     while (next < classes.length && classes[next].at < at) { owner = classes[next].name; next += 1; }
     found += 1;
     if (owner === null || JSON_KEPT.includes(owner)) return method;
-    methods += 1;
+    cut.push(method);
     return '\n';
   });
-  return { text: out, found, methods };
+  return { text: out, found, methods: cut.length, cut };
 }
 
-/** three's text without the writes, and how many left. Throws where a table is not found once. */
+/** three's text without the writes, how many left, and the very text of each (`cut`). Throws where a table is not found once. */
 export function dropAnimationWrites(text) {
-  let writes = 0;
-  let out = text.replace(LINES, () => { writes += 1; return ''; });
+  const cut = [];
+  let out = text.replace(LINES, (line) => { cut.push(line); return ''; });
   for (const name of TABLES) {
     const head = `\nPropertyBinding.prototype.${name} = `;
     const from = out.indexOf(head);
     if (from < 0 || out.indexOf(head, from + 1) >= 0) throw new Error(`three: PropertyBinding.prototype.${name} is not written once`);
     const close = /\n[\]}];\n/.exec(out.slice(from + 1));
     if (!close) throw new Error(`three: the table PropertyBinding.prototype.${name} does not close`);
+    cut.push(out.slice(from + 1, from + 1 + close.index + close[0].length));
     out = out.slice(0, from + 1) + out.slice(from + 1 + close.index + close[0].length);
-    writes += 1;
   }
-  return { text: out, writes };
+  return { text: out, writes: cut.length, cut };
+}
+
+/**
+ * The declarations at the top of three's core file that the bundler leaves out of the product once the cuts are
+ * made, as read on the build of tree 37 (939550c6), where their words are missing as often as they hold them:
+ * those that hold words of their own. The keyframe track, the property binding and the interpolant go with the
+ * writes; `convertArray` is the keyframe track's, and `_reservedRe` and `_supportedObjectNames` the property
+ * binding's; `ImageUtils` and `serializeImage` wrote an image out for a `toJSON`.
+ */
+export const BEHIND = Object.freeze(['KeyframeTrack', 'PropertyBinding', 'Interpolant', 'convertArray', '_reservedRe', '_supportedObjectNames', 'ImageUtils', 'serializeImage']);
+/** A word of those that the bundler writes otherwise than three does: `_reservedRe`'s pattern, which three joins of three pieces (`'[' + _RESERVED_CHARS_RE + ']'`) and the bundler ships as one. */
+export const BEHIND_WRITTEN = Object.freeze([{ name: '_reservedRe', text: '[\\[\\]\\.:\\/]' }]);
+
+/**
+ * The very text that leaves three's core file with the three parts of the step: `[{ step, name, text, reads }]`.
+ * `step` 'writes', 'toJSON' or 'raycast' for what a cut takes out (`name` its number in the file's order), 'behind'
+ * for a declaration of `BEHIND` and 'written' for a word of `BEHIND_WRITTEN`. `reads` says how `text` is read as
+ * code: 'statements' as it stands, 'method' inside a class, 'word' as the word itself. For the proof that reads the
+ * build (tests/build-lean.mjs): a word of three that is missing from the product may be missing by these and no
+ * other. Throws where a declaration is not found once at the top of the file, whole after the cuts.
+ */
+export function unreachedTexts(coreText) {
+  const writes = dropAnimationWrites(coreText);
+  const methods = dropToJson(writes.text);
+  const rays = dropRaycast(methods.text);
+  const out = [
+    ...writes.cut.map((text, at) => ({ step: 'writes', name: String(at + 1), text, reads: 'statements' })),
+    ...methods.cut.map((text, at) => ({ step: 'toJSON', name: String(at + 1), text, reads: 'method' })),
+    ...rays.cut.map((text, at) => ({ step: 'raycast', name: String(at + 1), text, reads: 'method' })),
+  ];
+  const tops = new Map();
+  for (const node of parseAst(rays.text, { lang: 'js' }).body) {
+    const inner = node.declaration ?? node;
+    const names = inner.id ? [inner.id.name] : (inner.declarations ?? []).map((one) => one.id.name);
+    for (const name of names) tops.set(name, [...(tops.get(name) ?? []), rays.text.slice(node.start, node.end)]);
+  }
+  for (const name of BEHIND) {
+    const texts = tops.get(name) ?? [];
+    if (texts.length !== 1) throw new Error(`three: ${name}, behind the unreached parts, is declared ${texts.length} times at the top of three.core.js`);
+    out.push({ step: 'behind', name, text: texts[0], reads: 'statements' });
+  }
+  for (const one of BEHIND_WRITTEN) {
+    if (!BEHIND.includes(one.name)) throw new Error(`three: ${one.name} is not on the list of what leaves behind the unreached parts`);
+    out.push({ step: 'written', name: one.name, text: one.text, reads: 'word' });
+  }
+  return out;
 }
 
 /** The step for Vite's build. `totals` says what it did; a build of the app it never met fails. */

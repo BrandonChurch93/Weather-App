@@ -53,7 +53,7 @@ describe('the sheet at twilight', () => {
     expect(SKY).toMatch(/vec3 veil = \(under \+ dusk\) \* [0-9.]+ \+ ringDay/);
   });
   it('the sheet as it is seen: 1, 1, 1 but in the kinds named, and the program takes it on the cloud and on the air under it', () => {
-    expect(Object.keys(DECK_SHEET.seenByKind).sort()).toEqual(['cloudy', 'heavy_rain', 'rain']);
+    expect(Object.keys(DECK_SHEET.seenByKind).sort()).toEqual(['blizzard', 'cloudy', 'heavy_rain', 'rain']);
     for (const kind of Object.keys(showcase.kinds)) {
       const u = sky(kind, 40), v = u.uDeckSeen.value as number[];
       expect(v, kind).toEqual(kind in DECK_SHEET.seenByKind ? deckSeen(kind) : [1, 1, 1]);

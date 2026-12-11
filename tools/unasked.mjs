@@ -8,12 +8,13 @@
 //   - the rest are printed by path with their bytes, and summed by folder; a file of a shipped set, whose name in the folder
 //     is hashed, is printed with where it came from (the build's own lists, dist/assets/shipped*.js);
 //   - a path a page asked for that the folder does not hold is printed: a page asking for a file that is not shipped.
-// A list is a VERDICT only where the log holds the whole walk (`WALK`); before that it is of the runs so far.
+// A list is a VERDICT only where the log holds the whole walk (`WALK`, in one run or in every one of its parts,
+// `WALK_PARTS`); before that it is of the runs so far.
 // Exit 0: the whole walk is in the log and no file is unasked off the list. Exit 1: the whole walk is in the log and some
 // are. Exit 3: no whole walk in the log yet (no verdict). Exit 2: no log, or the log is of another build than the folder's.
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ASKED_OUTSIDE_A_WALK, WALK, askedLogOf, folderFiles, indexOf, readAsked, sourcesOf, unaskedOf } from './lib/asked.mjs';
+import { ASKED_OUTSIDE_A_WALK, WALK, WALK_PARTS, askedLogOf, folderFiles, indexOf, readAsked, sourcesOf, unaskedOf, walkedBy } from './lib/asked.mjs';
 import { ROOT } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
 
@@ -39,7 +40,7 @@ const count = (list, key) => {
   return [...by].map(([name, times]) => `${name} ${times}`).join(', ');
 };
 const runs = Object.entries(log.runs ?? {});
-const walked = runs.some(([name]) => name === WALK);
+const walked = walkedBy(runs.map(([name]) => name));
 
 console.log(`folder ${dist}; log ${logFile}; ${runs.length} run${runs.length === 1 ? '' : 's'} of it: ${runs.map(([name, times]) => `${name}${times > 1 ? ` (${times})` : ''}`).join(' | ')}`);
 console.log(`asked: ${read.asked.files} of ${files.length} files, ${read.asked.bytes} of ${sum(files)} B`);
@@ -64,6 +65,7 @@ if ((log.missing ?? []).length > 0) {
 }
 if (!walked) {
   console.log(`NO VERDICT: the log holds no run of the whole walk (${WALK}); the list is of the runs so far`);
+  console.log(` the walk in its ${WALK_PARTS.length} parts is the whole walk too, each part ended 0: the log holds ${WALK_PARTS.filter((name) => runs.some(([run]) => run === name)).length} of them`);
   process.exit(3);
 }
 if (read.bare.length > 0) {
