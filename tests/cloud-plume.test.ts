@@ -1,0 +1,202 @@
+// The blizzard's plume (kit/spec/MOTION.md 3.10: "a plume tearing off the lee side", "the plume tears off the lee side in
+// rags", "veils, eddy and plume are streams", "Reduced motion: half the count at half the speed"; picture Blizzard). The
+// lead's ruling of Dec 8, 2026, 5:20 PM MT: the sheet's drawer WITH the streaks' uniform, three draws, no mirror pass, the
+// pillars' wisp at its own numbers. It is the sheet's very text (./cloud-wisp.test.ts) on three cards laid along the wind
+// in the box the stage hands, lit by the frame's own light: no march, no new text, no lamp, no tint.
+import { readFileSync } from 'node:fs';
+import { Vector3, Vector4, type Camera, type Mesh, type Scene, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { publishGlass } from '../src/world/glass/dress';
+import type { PartFactory, PartPass } from '../src/world/index';
+import { registerVapourParts } from '../src/world/vapour/parts';
+import { createPlumeSheetDrawer, PLUME, SHEET, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
+
+const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+const P = PLUME, NAME = 'blizzard-plume', RAD = Math.PI / 180;
+const text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
+
+/** Now in a kind as the stage hands it on a size, at the loop's start. */
+const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop'): WorldFrame => {
+  const at = config.sizes[size];
+  const format: WorldFormat = { layout: size, width: at.width, height: at.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null };
+  return stageFrame({ address: parseAddress(`/now?size=${size}&kind=${kind}`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+};
+const plumesOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === NAME);
+/** What one ask of the renderer held. */
+interface Ask { matrix: number[]; seed: number; near: number; bright: number; card: number[]; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; camera: Camera; autoClear: boolean }
+/** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
+const stand = (light = true) => {
+  const asks: Ask[] = [];
+  let held: ShaderMaterial['uniforms'] | null = null;
+  const renderer = { autoClear: true, render: (scene: Scene, camera: Camera) => {
+    const mesh = scene.children[0] as Mesh, m = mesh.material as ShaderMaterial, u = m.uniforms;
+    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, card: (u.uCard!.value as Vector4).toArray(), streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, camera, autoClear: renderer.autoClear });
+    held = u;
+  } } as unknown as WebGLRenderer & { autoClear: boolean };
+  const frame = { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null } };
+  if (light) publishGlass(renderer, frame);
+  const plume = createPlumeSheetDrawer({ renderer, config, seed: config.seed });
+  const camera = {} as Camera;
+  const draw = (of: WorldFrame, objects = plumesOf(of)) => plume.draw({ name: 'front', frame: of, objects, camera } as unknown as PartPass);
+  return { asks, renderer, frame, plume, draw, camera, uniforms: () => held! };
+};
+const blizzard = frameOf('blizzard');
+const sized = (object: WorldObject) => ({ w: object.box[0] * object.at.scale[0], h: object.box[1] * object.at.scale[1] });
+
+describe("the blizzard's plume", () => {
+  it('is registered by its own name, once, with no word of its own: it draws the objects the stage hands, and the stage hands one in a blizzard alone', () => {
+    const said: { name: string; factory: PartFactory; without?: (frame: WorldFrame) => boolean }[] = [];
+    registerVapourParts((name, factory, without) => { said.push({ name, factory, ...(without ? { without } : {}) }); });
+    const own = said.filter((one) => one.name === NAME);
+    expect(own.length).toBe(1);
+    expect(own[0]!.factory).toBe(createPlumeSheetDrawer);
+    expect(own[0]!.without).toBeUndefined();
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) expect(plumesOf(frameOf('blizzard', size)).length).toBe(1);
+    expect(plumesOf(frameOf('snow'))).toEqual([]);
+    // With no object of its part it asks nothing.
+    const { asks, draw } = stand();
+    draw(frameOf('snow'));
+    expect(asks).toEqual([]);
+  });
+
+  it('is three draws after the glass, WITH the depth test and writing no depth, and none in the sea\'s mirror', () => {
+    expect(P.passes).toEqual(['front']);
+    expect(P.cards.length).toBe(3);
+    const { asks, plume, draw, camera } = stand();
+    expect(plume.passes).toEqual(['front']);
+    draw(blizzard);
+    expect(asks.length).toBe(3);
+    for (const ask of asks) {
+      expect(ask.depthTest).toBe(true); expect(ask.depthWrite).toBe(false); expect(ask.camera).toBe(camera);
+      // It stands where it stands: no point is tested nearer than its own place, so the sculpture's glass hides its foot.
+      expect(ask.near).toBe(0);
+    }
+  });
+
+  it('draws fewer cards at a lower level, those at the glass kept: three in a capture and at high, two at medium, none at low (the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
+    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 });
+    const seeds = P.cards.map((one) => one[5]);
+    for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 0]] as const) {
+      const { asks, draw } = stand();
+      draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
+      // The last of the row stand: the steepest, at the glass, the last with the whole of the cover.
+      expect(asks.map((ask) => ask.seed)).toEqual(seeds.slice(3 - cards));
+      if (cards > 0) expect(asks.at(-1)!.bright).toBeCloseTo(P.cover * P.cards[2][6], 9);
+    }
+    // The row is in the order the cut reads: each card has a larger share of the cover than the one before it.
+    expect(P.cards.map((one) => one[6])).toEqual([...P.cards.map((one) => one[6])].sort((a, b) => a - b));
+  });
+
+  it('is the sheet\'s very text: the two texts of the pillars\' wisp, with the streaks\' four in place of four numbers of the wisp\'s', () => {
+    const { asks, draw } = stand();
+    draw(blizzard);
+    for (const ask of asks) { expect(ask.vert).toBe(SHEET_VERT); expect(ask.frag).toBe(SHEET_FRAG); expect(ask.streak).toEqual([P.across, P.strand, P.travel, P.skyShare]); expect(ask.card).toEqual([...P.card]); }
+    expect(SHEET_FRAG).toContain('uniform vec4 uCard, uStreak;');
+    expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
+    expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
+    expect(SHEET_FRAG).toContain('- uLoop * uStreak.z,');
+    expect(SHEET_FRAG).toContain('p.x * uCard.x * uStreak.x + uSeed * 1.7');
+    expect(SHEET_FRAG).toContain('/ (uStreak.y * (1.0 + ');
+    // One text, one material: the file makes one ShaderMaterial and writes no second fragment text.
+    expect(text.match(/new ShaderMaterial\(/g)?.length).toBe(1);
+    expect(text.match(/\/\* glsl \*\//g)?.length).toBe(2);
+    // The streaks are more to a card than the wisp's strands, and the light is the sky's more than the sun's: both lights are the frame's, the share alone is the row's.
+    expect(P.across).toBeGreaterThan(SHEET.across); expect(P.strand).toBeGreaterThan(0);
+    expect(P.skyShare).toBeGreaterThan(SHEET.skyShare); expect(P.skyShare).toBeLessThanOrEqual(1);
+  });
+
+  it('builds each card from the box as handed: its foot, its length along the box\'s width, its width of the box\'s height, turned from the wind\'s line', () => {
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const frame = frameOf('blizzard', size), object = plumesOf(frame)[0]!, { w, h } = sized(object), { asks, draw } = stand();
+      expect(object.at.rotation).toEqual([0, 0, 0]);
+      draw(frame);
+      P.cards.forEach(([x, y, turn, long, wide, seed, share], i) => {
+        const e = asks[i]!.matrix, c = Math.cos(turn * RAD), s = Math.sin(turn * RAD);
+        // The card's own width (its first column) and length (its second), in metres.
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(wide * h, 9);
+        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(long * w, 9);
+        // Its length runs downwind (the box's own width, toward screen right), turned up by its turn.
+        expect(e[4]! / (long * w)).toBeCloseTo(c, 9); expect(e[5]! / (long * w)).toBeCloseTo(s, 9);
+        // Its foot (the card's v = 0) and its far end (v = 1), from the box's middle.
+        const foot = [e[12]! - e[4]! / 2 - object.at.position[0], e[13]! - e[5]! / 2 - object.at.position[1]], end = [e[12]! + e[4]! / 2 - object.at.position[0], e[13]! + e[5]! / 2 - object.at.position[1]];
+        expect(foot[0]).toBeCloseTo(x * w / 2, 9); expect(foot[1]).toBeCloseTo(y * h / 2, 9);
+        expect(e[14]).toBeCloseTo(object.at.position[2], 9);
+        // THE TYPE (the lead's term b): every card ends at 0.9 of the box's width or before, and its foot stands inside the sculpture by the share over which the text's foot comes in.
+        expect(end[0]! / w + 0.5).toBeLessThanOrEqual(0.9 + 1e-9);
+        expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.3, 9); expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
+        expect(asks[i]!.seed).toBe(seed); expect(asks[i]!.bright).toBeCloseTo(P.cover * share, 12);
+      });
+      expect(new Set(asks.map((ask) => ask.seed)).size).toBe(3);
+      // Densest at the glass, thinner downwind: the longer a card the fainter and the wider.
+      P.cards.forEach(([, , , long, wide, , share], i) => { if (i > 0) { const [, , , l0, w0, , s0] = P.cards[i - 1]!; expect(long).toBeLessThan(l0); expect(wide).toBeLessThan(w0); expect(share).toBeGreaterThan(s0); } });
+    }
+    // Another box, another plume: a box twice as wide and half as high, by its box or by its scale.
+    const object = plumesOf(blizzard)[0]!, { w, h } = sized(object);
+    for (const change of [(o: WorldObject): WorldObject => ({ ...o, box: [o.box[0] * 2, o.box[1] / 2, o.box[2]] }), (o: WorldObject): WorldObject => ({ ...o, at: { ...o.at, scale: [o.at.scale[0] * 2, o.at.scale[1] / 2, o.at.scale[2]] } })]) {
+      const other = stand();
+      other.draw(blizzard, [change(object)]);
+      P.cards.forEach(([, , , long, wide], i) => { const e = other.asks[i]!.matrix; expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(wide * h / 2, 9); expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(long * w * 2, 9); });
+    }
+  });
+
+  it('closes the loop by construction and travels at half the speed under the reduced-motion word (MOTION 3.10)', () => {
+    // Whole lengths, whole tiles and whole turns a loop (the text's law: ./cloud-wisp.test.ts).
+    for (const n of [P.travel, P.travel / 2, P.card[1], P.card[2]]) { expect(Number.isInteger(n)).toBe(true); expect(n).toBeGreaterThanOrEqual(1); }
+    const full = stand(), less = stand();
+    full.draw(blizzard); less.draw({ ...blizzard, reducedMotion: true });
+    expect(less.asks.length).toBe(3);
+    full.asks.forEach((ask, i) => {
+      expect(ask.streak[2]).toBe(P.travel); expect(less.asks[i]!.streak[2]).toBe(P.travel / 2);
+      // The same cards, the same streaks, the same light: nothing else reads the word.
+      expect([less.asks[i]!.streak[0], less.asks[i]!.streak[1], less.asks[i]!.streak[3]]).toEqual([ask.streak[0], ask.streak[1], ask.streak[3]]); expect(less.asks[i]!.card).toEqual(ask.card); expect(less.asks[i]!.matrix).toEqual(ask.matrix); expect(less.asks[i]!.bright).toBe(ask.bright); expect(less.asks[i]!.seed).toBe(ask.seed);
+    });
+    // The word comes back off: the next frame travels whole again.
+    less.draw(blizzard);
+    expect(less.asks[3]!.streak[2]).toBe(P.travel);
+  });
+
+  it('comes with its object: no plume where the vapour has not come, a share of it in a fade', () => {
+    const object = plumesOf(blizzard)[0]!;
+    const arrived = (vapour: number, opacity: number): WorldObject[] => [{ ...object, arrival: { way: 'form', share: vapour, vapour, glass: 1, opacity, weatherBorn: false } } as WorldObject];
+    const none = stand(), half = stand(), fade = stand(), plain = stand();
+    plain.draw(blizzard); none.draw(blizzard, arrived(0, 1)); half.draw(blizzard, arrived(0.5, 1)); fade.draw(blizzard, arrived(1, 0.25));
+    plain.asks.forEach((ask, i) => {
+      expect(none.asks[i]!.bright).toBe(0);
+      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5, 12);
+      expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25, 12);
+    });
+  });
+
+  it('reads the frame\'s own light, loop and noise, the very uniforms, and writes none of them; the sky reads through it', () => {
+    const { draw, frame, uniforms } = stand();
+    const before = JSON.stringify(frame);
+    draw(blizzard);
+    const u = uniforms();
+    expect(u.uSunCol).toBe(frame.uSunCol); expect(u.uHorizonLight).toBe(frame.uHorizonLight); expect(u.uLoop).toBe(frame.uLoop); expect(u.uVapourNoise).toBe(frame.uVapourNoise);
+    expect(JSON.stringify(frame)).toBe(before);
+    expect(P.cover).toBeLessThan(0.5);
+    // With no frame being drawn (no light published) nothing is asked.
+    const dark = stand(false);
+    dark.draw(blizzard);
+    expect(dark.asks).toEqual([]);
+  });
+
+  it('makes its program and its card\'s buffers behind the preloader: one ask with the card at no size, once', () => {
+    const { asks, plume, renderer, draw, camera } = stand();
+    expect(plume.warmBuffers!(renderer, 'desktop', undefined, 'fill')).toBe(false);
+    expect(asks).toEqual([]);
+    expect(plume.warmBuffers!(renderer, 'desktop', undefined, 'empty')).toBe(false);
+    expect(asks.length).toBe(1);
+    expect([asks[0]!.matrix[0], asks[0]!.matrix[5], asks[0]!.matrix[10]]).toEqual([0, 0, 0]);
+    expect(asks[0]!.camera).not.toBe(camera); expect(asks[0]!.frag).toBe(SHEET_FRAG);
+    expect(plume.warmBuffers!(renderer, 'desktop', undefined, 'empty')).toBe(false);
+    expect(asks.length).toBe(1);
+    draw(blizzard);
+    expect(asks.length).toBe(4);
+  });
+});
