@@ -23,6 +23,9 @@ const READS = /\bair\??\.(windMph|windFromDeg|gustMph)\b|\b(snowAir|rainLean)\(/
 const READERS: Record<string, { parts: string[]; onMap?: string }> = {
   'src/film/street/air.ts': { parts: [] },
   'src/scenes/blizzard/index.ts': { parts: [] },
+  // Read against the Map Dec 11, 2026 (the kinds' Dust, on main that day): the scene writes the kind's own wind on its two bodies of the
+  // sculpture at its staging (`now.run`, `now.grains`), an air that is not the frame's; the Map stages neither.
+  'src/scenes/dust/index.ts': { parts: [] },
   'src/scenes/fog/index.ts': { parts: [] },
   'src/scenes/windy/index.ts': { parts: [] },
   'src/world/family/index.ts': { parts: ['platforms'] },
