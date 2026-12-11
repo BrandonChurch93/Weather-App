@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
-import { closeOf, curtainsRead } from '../src/world/water/curtains';
+import { acrossKinds, closeOf, curtainsAcross, curtainsRead } from '../src/world/water/curtains';
 import { FOOT_SEA } from '../src/world/water/sunny';
 import { AURORA } from '../src/world/sky/constants';
 
@@ -77,5 +77,20 @@ describe('the curtains\' image on the sea', () => {
   it('makes no copy of the curtains: the sea\'s program does not name them', () => {
     expect(frag.includes('skyAurora(')).toBe(false);
     expect(frag.includes('uAuroraMap')).toBe(false);
+  });
+  // KINDS, Dec 11, 2026, 3:41 PM MT (live Desktop): "the lights' image on the water is flat green blocks with straight
+  // edges". Under the curtains the sky given back is read softly across the bearing; under every other kind the
+  // width is 0 and the sea's program takes the old read.
+  it('reads the sky softly across the bearing under the curtains, and takes the old read under every other kind', () => {
+    expect(curtainsAcross(WATER.curtainsImage.kind)).toBe(WATER.curtainsImage.across.soft);
+    expect(WATER.curtainsImage.across.soft).toBeGreaterThan(0);
+    for (const kind of ['sunny', 'cloudy', 'stars', 'clear_night', 'full_moon', 'hurricane']) expect(curtainsAcross(kind)).toBe(0);
+    expect(frag.split('if(uSkyAcross > 0.0){').length - 1).toBe(1);
+    expect(frag.indexOf('vec3 sky = skySpan(rSky, uSkySpan)')).toBeLessThan(frag.indexOf('if(uSkyAcross > 0.0){')); // the old read stands first, as it was
+    expect(pipeline.split('bgMat.uniforms.uSkyAcross.value = acrossKinds(frame.air, (kind) => [curtainsAcross(kind)])[0];').length - 1).toBe(1);
+  });
+  it('crosses the width with the air\'s own share in a change of kind, so it steps on no frame', () => {
+    const half = acrossKinds({ kind: 'stars', kindFrom: 'stars', kindTo: WATER.curtainsImage.kind, kindShare: 0.5 }, (kind) => [curtainsAcross(kind)])[0];
+    expect(half).toBeCloseTo(WATER.curtainsImage.across.soft / 2, 12);
   });
 });
