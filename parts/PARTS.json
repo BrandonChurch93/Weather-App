@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "bd7acc81365f8f7a2ac074cc85417a1513b9c0d00e5d26373ca84952bc482985",
+      "sha256": "9b6a42804b5778731e757c693e577dfcd9d247a1d440efccfa35fed6ec8793c1",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -414,7 +414,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "4e3f14b6af1af9b4a2d6c59e07d8436903f1ee96452ac0062f2ed5077aff87c8",
+      "sha256": "44d361334490389ce530df28bf2eb4c7fc7e98533b70628c8330b35956a13898",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse. BY THE LEVEL (SLAB_STEP in src/world/land/settings.ts, Dec 6, 2026): the same land on a wider lattice where the budget table binds: a lattice of 8 texels on Desktop at every level and on iPad and iPhone at `high`, 12 on iPad `low` and iPhone `medium`, 24 on iPhone `low`, where the Map's frame is 71,204 triangles in 64 calls against 150,000 and 90 (counted in a page at frame 600). Behind the preloader the door (`warmBuffers`) makes the body of every level of the layout, its pictures, the towns and the dresses' programs where the stage tells the layout's laying (`layingOf`, not filled yet), so a step of level makes nothing; tests/land-levels.test.ts, tests/land-door.test.ts."
     },
     {
@@ -430,7 +430,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/night.ts",
-      "sha256": "4d4b182108baf84d07e3505e7ca4027f2278e626e9fae4b313865fb3ab1fce75",
+      "sha256": "7fa66d1344a924a6ddcb30a28c4c3d974a5d88c722c2cb8b8d39c6c0cad8b112",
       "says": "The edge of night on the Map (METHOD part 13; kit/sheets/map.md 4.6; MOTION 8.2): each place of the land in the light of its own sun's height at the instant shown, the line between day and night where that height is -0.833 degrees (DATA 5.6), a warm band from there to 6 degrees down, the night side cool and dim with lit towns. Drawn in the app since Dec 6, 2026: the stage hands the place under the sun at the instant the Map shows (MapLandGiven.underSun in src/scenes/map/land.ts, once a second; tests/map-under-sun.test.ts), the land makes a picture of each place's light from it by the data's own sun function, and the glass carries it as slabTop.light (off unless given); tests/map-night.test.ts holds the kit's three cities and the line's place at five times within 1% of the slab's width, on the picture. Built Dec 6, 2026: the lit towns are drawn on the land's top by src/world/land/towns.ts, 673 towns of the 679 baked from Natural Earth's populated places (public/land/land.json, scripts/land/towns.mjs) as 2,943 warm specks in one drawn mesh (5,886 triangles), each lit by the share of its lines' light the night picture gives its own place, so a town comes up as the edge passes it and is dark by day; tests/land-towns.test.ts. Still lacks: the specks take their turns to brighten only where the frame carries an event named twinkle, and the Map's runtime gives none yet, so in the app they hold steady; a town comes up by the sun's height at its place and not over a counted 2 beats; the sea, the clouds and the rain do not take the night. THE DAY HELD (kit/FAULTS.md 155; NIGHT.held, heldLight in src/world/land/night.ts; tests/land-held.test.ts): the whole land's light keeps a share by the frame's own sun's height, whole at the approved moment, so under a deck at midday the top keeps its rose and lilac and does not pass white. It goes by the sun alone and does not know the kind: under `hot` at 1:00 PM the land is still white, and under a clear sky the sun's glints on the crests stand at white."
     },
     {
@@ -1054,7 +1054,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "b0b38f0adb9190f152411f554143801560630136bb3d7fd0d554126342a29378",
+      "sha256": "7c2604b6d190df24e308d9a659d6c26f0150bbb69c48ffa65113bc4b77367407",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1124,11 +1124,10 @@
     {
       "name": "map-temperature-field",
       "unit": "map",
-      "state": "not-made",
-      "file": null,
-      "sha256": null,
-      "picture": "screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png",
-      "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it. NOT MADE: entered Dec 10, 2026 on the lead's ruling of 5:04 PM MT, from the stills of the dry run of tree 38 at 9456cdc0 beside the approved pictures. A row in this state has no file and no hash; both are written when the part is made and its state changes. Today the layer's land is drawn without the colour. The land's seat (the lead's ruling of Dec 10, 4:17 PM MT); by that seat's word no file on any tree makes it."
+      "state": "built",
+      "file": "src/world/land/field.ts",
+      "sha256": "0408500457d831814fc44269afdb3964b8f836e18cf3f15224c9914e1f4d22b4",
+      "says": "The Map's temperature layer: the land itself coloured by its temperature, cool to warm, as approved 10 has it (screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png). Built Dec 11, 2026 as a first form by the land's seat: the Temperature layer's own field, read as the Map reads it, is made into a light for each place of the top (fieldLight of src/world/land/field.ts: the legend's ramp, the degrees lowered with height over the field's own ground), and the picture of the edge of night carries it in the day's place (NightPicture.field of src/world/land/night.ts), so the glass shows it through slabTop.light with a glow of the place's own hue. The stage hands the field (MapLandGiven.temp in src/scenes/map/land.ts). Not in this form: the folds of the ground on the top's picture, left out because they made the country's own body come late; the look against approved 10 is not judged."
     },
     {
       "name": "map-wind-marks",

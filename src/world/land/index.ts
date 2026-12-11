@@ -2,12 +2,12 @@
 // The drawer of the part `map-slab`: it reads the baked land (public/land/, made by scripts/land/) the first time it is
 // handed an object to draw, never before (the Map's opening, not the app's first load), builds the body once for a
 // laying of the stage, and hands it to the world's glass with a `solid` dress, as the family's bodies are handed.
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2, Vector3 } from 'three';
 import type { Layout } from '../../core/config';
 import type { WorldFrame, WorldObject, WorldSkyEnd, WorldSkyEnds } from '../../core/frame';
 import type { InjectedClock } from '../../core/time';
 import type { SubsolarPoint } from '../../data/astro';
-import type { FieldGrid } from '../../data/fields';
+import type { FieldGrid, FieldLayer, Picture } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory, WarmStep } from '../index';
 import { sliceBudget } from './budget';
@@ -17,6 +17,8 @@ import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, 
 import { burstHour, burstPlace, burstSpecks, drawBurst, type BurstSet } from './burst';
 import { cloudCome, cloudGlows, offFrame, cellStrike } from './clouds';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
+import { fieldLight } from './field';
+import { FIELD } from './settings';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
@@ -65,6 +67,9 @@ export interface LandGiven {
    * never late: its frame is drawn again when the land is in (`settled`).
    */
   comeBars?: number;
+  /** LAB (the layers' cell): the Temperature layer's picture and its scale for the frame's slab, the same object while it is the same field; null: none shown or not read yet. `tempRead`: the read in hand, which a capture waits for. */
+  temp?(frame: WorldFrame, object: WorldObject): { picture: Picture; layer: FieldLayer } | null;
+  tempRead?(): Promise<void> | null;
   /** The app's one live clock, for the slices' budget of time (./budget.ts); read in live frames alone. None: the slices go by count. */
   clock?: InjectedClock;
   /**
@@ -206,10 +211,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const kept = given.plain ? [] : lit ? [...keptTop, nightShown] : keptTop;
     let sun: NightPicture | null = null;
     /** A side's dress, and the top's picture for the glass: a body's and its holder's by the same words, so by the same programs. */
+    const fieldGlow = new Vector3(); // LAB: the light inside the body (the glass's `slabTop.light.glow`), set where a field is laid
     const dressOf = (wallM: number): GlassDressOptions => ({ ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress });
     const topOf = (normal: DataTexture, lines: DataTexture, size: readonly [number, number], uv: Matrix3, most?: number): NonNullable<GlassDressOptions['slabTop']> => ({
       normal, lines, size, uv, tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
-      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast } }),
+      ...(most === undefined ? {} : { light: { picture: nightShown, most, lineLeast: nightSet.lineLeast, glow: fieldGlow } }),
     });
     // THE HOLDERS (./door.ts, HOLDER): a dress of each side and a body of one speck of the towns' (a burst is drawn by the
     // towns' program), kept for the drawer's life. `held`: their doors still to be met (./door.ts, oneDoor).
@@ -255,6 +261,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       made.pictures?.forEach((bytes, at) => fillPicture(keptTop[at]!, bytes));
     };
     const shown: (Built | null)[] = [];
+    let tempMet: Promise<void> | null = null, both: Promise<void> | null = null;
     // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
     // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
     let stepNow: number = MESH_STEP_TEXELS;
@@ -461,6 +468,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
+          if (one.night && given.temp) { const temp = baked ? given.temp(pass.frame, object) : null, light = one.night.picture, land = baked; light.field(temp, () => fieldLight(temp!.picture, temp!.layer, light.width, light.height, land ? { data: land.relief.data, width: land.sheet.country.width, height: land.sheet.country.height, offsetMetres: land.sheet.height.offsetMetres, stepMetres: land.sheet.height.stepMetres } : null, given.fields(pass.frame)?.grid ?? null), FIELD.temp.night); light.swell(temp ? (((pass.frame.motionBars / FIELD.temp.swell.loopBars) % 1) + 1) % 1 : null, pass.frame.reducedMotion); if (temp) fieldGlow.set(FIELD.temp.glow / FIELD.temp.gain[0], FIELD.temp.glow / FIELD.temp.gain[1], FIELD.temp.glow / FIELD.temp.gain[2]); else fieldGlow.set(0, 0, 0); }
           if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), held, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
@@ -573,7 +581,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         for (const light of one.lighter.values()) if (light.front.warmBuffers() || light.under.warmBuffers()) return true;
         return false;
       },
-      settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
+      settled: () => { const temp = given.tempRead?.() ?? null; if (temp !== tempMet) { tempMet = temp; both = temp && reading ? Promise.all([reading, temp]).then(() => undefined) : null; } return both ?? reading; }, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
         return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, topM: one ? one.wallM : null, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, step: stepNow, drawn, lighter: one ? [...one.lighter.keys()] : [], towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
