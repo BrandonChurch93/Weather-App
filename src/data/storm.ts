@@ -8,7 +8,7 @@ import type { Alerts, Warning } from './parse';
 import { BLOCK_MAX_AGE_MIN, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
 import { stateName } from './states';
 import * as u from './units';
-import { THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
+import { HURRICANE_WARNING, THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
 
 /** The cap of 8.2 (D28). */
 export const MAX_STORMS = 8;
@@ -26,7 +26,7 @@ const threatRank = (w: Warning): number => {
 
 /** The storms shown: active warnings in the order of 8.2, the first 8, a warning over a saved place moved to the front of its kind. */
 export function sortStorms(alerts: Alerts | null, instantMs: number, places: readonly { latitude: number; longitude: number }[] = []): Warning[] {
-  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING) && isActive(w, instantMs));
+  const active = (alerts?.warnings ?? []).filter((w) => (w.event === TORNADO_WARNING || w.event === THUNDERSTORM_WARNING || w.event === HURRICANE_WARNING) && isActive(w, instantMs));
   const sorted = active
     .map((w, index) => ({ w, index }))
     .sort(
@@ -154,7 +154,9 @@ export function placesSummary(places: readonly PlaceValues[], alertsAnswered: bo
   const name = (p: PlaceValues): string | null => p.values['place.name']?.text ?? null;
   const stormy = places.find((p) => p.warnings.length > 0 && name(p) !== null) ?? null;
   if (stormy) {
-    const text = `Storms over ${name(stormy)}.`;
+    // A hurricane is named for what it is, as on the Map: "Hurricane over Miami." A storm's id carries its kind (8.1: office, kind, number).
+    const hurricane = stormy.warnings.some((id) => /^[a-z]+-hu-/.test(id));
+    const text = `${hurricane ? HURRICANE_WARNING.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${name(stormy)}.`;
     values['places.headline'] = { text, spoken: text, raw: stormy.id };
   }
   const rainy = places.find((p) => isRainKind(p.kind) && p.values['tonight.rain_ends'] && name(p) !== null) ?? null;

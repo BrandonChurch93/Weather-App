@@ -4,7 +4,116 @@
         "@version": "1.1"
     },
     "type": "FeatureCollection",
-    "features": [],
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3a3daff186fb5cd8159ab742c26e9e29ba30cee9.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -80.62,
+                            25.42
+                        ],
+                        [
+                            -80.6,
+                            25.97
+                        ],
+                        [
+                            -80.11,
+                            25.97
+                        ],
+                        [
+                            -80.13,
+                            25.42
+                        ],
+                        [
+                            -80.62,
+                            25.42
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.3a3daff186fb5cd8159ab742c26e9e29ba30cee9.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.3a3daff186fb5cd8159ab742c26e9e29ba30cee9.001.1",
+                "areaDesc": "Miami-Dade, FL",
+                "geocode": {
+                    "SAME": [
+                        "012086"
+                    ],
+                    "UGC": [
+                        "FLC086"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/FLC086"
+                ],
+                "references": [],
+                "sent": "2026-09-10T12:45:00-04:00",
+                "effective": "2026-09-10T12:45:00-04:00",
+                "onset": "2026-09-10T12:45:00-04:00",
+                "expires": "2026-09-10T23:00:00-04:00",
+                "ends": "2026-09-10T23:00:00-04:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Hurricane Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Miami FL",
+                "headline": "Hurricane Warning issued September 10 at 12:45PM EDT until September 10 at 11:00PM EDT by NWS Miami FL",
+                "description": "TCVMFL\n\nTHE NATIONAL WEATHER SERVICE IN MIAMI HAS ISSUED A\n\n* HURRICANE WARNING FOR...\nMIAMI-DADE COUNTY IN SOUTHEASTERN FLORIDA...\n\n* UNTIL 1100 PM EDT.\n\n* AT 12:45 PM EDT, THE EYE OF THE HURRICANE WAS LOCATED NEAR HIALEAH,\nMOVING NORTH AT 15 MPH.\n\nHAZARD...HURRICANE FORCE WIND, FLOODING RAIN AND STORM SURGE.\n\nSOURCE...NATIONAL HURRICANE CENTER.\n\nIMPACT...ROOFS AND WALLS WILL BE DAMAGED. TREES AND POWER LINES WILL\nCOME DOWN. ROADS NEAR THE SHORE WILL FLOOD.\n\n* LOCATIONS IMPACTED INCLUDE MIAMI, HIALEAH, MIAMI BEACH, CORAL GABLES\nAND HOMESTEAD.",
+                "instruction": "Stay inside a sturdy building, away from windows. Do not go out in\nthe calm of the eye.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TCVMFL"
+                    ],
+                    "WMOidentifier": [
+                        "WTUS82 KMFL 101645"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-09-10T16:45:00-00:00...storm...180DEG...13KT...25.86,-80.28"
+                    ],
+                    "maxWindGust": [
+                        "100 MPH"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KMFL.HU.W.1009.260910T1645Z-260911T0300Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-09-10T23:00:00-04:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "HUW"
+                    ],
+                    "NationalWeatherService": [
+                        "HUW"
+                    ]
+                }
+            }
+        }
+    ],
     "title": "Current watches, warnings, and advisories",
     "updated": "2026-09-10T16:58:00+00:00"
 }

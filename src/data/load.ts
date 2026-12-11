@@ -16,7 +16,7 @@ import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
-import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -305,7 +305,8 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   const words: Record<string, Written> = {};
   // The id of the city rides with the words: it is named, so it gets a chip (7.6).
   const cityId = over.id;
-  const headline = `${copy.thunderstorms.short} over ${city}.`;
+  // A hurricane is named for what it is, in the source's own word: "Hurricane over Miami."
+  const headline = `${w.event === HURRICANE_WARNING ? w.event.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: city };
   STORM_CITY.set(words, cityId);
   const until = storm['storm.untilTime'];
