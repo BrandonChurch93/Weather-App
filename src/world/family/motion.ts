@@ -65,6 +65,17 @@ export const moonGleam = (loop: number): number => { const off = 2.5 * MOON.glea
 
 /** Where the pulse of light stands on the bolt, 0 at its top to 1 at its tip. */
 export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * loop);
+/**
+ * The bolt's light at a share of the loop (settings: BOLT.pulse; MOTION 4.4, `bolt`): where it stands on the bolt (0 its top, 1 its tip; null: the whole bolt, from its middle) and how strong it is, 0 to 1.
+ * Medium: it crawls, strongest in the bolt's middle and `low` at its two ends, so the step from the tip back to the top is no jump. Small: it stands and swells once a crawl. Reduced motion: once a loop.
+ */
+export function boltLight(loop: number, small: boolean, reduced: boolean): { at: number | null; level: number } {
+  const low = BOLT.pulse.low, swell = (turns: number): number => low + (1 - low) * (0.5 - 0.5 * Math.cos(TURN * turns));
+  if (reduced) return { at: null, level: swell(loop) };
+  if (small) return { at: null, level: swell(BOLT.pulsesPerLoop * loop) };
+  const at = boltPulse(loop);
+  return { at, level: low + (1 - low) * Math.sin(Math.PI * at) };
+}
 
 /**
  * One drop of a lane (METHOD part 11: drops that fall and return). `fall` is 0 under the cloud and 1 on the plate;

@@ -1032,8 +1032,15 @@ export const BOLT = {
   bevel: 1.5,
   /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
   narrowShare: 0.2,
-  /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
-  pulsesPerLoop: 2,
+  /** The pulse of light runs down the bolt this many times a loop (kit/spec/MOTION.md 4.4, `bolt`: "crawls from its top to its tip once per 2 beats", "4 crawls per loop"; it stood at 2, by METHOD part 11, while no pulse was drawn). */
+  pulsesPerLoop: 4,
+  /**
+   * The bolt's own light (MOTION 4.4, `bolt`: "The glass bolt always holds a low light that crawls from its top to its tip"; small: "The bolt's glow swells and falls once per 2 beats"; reduced motion:
+   * "Glow swells once per loop"). A FIRST FORM (Brandon's order of Dec 11, 2026): one bell of the glass's own light within (`inner`), in the lightning's own colour (src/world/light/lightning.ts,
+   * LIGHTNING.rgb, times `rgbTimes`), that walks `path` (the bolt's middle line, in shares of its height about its middle) and is never less than `low` of itself. No strike lifts it yet.
+   * `radius`, `wholeRadius`: the bell's, in shares of the bolt's height (crawling; standing in the middle and swelling). `amount`: by eye, starting numbers. `most`: as a moon's, the most the hour's exposure may lift it.
+   */
+  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.3, rim: 16,
