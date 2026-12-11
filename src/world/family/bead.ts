@@ -6,6 +6,9 @@
 // its own: see crescent.ts) draws one clear bead of the family's small glass over its plate, the same for all of them.
 // It says nothing of the weather and it is not any icon of icons/platform; a code leaves it when its own make is built.
 // Lit by light() alone: no inner light, no fire, no lamp (D91).
+//
+// Since Dec 11, 2026 (Brandon's order: the missing parts first) the plates and pillars draw the small things' own make of such a code in the bead's place
+// (index.ts, `createIconsDrawer`: the guest), so the bead is drawn nowhere a visitor sees; the flag still names which codes take that road (`makeOf`).
 export const STAND_IN_UNBUILT_CODE_BEAD = true;
 
 /** How many icon codes the kit has (kit/00-README.md line 94: I01 to I39; kit/06-ASSETS.md: 39 files `icon-I01` to `icon-I39`). The data has no list of them to read: src/data/ names them one by one in its rules. */
