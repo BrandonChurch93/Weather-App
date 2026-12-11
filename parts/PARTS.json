@@ -762,14 +762,6 @@
       "says": "The heap of dust held in the top curl (MOTION 3.15). Stand-in: one small box at the upper right."
     },
     {
-      "name": "dust-air",
-      "unit": "dust",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dust streaming in the air at the wind's own speed (MOTION 3.15). Stand-in: one wide box of air on the water, behind the glass so the glass is seen."
-    },
-    {
       "name": "windy-streams",
       "unit": "windy",
       "state": "built",
