@@ -37,7 +37,7 @@ describe('the thin stand-ins', () => {
 
   it('every far part that is still a stand-in is thin', () => {
     const far = staged.filter((one) => one.how === 'farAway' && standIn.has(one.part));
-    expect(far.length).toBeGreaterThanOrEqual(1);
+    // Restated Dec 11, 2026 (before: at least 1 far stand-in): the kinds' far parts are all built, so none may be left; whichever is left is thin.
     expect(far.filter((one) => !(one.part in THIN_SEEN_SHARES))).toEqual([]);
   });
 
