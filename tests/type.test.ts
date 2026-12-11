@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TABLE_ROLE_NAMES, TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { NEAR_KINDS, NEAR_SHADOW, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -260,7 +260,14 @@ describe('the CSS the three layouts read', () => {
     expect(section8).toContain('1 px down, 14 px of blur, colour rgb(4, 6, 22) at 60%');
     expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
     expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));');
-    expect(css.match(/text-shadow/g)!.length).toBe(1);
+    // Restated with the near ground (settings.ts, NEAR_SHADOW): the one soft shadow, and the near rule's own line, which begins with the same shadow.
+    expect(css.match(/text-shadow/g)!.length).toBe(2);
+    expect(NEAR_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
+    expect(NEAR_KINDS).toEqual(['fog']);
+    const nearRule = css.match(/\.near \.type \{\n {2}text-shadow: ([^;]+);/)![1]!;
+    expect(nearRule.startsWith('0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)))')).toBe(true);
+    expect(nearRule.match(/0 0 calc\(0\.4em \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(4);
+    expect(nearRule.match(/0 0 calc\(6px \* var\(--type-s\) \* var\(--type-shade, 1\)\) rgb\(4 6 22 \/ calc\(0\.9 \* var\(--type-shade-gain, 1\)\)\)/g)!.length).toBe(2);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
     // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
     expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });
@@ -289,7 +296,10 @@ describe('the CSS the three layouts read', () => {
     // Decision D74: a share of white is written as a property and read by the one formula; the light blue keeps its own rule.
     const colours = [...css.matchAll(/\n {2}color: ([^;]+);/g)].map((match) => match[1]!);
     expect(new Set(colours)).toEqual(new Set([WHITE_COLOUR, '#9ad6ff']));
-    const shares = [...css.matchAll(/\n {2}--type-white: ([^;]+);/g)].map((match) => Number(match[1]!));
+    // Restated with the near ground: its rule reads every share as white over a share set on the word itself, so it alone says "!important".
+    const shares = [...css.matchAll(/\n {2}--type-white: ([^;]+);/g)].map((match) => Number(match[1]!.replace(/ !important$/, '')));
+    expect(css.match(/!important/g)!.length).toBe(1);
+    expect(css).toContain('.near .type,\n.near .type * {\n  --type-white: 1 !important;\n}');
     // SCREENS 8's four shares, and the two the approved pictures set for a whole role (ruling D213: 0.82 for a row word not lit, 0.88 for the line).
     expect([...new Set(shares)].sort()).toEqual([0.74, 0.76, 0.82, 0.85, 0.88, 1]);
     expect(css).not.toMatch(/rgb\(255 255 255 \/ 0\.\d+\)/);
