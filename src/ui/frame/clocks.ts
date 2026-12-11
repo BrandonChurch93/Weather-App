@@ -11,7 +11,8 @@
 //   table (`COLUMN`, `COLUMN_BACK`), so no two of them are between their forms where their words could meet.
 // Every other block rides the move's own word (`way`): between iPad and Desktop the mover's `parts` traveller, which the stage times over the room's step.
 
-import { RING_STEPS } from '../../scenes/now/settings';
+import { SIZE_RING } from '../../motion/settings';
+import { RING_ENTRANCE, RING_STEPS } from '../../scenes/now/settings';
 import type { LayoutName } from '../layout/layout';
 
 /**
@@ -106,6 +107,16 @@ export function seatSeen(up: boolean, seat: number, share: number): number {
   return clamp(((up ? 1 - share : share) - STEPS.whole - seat * STEPS.apart) / STEPS.long);
 }
 
+/**
+ * LAB (the lead's ruling of Dec 11, 2026, 1:41 AM MT; lab only, in no head): how much of the ring's own control (`own:ring`, the press area over the
+ * ring: nothing of it is drawn) there is. All of it from the instant the stage's glass is closed (`RING_ENTRANCE.seatsFrom` of the move's
+ * `SIZE_RING.beats`), none before, and the mirror on the way to Desktop; it had the first seat's words' clock. It mends what a check reads of the
+ * ring's being whole, not what a visitor sees.
+ */
+export function ringOwnSeen(up: boolean, share: number): number {
+  return (up ? 1 - share : share) >= RING_ENTRANCE.seatsFrom / SIZE_RING.beats ? 1 : 0;
+}
+
 /** How much of the list's own furniture (the trace, the control) is seen: it goes and comes over all of the rows' time. */
 export function furniture(up: boolean, share: number): number {
   return 1 - clamp(fromList(up, share) / LIST_LONG);
@@ -137,7 +148,7 @@ export function blockClock(from: LayoutName, to: LayoutName, name: string, share
       // of the layout left. The seat: the hour's place in the ring's own order from NOW (the ring begins where the list does); NOW's word on the first seat's clock.
       const row = rowOf(name, listed);
       const rows = row === null ? 0 : rowSeen(up, row, share);
-      const stack = seatSeen(up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, share);
+      const stack = name === 'own:ring' ? ringOwnSeen(up, share) : seatSeen(up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, share);
       return { travel: 1, arrange: 1, seen: up ? rows : stack, was: up ? stack : rows };
     }
     if (name.startsWith('reading:')) {

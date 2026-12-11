@@ -24,7 +24,7 @@ import { listedHours } from '../screens/now/desktop';
 import { ringSeen } from '../screens/now/ringSeen';
 import type { ScreenPart, ScreenProps } from '../screens/contract';
 import { JUMP_FLOOR } from '../screens/shared/reflow';
-import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
+import { blockClock, furniture, gridAndColumn, HOURS_AWAY, ringAndList, ringOwnSeen, rowOf, seatSeen, STEPS, type BlockClock } from './clocks';
 import { placeStyle } from './PartView';
 import type { InterfaceIcon, InterfacePanel, InterfacePanels, PanelRect } from './panels';
 
@@ -159,6 +159,7 @@ export function slideOf(props: ScreenProps, partsOf: (props: ScreenProps) => Scr
   const seenOf = (name: string): number | null => {
     const hour = /^(?:was:)?hour:(\d+)$/.exec(name);
     if (!hour && !/^(?:was:)?own:(now-mark|ring)$/.test(name)) return null;
+    if (/own:ring$/.test(name)) return ringOwnSeen(run.up, run.share); // LAB (Dec 11, 2026, 1:41 AM MT): the ring's control on the glass's clock (clocks.ts)
     return seatSeen(run.up, hour ? Math.max(0, Number(hour[1]) - (listed[0] ?? Number(hour[1]))) : 0, run.share);
   };
   if (inner === null) {
