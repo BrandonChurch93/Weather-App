@@ -15,7 +15,8 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
+import { PLACE_AT_VALUES } from '../settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_SAME_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -47,8 +48,8 @@ export interface MapCityValues {
 export interface MapPointsInput {
   config: AppConfig;
   format: MapFrame;
-  /** Read for `view` only. The layer is not read. */
-  address: Readonly<Pick<Address, 'view'>>;
+  /** Read for `view`, and for `place` where one is given (the opening view's seat, `mapViewAsked`). The layer is not read. */
+  address: Readonly<Pick<Address, 'view'> & Partial<Pick<Address, 'place'>>>;
   values: MapCityValues | null;
 }
 
@@ -260,6 +261,31 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
 }
 
 /**
+ * THE OPENING VIEW'S SEAT, a first form (Dec 11, 2026; the lead's order of 3:03 PM MT: "the camera's seat follows the story's place
+ * on the three sizes"). With no view written the camera looked down at Denver whatever place was in view: under `hurricane`, whose
+ * place is Miami, iPhone's title said Southeast over a frame of the Mountain West, the storm out of sight. The rule, one for every
+ * layout: where the opening view is narrower than the land (`REST_VIEW_WIDTH_DEG` under the slab's own width: iPhone), it is the
+ * view of that width whose middle is the place in view; where the opening view holds the whole land (Desktop, iPad) the place is
+ * in sight already and the seat stays, since a seat moved there would put land off the frame. The place in view: the values' own
+ * `place.lat` and `place.lon` (`PLACE_AT_VALUES`, the numbers the sky's sun is worked from); with no values, the address's place on
+ * the anchors' table; a place with neither, and Denver itself (within `SEAT_SAME_DEG`), is the rest camera as it was. The text is
+ * the form an address holds (`lat,lon,span`, hundredths), so the camera, the seen box, the cities' points and the hand all read it
+ * as they read a written view. NOT YET: the seat is the place's own point, not the middle of its region, so a place on a coast
+ * shows the sea beside it.
+ */
+export function mapViewAsked(address: Readonly<Pick<Address, 'view'> & Partial<Pick<Address, 'place'>>>, values: MapCityValues | null, format: MapFrame, config: AppConfig): string | null {
+  if (address.view !== null && VIEW_FORM.test(address.view)) return address.view;
+  const layout = mapStagingOf(format, config);
+  if (!(REST_VIEW_WIDTH_DEG[layout] < SLAB_BOX_DEG.east - SLAB_BOX_DEG.west)) return null;
+  const lat = values?.get(PLACE_AT_VALUES.lat)?.raw, lon = values?.get(PLACE_AT_VALUES.lon)?.raw;
+  const anchor = address.place === undefined ? undefined : ANCHOR_POINTS_DEG[address.place];
+  const at = typeof lat === 'number' && typeof lon === 'number' && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : anchor;
+  if (!at || (Math.abs(at.lat - DENVER_DEG.lat) < SEAT_SAME_DEG && Math.abs(at.lon - DENVER_DEG.lon) < SEAT_SAME_DEG)) return null;
+  if (at.lat < SLAB_BOX_DEG.south || at.lat > SLAB_BOX_DEG.north || at.lon < SLAB_BOX_DEG.west || at.lon > SLAB_BOX_DEG.east) return null;
+  return [at.lat, at.lon, REST_VIEW_WIDTH_DEG[layout]].map((one) => (Math.round(one * VIEW_TEXT_STEPS) / VIEW_TEXT_STEPS).toString()).join(',');
+}
+
+/**
  * The Map's one camera for a frame and a view. With no view it is the rest camera of MOTION 12.7, looking down at Denver's spot on the
  * slab's top face from `landSight` (`sightM` over the layout's share). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
  * view is narrower or wider than the opening one, and moves over the slab so that the view's middle is seen at the frame's middle.
@@ -313,7 +339,7 @@ export function mapSeenBox(config: AppConfig, format: MapFrame, view: string | n
 /** Where a point of the earth is seen on the frame; null when it cannot be projected at all (at or behind the camera's own plane). */
 export function mapPointOf(input: Omit<MapPointsInput, 'values'>, latDeg: number, lonDeg: number): MapPoint | null {
   const { config, format } = input;
-  const camera = mapCamera(config, format, input.address.view);
+  const camera = mapCamera(config, format, mapViewAsked(input.address, null, format, config));
   const pitch = camera.pitchDeg * RAD;
   const [gx, gy, gz] = mapGround(config, mapStagingOf(format, config), latDeg, lonDeg);
   const [dx, dy, dz] = [gx - camera.position[0], gy - camera.position[1], gz - camera.position[2]];
@@ -363,9 +389,11 @@ export function mapCityDeg(values: MapCityValues | null, id: string): { latDeg: 
 export function mapCityPoints(input: MapPointsInput): readonly MapCityPoint[] {
   const ids = input.values ? input.values.ids('city') : Object.keys(ANCHOR_POINTS_DEG);
   const points: MapCityPoint[] = [];
+  // The view the stage's camera has: the written one, or the opening view's seat by the place in view (`mapViewAsked`).
+  const asked = { config: input.config, format: input.format, address: { view: mapViewAsked(input.address, input.values, input.format, input.config) } };
   for (const id of ids) {
     const at = mapCityDeg(input.values, id);
-    const point = at ? mapPointOf(input, at.latDeg, at.lonDeg) : null;
+    const point = at ? mapPointOf(asked, at.latDeg, at.lonDeg) : null;
     if (at && point) points.push({ id, ...point, latDeg: at.latDeg, lonDeg: at.lonDeg, storm: at.storm });
   }
   return points;
