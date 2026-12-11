@@ -45,6 +45,15 @@ export const RAIN = {
   // many times denser the births stand on the line. `beats`: the event's length. `wide`: the curtain's half width (one
   // sigma) as a share of the area's depth.
   sheet: { name: 'sheet', rateK: 1.6, beats: 4, wide: 0.18 },
+  // The sweep (MOTION 3.20, supporting: "the densest shaft sweeps along beneath the arm once per loop"). A FIRST FORM, on the
+  // lead's order of Dec 11, 2026, 1:13 PM MT: a line stands across the area's width and goes along it `turns` times a loop;
+  // a drop is born nearer the line by the line's place on the beat of its own birth, and keeps that place for its whole
+  // fall, so the drops in the air stand densest in one shaft that goes along under the arm and closes with the loop.
+  // Gathered and not added, as the sheet is. `kind`: the one kind that carries it. `rateK`: how many times denser the
+  // births stand on the line. `wide`: the shaft's half width (one sigma) as a share of the area's width. `turns`: whole
+  // crossings a loop, its sign the way: +1 goes toward +x, the way the lower arm's bands flow (counterclockwise as the
+  // camera sees it; the way was decided by the rain's seat on Dec 11, 2026, with no ruling yet).
+  sweep: { kind: 'hurricane', rateK: 3, wide: 0.22, turns: 1 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
   // list of the layout left is drawn with its births stopped there and the list in hand with its births begun there. `saidBeats`, `saidFrom`:
   // the stage's words on the fall's object for the beats since the layout turned and the layout left, by its place in `layouts`; where the
