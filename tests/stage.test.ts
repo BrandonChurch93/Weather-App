@@ -294,7 +294,10 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'wind', unit: 'wind', hero: ['instrument-ring'], logged: { iphone: 'the ring of camera.heroes.instrumentRing is 8 px taller than the picture\'s' } },
   { route: 'pressure', unit: 'pressure', hero: ['instrument-ring'], logged: { iphone: 'as wind' } },
   { route: 'humidity', unit: 'humidity', hero: ['drop'], logged: { desktop: 'the drop of camera.heroes.drop is 10 px taller than the picture\'s', ipad: 'the same, 9 px' } },
-  { route: 'sun', unit: 'sun', hero: ['arch'] },
+  // Restated Dec 11, 2026 (the lead's order of 1:13 PM MT: a line that pins the stand-in is restated): the arch is built, one tube whose two
+  // outlines are the picture's by station and whose legs run on under the water, and its ticks stand inside it; the staged pieces' box is
+  // no longer the stand-in's two legs and a beam (Desktop was 38 px off the 14 px allowed).
+  { route: 'sun', unit: 'sun', hero: ['arch'], logged: { desktop: 'the built arch: its legs run on under the water', ipad: 'as desktop', iphone: 'as desktop' } },
   { route: 'moon', unit: 'moon', hero: ['moon-ball'], logged: { desktop: 'the ball is ruled a true circle of camera.heroes.ball.widthM; the picture\'s box is taller than wide', ipad: 'the same' } },
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
@@ -718,7 +721,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
           // Built since: the Map's storm cell (the land's), Wind's arrow and Pressure's needle and ticks (the stage's rods, Dec 7, 2026), the Moon's stars (the stage's, Dec 8, 2026), what a jar of Places holds (the land's, Dec 8, 2026), and Tonight's gold at the sunrise (the stage's, light inside the ribbon, Dec 11, 2026).
-          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather', 'sunrise-glow'].includes(part) ? 'built' : 'stand-in');
+          expect(registered.get(part), part).toBe(['storm-cells', 'wind-arrow', 'pressure-needle', 'pressure-ticks', 'moon-stars', 'dome-weather', 'sunrise-glow', 'arch-sun'].includes(part) ? 'built' : 'stand-in');
         }
       }
     }
