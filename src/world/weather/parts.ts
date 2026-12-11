@@ -126,6 +126,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
         asked += list.length;
         for (const flake of list) {
+          // Under a cloud that says its gap the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
+          if (flake.large && !air.driving && (num(object.values[RAIN.box.states]) ?? 0) > 0) continue;
           const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
@@ -189,12 +191,17 @@ export const iceCountMost = (): number => Math.ceil((ICE.fall.count * poolK()) /
  * reader of the births): the named count at 2.5 mm/h, by the rain's count at the object's own rate, times its `born`;
  * under reduced motion the drips and the drops stay and every second pellet is left out.
  */
-export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number } {
+export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number; came: number } {
   const births = rainBirths(object, { loopSeconds: loopS });
   const some = slots.slice(0, Math.round((ICE.fall.count * births.countK) / rateK(ICE.fall.atMmH)));
   let pellets = 0;
   const list = reduced ? some.filter((slot) => !slot.pellet || (pellets++ * ICE.pellet.reduced.countK) % 1 === 0) : some;
-  return { list, stoppedS: births.stoppedS, startedS: births.startedS };
+  // The ice's arrival: under a form that says only its share the air fills in the fall's own time from where the glass clears
+  // (the share read as time as the rain reads it, by RAIN.births), and `came`, that share's run from there to the form's end, is
+  // how far what was there before has come in: -1 where no form says it.
+  const a = object.arrival, from = RAIN.births.formFromShare;
+  const came = a && a.way === 'form' && a.weatherBorn && object.values.bornStartedBeats == null ? Math.max(a.share - from, 0) / (1 - from) : -1;
+  return { list, stoppedS: births.stoppedS, startedS: came < 0 ? births.startedS : came * (1 - from) * RAIN.births.unformBeats * (loopS / (MOTION.loopBars * MOTION.beatsPerBar)), came };
 }
 
 /** The plate of ice a frame carries, as the sea's pass reads it (the object of the part `ice-plate`; its top by the water's own named thickness): no plate, a radius of 0. */
@@ -237,13 +244,18 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
-      const { list, stoppedS, startedS } = iceShown(slots, object, reduced, loopS);
+      const { list, stoppedS, startedS, came } = iceShown(slots, object, reduced, loopS);
       asked += list.length;
       for (const slot of list) {
         const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
-        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS) continue;
-        for (const body of now.bodies) put(body);
+        if (now.ageS < Math.min(stoppedS, loopS)) continue;
+        // Older than the start: under a form that says its share (`came`) the pellets and the drops still in their fall are not yet
+        // there, and what lies or bounces, with every drip of the icicles, comes in by that share, so the form's last frame holds
+        // what the rest holds.
+        const k = now.ageS > startedS ? (came < 0 || (now.stage === 'fall' && (slot.pellet || slot.rain)) ? 0 : came) : 1;
+        if (!(k > 0)) continue;
+        for (const body of now.bodies) put(k < 1 ? { ...body, grown: body.grown * k } : body);
         shown += now.bodies.length > 0 ? 1 : 0;
       }
       if (plate.r > 0) for (const bead of beads) { put(beadAt(bead, plate)); lying += 1; }
@@ -291,13 +303,13 @@ export function bubbleAt(slot: SlotAlone, pillar: number, loop: number, loopS: n
   return { x: box.x + r * across, y: box.top - highM + rise, z: box.z + r * deep, across, deep, wideM: mix(B.sizeM, own), light: mix(B.light, own) * smooth(u / B.ends) * smooth((1 - u) / B.ends) };
 }
 
-/** The frame's pillars: the staged objects the specks stand in (BUBBLES.of: the stage's, read and never written). */
-const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === BUBBLES.of);
+/** The frame's pillars: the staged objects the specks stand in (the part named pillars: the stage's, read and never written). */
+const pillarsOf = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === 'pillars');
 
 /**
  * The pillars' bubbles (MOTION 7.4): every pillar's specks in ONE draw of small rounds after the glass, one program made in
  * the door behind the preloader and nothing after it. The specks have no object of their own: they read the frame's
- * pillars (BUBBLES.of, the stage's, read and never written), so a speck follows its pillar: the box and the place
+ * pillars (the part named pillars, the stage's, read and never written), so a speck follows its pillar: the box and the place
  * are the pillar's own each frame (it rises and sinks whole), its light goes by the pillar's arrival, and none stands
  * under the resting water. Not drawn in the mirror: the specks have no image in the sea.
  */
@@ -309,7 +321,7 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-Math.sqrt(3), -1, 0, Math.sqrt(3), -1, 0, 0, 2, 0]), 3));
   geometry.setAttribute('aAt', new InstancedBufferAttribute(place, 3)); geometry.setAttribute('aBub', new InstancedBufferAttribute(bub, 4));
   const own = new Vector4(0, B.fill, B.key, B.soft);
-  const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uFar: { value: B.key * B.far } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  const material = new ShaderMaterial({ uniforms: { uBub: { value: own } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
   const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
   specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
   let held: object | null = null, shown = 0, made = false;

@@ -11,7 +11,7 @@ describe('the cloud\'s meshes by level and by draw', () => {
   const triangles = GLASS.meshRungs.map((share) => buildCloudGeometry(CLOUD_LOBES as Lobe[], GLASS.smoothK, Math.round(GLASS.meshDetail * share)).triangles);
   const drawn = (layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low') => { const [outline, mirror, others] = GLASS.meshBy[layout][level]; return triangles[outline]! + triangles[mirror]! + 3 * triangles[others]!; };
 
-  it('stands inside the share ruled for the phone and the tablet, and Desktop is as it was', () => {
+  it('stands inside the share ruled for the phone and the tablet, and Desktop is as it was but for the three others at low', () => {
     expect(triangles).toEqual([40500, 20480, 9680, 5780]);
     expect(drawn('iphone', 'low')).toBe(47500); // fault 185: the three others on the fourth rung, 11,700 fewer than 59,200
     expect(GLASS.meshBy.iphone.low).toEqual([2, 1, 3]);
@@ -20,7 +20,8 @@ describe('the cloud\'s meshes by level and by draw', () => {
     expect(GLASS.meshBy.iphone.medium).toEqual([0, 1, 2]);
     expect(GLASS.meshBy.iphone.high).toEqual([0, 1, 1]);
     expect(drawn('ipad', 'low')).toBeLessThanOrEqual(100000);
-    expect([drawn('desktop', 'high'), drawn('desktop', 'medium'), drawn('desktop', 'low')]).toEqual([202500, 202500, 102400]);
+    expect([drawn('desktop', 'high'), drawn('desktop', 'medium'), drawn('desktop', 'low')]).toEqual([202500, 202500, 70000]); // row 314: the three others on the third rung at `low`, 32,400 fewer than 102,400
+    expect(GLASS.meshBy.desktop.low).toEqual([1, 1, 2]);
     // A level never takes a finer mesh than the level above it, and the pair and the back wall never a finer one than the outline's.
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const by = GLASS.meshBy[layout];

@@ -5,12 +5,17 @@
 // Read from the objects the frame hands the world (`readout('objects')`) and from the renderer's pixels (`pixelHash`).
 // Now to an instrument: the reading's glyph is carried to the instrument's middle and clouds into it (the lead's ruling
 // D256 i 3). Places to Now and back: the chosen place's weather is handed on every frame read, as one object that ends as
-// Now's sculpture, and the chosen dome's glass lifts and clears. Called by tests/motion-move.mjs; run alone it takes about 6 minutes.
+// Now's sculpture, and the chosen dome's glass lifts and clears. Called by tests/motion-move.mjs; run alone it took about 6 minutes
+// when it was written and over 9 on the build of Dec 10, 2026 (cut at 540 s with 37 lines ok and none failed).
+// Run alone, its limit is a guard against a hang and no expectation of a picture (the lead's rulings of 8:11 and 9:20 PM MT,
+// Dec 10, 2026): it is a draw's, set anew at each of the page's calls, every one of which holds one draw
+// (tools/lib/step-guard.mjs), with one for the browser's opening and its closing. The run prints the limits it used in
+// its count line. Exit 0: every line ok; 1: a line failed; 3: a hang.
 import { pathToFileURL } from 'node:url';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { stepGuard } from '../tools/lib/step-guard.mjs';
 import { startOfMove } from './motion-start.mjs';
-import { steps } from './motion-steps.mjs';
 
 /** Screen to screen is 4 beats, 1 bar (kit/spec/MOTION.md, 9.3). */
 const SCREEN_LENGTH_BARS = 1;
@@ -211,19 +216,40 @@ export async function placesAndNow(page, check) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-  const LIMIT_MINUTES = 9;
-  const { failures, check } = steps(LIMIT_MINUTES);
+  /** A single draw over this is a hang (tests/motion-again.mjs holds the same). */
+  const DRAW_LIMIT_SECONDS = 90;
+  /** The browser, the server and the page's first load, before any draw is asked; and their closing. */
+  const OPEN_LIMIT_SECONDS = 180;
+  // The lines are those of `steps` (tests/motion-steps.mjs), letter for letter, without its limit over the whole run.
+  const began = process.hrtime.bigint();
+  const failures = [];
+  let checks = 0, calls = 0;
+  const sinceS = () => (Number(process.hrtime.bigint() - began) / 1e9).toFixed(1);
+  const check = (ok, text) => { checks += 1; if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${sinceS()} s]`); };
+  const guard = stepGuard({ seconds: DRAW_LIMIT_SECONDS, over: (line) => { console.log(`     [${sinceS()} s] ${line}`); process.exit(3); } });
+  // The page as the three checks are handed it: each call of `evaluate` is one draw, and a step of the guard.
+  const guarded = (page) => new Proxy(page, {
+    get(target, name) {
+      const value = Reflect.get(target, name);
+      if (name === 'evaluate') return (...args) => { calls += 1; guard.step(`draw ${calls}, after ${checks} check lines`); return value.apply(target, args); };
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
   const config = readJson('config/showcase.json');
+  guard.step('the browser and the page open', OPEN_LIMIT_SECONDS);
   await withApp(async ({ browser, origin }) => {
-    const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
+    const opened = await openCapture(browser, origin, formatFor(config, 'desktop'));
+    const app = { page: guarded(opened.page), errors: opened.errors };
     // `TRAVEL_ONLY=week`, `TRAVEL_ONLY=instrument` or `TRAVEL_ONLY=places` runs one of the three.
     const only = process.env.TRAVEL_ONLY ?? null;
     if (only === null || only === 'week') await nowAndWeek(app.page, check);
     if (only === null || only === 'instrument') await nowToInstrument(app.page, check);
     if (only === null || only === 'places') await placesAndNow(app.page, check);
     check(app.errors.length === 0, `no page errors (${app.errors.length})`);
+    guard.step('the browser closes', OPEN_LIMIT_SECONDS);
   });
+  guard.end();
+  console.log(`motion-travel: ${checks} check lines, ${failures.length} failed, in ${sinceS()} s; ${guard.line()}`);
   console.log(failures.length === 0 ? 'motion travel: pass' : `motion travel: ${failures.length} FAIL`);
   process.exit(failures.length === 0 ? 0 : 1);
 }

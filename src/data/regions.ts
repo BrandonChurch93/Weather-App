@@ -178,6 +178,47 @@ export function regionOfCells(cells: CellsMet, within: (latitude: number, longit
   return best[0] === ROCKIES && frontRange >= FRONT_RANGE_SHARE * best[1] ? FRONT_RANGE.name : best[0];
 }
 
+/** One seat of the rain: a named region with rain in view, where its rain lies and how much of it there is. */
+export interface RainSeat {
+  /** The region's name in small letters, a hyphen for a space (`southeast`, `great-lakes`): the id of `rain[<id>]`. */
+  id: string;
+  /** The region as a headline names it: Front Range in place of Rockies by the same share. */
+  region: string;
+  /** The mean of the centres of its cells in view, in degrees, north and east positive: named as the values name them (`storm.lat`). */
+  lat: number;
+  lon: number;
+  /** How many of its cells are in view: the seat's weight. */
+  cells: number;
+}
+
+/**
+ * The seats of the cells `within` holds: one for each named region with `REGION_CELLS_LEAST` cells or more, the most
+ * cells first, then by name. That is the count and the order of `regionOfCells`, so the first seat's region is the one
+ * a headline names. A cell over no region is in no seat. None with no cells.
+ */
+export function rainSeatsOf(cells: CellsMet | null | undefined, within: (latitude: number, longitude: number) => boolean): RainSeat[] {
+  // By region: its cells in view, the sums of their latitudes and longitudes, and how many lie in the Front Range.
+  const sums: Record<string, [number, number, number, number]> = {};
+  if (cells) {
+    for (let i = 0; i < cells.region.length; i += 1) {
+      const region = cells.region[i];
+      if (!region || !within(cells.latitude[i]!, cells.longitude[i]!)) continue;
+      const sum = (sums[region] ??= [0, 0, 0, 0]);
+      sum[0] += 1;
+      sum[1] += cells.latitude[i]!;
+      sum[2] += cells.longitude[i]!;
+      if (cells.frontRange[i]) sum[3] += 1;
+    }
+  }
+  return Object.entries(sums)
+    .filter(([, sum]) => sum[0] >= REGION_CELLS_LEAST)
+    .sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0]))
+    .map(([name, sum]) => {
+      const region = name === ROCKIES && sum[3] >= FRONT_RANGE_SHARE * sum[0] ? FRONT_RANGE.name : name;
+      return { id: region.toLowerCase().replace(/ /g, '-'), region, lat: sum[1] / sum[0], lon: sum[2] / sum[0], cells: sum[0] };
+    });
+}
+
 /** The middle of the cells `within` holds: the mean of their centres. Null with none. */
 export function middleOfCells(cells: CellsMet | null | undefined, within: (latitude: number, longitude: number) => boolean): { latitude: number; longitude: number } | null {
   if (!cells) return null;

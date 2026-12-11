@@ -19,7 +19,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createSnowDrawer, drivingCount } from '../src/world/weather/parts';
-import { SNOW } from '../src/world/weather/settings';
+import { RAIN, SNOW } from '../src/world/weather/settings';
 import { MOTION } from '../src/world/shared/motion';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
@@ -97,4 +97,39 @@ describe('the snow\'s draws a frame', () => {
       drawer.dispose();
     }
   }, 120_000);
+
+  it('under a cloud that says its gap (the Map) leaves the large flakes out and keeps every small one; the open fall keeps both', () => {
+    // The frame the stills are taken at: 300 of 60 to the second.
+    const bars = 300 / 60 / (MOTION.beatsPerBar * config.motion.liveBeatSeconds);
+    const staged = (path: string, layout: Layout): WorldFrame => {
+      const parsed = parseAddress(path, config);
+      return stageFrame({
+        address: parsed, format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+        motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config,
+      });
+    };
+    const shownOf = (frame: WorldFrame): { shown: number; makes: string[] } => {
+      const drawer = createSnowDrawer({ renderer: null, config, seed: 7 } as never);
+      drawsOf(drawer, frame);
+      const info = drawer.info!() as { shown: number; trianglesEach: Record<string, number> }, out = { shown: info.shown, makes: Object.keys(info.trianglesEach).sort() };
+      drawer.dispose();
+      return out;
+    };
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const map = staged('/map?kind=snow', layout), fall = map.objects.find((object) => object.part === 'snow')!;
+      expect(Number(fall.values[RAIN.box.states]), layout).toBeGreaterThan(0);
+      // The same frame with the gap's word taken off the fall: the open fall's rule, every flake drawn.
+      const open = { ...map, objects: map.objects.map((object) => (object === fall ? { ...object, values: { ...object.values, [RAIN.box.states]: 0 } } : object)) } as WorldFrame;
+      const under = shownOf(map), whole = shownOf(open);
+      console.log(`the Map's snow on ${layout} at frame 300: ${whole.shown} flakes in the air, ${whole.shown - under.shown} large left out, ${under.shown} small drawn`);
+      expect(under.makes, layout).toEqual(['small']);
+      expect(whole.makes, layout).toEqual(['large', 'small']);
+      expect(under.shown, layout).toBeGreaterThan(0);
+      // Two small flakes to a large one (SNOW.smallPer), give or take the flakes not yet born or landed in this frame.
+      expect(whole.shown - under.shown, layout).toBeGreaterThan(0);
+      expect(under.shown, layout).toBeGreaterThan(whole.shown - under.shown);
+    }
+    // Now's fall says no gap: both makes are drawn.
+    expect(shownOf(staged('/?kind=snow', 'desktop')).makes).toEqual(['large', 'small']);
+  });
 });

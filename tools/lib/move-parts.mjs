@@ -6,9 +6,24 @@
 // exit code. The gate's line is green only where both parts ran, both ended 0 and both count lines say 0 failed; it
 // quotes each count line as the file wrote it and gives their sum. A part with no count line (NOT DONE, a browser that
 // ended) is red and is said so with its last line; the sum is then not given, because it would not be the whole's.
+// The whole of what each part printed is kept by the gate, a file a part (the lead's ruling of 7:55 PM MT, Dec 10, 2026:
+// on Dec 10 part 1 said "6 failed" and the gate had kept only its count line, so the six lines were lost with the run).
+// A red part's FAIL lines are quoted whole in the gate's line, the first six, and the line names the kept file.
 
 /** The parts of tests/motion-move.mjs, in the order the gate runs them. */
 export const MOVE_PARTS = ['1', '2'];
+
+/** The most FAIL lines of a part the gate's line quotes whole; the rest are counted. */
+const QUOTED = 6;
+
+/** Where the gate keeps the whole of what a part printed (both streams), from the top of the tree. */
+export const movePartKept = (part) => `out/work/gate/motion-move-part-${part}.log`;
+
+/** What the gate writes into a part's kept file: what the part printed, whole, and after it what it wrote as errors, if anything. */
+export const movePartText = (stdout, stderr) => `${stdout ?? ''}${(stderr ?? '').trim() === '' ? '' : `\n--- written as errors (stderr) ---\n${stderr}`}`;
+
+/** Every FAIL line of a part, whole and in its order. */
+export const moveFailLines = (text) => (text ?? '').split('\n').filter((line) => line.startsWith('FAIL '));
 
 /** The count line of one part in what the file printed: { line, lines, failed }, or null where it wrote none. */
 export function countLineOf(text, part) {
@@ -29,7 +44,9 @@ export function movePartsLine(runs) {
     const words = count
       ? `part ${part}: exit ${run.status}, "${count.line}", ${run.seconds}`
       : `part ${part}: exit ${run.status}, NO COUNT LINE (its last line: "${last.slice(0, 160)}"), ${run.seconds}`;
-    return { part, ran: true, ok: run.status === 0 && count !== null && count.failed === 0, count, words };
+    const fails = moveFailLines(run.text);
+    const quoted = fails.length === 0 ? '' : `, its FAIL lines whole: ${fails.slice(0, QUOTED).map((line) => `"${line}"`).join(' ')}${fails.length > QUOTED ? ` and ${fails.length - QUOTED} more` : ''}`;
+    return { part, ran: true, ok: run.status === 0 && count !== null && count.failed === 0 && fails.length === 0, count, words: `${words}${quoted}, the whole of it: ${movePartKept(part)}` };
   });
   const counted = told.every((one) => one.count !== null);
   const sum = counted

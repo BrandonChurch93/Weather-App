@@ -291,6 +291,13 @@ export const DUSK = {
  * MT, Dec 6, 2026: approved Cloudy 151, 167, 186 against 92, 93, 96; approved Rain 102, 127, 149 against 90, 91,
  * 95), and approved Heavy Rain is the darkest sky of the set (21, 40, 59 at its top where ours stood at 65, 73, 85).
  * FITTED to each picture's sky at six spots clear of its showcase (see the report of the head).
+ * blizzard (the lead's ruling of 7:57 AM MT, Dec 10, 2026): approved Showcase Blizzard is a deep blue storm by day
+ * where the sheet's own light at its depth is a flat slate. FITTED to the picture's two upper corners (boxes of 176
+ * by 40 px at rows 55 to 95 of 792, Desktop, interface off): the picture 11, 38, 62 and 13, 42, 68; before the row
+ * 39, 43, 52 and 42, 45, 55; with it 11, 43, 68 and 16, 45, 71. By night the sheet has no light and the row moves
+ * nothing. LACKS: the picture's paler middle (DECK_WALL's row is a part of it), its white low haze and its slanting
+ * streaks of light; from the late afternoon to the end of twilight the storm was already a blue with no red in it
+ * before this row, and the row deepens that blue.
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
@@ -299,7 +306,7 @@ export const DECK_SHEET = {
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
-  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6] } as Readonly<Record<string, readonly [number, number, number]>>,
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45] } as Readonly<Record<string, readonly [number, number, number]>>,
 } as const;
 
 /**
@@ -392,10 +399,25 @@ export const DECK_RELIEF = {
  * Hot's middle a dark amber for the picture's blown gold, a cool lilac streak level across its amber, its lean to
  * the left half there, a dusty mauve in the passage between its heights (the gains go straight to 1, 1, 1 on a
  * blue sky), and a red morning where the sun stands before the camera.
+ * blizzard: not matter in the air but the storm's paler middle (the lead's ruling of 7:57 AM MT, Dec 10, 2026), as a
+ * TENT: its dark and light gains are 1, 1, 1 and its mid alone lifts, so the sky is lifted where the share is near a
+ * half and is the sheet's own to the bit where the share is held at 0 or at 1. The share leans across the frame
+ * alone (with the height it was a level pale band over the line, shut by the lead at 7:57 AM), so the lift stands
+ * behind the body and is gone at both sides, where Desktop's type stands. The approved Showcase Blizzard is paler
+ * only in its upper middle: at rows 55 to 95 of 792, in eight boxes across, 11, 38, 62; 23, 55, 83; 39, 74, 108;
+ * 68, 103, 137; 69, 106, 142; 45, 81, 115; 20, 52, 81; 13, 42, 68. With this row the same boxes read 11, 43, 68;
+ * 10, 42, 67; 24, 57, 87; 37, 71, 104; 38, 72, 105; 23, 55, 84; 11, 43, 68; 16, 45, 71 (all MEASURED on Desktop,
+ * interface off). The mid gain is the second of three trials and the highest tried; at it "Now" in the bar falls
+ * from 6.26 to 5.47 to 1 by the type's count (tests/standin-type.mjs), a fall of 0.79 where a word that ends under
+ * 7 may fall 1.0, so the picture's own middle is not reached. iPad and iPhone have their type inside the tent and their own mid.
+ * sun: none of it with the sun on or under the horizon (https://en.wikipedia.org/wiki/Sunset), whole from 6 degrees
+ * up (AUTHORED), and no height by day takes it away: in the twilight it was a pale blue beam in a dark blue sky.
+ * LACKS: the picture's middle is 30 levels paler still and has slanting streaks; the lift is an upright soft band
+ * from the top of the frame to the line whose sides the eye can find above the body; nothing in it moves.
  */
 export const DECK_WALL = {
   fine: [3.1, 0.4, 1.2],
-  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
+  byKind: { dust: { dark: [0.16, 0.07, 0.03], mid: [0.9, 0.5, 0.24], light: [2.66, 1.855, 1.19], lean: [0.45, -0.45, 0.72], grain: [0.5, 2.2, 1.5], byLayout: { ipad: { dark: [0.16, 0.07, 0.03], mid: [0.54, 0.3, 0.144], light: [1.6, 1.11, 0.71] }, iphone: { dark: [0.16, 0.07, 0.03], mid: [0.72, 0.4, 0.19], light: [2.13, 1.48, 0.95] } } }, smoke: { dark: [0.22, 0.2, 0.2], mid: [1.5, 0.8, 0.58], light: [6.2, 4.5, 3.7], lean: [0.45, -2.0, 0.74], grain: [0.4, 0.9, 2.0] }, hot: { dark: [3, 1.05, 0.3], mid: [6.5, 1.5, 0.27], light: [10, 2.25, 0.36], lean: [-0.57, -2.14, 0.84], grain: [0.5, 2.2, 0.15], sun: [-6, 0, 12, 20], byLayout: { ipad: { dark: [2.4, 0.85, 0.2], mid: [4, 0.95, 0.22], light: [5, 1.12, 0.25] } } }, blizzard: { dark: [1, 1, 1], mid: [2.9, 2.6, 2.77], light: [1, 1, 1], lean: [1.81, 0, 0.45], grain: [1.2, 1.5, 0.5], sun: [0, 6, 90, 91], byLayout: { ipad: { dark: [1, 1, 1], mid: [1.7, 1.62, 1.68], light: [1, 1, 1] }, iphone: { dark: [1, 1, 1], mid: [1.6, 1.53, 1.58], light: [1, 1, 1] } } } } as Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[]; lean: readonly number[]; grain: readonly number[]; sun?: readonly number[]; byLayout?: Readonly<Record<string, { dark: readonly number[]; mid: readonly number[]; light: readonly number[] }>> }>>,
 } as const;
 
 export const DECK_SHUT = {
