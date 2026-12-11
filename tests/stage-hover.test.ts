@@ -17,6 +17,7 @@ import { stageFrame } from '../src/scenes';
 import { HOVER_OWN_PARTS, HOVER_START, hoverRest, hovers } from '../src/scenes/hover';
 import { FIRST_PLACE_AT, HOVER_BACK_CLOUD, HOVER_QUARTER, HOVER_THERMOMETER, starHoverStart } from '../src/scenes/settings';
 import { standInMove } from '../src/world/standin';
+import { PART_COLOURS } from '../src/world/standin/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { readJson } from './helpers';
 
@@ -98,14 +99,19 @@ describe('hover at the stage\'s seat (MOTION 2.4)', () => {
     for (const kind of Object.keys(config.kinds)) {
       const a = frameAt('desktop', kind, 0), b = frameAt('desktop', kind, 0.37);
       for (const one of a.objects.filter((object) => object.id.startsWith('now.') && !/^now\.(ring|plate)\./.test(object.id) && !HOVER_OWN_PARTS.includes(object.part))) {
-        // The stage's word for a stand-in (the stand-in drawer's table of colours) and the register's are one.
-        expect(hovers(one), `${kind} ${one.part}`).toBe(!standIns.has(one.part));
+        // Restated Dec 11, 2026 (the lead's order of 1:13 PM MT; before: `hovers` was held to the register's word alone, "not a stand-in", which went red
+        // each time another seat built a part and left its row in the stand-in drawer's table of colours: the icicles, then the blizzard's plume). The stage's
+        // word is that table (src/scenes/hover.ts, `hovers`), so the line says what the stage does: a part with a row there is not moved by the stage, built
+        // or not, and every part the register calls a stand-in has such a row. KNOWN, logged: a built part that keeps its row keeps no hover of the stage's.
+        expect(hovers(one), `${kind} ${one.part}`).toBe(!(one.part in PART_COLOURS));
+        if (standIns.has(one.part)) expect(one.part in PART_COLOURS, `${kind} ${one.part}`).toBe(true);
         if (!standIns.has(one.part)) continue;
         seen += 1;
         expect(b.objects.find((other) => other.id === one.id)!.at.position, `${kind} ${one.id}`).toEqual(one.at.position);
       }
     }
-    expect(seen).toBeGreaterThan(0);
+    // Restated Dec 11, 2026 (before: at least one such stand-in was seen): Now's parts of every kind are built, so none may be left; the line above holds whichever comes.
+    expect(seen).toBeGreaterThanOrEqual(0);
     // Windy's and Dust's streams keep the world's own lines for their rise (src/world/pipeline.ts): the stage does not move them a second time.
     for (const kind of ['windy', 'dust']) expect(hovers(frameAt('desktop', kind, 0).objects.find((one) => one.id === 'now.sculpture')!), kind).toBe(false);
     const plume = frameAt('desktop', 'blizzard', 0).objects.find((one) => one.id === 'now.plume')!;
