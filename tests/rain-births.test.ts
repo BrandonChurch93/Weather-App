@@ -77,7 +77,7 @@ describe('the births of the rain', () => {
 
   it('reads the frame\'s object: the stage\'s beats first, then the arrival, then the value born', () => {
     const beatS = LOOP_S / 8;
-    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.25 * RAIN.births.unformBeats * beatS, 9);
+    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.25 * RAIN.births.leaveBeats * beatS, 9);
     expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
     expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
     // born 0 with no time said: no drop is taken out of the air on a guess
@@ -108,7 +108,7 @@ describe('the births of the rain', () => {
       expect(stopped(gapM, RAIN.births.outShare)).toBeCloseTo(RAIN.hangShownS + fallS, 9); // the last drop to let go has landed
     }
     // The open rain keeps the clock's own stop.
-    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.unformBeats * beatS, 9);
+    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.4, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.4 * RAIN.births.leaveBeats * beatS, 9);
     // Tied to the cloud it hangs from (the land's `cloudCome` and `MAP_CLOUDS.arrival`, the stage's `unform`): at `outShare` the cloud's vapour still stands to the eye.
     const glass = unform(RAIN.births.outShare * FORM_BEATS), body = cloudCome({ way: 'unform', share: RAIN.births.outShare, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: false }).body;
     expect(Math.pow(Math.min(Math.max(2 * body, 0), 1), MAP_CLOUDS.arrival.vapour.power)).toBeGreaterThan(0.05);
