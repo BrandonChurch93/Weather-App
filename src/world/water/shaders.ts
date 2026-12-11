@@ -245,7 +245,10 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float wj = 1.0 - 4.0 * o * o;
       vec2 tuv = cuv + vec2(side * tall * ${f(WATER.columnWide)} * uRes.y / uRes.x, o * tall);
       // Water behind the plates mirrors nothing that stands at the plates' row (the rows below uRow).
-      float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${f(WATER.columnRowSoft)}, uRow.x, tuv.y));
+      // columnGuard: a read of a small copy takes in the rows a texel and a half of that copy below its own place, so
+      // the read is judged that much lower: a small sun at the plates' row no longer bleeds into the water behind it
+      // when the copy's grid does not stand on the row (a change of size: the grid moves frame by frame).
+      float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${f(WATER.columnRowSoft)}, uRow.x, tuv.y - ${f(WATER.columnGuard)} * exp2(ceil(blur)) / float(textureSize(uMirror, 0).y)));
       soft += wj * keep * textureLod(uMirror, tuv + mo, blur);
       sum += wj;
     }
