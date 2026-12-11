@@ -287,19 +287,42 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
 
 /**
  * A speck of the tornado's spray on a share of the loop (SPRAY, ./settings.ts): where it is, its width and its light; null between a life's end and the slot's next birth. The ring
- * turns whole turns a loop, so the loop closes. `highK`: the share of its height kept (reduced motion).
+ * turns whole turns a loop, so the loop closes. `highK`: the share of its height kept (reduced motion; an event's).
+ * `wideK`: the ring's reach times this (an event's, `sprayEvents`).
  */
-export function sprayAt(slot: SlotAlone, loop: number, loopS: number, beatS: number, box: SnowBox, highK = 1): { x: number; y: number; z: number; wideM: number; light: number } | null {
+export function sprayAt(slot: SlotAlone, loop: number, loopS: number, beatS: number, box: SnowBox, highK = 1, wideK = 1): { x: number; y: number; z: number; wideM: number; light: number } | null {
   const S = SPRAY, lifeS = S.lifeBeats * beatS * mix(S.lifeK, slot.seedA), every = loopS / Math.max(Math.floor(loopS / lifeS), 1);
   const t = ((((loop - slot.birth) % 1) + 1) % 1) * loopS, nth = Math.floor(t / every), u = (t - nth * every) / lifeS;
   if (u >= 1) return null;
   const thrown = slot.seedB < S.thrown.share, own = thrown ? slot.seedB / S.thrown.share : (slot.seedB - S.thrown.share) / (1 - S.thrown.share);
   // Counterclockwise from above: with z toward the eye the turn falls as the loop goes, so the near face moves to screen right.
   const turn = Math.atan2(slot.z, slot.x) + Math.PI * 2 * (nth * S.stride - S.turns * loop - S.swing * u), across = Math.cos(turn), deep = Math.sin(turn);
-  const far = Math.hypot(slot.x, slot.z) * 2, half = box.w / 2, out = 1 - (1 - u) * (1 - u), kind = thrown ? S.thrown : S.mound;
+  const far = Math.hypot(slot.x, slot.z) * 2, half = (box.w / 2) * wideK, out = 1 - (1 - u) * (1 - u), kind = thrown ? S.thrown : S.mound;
   const r = half * (thrown ? mix([S.foot, mix([S.foot, S.thrown.reach], far)], out) : mix([S.foot, S.mound.reach], far) * (1 + S.mound.spread * u));
   const high = (thrown ? mix(S.thrown.high, own) * 4 * u * (1 - u) : S.mound.high * own * Math.sin(Math.PI * u)) * highK;
   return { x: box.x + r * across, y: box.top * high, z: box.z + r * deep * (box.d / box.w), wideM: box.w * mix(kind.size, slot.seedA), light: mix(kind.light, own) * smooth(u / S.ends) * smooth((1 - u) / S.ends) };
+}
+
+/**
+ * What the frame's events do to the spray (SPRAY.gust, SPRAY.touch; MOTION 3.19): the ring's reach, its specks'
+ * height and the share of the spray that stands, each 1 with no event. None under reduced motion.
+ */
+export function sprayEvents(events: readonly { name: string; share: number; startBars: number; waiting?: boolean }[] | undefined, bars: number, reduced: boolean): { wide: number; high: number; stands: number } {
+  let wide = 1, high = 1, stands = 1;
+  if (reduced) return { wide, high, stands };
+  for (const event of events ?? []) {
+    if (event.waiting) continue;
+    const share = Math.min(Math.max(event.share, 0), 1);
+    if (event.name === SPRAY.gust.name) wide += SPRAY.gust.wide * smooth(share / SPRAY.gust.rise) * smooth((1 - share) / SPRAY.gust.fall);
+    if (event.name === SPRAY.touch.name) {
+      const beats = (bars - event.startBars) * MOTION.beatsPerBar, whole = share > 0 ? beats / share : Infinity;
+      const after = (beats - SPRAY.touch.touchBeats) / Math.max(whole - SPRAY.touch.touchBeats, 1e-6);
+      if (after < 0) { stands *= SPRAY.touch.before; continue; }
+      const burst = Math.min(after / SPRAY.touch.out, 1) * (1 - Math.min(after, 1)) * (1 - Math.min(after, 1));
+      wide += SPRAY.touch.wide * burst; high += SPRAY.touch.high * burst;
+    }
+  }
+  return { wide, high, stands };
 }
 
 /** How many specks of spray a level shows: its count, a share of it under reduced motion (MOTION 3.19). */
@@ -334,13 +357,14 @@ export function createSprayDrawer(context: PartContext): PartDrawer {
       if (!lit()) return;
       const frame = pass.frame, loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
       const count = sprayShown(frame.format.tier, reduced), sun = lightOf(frame).sunDirection, flat = Math.hypot(sun[0], sun[2]) || 1;
+      const by = sprayEvents(frame.events, frame.motionBars, reduced);
       let n = 0;
       for (const object of pass.objects) {
-        const box = snowBox(object), here = object.arrival ? object.arrival.glass * object.arrival.opacity : 1;
+        const box = snowBox(object), here = (object.arrival ? object.arrival.glass * object.arrival.opacity : 1) * by.stands;
         if (!(here > 0)) continue;
         slots.forEach((slot, id) => {
           if (n >= slots.length || !slotInUse(id, count, slots.length)) return;
-          const now = sprayAt(slot, loop, loopS, beatS, box, reduced ? S.reducedHigh : 1);
+          const now = sprayAt(slot, loop, loopS, beatS, box, (reduced ? S.reducedHigh : 1) * by.high, by.wide);
           if (!now) return;
           place.set([now.x, now.y, now.z], n * 3); bub.set([-sun[0] / flat, -sun[2] / flat, now.wideM, now.light * here], n * 4); n += 1; // the side away from the sun: lit as the sky fills it
         });

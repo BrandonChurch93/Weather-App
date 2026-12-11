@@ -1,8 +1,14 @@
 // Named settings of the small family: the row of plates and the icons over them (kit/03-METHOD.md part 11,
 // kit/spec/MOTION.md 2.5, 4 and 7.2). Sizes the kit names by a config key come through the stage, never from here.
 
-/** STAND-IN, flagged: the showcase moment's seven codes, TODAY to WED (kit/sheets/rainbow.md 4.8). Used only where an icon object carries `code: null`; the stage will pass `day[d].icon`. */
-export const STAND_IN_SHOWCASE_CODES: readonly string[] = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
+/**
+ * The code an icon object shows where the stage hands it none (the day's value absent: a place met before its values, src/capture/drawn.ts "missing"): no code of the 39, so nothing is drawn over the
+ * plate and the plate stands alone. Until Dec 11, 2026 a flagged stand-in stood here (the showcase moment's seven codes, TODAY to WED, kit/sheets/rainbow.md 4.8: rain, sun, sun and cloud, sun, thunder,
+ * rain, sun and cloud), from before the stage passed `day[d].icon`: a visitor whose place had no values yet saw a week of weather nobody had forecast. Ended by Brandon's order of that day.
+ */
+export const NO_CODE = 'none';
+/** The row's most: seven plates and seven icons (kit/spec/MOTION.md 2.5; the table's cap of medium objects on screen, BUDGET.medium.onScreen). */
+export const ROW_DAYS = 7;
 
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
@@ -100,7 +106,7 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  *   its middle 0.292 right and 0.149 over the cloud's. I18: span 934; the cloud 800 wide, 0.072 left; the sun's ray tips 246 from its middle (0.53), the ball 126; its middle 0.243 right and 0.086
  *   over the cloud's; the bolt's middle under the cloud's.
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
- * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ * The showers' bursts (MOTION 4.5: between bursts one lane rains): a first form since Dec 11, 2026 (`BURSTS`, below). The bolt's light: `BOLT.pulse`. NOT BUILT: a strike's lift, and the screen's one seeded timetable.
  * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; see `PAIRS`): I14 0.52 to 0.468, I18 0.53 to 0.477, so their balls are the measured ones again under `SUN.ballShare` 0.30. I15's is a crescent: as it was.
  */
 export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.468, 0.96, 10], I15: [0.495, 0.94], I18: [0.477, 0.86] };
@@ -1023,6 +1029,15 @@ export const DROPS = {
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 
+/**
+ * The showers' bursts (kit/spec/MOTION.md 4.4, events: "`burst` | 2 per schedule | 1 bar | Showers only. Between bursts one lane rains. In a burst all lanes rain."; 4.5: I14 and I15, "`drops`, 3 lanes, in bursts";
+ * M5: the schedule repeats every 8 bars). A FIRST FORM (Brandon's order of Dec 11, 2026): the icon's own timetable, the same for every showers icon of a screen, not yet the runtime's seeded one
+ * (src/motion/events.ts): a burst starts at each of `at` (bars into the schedule) and lasts `bars`; a drop of the other lanes is let go only inside one and then lives its whole cycle, so none appears or
+ * goes in mid-fall. The first lane rains always. `at`: starting numbers; 2 and 6 so the frame every still is read at (frame 600, bar 2.5) shows the three drops of the approved I14 and I15.
+ * Reduced motion (MOTION 3.4: "no `burst`; steady rain"): all lanes rain, as before.
+ */
+export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
+
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
   outline: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5], [0.3, 0.1], [0.06, 0.1], [0.28, 0.5]],
@@ -1032,8 +1047,15 @@ export const BOLT = {
   bevel: 1.5,
   /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
   narrowShare: 0.2,
-  /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
-  pulsesPerLoop: 2,
+  /** The pulse of light runs down the bolt this many times a loop (kit/spec/MOTION.md 4.4, `bolt`: "crawls from its top to its tip once per 2 beats", "4 crawls per loop"; it stood at 2, by METHOD part 11, while no pulse was drawn). */
+  pulsesPerLoop: 4,
+  /**
+   * The bolt's own light (MOTION 4.4, `bolt`: "The glass bolt always holds a low light that crawls from its top to its tip"; small: "The bolt's glow swells and falls once per 2 beats"; reduced motion:
+   * "Glow swells once per loop"). A FIRST FORM (Brandon's order of Dec 11, 2026): one bell of the glass's own light within (`inner`), in the lightning's own colour (src/world/light/lightning.ts,
+   * LIGHTNING.rgb, times `rgbTimes`), that walks `path` (the bolt's middle line, in shares of its height about its middle) and is never less than `low` of itself. No strike lifts it yet.
+   * `radius`, `wholeRadius`: the bell's, in shares of the bolt's height (crawling; standing in the middle and swelling). `amount`: by eye, starting numbers. `most`: as a moon's, the most the hour's exposure may lift it.
+   */
+  pulse: { path: [[0.09, 0.5], [0, 0.02], [-0.24, -0.5]], rgbTimes: 2.5, radius: 0.3, wholeRadius: 0.55, amount: 2, low: 0.35, most: 64 },
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.3, rim: 16,
