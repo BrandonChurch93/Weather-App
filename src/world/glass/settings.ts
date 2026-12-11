@@ -109,7 +109,7 @@ export const GLASS = {
   // lead (5:46 AM MT): the picture's 16 px pale band is several thin bright curves with sky between them, and a
   // filled band reads as a matt ribbon. The layered lines are the order; until then iPad and iPhone keep the shared wall.
   wallBy: {
-    desktop: { facing: [0.6, 0.25] },
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8] },
     ipad: { facing: [0.6, 0.25] },
     iphone: { facing: [0.6, 0.25] },
   } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
@@ -344,7 +344,12 @@ export const GLASS = {
   // eye against the approved close-up.
   // backBeside: the lobes of the back row beside those: inside their discs a back lobe's rim is not drawn (the row is
   // one body, as the front row is; the dome's right foot lies inside the shoulder).
-  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
+  // second: the lobe's wall has two faces, as the outline's has (the lead's ruling of Dec 11, 2026, 3:12 PM MT: one
+  // thin rim line where the picture has thick clear lobes with bright lines). A second line atM further in from the
+  // graze, widthM wide, share of the first; between the two the body stays clear (no filled band). gain: both lines'
+  // light against the numbers before. Starting numbers, by eye against Desktop 01 (the front lobe's wall there is
+  // about 16 px, 0.012 m).
+  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, second: { atM: 0.012, widthM: 0.006, share: 0.8 } },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
