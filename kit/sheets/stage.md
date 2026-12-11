@@ -2060,3 +2060,9 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
+
+### The type stands clear of the land on iPhone (Dec 11, 2026, 4:10 PM MT; the lead's order of 4:04 PM MT)
+
+1. WHAT WAS WRONG, the lead's eye on my sheet: with Miami at the frame's middle the land north of it ran up under the headline and the rain legend.
+2. THE RULE (`mapViewAsked`, `SEAT_NARROW` in `src/scenes/map/settings.ts`): on the narrow view the seat goes north of the place by 0.35 of the land north of it, and the view is 0.8 degrees wider for each degree it went. Miami: view `34.03,-80.19,30.02`; Miami at row 521 of 852, Maine (the land's highest point in frame) at row 278, the legend's foot near row 256. A place with little land north of it (Seattle) stays within 8 px of the middle row at 23.91 degrees. Denver's opening is as it was.
+3. NOT YET: the rule knows the land's north side, not the type's own foot (a longer headline goes lower); the storm's south arm comes near the layer tabs; the place stands up to 30 px to a side of the middle (the land's map is a cone's).
