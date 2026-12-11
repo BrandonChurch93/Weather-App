@@ -119,9 +119,11 @@ describe("the blizzard's plume", () => {
         const e = asks[i]!.matrix, c = Math.cos(turn * RAD), s = Math.sin(turn * RAD);
         // The card's own width (its first column) and length (its second), in metres.
         expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(wide * h, 9);
-        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(long * w, 9);
+        // Its whole length on Desktop; where the hours' ring stands (iPad, iPhone) it ends short of the hours, with `least` of it or more left (second form, Dec 11, 2026).
+        const part = Math.hypot(e[4]!, e[5]!, e[6]!) / (long * w);
+        if (size === 'desktop') expect(part).toBeCloseTo(1, 9); else { expect(part).toBeLessThan(1); expect(part).toBeGreaterThanOrEqual(P.ring.least); }
         // Its length runs downwind (the box's own width, toward screen right), turned up by its turn.
-        expect(e[4]! / (long * w)).toBeCloseTo(c, 9); expect(e[5]! / (long * w)).toBeCloseTo(s, 9);
+        expect(e[4]! / (part * long * w)).toBeCloseTo(c, 9); expect(e[5]! / (part * long * w)).toBeCloseTo(s, 9);
         // Its foot (the card's v = 0) and its far end (v = 1), from the box's middle.
         const foot = [e[12]! - e[4]! / 2 - object.at.position[0], e[13]! - e[5]! / 2 - object.at.position[1]], end = [e[12]! + e[4]! / 2 - object.at.position[0], e[13]! + e[5]! / 2 - object.at.position[1]];
         expect(foot[0]).toBeCloseTo(x * w / 2, 9); expect(foot[1]).toBeCloseTo(y * h / 2, 9);

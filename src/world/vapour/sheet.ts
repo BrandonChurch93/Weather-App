@@ -71,11 +71,18 @@ export const PLUME = {
    * The cards, each: its foot from the box's middle (shares of the box's half width and half height), its turn up from
    * the wind's line in degrees, its length (of the box's width) and width (of the box's height), its seed, its share of
    * the cover. The three feet stand 0.3 of the box's width inside the sculpture and low on its lee lobe, where the
-   * text's foot comes in behind the glass; they fan from near the wind's line down toward the sea, the longest the
-   * widest and faintest and the shortest the steepest and densest, so the body is densest at the glass and thins
-   * downwind; each ends at 0.9 of the box's width or before, short of the hours' column on Desktop.
+   * text's foot comes in behind the glass; since the second form of Dec 11, 2026 they fan across the wind's line as
+   * the picture's plume does (the widest and faintest rising off the lobe, the densest falling toward the sea), so the
+   * body is densest at the glass and thins downwind; each ends at 0.9 of the box's width or before, short of the hours'
+   * column on Desktop.
    */
-  cards: [[-1.6, -0.4, -6, 1.2, 0.9, 0.11, 0.7], [-1.6, -0.5, -18, 1, 0.7, 0.48, 0.8], [-1.6, -0.6, -30, 0.8, 0.5, 0.85, 1]],
+  cards: [[-1.6, -0.3, 15, 1.2, 0.65, 0.11, 0.7], [-1.6, -0.35, 4, 1.15, 0.6, 0.48, 0.8], [-1.6, -0.4, -8, 1.05, 0.5, 0.85, 1]],
+  /**
+   * The hours' ring (iPad and iPhone): where the frame holds the ring's hours (the part and the value that names one), a
+   * card ends short of them, by this share of an hour's box inside the ring's line as the eye sees it on the plume's
+   * plane, and a card with less than `least` of its length left is not drawn.
+   */
+  ring: { part: 'hour-ring', value: 'hour', clear: 0.5, least: 0.2 },
   /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
   levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -164,11 +171,20 @@ const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = 
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
   (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? P.travel / 2 : P.travel;
   (u.uCard!.value as Vector4).set(...P.card);
+  // THE HOURS' RING, where the frame holds one: its hours stand nearer the eye than the sculpture, so each is carried along its line of sight onto a plume's plane.
+  const hours = pass.frame.objects.filter((one) => one.part === P.ring.part && typeof one.values[P.ring.value] === 'number'), count = hours.length, eye = pass.frame.camera.position;
   for (const o of pass.objects) {
+    let cx = 0, cy = 0, reach = 0;
+    const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
+    for (const [x, y] of seen) { cx += x / count; cy += y / count; }
+    for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
     for (const [x, y, turn, long, wide, seed, share] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
+      const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
+      const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
+      if (part < P.ring.least) continue;
       u.uSeed!.value = seed; u.uBright!.value = k * share;
-      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + long * Math.cos(turn * RAD)) * w / 2, y * h / 2 + long * Math.sin(turn * RAD) * w / 2, 0).scale(size.set(wide * h, long * w, 1)));
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + part * long * c) * w / 2, y * h / 2 + part * long * s * w / 2, 0).scale(size.set(wide * h, part * long * w, 1)));
       draw();
     }
   }
