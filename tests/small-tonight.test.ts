@@ -79,3 +79,21 @@ describe('Tonight\'s hour sculptures', () => {
     });
   }
 });
+
+// The hours' image in the water (Dec 11, 2026): on Tonight the hours are the standing bodies of the sea's mirror, and their images are tight.
+import { standDepths, standTight } from '../src/world/water/stand';
+describe('the small things: Tonight\'s hours in the water', () => {
+  const hour = { part: 'hour-sculptures', at: { position: [0.1, 0.05, 0] as const } }, plate = { part: 'platforms', at: { position: [0, 0, 0.2] as const } }, body = { part: 'glass', at: { position: [0, 0.1, 0] as const } };
+  it('names the hours as the standing bodies where a frame has neither plate nor sculpture, so the sea no longer puts out the whole mirror', () => {
+    const stood = standDepths([hour], [0, 1], [0, -1]);
+    expect(stood.farM).toBeCloseTo(1, 6);
+    expect(stood.nearM).toBeCloseTo(1, 6);
+  });
+  it('keeps the hours\' images tight on Tonight alone: with a plate or the sculpture in the frame the sea is as it was', () => {
+    expect(standTight([hour])).toBe(1);
+    expect(standTight([hour, plate])).toBe(0);
+    expect(standTight([hour, body])).toBe(0);
+    expect(standTight([plate, body])).toBe(0);
+    expect(standTight([])).toBe(0);
+  });
+});
