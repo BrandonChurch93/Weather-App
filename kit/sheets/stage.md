@@ -2041,6 +2041,12 @@ What my own eye finds wrong first, on the stills of the page as it opens (Tonigh
 4. THE PARTS' LIST, by hand with its words: `sunrise-glow` ends as a stand-in (state `built`, file `src/world/stage/index.ts`); the stage's rows restamped.
 5. LEFT: the numbers are starting numbers read by eye (`RIBBON.glow`, `src/world/stage/settings.ts`); the stand-in's settings rows for `ribbon` and `sunrise-glow` still stand unused in `src/world/standin/settings.ts`.
 
+## The hurricane stands on the Storm page (Dec 11, 2026, first form; the lead's order of 4:12 PM MT, (5))
+
+Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida, and showed the thunderstorm's tower. Now the scene stages Now's glass spiral (`hurricane-spiral`, the world's body, with the vapour's bands that ride it) in the tower's place: one box on the sculpture's axis, upright, facing the camera, no wider than the sculpture and no taller than the tower's whole height, its foot at the dish's (`STORM_HURRICANE`, `stormHurricane`, `src/scenes/storm/`). The rod, the slab and the curtain of rain stay. No new body and no new shader text: the part is the world's. Any other kind: as it was.
+
+Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
+
 ## 61. Sun's arch, Humidity's drop and the sun on the arch, first makings on main (Dec 11, 2026, 2:08 PM MT; the lead's order of 1:13 PM MT: missing parts first)
 
 What my own eye finds wrong first, on the stills of the pages as they open (frame 0, three sizes). SUN: the arch is far fainter than the picture's: two thin pale outlines with almost no body between them, where the picture has thick clear glass with bright rims and a dark waterline at each foot; nothing of it shows on the water. The sun is a plain tan ball with a pale rim: no rays, no bright heart, no light laid on the sea under it. HUMIDITY: the drop's left rim is lit hard and wide and the right hardly at all; the water inside is paler than the picture's and has no mist over it; the gauge marks are short and only on the left.
@@ -2061,8 +2067,8 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
 
-## The hurricane stands on the Storm page (Dec 11, 2026, first form; the lead's order of 4:12 PM MT, (5))
+## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
-Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida, and showed the thunderstorm's tower. Now the scene stages Now's glass spiral (`hurricane-spiral`, the world's body, with the vapour's bands that ride it) in the tower's place: one box on the sculpture's axis, upright, facing the camera, no wider than the sculpture and no taller than the tower's whole height, its foot at the dish's (`STORM_HURRICANE`, `stormHurricane`, `src/scenes/storm/`). The rod, the slab and the curtain of rain stay. No new body and no new shader text: the part is the world's. Any other kind: as it was.
+The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).
 
-Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
+Wrong still, by my own eye: no bright highlights on the lip; no drips under it (the rain's); the measuring rod beside it stands as a dark bar where the picture's is clear glass with white edges; no lightning in the column on this still.
