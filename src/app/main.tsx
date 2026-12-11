@@ -43,7 +43,7 @@ import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLackin
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { addressDrawn } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
-import { fadeOther } from '../ui/frame/fade';
+import { fadeOther, REDUCED_FADE } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
@@ -441,6 +441,27 @@ function start(): void {
    */
   let slideFrom: LayoutName | null = null;
   let slideBegun = false;
+  /**
+   * Under reduced motion a visitor's step of layout is a 1-beat fade (kit/spec/MOTION.md, 12.12): the interface of the layout arrived at
+   * comes by the fade's own share, as the canvas does, where before it stood whole in the step's one frame. `sizeFadeAsked`: the frames laid
+   * since the step, or null when none is in hand; a step whose fade has not begun after `SIZE_FADE_WAIT` frames shows the interface whole.
+   */
+  let sizeFadeAsked: number | null = null;
+  let sizeFadeBegun = false;
+  const SIZE_FADE_WAIT = 12;
+  const sizeFade = (moving: MoveNow | null): number | null => {
+    if (sizeFadeAsked === null) return null;
+    if (moving !== null && moving.move.name === REDUCED_FADE && !moving.state.done) {
+      sizeFadeBegun = true;
+      return Math.min(1, Math.max(0, moving.state.share));
+    }
+    sizeFadeAsked += 1;
+    if (sizeFadeBegun || sizeFadeAsked > SIZE_FADE_WAIT) {
+      sizeFadeAsked = null;
+      return null;
+    }
+    return 0;
+  };
   /** The scale of the frame drawn last on the live road (`faceNow`), and of the frame the slide left: the day words' gap to their plates is carried in its px. */
   let scaleDrawn: number | null = null;
   let slideScale: number | null = null;
@@ -646,6 +667,7 @@ function start(): void {
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
+            sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
             shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
@@ -859,6 +881,11 @@ function start(): void {
         slideRest = frameLayout(left.width, left.height, insetsAt(store.address(), left.width, left.height, null), null, was as LayoutName);
         slideFrom = was;
         slideBegun = false;
+      }
+      // Under reduced motion the step is a fade: the interface arrived at comes by its share (`sizeFade`).
+      if (reducedMotion && pickLayout(width, height, was) !== was) {
+        sizeFadeAsked = 0;
+        sizeFadeBegun = false;
       }
       live.resize(width, height, window.devicePixelRatio);
       // LAB (stop 00's one more turn, the lead's order of Dec 11, 2026, 9:38 AM MT: "the first stop after the step shows

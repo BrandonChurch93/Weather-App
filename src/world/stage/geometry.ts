@@ -4,7 +4,7 @@ import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
 import { ringMesh } from '../family/geometry';
 import { taperTube } from '../small/geometry';
-import { ARCH, ARCH_SUN, DROP, RIBBON, RING, ROD, STAR } from './settings';
+import { ARCH, DROP, RIBBON, RING, ROD, STAR } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -141,16 +141,6 @@ export function sliversMesh(marks: readonly Pick<WorldObject, 'at' | 'box' | 'va
     const joints: [number, number][] = [[inner - end, inner], ...ARCH.sliver.dome.map(([back, wide]): [number, number] => [end - back * half, wide * half])];
     return taperTube(joints.map(([along]): [number, number] => [0, along]), (u) => joints[Math.round(u * (joints.length - 1))][1], ARCH.sliver.sides, 1);
   });
-}
-
-/**
- * A round ball as ONE closed mesh about its own middle (the Sun on its arch, a first form): a half circle of `ARCH_SUN.steps`
- * spans turned about the upright axis, `ARCH_SUN.sides` faces round. `radiusM`: its radius.
- */
-export function ballBody(radiusM: number): GlassMesh {
-  const profile: ProfilePoint[] = [];
-  for (let k = 0; k <= ARCH_SUN.steps; k += 1) { const t = (Math.PI * k) / ARCH_SUN.steps; profile.push([k === 0 || k === ARCH_SUN.steps ? 0 : radiusM * Math.sin(t), -radiusM * Math.cos(t)]); }
-  return turned(profile, ARCH_SUN.sides, radiusM);
 }
 
 /**
