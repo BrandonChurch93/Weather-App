@@ -27,6 +27,7 @@ import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createIconsDrawer, createKindSunDrawer, fireShare } from '../src/world/family/index';
 import { KIND_SUNS, SUN, SUN_MIRROR } from '../src/world/family/settings';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -36,7 +37,8 @@ const HEIGHTS = [30, 7, 5, 2, 0, -4, -12] as const;
 function staged(route: string, layout: 'desktop' | 'ipad' | 'iphone') {
   const address = parseAddress(route, config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null };
-  return stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return withRowCodes(stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config }));
 }
 type Drawer = { draw(pass: PartPass): void };
 /** One frame's passes of a part with the sun at a height. */
