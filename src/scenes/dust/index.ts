@@ -5,15 +5,15 @@
 // Every part is a stand-in until its look sample builds it.
 
 import { defineScene } from '../contract';
-import { inAir, inSculpture } from '../now/boxes';
+import { inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, HEAP, DUST } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, HEAP } from './settings';
 
 const UNIT = 'dust';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'dust-streams', 'dust-heap', 'dust-air'],
+  parts: [...SHARED_PARTS, 'dust-streams', 'dust-heap'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,7 +22,6 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'dust-streams', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.heap', 'dust-heap', HEAP, { phase: 0 }),
-          inAir(ctx, 'world.dust', 'dust-air', DUST, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });
