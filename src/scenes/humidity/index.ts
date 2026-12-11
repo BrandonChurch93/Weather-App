@@ -1,6 +1,6 @@
 // The `humidity` unit's staging (kit/spec/MOTION.md 6.2 and 12.6): the glass
 // drop, floating over the sea, under the camera the five instrument pages
-// share. Stand-in box.
+// share. Its glass is the world's (src/world/glass/drop.ts), a first make.
 
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
