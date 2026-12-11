@@ -3,7 +3,8 @@
 import type { GlassMesh } from '../glass/dress';
 import type { WorldObject } from '../../core/frame';
 import { ringMesh } from '../family/geometry';
-import { RING, ROD, STAR } from './settings';
+import { tube } from '../small/geometry';
+import { RIBBON, RING, ROD, STAR } from './settings';
 
 const TURN = 2 * Math.PI;
 const QUARTER = Math.PI / 2;
@@ -218,4 +219,30 @@ export function ringBody(box: readonly [number, number, number]): GlassMesh {
     add(taperMesh(foot, long, 0, P.sides), Math.sin(QUARTER * q) * out, Math.cos(QUARTER * q) * out, out * R + tubeM * P.seatShare + long / 2, foot);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: new Float32Array(radius) };
+}
+
+/**
+ * Tonight's ribbon as ONE mesh about the middle piece's place (./settings.ts, `RIBBON`): the stage hands the tube's pieces,
+ * each a length along the line (its box's first number) turned about the depth axis; their joints are the line. The tube
+ * (the small icons' `tube`, by import) runs through the joints on a smooth line: between two joints `RIBBON.steps` rings
+ * stand on the cubic through them whose slope at a joint is its two neighbours'. Its radius is half the pieces' thickness.
+ */
+export function ribbonBody(pieces: readonly WorldObject[]): GlassMesh {
+  const RAD = Math.PI / 180, middle = pieces[pieces.length >> 1].at.position;
+  const end = (piece: WorldObject, side: number): [number, number] => {
+    const turn = piece.at.rotation[2] * RAD, half = (piece.box[0] / 2) * side;
+    return [piece.at.position[0] + Math.cos(turn) * half - middle[0], piece.at.position[1] + Math.sin(turn) * half - middle[1]];
+  };
+  const joints: [number, number][] = [end(pieces[0], -1), ...pieces.map((piece) => end(piece, 1))];
+  const path: [number, number][] = [];
+  const at = (k: number) => joints[Math.min(joints.length - 1, Math.max(0, k))];
+  for (let k = 0; k < joints.length - 1; k++) {
+    const [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
+    for (let step = 0; step < RIBBON.steps; step++) {
+      const t = step / RIBBON.steps, t2 = t * t, t3 = t2 * t;
+      path.push([0, 1].map((n) => ((-t3 + 2 * t2 - t) * a[n] + (3 * t3 - 5 * t2 + 2) * b[n] + (-3 * t3 + 4 * t2 + t) * c[n] + (t3 - t2) * d[n]) / 2) as [number, number]);
+    }
+  }
+  path.push(joints[joints.length - 1]);
+  return tube(path, pieces[0].box[1] / 2, RIBBON.sides);
 }
