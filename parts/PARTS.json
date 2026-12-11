@@ -164,17 +164,17 @@
     {
       "name": "icons-on-panels",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "cfccc3db0b05efdfb8f29eaaed942caee1d203b7522b7298ff1f107be69342db",
-      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen, Search's list and its lit row apart: the canvas draws the icons of those over their glass now, so Search's rows show their icons on Desktop and iPad (ended for them alone by the lead, Dec 6, 2026, 10:35 PM MT). No other screen hands the canvas a glass panel today, so the filter holds nothing back in any frame; it stands for a panel that comes before its glyph is drawn over glass. Struck, and the filter with it, when every glyph that can stand on a panel is drawn in the pass after the panels'."
+      "sha256": "cbd61b4186947366017aece744c4a04fdedc58b7b31d933521e28a6f04a50eb6",
+      "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
       "name": "ring-of-light",
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "aeb5a26ae2dd6f0a337419fcc83887d2093be833ac6bfad5452528788c62c301",
+      "sha256": "5065e6ddc1b4635dde6594d844f5687424d42ab1caa1818a4cc40c9bf5be1f33",
       "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
