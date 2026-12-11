@@ -666,7 +666,8 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // One read for the layer's 24 steps: the forecast's meta file and its 24 pictures, the list being on hand.
     const read = repo.slice(atNow);
     expect(read[0]).toBe('forecast/2026061818/meta.json');
-    expect(read.slice(1)).toEqual(Array.from({ length: 24 }, (_, i) => `forecast/2026061818/temp-f${String(i + 9).padStart(2, '0')}.png`));
+    // Until Dec 11, 2026: 24 pictures, f09 on. The forecast's own hour of NOW (f08) is read with the steps: the base the chips are eased from (the seam, easedTemp).
+    expect(read.slice(1)).toEqual(Array.from({ length: 25 }, (_, i) => `forecast/2026061818/temp-f${String(i + 8).padStart(2, '0')}.png`));
     expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(await phoenixAtStep([1, 3, 12, 24])); // read from the field's own pictures, not typed (101, 95, 92 and 103 at the data keeper's Q34 head dc0b84f0)
     // A city the set does not hold and the fields do: its value at the step; the layer's other steps ask nothing more.
     expect(source.values(stepped, INSTANT).get('city[atlanta-ga].temp' as never)?.text).toMatch(/^\d+°$/);
@@ -688,7 +689,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(atThree).toMatch(/^-?\d+°$/);
     await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe(atThree), { timeout: 8000 });
     expect(source.values(stepped, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^\d+°$/);
-    expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(24);
+    expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(25); // until Dec 11, 2026: 24 (the forecast's own hour of NOW is read too)
     expect(repo.filter((file) => file === 'index.json').length).toBe(1);
   }, 20000);
   it('a lawful minute of the Map (D55): NOW, the rain\'s cells and three layers stepped inside one minute are counted, and the data repo is not left alone', async () => {
@@ -709,7 +710,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       await settle();
     }
     // Every one of them asked inside the one minute, and none refused.
-    expect(repo.filter((file) => /-f\d+\.png$/.test(file)).length).toBe(72);
+    expect(repo.filter((file) => /-f\d+\.png$/.test(file)).length).toBe(75); // until Dec 11, 2026: 72 (three layers, the forecast's own hour of NOW with each)
     expect(repo.filter((file) => file.startsWith('rain/')).length).toBe(3);
     expect(repo.filter((file) => file.startsWith('now/') && !/pres/.test(file)).length).toBeGreaterThanOrEqual(4);
     expect(repo.length).toBeLessThanOrEqual(lawfulMinute(DATA_REPO_HOST, 1) / 3);
@@ -754,8 +755,8 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await vi.waitFor(() => expect(source.values(windy, LATER).get('city[phoenix-az].wind' as never)?.text).toMatch(/^\d+ mph$|^Calm$/), { timeout: 8000 });
     // The pictures that landed before the refusal are kept: each of the 24 was asked once in all.
     const pictures = repo.filter((file) => /wind-f\d+\.png$/.test(file));
-    expect(pictures.length).toBe(24);
-    expect(new Set(pictures).size).toBe(24);
+    expect(pictures.length).toBe(25); // until Dec 11, 2026: 24 (the forecast's own hour of NOW is read too)
+    expect(new Set(pictures).size).toBe(25);
     expect(source.values(at('/map?layer=wind&step=24'), LATER).get('city[atlanta-ga].wind' as never)).toBeDefined();
   }, 30000);
   it('the Map\'s stamp off the rain layer (12.2, line 1301): NOW while the field read is the nearest whole hour\'s; once the nearest hour moves on and the field has not, its own time and not NOW', async () => {
@@ -1009,8 +1010,9 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     // file and the three pictures of NOW = 4; three layers stepped, a meta file and 24 pictures each = 75; the
     // rain's meta file and two pictures = 3. 97 in all, each tried 3 times.
     // Until Dec 11, 2026: (15 + 4 + 75 + 3) * 3 and 582. The 8 are the world's drawers on a Live Map (MAP_DOOR_CALLS, src/data/fieldDoor.ts).
-    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 75 + 3 + 8) * 3);
-    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(630);
+    // And 75 became 78: each of the three layers stepped reads the forecast's own hour of NOW too (the seam, src/data/load.ts easedTemp).
+    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 78 + 3 + 8) * 3);
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(648);
     expect(ceilingOf('example.com', 3)).toBe(0);
   });
   it('the ceiling holds against a loop inside one turn, and the host is asked again 60 seconds on', async () => {

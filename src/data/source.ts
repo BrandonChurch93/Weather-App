@@ -23,6 +23,7 @@ import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { createEaser } from './easeLive';
 import { openFieldDoor } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
@@ -961,6 +962,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return true;
   }
 
+  const ease = createEaser();
   function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
     const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
@@ -992,11 +994,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
-    if (cache !== null && cache.key === cacheKey) return cache.values;
+    // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
+    if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
     const clock = clockOf(address, key, live);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
-    return made;
+    return live ? ease(made, worldMs, address.place) : made;
   }
 
   /** PLACES for Search: read once, when the first text is typed or a recent place is not in the set. */
