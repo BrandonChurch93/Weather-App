@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "88d6ad0a1db738cff81a9b22a965db3c3dda125e15f55c8a19ffd7cf094a7ee2",
+      "sha256": "bdcd82423ee4f7cdbadb8d204f9167d34c4ab15a12d320199cc82ead3b131555",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. The far wall of dust and of smoke (DECK_WALL, Dec 9, 2026) is authored gains on the seen sky by one soft share of the frame's noise, fitted beside the approved pictures; it lacks their billowing masses, Smoke's dark column and Dust's specks and slant. Dust's lean falls with the height (Dec 9, 2026) so no level dark bar stands on its horizon, with its own mid and light on iPad and iPhone for the type's ground; its air low over the line is one even tan. Hot's evening air rides the same road as one row (Dec 9, 2026): the low sun's amber on the clear air, whole with the sun from 0 to 12 degrees up, gone by 20 degrees and by 6 under the horizon, so a hot noon and a hot night are the clear sky as it was; it lacks the picture's blown gold round the ball (the world's glare) reads a dusty mauve in the passage between its heights and reads red in the morning. Snow and Ice have a day (fault 349, Dec 9, 2026): their twilight row turns from the dawn's set to a day set over the sun's first 8 degrees and holds it, so no hour from sunrise to noon is darker than the dawn before it; Ice by day is an even steel sheet, not its picture's dark heaped overcast, and its warm line over the horizon stands at the picture's hour alone. In a change of size (faults 327 and 340, Dec 10, 2026) every set the sky keeps by a layout's name is the layout left, whole, up to a short soft cross that stands round the place where the layout's name flips (REFLOW_TURN), and the one arrived at after it, so the sky does not step there; at rest nothing is changed. It is live only where the frame gives the move (WorldFormat.reflow). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -502,7 +502,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The cumulus on the horizon (MOTION 3.1). Built, plain, Dec 7, 2026 (the lead's rulings of 1:34 AM and 3:00 AM MT: the row is the sky's): two far banks of small heaped cloud low over the line of `sunny`, a term of the one sky's program (`DAY_HEAPS` in src/world/sky/constants.ts, the banks' lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low far box is no longer drawn. AUTHORED from the approved Showcase Sunny: the left bank is one rope that sinks toward the sun's road, the right bank is the farther, lower and smaller; lit heads no whiter than the picture's, grey soft feet, no hard outline. One uniform, `uHeaps`: how much of them (1 in `sunny` with the sun high, 0 in every other kind, at dusk and at night), the layout's share of their heights over the line and the right bank's turn along the line by layout, so no body stands behind a word. The uniform is not handed to the panorama, so no mirror and no light takes the banks and the sea shows none (tests/sky-day-heaps.test.ts). Still lacks: the banks do not billow (MOTION 3.1's ambient) and the cloud cover does not yet set how much of them (MOTION 3.1's data), they throw no shade on the sea, they are a flat field with no depth of their own, and on Desktop the right bank stands 17 degrees left of the picture's place on Now and on the close view alike, because the readings stand where the picture has it and no share of the view is handed to the sky."
     },
     {
@@ -574,7 +574,7 @@
       "unit": "heavy_rain",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides and an open middle, and a pale band low at the frame's left. Still lacks: the picture's slate masses with dark bellies in full (ours are soft and small), the band's whole brightness, and a judged still."
     },
     {
@@ -782,7 +782,7 @@
       "unit": "windy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The streaks of high cloud in the blue sky (MOTION 3.16). Built, plain, Dec 7, 2026 (the lead's ruling of 11:16 AM MT: the row is the sky's): streaks of ice cloud in one thin layer 9.5 km up over `windy`, a term of the one sky's program (`CIRRUS` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. Where a streak stands is the deck's own streak field read narrow and long; a field of fibres combs it along its length and billows over the loop, and comes home with it. AUTHORED from the approved Showcase Windy: the streaks fan up and to the left and the sky over the right stays clear. One uniform, `uCirrus`: 1 in `windy` with the sun high, 0 in every other kind, at dusk and at night. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the streaks and the sea shows none (tests/sky-cirrus.test.ts). Where type stands in a frame there is no streak, by the shade's own blocks and their soft falls and by the column over the showcase's box (the stand-in for the switch's own block), so a word stands on the clear day's blue; on Desktop Now that leaves only wisps between the blocks, and the close view, which has no type, keeps every streak. Still lacks: the streaks do not travel with the wind, they only billow in place; their lie is authored, since the data carries no wind of the high air; they take no colour at dusk and are not there at night; they throw no shade and the sea does not mirror them; and they are fewer and less steep than the picture's."
     },
     {
@@ -974,7 +974,7 @@
       "unit": "partly_cloudy_night",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dim night cloud in the sky (MOTION 3.23). Built, plain, Dec 7, 2026 (the lead's ruling of 9:18 PM MT: the row is the sky's); mended Dec 8, 2026 by the lead's orders of 10:43 PM MT, Dec 7 and 1:00 AM MT, Dec 8: the place, the lit side, the billow, and the settings. Small broken cloud low and far off over `partly_cloudy_night`, seen from the side 22 km away between 1.5 and 4 km up, so 4 to 10 degrees over the sea's line as the picture's pieces stand, a term of the one sky's program (`NIGHT_BROKEN` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. A slow field says where the cloud gathers and stands still: a large gathering at the left of the view and loose pieces at the right, the band's top under 11 degrees up, under the tabs of Desktop Now. A finer field tears it into small pieces; the pieces keep their place, and their edges and inner shading change through the loop and come home with it (MOTION 2.3's table: billows, no drift). A piece hides the stars and the night's ground behind it by its own share and sends a pale blue grey in their place, more from its upper side, which the moon behind the eye lights (18.9 degrees up at the row's instant), and less from a gathering's deep middle, so the large mass at the left reads dim with a bright edge; where it leaves the sky clear the stars show. FITTED by eye to the approved Showcase Partly Cloudy Night and to the lead's order. One uniform, `uNightBroken`: 1 in `partly_cloudy_night`, 0 in every other kind; the night's own share brings it in, so there is none by day. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the cloud and the sea shows none (tests/sky-night-broken.test.ts). A stand-in, named as one: how much cloud there is is the kind's, not the data's cloud cover; its light is authored, since the night's ground carries no moon's light; the lit side is the upper side always, not the side toward where the moon stands at another instant, since the stage does not hand the sky the moon's place; the dim middle is authored, not a shade reckoned through the cloud. Still lacks: the cloud does not travel with the wind in world time (the sky is handed no world time and no wind aloft); on Desktop Now it runs behind the two lowest rows of the hours and behind the Feels like line; it is one flat wall with no body, so a piece is a soft flat patch and not a heaped puff, and its edges are wavy lines of the noise and not the picture's crisp shreds with fine bright tops; it throws no shade, the sea does not mirror it, and it does not thin where type stands."
     },
     {
@@ -1014,7 +1014,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Built, plain, Dec 6, 2026: they are the sky itself, a term of the one sky's program for the kind `northern_lights` (`skyAurora` in src/world/sky/shaders.ts, `AURORA` in constants.ts; worked once a frame into a map of their own, `AURORA_MAP`, which the sky reads), so their own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. Three upright sheets on lines north of the eye, met by the sight line, lit by height over a round earth: nothing under 100 km, green from the lower edge up, the purple top above; rays and folds travel along a sheet and return at the loop's end; the strength follows the aurora number A. Seen through the whole air, hidden by the sky's cloud, mirrored by the sea through the sky's panorama. Still lacks: the events `aurora.surge` and `pulse`; folds that lap over themselves; the fan of the picture's rays (ours stand upright); the picture's soft, blown lower edge; the pink lower fringe of the picture's right curtain; the curtains' own light on the sculpture and the sea beyond the mirror; true north where the camera's heading is not 0 (they lie before the camera); the aurora number from the data (the set's 60 is used); a judged still."
     },
     {
@@ -1022,7 +1022,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The dark shoreline (MOTION 3.25). Built, plain, Dec 6, 2026: far land on the line, a term of the one sky's program for the kind `northern_lights` (`skyShore` in src/world/sky/shaders.ts, `SHORE` in constants.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low box is gone. A ridge up to 0.6 degrees high by a slow noise round the bearing, which lets 0.12 of the sky's light behind it show; it hides the stars and the curtains behind it and stands in the sea's mirror through the sky's panorama. Still lacks: the land's own form and lights (it is a darkening of the sky, not a lit body), the picture's higher dark hills at the frame's sides, a judged still."
     },
     {
@@ -1030,7 +1030,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
       "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides over the type's columns and an open pale middle, and a pale band low at the frame's left. Still lacks: the picture's large heaped bodies drawn in rows toward the line (ours are soft and small), the cover as the cloud's own number, and a judged still."
     },
     {
@@ -1044,10 +1044,10 @@
     {
       "name": "milky-way",
       "unit": "clear_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Stand-in: one upright far box at the right; the built sky places it by the stars."
+      "state": "built",
+      "file": "src/world/sky/parts.ts",
+      "sha256": "5e2790a39283cee4e4827e05b0f5c71a146c0968043d23079f50c8a07f96adb2",
+      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Built, a FIRST FORM, Dec 11, 2026 (the lead's order of 1:13 PM MT): it is the sky itself, a term of the one sky's program for the two kinds (`skyMilky` in src/world/sky/shaders.ts, `MILKY` in constants.ts), so its own drawer (`registerSkyParts`, src/world/sky/parts.ts) draws nothing and the stand-in's far box is no longer drawn. A soft band of light in the stars' own chart where the box stood (14 degrees right of the rest camera, its middle 15 degrees up, leaning 26 degrees with its top to the left), clumped by the frame's noise, with a dark lane of dust down its middle and a finer field of the stars' own in it; the sharp sky's alone, as the stars are (no mirror and no blurred copy reads it), hidden by cloud and by the haze as they are. AUTHORED, fitted by eye beside the approved Showcase Clear Night Moon Down on Desktop. Still lacks: its look is greyer and softer than the picture's, with none of its small bright knots, its blue star clouds or its brown dust; its stars are fewer; it does not twinkle; nothing of it shows in the water."
     },
     {
       "name": "pitched-view",
