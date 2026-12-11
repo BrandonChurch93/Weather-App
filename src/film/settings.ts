@@ -288,7 +288,21 @@ export const DESK_ROOM = {
 
 /** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */
 export const STAGE = {
-  frost: 'linear-gradient(160deg,#1b2430 0%,#141a23 55%,#10141b 100%)',
+  /**
+   * The frost: the street at dusk as a pane of frosted glass would pass it (Order 277, Dec 11: it was one flat
+   * gradient). Over the dark base lie the shop light warm at the left and the right, the sky's blue above and the
+   * wet ground's glow below, each a wide soft pool with no edge. The same picture lies over the street by degrees
+   * as the camera goes into the phone (`frost-over-street`), so the two meet.
+   */
+  frost:
+    'radial-gradient(ellipse 36% 48% at 9% 60%,rgba(216,146,78,0.26) 0%,rgba(216,146,78,0.1) 45%,rgba(216,146,78,0) 100%),' +
+    'radial-gradient(ellipse 32% 44% at 93% 56%,rgba(224,160,92,0.22) 0%,rgba(224,160,92,0.08) 45%,rgba(224,160,92,0) 100%),' +
+    'radial-gradient(ellipse 64% 46% at 54% 0%,rgba(58,86,164,0.36) 0%,rgba(58,86,164,0.14) 50%,rgba(58,86,164,0) 100%),' +
+    'radial-gradient(ellipse 72% 34% at 50% 100%,rgba(132,92,64,0.2) 0%,rgba(132,92,64,0) 100%),' +
+    'linear-gradient(160deg,#1b2430 0%,#141a23 55%,#10141b 100%)',
+  /** The pane on the stage: a shadow under it and its own light round it, in film px (offset down, blur) and colours. */
+  shadow: { down: 36, blur: 110, colour: 'rgba(0,0,0,0.55)' },
+  halo: { blur: 150, colour: 'rgba(96,122,204,0.16)' },
   /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
