@@ -177,7 +177,7 @@ const HOUR_MS = 3600000;
  * layer a layer's share runs between 0 and 1, the same on a capture page as on a live one. 0 where the slab has none.
  */
 export function mapNumber(object: WorldObject, name: 'hours' | 'temperature' | 'wind'): number {
-  const value = object.values[name];
+  const value = object.values?.[name];
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 

@@ -41,7 +41,7 @@ export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, ty
  * A layer's share as the stage writes it on the slab (a number the fold of a move glides, 0 to 1; src/scenes/map/index.ts).
  * 1 where the slab has none: the layer is then whole whenever its picture is handed.
  */
-const partOf = (object: WorldObject, name: 'temperature' | 'wind'): number => { const value = object.values[name]; return typeof value === 'number' ? Math.min(1, Math.max(0, value)) : 1; };
+const partOf = (object: WorldObject, name: 'temperature' | 'wind'): number => { const value = object.values?.[name]; return typeof value === 'number' ? Math.min(1, Math.max(0, value)) : 1; };
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface LandGiven {
@@ -492,7 +492,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The hours the time bar stands past now (the stage's number on the slab, src/scenes/map/index.ts): the day held is then
           // the day of that hour at the frame's place, by the same sun the pipeline's light is worked out from, so the land is
           // not left in the dusk's tint at a morning hour. At no hours it is the frame's own, as before.
-          const ahead = typeof object.values.hours === 'number' ? object.values.hours : 0;
+          const past = object.values?.hours, ahead = typeof past === 'number' && Number.isFinite(past) ? past : 0;
           const heldNow = ahead !== 0 && held && !ends ? heldLight(degOf(lightOf({ worldMs: pass.frame.worldMs + ahead * 3600000, place: pass.frame.place, camera: pass.frame.camera }).sunDirection[1]), nightSet) : held;
           if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height, pass.frame.format.layout, (index, of) => cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, index, of)), heldNow, left)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
