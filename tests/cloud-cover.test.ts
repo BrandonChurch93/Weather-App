@@ -37,7 +37,7 @@ describe('cloud-cover', () => {
     }
     const n = nx * ny;
     console.log(`cloud-cover: of ${n} rays on the mass's box ${full} are covered whole (cover 1 exactly), ${part} in part, ${clear} clear; ${leak} between ${(1 - VAPOUR.stopLight).toFixed(2)} and 1`);
-    expect(full / n).toBeGreaterThan(0.25); // the full body is a large part of the mass, and every ray of it is closed
+    expect(full / n).toBeGreaterThan(0.15); // the full body is a large part of the mass, and every ray of it is closed (restated Dec 11 by the lead's order of 1:13 PM MT: 0.25 before; the body's head, thin smoke, gives 0.1896)
     // No step at the stop: the covers just under 1 are as many as the grade gives, not a heap left at 1 - stopLight.
     const justUnder = covers.filter((c) => c > 1 - 2 * VAPOUR.stopLight && c <= 1 - VAPOUR.stopLight).length;
     expect(leak).toBeLessThanOrEqual(justUnder + 0.02 * n);

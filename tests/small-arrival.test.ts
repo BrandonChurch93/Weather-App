@@ -75,6 +75,24 @@ describe('the small things: arriving and leaving in a move', () => {
     expect(edge - clear.edgeCoverPx!).toBeGreaterThanOrEqual(PX / 2);
     expect(sharesOf({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels })).toEqual({ glass: 0.5, here: 1 });
   });
+  it('the ring\'s last eighth leaves in parts of an eighth, its vapour thinning with it; the eighths above are whole eighths, and so is every eighth of a thing that is not the ring\'s', () => {
+    // Under one eighth the ring's share is kept in quarters of it, down to nothing; at one eighth and over it is a whole number, as before.
+    const here = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1), true)?.here ?? 0, plain = (vapour: number) => gradeOf(arrival('unform', 0.5, vapour, 0, 1))?.here ?? 0;
+    expect([0.8, 0.5, 0.3, 0.1, 0.01].map((eighths) => here(eighths / ARRIVAL.levels))).toEqual([0.75, 0.5, 0.25, 0, 0]);
+    // A thing that is not the ring's (a night body at sculpture size, the ice) is in whole eighths all the way, as it was.
+    for (let k = 0; k <= 960; k++) expect(Number.isInteger(plain(k / 960)), `at ${k}`).toBe(true);
+    expect([0.8, 0.5, 0.3].map((eighths) => plain(eighths / ARRIVAL.levels))).toEqual([1, 1, 0]);
+    for (let k = ARRIVAL.levels; k <= 8 * ARRIVAL.levels; k++) expect(Number.isInteger(here(k / (8 * ARRIVAL.levels))), `at ${k}`).toBe(true);
+    let before = 0;
+    for (let k = 0; k <= 960; k++) { const now = here(k / 960); expect(now - before).toBeGreaterThanOrEqual(0); expect(now - before).toBeLessThanOrEqual(1); before = now; }
+    // A body of vapour: its cover falls part by part under one eighth and is its own at one eighth and over.
+    const own = piecesOf('I12', SPAN, 'small', PX)!.find((piece) => piece.dress.milk)!.dress, cover = (part: number) => arrivalDress(own, { glass: 0, here: part }, SPAN, PX).milk!.cover;
+    expect(cover(0.75)).toBeLessThan(cover(1)); expect(cover(0.5)).toBeLessThan(cover(0.75)); expect(cover(0.25)).toBeLessThan(cover(0.5)); expect(cover(0.25)).toBeGreaterThan(0);
+    expect(cover(1)).toBe(cover(2));
+    // The fade from the outline is never wider under one eighth than at it.
+    const edge = (part: number) => arrivalDress(clear, { glass: ARRIVAL.levels, here: part }, SPAN, PX).edgeCoverPx!;
+    for (const part of [0.75, 0.5, 0.25]) expect(edge(part)).toBeLessThanOrEqual(edge(1));
+  });
   it('an icon box is graded by the one share the interface hands it, a step at a time, and is whole at 1', () => {
     expect(gradeOfPhase(1)).toBe(WHOLE);
     expect(gradeOfPhase(0)).toBeNull();

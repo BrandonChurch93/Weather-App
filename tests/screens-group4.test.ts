@@ -6,6 +6,7 @@ import { createElement, Fragment } from 'react';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, StateView, Value, Values } from '../src/ui/screens/contract';
+import { screenPanels } from '../src/ui/screens/icons';
 import places, { HIGH_LOW_GAP_EM } from '../src/ui/screens/places';
 import search from '../src/ui/screens/search';
 import sources, { creditLines, NASA_MOON_IN_USE } from '../src/ui/screens/sources';
@@ -294,6 +295,30 @@ describe('Places, the edit state (SCREENS.md 4, R35; ruling D86)', () => {
     expect(button.at.x).toBe(cell.at.x + cell.at.width! - 22);
     expect(button.at.y).toBeLessThan(cell.at.y);
     expect(button.at.hang).toEqual(['centre', 'middle']);
+  });
+  it('in edit state each remove button stands on a round glass panel of the canvas, where and as large as the page draws the button; out of it none is handed', () => {
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const p = props(size, 'places?edit=1', saved());
+      const buttons = places.parts(p).filter((part) => part.name.startsWith('own:remove:'));
+      const panels = screenPanels(p);
+      expect(buttons.length, size).toBeGreaterThan(0);
+      // Named as the parts are, so a move of a part moves its glass.
+      expect(panels.map((panel) => panel.id), size).toEqual(buttons.map((part) => part.name));
+      panels.forEach((panel, i) => {
+        const at = buttons[i]!.at;
+        const side = 44 * p.frame.s;
+        // The part hangs by its middle on (x, y): the panel's middle is that point.
+        expect(panel.rect.x + panel.rect.width / 2, size).toBeCloseTo(at.space === 'frame' ? at.x : p.frame.x(at.x), 9);
+        expect(panel.rect.y + panel.rect.height / 2, size).toBeCloseTo(at.space === 'frame' ? at.y : p.frame.y(at.y), 9);
+        expect([panel.rect.width, panel.rect.height, panel.radius], size).toEqual([side, side, side / 2]);
+        expect([panel.kind, panel.state, panel.phase], size).toEqual(['glass', 'rest', 1]);
+      });
+      expect(screenPanels(props(size, 'places', saved())), size).toEqual([]);
+    }
+    // The page's own fill under the button is the named fallback: it stands down where the frame says the canvas draws the glass.
+    const drawn = html(places.parts(props('desktop', 'places?edit=1', saved())).filter((part) => part.name.startsWith('own:remove:')));
+    expect(drawn).toContain('background:var(--page-glass, rgba(255, 255, 255, 0.16))');
+    expect(drawn).toContain('var(--page-edge, rgba(255, 255, 255, 0.30))');
   });
 });
 
