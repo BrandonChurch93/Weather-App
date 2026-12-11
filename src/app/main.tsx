@@ -1042,9 +1042,13 @@ function start(): void {
         frame: () => frameElement.getBoundingClientRect(),
         opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
         endOpening: () => calls.endOpening?.(),
-        // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front.
+        // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front. A control inside
+        // a part that has glass of its own on the canvas names it with `data-glass-of` (the "Add" pill after the place's name).
         touch: () => touch,
-        partOf: (target) => (target instanceof Element ? (target.closest<HTMLElement>('[data-part]')?.dataset.part ?? null) : null),
+        partOf: (target) => {
+          const held = target instanceof Element ? target.closest<HTMLElement>('[data-glass-of], [data-part]') : null;
+          return held?.dataset.glassOf ?? held?.dataset.part ?? null;
+        },
         // A place chip of the Map (D264): a press on it that travels past the slop is the map's drag.
         onMapChip: (target) => target instanceof Element && target.closest(MAP_CHIP) !== null,
       });
