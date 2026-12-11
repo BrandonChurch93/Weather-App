@@ -5,11 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel } from '../src/world/smoke';
-import type { WorldObject } from '../src/core/frame';
+import { BILLOWS, BILLOWS_FRAG, billowLayers, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import type { WorldEvent, WorldObject } from '../src/core/frame';
 
 const text = readFileSync('src/world/smoke/index.ts', 'utf8');
 const world = readFileSync('src/world/index.ts', 'utf8');
+
+const event = (name: string, share: number, more: Partial<WorldEvent> = {}): WorldEvent => ({ name, share, startBars: 0, strength: 1, by: 'schedule', fade: false, ...more });
 
 describe("smoke's billows", () => {
   it('stand in at least 4 depth layers behind the sculpture and one before it, the near ones faster', () => {
@@ -66,6 +68,40 @@ describe("smoke's billows", () => {
       expect(a.clone().normalize().distanceTo(b.clone().normalize())).toBeLessThan(1e-6);
       expect(a.length() / b.length()).toBeCloseTo(share, 6);
     }
+  });
+
+  it('`gust`: more smoke for the event, up over its first third and down over its last, and none before or after', () => {
+    expect(gustAt(undefined)).toBe(0);
+    expect(gustAt([event('gust', 0)])).toBe(0);
+    expect(gustAt([event('gust', 1)])).toBe(0);
+    for (const share of [1 / 3, 0.5, 2 / 3]) expect(gustAt([event('gust', share)])).toBeCloseTo(1, 9);
+    expect(gustAt([event('gust', 1 / 6)])).toBeCloseTo(0.5, 9);
+    expect(gustAt([event('gust', 0.5, { waiting: true })])).toBe(0);
+    expect(gustAt([event('flare', 0.5)])).toBe(0);
+    expect(BILLOWS.gustField).toBeGreaterThan(0);
+    expect(BILLOWS_FRAG).toContain('x = d + stands + uMore');
+  });
+
+  it('`flare`: the gap opens over 1 beat of 4, holds 1 and closes over 2; the card before the orb thins and never thickens', () => {
+    expect(flareAt(undefined)).toBe(0);
+    expect(flareAt([event('flare', 0)])).toBe(0);
+    expect(flareAt([event('flare', 0.25)])).toBeCloseTo(1, 9);
+    expect(flareAt([event('flare', 0.4)])).toBe(1);
+    expect(flareAt([event('flare', 0.75)])).toBeCloseTo(0.5, 9);
+    expect(flareAt([event('flare', 1)])).toBeCloseTo(0, 9);
+    expect(flareAt([event('flare', 0.4, { strength: 0.5 })])).toBe(0.5);
+    // Two flares that overlap on the schedule: the higher leads, so the gap does not jump shut where the first ends.
+    expect(flareAt([event('flare', 1), event('flare', 0.5)])).toBe(1);
+    expect(BILLOWS.flareFront).toBeGreaterThanOrEqual(0);
+    expect(BILLOWS.flareFront).toBeLessThan(1);
+  });
+
+  it("the orb's core: 20% brighter in a `flare`, a dull coal in a `gust`, and as it was with neither", () => {
+    expect(coreLevel(undefined)).toBe(1);
+    expect(coreLevel([event('flare', 0.4)])).toBeCloseTo(1.2, 9);
+    expect(coreLevel([event('gust', 0.5)])).toBeCloseTo(1 - BILLOWS.coreCoal, 9);
+    expect(coreLevel([event('gust', 0.5)])).toBeLessThan(0.7);
+    expect(coreLevel([event('flare', 1), event('gust', 0)])).toBeCloseTo(1, 9);
   });
 
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {
