@@ -38,7 +38,8 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
       for (const channel of road.tint) { expect(channel).toBeGreaterThan(0); expect(channel).toBeLessThanOrEqual(1); }
       expect(road.ball).toBe(BALLS[kind as string]);
       expect([0, 1]).toContain(road.grey); expect(road.grey).toBe(/-(orb|sun)$/.test(road.ball) ? 0 : 1); // the sun's rows keep their warmth, the others give it up
-      expect(road.hereClose).toBeGreaterThanOrEqual(road.here); expect(road.hereClose).toBeLessThanOrEqual(1);
+      if (road.grey === 0) expect(road.hereClose).toBeGreaterThanOrEqual(road.here); expect(road.hereClose).toBeGreaterThan(0); expect(road.hereClose).toBeLessThanOrEqual(1);
+      if (/moon|night/.test(kind as string)) expect(road.hereClose, String(kind)).toBeLessThanOrEqual(0.02); // a moon's close view: single discs, no slab
       expect(glitterRead(kind, 1, EYES.desktop, BALL, 1).here, String(kind)).toBeCloseTo(road.hereClose, 12);
       if (road.grey === 1) expect(road.here).toBeLessThanOrEqual(0.05); // the night's band at the stand: no burnt slab
     }
