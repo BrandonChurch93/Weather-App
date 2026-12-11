@@ -1212,6 +1212,11 @@ export const NEAR_SUN = { afterAir: false };
  * purple and magenta, not the pure 557.7 nm and 630 nm lines, which no screen holds), level (their strength, scene
  * light before the night's exposure), gainAt (MOTION 3.25 Data: the strength by the aurora number A, 0.5 at 30 to 2
  * at 100, straight between), a (the Showcase set's A).
+ * level, Dec 11, 2026: 0.22 to 0.18. At 0.22 the type judge found words under 3 to 1 on the curtains' bright rays
+ * (MEASURED on main: "1 AM" 2.96 and "17°" 2.95 on iPad, "mph" 2.79 on iPhone). The soft shade cannot reach them: the
+ * ring's labels beside the showcase ask the side field for nothing (SHADE_FORM.sideFrom) and iPhone's readings stand
+ * past the field's depth; a greater need was drawn (the light at a block taken 1.3 times over) and moved Desktop
+ * alone. At 0.19 the same words read 3.12, 3.12 and 3.01; 0.18 leaves a little room for the frames the judge does not draw.
  */
 export const AURORA = {
   kind: 'northern_lights',
@@ -1220,7 +1225,7 @@ export const AURORA = {
   bendKm: 45, bendOverKm: 110, foldKm: 3, rayTileKm: 72, fineTileKm: 18, fineShare: 0.45, patchTileKm: 520, liftKm: 24, ragKm: 10,
   rayLeast: 0.25, patch: [0.3, 0.75] as const, topPatch: [0.35, 0.65] as const, slantMost: 2.5,
   edgeGain: 3, edgeGlowKm: 20,
-  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.22,
+  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.18,
   gainAt: [[30, 0.5], [100, 2]] as const, a: 60,
 } as const;
 

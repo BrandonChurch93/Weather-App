@@ -643,6 +643,11 @@ export const WATER = {
   // `columnRowSoft` of the frame's height below that row, for water from the plates' depth to `columnBehind` of it
   // farther. (Without it the suns on the plates stood as bright upright streaks behind the plates' row on iPhone.)
   columnRowSoft: 0.01, columnBehind: 0.1,
+  // `columnGuard`: how many texels of the copy it reads a column's read stands clear of the plates' row. A read of a small
+  // copy takes in the rows up to a texel and a half below its own place; with 0 the small suns' light at the plates' row
+  // bled into the water behind them wherever the copy's grid did not stand on the row, and in a change of size the grid
+  // moves frame by frame: a pale gold band flashed on and off behind the hours (iPhone to iPad, Dec 11, 2026).
+  columnGuard: 1.5,
   // A plate's tight image is no wider than the plate (LOOK): beside a plate's width, seen along the view, the mirror
   // is read as a column, the change soft over this share of the plate's radius. (Without it the sculpture's own
   // image, which on iPad falls on the plates' row, was read tight between and beside the plates: a bright wobbling
