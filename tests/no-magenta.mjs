@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { NAN_FIRST_SOURCE, NAN_MARK_SOURCE } from '../tools/lib/nan-mark.mjs';
 
 if (process.argv.includes('--build')) {
   const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
@@ -39,13 +40,16 @@ mkdirSync(OUT, { recursive: true });
  * Runs in the page before any of its own scripts. Changes the last pass's text on its way to the card:
  * `green` swaps the mark's magenta for green, `put` writes a not-a-number into a corner of 8 by 8 px.
  * Counts what it changed, so the check knows the text it looks for is still there.
+ * The two patterns are handed in as text (`mark`, `first`): they stand in tools/lib/nan-mark.mjs, where the quick
+ * check of the built text reads the same two (tests/build-lean.mjs), and accept each number of the mark as the
+ * source writes it and as the product's build writes it lean (`1.0` or `1.`, `0.0` or `0.`), and nothing wider.
  */
-const probe = ({ green, put }) => {
+const probe = ({ green, put, mark, first }) => {
   window.__markSwaps = 0;
   window.__markSeen = 0;
   window.__nanPuts = 0;
-  const MARK = /(c\.r\s*==\s*c\.r\s*&&\s*c\.g\s*==\s*c\.g\s*&&\s*c\.b\s*==\s*c\.b\s*\)\s*\)\s*c\s*=\s*)vec3\(\s*1\.0\s*,\s*0\.0\s*,\s*1\.0\s*\)/;
-  const FIRST = /(vec3\s+c\s*=\s*texture2D\(\s*uTex\s*,\s*vUv\s*\)\.rgb\s*\*\s*uExposure\s*;)/;
+  const MARK = new RegExp(mark);
+  const FIRST = new RegExp(first);
   const original = WebGL2RenderingContext.prototype.shaderSource;
   WebGL2RenderingContext.prototype.shaderSource = function shaderSource(shader, source) {
     let text = String(source);
@@ -72,7 +76,7 @@ await withApp(async ({ browser, origin, version }) => {
   record.browser = version;
   const format = formatFor(config, SIZE);
   const open = async (options) => {
-    const app = await openCapture(browser, origin, format, '', `now?kind=${KINDS[0]}`, `(${probe.toString()})(${JSON.stringify(options)})`);
+    const app = await openCapture(browser, origin, format, '', `now?kind=${KINDS[0]}`, `(${probe.toString()})(${JSON.stringify({ ...options, mark: NAN_MARK_SOURCE, first: NAN_FIRST_SOURCE })})`);
     // The motion time of the film's frame, read off the page itself, so every kind is drawn at one instant.
     const at = await app.page.evaluate(async (n) => { await window.drawn.frame(n); return window.drawn.info().motionTime; }, FRAME);
     return { app, at };

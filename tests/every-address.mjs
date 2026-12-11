@@ -7,10 +7,22 @@
 // console error, page error or outside call, checks the shared controls
 // that belong on the screen, measures every touch target, and writes one
 // still each under out/work/addresses/ with a record, every-address.json.
+//
+// IN PARTS (the lead's ruling of 7:55 PM MT, Dec 10, 2026):  node tests/every-address.mjs [--world] --part <name>
+// Over the world the whole no longer ends in one hold (Dec 10, tree 38's dry tip: cut at 2,700 s in its last block,
+// 52 stills made, no count line). A part opens its share alone, on the same pages in the same order as the whole:
+// `desktop`, `ipad`, `iphone` (that size's 17 addresses, its real path and its unknown address), `frames` (the
+// window wider than the frame, size= by px, the device bars, the keys and the journey, the frame list) and `window`
+// (the whole window's steps, setAddress, the address with no storm, the film's names, the touch). The table is
+// tools/lib/address-parts.mjs; every run that is not `--short` prints the line that proves the parts' addresses
+// together are the whole list, each once, and fails where they are not. A part has its own limit (the table's, a
+// guard against a hang; exit 3, NOT DONE), its own record (every-address-<part>.json beside the whole's) and ends
+// with its own count line; exit 2 for a `--part` that is none. With no `--part` the file runs whole, as before.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { waitReady, withApp } from '../tools/lib/browser.mjs';
+import { ADDRESS_PART_NAMES, partPlan, partsProof } from '../tools/lib/address-parts.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -46,6 +58,28 @@ const ALL_SCREENS = [
 const SHORT_SCREENS = ['01-now', '04-wind', '09-map-rain'];
 const SCREENS = SHORT ? ALL_SCREENS.filter((screen) => SHORT_SCREENS.includes(screen.name)) : ALL_SCREENS;
 const SIZES = SHORT ? ['desktop'] : ['desktop', 'ipad', 'iphone'];
+// The part asked for, if any, and what this run opens by it (tools/lib/address-parts.mjs): the whole with none.
+const PART = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] ?? '' : null;
+if (PART !== null && SHORT) {
+  console.error('every-address: --part and --short do not go together: the short pass is three addresses on one layout');
+  process.exit(2);
+}
+const PLAN = partPlan(PART, SIZES);
+if (PLAN === null) {
+  console.error(`every-address: --part ${PART} is no part of this file; the parts are ${ADDRESS_PART_NAMES.join(', ')}, or none for the whole`);
+  process.exit(2);
+}
+const runs = (block) => PLAN.blocks.includes(block);
+const BEGAN = Date.now();
+const sinceS = () => ((Date.now() - BEGAN) / 1000).toFixed(1);
+let opened = 0;
+let blocksRun = 0;
+/** A part's own count line: printed at its end, green or red, and at its limit. */
+const partLine = (failed, words = '') => `every-address, part ${PLAN.name}: ${opened} addresses, ${blocksRun} blocks, ${record.stills} stills, ${failed} failed, in ${sinceS()} s (${WORLD ? 'over the world' : 'diag=interface'})${words}`;
+const limit = PLAN.name === null ? null : setTimeout(() => {
+  console.log(partLine(failures.length, `; NOT DONE: OVER THE LIMIT of ${PLAN.limitS} s, the part's own, a guard against a hang`));
+  process.exit(3);
+}, PLAN.limitS * 1000);
 
 /** Reads what the page shows: the layout, the route, the controls and every touch target. */
 const readPage = () => {
@@ -95,6 +129,14 @@ const meantToCross = (a, b) => MEANT_TO_CROSS.some((pair) => (pair.one.test(a) &
 const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
+// The parts are the whole, each address once: said in every run but the short one, and red where it does not hold.
+if (!SHORT) {
+  const proof = partsProof(['desktop', 'ipad', 'iphone'], ALL_SCREENS);
+  console.log(proof.line);
+  record.partsProof = proof.line;
+  if (!proof.ok) failures.push(proof.line);
+  if (PLAN.name !== null) console.log(`every-address, part ${PLAN.name}: this run opens ${PLAN.sizes.length * SCREENS.length} addresses (${PLAN.sizes.join(', ') || 'no size'}) and ${PLAN.blocks.length} blocks (${PLAN.blocks.join(', ') || 'none'}); its limit is ${PLAN.limitS} s`);
+}
 
 /**
  * Every live address this check opens in the machine's own time names its level (`level=high`, a builder's word,
@@ -128,7 +170,7 @@ await withApp(async ({ browser, origin }) => {
     return { page, context, problems };
   };
 
-  for (const size of SIZES) {
+  for (const size of PLAN.sizes) {
     const preset = config.sizes[size];
     record.sizes[size] = {};
     for (const screen of SCREENS) {
@@ -140,6 +182,7 @@ await withApp(async ({ browser, origin }) => {
       const info = await page.evaluate(() => window.drawn.info());
       await page.screenshot({ path: join(OUT, `${size}-${screen.name}.png`), type: 'png' });
       record.stills += 1;
+      opened += 1;
       record.sizes[size][screen.name] = { layout: seen.layout, lit: seen.lit, back: seen.backPill?.text ?? null, row: seen.rowLit, targets: seen.targets.length, problems };
 
       for (const problem of problems) fail(problem);
@@ -232,7 +275,8 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // The layout comes from the frame, not the window: 393 x 852 px inside a 2000 px window draws the iPhone layout.
-  if (!SHORT) {
+  if (!SHORT && runs('wide-window')) {
+    blocksRun += 1;
     const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=393x852#/`, { width: 2000, height: 1200 });
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'iphone' || !near(seen.frame.width, 393)) failures.push(`393 x 852 in a 2000 px window: ${seen.layout}, ${seen.frame.width} wide`);
@@ -240,7 +284,8 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
   // size= by WxH: Desktop at 200% zoom draws Short; iPad upright draws iPhone at s 1.40.
-  if (!SHORT) {
+  if (!SHORT && runs('size-by-px')) {
+    blocksRun += 1;
     const { page, context } = await openAt('desktop', `/index.html?${CAPTURE}&size=704x396#/`);
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'short') failures.push(`704 x 396: ${seen.layout}`);
@@ -251,7 +296,8 @@ await withApp(async ({ browser, origin }) => {
     await upright.context.close();
   }
   // chrome=1 draws the status bar and the home bar on iPhone, with world time and no AM or PM; without it neither is drawn.
-  if (!SHORT) {
+  if (!SHORT && runs('chrome')) {
+    blocksRun += 1;
     const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&chrome=1#/`);
     const seen = await page.evaluate(readPage);
     const homeBar = await page.evaluate(() => {
@@ -285,7 +331,8 @@ await withApp(async ({ browser, origin }) => {
     }
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
-  if (!SHORT) {
+  if (!SHORT && runs('keys')) {
+    blocksRun += 1;
     const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=desktop#/wind`);
     const where = () => page.evaluate(() => `${document.querySelector('[data-interface]').dataset.route} ${location.pathname}${location.hash}`);
     const steps = [];
@@ -325,7 +372,8 @@ await withApp(async ({ browser, origin }) => {
   }
   // The frame list of section 2: on a reading page (which has every shared control) nothing is cut by the frame,
   // no two controls overlap and every control is at least 44 x 44 px.
-  if (!SHORT) {
+  if (!SHORT && runs('frame-list')) {
+    blocksRun += 1;
     const list = ['360x640', '375x667', '393x852', '430x932', '834x1194', '1024x768', '1194x834', '1366x650', '1408x792', '1920x1080', '2560x1440', '3440x1440', '5120x1440', '704x396'];
     record.frameList = {};
     for (const size of list) {
@@ -375,7 +423,8 @@ await withApp(async ({ browser, origin }) => {
     }
   }
   // A visitor's frame is the whole window, and the layout follows it with 24 px of give (R04), in the live app.
-  if (!SHORT) {
+  if (!SHORT && runs('whole-window')) {
+    blocksRun += 1;
     const context = await browser.newContext({ viewport: { width: 1194, height: 792 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const problems = [];
@@ -473,7 +522,8 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
   // setAddress moves the interface with the picture.
-  {
+  if (runs('set-address')) {
+    blocksRun += 1;
     const { page, context } = await openAt('ipad', `/index.html?${CAPTURE}&size=ipad#/`);
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
@@ -581,10 +631,15 @@ record.screenFindings = screenFindings;
 record.toldByTheOldRule = toldByTheOldRule;
 console.log(`every-address: parts that are not controls: ${screenFindings.length} findings (the 8 px rule on every pair told ${toldByTheOldRule})`);
 if (screenFindings.length > 0) console.log(`every-address: ${screenFindings.length} findings on parts that are not controls (not failed here), in every-address.json under screenFindings`);
-writeFileSync(join(OUT, 'every-address.json'), `${JSON.stringify(record, null, 2)}\n`);
+if (limit) clearTimeout(limit);
+if (PLAN.name !== null) record.part = { name: PLAN.name, addresses: opened, blocks: PLAN.blocks, seconds: Number(sinceS()), limitS: PLAN.limitS };
+// A part's record stands beside the whole's and never in its place.
+writeFileSync(join(OUT, PLAN.name === null ? 'every-address.json' : `every-address-${PLAN.name}.json`), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {
   console.error(failures.join('\n'));
+  if (PLAN.name !== null) console.log(partLine(failures.length));
   console.error(`every-address: ${failures.length} failed`);
   process.exit(1);
 }
-console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/${OUT_NAME}/, ${WORLD ? 'over the world' : 'diag=interface'}, no console error`);
+if (PLAN.name !== null) console.log(partLine(0));
+else console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/${OUT_NAME}/, ${WORLD ? 'over the world' : 'diag=interface'}, no console error`);

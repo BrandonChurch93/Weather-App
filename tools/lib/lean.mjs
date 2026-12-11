@@ -43,6 +43,20 @@
 //   the note or is the note (`// LOBE_RIM`), and never in a string that holds a block note, or an escape that is
 //   not one of `\n`, `\t`, `\'`, `\"`, `\\`. Nothing else of a string in quotes is ever touched: not its spaces, not
 //   its line ends. (`leanQuoted`.)
+//
+// TWO MORE THINGS TAKEN OUT (the lead's ruling of Dec 10, 2026, 9:00 AM MT, after the byte hunt on tree 37), each
+// under its own option and in the product's build alone; every other caller gets the text as above:
+// - A NUMBER'S ZEROS (`zeros`): the zeros before a float's dot and those that end it (`0.5` is `.5`, `1.0` is `1.`,
+//   `10.50` is `10.5`, `0.0` is `0.`). The number read is the same float to the bit: only how it is written changes.
+//   Never a number with an exponent or a suffix (`1.0e-3`, `1.0f`), never one with a letter, a digit or a dot right
+//   beside it, never one at a piece's two ends (what a `${...}` holds may be the rest of the number), never on a
+//   line of the preprocessor, never on a held line, and never where a searched word stands over it.
+// - THE LINE END AFTER `;`, `{` AND `}` (`ends`): it goes where the row before it ends on one of the three, so the
+//   two rows are two statements whatever follows. Never where either row is a line of the preprocessor (a `#` line
+//   stays whole and alone on its line, and so does the row before it: three's own search for an unrolled loop
+//   wants the line end between `}` and `#pragma`), never where either is held or empty, never the first nor the
+//   last line end of a piece (a part may be joined to another at run time), never where a searched word stands
+//   over it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
@@ -145,12 +159,32 @@ export function searchedOf(source, lang) {
   return { words: [...words], patterns: [...patterns], unread };
 }
 
+/** How the product's build makes shader text lean, the app's own and three's: the spaces beside marks, a number's zeros, the line end after `;`, `{` and `}`. tools/build.mjs builds by it and tests/build-lean.mjs reads the build by it. */
+export const PRODUCT_TEXT = Object.freeze({ marks: true, zeros: true, ends: true });
+
+/**
+ * A NUMBER'S ZEROS, as a way of writing and nothing more: every float of `text` written as the product's build may
+ * write it (`0.5` is `.5`, `1.0` is `1.`, `10.50` is `10.5`, `0.0` is `0.`), by the same pattern and the same rule as
+ * the pass of `leanPieces` (never a number with an exponent or a suffix, never one with a letter, a digit or a dot
+ * right beside it). It knows no held line, no line of the preprocessor and no piece's end: it is NOT what the build
+ * does to a text, it is the ONE spelling two texts are put into before one is searched for in the other, so that a
+ * search finds a number whether the build took its zeros or left them (the compile read's count of the shader texts
+ * of src/, tools/compile.mjs). Give it the text with its white space still in: beside a letter a number is not one.
+ * It reads nothing outside itself: tools/compile.mjs hands its text to the page (`leanZeros.toString()`).
+ */
+export function leanZeros(text) {
+  return String(text).replace(/(?<![\w.])(\d+)\.(\d+)(?![\w.])/g, (whole, before, after) => {
+    const b = before.replace(/^0+/, ''), a = after.replace(/0+$/, '');
+    return `${b === '' && a === '' ? '0' : b}.${a}`;
+  });
+}
+
 /**
  * The pieces of one template literal between its `${...}`, as written in the source, made lean. The same count of
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched
  * for (never taken apart).
  */
-export function leanPieces(pieces, searched = [], { marks = false, startsLine = [] } = {}) {
+export function leanPieces(pieces, searched = [], { marks = false, startsLine = [], zeros = false, ends: endsOut = false } = {}) {
   const words = searched.filter((word) => word.trim() !== '');
   let open = null; // what note runs on from the piece before: null, 'line' or 'block'
   let hashOpen = false; // whether the piece before ended inside a line of the preprocessor
@@ -282,6 +316,48 @@ export function leanPieces(pieces, searched = [], { marks = false, startsLine = 
           i = j;
         }
       });
+      // A NUMBER'S ZEROS and THE LINE END AFTER `;`, `{` AND `}` (the lead's ruling of Dec 10, 2026, 9:00 AM MT), for
+      // the product's build alone (`zeros`, `ends`), after everything above so both read what is left.
+      if (zeros || endsOut) {
+        // The rows of what is left now, each as the places of its characters, and the place of the line end after each.
+        const rowsNow = [[]]; const endsNow = [];
+        for (let at = 0; at < piece.length; at += 1) {
+          if (stays[at] === false) continue;
+          const char = stays[at] === true ? piece[at] : stays[at];
+          if (char === '\n') { endsNow.push(at); rowsNow.push([]); } else rowsNow[rowsNow.length - 1].push(at);
+        }
+        const info = rowsNow.map((row, r) => {
+          const seen = row.filter((at) => !blank(at));
+          return { held: row.some((at) => held.has(lineOf(at))), hash: (seen.length > 0 && piece[seen[0]] === '#') || (r === 0 && hashBefore), empty: seen.length === 0, last: seen.length > 0 ? seen[seen.length - 1] : -1 };
+        });
+        if (zeros) {
+          // A NUMBER'S ZEROS: `0.5` is `.5`, `1.0` is `1.`, `0.0` is `0.`. Never on a line of the preprocessor, on a held
+          // line, at a piece's two ends (a `${...}` may be the rest of the number), nor with a letter, a digit or a dot beside it.
+          const rowOf = new Int32Array(piece.length).fill(-1);
+          rowsNow.forEach((row, r) => { for (const at of row) rowOf[at] = r; });
+          for (const found of piece.matchAll(/(?<![\w.])(\d+)\.(\d+)(?![\w.])/g)) {
+            const a = found.index, z = a + found[0].length;
+            if (a === 0 || z === piece.length) continue;
+            let whole = true;
+            for (let at = a; at < z && whole; at += 1) whole = stays[at] === true && rowOf[at] === rowOf[a];
+            if (!whole || rowOf[a] < 0 || info[rowOf[a]].held || info[rowOf[a]].hash) continue;
+            const before = found[1].replace(/^0+/, ''), after = found[2].replace(/0+$/, '');
+            const keepZero = before === '' && after === '';
+            for (let i = 0; i < found[1].length - before.length - (keepZero ? 1 : 0); i += 1) stays[a + i] = false;
+            for (let i = 0; i < found[2].length - after.length; i += 1) stays[z - 1 - i] = false;
+          }
+        }
+        if (endsOut) {
+          // THE LINE END AFTER `;`, `{` AND `}`: it goes where the row before it ends on one of the three and neither that
+          // row nor the next is a line of the preprocessor, is held or is empty. The first and the last line end of a piece stay.
+          for (let r = 1; r < endsNow.length - 1; r += 1) {
+            const here = info[r], next = info[r + 1];
+            if (here.held || next.held || here.hash || next.hash || here.empty || next.empty || held.has(lineOf(endsNow[r]))) continue;
+            if (stays[here.last] !== true || !';{}'.includes(piece[here.last])) continue;
+            stays[endsNow[r]] = false;
+          }
+        }
+      }
       // A searched word standing over anything taken out or changed holds the lines it stands on.
       let grew = false;
       for (const word of words) {
@@ -421,6 +497,17 @@ export function leanQuoted(raw, searched = []) {
 }
 
 /**
+ * The strings in quotes of a file whose line notes the build takes out, each as written and as shipped:
+ * `[{ raw, lean }]`, with their quotes. `lang`: 'ts' or 'tsx'; `searched`: the words a text may be searched for.
+ * For the proof that reads the build (tests/build-lean.mjs): such a string may be missing from the product only
+ * where its own lean form stands there.
+ */
+export function quotedLean(source, lang, searched = []) {
+  if (!source.includes('//')) return [];
+  return quotedOf(source, lang).map((string) => ({ raw: string.raw, lean: leanQuoted(string.raw, searched) })).filter((one) => one.lean !== one.raw);
+}
+
+/**
  * The names each file may take as beginning with a line end: for every file, the names it imports from another
  * file of `files` that gives the name once as `export const NAME =` and a template whose first character, before any
  * `${...}`, is a line end, and that the file gives to nothing of its own. `files`: `[{ path, source }]`, paths
@@ -503,7 +590,7 @@ export function leanSource(source, lang, searched = [], options = {}) {
     if (template.kind === null) continue;
     literals += 1;
     const startsLine = options.notes ? template.names.map((name) => name !== null && options.notes.starts.has(name)) : [];
-    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, { marks: options.marks, startsLine });
+    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, { marks: options.marks, startsLine, zeros: options.zeros, ends: options.ends });
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });

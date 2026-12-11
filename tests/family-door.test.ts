@@ -152,10 +152,15 @@ describe("the family's door behind the preloader: the week row's icons", () => {
       for (const dress of dressed) { expect(dress.asked.size).toBeGreaterThan(0); expect(dress.warmed).toBe(0); expect(dress.draws).toBe(0); }
       drawIcons(one, frame);
       expect(dressed.length).toBe(made);
-      // Every dress the door made is one the frame draws: none is made for nothing.
-      for (const dress of dressed) expect(dress.draws).toBeGreaterThan(0);
-      // A PROGRAM THE FRAME NEVER DRAWS IS NOT LINKED (the lead's condition 4 of Dec 7, 2026, 8:32 AM MT): the door asked each dress for the passes the frame draws it in, and for no other.
-      for (const dress of dressed) expect([...dress.asked].sort()).toEqual([...dress.drawnIn].sort());
+      // Every dress the door made is one the frame draws, or one of THE OTHER WEARS a move asks of the row's icons (the lean door, the lead's order of Dec 10, 2026, 3:18 AM MT, and ruling of 7:35 AM MT): of
+      // those never more than 11, the count on tree 37 (8 on iPhone at low and high, 11 on iPad, Desktop and at final), where the door refused that morning made 27. None else is made for nothing.
+      const own = dressed.filter((dress) => dress.draws > 0), others = dressed.filter((dress) => dress.draws === 0);
+      expect(own.length).toBeGreaterThan(0); expect(others.length).toBeGreaterThan(0); expect(others.length).toBeLessThanOrEqual(11);
+      // A PROGRAM THE FRAME NEVER DRAWS IS NOT LINKED (the lead's condition 4 of Dec 7, 2026, 8:32 AM MT), but for the other wears: the door asked each dress the frame draws for the passes the frame draws it
+      // in, and for no other; and an other wear for passes the frame draws its icons in alone (at iPhone's low and high the glass's one pass).
+      for (const dress of own) expect([...dress.asked].sort()).toEqual([...dress.drawnIn].sort());
+      const drawnIn = new Set(own.flatMap((dress) => [...dress.drawnIn]));
+      for (const dress of others) { expect(dress.asked.size).toBeGreaterThan(0); for (const name of dress.asked) expect(drawnIn.has(name)).toBe(true); }
       expect(one.warmBuffers!(renderer, layout, frame)).toBe(false);
       expect(dressed.length).toBe(made);
     });

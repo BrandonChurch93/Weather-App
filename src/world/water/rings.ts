@@ -61,15 +61,18 @@ export function ringStampShape(card = false): { position: Float32Array; index: n
  */
 export function ringStamps(hits: readonly Landing[], loop: number, loopS: number, S: number, out: Float32Array): number {
   let n = 0;
-  const most = Math.floor(out.length / RING_STRIDE);
+  const most = Math.floor(out.length / RING_STRIDE), B = RINGS.bold;
   for (const hit of hits) {
     if (hit.sizeMm < RINGS.fromMm) continue;
     const cls = ringClass(hit.sizeMm), lifeShownS = RINGS.lifeS[cls] / Math.max(S, 1e-6), spentS = ringSpentS(cls);
     const since = sinceLandS(hit, loop, loopS), copies = ringCopies(cls, loopS, S);
+    // LAB r25 fit 2e: no ring in a ring. A large drop that lands within the reach of an older large drop's bold ring
+    // still in its life waits: it rings as the tree does (its size is written below nought). By the list alone.
+    const waits = hit.sizeMm >= B.fromMm && hits.some((o) => { const d = (((hit.landS - o.landS) % loopS) + loopS) % loopS; return o.sizeMm >= B.fromMm && d > 0 && d * S < B.lifeS && Math.hypot(o.x - hit.x, (o.z - hit.z) / B.alongView) < B.reachM; });
     for (let k = 0; k < copies && n < most; k++) {
       const shownS = since + k * loopS;
       if (shownS >= lifeShownS || shownS * S >= spentS) break;
-      out[n * RING_STRIDE] = hit.x; out[n * RING_STRIDE + 1] = hit.z; out[n * RING_STRIDE + 2] = shownS * S; out[n * RING_STRIDE + 3] = hit.sizeMm;
+      out[n * RING_STRIDE] = hit.x; out[n * RING_STRIDE + 1] = hit.z; out[n * RING_STRIDE + 2] = shownS * S; out[n * RING_STRIDE + 3] = waits ? -hit.sizeMm : hit.sizeMm;
       n += 1;
     }
   }

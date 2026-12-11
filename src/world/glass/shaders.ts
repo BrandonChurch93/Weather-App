@@ -1233,7 +1233,9 @@ ${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', 
     vec3 seen = env(dor);
 #if ROUTE != 1
     vec2 uvr = proj(P3r + dor * uReach);
-    if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+    // A landing further from the pixel than a share of the frame (GLASS.farHold; row 318) is not read, the sky stays: past
+    // it the under wall of the storm cloud read the lit land far off as dotted white rows.
+    if(dot(dor, V) > 0.0 && inFrame(uvr) && length(uvr - suv) < ${GLASS.farHold.toFixed(2)}) seen = texture2D(uBehind, uvr).rgb;
     // At a seam the wall does not end in air: the glass runs on into the body behind it, so nothing is thrown back
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
     // The clear wall is never darker than a named share of the sky straight behind it. Thrown back, it showed the
