@@ -17,10 +17,10 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -635,10 +635,11 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
             let out = 0;
-            const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes;
+            const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes, bursts = BURSTS.codes.includes(code) && !frame.reducedMotion;
             lanes.forEach((lane, n) => {
               const state = dropAt(n, loop, lanes);
-              if (state.size <= 0) { lanePlaces[n].makeScale(0, 0, 0); return; }
+              // A showers icon between its bursts: one lane rains (settings: BURSTS).
+              if (state.size <= 0 || (bursts && !laneRains(n, frame.motionBars, lanes))) { lanePlaces[n].makeScale(0, 0, 0); return; }
               const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + (rain?.bead ? DROPS.beadInto : DROPS.intoCloudShare)) * span - cloud.heightM / 2;
               const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
               // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.

@@ -100,7 +100,7 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  *   its middle 0.292 right and 0.149 over the cloud's. I18: span 934; the cloud 800 wide, 0.072 left; the sun's ray tips 246 from its middle (0.53), the ball 126; its middle 0.243 right and 0.086
  *   over the cloud's; the bolt's middle under the cloud's.
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
- * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ * The showers' bursts (MOTION 4.5: between bursts one lane rains): a first form since Dec 11, 2026 (`BURSTS`, below). The bolt's light: `BOLT.pulse`. NOT BUILT: a strike's lift, and the screen's one seeded timetable.
  * THE SUNS' SHARES TIMES 0.9 (Dec 8, 2026, 7:55 PM MT; see `PAIRS`): I14 0.52 to 0.468, I18 0.53 to 0.477, so their balls are the measured ones again under `SUN.ballShare` 0.30. I15's is a crescent: as it was.
  */
 export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.468, 0.96, 10], I15: [0.495, 0.94], I18: [0.477, 0.86] };
@@ -1022,6 +1022,15 @@ export const DROPS = {
   rain: { rim: 7, rimThin: 0.5, across: 0.05 }, beadInto: 0,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
+
+/**
+ * The showers' bursts (kit/spec/MOTION.md 4.4, events: "`burst` | 2 per schedule | 1 bar | Showers only. Between bursts one lane rains. In a burst all lanes rain."; 4.5: I14 and I15, "`drops`, 3 lanes, in bursts";
+ * M5: the schedule repeats every 8 bars). A FIRST FORM (Brandon's order of Dec 11, 2026): the icon's own timetable, the same for every showers icon of a screen, not yet the runtime's seeded one
+ * (src/motion/events.ts): a burst starts at each of `at` (bars into the schedule) and lasts `bars`; a drop of the other lanes is let go only inside one and then lives its whole cycle, so none appears or
+ * goes in mid-fall. The first lane rains always. `at`: starting numbers; 2 and 6 so the frame every still is read at (frame 600, bar 2.5) shows the three drops of the approved I14 and I15.
+ * Reduced motion (MOTION 3.4: "no `burst`; steady rain"): all lanes rain, as before.
+ */
+export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */

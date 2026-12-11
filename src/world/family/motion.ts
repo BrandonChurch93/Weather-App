@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT } from './settings';
+import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -92,6 +92,16 @@ export function dropAt(lane: number, loop: number, lanes: readonly { start: numb
   if (f < 1) return { fall: f * f, size: 1 };
   const rest = (u - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare);
   return { fall: 1, size: 1 - ease(rest) };
+}
+
+/**
+ * True where a lane of a showers icon rains at `bars` of the piece (settings: BURSTS): the first lane always; another only the drop it let go inside a burst, for that drop's whole cycle.
+ * The drop's cycle is `dropAt`'s own (DROPS.cycles a loop, the lane's `start` into it), so a drop is whole from its swelling to its sinking or is not there at all.
+ */
+export function laneRains(lane: number, bars: number, lanes: readonly { start: number }[] = DROPS.lanes): boolean {
+  if (lane === 0) return true;
+  const cycleBars = MOTION.loopBars / DROPS.cycles, born = (Math.floor(bars / cycleBars - lanes[lane].start + 1e-9) + lanes[lane].start) * cycleBars, at = fract(born / BURSTS.everyBars) * BURSTS.everyBars;
+  return BURSTS.at.some((from) => at >= from - 1e-9 && at < from + BURSTS.bars - 1e-9);
 }
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */
