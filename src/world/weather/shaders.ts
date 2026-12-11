@@ -38,9 +38,21 @@ float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f
 // whole in its birth. The list itself is 0. A frame's rate of K lists keeps the list by its rank as it always did,
 // each further list whole while K passes it, and the last one in part by the same rank.
 float slotTier(){ return floor(aSlot.x); }
+// The showers' rate (RAIN.swing, RAIN.burst; MOTION 3.5; ./births.ts, rainMore): what is added to the count the rate
+// keeps, drop by drop: by the share of the loop the drop is born on (the swing, from its low to its high) and by the
+// beat of a burst it is born on (two may run at once: the fuller counts). uBurst: the beats since each burst began,
+// the count's change at a burst's full, the beats of its fall. The same lines as slotMore() in ./births.ts. With
+// both all 0 nothing is added.
+uniform vec2 uSwing; uniform vec4 uBurst;
+float burstOn(float b){ return clamp(min(b / ${f(RAIN.burst.riseBeats)}, (${f(RAIN.burst.riseBeats + RAIN.burst.holdBeats)} + uBurst.w - b) / max(uBurst.w, 1e-4)), 0.0, 1.0); }
+float slotMore(float age){
+  float swing = mix(uSwing.x, uSwing.y, 0.5 + 0.5 * sin(6.2831853 * fract(aSlot.x)));
+  float beats = age / uLoopSec * ${f(MOTION.loopBars * MOTION.beatsPerBar)};
+  return swing + max(uBurst.z - swing, 0.0) * max(burstOn(uBurst.x - beats), burstOn(uBurst.y - beats));
+}
 float slotLive(){
   float age = slotAge(); float tier = slotTier();
-  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
+  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z - slotMore(age) + tier, slotRank()) * step(abs(aSlot.y) * uKept.x, 1.0) * step(abs(aSlot.z) * uKept.y, 1.0);
 }
 `;
 
