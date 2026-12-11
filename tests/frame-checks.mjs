@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { readPng } from '../tools/lib/png.mjs';
 import { AT_REST, byMotion, ranOut } from './by-motion.mjs';
 
 if (process.argv.includes('--build')) {
@@ -629,36 +630,131 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
     await context.close();
   }
-  // D58 (MOTION 9.3): inside a move between two sizes the interface lays out by the pane's width of the instant,
-  // coming from the layout the move left, with the 24 px of give at the 1300 px boundary; the same layout the world has.
+  // D58 (MOTION 9.3), as ruled Dec 11, 2026, 8:16 AM MT (A of the gate of adf42e78): inside a move between two sizes this
+  // check judges what is DRAWN, in pixels, and not the layout's name. Both ways between Desktop and iPad, on capture's
+  // road, the interface's view in a window of 1440 by 900, at the instants 0 to 2 bars in steps of 1/60 bar:
+  //   1. the move's first instant is the left address drawn alone: no pixel of the page's still differs;
+  //   2. the instant the move has ended is the arrived address drawn alone at that time: no pixel differs;
+  //   3. no instant between is a cut: from one instant to the next no edge of a part's box, seen in both, goes further than
+  //      SIZE_MOVE_STEP_PX, and no part's share seen (its opacity with its parents') changes by more than SIZE_MOVE_STEP_SEEN;
+  //      a part that is in one instant and not in the other counts as seen 0 where it is not.
+  // And, as before: the interface is as wide as the pane at every instant, and the move has at least 3 instants inside it.
+  // THE BOUNDS are named from the carry as MEASURED on Dec 11, 2026 (the same page and sweep; lab scripts out/work/f2): on
+  // lab340mend 8adfefb3 the furthest an edge went in one step was 36.15 px (Desktop to iPad, the first step) and 22.49 px
+  // (iPad to Desktop), where the pane itself went up to 10.68 px; a part came or went by a third a step at the most. On
+  // tree 37 (939550c6), which lays the next layout whole at the 1300 px boundary, one step took an edge 871.51 px and
+  // 927.15 px and brought parts whole. A count of changed pixels does not tell the two apart (type that moves 2 px changes
+  // most of its pixels: up to 34,860 px in a step of the carry, 54,678 in the cut's, 61,525 from the left address to the
+  // arrived), so a step is judged by places and by how much is seen.
   {
+    const SIZE_MOVE_STEP_PX = 48;
+    const SIZE_MOVE_STEP_SEEN = 0.5;
+    /** Under this share a part is not seen: a part that faint has no place to judge. */
+    const SIZE_MOVE_SEEN = 0.02;
     const { page, context, problems } = await open('desktop', '/index.html?mode=capture&diag=interface&size=desktop#/', { width: 1440, height: 900 });
+    const seenNow = () => {
+      const parts = {};
+      for (const element of document.querySelectorAll('[data-part]')) {
+        const box = element.getBoundingClientRect();
+        let opacity = 1;
+        for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
+        if (box.width > 0 && box.height > 0) parts[element.getAttribute('data-part')] = { left: box.left, top: box.top, right: box.right, bottom: box.bottom, seen: opacity };
+      }
+      // Desktop's one hours line is not a part inside a move: each row draws its own piece of it (src/ui/screens/now/desktop.tsx,
+      // `moving`), every piece a `[data-trace]`. `line` is the least seen of the pieces standing outside the line's own part.
+      let line = null;
+      for (const element of document.querySelectorAll('[data-trace]')) {
+        if (/^(was:)?own:trace$/.test(element.closest('[data-part]')?.getAttribute('data-part') ?? '')) continue;
+        let opacity = 1;
+        for (let one = element; one && one !== document.body; one = one.parentElement) opacity *= Number(getComputedStyle(one).opacity);
+        line = line === null ? opacity : Math.min(line, opacity);
+      }
+      const info = window.drawn.info();
+      return { parts, line, width: info.format.width, faceWidth: document.querySelector('[data-interface]').getBoundingClientRect().width, move: info.move ? info.move.share : null };
+    };
     const at = (from, to, bars) =>
-      page.evaluate(async ({ from, to, bars }) => {
+      page.evaluate(async ({ from, to, bars, read }) => {
         await window.drawn.setMove({ from: `/?size=${from}`, to: `/?size=${to}`, startedAtBars: 0 }, null, bars);
-        const info = window.drawn.info();
-        const face = document.querySelector('[data-interface]');
-        const box = face.getBoundingClientRect();
-        return { bars, width: info.format.width, height: info.format.height, world: info.format.layout, interface: face.dataset.layout, faceWidth: box.width, move: info.move ? info.move.share : null };
-      }, { from, to, bars });
+        return { bars, ...(new Function(`return (${read})()`))() };
+      }, { from, to, bars, read: seenNow.toString() });
+    const aloneAt = (size, bars) =>
+      page.evaluate(async ({ size, bars, read }) => {
+        await window.drawn.setAddress(`/?size=${size}`, null, bars);
+        return { bars, ...(new Function(`return (${read})()`))() };
+      }, { size, bars, read: seenNow.toString() });
+    /** The page's still as pixels (tools/lib/png.mjs), kept in the checks' folder under `name`. */
+    const picture = async (name) => {
+      const file = join(OUT, `size-move-${name}.png`);
+      await page.screenshot({ path: file, type: 'png', timeout: SHOT_MS });
+      return readPng(file);
+    };
+    /** How many pixels of two stills differ at all; every pixel where their sizes differ. */
+    const apart = (a, b) => {
+      if (a.width !== b.width || a.height !== b.height) return Math.max(a.width * a.height, b.width * b.height);
+      let count = 0;
+      for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i] || a.data[i + 1] !== b.data[i + 1] || a.data[i + 2] !== b.data[i + 2]) count += 1;
+      return count;
+    };
+    // Which part of the instant before is this one. At the move's first step the frame hands the layout left's parts on
+    // under `was:<name>` and lays the arriving layout's under the plain names, unseen: so `was:<name>` is the part that was
+    // `<name>`, and a plain name beside a `was:` of itself that was not there before is a new part, come from nothing.
+    const visible = (one, name) => one.parts[name] !== undefined && one.parts[name].seen > SIZE_MOVE_SEEN;
+    const earlier = (a, b, name) => {
+      if (name.startsWith('was:')) return a.parts[name] !== undefined ? name : a.parts[name.slice(4)] !== undefined ? name.slice(4) : null;
+      if (a.parts[name] === undefined) return null;
+      return b.parts[`was:${name}`] !== undefined && a.parts[`was:${name}`] === undefined ? null : name;
+    };
+    /** The hours' one line where its part comes or goes: what the rows' own pieces showed of it in the other instant. */
+    const lineOf = (other, name) => (/^(was:)?own:trace$/.test(name) && other.line !== null ? other.line : 0);
+    /** One step: the furthest an edge of a part seen in both instants went, CSS px, and the most a part's share seen changed. */
+    const stepOf = (a, b) => {
+      const step = { bars: b.bars, far: 0, farPart: '', seen: 0, seenPart: '' };
+      const kept = new Set();
+      for (const name of Object.keys(b.parts)) {
+        const from = earlier(a, b, name);
+        if (from !== null) kept.add(from);
+        const p = from !== null ? a.parts[from] : null, q = b.parts[name];
+        const change = Math.abs((p ? p.seen : lineOf(a, name)) - q.seen);
+        if (change > step.seen) Object.assign(step, { seen: change, seenPart: name });
+        if (p === null || !visible(a, from) || !visible(b, name)) continue;
+        const far = Math.max(Math.abs(p.left - q.left), Math.abs(p.top - q.top), Math.abs(p.right - q.right), Math.abs(p.bottom - q.bottom));
+        if (far > step.far) Object.assign(step, { far, farPart: name });
+      }
+      for (const name of Object.keys(a.parts)) {
+        const change = Math.abs(a.parts[name].seen - lineOf(b, name));
+        if (!kept.has(name) && change > step.seen) Object.assign(step, { seen: change, seenPart: name });
+      }
+      return step;
+    };
     record.sizeMove = {};
-    for (const [from, to, held, band] of [['desktop', 'ipad', 'desktop', [1277, 1299]], ['ipad', 'desktop', 'ipad', [1300, 1323]]]) {
+    for (const [from, to] of [['desktop', 'ipad'], ['ipad', 'desktop']]) {
+      const key = `${from} to ${to}`;
+      await aloneAt(from, 0);
+      const left = await picture(`${from}-${to}-left-alone`);
       const seen = [];
       for (let i = 0; i <= 120; i += 1) seen.push(await at(from, to, i / 60));
       const moving = seen.filter((one) => one.move !== null);
-      const want = (one) => {
-        const own = one.width >= 1300 ? 'desktop' : 'ipad';
-        if (own === held) return held;
-        return held === 'desktop' ? (one.width + 24 > 1300 ? 'desktop' : 'ipad') : one.width - 24 < 1300 ? 'ipad' : 'desktop';
-      };
-      const wrong = moving.filter((one) => one.interface !== want(one) || one.interface !== one.world || Math.abs(one.faceWidth - one.width) > 0.5);
-      const inBand = moving.filter((one) => one.width >= band[0] && one.width <= band[1]);
-      record.sizeMove[`${from} to ${to}`] = { instants: moving.length, inBand: inBand.map((one) => ({ bars: one.bars, width: one.width, interface: one.interface, world: one.world })), widths: [...new Set(moving.map((one) => one.width))] };
-      if (moving.length < 3) failures.push(`size move ${from} to ${to}: only ${moving.length} instants inside the move`);
-      for (const one of wrong.slice(0, 3)) failures.push(`size move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface}, the world in ${one.world}, wanted ${want(one)}`);
-      if (inBand.length === 0) failures.push(`size move ${from} to ${to}: no instant of the sweep stood inside the give (${band[0]} to ${band[1]} px)`);
-      else if (inBand.some((one) => one.interface !== held)) failures.push(`size move ${from} to ${to}: inside the give the interface left ${held}`);
-      console.log(`size move ${from} to ${to}: ${moving.length} instants; inside the give (${band[0]} to ${band[1]} px) ${inBand.length}, widths ${inBand.map((one) => one.width).join(', ')}, all ${held}: ${inBand.every((one) => one.interface === held)}`);
+      const endAt = seen.findIndex((one, i) => i > 0 && one.move === null && seen[i - 1].move !== null);
+      if (moving.length < 3) failures.push(`size move ${key}: only ${moving.length} instants inside the move`);
+      await at(from, to, 0);
+      const firstApart = apart(left, await picture(`${from}-${to}-first`));
+      if (firstApart !== 0) failures.push(`size move ${key}: the move's first instant is not the left address drawn alone: ${firstApart} px of the still differ`);
+      let endApart = null;
+      if (endAt < 0) failures.push(`size move ${key}: the move had not ended at 2 bars`);
+      else {
+        await at(from, to, endAt / 60);
+        const ended = await picture(`${from}-${to}-ended`);
+        await aloneAt(to, endAt / 60);
+        endApart = apart(ended, await picture(`${from}-${to}-arrived-alone`));
+        if (endApart !== 0) failures.push(`size move ${key}: the instant the move has ended (${(endAt / 60).toFixed(4)} bars) is not the arrived address drawn alone: ${endApart} px of the still differ`);
+      }
+      const steps = seen.slice(1, endAt < 0 ? seen.length : endAt + 1).map((one, i) => stepOf(seen[i], one));
+      const far = steps.reduce((most, one) => (one.far > most.far ? one : most), steps[0]), most = steps.reduce((top, one) => (one.seen > top.seen ? one : top), steps[0]);
+      for (const one of steps.filter((step) => step.far > SIZE_MOVE_STEP_PX).slice(0, 3)) failures.push(`size move ${key}: a cut at ${one.bars.toFixed(4)} bars: an edge of "${one.farPart}" went ${one.far.toFixed(2)} px in one step, over ${SIZE_MOVE_STEP_PX} px`);
+      for (const one of steps.filter((step) => step.seen > SIZE_MOVE_STEP_SEEN).slice(0, 3)) failures.push(`size move ${key}: a cut at ${one.bars.toFixed(4)} bars: "${one.seenPart}" came or went by ${one.seen.toFixed(3)} of itself in one step, over ${SIZE_MOVE_STEP_SEEN}`);
+      for (const one of moving.filter((instant) => Math.abs(instant.faceWidth - instant.width) > 0.5).slice(0, 3)) failures.push(`size move ${key}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide`);
+      record.sizeMove[key] = { instants: moving.length, endBars: endAt < 0 ? null : endAt / 60, firstApart, endApart, far: { px: far.far, part: far.farPart, bars: far.bars }, seen: { share: most.seen, part: most.seenPart, bars: most.bars }, widths: [...new Set(moving.map((one) => one.width))] };
+      console.log(`size move ${key}: ${moving.length} instants inside; first instant ${firstApart} px from the left address alone; ended at ${endAt < 0 ? 'no instant' : `${(endAt / 60).toFixed(4)} bars`}, ${endApart} px from the arrived address alone; in one step the furthest edge ${far.far.toFixed(2)} px ("${far.farPart}", ${far.bars.toFixed(4)} bars; at the most ${SIZE_MOVE_STEP_PX}), the most seen changed ${most.seen.toFixed(3)} ("${most.seenPart}", ${most.bars.toFixed(4)} bars; at the most ${SIZE_MOVE_STEP_SEEN})`);
     }
     // An address alone at the same width is its own layout: a capture frame does not remember the frame before it.
     await page.evaluate(() => window.drawn.setAddress('/?size=1290x815', null, 0));
