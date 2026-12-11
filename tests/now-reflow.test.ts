@@ -9,6 +9,7 @@ import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout, type LayoutName } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
+import { screenPanels } from '../src/ui/screens/icons';
 import { DAY_ON_NOW, HOUR_ICON } from '../src/ui/screens/now/desktop';
 import { HOUR_GAP, HOUR_ROW } from '../src/ui/screens/now/hourWords';
 import { SCREENS } from '../src/ui/screens/registry';
@@ -30,10 +31,10 @@ const never = () => undefined;
  * A move is handed as the film's road hands it, with the scale each layout rests at (`Reflow.rests`): here the two scales of this one frame, so
  * every number is the one the move had before rests were handed. `own`: the move as a visitor's own window hands it, with no rests.
  */
-function partsOf(values: Values, W: number, H: number, layout: LayoutName, move?: Reflow, place = 'denver-co', mode = 'capture', own = false): ScreenPart[] {
+function propsOf(values: Values, W: number, H: number, layout: LayoutName, move?: Reflow, place = 'denver-co', mode = 'capture', own = false): ScreenProps {
   const address = parseAddress('#/now', CONFIG);
   const reflow: Reflow | undefined = move && !own && !move.rests ? { ...move, rests: [frameLayout(W, H, undefined, null, move.from).s, frameLayout(W, H, undefined, null, layout).s] } : move;
-  const props = {
+  return {
     frame: frameLayout(W, H, undefined, null, layout),
     address: { ...address, place, mode },
     nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, askLocation: never, href: () => '', savePlace: never },
@@ -43,11 +44,19 @@ function partsOf(values: Values, W: number, H: number, layout: LayoutName, move?
     reducedMotion: false,
     reflow,
   } as unknown as ScreenProps;
-  return (SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts(props);
+}
+function partsOf(values: Values, W: number, H: number, layout: LayoutName, move?: Reflow, place = 'denver-co', mode = 'capture', own = false): ScreenPart[] {
+  return (SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts(propsOf(values, W, H, layout, move, place, mode, own));
 }
 const html = (part: ScreenPart): string => renderToStaticMarkup(createElement(Fragment, null, part.content));
 const named = (parts: ScreenPart[], name: string): ScreenPart => parts.find((part) => part.name === name)!;
 const at = (arrange: number, size = arrange): ((from: Layout) => Reflow) => (from) => ({ from, size, arrange: () => arrange });
+/** The same values with no place saved and the place in view not the current one, so it is offered "Add". */
+const unsaved = (values: Values): Values =>
+  Object.assign(Object.create(values as object), {
+    ids: (list: string) => (list === 'place' ? [] : values.ids(list as never)),
+    get: (name: string) => (name === 'place.is_current' ? undefined : values.get(name as never)),
+  }) as Values;
 
 /** The pieces put in a part, in order: left and top in px, the share of its width it hangs by, and how much of it is seen. */
 function pieces(markup: string): { left: number; top: number; hung: number; shown: number; text: string }[] {
@@ -251,19 +260,57 @@ describe('Now inside a move between two layouts', () => {
     }
   });
 
-  it('the place: the pill beside the name is shifted by the width of the words to come, and by nothing at the end', () => {
+  it('the place: the pill beside the name follows the name\'s end over the half its letters do not move in', () => {
     const [toPad, , , toPhone] = STEPS;
-    const shift = (markup: string): number => Number(/data-rides="" style="display:block(?:;transform:translateX\((-?[\d.e-]+)px\))?"/.exec(markup)?.[1] ?? 0);
-    const wider = (t: number) => shift(html(named(partsOf(day, toPad!.W, toPad!.H, 'ipad', at(t)('iphone')), 'place')));
-    const narrower = (t: number) => shift(html(named(partsOf(day, toPhone!.W, toPhone!.H, 'iphone', at(t)('ipad')), 'place')));
-    expect(wider(0)).toBeLessThan(-40);
-    expect(wider(0.25)).toBeCloseTo(wider(0) / 2, 6);
-    expect(wider(0.5)).toBe(0);
-    expect(wider(0.9)).toBe(0);
-    expect(narrower(0)).toBe(0);
-    expect(narrower(0.5)).toBe(0);
-    expect(narrower(0.75)).toBeCloseTo(narrower(0.9999) / 2, 1);
-    expect(narrower(0.9999)).toBeLessThan(-40);
+    // The pill's seat on the page: the name's end (times f, R44) and the gap after it.
+    const end = (markup: string): number => Number(/style="position:absolute;left:calc\(([\d.e-]+)px \* clamp/.exec(markup)![1]);
+    // The sizes are held at one share, so the arrangement alone moves the seat.
+    const wider = (t: number) => end(html(named(partsOf(unsaved(day), toPad!.W, toPad!.H, 'ipad', at(t, 0.5)('iphone')), 'place')));
+    const narrower = (t: number) => end(html(named(partsOf(unsaved(day), toPhone!.W, toPhone!.H, 'iphone', at(t, 0.5)('ipad')), 'place')));
+    // Wider: the pill makes room over the first half, before the letters come.
+    expect(wider(0.5) - wider(0)).toBeGreaterThan(40);
+    expect(wider(0.25)).toBeCloseTo((wider(0) + wider(0.5)) / 2, 6);
+    expect(wider(0.9)).toBe(wider(0.5));
+    // Narrower: the letters go over the first half, and the pill closes up over the second.
+    expect(narrower(0.5)).toBe(narrower(0));
+    expect(narrower(0.75)).toBeCloseTo((narrower(0.5) + narrower(0.9999)) / 2, 1);
+    expect(narrower(0) - narrower(0.9999)).toBeGreaterThan(40);
+  });
+
+  it('the place: the pill\'s glass for the canvas is the box the page draws the pill in, at rest and inside a move', () => {
+    // What the page writes for the pill, with f at 1: its seat from the block's corner, and its own box.
+    const drawn = (markup: string): { x: number; y: number; width: number; height: number } => {
+      const seat = /style="position:absolute;left:calc\(([\d.e-]+)px \* clamp\(1, var\(--f, 1\), 1\.3\) \+ ([\d.e-]+)px\);top:calc\(\(([\d.e-]+)px \* clamp\(1, var\(--f, 1\), 1\.3\) - ([\d.e-]+)px\) \/ 2\)"/.exec(markup)!;
+      const box = /width:calc\(([\d.e-]+)px \+ ([\d.e-]+)px \* clamp\(1, var\(--f, 1\), 1\.3\)\);height:([\d.e-]+)px;border-radius:([\d.e-]+)px/.exec(markup)!;
+      expect(Number(box[4])).toBeCloseTo(Number(box[3]) / 2, 9);
+      return { x: Number(seat[1]) + Number(seat[2]), y: (Number(seat[3]) - Number(seat[4])) / 2, width: Number(box[1]) + Number(box[2]), height: Number(box[3]) };
+    };
+    const cases: [string, ScreenProps][] = [
+      ...(['desktop', 'ipad', 'iphone'] as const).map((layout): [string, ScreenProps] => [`${layout} at rest`, propsOf(unsaved(day), layout === 'desktop' ? 1440 : layout === 'ipad' ? 1194 : 393, layout === 'iphone' ? 852 : 834, layout)]),
+      ...STEPS.flatMap((step) => [0, 0.25, 0.75].map((t): [string, ScreenProps] => [`${step.name} at ${t}`, propsOf(unsaved(day), step.W, step.H, step.to, at(t)(step.from))])),
+    ];
+    for (const [name, props] of cases) {
+      const place = named((SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts(props), 'place');
+      const page = drawn(html(place));
+      const panels = screenPanels(props);
+      expect(panels.map((panel) => panel.id), name).toEqual(['place:add']);
+      const { rect, radius, kind, phase } = panels[0]!;
+      const corner = place.at.space === 'frame' ? { x: place.at.x, y: place.at.y } : { x: props.frame.x(place.at.x), y: props.frame.y(place.at.y) };
+      expect(rect.x - corner.x, name).toBeCloseTo(page.x, 4);
+      expect(rect.y - corner.y, name).toBeCloseTo(page.y, 4);
+      expect(rect.width, name).toBeCloseTo(page.width, 4);
+      expect(rect.height, name).toBeCloseTo(page.height, 4);
+      expect(radius, name).toBeCloseTo(page.height / 2, 9);
+      expect([kind, phase], name).toEqual(['glass', 1]);
+      // The pill is 28 px of the layout high and stands 12 px after the name, which is wider than nothing.
+      expect(rect.height, name).toBeCloseTo(28 * props.frame.s, 9);
+      expect(page.x, name).toBeGreaterThan(12 * props.frame.s + 40);
+    }
+    // No pill, no glass: a bare screen, and a place that is saved.
+    const bare = propsOf(unsaved(day), 1440, 834, 'desktop');
+    expect(screenPanels(bare).length).toBe(1);
+    expect(screenPanels({ ...bare, state: { ...bare.state, bare: true } })).toEqual([]);
+    expect(screenPanels(propsOf(day, 1440, 834, 'desktop'))).toEqual([]);
   });
 
   it('the place: the date line begins on the row the layout left had it and ends on this one', () => {
