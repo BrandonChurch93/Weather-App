@@ -20,7 +20,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, iciclesMesh, dropMesh, 
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BURSTS, BUILT_CODES, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -192,13 +192,12 @@ const ROW_BEHIND = { small: { ...SUN.rowSmall, ...SUN.rowBehind }, medium: SUN.r
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
 export const moonLit = (code: string): number => parseFloat(code);
 /**
- * The code an icon object shows: its own, or the showcase moment's while the stage passes none (a flagged stand-in). The Moon screen's ball (the stage's row `moon-ball`) has no code of
+ * The code an icon object shows: its own, or none of the 39 where the stage hands it none (settings: NO_CODE; nothing is drawn over that plate). The Moon screen's ball (the stage's row `moon-ball`) has no code of
  * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads.
  */
 export function codeOf(object: WorldObject): string {
   if (object.part === MOON_BALL.screen.row) return `${(object.values.waxing === false ? -1 : 1) * (typeof object.values.lit === 'number' ? object.values.lit : 0)}`;
-  const index = typeof object.values.index === 'number' ? object.values.index : 0;
-  return typeof object.values.code === 'string' ? object.values.code : STAND_IN_SHOWCASE_CODES[index % STAND_IN_SHOWCASE_CODES.length];
+  return typeof object.values.code === 'string' ? object.values.code : NO_CODE;
 }
 
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */

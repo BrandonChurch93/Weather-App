@@ -16,7 +16,7 @@ import { stageMove } from '../src/motion/stageMove';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
-import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M } from '../src/scenes/map/settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M, HURRICANE } from '../src/scenes/map/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -69,7 +69,9 @@ describe('the carry\'s word at rest', () => {
       expect(now.values[FALL_GAP_VALUE], `${layout} ${kind} Now's gap`).toBeUndefined();
       expect(map.values[FALL_BOXED_VALUE], `${layout} ${kind} Map`).toBe(FALL_BOXED);
       expect(map.values[FALL_GAP_VALUE], `${layout} ${kind} Map's gap`).toBeCloseTo(map.box[1], 12);
-      expect(topOf(map) - topOf(now), `${layout} ${kind} top`).toBeCloseTo(TOP_RISES_M, 9);
+      // The hurricane's rain begins under its own body over its own place, not under Denver's cloud (a first form, Dec 11, 2026).
+      if (kind === HURRICANE.kind) expect(topOf(map), `${layout} ${kind} top`).toBeCloseTo(named(staged(`/map?kind=${kind}`, START_BARS, layout).objects, 'map.hurricane')!.at.position[1] - HURRICANE.thickM / 2, 9);
+      else expect(topOf(map) - topOf(now), `${layout} ${kind} top`).toBeCloseTo(TOP_RISES_M, 9);
     }
   });
 

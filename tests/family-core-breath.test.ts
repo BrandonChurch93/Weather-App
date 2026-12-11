@@ -30,6 +30,7 @@ import { createIconsDrawer, createKindSunDrawer, fireShare, kindSunDress } from 
 import { raysTurn } from '../src/world/family/motion';
 import { KIND_SUNS, SUN } from '../src/world/family/settings';
 import { MOTION } from '../src/world/shared/motion';
+import { withRowCodes } from './family-row';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -39,7 +40,8 @@ type Drawer = { draw(pass: PartPass): void };
 function staged(route: string, loop: number, reducedMotion = false) {
   const address = parseAddress(route, config);
   const format = { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null };
-  return { ...stageFrame({ address, format: format as never, motionBars: MOTION.loopBars * loop, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config }), reducedMotion };
+  // Restated Dec 11, 2026: the row's seven codes are given by the test (tests/family-row.ts); the family no longer fills them in for a frame with no values.
+  return { ...withRowCodes(stageFrame({ address, format: format as never, motionBars: MOTION.loopBars * loop, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config })), reducedMotion };
 }
 /** The levels told to the fire in the glass pass of one frame of a part, each as a share of the hour's own. */
 function told(one: Drawer, frame: ReturnType<typeof staged>, part: string): number[] {

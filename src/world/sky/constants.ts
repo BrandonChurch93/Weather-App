@@ -351,6 +351,15 @@ export const DECK_SHEET = {
  * to 185 of 255 in its lowest 60 px and 19 to 79 above 160 px (half size, MEASURED). With this row Desktop reads
  * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
  * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
+ * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
+ * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
+ * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
+ * are large because the sheet's own light at the line is almost without red (12, 31, 54 of 255 on Desktop, MEASURED).
+ * FITTED on the type, not on the picture: at band 150, 56, 13.5 and up 0.08 the judge of the type read "Until 5:45
+ * PM MDT" 2.13 to 1 on Desktop and "8 PM" 2.6 on iPad; at 75, 36, 9 and up 0.045 it read 3.45 and 3.08 with none
+ * under 3 (MEASURED, tests/standin-type.mjs); the row is 0.7 of that. LACKS: the picture's gap is twice as tall and
+ * paler, brightest in the middle and at the right (ours is at the left: lean); its deck is green and grey, ours
+ * navy; its masses are heavy rolled shelves, ours small puffs.
  */
 export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
@@ -361,6 +370,7 @@ export const DECK_RELIEF = {
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
     hurricane: { dark: 0.6, light: 1.1, lit: 1, band: [9.4, 7.8, 5.5], up: 0.09 },
+    tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
     ice: { dark: 0, light: 0, lit: 1, band: [14, 5, 2], up: 0.02 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
   } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,

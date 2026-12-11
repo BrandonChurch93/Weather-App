@@ -30,6 +30,15 @@
 //                      whole into the log, the pin's record and the preview's record (`orderPin.differing`), both
 //                      pictures kept, and the run goes on. The file then carries frames that hang on their order
 //                      and the run's last line reads red, with exit 3 (D394)
+//   --turn S           record in turns, for a machine where a browser may run S seconds and no more at a time (D61):
+//                      the run ends by itself (exit 4, "TURN OVER") once S seconds have gone, at the next frame, and
+//                      the same command goes on from the frames on disk. What a turn learned (the cue check, Part 0,
+//                      the pins, the timings) is kept in the frames' folder and is not made again while the commit
+//                      and the build stay the same. The cue check takes a turn of its own. A turn that starts inside
+//                      a shot draws the frame before its first one and does not record it
+//   --prompt-from N    with --prompt: Part 0 is not drawn again; the Part 0 file of Preview N on this machine is
+//                      taken as it is, if N's record names the same skill and steps and N's commit holds the same
+//                      prompt text. For a run in turns: the skill's own recording is one browser for minutes
 //   --sound FILE       no recording: reads the quiet passages of a made file's sound beside the track's own and exits
 //                      red (1) if the file is quiet where the track is not, a gap of the mix. With --music-at S when
 //                      the music starts S seconds into the file (the With Prompt cut: 15.3)
@@ -53,7 +62,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
-const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'music-at'];
+const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'music-at', 'turn', 'prompt-from'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -114,12 +123,18 @@ const PANES = join(FRAMES, 'panes');
 // The order pin: the fresh pages' own pictures, and the record of every pin of the run (written after each one).
 const PIN = join(FRAMES, 'pin');
 const PIN_RECORD = join(PREVIEWS, `${NAME} - order pin.json`);
+// A recording in turns (--turn): what the turns before learned, kept beside the frames.
+const TURNS = join(FRAMES, 'turns.json');
+const turnSeconds = arg('turn') ? Number(arg('turn')) : null;
+const promptFrom = arg('prompt-from') ? Number(arg('prompt-from')) : null;
 const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
 
 if (!Number.isInteger(every) || every < 1) refuse(`--every takes a whole number of film frames, 1 or more; it was given \`${arg('every')}\`.`);
+if (turnSeconds !== null && (!Number.isFinite(turnSeconds) || turnSeconds < 30)) refuse(`--turn takes seconds, 30 or more; it was given \`${arg('turn')}\`.`);
+if (promptFrom !== null && (!Number.isInteger(promptFrom) || promptFrom < 1)) refuse(`--prompt-from takes a preview's number; it was given \`${arg('prompt-from')}\`.`);
 if (shotsWanted) {
   const unknown = shotsWanted.filter((n) => !cut.shots.some((shot) => shot.shot === n));
   if (unknown.length > 0) refuse(`--shots names ${unknown.join(', ')}; the cut list has shots 1 to ${cut.shots.length}.`);
@@ -389,6 +404,36 @@ function promptBySkill() {
   return { made: false, why: `the skill ${PROMPT_SKILL.name} could not be used after ${tries.length} tries`, tries };
 }
 
+/**
+ * `--prompt-from N`: Part 0 as Preview N made it on this machine, taken as it is. N's record must say the skill made
+ * it at this run's step of frames with the steps this tool names, and the commit N was recorded from must hold the
+ * same `film.promptText`. Nothing is drawn.
+ */
+function promptFromPreview(n) {
+  const nn = String(n).padStart(2, '0');
+  const names = existsSync(PREVIEWS) ? readdirSync(PREVIEWS).filter((name) => name.startsWith(`${config.name} - Preview ${nn} - `) && name.endsWith(`${SIZE.width}x${SIZE.height}.json`)) : [];
+  for (const name of names) {
+    const record = JSON.parse(readFileSync(join(PREVIEWS, name), 'utf8'));
+    const prompt = record.prompt;
+    if (!prompt || typeof prompt !== 'object' || !prompt.file) continue;
+    const file = join(ROOT, prompt.file);
+    if (!existsSync(file)) return { made: false, why: `Preview ${nn}'s record names ${prompt.file}, and it is not there` };
+    if (record.filmFramesPerPreviewFrame !== every) return { made: false, why: `Preview ${nn} took every ${record.filmFramesPerPreviewFrame}th frame; this run takes every ${every}th` };
+    if (!String(prompt.madeBy).startsWith(`the skill ${PROMPT_SKILL.name}`)) return { made: false, why: `Preview ${nn}'s Part 0 was made by ${prompt.madeBy}, not by the skill` };
+    if ((prompt.steps ?? []).join('|') !== PROMPT_SKILL.steps.map((step) => step.title).join('|')) return { made: false, why: `Preview ${nn}'s build screen shows other steps than this tool names` };
+    const head = record.recordedFrom?.head ?? null;
+    let textThen = null;
+    try {
+      textThen = JSON.parse(execFileSync('git', ['show', `${head}:config/showcase.json`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 })).film.promptText;
+    } catch {
+      textThen = null;
+    }
+    if (textThen !== config.film.promptText) return { made: false, why: `the prompt text at Preview ${nn}'s commit (${head}) ${textThen === null ? 'could not be read' : 'is not this tree\'s'}` };
+    return { made: true, file, record: prompt, from: { preview: n, record: relative(ROOT, join(PREVIEWS, name)), commit: head, sha256: sha256(readFileSync(file)), promptText: 'the same as this tree\'s, read from that commit\'s config/showcase.json' } };
+  }
+  return { made: false, why: `no record of a Preview ${nn} with a Part 0 is under ${relative(ROOT, PREVIEWS)}` };
+}
+
 /** The film frames a shot gives the preview: every `every`th frame of the body that lies in the shot. */
 /**
  * The cue sheet's events reach the app's frame (the runtime's `setCues`, handed once at ready): each cue's own frame
@@ -583,11 +628,18 @@ async function record() {
   const here = commitNow();
   say(`recording from: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}`);
   say(`the head: ${headBesideMain().line}`);
+  // A recording in turns (--turn): what the turns before this one learned stands if they were this commit's and this
+  // build's. Anything else is forgotten and learned again.
+  const inTurns = turnSeconds !== null && !stillsWanted;
+  const keptTurns = inTurns && !flag('fresh') && existsSync(TURNS) ? JSON.parse(readFileSync(TURNS, 'utf8')) : null;
+  const kept = keptTurns && keptTurns.buildHash === buildHash && keptTurns.commit === here.commit ? keptTurns : null;
+  const turnOver = () => inTurns && (Date.now() - started) / 1000 > turnSeconds;
+  if (inTurns) say(`in turns of ${turnSeconds} s (--turn): this is turn ${(kept?.turns ?? 0) + 1}${kept ? `, ${kept.seconds.toFixed(0)} s recorded in the turns before` : ''}`);
   const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
   const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
   // The pins of a run before this one are not this run's: its record is written anew with the first pin.
-  if (!stillsWanted) rmSync(PIN_RECORD, { force: true });
+  if (!stillsWanted && !kept) rmSync(PIN_RECORD, { force: true });
 
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
   if (shotsWanted && shots.length !== shotsWanted.length) throw new Error(`--shots names a shot the cut list does not have. It has 1 to ${cut.shots.length}.`);
@@ -609,6 +661,38 @@ async function record() {
   const orderPins = [];
   let paneCheck = null;
   const paneSizes = {};
+  let cueChecked = false;
+  if (kept) {
+    cueChecked = Boolean(kept.cueChecked);
+    if (cueChecked) eventCues = kept.eventCues;
+    orderPins.push(...kept.orderPins);
+    timings.push(...kept.timings);
+    worldTimes.push(...kept.worldTimes);
+    recordedDays.push(...kept.recordedDays);
+    Object.assign(eventFrames, kept.eventFrames);
+    Object.assign(eventWaits, kept.eventWaits);
+    Object.assign(paneSizes, kept.paneSizes);
+    outside.push(...kept.outside);
+  }
+  /** Written after each thing a turn learns, so a turn cut off from outside loses only the shot it was in. */
+  const saveTurns = (ended = null) => {
+    if (!inTurns) return;
+    writeJson(TURNS, {
+      rule: 'a recording in turns (--turn): what its turns learned, for this commit and this build of the film page alone',
+      buildHash, commit: here.commit, turns: (kept?.turns ?? 0) + 1, seconds: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
+      cueChecked, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
+    });
+  };
+  const endTurn = (where) => {
+    saveTurns(where);
+    throw Object.assign(new Error(where), { turnOver: true });
+  };
+  /** A shot recorded over several turns has one row of timings: its frames and its seconds are summed. */
+  const addTiming = (shot, frames, seconds) => {
+    const row = timings.find((one) => one.shot === shot.shot);
+    if (row) Object.assign(row, { frames: row.frames + frames, seconds: row.seconds + seconds, secondsAFrame: (row.seconds + seconds) / (row.frames + frames), turns: (row.turns ?? 1) + 1 });
+    else timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames, seconds, secondsAFrame: seconds / frames });
+  };
   try {
     // The film page, opened fresh: a context and a page of its own that has drawn no frame yet. `scale` is the drawn
     // pixels to a CSS px (SIZE.scale for the film's frames, 1 for stills and for the panes' own passes).
@@ -639,42 +723,61 @@ async function record() {
     // The cue check draws the cues' own frames, close views among them, out of the film's order. It has a page of its
     // own, closed before the first frame is recorded (the lead's order of Dec 6, 2026, after fault 112: the frames it
     // drew on the recording page left their view on the plain frames recorded after them).
-    const cues = await openPage(SIZE.scale);
-    eventCues = await cueCheck(cues.page, film);
-    await cues.context.close();
+    // In turns the check is a turn of its own, on its own page as ever: the recording starts with the next turn.
+    const checkedBefore = cueChecked;
+    if (checkedBefore) say('cues: checked in a turn before this one, on this commit and this build; not again (--turn)');
+    else {
+      const cues = await openPage(SIZE.scale);
+      eventCues = await cueCheck(cues.page, film);
+      await cues.context.close();
+      cueChecked = true;
+    }
     if (eventCues.handedToTheApp) say(`cues: ${eventCues.cues.length} of ${film.events.cues.length} events fired in the app on their own frames, each by its cue (info().events)`);
     else say('cues: the cue sheet\'s events are not handed to the app (EVENT_CUES_IN_THE_APP is false)');
+    if (inTurns && !checkedBefore) endTurn('the cue check took this turn; the recording starts with the next one');
 
     if (withPrompt) {
       // Part 0, With Prompt cut only, silent. By the skill; by the film page's own plain dark page if the skill cannot be used.
       const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
-      const skill = flag('prompt-fallback') ? { made: false, why: 'the fallback was asked for (--prompt-fallback)', tries: [] } : promptBySkill();
-      for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
-      const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', part0];
-      if (skill.made) {
-        const folder = join(WORK, 'prompt', `preview-${number}-skill`);
-        rmSync(folder, { recursive: true, force: true });
-        mkdirSync(folder, { recursive: true });
-        const kept = skill.frames.filter((_, i) => i % every === 0);
-        kept.forEach((name, i) => symlinkSync(join(skill.folder, name), join(folder, `${String(i).padStart(6, '0')}.png`)));
-        run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.png'), ...encode], { cwd: ROOT });
-        promptRecord = { madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: kept.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, steps: skill.steps, checks: skill.checks, file: relative(ROOT, part0) };
-        say(`Part 0, the prompt opening: ${skill.frames.length} frames at ${skill.width}x${skill.height} by ${skill.madeBy}, under ${relative(ROOT, skill.folder)}; ${kept.length} of them in ${relative(ROOT, part0)}`);
+      if (kept?.promptRecord && existsSync(part0)) {
+        promptRecord = kept.promptRecord;
+        say(`Part 0, the prompt opening: made in a turn before this one, ${relative(ROOT, part0)}; not again (--turn)`);
+      } else if (promptFrom !== null) {
+        const taken = promptFromPreview(promptFrom);
+        if (!taken.made) throw new Error(`--prompt-from ${promptFrom}: ${taken.why}.`);
+        cpSync(taken.file, part0);
+        promptRecord = { ...taken.record, file: relative(ROOT, part0), takenFrom: taken.from };
+        say(`Part 0, the prompt opening: taken as it is from Preview ${String(promptFrom).padStart(2, '0')} (${relative(ROOT, taken.file)}, sha256 ${taken.from.sha256.slice(0, 12)}; the same skill, steps and prompt text), not drawn again (--prompt-from)`);
       } else {
-        say(`Part 0: ${skill.why}. Building the named fallback: a plain dark prompt and build-step page.`);
-        const folder = join(WORK, 'prompt', `preview-${number}-fallback`);
-        rmSync(folder, { recursive: true, force: true });
-        mkdirSync(folder, { recursive: true });
-        let count = 0;
-        for (let f = 0; f < film.prompt.frames; f += every) {
-          await page.evaluate((n) => window.drawn.promptFrame(n), f);
-          await page.screenshot({ path: join(folder, `${String(count).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 92 });
-          count += 1;
+        const skill = flag('prompt-fallback') ? { made: false, why: 'the fallback was asked for (--prompt-fallback)', tries: [] } : promptBySkill();
+        for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
+        const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', part0];
+        if (skill.made) {
+          const folder = join(WORK, 'prompt', `preview-${number}-skill`);
+          rmSync(folder, { recursive: true, force: true });
+          mkdirSync(folder, { recursive: true });
+          const kept = skill.frames.filter((_, i) => i % every === 0);
+          kept.forEach((name, i) => symlinkSync(join(skill.folder, name), join(folder, `${String(i).padStart(6, '0')}.png`)));
+          run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.png'), ...encode], { cwd: ROOT });
+          promptRecord = { madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: kept.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, steps: skill.steps, checks: skill.checks, file: relative(ROOT, part0) };
+          say(`Part 0, the prompt opening: ${skill.frames.length} frames at ${skill.width}x${skill.height} by ${skill.madeBy}, under ${relative(ROOT, skill.folder)}; ${kept.length} of them in ${relative(ROOT, part0)}`);
+        } else {
+          say(`Part 0: ${skill.why}. Building the named fallback: a plain dark prompt and build-step page.`);
+          const folder = join(WORK, 'prompt', `preview-${number}-fallback`);
+          rmSync(folder, { recursive: true, force: true });
+          mkdirSync(folder, { recursive: true });
+          let count = 0;
+          for (let f = 0; f < film.prompt.frames; f += every) {
+            await page.evaluate((n) => window.drawn.promptFrame(n), f);
+            await page.screenshot({ path: join(folder, `${String(count).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 92 });
+            count += 1;
+          }
+          run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.jpg'), ...encode], { cwd: ROOT });
+          promptRecord = { madeBy: film.prompt.madeBy, fallback: true, why: skill.why, tries: skill.tries, frames: film.prompt.frames, previewFrames: count, seconds: film.prompt.seconds, lastTypingFrame: film.prompt.lastTypingFrame, file: relative(ROOT, part0) };
+          say(`Part 0, the prompt opening: ${count} frames by the fallback page, in ${relative(ROOT, part0)}`);
         }
-        run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.jpg'), ...encode], { cwd: ROOT });
-        promptRecord = { madeBy: film.prompt.madeBy, fallback: true, why: skill.why, tries: skill.tries, frames: film.prompt.frames, previewFrames: count, seconds: film.prompt.seconds, lastTypingFrame: film.prompt.lastTypingFrame, file: relative(ROOT, part0) };
-        say(`Part 0, the prompt opening: ${count} frames by the fallback page, in ${relative(ROOT, part0)}`);
       }
+      saveTurns();
     }
 
     const openWhole = async () => {
@@ -730,6 +833,7 @@ async function record() {
         for (const { shot, f } of frames) {
           const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
           if (existsSync(file)) continue;
+          if (turnOver()) endTurn(`the pane ${name} is recorded up to frame ${f}; ${frames.filter((one) => !existsSync(join(PANES, name, `f${String(one.f).padStart(6, '0')}.jpg`))).length} of its ${frames.length} frames are left`);
           mkdirSync(join(PANES, name), { recursive: true });
           const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
           if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
@@ -747,6 +851,7 @@ async function record() {
       await page.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesLaid]);
       const count = Object.entries(panesLaid).map(([name, frames]) => `${name} ${frames.length}`).join(', ') || 'none in these shots';
       say(`panes, each in its own pass: ${count} (${fresh} recorded now, in ${((Date.now() - paneStarted) / 1000).toFixed(1)} s), under ${relative(ROOT, PANES)}`);
+      saveTurns();
     }
 
     // THE ORDER PIN (the lead's order of Dec 6 and Dec 7, 2026). A frame of the film is a function of its number: the
@@ -756,6 +861,15 @@ async function record() {
     // go to the log and to the pin's record. Measured Dec 7, 2026, Preview 05 on main daa23e9d: nine shots' frames
     // were not the fresh page's (the cloud's vapour held what the page drew before), and nothing stopped the run.
     const pinShot = async (shot, frames) => {
+      // In turns: a pin taken in a turn before stands (the frames are the same files). One that differed and was not
+      // noted is taken again.
+      const pinned = orderPins.findIndex((p) => p.shot === shot.shot);
+      if (pinned >= 0 && (orderPins[pinned].same || flag('pins-noted'))) {
+        say(`order pin: shot ${shot.shot}, frame ${orderPins[pinned].frame}: taken in a turn before this one (${orderPins[pinned].same ? 'the same' : 'DIFFERS, noted'}); not again (--turn)`);
+        return;
+      }
+      if (pinned >= 0) orderPins.splice(pinned, 1);
+      if (turnOver()) endTurn(`shot ${shot.shot} is recorded; its order pin is the next turn's`);
       const showsTheApp = await page.evaluate((list) => list.map((n) => window.drawn.filmState(n).address !== null), frames);
       const frame = pinFrameOf(frames, showsTheApp);
       const recordedFile = frameFile(shot, frame);
@@ -773,6 +887,7 @@ async function record() {
       const pin = { shot: shot.shot, starts_on: shot.starts_on, frame, showsTheApp: showsTheApp[frames.indexOf(frame)], recorded: sha256(readFileSync(recordedFile)), fresh: sha256(readFileSync(freshFile)), recordedFile: relative(ROOT, recordedFile), freshFile: relative(ROOT, freshFile), seconds: (Date.now() - began) / 1000 };
       pin.same = pin.recorded === pin.fresh;
       orderPins.push(pin);
+      saveTurns();
       const differing = orderPins.filter((p) => !p.same).map((p) => ({ shot: p.shot, starts_on: p.starts_on, frame: p.frame, recorded: p.recorded, fresh: p.fresh, recordedFile: p.recordedFile, freshFile: p.freshFile }));
       writeJson(PIN_RECORD, { rule: ORDER_PIN_RULE, film: NAME, build: buildHash, commit: here.commit, pins: orderPins, pinsNoted: flag('pins-noted'), differing, stoppedOn: pin.same || flag('pins-noted') ? null : { shot: pin.shot, frame: pin.frame, recorded: pin.recorded, fresh: pin.fresh }, made: now() });
       if (!pin.same && flag('pins-noted')) {
@@ -806,7 +921,15 @@ async function record() {
       const instants = new Map();
       let movedByCue = 0;
       let turnedByTheHand = 0;
+      let recordedNow = 0;
+      // A turn that starts inside a shot draws the frame before its first one, and does not record it: the page then
+      // comes to its first frame from the frame the film comes from.
+      if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);
       for (const f of missing) {
+        if (turnOver()) {
+          if (recordedNow > 0) addTiming(shot, recordedNow, (Date.now() - shotStarted) / 1000);
+          endTurn(`shot ${shot.shot} is recorded up to frame ${f}; ${missing.length - recordedNow} of its ${frames.length} frames are left`);
+        }
         const at = await page.evaluate(async (n) => {
           await window.drawn.frame(n);
           const info = window.drawn.info();
@@ -836,10 +959,11 @@ async function record() {
         const part = `${frameFile(shot, f)}.part.jpg`;
         await page.screenshot({ path: part, type: 'jpeg', quality: 92 });
         execFileSync('mv', [part, frameFile(shot, f)]);
+        recordedNow += 1;
         if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
       }
       const seconds = (Date.now() - shotStarted) / 1000;
-      timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames: missing.length, seconds, secondsAFrame: seconds / missing.length });
+      addTiming(shot, missing.length, seconds);
       worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, framesTheHandTurned: turnedByTheHand, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
       // A recorded day: world time is the manifest's instant and nothing else (kit/spec/DATA.md 48; the lead's ruling
       // of Dec 5, 2026, 2:05 AM MT). A case on the list of expected fails is logged and recorded, not stopped on.
@@ -863,8 +987,11 @@ async function record() {
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
+      saveTurns();
       await pinShot(shot, frames);
     }
+    // In turns the file is made by a turn that has recorded little: the encode is not short.
+    if (inTurns && (Date.now() - started) / 1000 > Math.min(turnSeconds, 50)) endTurn('every frame is recorded and pinned; the file is made by the next turn');
     if (flag('panes')) {
       // What the page holds on the last frame recorded that has panes: each laid pane is a picture, not a label.
       const withPanes = Object.values(panesLaid).flat().sort((a, b) => a - b)[0];
@@ -982,7 +1109,8 @@ async function record() {
     events: { ...eventCues, framesRunning: eventFrames, framesWaiting: eventWaits },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
-    secondsToMake: (Date.now() - started) / 1000,
+    secondsToMake: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
+    inTurns: inTurns ? { turns: (kept?.turns ?? 0) + 1, turnSeconds, rule: 'recorded in turns (--turn, D61): each turn opened the film page anew and went on from the frames on disk; a turn that started inside a shot drew the frame before its first one first. secondsToMake is the turns\' sum. A shot split over turns has its world time listed for its last part alone' } : false,
     recordedFrom: headBesideMain(),
     browser: { executablePath, version, flags: LAUNCH_FLAGS, launchList: launchList().hash },
     phone: 'the phone is a solid drawn by the film itself (src/film/phone/: three.js, one body with a bevel, a band, front glass and four buttons), through the shot\'s own lens and distance, its glass square to the camera; its band and bevel are lit by the street plate\'s light of the frame; no hand, thumb or walker is drawn or stood in for (the street\'s named fallback, FILM.md)',
@@ -1101,9 +1229,14 @@ if (arg('sound')) {
   try {
     await record();
   } catch (error) {
-    say(`STOPPED: ${error.message}`);
-    if (!error.refused) say('Run the same command again to go on from the frames already recorded.');
-    process.exitCode = 1;
+    if (error.turnOver) {
+      say(`TURN OVER (--turn ${turnSeconds}): ${error.message}. Run the same command again to go on.`);
+      process.exitCode = 4;
+    } else {
+      say(`STOPPED: ${error.message}`);
+      if (!error.refused) say('Run the same command again to go on from the frames already recorded.');
+      process.exitCode = 1;
+    }
   }
   // A detached recording takes its pid file with it when it ends.
   if ((process.env.FILM_DETACHED || mine) && existsSync(pidFile()) && readFileSync(pidFile(), 'utf8').trim() === String(process.pid)) rmSync(pidFile(), { force: true });
