@@ -4,7 +4,7 @@ import type { ScreenPart, ScreenProps } from '../contract';
 import { limitUnder } from '../../frame/ink';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { inksWithUnit } from '../shared/Type';
-import { DAY_ON_NOW, PLACE_ON_NOW, heroPart, heroRowsOn, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
+import { DAY_ON_NOW, heroPart, heroRowsOn, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { READING_WIDE, ReadingWords } from './readingWords';
 import { ringType } from './ring';
@@ -61,7 +61,7 @@ export function ipadParts(props: ScreenProps): ScreenPart[] {
   // The ring as the layout places it: the one arithmetic the world's ring is staged from too (D153).
   const ring = ringSeen(frame);
   return [
-    ...placePart(props, { x: 44, y: 43 }, PLACE_ON_NOW.ipad.form, PLACE_ON_NOW.ipad.lineY),
+    ...placePart(props),
     ...heroPart(props, { x: 44, y: 136 }, heroRowsOn('ipad', props.frame)),
     ...warningPart(props, { x: 44, y: 136 + 231 }, 'bar'),
     // The hours' type MEASURED against approved iPad 01: 1 px left of the reach, 1.5 px up at the top and the foot, 2 px down at the sides; the word NOW 3 px down.
