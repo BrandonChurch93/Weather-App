@@ -390,7 +390,9 @@ await withApp(async ({ browser, origin }) => {
         console.log(`     LOGGED, not asserted (line 308): the cover stood ${pre ? pre.stoodSeconds.toFixed(2) : '?'} s from the program's start (past its 8 s: ${pre ? pre.late : '?'}); the first frame's draw held the page ${pre && pre.firstDrawSeconds !== null ? (pre.firstDrawSeconds * 1000).toFixed(0) : '?'} ms`);
         const beforeProbe = reads.filter((one) => one.warm !== null && one.warm.done > 0 && one.level !== null && one.level.by !== 'probe');
         check(atFirst.level !== null && atFirst.level.by === 'probe' && beforeProbe.length === 0, `${where}: the warm-up came after the probe (level by ${atFirst.level ? atFirst.level.by : '?'}; ${beforeProbe.length} reads found a slice done before it)`);
-        sliceShort(where, atFirst, 'live');
+        // A card whose probe was cut (under the lowest floor) is listed as a capture is: the first frame's parts alone
+        // (src/app/main.tsx, `writeWarm`; first launch on a slow card, Dec 11, 2026). The readout names the plan.
+        sliceShort(where, atFirst, atFirst.warm.plan === 'first' ? 'first' : 'live');
         // Fault 169: the first frame's draw asks the card for no program. What it made is what was made loose
         // before a second frame.
         const firstRead = reads.find((one) => one.frames >= 1);
