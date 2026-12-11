@@ -108,11 +108,15 @@ export const GLASS = {
   // A filled pale band on iPad and iPhone (lineWall [0, 0.08, 0.75, 0.95], lookBend 0.08) was tried and struck by the
   // lead (5:46 AM MT): the picture's 16 px pale band is several thin bright curves with sky between them, and a
   // filled band reads as a matt ribbon. The layered lines are the order; until then iPad and iPhone keep the shared wall.
+  // layers (the lead's eye of Dec 11, 2026, 4:04 PM MT: the wall between the two rim lines is dark; the order of Dec 6:
+  // the picture's pale band is several thin bright curves with sky between them, never a filled band). span: the part of the wall
+  // they lie in (from, to; the dark gap between the first line's band and the second line); count: how many; share: their part of the sky's line;
+  // sharp: how thin (the power of the wave); sun: their part of the sun's line. A layout that names none draws none.
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8] },
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 } },
     ipad: { facing: [0.6, 0.25] },
     iphone: { facing: [0.6, 0.25] },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -264,7 +268,10 @@ export const GLASS = {
   // the silhouette shallow, "a pillow where the picture has five clear bulges"): 0.03. The dome's and the shoulder's
   // walls then meet in a V at the crease, where at 0.045 a navy wedge of clear glass lay between them; the front
   // body stays one. By eye on Desktop 01, frame 600, against 0.045 and 0.022.
-  smoothK: 0.03,
+  // Dec 11, 2026 (the lead's eye of 4:04 PM MT on Desktop Now beside Desktop 01: the outline is one smooth line where
+  // the picture has creased lobes): 0.02. Drawn at three sizes; the notches at the dome's feet are sharper and the
+  // underside is scalloped. A starting number, by eye.
+  smoothK: 0.02,
   // crease: metres. The large cloud is at a seam from and to this much further in from the whole body's outline than
   // from its own lobe's (see insideLobes). 0.004 to 0.03 until Dec 6, 2026: with the joins at 0.03 a lobe's wall
   // (line, navy gap, line) then ran on under its neighbour's foot before the seam took it, and stood as a dark stroke

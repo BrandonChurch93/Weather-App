@@ -32,6 +32,7 @@ export function gradeOf(arrival: WorldArrival | undefined, fine = false): Grade 
  * that much of it stands, and its glass stays clear. It is handed no vapour, and a body of vapour in a box is lit by
  * light() alone, so at dusk it stood darker than the sky behind it; clear glass thins toward what is behind it instead.
  * It is never drawn smaller (MOTION 9.1: nothing grows from nothing). Null: nothing of it stands.
+ * NOT THE BOXES' WAY since Dec 11, 2026 (settings: BOX_FADE: a box is mixed over what is behind it by its share, unstepped); kept for its tests and for a drawer that wants eighths.
  */
 export function gradeOfPhase(phase: number): Grade | null {
   const level = Math.round(unit(phase) * ARRIVAL.levels);
