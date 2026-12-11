@@ -15,6 +15,90 @@ export const ARCH_DEPTH_SHARE = 0.05;
 /** The straight pieces the stand-in arch's half ellipse is made of. */
 export const ARCH_PIECES = 24;
 
+/**
+ * LAB (cell arch, the lead's order of Dec 10, 2026, 3:54 PM MT: form before dress; NOT PASSED, no head). The arch's line and its tube,
+ * read on approved Desktop 07 at 1 px. THE LINE: a half circle on two short straight legs, not a half ellipse. MEASURED, the tube's
+ * middle line against both through the same feet and crown (px, picture / half ellipse / half circle on legs): row 450 left 562 /
+ * 572.3 / 563; row 550 left 525.25 / 529.4 / 525; row 600 left 518.75 / 518.7 / 518.6; column 700 row 316.75 / 323.5 / 319.5; column
+ * 1000 row 319.75 / 320.2 / 316.5. The width and the height stay the config's (the box is not moved).
+ * `LAB_ARCH_TUBE_M`: the tube's thickness, metres, one for each make (SP29: the two makes are two bodies). MEASURED on the pictures:
+ * the wide make at five stations of Desktop 07's arch, 716 px wide for 1.68 m: crown 34 px, left shoulder about 33.5, right shoulder
+ * about 35, left leg 38.5 to 40, right leg 45 to 46 (the picture's arch is not one thickness; no one tube is all five): their middle,
+ * 37.4 px, 0.0877 m (iPad 07 reads 36 at the crown and 38.5 on the left leg: the same make). The narrow make at three stations of
+ * iPhone 07's arch, 284 px wide for 0.95 m: crown 17.5 px, legs 21 and 21.5: their middle, 20 px, 0.067 m. Neither one share of the
+ * width (0.0522 and 0.0704) nor one thickness holds both; turn 3 took Desktop's share for both and iPhone's tube stood 14 px thin.
+ * `ARCH_LEG_SHARE` (0.06) and `ARCH_DEPTH_SHARE` stay as they were, unread in the lab.
+ * `LAB_ARCH_UNDER_SHARE`: how far each leg runs on under the resting water, as a share of the tube's thickness, so that the tube's end
+ * (a point, the small icons' `tube`) is never seen: the body is cut at the water by the glass's own `waterCut`.
+ */
+export const LAB_ARCH_TUBE_M = { wide: 0.0877, narrow: 0.067 } as const;
+export const LAB_ARCH_UNDER_SHARE = 1;
+
+/**
+ * LAB (cell arch, turn 5; the lead's ruling D416 of Dec 10, 2026, 4:55 PM MT: the arch stands flat on, and what carries the picture is
+ * the tube's own thickness BY STATION). The arch's two outlines at five stations for each make, evenly round the half turn from the
+ * right foot (0 degrees) over the crown (90) to the left foot (180): each row [the outer outline's radius, the inner outline's radius]
+ * about the round's middle, as shares of the arch's half width (the config's box is not moved: the round's middle stays at the
+ * arch's height less its half width over the water). Between two stations both run on the cubic through them; under the round's
+ * middle each leg stands straight with its foot station's two numbers. The tube's middle line is the mean of the two and its
+ * thickness their difference. READ on approved Desktop 07 and iPhone 07 beside the lab's turn 4 by one ruler (rays from the round's
+ * middle, the first strong step from inside and from outside, the median of a fan of 6 degrees), px at 1 to 1, picture's outer and
+ * inner: wide 356.2 and 310.8, 348.2 and 310.2, 354 and 317.5, 355.5 and 317.2, 357.5 and 317.8 (the lab's one tube read 359.6 and
+ * 320.6 for 0.84 m and 0.7523 m); narrow 141.8 and 119, 141 and 119, 142.2 and 121.2, 141 and 117.8, 141 and 118.8 (the lab's read
+ * 142.1 and 121.6 for 0.475 m and 0.408 m). The picture's tube carries a dark line 3.5 to 4 px inside its inner outline's pale rim;
+ * turn 4's crown numbers (34 and 17.5 px) were read to that line, these are read to the rim's edge. The wide left foot's outer is a
+ * mean: the picture's leg stands at 355.8 at row 600 and at 358.8 from row 620 down.
+ * `LAB_ARCH_TUBE_M` stays as the base of the tick marks' line only (turn 6 is theirs).
+ */
+export const LAB_ARCH_OUTLINE = {
+  wide: [[0.9907, 0.8681], [0.9684, 0.8664], [0.9845, 0.8867], [0.9887, 0.8859], [0.9943, 0.8876]],
+  narrow: [[0.998, 0.8408], [0.9924, 0.8408], [1, 0.8563], [0.9924, 0.8323], [0.9924, 0.8394]],
+} as const;
+
+/**
+ * LAB (cell arch, turn 8; the lead's ruling of Dec 10, 2026, 5:16 PM MT, point 4: iPhone's right leg by its picture). How far a leg
+ * stands IN toward the arch's middle below the round's middle, both outlines alike (a lean: the tube keeps its thickness): for each
+ * make and leg, stations evenly down the leg from the round's middle (the first) to the resting water (the last), each a share of
+ * the arch's half width; between two the cubic through them; under the water the last one's. None: the leg stands straight, as before.
+ * READ on approved iPhone 07 beside the lab's turn 6b by one ruler (rows from the round's middle column, the first strong step from
+ * inside and from outside, the median of 5 rows), px at 1 to 1 from column 194.8: the picture's right leg stands at 142.0 and 119.2
+ * (outer, inner) down to row 562, then 141.2 and 118.5 at row 568, 140.8 and 117.5 at 580, 140.2 and 117.0 at 586, 139.8 and 116.5
+ * at 592, 139.0 and 115.8 at 598, where the lab's stood at 142.0 and 119.2 all the way to the water at row 605: both lines 0, 0, 0,
+ * 1.05, 2.25 px in at rows 526, 542, 558, 573 and 589 and, on the straight run on, 3.9 px at the water. The left leg reads 141.2
+ * to 142.5 against the lab's 141.2 and is not moved; the wide make's legs are not moved. Starting numbers.
+ */
+export const LAB_ARCH_LEG_IN = { wide: { right: [0], left: [0] }, narrow: { right: [0, 0, 0, 0.0074, 0.0159, 0.0275], left: [0] } } as const;
+
+/**
+ * LAB (cell arch, turns 3 and 4): the arch's tick marks, read on the approved pictures at 1 px. They stand inside the tube on one line
+ * a little inside its middle line, each pointing across it: round the crown on a circle about the round's own middle, the middle one
+ * at the top, and on the narrow make on down the straight legs at the same distance from one to the next. MEASURED. Wide (Desktop
+ * 07): 29 round the crown, one at the top and 14 either side, 5.6 to 6.2 degrees apart (6 taken), the last about 82 degrees down;
+ * none on the legs; their middles' circle 293 px against the tube's middle line's 335. Narrow (iPhone 07): 27 round the crown, 13
+ * either side down to the level of the round's middle, 6.5 to 7.4 degrees apart (180 / 26 taken), and 4 more on each leg, 12.5 to 13
+ * px apart as on the round; their circle 109.5 px against 130.9. `round`: how many stand on the round; `stepDeg`: the turn from one
+ * to the next; `legs`: how many stand on each leg under the round; `radiusShare`: their line as a share of the tube's middle line's
+ * radius.
+ * TURN 6, the ticks' form, each make from its own picture at 6 to 1: `plain`, `top` (the one at the crown) and `ends` (the first
+ * and the last of the round) are each [length, width at the outer end, width at the inner end] as shares of the arch's width; a
+ * tick longer than the plain one keeps its inner end on the others' line. READ, px at 1 to 1. Wide (Desktop 07; iPad 07 is the
+ * same painting of the arch and reads alike): slivers 11.5 to 15 long (13.5 taken), 3.5 wide at a round outer end and 2.6 at the
+ * inner; the one nearest the crown 16 long and 3.7 wide; the first and the last plain. Narrow (iPhone 07): hairs 6 to 8 long (7
+ * taken) and about two thirds of turn 4's width (0.9 and 0.7 taken for 1.2); the crown's one a tear 10.5 long, 2.2 wide at its
+ * bulb and 1.2 at the inner end; the two at the level of the round's middle tears 8.8 long, 1.7 and 0.8 wide. Starting numbers.
+ * TURN 6b (the lead's rulings of Dec 10, 2026, 5:31 and 5:36 PM MT), a place and a length, no form and no dress: `gap`: from the
+ * tube's inner outline in to a tick's outer end, a share of the arch's width; the ticks' line follows that outline at this one gap
+ * (a longer tick reaches further in; before, they stood on turn 4's circle and the gap ran from 15 px on the left to 6 on the right).
+ * READ by one ruler on the pictures and on the lab's turn 6: wide 10.8 to 14.2 px (12.3 taken, less the 1.1 px by which a drawn
+ * round end reads short: 11.2); narrow 3.0 to 4.4 px (3.8 taken, less 0.3: 3.5). THE LENGTHS' MEND: the drawn slivers read short
+ * of the pictures' by 1.3 px on the wide make and 0.7 px on the narrow, so each length is that much more (wide 0.0188, 0.0223, 0.0188
+ * before; narrow 0.0247, 0.037, 0.031 before). `radiusShare` stays as the base of the step down the legs only.
+ */
+export const LAB_ARCH_TICKS = {
+  wide: { round: 29, stepDeg: 6, legs: 0, radiusShare: 0.875, gap: 0.0156, plain: [0.0206, 0.0049, 0.0036], top: [0.0241, 0.0052, 0.0039], ends: [0.0206, 0.0049, 0.0036] },
+  narrow: { round: 27, stepDeg: 180 / 26, legs: 4, radiusShare: 0.836, gap: 0.0123, plain: [0.0272, 0.0032, 0.0025], top: [0.0395, 0.0078, 0.0042], ends: [0.0335, 0.006, 0.0028] },
+} as const;
+
 // The objects of kit/spec/SCREENS.md section 4 staged as named stand-ins (kit/sheets/stage.md section 11). Starting numbers, none measured,
 // but the three of R20, which are the ruling's own.
 
@@ -121,3 +205,12 @@ export const MOON_STARS_PHONE: readonly MoonStar[] = [
 ];
 /** The moon's lit share as its value says it (`moon.lit`, kit/spec/DATA.md 3.12): a percent, so the whole moon is this. The ball is handed it as a share, 0 to 1. */
 export const MOON_LIT_WHOLE = 100;
+
+/**
+ * LAB (cell humidity; NOT PASSED, no head). The drop's water (kit/spec/MOTION.md 6.2: the water's height is the humidity in
+ * percent of the marked height). `floorShare` and `fullShare`: where 0 and 100 stand, shares of the box's height from its lowest
+ * point. MEASURED on approved Desktop 05: the box rows 164 to 709, the inside floor near row 685 (0.044), the water's top at row
+ * 426 (0.519) with the reading at 71; so 100 stands at 0.044 + (0.519 - 0.044) / 0.71 = 0.713. `noValuePct`: the level drawn
+ * where no reading has come.
+ */
+export const LAB_DROP_WATER = { floorShare: 0.044, fullShare: 0.713, noValuePct: 50 } as const;
