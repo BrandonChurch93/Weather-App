@@ -68,22 +68,61 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       if (layer.frost !== null && layer.frost > 0) box(under, WHOLE, `background:${STAGE.frost};opacity:${layer.frost};`, 'frost-over-street');
       if (layer.glow !== null) {
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
-        const { colour, strength, centre, radius } = DESK_ROOM.glow;
-        box(under, WHOLE, `background:radial-gradient(circle ${radius}px at ${centre.x}px ${centre.y}px,rgba(${colour},${(strength * layer.glow).toFixed(4)}) 0%,rgba(${colour},0) 100%);`, 'violet-glow');
+        // It lies low and wide on the line where the desk begins, with a bluer heart (the approved desk scene).
+        const { colour, strength, centre, radius, core } = DESK_ROOM.glow;
+        const round = (one: { colour: string; strength: number; centre: { x: number; y: number }; radius: { x: number; y: number } }) =>
+          `radial-gradient(ellipse ${one.radius.x}px ${one.radius.y}px at ${one.centre.x}px ${one.centre.y}px,rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
+        box(under, WHOLE, `background:${round(core)},${round({ colour, strength, centre, radius })};`, 'violet-glow');
       }
-      if (layer.surface) box(under, layer.surface, `background:${DESK_ROOM.surfaceColour};border-top:2px solid ${DESK_ROOM.edgeColour};`, 'desk-surface');
+      if (layer.surface) {
+        // The desk's top takes the glow: a band of its light from the far edge toward the camera, and the edge a line of it.
+        const { colour, strength, reach, spread, edge } = DESK_ROOM.top;
+        const k = layer.desk ? layer.desk.scale : 1;
+        const lit = strength * (layer.glow ?? 0);
+        box(
+          under,
+          layer.surface,
+          // The light is widest under the glow's heart and gone toward the desk's two ends; the far edge is a line of it, fading the same way.
+          `background:radial-gradient(ellipse ${px(spread * k)} ${px(reach * k)} at ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x) * k)} 0px,rgba(${colour},${lit.toFixed(4)}) 0%,rgba(${colour},${(lit * 0.5).toFixed(4)}) 40%,rgba(${colour},0) 100%),${DESK_ROOM.surfaceColour};border-top:${px(Math.max(1, 1.5 * k))} solid;border-image:linear-gradient(to right,rgba(${colour},0) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x - spread) * k)},rgba(${colour},${(edge * (layer.glow ?? 0)).toFixed(4)}) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x) * k)},rgba(${colour},0) ${px((DESK_ROOM.glow.core.centre.x - DESK_ROOM.surface.x + spread) * k)}) 1;`,
+          'desk-surface',
+        );
+      }
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
         const { flash, pools, stand } = DESK_ROOM;
         if (layer.desk.flash > 0) box(under, WHOLE, `background:radial-gradient(circle 1500px at 960px 400px,rgba(${flash.colour},${(flash.strength * layer.desk.flash).toFixed(4)}) 0%,rgba(${flash.colour},${(flash.strength * layer.desk.flash * 0.35).toFixed(4)}) 100%);`, 'room-flash');
-        for (const part of layer.desk.stand) box(under, part, `background:${stand.colour};border-radius:4px;`, 'monitor-stand');
+        // The stand: a broad slab with its two sides turned from the light, on a plate whose upper edge is lit.
+        const k = layer.desk.scale;
+        layer.desk.stand.forEach((part, i) =>
+          box(
+            under,
+            part,
+            i === 0
+              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);`
+              : `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
+            'monitor-stand',
+          ),
+        );
+        for (const part of layer.desk.feet) box(under, part, `background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
         for (const one of layer.desk.pools) {
           const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
           box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
         }
       }
+      if (layer.desk && state.camera.pane) {
+        // The devices' bodies, behind their panes: a dark body with a thin line of the room's light on its edge. The
+        // monitor's pane is the app's own frame, laid over its body by the page; the other two panes are the boxes below.
+        const { bodies } = DESK_ROOM;
+        const k = layer.desk.scale;
+        for (const [name, pane] of [['monitor', state.camera.pane], ...layer.devices.map((device) => [device.name, device.rect] as const)] as const) {
+          const { bezel, corner } = bodies[name];
+          const rect = { x: pane.x - bezel * k, y: pane.y - bezel * k, width: pane.width + 2 * bezel * k, height: pane.height + 2 * bezel * k };
+          box(under, rect, `background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
+        }
+      }
       for (const device of layer.devices) {
-        const element = box(under, device.rect, 'background:#12151b;border:2px solid #2b303a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;', `device-${device.name}`);
+        const corner = layer.desk ? DESK_ROOM.bodies[device.name].pane * layer.desk.scale : 10;
+        const element = box(under, device.rect, `background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
         const picture = panes[device.name];
         if (picture) {
           // The pane's own pass, laid by frame number: the app's frame at the pane's size, fitted to the box.

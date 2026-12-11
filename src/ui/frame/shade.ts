@@ -26,8 +26,10 @@ import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
 import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
+import { shadeShown, wordFades } from '../type/wordFade';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
+import { rectIn, type Slide } from './slide';
 
 /** A rectangle in CSS px of the frame from its top left (`FrameRect` of src/core/frame.ts). */
 export interface BlockRect { x: number; y: number; width: number; height: number }
@@ -94,7 +96,9 @@ export function unboxed(parts: readonly BlockPart[], frame: FrameLayout): string
   return parts.filter((part) => part.block !== false && partBlockRect(part, frame) === null).map((part) => part.name);
 }
 
-interface Entry { rect: BlockRect; limit: number; share: number; side: number }
+/** The hours list's own box (and the same of the layout left, `was:`): slide.ts, `LIST`. */
+const LIST_OWN = /^(was:)?own:(hours|trace)/;
+interface Entry { rect: BlockRect; limit: number; share: number; side: number; kin?: boolean; row?: boolean }
 
 const area = (rect: BlockRect): number => rect.width * rect.height;
 const around = (a: BlockRect, b: BlockRect): BlockRect => {
@@ -127,8 +131,10 @@ function tiled(list: readonly Entry[]): Entry[] {
         const a = out[i]!, b = out[j]!;
         const sides = a.side !== b.side;
         if (!sides && Math.abs(a.share - b.share) > SAME_SHARE) continue;
-        if (!tiles(a.rect, b.rect)) continue;
-        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side };
+        // LAB (row 4): a row of the list and the readings' block are never one box, else the box of the two covers the rows that have gone.
+        if (!sides && ((a.row && b.kin) || (a.kin && b.row))) continue;
+        if (!(a.kin && b.kin) && !tiles(a.rect, b.rect)) continue;
+        out[i] = { rect: around(a.rect, b.rect), limit: Math.min(a.limit, b.limit), share: sides ? Math.min(1, a.share + b.share) : a.share, side: a.side, kin: a.kin && b.kin, row: a.row || b.row };
         out.splice(j, 1);
         again = true;
         break find;
@@ -169,23 +175,43 @@ export interface ShadeSide {
  * or null; `panels`: the panels of the same frame (the frame's own and the screen's), as handed to the canvas;
  * `most`: the stage's `SHADE_BLOCKS_MOST`.
  */
-export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number): ShadeBlock[] {
+export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: readonly InterfacePanel[], most: number, slide: Slide | null = null): ShadeBlock[] {
   const { address, frame } = own.props;
   if (!address.ui || frame.layout === 'glance' || searchCoversCanvas(address.route, frame.layout)) return [];
   const glass = panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => panel.rect);
   const entries: Entry[] = [];
+  const add = (rect: BlockRect, part: BlockPart, share: number, side: number, kin = false, row = false): void => {
+    if (!(share > 0) || glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) return;
+    entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side, kin, row });
+  };
   [own, other].forEach((side, index) => {
     if (side === null) return;
     const shown = partShown(side.props.move ?? null, side.props.address);
     for (const part of side.parts) {
-      const rect = partBlockRect(part, side.props.frame);
-      if (rect === null) continue;
-      const share = arrivedShare(part, side.props.opening ?? null) * shown;
-      if (!(share > 0)) continue;
-      if (glass.some((panel) => inside(rect.x + rect.width / 2, rect.y + rect.height / 2, panel))) continue;
-      entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side: index });
+      const box = partBlockRect(part, side.props.frame);
+      if (box === null) continue;
+      // LAB (row 358): in a step of layout's slide the block stands in the pose its type has and is seen as much as its type is
+      // (slide.ts); an hour's part of the layout left is that layout's block, below (`olds`).
+      const slid = index === 0 && slide ? slide(part.name) : null;
+      // LAB (row 358 a): in the slide the list's own box is no block; its rows are, each as much as it is seen, so the dim is never taller than the rows still seen.
+      if (slid !== null && LIST_OWN.test(part.name)) continue;
+      // LAB (the type's lines for the frame, written here by the frame): the shade under a ring hour word goes with the word's near shadow (wordFade.ts).
+      const seen = slid === null ? 1 : wordFades(part.name) ? shadeShown(slid.shown) : slid.shown;
+      // A part that travels: its corner as its type's, its box from the one the layout left gave it to this one's by the way left (the two layouts state two boxes).
+      const old = slid?.from ? slide!.before.parts.find((one) => one.name === part.name) : undefined, was = old ? partBlockRect(old, slide!.before.frame) : null;
+      const mix = (a: number, b: number): number => a * slid!.from!.left + b * (1 - slid!.from!.left);
+      const rect = !slid ? box : !was ? rectIn(box, slid) : {
+        x: slid.at[0] + slid.x + mix(was.x - slid.from!.at[0], box.x - slid.at[0]), y: slid.at[1] + slid.y + mix(was.y - slid.from!.at[1], box.y - slid.at[1]),
+        width: mix(was.width, box.width), height: mix(was.height, box.height),
+      };
+      // The four readings stay one block while their pairs travel apart (else the block parts in two and closes again, each in one frame).
+      add(rect, part, arrivedShare(part, side.props.opening ?? null) * shown * seen, index, slid !== null && part.name.startsWith('reading:'), slid !== null && part.name.startsWith('hour:'));
     }
   });
+  // The layout left: the parts it had alone and its hours (give-up 1: an hour is the row of the one layout and the stack of the other), in their poses.
+  if (slide) {
+    for (const old of slide.olds) { const box = LIST_OWN.test(old.part.name) ? null : partBlockRect(old.part, old.frame); if (box) add(rectIn(box, old.slid), old.part, wordFades(old.part.name) ? shadeShown(old.slid.shown) : old.slid.shown, 0, false, old.part.name.startsWith('was:hour:')); }
+  }
   // THE SWITCH'S THREE WORDS (fault 165; the lead's order of Dec 6, 2026, 10:58 PM MT). The tab pill stands on glass
   // and was no block by the rule above; over the sky's lit masses its glass does not hold the words (Now read 2.68
   // to 1 on cloudy, STATED by the sky). So the pill is a block by its own rectangle, which the three words span, at
@@ -194,7 +220,14 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
   // scene are darkened by the same share, so the ratio is the same and the block stands.
   for (const panel of panels) {
     if (panel.kind !== 'glass' || !(panel.phase > 0) || !(panel.id === 'tab-pill' || panel.id.endsWith(':tab-pill'))) continue;
-    entries.push({ rect: { x: panel.rect.x, y: panel.rect.y, width: panel.rect.width, height: panel.rect.height }, limit: limitUnder('tabWord', 'tabWord.lit'), share: Math.min(1, panel.phase), side: 0 });
+    const pill = { x: panel.rect.x, y: panel.rect.y, width: panel.rect.width, height: panel.rect.height };
+    // LAB (row 358): the block that stands under the pill within the pill's own height (the ring's top label) is as wide as the pill and reaches its foot,
+    // so the two are one box when both stand and the most allowed is never met by a block made of two in one frame (iPad's 17 of the stage's 16).
+    if (slide) for (const under of entries) {
+      const mid = under.rect.x + under.rect.width / 2, off = under.rect.y - pill.y - pill.height;
+      if (mid > pill.x && mid < pill.x + pill.width && off >= 0 && off < pill.height && under.rect.width < pill.width) under.rect = around(under.rect, { ...pill, y: pill.y + pill.height, height: 0 });
+    }
+    entries.push({ rect: pill, limit: limitUnder('tabWord', 'tabWord.lit'), share: Math.min(1, panel.phase), side: 0 });
   }
   return within(tiled(entries), most).map((entry) => (entry.share < 1 ? { rect: entry.rect, limit: entry.limit, share: entry.share } : { rect: entry.rect, limit: entry.limit }));
 }

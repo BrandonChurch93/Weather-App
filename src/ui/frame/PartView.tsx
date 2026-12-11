@@ -8,6 +8,7 @@ import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import type { FrameLayout, Place, ScreenPart } from '../screens/contract';
 import { arrivalOf } from './opening';
 import { slidStyle, type Slid } from './slide';
+import { wordFadeStyle } from '../type/wordFade';
 import styles from './Frame.module.css';
 
 const SHIFT = { left: '0', centre: '-50%', right: '-100%', top: '0', middle: '-50%', bottom: '-100%' } as const;
@@ -38,7 +39,9 @@ export function PartView({ part, frame, stop = true, arrived = 1, hover = 0, pre
   // part's type takes the hover and the pressed looks with it. At rest nothing is written, as on a control.
   const worn = useLookWorn(part.wears);
   const looked: CSSProperties = worn.share === 0 ? placed : { ...placed, [LOOK_WHITE_VARIABLE as string]: worn.white, [LOOK_VARIABLE as string]: worn.share };
-  const style = arrived < 1 ? { ...looked, opacity: arrived } : looked;
+  // LAB (the type's lines for the frame, Dec 10, 2026, 2:34 AM MT, written here by the frame): a ring hour word that fades inside a move between two
+  // sizes wears the gain of its shadow (src/ui/type/wordFade.ts); the opening and a change of route keep their own fade.
+  const style = arrived < 1 ? { ...looked, opacity: arrived, ...(slid !== null ? wordFadeStyle(part.name, arrived) : null) } : looked;
   const arriving = arrived < 1 ? arrived.toFixed(3) : undefined;
   // The arrival of the opening the part follows (R47), by its own word or its group and name: on the page for a check to read.
   const arrives = arrivalOf(part) ?? undefined;
