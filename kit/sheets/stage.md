@@ -2060,3 +2060,9 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
+
+## The hurricane stands on the Storm page (Dec 11, 2026, first form; the lead's order of 4:12 PM MT, (5))
+
+Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida, and showed the thunderstorm's tower. Now the scene stages Now's glass spiral (`hurricane-spiral`, the world's body, with the vapour's bands that ride it) in the tower's place: one box on the sculpture's axis, upright, facing the camera, no wider than the sculpture and no taller than the tower's whole height, its foot at the dish's (`STORM_HURRICANE`, `stormHurricane`, `src/scenes/storm/`). The rod, the slab and the curtain of rain stay. No new body and no new shader text: the part is the world's. Any other kind: as it was.
+
+Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
