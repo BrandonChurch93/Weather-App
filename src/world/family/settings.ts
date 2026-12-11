@@ -1175,6 +1175,32 @@ export const PLACES = {
 } as const;
 
 /**
+ * `ice`'s icicles (kit/spec/MOTION.md 3.11: "about 16 icicles on its underside"; Brandon's order of Dec 11, 2026, by the lead at 1:13 PM MT: the missing parts first, each as a first form that runs).
+ * A FIRST FORM, in place of the stand-in's one grey box: sixteen tapered rods of clear glass in one mesh and one draw, hung from the top of the stage's box (`now.icicles`), which is the cloud's underside.
+ * Read by eye on the approved picture `Showcase Freezing Rain and Sleet`. NOT YET: the film of water running down each (the kit's leading motion), the bead at a tip, the glaze over the cloud.
+ */
+export const ICICLES = {
+  /** The row of `parts/PARTS.json` this body is. */
+  row: 'ice-icicles',
+  /** Each icicle: [its place across the box, -0.5 to 0.5; its length; its root's radius; its place in depth, -0.5 to 0.5]. Length and radius are shares of the box's WIDTH (the picture's longest is half the row's width; ours a little less, 0.45, so its point stays off the plate of ice on the close view). */
+  list: [
+    [-0.5, 0.12, 0.026, 0.1], [-0.415, 0.3, 0.034, -0.2], [-0.32, 0.36, 0.04, 0.25], [-0.24, 0.2, 0.028, -0.3], [-0.195, 0.21, 0.03, 0.35], [-0.14, 0.06, 0.02, -0.1],
+    [-0.09, 0.11, 0.028, 0.2], [0.01, 0.45, 0.07, 0], [0.075, 0.22, 0.034, -0.3], [0.165, 0.26, 0.034, 0.3], [0.23, 0.19, 0.028, -0.15], [0.27, 0.07, 0.02, 0.4],
+    [0.305, 0.12, 0.026, -0.35], [0.345, 0.33, 0.038, 0.15], [0.4, 0.05, 0.02, -0.2], [0.49, 0.27, 0.036, 0.05],
+  ],
+  /** How far each root stands above the box's top, a share of the box's width, so no icicle hangs free of the cloud where its underside is not level. */
+  buryShare: 0.09,
+  /** The power the radius falls by toward the tip (1: a straight cone; under 1 a fuller rod with a quick point) and the tip's own radius as a share of the root's. */
+  taper: 0.8, tipShare: 0.12,
+  /** The ridges ice grows in: this many to a box width of length, each this share of the radius. */
+  ridges: { perWidth: 28, amount: 0.14 },
+  /** Rings along one and steps round one. */
+  rings: 14, steps: 10,
+  /** The glass: `cold`'s crystal's to begin with (clear, bright on its rim, the sky seen through it, the sun mirrored down each ridge). */
+  glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
+} as const;
+
+/**
  * `cold`'s crystal (kit/spec/MOTION.md 3.18; the lead's D300, item 3): one body of clear glass with six arms in the plane that faces the camera, as tall as the stage's box.
  * Each arm is a spine with twigs in pairs, every one a round finger with a small round point (D113: round meshes); a round hub holds their roots. Shares of an arm's length unless said.
  * Starting numbers, read by eye on the approved picture `Showcase Cold`.

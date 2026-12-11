@@ -11,8 +11,9 @@ import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
-import { marksMesh, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
-import { RING, ROD, STAR } from './settings';
+import { marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
+import { RIBBON, RING, ROD, STAR } from './settings';
+import { hubBody } from './hub';
 import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
@@ -191,7 +192,11 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('rod', createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
+  // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
+  register('pressure-hub', (context) => createMarksDrawer(context, (hubs) => hubBody(hubs[0].box), (hubs) => ({ ...rodDress(hubs[0].box[2] / 2), ...ROD.domed })));
   for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, part));
+  // Tonight's ribbon (LAB, cell ribbon): the page's one body as the marks are, ./geometry.ts, `ribbonBody`, in the rod's dress as it stands.
+  register(RIBBON.part, (context) => createMarksDrawer(context, ribbonBody, (pieces) => rodDress(pieces[0].box[1] / 2)));
   // The Moon's glass stars, after the family's ball they stand in (the world's parts are registered before the stage's).
   register(STAR.part, (context) => createRodDrawer(context, STAR.part));
 }
