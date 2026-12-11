@@ -82,16 +82,30 @@ export function arriveShare(state: MoveState): Share {
   return named ? named.share : clamp01((state.share - HALF) / HALF);
 }
 
-/** Every field of the camera between its two rest values; its heading and its yaw go the short way round (`mixDeg`). A row that one end does not have (the Map has no horizon) changes hands at the half. */
+/**
+ * The row of the camera between two ends of which one has no horizon (the Map). Where that end names the row its axis meets
+ * the frame at (`midRowY`, the stage's line of Dec 11, 2026), the row glides between the two, so the picture does not step by
+ * the rows between them in the one frame of the half; the ends keep their own word (null on the Map). Where it names none,
+ * the row changes hands at the half, as it did.
+ */
+function rowBetween(from: WorldCamera, to: WorldCamera, place: Share): number | null {
+  const a = from.horizonY ?? from.midRowY, b = to.horizonY ?? to.midRowY;
+  if (a === undefined || b === undefined || (from.horizonY === null && to.horizonY === null)) return place < HALF ? from.horizonY : to.horizonY;
+  return place <= 0 ? from.horizonY : place >= 1 ? to.horizonY : mix(a, b, place);
+}
+
+/** Every field of the camera between its two rest values; its heading and its yaw go the short way round (`mixDeg`). A row that one end does not have (the Map has no horizon) glides to the row that end's axis meets the frame at (`rowBetween`). */
 export function cameraBetween(from: WorldCamera, to: WorldCamera, place: Share): WorldCamera {
+  const midRowY = place < HALF ? from.midRowY : to.midRowY;
   return {
+    ...(midRowY !== undefined && from.horizonY === null && to.horizonY === null ? { midRowY } : {}),
     position: mixVec(from.position, to.position, place),
     yawDeg: mixDeg(from.yawDeg, to.yawDeg, place),
     pitchDeg: mix(from.pitchDeg, to.pitchDeg, place),
     headingDeg: mixDeg(from.headingDeg, to.headingDeg, place),
     focalPx: mix(from.focalPx, to.focalPx, place),
     axisX: mix(from.axisX, to.axisX, place),
-    horizonY: from.horizonY !== null && to.horizonY !== null ? mix(from.horizonY, to.horizonY, place) : place < HALF ? from.horizonY : to.horizonY,
+    horizonY: from.horizonY !== null && to.horizonY !== null ? mix(from.horizonY, to.horizonY, place) : rowBetween(from, to, place),
     near: mix(from.near, to.near, place),
     far: mix(from.far, to.far, place),
     farSoftPx: mix(from.farSoftPx, to.farSoftPx, place),

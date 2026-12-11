@@ -2060,3 +2060,9 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 2. WHAT WENT. The stage's first ball without rays: its door in `src/world/stage/index.ts`, `ballBody` in `src/world/stage/geometry.ts`, `ARCH_SUN` in `src/world/stage/settings.ts`. Main never holds two suns on the arch.
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
+
+## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
+
+Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.
+
+Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.

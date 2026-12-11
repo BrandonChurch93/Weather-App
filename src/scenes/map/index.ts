@@ -99,6 +99,7 @@ export default defineScene({
       focalPx: seenBy.focalPx,
       axisX: seenBy.axisX,
       horizonY: null,
+      midRowY: format.height / 2,
       near: CAMERA_NEAR_M,
       far: CAMERA_FAR_M,
       farSoftPx: camera.farSoftPx[layout] * k,
