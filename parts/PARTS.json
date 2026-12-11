@@ -334,7 +334,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "a7154e5e9cf092d2839e2a40dbdb42e762a91c02def4f91b685cbfc04647d21a",
+      "sha256": "85eb89466a3ea479dc72fa27dc8f78dfa78caee9318ee277e159ae16e8c8227b",
       "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24): the projection from a latitude and a longitude to CSS px of the frame, one function for the land, the fields, the dots and the cells, fitted to the approved pictures' dots. Built: it was a named stand-in (flagged STAND_IN_MAP_POINTS) until Dec 6, 2026, for two things. The land the dots stand on was not drawn: it is drawn now by the land's drawer (map-slab, src/world/land/), its lit towns with it. And the eleven anchors' points were a table until the values gave each city its place: the data now gives every other city its latitude and longitude and keeps an anchor on the stage's table by its own rule (src/data/load.ts), so the table is the stage's named setting (ANCHOR_POINTS_DEG) and stands in for nothing; a storm's point is the values' own. What it still lacks: nothing is drawn by this part (the interface draws a chip's dot and label by it); the dots are held to within 6 px of the approved pictures' dots by tests/map-cities.test.ts, not on them (kit/sheets/stage.md, section 41)."
     },
     {
