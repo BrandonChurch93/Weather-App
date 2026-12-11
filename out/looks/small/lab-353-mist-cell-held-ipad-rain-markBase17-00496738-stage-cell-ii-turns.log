@@ -1,0 +1,37 @@
+== mc-t1: lock taken 10:28:35 MT; 1 pages planned, 70 s with the spare; free 1585008640 B
+mc1 k tier null programs 112 calls 215 hours 12 60091e4960 errors 0 in 30.9 s
+mc1 a tier null programs 112 calls 215 hours 12 202fd4f49e errors 0 in 13.9 s
+mc1 b tier null programs 112 calls 215 hours 12 a7d98a2505 errors 0 in 13.6 s
+mc1 c tier null programs 112 calls 215 hours 12 2fedda41ec errors 0 in 13.8 s
+mc1 d tier null programs 112 calls 215 hours 12 1f0bc823e0 errors 0 in 14.3 s
+== mc-t1: ended 10:30:16 MT, exit 0
+== mc-t2: lock taken 10:31:13 MT; 1 pages planned, 70 s with the spare; free 1565417472 B
+mc2 e tier null programs 112 calls 215 hours 12 4c0be98be5 errors 0 in 31.6 s
+mc2 f tier null programs 112 calls 215 hours 12 05a0d839e5 errors 0 in 13.8 s
+mc2 g tier null programs 112 calls 215 hours 12 dff8520a45 errors 0 in 13.7 s
+mc2 h tier null programs 112 calls 215 hours 12 241e0f21f7 errors 0 in 13.5 s
+mc2 i tier null programs 112 calls 215 hours 12 96ee5b110f errors 0 in 13.6 s
+== mc-t2: ended 10:32:54 MT, exit 0
+== mc-t3: lock taken 10:33:22 MT; 1 pages planned, 70 s with the spare; free 1545641984 B
+mc3 j tier null programs 112 calls 215 hours 12 4c0b775a1f errors 0 in 30.3 s
+mc3 l tier null programs 112 calls 215 hours 12 6f655b605c errors 0 in 13.7 s
+mc3 m tier null programs 112 calls 215 hours 12 ff7beef7fb errors 0 in 13.8 s
+mc3 n tier null programs 112 calls 215 hours 12 02a7631301 errors 0 in 13.8 s
+mc3 o tier null programs 112 calls 215 hours 12 7ff722811f errors 0 in 13.8 s
+== mc-t3: ended 10:35:00 MT, exit 0
+== mc-t4: lock taken 10:35:34 MT; 1 pages planned, 70 s with the spare; free 1525583872 B
+mc4 r100 tier null programs 112 calls 215 hours 12 1c164d2d92 errors 0 in 29.6 s
+mc4 r50 tier null programs 112 calls 215 hours 12 29ac5ccfb4 errors 0 in 13.6 s
+mc4 r25 tier null programs 112 calls 215 hours 12 6d9296019b errors 0 in 13.8 s
+mc4 r10 tier null programs 112 calls 215 hours 12 a842cdb572 errors 0 in 13.9 s
+mc4 r02 tier null programs 112 calls 215 hours 12 d3414c4699 errors 0 in 13.7 s
+== mc-t4: ended 10:37:12 MT, exit 0
+== mc-t5: lock taken 10:38:02 MT; 3 pages planned, 140 s with the spare; free 1524699136 B
+mc5 v50 tier null programs 112 calls 215 hours 12 6a1d5edd85 errors 0 in 32.1 s
+mc5 v100 tier null programs 112 calls 215 hours 12 ff7beef7fb errors 0 in 13.8 s
+mc5 g12 tier null programs 112 calls 215 hours 12 12ef770753 errors 0 in 13.8 s
+mc5 g25 tier null programs 112 calls 215 hours 12 a317ee69c5 errors 0 in 14.1 s
+mc5 g37 tier null programs 112 calls 215 hours 12 ae18ab1953 errors 0 in 14.0 s
+mc5 g50 tier null programs 112 calls 215 hours 12 01c4973826 errors 0 in 13.6 s
+mc5 g75 tier null programs 112 calls 215 hours 12 24c4fc69d3 errors 0 in 13.4 s
+== mc-t5: ended 10:40:11 MT, exit 0
