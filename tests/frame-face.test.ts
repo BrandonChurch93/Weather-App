@@ -176,7 +176,7 @@ describe('a screen\'s own panels for the canvas', () => {
     // The flag `icons-on-panels` ended for Search's rows alone (the lead, Dec 6, 2026, 10:35 PM MT; before: Search's own
     // icon that stands on its list was not handed): it is handed, named with its list, as the one beside the list is.
     expect(STAND_IN_ICONS_ON_PANELS).toBe(true);
-    expect(ICONS_DRAWN_OVER).toEqual(['search-list', 'search-row-lit']);
+    expect(ICONS_DRAWN_OVER).toEqual(['search-list', 'search-row-lit', 'search-ground']);
     expect(ids).toContain('search:inside');
     expect(ids).toContain('search:beside');
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.find((icon) => icon.id === 'search:inside')?.panel).toBe('search-list');
