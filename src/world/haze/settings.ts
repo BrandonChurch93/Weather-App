@@ -1,0 +1,47 @@
+// The numbers of the haze's band (kit/spec/MOTION.md 3.13; picture Haze). Starting numbers, read by eye on the
+// approved picture; none is exact.
+
+/** One layer of the band. Lengths across are in widths of the frame at the band's distance; heights in heights of the stage's box. */
+export interface HazeLayer {
+  /** The share of the light behind it that the layer takes where it is thickest (0 to 1). */
+  cover: number;
+  /** How far the layer creeps a beat at 3 mph, in widths of the frame (MOTION 3.13: 1% and 0.5%). */
+  creep: number;
+  /** The middle line: its height, and two waves about it [reach, waves a frame's width, turn]. */
+  middle: number;
+  sway: readonly (readonly [number, number, number])[];
+  /** Half its thickness, and two waves that swell and pinch it [share, waves a frame's width, turn]. */
+  half: number;
+  swell: readonly (readonly [number, number, number])[];
+  /** The top edge's own lumps [share of the half thickness, waves a frame's width, turn]. */
+  lumps: readonly (readonly [number, number, number])[];
+  /** The fall of the cover from the middle line, upward and downward: two to the power of minus this, times the distance in half thicknesses, squared. */
+  fallUp: number; fallDown: number;
+  /** The thinner stretches along it [share, waves a frame's width, turn]: the cover is less there. */
+  thin: readonly [number, number, number];
+}
+
+export const HAZE = {
+  /** The part's name (parts/PARTS.json). */
+  part: 'haze-band',
+  /** The card: as wide as the stage's box and this many of its heights tall, so the soft edges have room. */
+  tall: 3.2,
+  /** The share of the card's half width and half height over which the cover goes to none at the card's own edges. */
+  endFade: 0.16, edgeFade: 0.3,
+  /**
+   * What the thickest haze leaves of the light behind it, red, green and blue: a dark, slightly warm grey (the
+   * picture's band is the sky's olive taken down and greyed, a little warmer than the sky).
+   */
+  left: [0.13, 0.12, 0.1],
+  /** The two layers (MOTION 3.13: \"creeps sideways in two layers\"): the near, dark body and the far, wide veil. */
+  layers: [
+    { cover: 0.9, creep: 0.01, middle: -0.05, sway: [[0.3, 0.43, 0.13], [0.14, 1.27, 0.61]], half: 0.5, swell: [[0.34, 0.61, 0.37], [0.2, 1.73, 0.82]], lumps: [[0.2, 2.9, 0.21], [0.11, 5.3, 0.57]], fallUp: 1.5, fallDown: 2.6, thin: [0.5, 0.37, 0.7] },
+    { cover: 0.42, creep: 0.005, middle: 0.12, sway: [[0.3, 0.31, 0.52], [0.12, 0.93, 0.08]], half: 0.85, swell: [[0.2, 0.47, 0.91], [0.1, 1.31, 0.33]], lumps: [[0.16, 2.1, 0.74], [0.08, 4.1, 0.19]], fallUp: 1.1, fallDown: 1.6, thin: [0.5, 0.53, 0.25] },
+  ] as readonly HazeLayer[],
+  /** The wind: the creep is for this many mph and under, times the wind over it, to `windMost` times at most (MOTION 3.13: wind sets the creep, x 1 to x 2). */
+  windMph: 3, windMost: 2,
+  /** The visibility: the cover is whole at this many metres and under, and `clearShare` of it at `clearM` and over (MOTION 3.13: visibility sets the band's density). */
+  thickM: 4000, clearM: 16000, clearShare: 0.6,
+  /** The passes it is drawn in: the sea's image and what lies behind the glass. */
+  passes: ['mirror', 'behind'],
+} as const;

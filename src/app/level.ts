@@ -2,19 +2,22 @@
 // Dec 6, 2026, 7:10 PM MT). `high`, `medium` and `low` change only numbers. A short probe of `tiers.probeFrames`
 // frames on a small test scene, before the page's first frame, picks the level a page starts at; after that the
 // level steps down after 2 s under its floor and up again after 10 s well over it, not counting the first 2 s
-// after drawing starts again. Capture never comes here: its level is forced and its stills are a function of
+// after drawing starts again (in the product: never up again to a level it stepped down from, `LEVEL_ONCE`). Capture never comes here: its level is forced and its stills are a function of
 // the frame number alone.
 // This file holds no page, no card and no clock: it is handed seconds and says a level.
 import type { Level } from '../core/config';
 
 /**
- * STAND-IN (`level-steps` in parts/PARTS.json; the lead's ruling of Dec 6, 2026, 7:22 PM MT): the product does not
- * step its level. The probe's pick stands for as long as the page does. A step today makes the pipeline anew and
- * builds the tower's and the rod's meshes in its frame (fault 149), against METHOD part 16 ("a change of level makes
- * nothing new"). The rule below is whole and tested, and runs on a page whose address starts it (`level=from-high`,
- * a builder's word). Struck when tests/level-probe.mjs counts nothing made across a forced step.
+ * A live page steps its level by the rule below (`level-steps` in parts/PARTS.json; METHOD part 16). A FIRST FORM
+ * (Dec 11, 2026; the stand-in of Dec 6, 2026, 7:22 PM MT ended with it): a step still makes the pipeline anew and
+ * builds the tower's and the rod's meshes in its frame (fault 149, open), against METHOD part 16 ("a change of level
+ * makes nothing new"), so the frame of a step is a long one. For that reason the product steps with `LEVEL_ONCE`: a
+ * level it stepped down from is not stepped up to again while the page stands, so a card that holds one level and not
+ * the next takes one long frame and not one every dozen seconds.
  */
-export const STAND_IN_LEVEL_STEPS = true;
+export const LEVEL_STEPS = true;
+/** The product's rule does not step up again to a level it stepped down from (see `LEVEL_STEPS`). A builder's word (`level=from-high`) runs the plain rule. */
+export const LEVEL_ONCE = true;
 
 /** The three levels, heaviest first. */
 export const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
@@ -110,10 +113,12 @@ export interface LevelRule {
 
 /**
  * The rule that steps a level. `steps` false (a level forced by a word of the address) keeps the level for good
- * and still reads the rate.
+ * and still reads the rate. `once` true: a level stepped down from is not stepped up to again.
  */
-export function createLevelRule(start: Level, floors: Record<Level, number>, by: LevelRead['by'], probe: LevelProbe | null, steps = true): LevelRule {
+export function createLevelRule(start: Level, floors: Record<Level, number>, by: LevelRead['by'], probe: LevelProbe | null, steps = true, once = false): LevelRule {
   let level = start;
+  /** The levels stepped down from (`once`). */
+  const left = new Set<Level>();
   /** The frames of the last `LEVEL_RATE_SECONDS`, the clock's seconds at each, oldest first. */
   let drawn: number[] = [];
   /** Nothing is counted before this. */
@@ -146,8 +151,9 @@ export function createLevelRule(start: Level, floors: Record<Level, number>, by:
       if (down !== null && rate < floors[level]) underSince ??= now; else underSince = null;
       if (up !== null && rate >= floors[up] * LEVEL_WELL_OVER) overSince ??= now; else overSince = null;
       if (!steps) return null;
-      const to = underSince !== null && now - underSince >= LEVEL_DOWN_SECONDS ? down : overSince !== null && now - overSince >= LEVEL_UP_SECONDS ? up : null;
+      const to = underSince !== null && now - underSince >= LEVEL_DOWN_SECONDS ? down : overSince !== null && now - overSince >= LEVEL_UP_SECONDS && !(once && up !== null && left.has(up)) ? up : null;
       if (to === null) return null;
+      if (to === down) left.add(level);
       taken.push({ from: level, to, atSeconds: now, rate });
       level = to;
       // The frame after a step is a start of drawing: what the step itself cost is not counted against the new level.
