@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
+      "sha256": "556344b989de4dc5ff3e7820b5c4a4b764783e52dbf2f393ade2b641dc9d2db7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -150,8 +150,8 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "ac404bfbe0e235ff0ef25a9d6901420f55e070395f524bca44e1f01d10597083",
-      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search is a plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
+      "sha256": "8930448b299f07ef07abaf809a7b5016c2a7050ebf965dbff0ebf60ed1bbb24f",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search stands on the scene soft and dimmed where the canvas draws the glass (the panel `search-ground`, a first form of Dec 11, 2026, as approved iPhone 15 has it), the layer clear; where the canvas draws no panels it is the plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
     },
     {
       "name": "interface-panels",
