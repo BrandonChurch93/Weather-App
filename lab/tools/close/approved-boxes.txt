@@ -1,0 +1,53 @@
+THE GLASS'S BOX ON THE APPROVED CLOSE PICTURE OF EVERY KIND THAT HAS ONE
+Read Dec 8, 2026, 7:14 PM to 7:28 PM MT, for the close view's box by kind (fault 286; the lead's order of 7:14 PM).
+Pictures: references/approved/showcases/Weather App - Showcase <Kind> - 2816x1584.{jpg|png}. All numbers are px of 2,816 by 1,584,
+the first px column or row of the glass on that side and the last; width = right - left + 1, height = bottom - top + 1.
+
+R = the ruler's reading (lab/tools/close/ruler.py: at least three of its five strengths agree), then SEEN by eye at 1 to 1
+    and within 4 px of what the eye reads.
+H = by hand: read by eye in a window of the picture shown at 1 px to 3, a tick every 10 px.
+The +- beside each number is how far the eye could be off. No side is in this table that an eye did not see at 1 to 1.
+The box is the GLASS only. Second objects are left out and named in the note (ruled 7:22 PM: the thermometers stay out).
+
+kind                             left       right         top      bottom  width height  w/2816  h/1584  note
+the sun's family
+Sunny                       872 R +-4  1923 R +-4   249 R +-4  1281 H +-3   1052   1033   0.374   0.652  the sun with its rays
+Hot                         800 R +-4  1988 R +-4    59 R +-4  1195 R +-4   1189   1137   0.422   0.718  the sun with its rays; LEFT OUT: the thermometer beside it (a second object)
+Haze                        998 H +-3  1860 H +-3   278 R +-4  1129 H +-3    863    852   0.306   0.538  the ruler's right 1799 stopped short of a thin ray tip
+Smoke                       993 R +-4  1861 R +-4   234 R +-4  1076 H +-3    869    843   0.309   0.532
+Cold                        958 H +-3  1814 H +-3   181 H +-3  1161 H +-3    857    981   0.304   0.619  the snowflake; LEFT OUT: the thermometer beside it (a second object)
+the other kinds
+Blizzard                    798 H +-3  2086 H +-3   232 H +-3   998 H +-5   1289    767   0.458   0.484  left is the snow crust on the glass (the glass under it about 815); snow grains on the top to 225; the ruler's left 754 was a snow streak
+Clear Night                1066 H +-3  1886 R +-4   266 R +-4  1160 R +-4    821    895   0.292   0.565  the crescent; LEFT OUT: the small stars; the ruler's left 1062 was the glow
+Clear Night Moon Down       942 R +-4  1747 R +-4   289 R +-4  1209 R +-4    806    921   0.286   0.581  the large star; LEFT OUT: the three small stars
+Cloudy                      729 R +-4  2128 R +-4   215 R +-4  1060 R +-4   1400    846   0.497   0.534
+Dust                        595 H +-3  2214 H +-3   264 H +-3  1094 H +-3   1620    831   0.575   0.525  the glass ribbons; LEFT OUT: the dust beyond the glass (THE TAIL, below)
+Fog                         752 R +-4  2148 R +-4   236 R +-4  1078 H +-4   1397    843   0.496   0.532  bottom lies in the fog; a drop under it to 1083
+Freezing Rain and Sleet     810 R +-4  2063 R +-4   190 R +-4  925 H +-12   1254    736   0.445   0.465  bottom is the cloud's underside between the icicles; the longest icicle's tip 1325 and its drop 1352, at x 1447; the ruler's 964 was in the icicles
+Full Moon                   987 R +-4  1815 R +-4   296 H +-4  1116 R +-4    829    821   0.294   0.518  a glow sits on the top from 288; LEFT OUT: the small stars
+Heavy Rain                  676 H +-3  2216 H +-3   178 H +-3  1040 H +-8   1541    863   0.547   0.545  bottom ragged with drips
+Hurricane                   472 H +-3  2269 H +-3   115 H +-3 1310 H +-12   1798   1196   0.638   0.755  tip to tip of the two glass arms; the lower arm's bottom lies in the spray; LEFT OUT: the vapour beyond the glass
+Northern Lights             911 R +-4  1964 R +-4   205 R +-4  1221 R +-4   1054   1017   0.374   0.642  the crescent; bottom rim frosted
+Partly Cloudy               663 R +-4  1997 R +-4   170 R +-4  1094 R +-4   1335    925   0.474   0.584  right and top are the sun's ray tips (cloud and sun are one piece)
+Partly Cloudy Night         925 R +-4  1902 R +-4   185 H +-3  1213 H +-3    978   1029   0.347   0.650  LEFT OUT: the small stars; the ruler's top 180 and bottom 1216 lay 5 and 3 px outside the rim
+Rain                        765 R +-4  2156 R +-4   239 R +-4  1056 H +-4   1392    818   0.494   0.516  the ruler's bottom 1013 was 43 px short
+Rain With a Rainbow         813 H +-3  2131 R +-4   176 R +-4   972 H +-4   1319    797   0.468   0.503  the ruler's bottom 908 was 64 px short; its left 808 was the glow
+Showers                     644 H +-3  1959 H +-3   172 H +-3  1090 H +-3   1316    919   0.467   0.580  right and top are the sun's ray tips; the cloud's own right is 1831
+Snow                        784 H +-3  2088 R +-4   202 R +-4   972 H +-4   1305    771   0.463   0.487  top is the snow crust; the ruler's bottom 920 was 52 px short; its left 778 was 6 px outside
+Thunderstorm                819 R +-4  2070 R +-4   225 R +-4   985 H +-8   1252    761   0.445   0.480  bottom lies behind the bolt's glare; the ruler's 939 was 46 px short
+Tornado                     568 H +-3  2285 R +-4   186 R +-4   975 H +-3   1718    790   0.610   0.499  the cloud; LEFT OUT: the funnel under it (reaches the sea at about 1390, read off a reduced copy, not at 1 to 1)
+Windy                       511 H +-3  2203 R +-4   247 H +-3  1145 H +-3   1693    899   0.601   0.568  the glass ribbons; LEFT OUT: the vapour (over the top curl to 217; THE TAIL, below)
+
+THE TWO TAILS, by hand:
+Dust: the dust stream leaves the glass on the right and runs to the frame's RIGHT EDGE (seen at 1 to 1 up to x 2816, at y about 760 to 850).
+Windy: the vapour leaves the glass on the right and runs to the frame's RIGHT EDGE (seen at 1 to 1 to x 2780 at y 600 to 720; at the edge on a 1-in-2 copy).
+Neither tail ends inside the picture, so neither has a length to give.
+
+THE HEIGHT WITH THE FALL, by hand, +-15 px (kit/02-SUBJECT.md line 158; ruled 7:22 PM, D356: the approved pictures govern):
+Rain With a Rainbow: top 176 to the sea at about 1450 = 1,275 px, 0.805 of the frame's height.
+Snow: top 202 to the flakes lying on the sea at about 1400 = 1,199 px, 0.757; to the lowest patch at about 1515 = 1,314 px, 0.830.
+The fall's reach on Heavy Rain, Rain, Showers, Thunderstorm and Freezing Rain: NOT READ (not asked).
+
+WHAT THE RULER MAY NOT SAY (found while the table was read): the BOTTOM of a cloud with a fall under it. Its rule stopped 43 to 64 px
+short of the glass on Rain, Rain With a Rainbow, Snow and Thunderstorm and ran 39 px into the icicles on Freezing Rain. From Dec 8,
+7:30 PM the ruler prints NOT READ for that side (`python3 ruler.py fall <picture>`); it is read by hand.

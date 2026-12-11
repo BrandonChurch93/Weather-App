@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { DECK, DECK_SHEET, DECK_SHUT, FAR_AIR, NIGHT } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
-import { deckShare, deckThrough, farVisibilityKm, fills, ownLightOf, sunDirect } from '../src/world/sky/air';
+import { deckDusk, deckShare, deckThrough, farVisibilityKm, fills, ownLightOf, sunDirect } from '../src/world/sky/air';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
 
@@ -72,11 +72,14 @@ describe('the sun through the deck\'s sheet', () => {
       expect(u.uDeckThrough.value, kind).toBe(depth === undefined || NIGHT.clearKinds.includes(kind) ? 0 : deckThrough(kind, Math.sin(60 * RAD)));
       expect(three(u, 'uNightCloud')[2], kind).toBe(NIGHT.clearKinds.includes(kind) ? 0 : deckShare(kind));
     }
-    // A kind with no term has the fills of the deck with none handed, by its own air: the rainbow's, the storm's, the snow's.
+    // A kind with no term has the fills of the deck with none handed, by its own air: the rainbow's, the storm's, the
+    // tornado's. The snow's has none either, and its own row by day (fault 349: DECK_SHEET.dayByKind, deckDusk).
+    for (const kind of ['rainbow', 'thunderstorm', 'tornado']) expect(deckDusk(kind, 60), kind).toEqual([0, 0, 0]);
+    expect(deckDusk('snow', 60)).toEqual([...DECK_SHEET.dayByKind.snow!]);
     for (const kind of ['rainbow', 'thunderstorm', 'snow', 'tornado']) {
       const u = sky(kind, 60);
       expect(u.uDeckThrough.value, kind).toBe(0);
-      const plain = fills(60, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm(kind, undefined), ownLightOf(kind));
+      const plain = fills(60, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm(kind, undefined), ownLightOf(kind), 0, deckDusk(kind, 60));
       expect(three(u, 'uZenithLight'), kind).toEqual(plain.zenith);
       expect(three(u, 'uSeaUp'), kind).toEqual(plain.seaUp);
     }

@@ -1,0 +1,42 @@
+diff --git a/src/world/light/post.ts b/src/world/light/post.ts
+index 46786ded..cda11240 100644
+--- a/src/world/light/post.ts
++++ b/src/world/light/post.ts
+@@ -7,6 +7,7 @@ export const POST_FRAG = /* glsl */ `
+ ${GUARD}
+ varying vec2 vUv; uniform sampler2D uTex, uBloom1, uBloom2, uBloom3;
+ uniform float uBloom, uExposure, uContrast, uSat, uGrainSd, uDither; uniform vec2 uSeedFrame;
++uniform float uLabCurve, uLabFit; // LAB ONLY (the look lock's trial): never a head
+ float hashf(uvec3 v){
+   uint h = v.x * 1973u + v.y * 9277u + v.z * 26699u + 1u;
+   h ^= h << 13; h ^= h >> 17; h ^= h << 5; h *= 2654435761u; h ^= h >> 15;
+@@ -17,7 +18,7 @@ void main(){
+   if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta
+   // The glow: three soft copies of what is brighter than the threshold, at the config's strength (zero draws none).
+   c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (uBloom / 3.0);
+-  c = AgXToneMapping(max(c, vec3(0.0)));
++  if (uLabCurve > 1.5) c = AgXToneMapping(c); else if (uLabCurve > 0.5) c = ACESFilmicToneMapping(max(c, vec3(0.0)) * uLabFit); else c = AgXToneMapping(max(c, vec3(0.0)));
+   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+   c = mix(vec3(l), c, uSat);
+   c = vec3(safePow(c.r, uContrast), safePow(c.g, uContrast), safePow(c.b, uContrast));
+diff --git a/src/world/pipeline.ts b/src/world/pipeline.ts
+index 35378867..17406f04 100644
+--- a/src/world/pipeline.ts
++++ b/src/world/pipeline.ts
+@@ -629,7 +629,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
+   const sCopy = single(new THREE.Mesh(quad, copyMat));
+   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
+-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
++    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uLabCurve: { value: 0 }, uLabFit: { value: 1 }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
+   const sPost = single(new THREE.Mesh(quad, postMat));
+   // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
+   const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
+@@ -1226,6 +1226,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
+     }
+     // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
+     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
++    { const lab = (globalThis as { __look?: { sat?: number; contrast?: number; curve?: number; fit?: number } }).__look; postMat.uniforms.uSat.value = lab?.sat ?? GRADE.saturation; postMat.uniforms.uContrast.value = lab?.contrast ?? GRADE.contrast; postMat.uniforms.uLabCurve.value = lab?.curve ?? 0; postMat.uniforms.uLabFit.value = lab?.fit ?? 1; } // LAB ONLY (the look lock's trial): never a head
+     // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
+     const plain = view === RAW_VIEW || layer !== undefined;
+     if (!plain) drawGlow(r);

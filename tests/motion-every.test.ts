@@ -61,6 +61,33 @@ const cameraApart = (now: number, was: number, i: number): number => {
   const turn = apart % motion.motionSettings.WHOLE_TURN_DEG;
   return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
 };
+/**
+ * How many times shorter than the move its camera's own span is: the traveller named `camera` in `move.travels`, its
+ * `fromBeat` to its `toBeat` (src/motion/moves.ts). 1 where the move names no camera traveller, or one with no span, or
+ * one that spans the whole move: the bound is then the whole move's, as it was.
+ */
+const cameraSpanTimes = (move: motion.MoveSpec): number => {
+  const camera = move.travels.find((one) => one.name === 'camera');
+  const span = camera ? camera.toBeat - camera.fromBeat : 0;
+  return span > 0 && span < move.lengthBeats ? move.lengthBeats / span : 1;
+};
+/** The camera's largest step in one frame: FASTEST times its mean step over its own span, of a move of `wholeFrames` frames. */
+const cameraMost = (from: number[], to: number[], wholeFrames: number, times: number): number[] => from.map((value, i) => ((cameraApart(to[i], value, i) * FASTEST) / wholeFrames) * times + 1e-9);
+/** Where a live move stands in its own written beats at a motion time: the share of its time gone (it ends on a beat, `moveEndBars`) times its length. */
+const moveBeatAt = (move: motion.MoveSpec, startBars: number, bars: number): number => {
+  const length = motion.moveEndBars(move, startBars) - startBars;
+  return length <= 0 ? move.lengthBeats : Math.min(Math.max((bars - startBars) / length, 0), 1) * move.lengthBeats;
+};
+/**
+ * Whether the step into a frame is inside the camera's own window: some of the frame's beats, from `beatWas` to `beat`, lie
+ * between the camera traveller's `fromBeat` and its `toBeat`; a frame that only touches an edge (within `NEAR_A_BEAT`) is outside.
+ * Never where the bound is the whole move's (`cameraSpanTimes` 1). Outside the window the camera is held to the whole move's
+ * bound, as it was before the span was taken.
+ */
+const inCameraWindow = (move: motion.MoveSpec, beatWas: number, beat: number): boolean => {
+  const camera = move.travels.find((one) => one.name === 'camera');
+  return camera !== undefined && cameraSpanTimes(move) !== 1 && beat > camera.fromBeat + motion.NEAR_A_BEAT && beatWas < camera.toBeat - motion.NEAR_A_BEAT;
+};
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 /**
  * What travels (MOTION 9.4; src/motion/travellers.ts) comes and goes with no arrival and still never whole in one frame: a
@@ -123,7 +150,10 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const onlyB = [...inB].filter((id) => !inA.has(id) && !WORLD_FALLING.includes(id));
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
-  const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);
+  // The mean step is taken over the whole move, and inside the camera's own window over the camera's own span as the move names it.
+  const wholeMost = cameraMost(cameraNumbers(a.camera), cameraNumbers(b.camera), lengthFrames, 1);
+  const windowMost = cameraMost(cameraNumbers(a.camera), cameraNumbers(b.camera), lengthFrames, cameraSpanTimes(leg.move));
+  let beatWas = 0;
   const scaleMost = (Math.abs(motion.timeScale(kindOf(to)) - motion.timeScale(kindOf(from))) * FASTEST) / FRAMES_PER_BAR + 1e-9;
   let before: motion.StagedMove = a;
   let phase = motion.loopPhase(START_BARS);
@@ -190,6 +220,8 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const scaleWas = (before.air as { timeScale?: number }).timeScale;
     if (f > 0 && typeof scaleNow === 'number' && typeof scaleWas === 'number' && Math.abs(scaleNow - scaleWas) > scaleMost) wrong.push(`${label}, frame ${f}: S steps ${Math.abs(scaleNow - scaleWas)}`);
     // The camera never steps.
+    const beat = moveBeatAt(leg.move, START_BARS, bars);
+    const most = inCameraWindow(leg.move, beatWas, beat) ? windowMost : wholeMost;
     const cameraNow = cameraNumbers(staged.camera);
     const cameraWas = cameraNumbers(before.camera);
     cameraNow.forEach((value, i) => {
@@ -197,6 +229,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     });
     before = staged;
     last = staged;
+    beatWas = beat;
   }
   const end = START_BARS + frames * FRAME_BARS;
   if (!stops) {

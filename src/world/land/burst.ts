@@ -63,9 +63,9 @@ export function burstHour(sunDeg: number | undefined, set: typeof MAP_CLOUDS.hou
   return sunDeg === undefined ? 1 : Math.min(set.most, exposureOf(set.fitSunDeg) / exposureOf(sunDeg));
 }
 
-/** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73). */
+/** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73); `keep`: its cores, the last specks laid, which a thinned field keeps (./towns.ts). */
 export function burstLook(set: BurstSet = MAP_CLOUDS.cell.burst): typeof TOWNS {
-  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx } as unknown as typeof TOWNS;
+  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx, keep: set.cores.length } as unknown as typeof TOWNS;
 }
 
 /**

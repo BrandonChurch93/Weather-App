@@ -2,9 +2,6 @@
 // list and a formula of the share of the loop. No state and no clock: a flake is found again on any frame asked alone.
 // Each flake falls at its own steady speed, sways, rocks and spins; each takes the whole number of falls, sways and
 // turns a loop nearest its own (MOTION 2, Physical speed against the bar), so the loop closes.
-import { labList, labNum } from './lab';
-const LAB_LANES = labList('lablanes'), LAB_BEATS = labList('labbeats'), LAB_SIZES = labList('labsizes'); // LAB: a deal by list
-import type { Landing } from './hits';
 import { stream } from '../shared/seed';
 import { RAIN, SNOW } from './settings';
 
@@ -17,10 +14,6 @@ export interface Flake {
   sizeM: number; size01: number;
   /** Its own speed as a share of the fall's speeds, and where in its fall it is at the loop's start. */
   speed01: number; phase: number;
-  /** LAB (lablay): a large flake of the near layer. */
-  near?: boolean;
-  /** LAB (lablay=2, labspread): how much faster than the lattice's own speed this flake falls, a share (0: the lattice's). It is born on the lattice's beat, reaches the water early and is gone until its next birth. */
-  quick?: number;
   swayTurns: number; swayPhase: number;
   rockTurns: number; rockPhase: number;
   /** Whole turns a loop about its upright, signed. */
@@ -57,16 +50,10 @@ export function buildFlakes(seed: number, loopS: number, large: number = Math.ma
     const rnd = stream(seed, name), sizes = isLarge ? SNOW.large.sizeM : SNOW.small.sizeM;
     for (let i = 0; i < count; i++) {
       const size01 = rnd(), spin = whole(loopS, 1 / mix(SNOW.spinPerS, rnd()));
-      // LAB, lablay=1: the large flakes shown stand in two layers, the near (every other one, larger, nearer, faster) and
-      // the far; in a layer every flake falls at the layer's one speed in its own lane, its neighbour 0.382 of a fall
-      // behind, so no two of a layer can meet; a near one passes a far one as depth does.
-      // lablay=2: all of them at ONE speed, each in its own lane, the next lane `labstep` of a fall behind (a lattice: no two can meet); every other one is the larger, nearer kind.
-      const lay = isLarge && labNum('lablay', 0) > 0, one = labNum('lablay', 0) > 1, step = labNum('labstep', 0.381966), shownN = Math.round(SNOW.count[SNOW.word]! * labNum('labflakes')), isNear = i % 2 === 0, j = i >> 1, inLayer = Math.max(1, isNear ? Math.ceil(shownN / 2) : Math.floor(shownN / 2));
       out.push({
-        ...(lay ? { near: isNear } : {}), ...(one ? { quick: labNum('labspread', 0) * ((i * labNum('labmul', 0.618034)) % 1) } : {}),
-        large: isLarge, size01, sizeM: isLarge && LAB_SIZES[i] ? LAB_SIZES[i]! / 1000 : mix(sizes, size01),
+        large: isLarge, size01, sizeM: mix(sizes, size01),
         // The speeds are dealt evenly through the list, each with its own jitter: no run of flakes falls alike.
-        speed01: lay ? (rnd(), one ? 0.5 : isNear ? 0.75 : 0.25) : (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: one ? LAB_LANES[i] ?? (((i * labNum('labstride')) % Math.max(shownN, 1)) + 0.5) / Math.max(shownN, 1) % 1 : lay ? ((j + (isNear ? 0.5 : 1)) / inLayer) % 1 : (0.5 + (i + 1) * SNOW.lay.across) % 1, start: one ? LAB_BEATS[i] ?? (i * step) % 1 : lay ? (j * 0.381966 + (isNear ? 0 : 0.19)) % 1 : (0.5 + (i + 1) * SNOW.lay.phase) % 1,
+        speed01: (((i * 0.618034) % 1) + rnd() * 0.05) % 1, phase: rnd(), lane: (0.5 + (i + 1) * SNOW.lay.across) % 1, start: (0.5 + (i + 1) * SNOW.lay.phase) % 1,
         swayTurns: whole(loopS, mix(SNOW.sway.periodS, rnd())), swayPhase: rnd(),
         rockTurns: whole(loopS, mix(SNOW.rock.periodS, rnd())), rockPhase: rnd(),
         spinTurns: rnd() < 0.5 ? -spin : spin,
@@ -145,7 +132,7 @@ export function snowFallMS(flake: Flake, windMph: number): number {
 
 /** How many times a loop a falling flake falls its box, and its speed by that, shown m/s. */
 export function flakeFalls(flake: Flake, loopS: number, topM: number, windMph = 0): { falls: number; speedMS: number } {
-  const falls = Math.max(1, Math.round((loopS * snowFallMS(flake, windMph) * labNum('labfall')) / topM)); // LAB: the fall's tempo alone
+  const falls = Math.max(1, Math.round((loopS * snowFallMS(flake, windMph)) / topM));
   return { falls, speedMS: (topM * falls) / loopS };
 }
 
@@ -155,11 +142,10 @@ export function flakeFalls(flake: Flake, loopS: number, topM: number, windMph = 
  * not spin.
  */
 export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox, air: SnowAir, S: number, reduced = false, inBox = false): FlakeNow {
-  const sizeM = air.driving ? mix(SNOW.driving.sizeM, flake.size01) : flake.sizeM * (flake.large ? (flake.near !== false ? labNum('labsize') : labNum('labfar')) : 1); // LAB: the large flakes larger (with lablay the near layer's alone, the far layer's by labfar)
-  const sway = SNOW.sway.perSize * sizeM * (flake.large && !air.driving ? labNum('labsway') : 1) * Math.sin(TURN * (flake.swayTurns * loop + flake.swayPhase));
-  // LAB, labswing=<degrees>: the turn about its upright is a slow swing of that many degrees each way about facing the eye (never edge on), by its own spin's count of the loop.
-  const swing = labNum('labswing', 0), swingAt = Math.sin(TURN * (flake.spinTurns * loop + flake.rockPhase)), turn = swing > 0 && !air.driving ? (reduced ? 0 : swing * RAD * (labNum('labdwell', 0) > 0 ? swingAt * swingAt * swingAt : swingAt)) : flake.turn0 + (reduced ? 0 : TURN * flake.spinTurns * loop); // labdwell=1: it dwells facing the eye and turns to its edge briefly
-  const rock = SNOW.rock.deg * RAD * Math.sin(TURN * (Math.max(1, Math.round(flake.rockTurns / labNum('labrock'))) * loop + flake.rockPhase)); // LAB, labrock=<k>: the rock's period so many times longer
+  const sizeM = air.driving ? mix(SNOW.driving.sizeM, flake.size01) : flake.sizeM;
+  const sway = SNOW.sway.perSize * sizeM * Math.sin(TURN * (flake.swayTurns * loop + flake.swayPhase));
+  const turn = flake.turn0 + (reduced ? 0 : TURN * flake.spinTurns * loop);
+  const rock = SNOW.rock.deg * RAD * Math.sin(TURN * (flake.rockTurns * loop + flake.rockPhase));
   let falls: number, x: number, y: number, z: number, low: number;
   const speed = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary), side = air.across < 0 ? -1 : 1;
   if (air.driving && inBox) {
@@ -202,32 +188,11 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   }
   const fall = flakeFalls(flake, loopS, box.top, air.windMph);
   falls = fall.falls;
-  const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, beat = total - Math.floor(total), quick = 1 + (flake.quick ?? 0), u = Math.min(beat * quick, 1); // LAB: a quick flake's fall is over before its beat is
+  const total = loop * falls + (flake.large ? flake.start : flake.phase), n = Math.floor(total) % falls, u = total - Math.floor(total);
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
-  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / labNum('labfall'), S) * u * box.top + sway;
+  x = box.x + (flake.large ? flake.lane - 0.5 + (fallShare(flake.own, 2 * n) - 0.5) * SNOW.lay.jitter : fallShare(flake.own, 2 * n) - 0.5) * box.w + air.across * snowLeanTan(air.windMph, fall.speedMS / SNOW.tempo, S) * u * box.top + sway;
   y = box.top * (1 - u);
-  z = box.z + mix(depth, flake.near === undefined ? fallShare(flake.own, 2 * n + 1) : flake.near ? 0.7 + 0.3 * fallShare(flake.own, 2 * n + 1) : 0.4 * fallShare(flake.own, 2 * n + 1)) * box.d; // LAB: the layers' depths
-  low = smooth(u / (SNOW.ends.grow * labNum('labgrow'))) * smooth((1 - u) / SNOW.ends.melt);
-  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls / quick, speedMS: fall.speedMS * quick, pathRad: -Math.PI / 2, layer: -1 };
-}
-
-/**
- * LAB (the seam to the water, MOTION 3.9 "A flake settles on the water with one faint dimple and ring"): every landing
- * of the loop's large flakes on the resting water, in the list's order, in the rain's own shape (./hits.ts), so the
- * water's `ringStamps` reads it as it reads the rain's. The place is the flake's own at the end of that fall (its
- * lane, its lean, its sway of that instant), the second is the shown second of the loop it reaches the water, the
- * size its width in mm, the number its place in `flakes`. A driven snow lands none here.
- */
-export function flakeLandings(flakes: readonly Flake[], loopS: number, box: SnowBox, air: SnowAir, S: number): Landing[] {
-  const out: Landing[] = [];
-  if (air.driving) return out;
-  flakes.forEach((flake, id) => {
-    if (!flake.large) return;
-    const falls = flakeFalls(flake, loopS, box.top, air.windMph).falls;
-    for (let k = 1; k <= falls; k++) {
-      const share = (k - 1 - flake.start + 1 / (1 + (flake.quick ?? 0))) / falls, last = flakeAt(flake, share - 1e-7, loopS, box, air, S);
-      out.push({ x: last.x, z: last.z, landS: (share - Math.floor(share)) * loopS, sizeMm: last.sizeM * 1000, id });
-    }
-  });
-  return out;
+  z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
+  low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
+  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: fall.speedMS, pathRad: -Math.PI / 2, layer: -1 };
 }

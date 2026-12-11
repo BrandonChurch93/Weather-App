@@ -227,6 +227,11 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     // The soft shade's amount, before the sky that reads it: only in a frame that carries a shade with blocks.
     const depth = u.uSoftShadeDepth?.value, blocks = u.uSoftShadeBlockCount?.value;
     const shaded = u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0;
+    // Its holder is written here and nowhere else, once a frame and true to that frame: the amount's picture where the
+    // frame is shaded, none where it is not (a close view with the interface off has a depth and no blocks, and read
+    // the amount a frame with type had left: fault 329). One value for both ends of a move: the shade's holders are
+    // the frame's, filled once (`setSkyShade`), and no end changes them. The door writes none: nothing reads its texels.
+    if (door === undefined && u.uSoftShadeNeed) u.uSoftShadeNeed.value = shaded ? need.texture : null;
     for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
     for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
     // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
@@ -240,7 +245,6 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
       const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
       if (at(4) && lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
       if (shaded || door !== undefined) {
-        if (shaded && (at(1) || at(3))) u.uSoftShadeNeed!.value = need.texture;
         if (at(1)) {
           // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
           // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).

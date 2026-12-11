@@ -24,15 +24,15 @@ describe('the sheet at twilight', () => {
     }
   });
 
-  it('is whole with the sun on or under the horizon and nothing from the upper height up', () => {
+  it('is the dawn set with the sun on or under the horizon and the day set from the turn\'s end up (fault 349)', () => {
     for (const [kind, shares] of Object.entries(DECK_SHEET.duskByKind)) {
       expect(deckDusk(kind, -1.8)).toEqual([...shares]);
       expect(deckDusk(kind, 0)).toEqual([...shares]);
       expect(deckDusk(kind, -12)).toEqual([...shares]);
-      expect(deckDusk(kind, DECK_SHEET.duskDayDeg[1])).toEqual([0, 0, 0]);
-      expect(deckDusk(kind, 40)).toEqual([0, 0, 0]);
-      const mid = deckDusk(kind, 3);
-      for (let i = 0; i < 3; i++) { expect(mid[i]).toBeGreaterThan(0); expect(mid[i]).toBeLessThan(shares[i]!); }
+      const day = DECK_SHEET.dayByKind[kind]!;
+      for (const deg of [DECK_SHEET.dayByDeg, 40]) deckDusk(kind, deg).forEach((v, i) => expect(v).toBeCloseTo(day[i]!, 9));
+      const mid = deckDusk(kind, DECK_SHEET.dayByDeg / 2);
+      for (let i = 0; i < 3; i++) expect(mid[i]).toBeCloseTo((shares[i]! + day[i]!) / 2, 9);
     }
     expect(deckDusk('showers', -1.8)).toEqual([0, 0, 0]);
     expect(deckDusk(undefined, -1.8)).toEqual([0, 0, 0]);

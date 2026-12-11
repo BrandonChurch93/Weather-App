@@ -93,7 +93,7 @@ export function streetSlots(): Slot[] {
   const loopSeconds = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
   const count = Math.round(RAIN.bornPerShownSecond * loopSeconds);
   const flat: Lobe = [0, STREET_AIR.flatLobe.underM + STREET_AIR.flatLobe.radiusM, 0, STREET_AIR.flatLobe.radiusM];
-  return buildSlots(config.seed, count, [flat], GLASS.smoothK, RAIN, MOTION.g, MOTION.S).list;
+  return buildSlots(config.seed, count, [flat], GLASS.smoothK, RAIN, MOTION.g, RAIN.S).list;
 }
 
 /** One drop of the street's air: a slot, laid across the street and into its depth. */

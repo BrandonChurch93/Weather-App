@@ -5,7 +5,6 @@
 // of its own but the falling flake's body (SNOW.glass.frost.tint, the lead's ruling of Dec 8, 2026, 9:42 PM MT).
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
 // Smoke's embers (`smoke-embers`): crumbs of the smoke sun's own coal, small balls through the family's dress of that sun.
-import { labNum } from './lab';
 import { BufferAttribute, Camera, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glass/dress';
@@ -28,7 +27,7 @@ const middle = (range: readonly [number, number]): number => (range[0] + range[1
 /** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */
 export function snowBox(object: WorldObject): SnowBox {
   const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
-  return { x, z, w: w * sx * labNum('labwide'), d: d * sz, top: y + (h * sy) / 2 + labNum('labtop', 0), h: h * sy }; // LAB: the fall wider, and born so many metres higher (at the cloud's base)
+  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2, h: h * sy };
 }
 
 /**
@@ -64,7 +63,7 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
   const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
   const list = driving
     ? [...small, ...large].slice(0, Math.round(flecks * k))
-    : [...large.slice(0, Math.round(snowCount(word) * k * labNum('labflakes'))), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k * labNum('labsmall')))]; // LAB: fewer large flakes, the small ones by their own word
+    : [...large.slice(0, Math.round(snowCount(word) * k)), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k))];
   return { list, stoppedS: births.stoppedS, startedS: births.startedS };
 }
 
@@ -98,7 +97,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     if (!one) {
       const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
       const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw, true);
-      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : labNum('labrim', glass.rim), ...(!fleck && labNum('labwarm', 0) > 0 ? { rimTint: [1, 0.88, 0.75] as const } : {}), /* LAB, labwarm=1: the bright lines in the flake's cream */ rimThin: fleck ? 0 : labNum('labrimthin', glass.rimThin), blur: glass.blur * labNum('labblur'), edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx * labNum('labedge'), ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright * labNum('labbright'), cover: glass.frost.cover * (fleck ? 1 : labNum('labcover')), sun: glass.frost.sun, fill: fleck ? layers.fill : (glass.frost.fill.map((v) => v * labNum('labfill')) as unknown as typeof glass.frost.fill), facet: fleck ? layers.facet : labNum('labfacet', glass.frost.facet), /* LAB: the falling flake's frost */ ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : make === 'small' ? glass.grainCoverPx : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: fleck ? layers.fill : glass.frost.fill, facet: fleck ? layers.facet : glass.frost.facet, ...(fleck ? {} : { tint: glass.frost.tint }) } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
       // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
       if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
       dresses.set(make, one);

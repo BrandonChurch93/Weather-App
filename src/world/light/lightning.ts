@@ -51,6 +51,13 @@ const MOTION_BEATS_PER_BAR = MOTION.beatsPerBar; // the schedule's round in beat
  *   and the type do not brighten; each seat that is to brighten (the vapour, the glass's lines, the rain's dots, the
  *   water's column, the ring's rim) shows it by its own named share. At another sun height it is given so that light
  *   times exposure stays what it was fit at, `most` times at the most.
+ * - `near`: what a near view leaves of the stroke's lights (fault 318; law M10: no stroke raises the frame's mean
+ *   brightness by more than 10 in 100). The lights are whole while the cloud's box (its width times its height as the
+ *   frame sees them) fills no more than `area` of the frame, and the square root of `area` over that share above it
+ *   (`closeCut`). MEASURED, Dec 9, 2026, on the close view (`?diag=closeup&kind=thunderstorm`, Desktop, the strike's
+ *   first three frames over the frame before it): the mean rose 8.64, 11.20 and 9.56 in 100 whole, 7.36, 9.34 and
+ *   7.92 with this; the Now page on Desktop at the strike is the same pixels with it and without (its cloud is
+ *   under `area`). The Storm tower's stroke and the Map's cell do not read it.
  * - `gap`: the guard (D12, law M10; the lead's order of Dec 6, 2026, 9:06 AM MT): a flash that starts within `beats`
  *   beats of the one before, or within `leastS` seconds where those beats are shorter, is not drawn.
  * - `white`: the level called white (D13), a share of full scale on each of the three channels of the shown frame.
@@ -69,6 +76,7 @@ export const LIGHTNING = {
   rgb: [0.116, 0.084, 0.145] as const,
   fitSunDeg: -18,
   most: 4,
+  near: { area: 0.1 },
   gap: { beats: 3, leastS: 1.1 },
   white: 240 / 255,
 } as const;
@@ -208,4 +216,9 @@ export function lightningLights(flashes: readonly Flash[], body: FlashBody, expo
 /** The share of its fitted light the lightning shows at a sun height, by the exposure at the fit's height over the exposure now (`exposureOf`, the sky's): never more than `most`. */
 export function lightningShare(exposureAtFit: number, exposureNow: number): number {
   return Math.min(LIGHTNING.most, exposureAtFit / Math.max(exposureNow, 1e-9));
+}
+
+/** What the nearness of the view leaves of the stroke's lights (`LIGHTNING.near`), 0 to 1. `areaShare`: the cloud's box as a share of the frame's area. */
+export function closeCut(areaShare: number): number {
+  return Math.min(1, Math.sqrt(LIGHTNING.near.area / Math.max(areaShare, 1e-9)));
 }
