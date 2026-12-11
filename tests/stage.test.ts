@@ -294,7 +294,10 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'wind', unit: 'wind', hero: ['instrument-ring'], logged: { iphone: 'the ring of camera.heroes.instrumentRing is 8 px taller than the picture\'s' } },
   { route: 'pressure', unit: 'pressure', hero: ['instrument-ring'], logged: { iphone: 'as wind' } },
   { route: 'humidity', unit: 'humidity', hero: ['drop'], logged: { desktop: 'the drop of camera.heroes.drop is 10 px taller than the picture\'s', ipad: 'the same, 9 px' } },
-  { route: 'sun', unit: 'sun', hero: ['arch'] },
+  // Restated Dec 11, 2026 (the lead's order of 1:13 PM MT: a line that pins the stand-in is restated): the arch is built, one tube whose two
+  // outlines are the picture's by station and whose legs run on under the water, and its ticks stand inside it; the staged pieces' box is
+  // no longer the stand-in's two legs and a beam (Desktop was 38 px off the 14 px allowed).
+  { route: 'sun', unit: 'sun', hero: ['arch'], logged: { desktop: 'the built arch: its legs run on under the water', ipad: 'as desktop', iphone: 'as desktop' } },
   { route: 'moon', unit: 'moon', hero: ['moon-ball'], logged: { desktop: 'the ball is ruled a true circle of camera.heroes.ball.widthM; the picture\'s box is taller than wide', ipad: 'the same' } },
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
