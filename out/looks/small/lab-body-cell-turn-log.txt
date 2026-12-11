@@ -1,0 +1,6 @@
+== body-t1: lock taken 01:43:10 MT; 3 pages planned, 140 s with the spare; free 1802756096 B
+body1 e0 tier null programs 100 calls 138 hours 12 12d7c8c1fe errors 0 in 28.8 s
+body1 e1 tier null programs 101 calls 139 hours 12 d1a71d4166 errors 0 in 14.4 s
+body1 e2 tier null programs 101 calls 139 hours 12 1cb1e1fe18 errors 0 in 14.3 s
+body1 e3 tier null programs 101 calls 139 hours 12 0f55e03fc5 errors 0 in 14.3 s
+== body-t1: ended 01:44:34 MT, exit 0
