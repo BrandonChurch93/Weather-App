@@ -55,12 +55,15 @@
 //   `was:<name>` while it is drawn (src/ui/frame/slide.ts); where a build keeps one name, it is the left's while it
 //   stands nearer the walk's pose than its rest.
 //   - THE ROOM IS READ FROM THE TRAVEL ITSELF (the build has no readout of its steps, and their lengths are the
-//     stage's to name, D401 c): the stop where the longest way is half gone gives the room's other end, the move's
-//     first instant being its first where the ring arrives and the move's last its last where it leaves. The test
-//     holds the curve and the order, not the length.
-//   - THE OTHERS TRAVEL BY SWELL INSIDE THE ROOM: what is left of a way is 1 less swell(the room's share), within
-//     TRAVEL_WITHIN, at every stop, never growing; outside the room each stands within ROOM_WITHIN px (row 353's
-//     "within 1 px") of its rest (arriving) or of the walk's pose (leaving).
+//     stage's to name, D401 c; the lead's ruling of Dec 11, 2026, 1:18 AM MT): its END is the first stop from which
+//     EVERY travelling part is within ROOM_WITHIN px (row 353's "within 1 px") of its rest; its START is the move's
+//     first instant where the ring arrives and, where it leaves, the last stop at which every part is within
+//     ROOM_WITHIN px of the walk's pose. The test holds the curve and the order, not the length.
+//   - THE OTHERS TRAVEL BY SWELL, EACH ON ITS OWN CLOCK INSIDE THE ROOM (D401 b keeps the build's clocks by part:
+//     parts may start one after another): a part's clock is read from its own travel, between the stops, as the
+//     swell that is a quarter gone and three quarters gone where the part is; what is left of its way is 1 less
+//     swell(its clock's share), within TRAVEL_WITHIN, at every stop, never growing; outside the room each stands
+//     within ROOM_WITHIN px of its rest (arriving) or of the walk's pose (leaving).
 //   - AT THE FIRST FRAME: arriving, no hour of the ring is seen and every row of the list left is; leaving, every
 //     hour of the ring is seen whole on its seat and no row is.
 //   - THE WALK'S POSE IS THE START'S for every part SEEN in either stop, a piece of the layout left among them.
@@ -71,8 +74,8 @@
 //     hours are first seen one after another from NOW and are whole at the move's end; the rows are last seen one
 //     after another in the reverse of their opening order, none after the room's last stop or while any of the
 //     ring's parts is seen (a build whose rows are unseen from the walk on fails: a cut at the flip).
-//   - LEAVING: no hour is seen after the ring is no longer whole; none of the ring's parts is seen from the room's
-//     first stop on; no row is seen while any of the ring's parts is seen, and the rows are first seen in order.
+//   - LEAVING: no hour is seen after the ring is no longer whole; none of the ring's parts is seen in the room,
+//     after its first stop (the last in the walk's pose); no row is seen while any of the ring's parts is seen, and the rows are first seen in order.
 //   The ring's GLASS (the tube's arc, the canvas's) is not read here: it waits for a readout of the arc's share
 //   drawn (D401 c) and is `capture-ring`'s and the eye's until then.
 // SHORT IS NOT RUN unless asked for by name: fault 310, the tree's own at rest (the runtime has no Short and reads
@@ -386,35 +389,53 @@ for (const name of asked) {
         const lastSeen = (how, part) => ([...seq].reverse().find(({ one }) => how(one, part) > 0) ?? { n: -Infinity }).n;
         const inOrder = (numbers, down) => numbers.every((n, i) => i === 0 || (down ? n <= numbers[i - 1] : n >= numbers[i - 1]));
 
-        // THE ROOM, read from the travel itself: the stop where the longest way is half gone.
+        // THE ROOM, read from the travel itself (the lead's ruling of Dec 11, 2026, 1:18 AM MT): its end is the first
+        // stop from which every travelling part is within ROOM_WITHIN px of its rest; its start is the move's first
+        // instant where the ring arrives, the last stop at which every part is in the walk's pose where it leaves.
         const ways = travelling.map((part) => {
           const axis = Math.abs(first.parts[part].x - rest.parts[part].x) >= Math.abs(first.parts[part].y - rest.parts[part].y) ? 'x' : 'y';
           return { part, axis, whole: first.parts[part][axis] - rest.parts[part][axis] };
         });
         const leftOf = (one, way) => (one.parts[way.part][way.axis] - rest.parts[way.part][way.axis]) / way.whole;
         const timed = seq.filter((at) => at.share >= 0);
-        const lead = [...ways].sort((a, b) => Math.abs(b.whole) - Math.abs(a.whole))[0] ?? null;
-        let half = null;
-        if (lead) for (let i = 0; i + 1 < timed.length && half === null; i += 1) {
-          const [a, b] = [leftOf(timed[i].one, lead), leftOf(timed[i + 1].one, lead)];
-          if (a >= 0.5 && b < 0.5) half = timed[i].share + ((a - 0.5) / (a - b)) * (timed[i + 1].share - timed[i].share);
-        }
-        const room = half === null ? null : arrives ? { from: 0, to: 2 * half } : { from: 1 - 2 * (1 - half), to: 1 };
-        say(room !== null && room.from >= -1e-9 && room.to <= 1 + 1e-9 && room.to - room.from > 0, `the room is read from the travel itself: ${lead === null ? 'no part travels' : half === null ? `"${lead.part}" (the longest way, ${lead.whole.toFixed(1)} px along ${lead.axis}) is never half-way inside the move` : `"${lead.part}" (the longest way, ${lead.whole.toFixed(1)} px along ${lead.axis}) is half-way at ${half.toFixed(3)} of the move, so the room runs from ${room.from.toFixed(3)} to ${room.to.toFixed(3)} of it`}`);
+        const allNear = (at, side) => ways.every((way) => far(at.one.parts[way.part], side.parts[way.part]) <= ROOM_WITHIN);
+        let endAt = null;
+        for (let i = timed.length - 1; i >= 0 && allNear(timed[i], rest); i -= 1) endAt = timed[i];
+        const startAt = arrives ? null : [...timed].reverse().find((at) => allNear(at, walk)) ?? null;
+        const room = ways.length === 0 || endAt === null ? null : { from: startAt === null ? 0 : startAt.share, to: endAt.share };
+        say(room !== null && room.to - room.from > 0, `the room is read from the travel itself: ${ways.length === 0 ? 'no part travels' : endAt === null ? `not every travelling part is within ${ROOM_WITHIN} px of its rest at the last stop read` : `every travelling part is within ${ROOM_WITHIN} px of its rest from frame ${endAt.n} on${arrives ? '' : startAt === null ? ', and at no stop of the move is every one in the walk\'s pose' : `, and every one is in the walk's pose to frame ${startAt.n}`}, so the room runs from ${room.from.toFixed(3)} to ${room.to.toFixed(3)} of the move`}`);
         if (room !== null && room.to - room.from > 0) {
-          const shareIn = (share) => Math.min(1, Math.max(0, (share - room.from) / (room.to - room.from)));
+          // A part's own clock (D401 b: the build's clocks by part), read from its own travel between the stops: the
+          // swell that is a quarter gone and three quarters gone where the part is.
+          const unswell = (gone) => { let [low, high] = [0, 1]; for (let i = 0; i < 40; i += 1) { const mid = (low + high) / 2; if (swell(mid) < gone) low = mid; else high = mid; } return (low + high) / 2; };
+          const goneAt = (way, gone) => {
+            for (let i = 0; i + 1 < timed.length; i += 1) {
+              const [a, b] = [1 - leftOf(timed[i].one, way), 1 - leftOf(timed[i + 1].one, way)];
+              if (a <= gone && b > gone) return timed[i].share + ((gone - a) / (b - a)) * (timed[i + 1].share - timed[i].share);
+            }
+            return null;
+          };
+          const clockOf = (way) => {
+            const [quarter, three] = [goneAt(way, 0.25), goneAt(way, 0.75)];
+            if (quarter === null || three === null || !(three > quarter)) return null;
+            const span = (three - quarter) / (unswell(0.75) - unswell(0.25)), from = quarter - unswell(0.25) * span;
+            return { from, to: from + span };
+          };
           let longest = 0;
           for (const way of ways) {
+            const short = Math.abs(way.whole) < 2, clock = short ? null : clockOf(way);
+            const shareIn = (share) => (clock === null ? 0 : Math.min(1, Math.max(0, (share - clock.from) / (clock.to - clock.from))));
             let leftBefore = Infinity, off = 0, grew = false, out = 0;
             for (const at of timed) {
-              const left = Math.abs(way.whole) < 2 ? 1 - swell(shareIn(at.share)) : leftOf(at.one, way);
+              const left = short || clock === null ? 1 - swell(shareIn(at.share)) : leftOf(at.one, way);
               off = Math.max(off, Math.abs(left - (1 - swell(shareIn(at.share)))));
               if (left > leftBefore + 0.5 / Math.max(1, Math.abs(way.whole))) grew = true;
               leftBefore = left;
-              // Outside the room: at rest after it where the ring arrives, in the walk's pose before it where the ring leaves.
-              if (arrives ? at.share > room.to + 1e-9 : at.share < room.from - 1e-9) out = Math.max(out, far(at.one.parts[way.part], arrives ? rest.parts[way.part] : walk.parts[way.part]));
+              // Outside the room: at rest after it; in the walk's pose before it where the ring leaves.
+              if (at.share > room.to + 1e-9) out = Math.max(out, far(at.one.parts[way.part], rest.parts[way.part]));
+              if (!arrives && at.share < room.from - 1e-9) out = Math.max(out, far(at.one.parts[way.part], walk.parts[way.part]));
             }
-            say(off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(way.whole))) && !grew && out <= ROOM_WITHIN, `"${way.part}" goes its way by the room's word (${way.whole.toFixed(1)} px along ${way.axis}; the most off ${off.toFixed(3)} of it; outside the room the most ${out.toFixed(1)} px from ${arrives ? 'its rest' : 'the walk\'s pose'})`);
+            say((short || clock !== null) && off <= Math.max(TRAVEL_WITHIN, 0.6 / Math.max(1, Math.abs(way.whole))) && !grew && out <= ROOM_WITHIN, `"${way.part}" goes its way by swell on its own clock inside the room (${way.whole.toFixed(1)} px along ${way.axis}; ${short ? 'under 2 px, no clock read' : clock === null ? 'it is never a quarter and three quarters gone between two stops' : `its clock runs from ${clock.from.toFixed(3)} to ${clock.to.toFixed(3)} of the move`}; the most off ${off.toFixed(3)} of it; outside the room the most ${out.toFixed(1)} px from ${arrives ? 'its rest' : 'the walk\'s pose or its rest'})`);
             longest = Math.max(longest, Math.hypot(first.parts[way.part].x - rest.parts[way.part].x, first.parts[way.part].y - rest.parts[way.part].y));
           }
           console.log(`${name}: where the ring ${the.ring} the longest way of the others is ${longest.toFixed(0)} px`);
@@ -452,10 +473,11 @@ for (const name of asked) {
             const whole = ringSide.parts['own:ring'] && seen(before, 'own:ring') > 0 ? lastSeen((one, part) => (ringSeen(one, part) >= seen(before, part) - 0.001 ? 1 : 0), 'own:ring') : -Infinity;
             const after1 = ringHours.filter((part) => lastSeen(ringSeen, part) > whole).map((part) => `${part} at frame ${lastSeen(ringSeen, part)}`);
             say(whole !== -Infinity && after1.length === 0, `no hour is seen after the ring is no longer whole (whole to frame ${whole}; ${list(after1)})`);
-            // (ii) None of the ring's parts from the room's first stop on.
+            // (ii) None of the ring's parts in the room: after its first stop, which is the last in the walk's pose
+            // (the ring may end its un-drawing between that stop and the next).
             const late = [];
-            for (const at of seq.filter((one) => one.share >= room.from - 1e-9)) for (const part of ringParts) if (ringSeen(at.one, part) > 0) late.push(`${part} at frame ${at.n}`);
-            say(late.length === 0, `none of the ring's parts is seen from the room's first stop on (${list(late)})`);
+            for (const at of seq.filter((one) => one.share >= 0 && (startAt === null || one.share > room.from + 1e-9))) for (const part of ringParts) if (ringSeen(at.one, part) > 0) late.push(`${part} at frame ${at.n}`);
+            say(late.length === 0, `none of the ring's parts is seen in the room, after its first stop (${list(late)})`);
             // (iii) No row while any of the ring's parts is seen; the rows first seen in order.
             const firsts = rowHours.map((part) => firstSeen(rowSeen, part));
             const with1 = [];
