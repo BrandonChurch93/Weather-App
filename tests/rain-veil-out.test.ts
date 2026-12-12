@@ -34,7 +34,8 @@ describe('the veil of a column leaned out from under its cloud', () => {
 
   it('leaned far is never thicker than with every drop: by the share the level keeps, and by the share reduced motion keeps', () => {
     const whole = veil('high', gale).x;
-    expect(whole).toBe(veil('high', calm).x); // with every drop the lean changes nothing
+    // Dec 12, 2026 (RAIN.blown): with every drop the lean changes nothing; the wind that leans it this far blows the fall to haze, on every level alike.
+    expect(whole).toBeCloseTo(veil('high', calm).x * RAIN.blown.veil, 12);
     expect(veil('low', gale).x / whole).toBeCloseTo(RAIN.levelCount.low, 12);
     expect(veil('high', gale, true).x / whole).toBeCloseTo(RAIN.reduced.countK, 12);
     expect(veil('low', gale, true).x / whole).toBeCloseTo(RAIN.levelCount.low * RAIN.reduced.countK, 12);
@@ -55,10 +56,11 @@ describe('the veil of a column leaned out from under its cloud', () => {
     };
     for (const level of ['high', 'low'] as const) expect(read(level, calm)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.side }); // under a breeze nothing is moved
     expect(read('low', calm, true)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.side });
-    expect(read('high', gale)).toEqual({ most: RAIN.veil.most, side: RAIN.veil.soft.sideOut });
-    expect(read('low', gale).most).toBeCloseTo(RAIN.veil.most * RAIN.levelCount.low, 12);
-    expect(read('high', gale, true).most).toBeCloseTo(RAIN.veil.most * RAIN.reduced.countK, 12);
-    expect(read('low', gale, true).most).toBeCloseTo(RAIN.veil.most * RAIN.levelCount.low * RAIN.reduced.countK, 12);
+    // Dec 12, 2026 (RAIN.blown): the gale's most is the blown fall's, taken by the drops kept as before.
+    expect(read('high', gale)).toEqual({ most: RAIN.blown.most, side: RAIN.veil.soft.sideOut });
+    expect(read('low', gale).most).toBeCloseTo(RAIN.blown.most * RAIN.levelCount.low, 12);
+    expect(read('high', gale, true).most).toBeCloseTo(RAIN.blown.most * RAIN.reduced.countK, 12);
+    expect(read('low', gale, true).most).toBeCloseTo(RAIN.blown.most * RAIN.levelCount.low * RAIN.reduced.countK, 12);
     expect(RAIN.veil.soft.sideOut).toBeGreaterThan(RAIN.veil.soft.side);
   });
 });
