@@ -1,7 +1,7 @@
 // The heap and the film of dust on the glass (MOTION 3.15; src/world/dust/heap.ts): what is pure of them.
 import { describe, expect, it } from 'vitest';
 import { STREAMS } from '../src/world/glass/streams';
-import { filmDust, heapHeight, heapMesh } from '../src/world/dust/heap';
+import { filmDust, heapHeight, heapMesh, loadDust } from '../src/world/dust/heap';
 import { HEAP, RUN } from '../src/world/dust/settings';
 import { HEAP_FRAG } from '../src/world/dust/shaders';
 
@@ -31,7 +31,9 @@ describe('the dust on the glass', () => {
     const mesh = heapMesh(WIDE, SEED), points = mesh.positions.length / 3, F = HEAP.film;
     expect(mesh.heap.length).toBe(3 * points);
     expect(mesh.normals.length).toBe(3 * points);
-    const rows = RUN.cut[0] + Math.round(F.to * (RUN.cut[1] - 1)) - Math.round(F.from * RUN.cut[0]) + 1, film = STREAMS.three.length * rows * (F.across + 1);
+    // The dark stream's film runs on round its curl to where its load ends; the other two end at the film's own end.
+    const rowsTo = (to: number): number => RUN.cut[0] + Math.round(to * (RUN.cut[1] - 1)) - Math.round(F.from * RUN.cut[0]) + 1;
+    const film = STREAMS.three.reduce((sum, _s, index) => sum + rowsTo(index === RUN.dark.stream ? HEAP.load.gone[1] : F.to) * (F.across + 1), 0);
     for (let p = 0; p < film; p++) { expect(mesh.heap[3 * p + 1]).toBe(0); expect(mesh.heap[3 * p + 2]).toBeLessThanOrEqual(1); }
     let whole = 0;
     const [nu, nv] = HEAP.cut;
@@ -44,6 +46,29 @@ describe('the dust on the glass', () => {
     for (const i of mesh.indices) expect(i).toBeLessThan(points);
     for (const v of mesh.positions) expect(Number.isFinite(v)).toBe(true);
     expect(heapMesh(WIDE, SEED).heap).toEqual(mesh.heap);
+  });
+
+  it('the dark stream\'s curl holds a load: none before it begins or past its end or at the tube\'s edges, whole between, and only that stream\'s film has it', () => {
+    const L = HEAP.load;
+    expect(L.from[0]).toBeLessThan(L.from[1]);
+    expect(L.from[1]).toBeLessThan(L.gone[0]);
+    expect(L.gone[0]).toBeLessThan(L.gone[1]);
+    expect(L.gone[1]).toBeLessThanOrEqual(1);
+    expect(L.gone[1]).toBeGreaterThan(HEAP.film.to);
+    for (const v of [0.2, 0.5, 0.8]) { expect(loadDust(SEED, L.from[0], v)).toBe(0); expect(loadDust(SEED, L.gone[1], v)).toBe(0); expect(loadDust(SEED, 0, v)).toBe(0); }
+    for (const round of [L.from[1], (L.from[1] + L.gone[0]) / 2, L.gone[0]]) { expect(loadDust(SEED, round, 0)).toBe(0); expect(loadDust(SEED, round, 1)).toBeCloseTo(0, 6); expect(loadDust(SEED, round, 0.5)).toBeGreaterThanOrEqual(Math.min(1, L.most * L.keep) - 1e-9); }
+    for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) { const d = loadDust(SEED, i / 40, j / 40); expect(d).toBeGreaterThanOrEqual(0); expect(d).toBeLessThanOrEqual(1); }
+    // In the mesh: the dark stream's film has points with more dust than the film ever holds; the other two have none.
+    const mesh = heapMesh(WIDE, SEED), F = HEAP.film, most = F.most * Math.max(...F.streams);
+    const rowsTo = (to: number): number => RUN.cut[0] + Math.round(to * (RUN.cut[1] - 1)) - Math.round(F.from * RUN.cut[0]) + 1;
+    let at = 0;
+    STREAMS.three.forEach((_s, index) => {
+      const count = rowsTo(index === RUN.dark.stream ? L.gone[1] : F.to) * (F.across + 1);
+      let over = 0;
+      for (let p = at; p < at + count; p++) if (mesh.heap[3 * p + 2]! > most + 1e-6) over++;
+      if (index === RUN.dark.stream) expect(over).toBeGreaterThan(0); else expect(over).toBe(0);
+      at += count;
+    });
   });
 
   it('a film\'s point lies off the glass\'s face on the eye\'s side: no nearer the stream\'s middle line than the tube\'s radius', () => {
