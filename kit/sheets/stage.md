@@ -2186,8 +2186,13 @@ bare sea after the land had gone; on iPhone the jars were seen whole through the
 - THE KIT'S WINDOWS STAND (9.3; tests/motion-chosen.test.ts lines 313 and 314: at the half what leaves has left and nothing
   has begun to arrive): the jars do not begin while the land's peaks still stand. DECIDED BY THE STAGE: no overlap is
   written into the mover; the land's last peaks stand to the half's last frame and the jars' first vapour is the next.
-- NOT done: a jar's glass has no vapour of its own, so through the vapour's beat only its plate, its icon and its weather
-  gather and the glass comes in the last beat; under reduced motion the land is not faded by this head.
+- THE ORDER, BOTH WAYS (the lead's ruling D563, 6:41 PM MT; this line is later than the head above): the jar's glass goes by the
+  arrival's VAPOUR beat, with its plate and its icon; what stands inside it (its air, its bolt, its light on the plate) goes by the
+  glass beat. Arriving: plate, icon and jar together in beat 3, the weather inside in beat 4. Leaving is the mirror: the weather
+  inside in beat 1, then plate, icon and jar together in beat 2. src/world/land/domes.ts, the draw's one line. The jar is
+  mixed whole by that one share (`arrival(1, 1, vapour * opacity)`), as its plate is: a first try that cleared it from its core
+  outward stood about 8 frames behind the icons coming and went about 8 frames ahead of them leaving (READ, frames 72 to 80 and 52 to 60).
+- NOT done: the jar's glass is mixed in whole, it does not gather as vapour first; under reduced motion the land is not faded by this head.
 
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
