@@ -422,7 +422,13 @@ export const GLASS = {
   // wall under the dome (x 1230 and 1270, y 340 to 420): one pale band 20 to 28 px wide, soft at its outer edge, about
   // 40 brighter than the vapour beside it. Before: two crisp lines (widthM 0.009; second { atM 0.016, widthM 0.01,
   // share 1.0 }). A back lobe keeps the one thin line (widthM, peak, gain).
-  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7 } },
+  // clear, edge, hue (Dec 11, 2026, 9:20 PM MT; wall 11): over the clear body, where no vapour stands behind, the band
+  // stood as a flat pale ribbon. MEASURED on approved Desktop 01 across the right front lobe's rim over the clear body
+  // (y 559, x 1560 to 1670): body 22,62,102; a lift of about 20 over 24 px with thin lines to 101,128,153 in it. Ours
+  // (y 559, x 1590 to 1700): body 60,85,133; a flat ribbon 36 px wide to 169,176,198. clear: the band's share left
+  // there; edge: the thin line's share standing at its outer edge there; hue: what both take of the light there (the
+  // picture's lines are blue over the clear body). Over the vapour the band stands as before. Starting numbers.
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7, clear: 0.1, edge: 0.25, hue: [0.7, 0.88, 1.0] } },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's
