@@ -57,7 +57,7 @@ describe("the fog's veil before the glass", () => {
   it("is the sheet's very text on its cards before the sculpture: two in a capture and at high, one at medium, none at low, none where no bank stands", () => {
     expect(V.passes).toEqual(['front']);
     expect(V.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 2 });
-    for (const [tier, count] of [['final', 2], ['high', 2], ['medium', 1], ['low', 0]] as const) {
+    for (const [tier, count] of [['final', 4], ['high', 4], ['medium', 1], ['low', 0]] as const) { // Restated Dec 12, 2026 (order 278; old: 2, 2, 1, 0): the two near wisps are drawn after the veil's two at high and in a capture (VEIL.wisps; ./cloud-fog-wisps.test.ts)
       const { asks, draw } = stand([0.4, 0.4, 0.4]);
       draw(frameOf('fog', 'desktop', tier));
       expect(asks.length).toBe(count);
