@@ -71,8 +71,8 @@ describe("Windy's vapour", () => {
       }
       expect(asks.map((ask) => ask.seed)).toEqual([...W.seeds.slice(3 - count), ...W.seeds.slice(3 - peel).map((seed) => seed + W.peel.seed)]);
     }
-    // The travel is a whole number of the read's lengths a loop, and half of it (whole still) under the reduced-motion word.
-    expect(Number.isInteger(W.travel)).toBe(true); expect(Number.isInteger(W.travel / 2)).toBe(true);
+    // The travel is a whole number of the read's lengths a loop; under the reduced-motion word it stays whole and the loop's share handed runs at half rate (restated Dec 11, 2026; old: half of it, whole still).
+    expect(Number.isInteger(W.travel)).toBe(true); expect(W.travel).toBeGreaterThanOrEqual(1);
   });
 
   it('lays each card from its stream\'s tail along the run: the card\'s middle is on the line from the tail toward where the curl begins, and it draws nothing where no wind sculpture stands', () => {
