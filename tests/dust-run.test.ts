@@ -119,8 +119,9 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
-    // The mesh's first points are the bank's lowest card, then the clouds: drawn first, under the veils and the plumes.
-    expect(mesh.run[3]).toBe(3 * n + RUN.bank.cards - 1);
+    // The mesh's first points are the wall's one cut pair twice (four points), then the bank's lowest card, then the clouds: drawn first, under the veils and the plumes.
+    expect(mesh.run[3]).toBe(RUN.wall.row);
+    expect(mesh.run[4 * 4 + 3]).toBe(3 * n + RUN.bank.cards - 1);
   });
 
   it('has a bank under the lowest stream: the cloud\'s own cards, each lower and thinner than the one before, begun further upwind, back on the stream\'s line by the run\'s end, drawn first', () => {
@@ -156,9 +157,53 @@ describe("the dust's run along the glass", () => {
       expect(card.first).toBeLessThan(before);
       before = card.first;
     }
-    expect(before).toBe(0);
+    // Only the wall's four points stand before the bank's lowest card.
+    expect(before).toBe(4);
     // The shader takes every row past the plumes' as cloud (`step(5.5, vRun.w)` for three streams).
     expect(RUN_FRAG).toContain('float cloud = step(5.5, vRun.w);');
+  });
+
+  it('has a wall behind every other card: far wider than the box, dark in its own shade past a leaning torn line, lit where it faces the light, ended under the horizon', () => {
+    const mesh = runMesh(2, 30), points = mesh.positions.length / 3, n = STREAMS.three.length, W = RUN.wall;
+    // Its own row, past every other card's, and its four points first of all.
+    expect(W.row).toBeGreaterThan(3 * n + RUN.bank.cards - 1);
+    let count = 0;
+    for (let i = 0; i < points; i++) if (mesh.run[4 * i + 3] === W.row) { count++; expect(i).toBeLessThan(4); }
+    expect(count).toBe(4);
+    // It reaches from and to its settings, in widths of the box, and is far wider and taller than the box.
+    const xs = [0, 1, 2, 3].map((i) => mesh.positions[3 * i]! / 2), ys = [0, 1, 2, 3].map((i) => mesh.positions[3 * i + 1]! / 2);
+    expect(Math.min(...xs)).toBeCloseTo(W.x[0], 5);
+    expect(Math.max(...xs)).toBeCloseTo(W.x[1], 5);
+    expect(Math.min(...ys)).toBeCloseTo(W.y[0], 5);
+    expect(Math.max(...ys)).toBeCloseTo(W.y[1], 5);
+    expect(W.x[1] - W.x[0]).toBeGreaterThan(12);
+    expect(W.y[1] - W.y[0]).toBeGreaterThan(12);
+    // It lies behind the glass as the veils do.
+    expect(mesh.positions[2]).toBeCloseTo(2 * (STREAMS.three[0]!.z - RUN.behind), 5);
+    // Its pattern travels whole lengths a cycle and its billows' periods are whole, so the loop closes.
+    expect(Number.isInteger(W.laps)).toBe(true);
+    expect(W.laps).toBeGreaterThanOrEqual(1);
+    expect(Number.isInteger(W.cells)).toBe(true);
+    // Darker in its shade than on its fringe, hiding more there, and never all.
+    expect(W.shade).toBeLessThan(W.lit);
+    expect(W.thin).toBeLessThan(W.thick);
+    expect(W.thick).toBeLessThanOrEqual(1);
+    expect(W.lean).toBeGreaterThan(0);
+    expect(W.tear).toBeGreaterThan(W.soft);
+    expect(W.forms[0]).toBeLessThan(W.forms[1]);
+    // Its light is from the upper right, and it is read again a step that way.
+    expect(W.toLight[0]).toBeGreaterThan(0);
+    expect(W.toLight[1]).toBeGreaterThan(0);
+    expect(W.step).toBeGreaterThan(0);
+    expect(RUN_FRAG).toContain('vec2 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);');
+    // Its measure is the frame's height at the glass, not the box's width.
+    expect(RUN_FRAG).toContain('vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;');
+    // The picture: the wall's rows are told by a uniform and leave the text before any other card's read; no event carries its travel.
+    expect(RUN_FRAG).toContain('if (vRunAt.w > uRunWall.x) {');
+    expect(RUN_FRAG).toContain('float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w,');
+    expect(RUN_FRAG.indexOf('if (vRunAt.w > uRunWall.x) {')).toBeLessThan(RUN_FRAG.indexOf('float cloud = step(5.5, vRun.w);'));
+    // It ends under the horizon, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
+    expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
 
   it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {
