@@ -17,11 +17,11 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
-import { barsMesh, blizzardFlakesMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
+import { barsMesh, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { boltLight, cloudSlide, coreBreath, crystalTurn, dropAt, dropMiddleY, hoverLift, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -30,7 +30,7 @@ const KEPT_DRESSES = 48;
 
 export type Tint = 'amber' | 'smoke' | null;
 export interface IconPiece {
-  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back' | 'bow' | 'bars' | 'wind' | 'flakes' | 'icicles' | 'strands' | 'thermo' | 'funnel'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
+  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back' | 'bow' | 'bars' | 'wind' | 'flakes' | 'icicles' | 'strands' | 'thermo' | 'funnel' | 'spiral' | 'curtain'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
   /** A tinted solid with a tint of its own (a band of I16's bow, `BOW.takes`): what it takes of the light across `acrossM`, in place of a named tint's. */
   takes?: readonly [number, number, number];
   /** A tinted solid: the path, metres, its tint is reckoned across (the ball's own middle). */
@@ -102,10 +102,10 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const behind = !trio ? [] : [sunny ? sun(trio[0])[0] : moonPiece(spanM * trio[0], scale, NIGHT_CLOUD.moon[scale])];
   if (code === 'I12' || rain || (trio && !('bolt' in at))) {
     const lanes = rain?.lanes ?? DROPS.lanes, white = cloud(wide, false, sunny, undefined, cut), over = rain?.bright ? dim(white, rain.bright) : white;
-    const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.flake ? flakeMesh(spanM * rain.flake, scale) : rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
+    const drop = (lane: (typeof lanes)[number]): FamilyMesh => { const flake = (lane as { flake?: number }).flake ?? rain?.flake; return flake ? flakeMesh(spanM * flake, scale) : rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
-      : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
-    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain && !rain.flake ? 'smoke' : null;
+      : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale); };
+    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain && !rain.flake && !rain.clear ? 'smoke' : null;
     // I16's bow (`BOW`): its bands behind the cloud, drawn first, each a draw in its own tint.
     const bow = code !== 'I16' ? [] : BOW.takes.map((takes, n) => piece(`bow${n}`, 'bow', 'solid', null, bowBandMesh(spanM, scale, n), { takes, acrossM: spanM * BOW.bandShare, reachM: SMALL_GLASS.fingerReachM, rim: BOLT.rim, milk: { ...paleBody(spanM * BOW.radiusShare, [BOW.at[0] * spanM, BOW.at[1] * spanM, 0]), cover: BOLT.body.cover * BOW.cover } }));
     if (drops === 'one') return [...bow, ...behind, over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
@@ -140,6 +140,11 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (code === 'I31') return [...sun(HOT.sunShare), ...thermo(THERMO.hot)];
   if (code === 'I32') return [piece('flakes', 'flakes', 'solid', null, flakeMesh(spanM * COLD.flakeShare, scale), { ...small, milk: { ...paleBody(spanM * COLD.flakeShare), cover: BOLT.body.cover * COLD.cover } }), ...thermo(THERMO.cold)];
   if (code === 'I33') return [piece('funnel', 'funnel', 'solid', null, funnelMesh(spanM, scale), { ...small, milk: { ...paleBody(spanM * TORNADO.tall, [0, (TORNADO.top - TORNADO.tall / 2) * spanM, 0]), bright: BOLT.body.bright * TORNADO.bright, cover: BOLT.body.cover * TORNADO.cover } }), cloud(TORNADO.cloudShare, true)];
+  // The last six of the guests, first forms. I26 Windy and cloudy (`WINDY_CLOUD`): the white cloud and two ribbons from under it, two draws. I34 Hurricane and I35 Tropical storm (`SPIRAL`): the eye's ring
+  // and two arms, one mesh with a pale body, one draw. I36 Northern lights (`CURTAIN`): five folds of glass, violet at the sides and green between, two draws. (I22 and I23 are rows of `RAINS`, above.)
+  if (code === 'I26') return [cloud(WINDY_CLOUD.cloudShare), piece('wind', 'wind', 'solid', null, ribbonsMesh(spanM, scale, WINDY_CLOUD.ribbons), { ...small, milk: { ...paleBody(spanM * 0.5, [0.05 * spanM, -0.1 * spanM, 0]), cover: BOLT.body.cover * WINDY_CLOUD.cover } })];
+  if (code === 'I34' || code === 'I35') return [piece('spiral', 'spiral', 'solid', null, spiralMesh(spanM, scale, code), { ...small, milk: { ...paleBody(spanM * 2 * SPIRAL[code].to), cover: BOLT.body.cover * SPIRAL.cover } })];
+  if (code === 'I36') return CURTAIN.takes.map((takes, n) => piece(`curtain${n}`, 'curtain', 'solid', null, curtainMesh(spanM, scale, n), { ...small, takes, acrossM: 2 * spanM * CURTAIN.folds[1][1], milk: { ...paleBody(spanM * (CURTAIN.top - CURTAIN.foot)), cover: BOLT.body.cover * CURTAIN.cover } }));
   // I19: the crescent and the bolt as one mesh of two pieces under the crescent's dress with the bolt's pale body (`THUNDER_NIGHT`), one draw, first; then the dark cloud. The pale body's mass stands
   // where the bolt does, in the icon's own space (the glass reads a body's masses in the model's space, not a piece's).
   if (code === 'I19') {

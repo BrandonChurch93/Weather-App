@@ -14,7 +14,9 @@
 // WIND, BOW); 14 codes are left on this road: I21 to I24, I26, I28 to I36.
 // 5:05 PM MT: I21, I24, I28 and I29 too (settings.ts: BLIZZARD, FREEZE, HAZE, SMOKE); 10 codes are left on this road: I22, I23, I26, I30 to I36.
 // 5:35 PM MT: I30, I31, I32 and I33 too (settings.ts: DUST, HOT, COLD, THERMO, TORNADO); 6 codes are left on this road: I22, I23, I26, I34, I35, I36.
-export const STAND_IN_UNBUILT_CODE_BEAD = true;
+// 6:10 PM MT: the last six too, I22, I23, I26, I34, I35 and I36 (settings.ts: RAINS, WINDY_CLOUD, SPIRAL, CURTAIN). NO CODE IS LEFT ON THIS ROAD: all 39 are the family's own, so the row is closed and the
+// flag is down. The bead's numbers and the guest's road in index.ts stay for a code the kit may add; nothing a visitor sees takes them.
+export const STAND_IN_UNBUILT_CODE_BEAD = false;
 
 /** How many icon codes the kit has (kit/00-README.md line 94: I01 to I39; kit/06-ASSETS.md: 39 files `icon-I01` to `icon-I39`). The data has no list of them to read: src/data/ names them one by one in its rules. */
 export const CODE_COUNT = 39;
