@@ -4,7 +4,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldCamera, WorldFormat } from '../core/frame';
-import { CAMERA_FAR_M, CAMERA_NEAR_M } from './settings';
+import { CAMERA_FAR_M, CAMERA_NEAR_M, SHORT_ROOM } from './settings';
 
 export interface RestValue {
   /** The hero's box on the reference frame, CSS px. */
@@ -107,6 +107,21 @@ export function fitFraming(config: AppConfig, format: FitFrame): Framing {
   return { scale, shiftX: (format.width - size.width * scale) * HALF, shiftY: (format.height - size.height * scale) * HALF };
 }
 
+/**
+ * Short's own framing (settings.ts, `SHORT_ROOM`): the reference picture laid so the hero's box stands in the middle of the
+ * room right of the text column, as large as the room takes and no larger than `mostOverFit` times the fitted scale. Null
+ * where the page does not say the frame is Short (`format.short`), where the rest value names no box, and where the box is wider
+ * than `wideShare` of its reference frame (a hero as wide as the picture has no room to stand in): the caller keeps the fitted framing.
+ */
+export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFormat, 'short'>, box: PxBox | undefined, now = false): Framing | null {
+  if (!box || format.short !== true) return null;
+  if (box.x1 - box.x0 > config.sizes[format.layout].width * SHORT_ROOM.wideShare) return null;
+  const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: now ? SHORT_ROOM.nowTopPx : SHORT_ROOM.topPx, y1: format.height - (now ? SHORT_ROOM.nowFootPx : SHORT_ROOM.footPx) };
+  if (room.x1 <= room.x0 || room.y1 <= room.y0) return null;
+  const scale = Math.min(Math.min((room.x1 - room.x0) / (box.x1 - box.x0), (room.y1 - room.y0) / (box.y1 - box.y0)) * SHORT_ROOM.fill, fitScale(config, format) * SHORT_ROOM.mostOverFit);
+  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: (room.y0 + room.y1) * HALF - (box.y0 + box.y1) * HALF * scale };
+}
+
 /** The ring's circle on this frame, CSS px of the frame, and whether the frame said it itself. Null on a layout with no ring. */
 export function ringOnFrame(config: AppConfig, format: WorldFormat): { x: number; y: number; radiusPx: number; given: boolean } | null {
   const seen = cameraConfig(config).ring[format.layout].seen;
@@ -135,10 +150,10 @@ export function ringFraming(config: AppConfig, format: WorldFormat): Framing {
   return { scale, shiftX: on.x - seen.x * scale, shiftY: on.y - seen.y * scale };
 }
 
-/** The level camera at a rest value, standing on +z and looking along -z. A screen with the hour ring hands its `ringFraming`; every other takes the fitted framing. */
+/** The level camera at a rest value, standing on +z and looking along -z. A screen with the hour ring hands its `ringFraming`; every other takes the fitted framing, or Short's own on a Short frame (`shortFraming`). */
 export function restCamera(config: AppConfig, format: WorldFormat, rest: RestValue, headingDeg: number, framing: Framing | null = null): WorldCamera {
   const camera = cameraConfig(config);
-  const { scale: k, shiftX, shiftY } = framing ?? fitFraming(config, format);
+  const { scale: k, shiftX, shiftY } = framing ?? shortFraming(config, format, rest.box) ?? fitFraming(config, format);
   return {
     position: [0, rest.heightM, rest.distanceM],
     yawDeg: 0,

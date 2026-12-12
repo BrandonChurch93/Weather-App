@@ -815,7 +815,7 @@ export const WATER = {
   // 1 in 1, at the copy `level`; from 1 - `dark` between the marks to 1 + `lift` on them (the read's red less a
   // half, over `light`), by `share` of the kind (0 for a kind not named: its program takes the old colour). The marks
   // stand round the eye, so they go with the camera in a move. A first form.
-  nightSwell: { share: { stars: 1 } as Record<string, number>, across: 2, down: 16, level: 2, light: [0.004, 0.03] as [number, number], dark: 0.35, lift: 1.2 },
+  nightSwell: { share: { stars: 1 } as Record<string, number>, across: 2, down: 16, level: 2, light: [0.004, 0.03] as [number, number], dark: 0.35, lift: 1.2, calm: 0.2, band: [0.27, 0.07] as [number, number], foot: [0.72, 0.95] as [number, number], mid: 0.3, glint: 8, glintAt: [0.008, 0.025] as [number, number], ahead: [0.05, 0.25] as [number, number], flat: [0.8, 0.95] as [number, number], by: { desktop: 1, ipad: 1, iphone: 0.5 } },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'
