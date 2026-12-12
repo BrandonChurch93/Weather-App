@@ -601,7 +601,9 @@ export const DECK_SHEET = {
  * band goes: with no band at all the gap showed the clear twilight behind the storm, a hard edged bar of pure blue
  * (43, 57, 125 of 255 beside a deck of 60, 64, 63 at 8:30 PM, MEASURED on a trial of this head, Desktop Now with the
  * page off). The blue's gain is under 0, a share taken off: the gap is then near the deck's own grey (STATED: far
- * rain and cloud shut a storm's gap once the sun's own light is off it). FITTED to that grey; AUTHORED.
+ * rain and cloud shut a storm's gap once the sun's own light is off it). FITTED toward that grey on three trials:
+ * with these gains the bar's middle reads 61, 57, 79 (MEASURED, the same frame); taking more of the blue off does
+ * no more, so what blue is left is not the sheet's. LACKS: the bar's upper edge is still hard. AUTHORED.
  * bandByLayout, a row's share of its band on a layout (a FIRST FORM, Dec 12, 2026): on iPad and iPhone the hour
  * ring's side labels stand on the gap itself, and kit/spec/SCREENS.md 8 gives up the picture's brightness under the
  * type before the type. FITTED on the type with the stage's soft shade on for this kind (look.shade.kinds); the
