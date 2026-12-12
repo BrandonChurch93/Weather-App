@@ -48,13 +48,13 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
  * THE RULE (`shortFraming` of ./camera.ts), where the page says the frame is Short (`format.short`): the reference picture is laid on the frame so the screen's hero box stands in the
  * middle of the room right of the column, as large as the room takes. CSS px of the frame: `columnPx` the text column;
  * `marginPx` the frame's margin; `topPx` and `footPx` what the tab pill and the foot row take; `nowTopPx` and `nowFootPx` the
- * same on Now, whose hours row and days row stand there. `fill`: the share of the room the box takes. `mostOverFit`: the
+ * same on Now, whose hours row and days row stand there (the foot's is the larger: what falls from the showcase needs its room over the days). `fill`: the share of the room the box takes. `mostOverFit`: the
  * picture is never laid larger than this many times the fitted framing's scale (the sky and the sea grow with it).
  * `wideShare`: a hero wider than this share of its reference frame (Tonight's ribbon, the Places row) has no room to stand in
  * and keeps the fitted framing. NOT done: those two screens; the Map keeps its own framing;
  * a change of size to or from Short is not glided.
  */
-export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 108, nowFootPx: 70, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
+export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 108, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a
