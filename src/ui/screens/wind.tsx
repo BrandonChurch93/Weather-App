@@ -7,6 +7,8 @@ import { markLayoutOf, markParts } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { WIND_MARKS } from './reading/places';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { instrumentName } from './shared/pictureNames';
 
 const SIDES = ['north', 'east', 'south', 'west'] as const;
 
@@ -48,7 +50,7 @@ const wind: ScreenDefinition = {
       ],
       chart: 'wind',
     });
-    return [...parts, ...markParts(props, 'wind', marks)];
+    return [...parts, ...markParts(props, 'wind', marks), ...pictureParts(props.frame, 'wind', props.state.bare ? undefined : instrumentName('wind', values), true)];
   },
 };
 

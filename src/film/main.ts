@@ -10,7 +10,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
-import { STAGE, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, FILM_SCOUT_RATIO, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
@@ -172,13 +172,17 @@ async function start(): Promise<void> {
      * `fit`, where given, sets the app's pixel ratio for the frame the app has at this instant, before the frame is
      * drawn: with no size named, the address's own; inside a size move, the size the move itself gives.
      */
-    const drawApp = async (n: number, address: string, fit: (size: { width: number; height: number } | null) => Promise<void> = async () => {}) => {
+    const drawApp = async (
+      n: number,
+      address: string,
+      fit: (size: { width: number; height: number } | null) => Promise<void> = async () => {},
+      scout: () => Promise<void> = async () => {},
+    ) => {
       const named = (one: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(one, n) : one);
       const move = moveAt(n);
       const bars = motionBars(n);
-      const sizeStep = move !== null && !moveOver(move, bars) && !SET_MOVE_CARRIES_THE_FRAME && sizeOf(move.from) !== sizeOf(move.to);
-      if (!sizeStep) await fit(null);
       if (!move) {
+        await fit(null);
         await app.setAddress(named(address), null, bars);
         return;
       }
@@ -187,6 +191,7 @@ async function start(): Promise<void> {
       // film gives the instant's address by `setAddress` alone. The end is `startedAtBars + lengthBeats / 4` where the
       // film wrote the length; where the motion table writes it, the app says so itself (`info().move` is null).
       if (moveOver(move, bars)) {
+        await fit(null);
         await app.setAddress(named(address), null, bars);
         return;
       }
@@ -204,6 +209,7 @@ async function start(): Promise<void> {
         // app's length is asked once a move, one beat in.
         let appBeats = paceSeen.get(moveKey(move));
         if (appBeats === undefined) {
+          await scout();
           await setMove({ ...asked, startedAtBars: bars - 0.25 }, null, bars);
           appBeats = beatsFromShare((app.info().move as { share?: number } | null)?.share) ?? move.lengthBeats;
           paceSeen.set(moveKey(move), appBeats);
@@ -216,20 +222,28 @@ async function start(): Promise<void> {
       // at the size the move itself gives), then asks for the move. The first calls go when the app's `setMove`
       // carries its frame and interface with it.
       if (SET_MOVE_CARRIES_THE_FRAME) {
+        await fit(null);
         await setMove({ ...asked, from: named(asked.from), to: named(asked.to) }, null, bars);
         return;
       }
+      // Of the draws of a frame inside a move only the last is the frame's picture. The ones before it tell the film
+      // the frame the move gives and tell the app the instant's address; their pixels are thrown away. They are drawn
+      // small (`scout`, FILM_SCOUT_RATIO) and the last alone at the pane's own pixels (Dec 12, 2026, MEASURED in
+      // Preview 12: a frame of a size step took about 19 s in software, three whole draws).
+      await scout();
       let given = address;
+      let frame: { width: number; height: number } | null = null;
       if (sizeMove) {
         await setMove(asked, null, bars);
         const now = app.info().format as { width: number; height: number };
         given = withSize(address, now.width, now.height);
-        // The pixel ratio follows the frame the move gives, not the address's (Dec 11, 2026: the pane was scaled by
-        // the move's own height and drawn at the ratio of the address's, so from the first frame of a size step the
-        // picture was resampled by up to 2% and went soft).
-        await fit({ width: now.width, height: now.height });
+        frame = { width: now.width, height: now.height };
       }
       await app.setAddress(named(given), null, bars);
+      // The pixel ratio follows the frame the move gives, not the address's (Dec 11, 2026: the pane was scaled by
+      // the move's own height and drawn at the ratio of the address's, so from the first frame of a size step the
+      // picture was resampled by up to 2% and went soft).
+      await fit(frame);
       await setMove(asked, null, bars);
       if (move.lengthBeats === null && app.info().move === null) {
         // The table's move has ended by this instant: the frame is the address's own, and so is every later one.
@@ -255,7 +269,14 @@ async function start(): Promise<void> {
           ratioNow = ratio;
         }
       };
-      await drawApp(n, state.address, fit);
+      // A draw whose pixels are thrown away is drawn small; `fit` puts the pane's own ratio back before the last.
+      const scout = async () => {
+        if (ratioNow !== FILM_SCOUT_RATIO) {
+          await app.setFormat({ width: base.width, height: base.height, pixelRatio: FILM_SCOUT_RATIO });
+          ratioNow = FILM_SCOUT_RATIO;
+        }
+      };
+      await drawApp(n, state.address, fit, scout);
       // Through a size step the app's frame follows the move and the film reads it back: the pane keeps its centre
       // and its height on the film frame and takes the shape of the app's own frame.
       let pane = state.camera.pane;
@@ -314,9 +335,22 @@ async function start(): Promise<void> {
         // The pane alone: the app's own frame at the pane's own size, one drawn pixel to a CSS px, nothing of the film over it.
         under.replaceChildren();
         over.replaceChildren();
-        await app.setFormat({ width: pane.size.width, height: pane.size.height, pixelRatio: 1 });
+        const paneFormat = (pixelRatio: number) => app.setFormat({ width: pane.size.width, height: pane.size.height, pixelRatio });
+        await paneFormat(1);
         ratioNow = null;
-        await drawApp(n, pane.address);
+        let small = false;
+        await drawApp(
+          n,
+          pane.address,
+          async () => {
+            if (small) await paneFormat(1);
+            small = false;
+          },
+          async () => {
+            if (!small) await paneFormat(FILM_SCOUT_RATIO);
+            small = true;
+          },
+        );
         appBox.style.width = `${pane.size.width}px`;
         appBox.style.height = `${pane.size.height}px`;
         appBox.style.transform = 'none';

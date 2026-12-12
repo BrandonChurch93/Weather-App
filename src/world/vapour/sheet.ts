@@ -14,6 +14,7 @@
 // its own row (`PLUME`), laid along the wind in the box the stage hands; four numbers of the text are one uniform
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { HURRICANE } from '../glass/hurricane';
+import { eventGone, eventStands } from '../dust/events';
 import { STREAMS } from '../glass/streams';
 import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
@@ -240,6 +241,17 @@ export const VEIL = {
   cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
   /** The first card of the row a level draws, as the plume's: a card is a draw. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /**
+   * THE NEAR WISPS (Dec 12, 2026, 9:50 AM MT, order 278; MOTION 3.12, Leading: "the near ones as thin wisps in front of
+   * the glass"; "near wisps 12% of the frame's width per beat", "cover no more than 15% of the sculpture"). On main the
+   * nearest fog was the veil, soft and slow (about 5% a beat). A first form: thinner cards of the veil's own kind,
+   * laid as the veil's and read nearer the eye, whose streaks go `travel` whole lengths a loop with `tiles` whole
+   * tiles along a card: about 12% of a Desktop frame's width a beat. `cards` as the veil's; `before` as the veil's;
+   * `levelFrom` the first card a level draws (none at medium and low). A lull does not thin them.
+   * WRONG STILL: the frame's wind does not scale the speed; they do not part round the cloud nor cling to it; they
+   * ride with the glass.
+   */
+  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.05, 2.0, 0.3, 1.05, 1.4, 0.6], [-0.3, -0.35, 2.0, 0.24, 1.4, 1.2, 0.5]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -351,6 +363,61 @@ export const LAYERS = {
   passes: ['behind'],
 } as const;
 
+/**
+ * FOG'S LULL (kit/spec/MOTION.md 3.12, Events: "`lull`, a thinner patch crosses the sculpture over 6 beats and it stands
+ * clearer, 2 per schedule"; Reduced motion: "no `lull`"). A first form (Dec 12, 2026, 9:05 AM MT, order 278; on main the
+ * page's schedule ran the event and nothing of the fog read it): while a lull runs, the veil before the glass and the
+ * middle layers behind it thin by their own shares and come back, rising over `ease` of the event's length and falling
+ * over as much (the dust's own shape, ../dust/events.ts, by import). Nothing is kept from frame to frame: the share is
+ * the frame's own, so a frame drawn alone is the frame the page shows.
+ * WRONG STILL: the cards thin in place and all at once, no patch is seen to travel across; the bank's own body does not
+ * thin; the far water does not come and go.
+ */
+export const LULL = {
+  /** The event's name; the share of its length it rises over, and falls over. */
+  name: 'lull', ease: 0.3,
+  /** The share of its cover the veil loses at the lull's middle, and the share the middle layers lose. */
+  veil: 0.75, layers: 0.4,
+} as const;
+
+/** How far a lull stands in a frame, 0 to 1: the strongest of the lulls running in it; none under reduced motion, none of one that waits. */
+export function lullOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): number {
+  if (frame.reducedMotion) return 0;
+  let most = 0;
+  for (const event of frame.events ?? []) if (event.name === LULL.name && !event.waiting) most = Math.max(most, eventStands(event.share, LULL.ease));
+  return most;
+}
+
+/**
+ * THE GUST ON MY SHEETS (Dec 12, 2026, 9:25 AM MT, order 278; kit/spec/MOTION.md 3.16, Events: "`gust`, the stream speeds
+ * up"; 3.10: "`gust`, speed x 1.4 and density x 1.5 for 3 beats, the cloud nearly lost to view", "`lull` ... the cloud
+ * seen clear"). A first form: on main the pages of Windy and Blizzard ran both events and no sheet of mine read them.
+ * WINDY: while a gust runs, the streams' read runs ahead of the loop by `lengths` whole lengths, by the dust's own sum
+ * (`eventGone`, ../dust/events.ts), level at both ends: a whole number, so the read is the loop's own again when the
+ * gust is over and nothing is kept from frame to frame. BLIZZARD: the plume's cover is `dense` times in a gust and
+ * `clear` times in a lull, by `eventStands`. No gust under reduced motion (3.10, 3.16: "no `gust`").
+ * WRONG STILL: a whole length in six beats is twice the stream's speed at the gust's height, not the picture's 1.5
+ * times, and two gusts that run together add; Windy's lull (x 0.6) is not read; the plume's speed does not change;
+ * the whirls and the bands read neither.
+ */
+export const GUST = {
+  /** The event's name; the share of its length it rises over, and falls over. */
+  name: 'gust', ease: 0.3,
+  /** Windy: the whole lengths of their read the streams run ahead by in one gust. */
+  lengths: 1,
+  /** Blizzard: the plume's cover at a gust's height, and at a lull's middle, times its own. */
+  dense: 1.5, clear: 0.6,
+} as const;
+
+/** What the frame's gusts ask of a sheet: how far a gust stands, 0 to 1 (the strongest), and the lengths the read is ahead by (each gust's own, summed). None under reduced motion, none of one that waits. */
+export function gustOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): { stands: number; ahead: number } {
+  let stands = 0, ahead = 0;
+  if (!frame.reducedMotion) for (const event of frame.events ?? []) if (event.name === GUST.name && !event.waiting) {
+    stands = Math.max(stands, eventStands(event.share, GUST.ease)); ahead += GUST.lengths * eventGone(event.share, GUST.ease);
+  }
+  return { stands, ahead };
+}
+
 /** A row of the fog's middle layers in plain numbers for the drawer and the tests: each card's middle across from the eye's line and its length, in metres, for a frame this wide at the row's depth. */
 export function layerCards(row: number, frameM: number): [number, number][] {
   const [, , , speed, cards] = LAYERS.rows[row]!, long = speed * LAYERS.beats * frameM / (LAYERS.travel * (1 - SHEET.fade));
@@ -412,10 +479,10 @@ void main(){
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uAhead, uSeed, uBright, uTone, uThin, uNight; uniform vec4 uCard, uStreak; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
-  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
+  float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop * uStreak.z - uAhead, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
   vec4 w = texture(uVapourNoise, vec3(x + uSeed * 3.1, q, uSeed + 0.5));
   vec2 p = vec2(x, q) + ${f(S.warp)} * (w.rg - 0.5);
   vec4 n = texture(uVapourNoise, vec3(p.x * uCard.x * uStreak.x + uSeed * 1.7, p.y * uCard.y, uSeed));
@@ -459,7 +526,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
     const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1);
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1) * (1 + (GUST.dense - 1) * gustOf(pass.frame).stands) * (1 - (1 - GUST.clear) * lullOf(pass.frame));
     for (const [x, y, turn, long, wide, seed, share, tone] of cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
@@ -475,6 +542,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
 export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
   (u.uStreak!.value as Vector4).z = W.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...W.card);
+  u.uAhead!.value = gustOf(pass.frame).ahead; // THE GUST (GUST): the streams' read runs ahead, a whole length a gust
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== W.of) continue;
@@ -554,7 +622,7 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
   const sky = skyTone(u), { camera: eye, format } = pass.frame, from = L.levelFrom[format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== L.of) continue;
-    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    const h = o.box[1] * o.at.scale[1], k = L.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1) * (1 - LULL.layers * lullOf(pass.frame));
     L.rows.forEach(([deep, up, tall, , , seed, share, grey], n) => {
       if (n < from || !(k > 0)) return;
       const z = o.at.position[2] + deep * o.box[2] * o.at.scale[2];
@@ -573,18 +641,21 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
 export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, V.passes, [V.across, V.strand, V.travel, V.skyShare], (pass, u, matrix, draw) => {
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
-  (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
-  const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1);
+  u.uThin!.value = V.thin;
+  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1), k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {
     if (o.part !== V.on) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
-    u.uNear!.value = V.before * w;
-    for (const [x, y, long, wide, seed, share, grey] of V.cards.slice(V.levelFrom[pass.frame.format.tier])) {
-      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
-      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
-      draw();
+    // THE VEIL'S CARDS, then THE NEAR WISPS (V.wisps): the same lay, faster streaks, nearer the eye; a lull thins the veil alone.
+    for (const [cards, travel, tiles, before, cover] of [[V.cards.slice(V.levelFrom[tier]), V.travel, V.card[1], V.before, k], [V.wisps.cards.slice(V.wisps.levelFrom[tier]), V.wisps.travel, V.wisps.tiles, V.wisps.before, arrival]] as const) {
+      (u.uStreak!.value as Vector4).z = travel; (u.uCard!.value as Vector4).set(V.card[0], tiles, V.card[2], V.card[3]); u.uNear!.value = before * w;
+      for (const [x, y, long, wide, seed, share, grey] of cards) {
+        u.uSeed!.value = seed; u.uBright!.value = cover * share; u.uTone!.value = grey * sky;
+        matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
+        draw();
+      }
     }
   }
 }, true);
@@ -647,7 +718,7 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
 function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
+    uniforms: { uSeed: { value: 0 }, uAhead: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();

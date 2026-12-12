@@ -266,7 +266,7 @@ export const DUST = {
 /**
  * The small thermometer of I31 and I32 (`iconThermoMesh`), in shares of the span about its own place: its foot, its height, the bulb's and the tube's radius, the glass wall the liquid is drawn in by.
  * `hot` and `cold`: the liquid's level in the tube and what it takes of the light across the bulb (red standing high, blue standing low: MOTION 4.x, I31 and I32). The liquid is drawn first, the clear glass over it.
- * NOT YET: `mercury.set`, the level's move.
+ * Its top trembles (`THERMO_TREMBLE`, Dec 12, 2026). NOT YET on the icons: `mercury.set`, the level's move (the sculptures have it: `MERCURY`).
  */
 export const THERMO = {
   foot: -0.36, tall: 0.72, bulb: 0.07, tube: 0.04, wall: 0.014,
@@ -1109,6 +1109,24 @@ export const KIND_SUNS = {
   showers: { ...SHOULDER_SUN, rows: ['showers-sun'] },
 } as const satisfies Record<string, KindSun>;
 
+/**
+ * A KIND'S SUN BY NIGHT (told by the small icons' and the kinds' builders, Dec 12, 2026, 8:42 AM MT; the lead's queue of Dec 11, 2026, 3:03 PM MT, item 2: what a live visitor sees). A live night with
+ * showers is the kind `showers` (src/data/codes.ts: the night's icon I15, the same kind), so a visitor at night saw the amber sun behind the cloud under a sky of stars, and its gold on the sea. The sun
+ * of such a kind is whole while the true sun is up (`wholeDeg`), gone by the end of civil twilight (`goneDeg`) and eased between, so the hours' hand never cuts it. `kinds`: the kinds live data hands by
+ * night with a sun in them; every other kind's night has its own kind (`partly_cloudy_night`) or is an address a visitor types (kind=sunny with a night hour), and is as it was. No height told: whole.
+ * HAZE AND SMOKE (told by the kinds' builder, Dec 12, 2026, 9:28 AM MT): src/data/codes.ts gives `haze` and `smoke` with no day test, so a hazy or a smoky night arrived as those kinds, and a visitor
+ * at 11:30 PM saw an amber or a red sun burning under the stars with its road on the sea. There the sun IS the sculpture, so it does not leave (`gone` names the kinds whose sun does: it stands behind
+ * a cloud that stays): its fire goes out with the true sun and its glass stands unlit, by the night's own light alone; the road on the sea goes with the fire (`kindSunDay`, read by the water's road
+ * for every kind of `kinds`). `kindSunBody`: how much of the body is drawn.
+ */
+export const KIND_SUN_NIGHT = { kinds: ['showers', 'haze', 'smoke'] as readonly string[], gone: ['showers'] as readonly string[], wholeDeg: 0, goneDeg: -6 } as const;
+export function kindSunDay(kind: string | null | undefined, sunDeg: unknown): number {
+  if (typeof kind !== 'string' || !KIND_SUN_NIGHT.kinds.includes(kind) || typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const t = Math.min(1, Math.max(0, (sunDeg - KIND_SUN_NIGHT.goneDeg) / (KIND_SUN_NIGHT.wholeDeg - KIND_SUN_NIGHT.goneDeg)));
+  return t * t * (3 - 2 * t);
+}
+export const kindSunBody = (kind: string | null | undefined, sunDeg: unknown): number => (typeof kind === 'string' && KIND_SUN_NIGHT.gone.includes(kind) ? kindSunDay(kind, sunDeg) : 1);
+
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
 // lobe at the left (-0.36, -0.13, radius 0.14), the tall one (-0.09, 0.10, 0.21), a shoulder (0.22, 0.04, 0.14), a low
@@ -1597,3 +1615,10 @@ export const ARCH_SUN = { row: 'arch-sun', kind: 'sunny', widthShare: 1.06, at: 
  * without the overshoot" (the stage gives one level); the liquid's top is flat, with no round head, and nothing clings to the tube behind it.
  */
 export const MERCURY = { event: 'mercury.set', climbBeats: 2, settleBeats: 1, pastShare: 0.03 } as const;
+/**
+ * THE LIQUID'S TOP TREMBLES (kit/spec/MOTION.md, the icon parts' table, `thermo`: "Its top edge trembles by ±1% of the tube (start), once per 2 beats", medium "4 per loop", small "Not shown", reduced motion
+ * "Still liquid"; 3.17, Hot's sculpture: "its top trembles ±0.5% of the tube's length"). Until Dec 12, 2026 the liquid stood dead still in the icons I31 and I32 and in Hot's and Cold's sculptures. The
+ * liquid is not glass (rigid glass never stretches, MOTION 2.3; a liquid may): its one body is drawn a little taller or shorter about its own foot, so its top rides by the share and no mesh is made
+ * for it. `perLoop`: the trembles a loop; `icon`, `kind`: the most the top leaves its level either way, as a share of the tube the level is counted on.
+ */
+export const THERMO_TREMBLE = { perLoop: 4, icon: 0.01, kind: 0.005 } as const;

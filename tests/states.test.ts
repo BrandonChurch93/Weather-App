@@ -48,13 +48,20 @@ describe('the eleven states of section 5', () => {
     // Restated Dec 12, 2026: the line held that Now alone says the two lines. The Map and Places now say them where their
     // headline goes, and every other page of weather is drawn as one of those three, so each is asked for the same two.
     const lines = ['No connection.', 'The weather returns when you are back online.'];
-    expect(wordsOn('offline')).toEqual(Object.fromEntries(ROUTES.filter((route) => route !== 'search' && route !== 'sources').map((route) => [route, lines])));
+    // Restated again Dec 12, 2026: the line left Search out with Sources. Search now says the first line where its rows go
+    // (the second is wider than the list's glass on Desktop).
+    expect(wordsOn('offline')).toEqual(Object.fromEntries(ROUTES.filter((route) => route !== 'sources').map((route) => [route, route === 'search' ? lines.slice(0, 1) : lines])));
+    expect(at('search', 'offline').slot).toBe('list');
+    expect(at('search', 'offline', updated, true).words).toEqual([]);
     expect(at('map', 'offline').slot).toBe('headline');
     expect(at('week', 'offline').slot).toBe('hero');
     expect(at('now', 'offline').slot).toBe('hero');
     expect(wordsOn('offline', updated, true)).toEqual({});
     expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
     expect(at('wind', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
+    // The Map: the note alone (its time is in the stamp, R49); Places, Search and Sources show no note.
+    expect(at('map', 'offline', updated, true).note).toBe('No connection');
+    for (const route of ['places', 'search', 'sources'] as Route[]) expect(at(route, 'offline', updated, true).note, route).toBeNull();
   });
   it('stale: the Updated words on a reading, two lines when Now has no value left', () => {
     expect(at('wind', 'stale', updated, true).note).toBe('Updated 6:12 PM');

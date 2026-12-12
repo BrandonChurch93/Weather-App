@@ -601,8 +601,14 @@ export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
 export function iconThermoMesh(spanM: number, scale: Scale, inner: boolean, level = 1): FamilyMesh {
   const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM * heft(scale), tube = T.tube * spanM * heft(scale), wall = T.wall * spanM;
   if (!inner) return bulbTubeMesh(foot, top, bulb, tube, T.steps[scale], T.rings[scale]);
+  const L = iconThermoLiquid(spanM, scale, level);
+  return bulbTubeMesh(L.foot, L.top, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
+}
+/** Where an icon's liquid stands, about the piece's own place, m: its foot, its top at `level`, and the length of the tube the level is counted on. */
+export function iconThermoLiquid(spanM: number, scale: Scale, level: number): { foot: number; top: number; tube: number } {
+  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM * heft(scale), wall = T.wall * spanM;
   const low = foot + wall + 2 * (bulb - wall), high = top - wall;
-  return bulbTubeMesh(foot + wall, low + (high - low) * level, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
+  return { foot: foot + wall, top: low + (high - low) * level, tube: high - low };
 }
 
 /** I34's and I35's body (`SPIRAL`): the eye's ring and two arms a half turn apart, each a tube along a spiral that swells and is drawn to a point; one mesh about the icon's middle. */
