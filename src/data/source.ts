@@ -286,10 +286,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     (host) => options.ceiling?.(host) ?? ceilingOf(host, livePlaces().length),
     () => lastMs,
   );
+  // The browser's own word that there is no connection (12.1): a call then never leaves the device (the browser answers
+  // from its own cache or fails it), so it is made and is not counted against the ceiling. Counted, the rounds of a visit
+  // with no connection could meet the ceiling, and the host was left alone for 60 seconds just as the connection came back.
+  const noLine = (): boolean => options.online?.() === false;
   const givenOutside = options.outside ?? null;
-  const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (allowed(address) ? givenOutside(address) : null);
+  const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (noLine() || allowed(address) ? givenOutside(address) : null);
   const givenBytes = options.outsideBytes ?? null;
-  const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (allowed(address) ? givenBytes(address) : null);
+  const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (noLine() || allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
@@ -573,9 +577,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     if (!isHeld(held.get(key))) await seedFromDevice(key, places, worldMs);
     const first = !isHeld(held.get(key));
+    /** The replies the device keeps (POINT and STATIONS, `takeKept`): no call is made for them, so they say nothing of the connection. */
+    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
     const refusedBefore = refusals;
     // When the hold of the readings ends the page is told, whether or not a reply lands then.
     if (first) void options.wait(STATION_HOLD_MS).then(() => (arriving !== null ? tell() : undefined));
+    // A later round that asks a place the set holds nothing of (picked while no call could be made): that place fills as
+    // its replies land, as a place just picked does (`filling`).
+    const heldNow = held.get(key);
+    const endFills = first || !isHeld(heldNow) ? [] : places.filter((place) => (heldNow.raw.files[path.point(place.id)] ?? null) === null).map((place) => beginFill(place.id));
     const raw = await liveSet(places, outside, options.wait, {
       dataRepo: outsideBytes !== null,
       leftAlone,
@@ -588,8 +598,23 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
             keepOnDevice(set, [], worldMs);
             tell();
           }
-        : undefined,
-    });
+        : (set) => {
+            // What the held set has no reply for at all is put in as it lands; what it holds stays until the round is whole.
+            void Promise.resolve().then(() => fillFrom(key, set, FILLS));
+            // The connection is back and a call of this round answered: "No connection" falls now, not when the round is
+            // whole. SEEN live, Dec 12, 2026, 12:53 PM MT: six calls of that round failed at the weather service, their
+            // tries took 40 seconds, and for those 40 seconds the page said "No connection" with the connection there.
+            if (!offline || cutOff) return;
+            if (!Object.entries(set.files).some(([file, reply]) => !keptFiles.has(file) && reply !== null && reply !== undefined)) return;
+            offline = false;
+            // The warnings' own call may have failed while the connection was gone: until this round has asked them, the
+            // page does not say "Warnings unavailable" (the word a set read off the device waits with, in the same way).
+            const before = held.get(key);
+            if (isHeld(before) && before.way === 'live' && (before.raw.files[path.alerts] ?? null) === null) readAgain(key, worldMs, { seeded: true });
+            cache = null;
+            tell();
+          },
+    }).finally(() => endFills.forEach((end) => end()));
     arriving = null;
     refuseAuthored(raw);
     // The ceiling was met during the round: what is shown stays, and the round is asked again once the host may be asked.
@@ -604,7 +629,6 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading. A reply the device
     // kept (POINT and STATIONS, `takeKept`) is no call: counted, a round with no connection read as one that answered, and
     // the weather on screen gave way to a set of two kept replies (SEEN live, Dec 12, 2026, 8:09 AM MT).
-    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
     offline = Object.entries(raw.files).every(([file, reply]) => keptFiles.has(file) || reply === null || reply === undefined);
     if (offline) return;
     // The Map's read of the fields at step 0 stays until the Map reads it anew (`askMap`), so no chip goes bare between rounds.
@@ -1006,21 +1030,65 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
 
   /** Live: the calls of one place alone, added to what is held: the other places are not asked again. */
   const asking = new Set<string>();
+  /**
+   * Live: the places whose calls are out for the first time (a place picked in Search, a place added, a place a later
+   * round asks that the set does not hold). SEEN in a test and on a live page, Dec 12, 2026: a place picked in Search
+   * stood as its name over an empty page that said "Forecast unavailable" until the last of its 14 calls had ended
+   * (seconds on a good day, a minute when the weather service fails calls). While a place is here its replies are
+   * shown as they land (as the first round of a visit does), its forecast is not called down, and for the first 2.0 s
+   * its readings wait for their stations (D55). `hold` is that wait.
+   */
+  const filling = new Map<string, { hold: boolean }>();
+  /** The replies of a place (its point, stations, readings and forecast): what a later round may put in before it is whole. */
+  const FILLS = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
+  function beginFill(id: string): () => void {
+    if (filling.has(id) || options.wait === undefined) return () => undefined;
+    const fill = { hold: true };
+    filling.set(id, fill);
+    void options.wait(STATION_HOLD_MS).then(() => {
+      if (filling.get(id) !== fill) return;
+      fill.hold = false;
+      cache = null;
+      tell();
+    });
+    return () => {
+      if (filling.get(id) !== fill) return;
+      filling.delete(id);
+      cache = null;
+      tell();
+    };
+  }
+  /** Live: the replies of `part` that answered are put into the held set (`only`: those alone the set does not hold). True when one was. */
+  function fillFrom(key: string, part: RawSet, only: RegExp | null = null): boolean {
+    const now = held.get(key);
+    if (!isHeld(now) || now.way !== 'live') return false;
+    const files = { ...now.raw.files };
+    let changed = false;
+    for (const [file, reply] of Object.entries(part.files)) {
+      if (reply === null || reply === undefined || files[file] === reply) continue;
+      if (only !== null && (!only.test(file) || (files[file] !== null && files[file] !== undefined))) continue;
+      files[file] = reply;
+      changed = true;
+    }
+    if (!changed) return false;
+    relist(key, files);
+    tell();
+    return true;
+  }
   function askPlace(key: string, place: LivePlace, worldMs: number): void {
     const found = held.get(key);
     if (!isHeld(found) || found.way !== 'live' || outside === null || options.wait === undefined || asking.has(place.id)) return;
     asking.add(place.id);
-    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, kept: options.kept ?? null, nowMs: worldMs })
-      .then((part) => {
-        const now = held.get(key);
-        if (!isHeld(now) || now.way !== 'live') return;
-        const files = { ...now.raw.files };
-        for (const [file, reply] of Object.entries(part.files)) if (reply !== null && reply !== undefined) files[file] = reply;
-        relist(key, files);
-        tell();
-      })
+    const endFill = beginFill(place.id);
+    // Each reply is put in after the caller's turn: a reply the device kept lands before `liveSet` hands back its promise.
+    const onReply = (part: RawSet): void => void Promise.resolve().then(() => fillFrom(key, part));
+    void liveSet([place], outside, options.wait, { dataRepo: false, leftAlone, kept: options.kept ?? null, nowMs: worldMs, onReply })
+      .then((part) => void fillFrom(key, part))
       .catch(() => undefined)
-      .finally(() => asking.delete(place.id));
+      .finally(() => {
+        asking.delete(place.id);
+        endFill();
+      });
   }
 
   /** Live, on Search: the readings of the rows the set does not hold, by place id, and the typed text they were last asked for. */
@@ -1400,6 +1468,19 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
+  /** The set as it reads while the calls of one of its places are out: that place's forecast is not down, and its readings wait where they are held. */
+  function whileFilling(set: SetValues, id: string, hold: boolean): SetValues {
+    const waited = hold ? withheld(set, [id]) : set;
+    return {
+      ...waited,
+      places: waited.places.map((place) => {
+        if (place.id !== id) return place;
+        const down = place.down.filter((source) => source !== 'forecast');
+        return { ...place, down, state: down.length > 0 ? 'source-down' : place.state === 'source-down' ? null : place.state };
+      }),
+    };
+  }
+
   function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
     const found = held.get(key);
     if (!isHeld(found)) {
@@ -1417,7 +1498,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         instantMs: null,
       };
     }
-    const set = setAt(found, clock);
+    // Live: the place of the address is being filled (`filling`): no forecast is called down yet, and its readings wait for their stations.
+    const fill = live ? filling.get(address.place) : undefined;
+    const whole = setAt(found, clock);
+    const set = fill === undefined ? whole : whileFilling(whole, address.place, fill.hold && stationsInFlight(found.raw, address.place));
     // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
     const on = clock === null ? 0 : clock - set.instantMs;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
@@ -1503,7 +1587,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
+      state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : fill !== undefined && slot.get('now.temp') === undefined ? 'loading' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       // With no connection the Updated words give the time of the oldest reading on screen, whatever its age (SCREENS 5, `offline`).
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? ((live && (offline || cutOff)) || address.state === 'offline' ? place?.readTime : null) ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
