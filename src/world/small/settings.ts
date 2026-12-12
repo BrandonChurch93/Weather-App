@@ -205,6 +205,27 @@ export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joine
  * `glowUpTo`, stays dark behind the cloud.
  */
 export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, radius: 3 }, moon: { glows: 3, band: 6, bandAt: 2 } } as const;
+/**
+ * THE RING BY NIGHT (iPad and iPhone; Tonight's hours wear the same icons). Before, with the sun under the horizon the ring's moon was a dark navy crescent and the ring's stars dark
+ * slate bodies round a small lit heart: their inner lights took the sun's colour, black by night (the list's fault of FAULTS rows 415 and 441, on the ring). DECIDED BY THE SMALL ICONS
+ * SEAT, Dec 12, 2026, 7:42 AM MT (the lead on hold). A first form by the list's way (LIST_NIGHT), on the night line's ramp (index.ts byNight: nothing from the horizon up, whole at
+ * NIGHT_LINE.fullDeg). `star`: the ring star's heart `amount` times as strong and `radius` times as wide by night, the iPad's (`medium`) and the iPhone's (`small`) each by its own
+ * numbers; by day and at dusk as it stands. `moon`: the ring's moon lit in the list moon's cream (GLEAM.listMoon.own) and, by night, by the list moon's still glows (GLEAM.listMoonGlow
+ * with LIST_NIGHT.moon's lift) at `glows` of their amount. Because a body's own colour is one for the whole day, the ring moon's glint (iPad) and sliding gleam (iPhone) are in that
+ * cream at dusk too, where they took the sun's peach: the dusk moons differ a little (measured below). The stars' shapes and the Moon's crescent form are not touched.
+ * MEASURED Dec 12, 2026, 7:55 AM MT (Now under Clear night at rest, numpy over the PNG, the pixels of an icon's box brighter than 40 of 255, the ring's tube in the box with it; count;
+ * mean). iPad: the 11 PM moon before 2,622; 54, 62, 83, as set 3,127; 140, 135, 140; the 1 AM stars before 3,041; 54, 61, 84, as set 3,758; 76, 80, 96. iPhone: the moon before
+ * 1,967; 63, 69, 88, as set 3,418; 121, 117, 124; the stars before 3,500; 50, 60, 85, as set 4,121; 62, 70, 90. Trials (by eye on iPad and iPhone): star amount 6 and radius 3 on
+ * the iPad still read dark; amount 10 on the iPhone a flat white blob, so its own lower numbers; moon glows 1 a patchy matte cream. AT DUSK against the head before (pixels that differ
+ * by more than 12 of 765; most): iPad Now 1,563; 70, all on the two ring moons; iPhone Now 179; 47; iPad Tonight 3,575; 74; iPhone Tonight none. The picture's ring moons at dusk
+ * (iPad 01) are cream with a pale rim: mean 182, 167, 165 over a moon, ours before 189, 167, 163, now 188, 167, 166. No approved picture shows the ring by night. Not the picture's
+ * glass: the stars' points stay dark slate round a lit heart, and the moon is a soft cream body with no fine bright rim.
+ * THE RING'S MOON BEHIND ITS CLOUD (NIGHT_HOUR.code; Dec 12, 2026, 8:27 AM MT): beside the ring's lit moon it stood dark navy by night; it holds the same glows by the same share, all
+ * along the crescent (on the ring its lower horn stands out past the cloud; with the list's NIGHT_HOUR.glowUpTo that horn stayed dark slate), none by day and at dusk: the dusk pages
+ * are equal to before by hash (Now on iPad and iPhone, Tonight on iPad and Desktop). MEASURED on Now under Partly cloudy night (a moon's box, brighter than 40 of 255; count; mean):
+ * iPad before 2,729; 55, 62, 82, now 2,894; 119, 116, 125; iPhone before 1,752; 63, 69, 86, now 2,632; 126, 122, 128. Its cloud is not touched and stays dark navy with a pale line.
+ */
+export const RING_NIGHT = { star: { medium: { amount: 10, radius: 4 }, small: { amount: 4, radius: 2 } }, moon: { glows: 2.5 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
