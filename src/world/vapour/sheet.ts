@@ -323,7 +323,50 @@ export function ragAt(n: number, way: 1 | -1): [number, number, number, number] 
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, RAD = Math.PI / 180;
+/**
+ * THE DROP'S SPILL (Dec 12, 2026, 7:45 AM MT, order 278; kit/spec/MOTION.md 6.2, Supporting: "The mist in the space
+ * above the water curls, gathers, and spills out and away to the right and down, as drawn"; "Mist drifts at 0.05 m/s
+ * (start) and always travels; it never fades in place"; picture Desktop 05 Humidity: a thin pale mist off the drop's
+ * right flank, low, going right and down to the sea). On main none was drawn; the mist INSIDE the glass is the
+ * world's (../glass/drop.ts). A first form: the sheet's own text on two cards that stand off the flank and run right
+ * and down; the streaks travel along each card one length a loop, so the mist always travels and a card's ends fade
+ * it in off the glass and out over the sea. Its light is the horizon's own, as the fog's veil's.
+ * WRONG STILL: the amount is a setting, not the frame's (the drop's object carries no temperature and dew point); it
+ * does not come out of the glass's mouth, it stands beside the flank; it does not gather before it spills.
+ */
+export const SPILL = {
+  /** The part whose objects it spills from. */
+  of: 'drop',
+  /** The streaks' four (`across`, `strand`, the lengths a loop and `skyShare`: the horizon's light alone). */
+  across: 2, strand: 0.5, travel: 1, skyShare: 1,
+  /** The card's four as the text reads them. */
+  card: [0.3, 1, 1, 0.6],
+  /** The cover of a card at its densest with the whole amount; how far nearer the eye than the drop's middle it is tested, of the box's width. */
+  cover: 0.85, before: 0.6,
+  /** The mist's amount (6.2: 1 minus (temperature minus dew point) over 30 degrees F, held between 0 and 1; at 64 and 54 degrees 0.67). */
+  amount: 0.67,
+  /** The drift, metres a second (6.2, a start), and the loop's seconds: a card's length (4/3 of the box's 0.4 m) times the share of it the streaks go a loop (`travel` times 1 less the sheet's `fade`) over the seconds is this. */
+  driftMs: 0.05, loopSeconds: 8,
+  /** The cards, each: where it begins across and up from the box's middle (of the box's width and height), the way it runs in degrees (0 to the right, -90 down), its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the horizon's light it gives back). */
+  cards: [[0.36, -0.2, -66, 1.3333, 0.5, 0.31, 1, 1], [0.3, -0.33, -40, 1.3333, 0.55, 0.74, 0.55, 1]],
+  /** The first card of the row a level draws: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/** How fast the streaks of a card of the spill go along it, metres a second, for a box of this width. */
+export function spillDriftMs(n: number, widthM: number): number {
+  return SPILL.travel * (1 - SHEET.fade) * SPILL.cards[n]![3] * widthM / SPILL.loopSeconds;
+}
+
+/** A card of the spill in plain numbers for the drawer and the tests: its middle across and up from the box's middle, in metres, for a box of this width and height. */
+export function spillAt(n: number, widthM: number, heightM: number): [number, number] {
+  const [x, y, deg, long] = SPILL.cards[n]!, a = deg * Math.PI / 180;
+  return [x * widthM + 0.5 * long * widthM * Math.cos(a), y * heightM + 0.5 * long * widthM * Math.sin(a)];
+}
+
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, D = SPILL, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -446,6 +489,25 @@ export const createWispsSheetDrawer = (context: PartContext): PartDrawer => shee
       u.uSeed!.value = seed; u.uBright!.value = k * share * shown; u.uTone!.value = grey; u.uNear!.value = (T.before + far - z) * w;
       // The funnel's own lean (the world's: its top stands to the side of its foot), so the orbit's middle is on the axis at the card's height.
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((tilt - 90) * RAD).setPosition(TORNADO.funnel.lean * y + x * w, y, z * w).scale(size.set(wide * w, long * w, 1)));
+      draw();
+    });
+  }
+  u.uTone!.value = 1;
+}, true);
+
+/** The drop's spill's drawer: its cards off the right flank of every drop the frame holds, each where `spillAt` says, the streaks travelling along it. */
+export const createSpillSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, D.passes, [D.across, D.strand, D.travel, D.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = D.travel; (u.uCard!.value as Vector4).set(...D.card); u.uThin!.value = 0;
+  const sky = skyTone(u), from = D.levelFrom[pass.frame.format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== D.of) continue;
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = D.cover * D.amount * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    u.uNear!.value = D.before * w;
+    D.cards.forEach(([, , deg, long, wide, seed, share, grey], n) => {
+      if (n < from || !(k > 0)) return;
+      const [x, y] = spillAt(n, w, h);
+      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((deg - 90) * RAD).setPosition(x, y, 0).scale(size.set(wide * w, long * w, 1)));
       draw();
     });
   }

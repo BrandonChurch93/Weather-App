@@ -8,7 +8,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
 import { createShimmerDrawer, shimmerStands } from './shimmer';
-import { BANDS, VEIL, WISPS, createBandsSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
+import { BANDS, SPILL, VEIL, WISPS, createBandsSheetDrawer, createSpillSheetDrawer, createPlumeSheetDrawer, createVeilSheetDrawer, createWindySheetDrawer, createWispSheetDrawer, createWispsSheetDrawer } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -96,4 +96,6 @@ export function registerVapourParts(register: (name: string, factory: PartFactor
   register('hot-shimmer', createShimmerDrawer, shimmerStands);
   // The tornado's two wisps (MOTION 3.19): the sheet's text on two cards that go round the funnel; no object of its own, so its word is yes where a funnel stands.
   register('tornado-wisps', createWispsSheetDrawer, (frame) => frame.objects.some((one) => one.part === WISPS.of));
+  // The drop's spill (MOTION 6.2, Supporting): the sheet's text on two cards off Humidity's drop, going right and down; no object of its own, so its word is yes where a drop stands.
+  register('drop-spill', createSpillSheetDrawer, (frame) => frame.objects.some((one) => one.part === SPILL.of));
 }
