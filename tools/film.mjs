@@ -532,10 +532,16 @@ function promptFromPreview(n) {
  * is drawn and `info().events` must hold the cue's event, fired by the cue, on what the cue names, begun by that
  * bar. The natural schedule is held off, so no event there is the schedule's. Nothing is recorded here.
  */
-async function cueCheck(page, film) {
+/**
+ * `before`: the cues a turn before this one checked (--turn); they are not drawn again. `after`: called with the
+ * list after each cue; when it answers true and cues are left, the check stops there and says so (`partial`).
+ */
+async function cueCheck(page, film, before = [], after = null) {
   if (!film.events.handedToTheApp.cues) return { handedToTheApp: false, cues: [] };
-  const checked = [];
+  const checked = [...before];
+  const done = new Set(before.map((one) => `${one.cue}@${one.frame}`));
   for (const cue of film.events.cues) {
+    if (done.has(`${cue.cue}@${cue.frame}`)) continue;
     const at = await page.evaluate(async (n) => {
       await window.drawn.frame(n);
       const state = window.drawn.filmState(n);
@@ -552,6 +558,7 @@ async function cueCheck(page, film) {
     if (at.events.some((one) => one.by === 'schedule')) throw new Error(`${where}: the natural schedule fired in the film (info().events holds ${held}); with cues set only the cues fire (kit/spec/MOTION.md M6).`);
     if (cue.startsAtBars !== null && Math.abs(fired.startBars - cue.startsAtBars) > 1e-9) throw new Error(`${where}: ${cue.name} starts on bar ${fired.startBars} in the app; the cue sheet says ${cue.startsAtBars}.`);
     checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.filter((one) => !one.waiting).map((one) => ({ name: one.name, by: one.by })), waiting: at.events.filter((one) => one.waiting).map((one) => ({ name: one.name, by: one.by })) });
+    if (after && after([...checked]) && checked.length < film.events.cues.length) return { handedToTheApp: true, partial: true, cues: checked };
   }
   return { handedToTheApp: true, readFrom: 'info().events on each cue\'s own frame, before the recording', cues: checked };
 }
@@ -977,8 +984,12 @@ async function record() {
   let paneCheck = null;
   const paneSizes = {};
   let cueChecked = false;
+  // The cues a cue check checked before its turn ended: the next turn goes on after them (Dec 12, 2026: on main
+  // 7dde7959 the 29 cues outlasted a turn of 168 s three times running, and each turn began the check again).
+  let cuesSoFar = [];
   if (kept) {
     cueChecked = Boolean(kept.cueChecked);
+    if (!cueChecked && Array.isArray(kept.cuesSoFar)) cuesSoFar = kept.cuesSoFar;
     if (cueChecked) eventCues = kept.eventCues;
     orderPins.push(...kept.orderPins);
     timings.push(...kept.timings);
@@ -995,7 +1006,7 @@ async function record() {
     writeJson(TURNS, {
       rule: 'a recording in turns (--turn): what its turns learned, for this commit and this build of the film page alone',
       buildHash, commit: here.commit, turns: (kept?.turns ?? 0) + 1, seconds: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
-      cueChecked, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
+      cueChecked, cuesSoFar: cueChecked ? [] : cuesSoFar, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
     });
   };
   const endTurn = (where) => {
@@ -1087,8 +1098,12 @@ async function record() {
       // At a preview's own scale whatever the film's: the check reads what the app says, not its pixels, and at the
       // final's size its frames outlast a turn (MEASURED Dec 11, 2026: 155 s at 1920x1080 and not done).
       const cues = await openPage(CUE_CHECK_SCALE);
-      eventCues = await cueCheck(cues.page, film);
+      if (cuesSoFar.length > 0) say(`cues: ${cuesSoFar.length} of ${film.events.cues.length} checked in the turns before this one; the check goes on after them`);
+      // In turns each cue checked is written down at once, and the check stops when the turn is over.
+      const found = await cueCheck(cues.page, film, cuesSoFar, inTurns ? (checked) => { cuesSoFar = checked; saveTurns(); return turnOver(); } : null);
       await cues.context.close();
+      if (found.partial) endTurn(`the cue check is at ${cuesSoFar.length} of ${film.events.cues.length} cues; the next turn goes on with it`);
+      eventCues = found;
       cueChecked = true;
     }
     if (eventCues.handedToTheApp) say(`cues: ${eventCues.cues.length} of ${film.events.cues.length} events fired in the app on their own frames, each by its cue (info().events)`);
