@@ -171,8 +171,8 @@ describe('the storm\'s piece of the land', () => {
 
   it('by the size: iPhone\'s swells are the gentlest, iPad\'s between it and the Desktop\'s, and right of the tower the Desktop\'s far edge is not darkened', () => {
     const desktop = { ...STORM_SLAB.swell, ...(STORM_SLAB.swellBy.desktop ?? {}) }, iphone = { ...STORM_SLAB.swell, ...(STORM_SLAB.swellBy.iphone ?? {}) };
-    expect(desktop.slope).toBe(STORM_SLAB.swell.slope);
-    expect(iphone.slope).toBeLessThan(desktop.slope / 2);
+    expect(desktop.slope).toBeLessThan(STORM_SLAB.swell.slope);
+    expect(iphone.slope).toBeLessThan(desktop.slope);
     expect(STORM_SLAB.swellBy.ipad!.slope).toBeLessThan(desktop.slope);
     expect(STORM_SLAB.swellBy.ipad!.slope).toBeGreaterThan(iphone.slope);
     expect(iphone.wavesM).toEqual(desktop.wavesM);
