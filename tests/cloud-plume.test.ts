@@ -100,7 +100,7 @@ describe("the blizzard's plume", () => {
     expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z,');
-    expect(SHEET_FRAG).toContain(' * uTone * topOne(');
+    expect(SHEET_FRAG).toContain(' * uTone * uNight * topOne('); // Restated Dec 11, 2026 (WORLD, the night fault): was ' * uTone * topOne('; the level falls by the glass's night share
     expect(P.cards.map((one) => one[7])).toEqual([...P.cards.map((one) => one[7])].sort((x, y) => x - y)); expect(P.cards.at(-1)![7]).toBe(1);
     expect(SHEET_FRAG).toContain('p.x * uCard.x * uStreak.x + uSeed * 1.7');
     expect(SHEET_FRAG).toContain('/ (uStreak.y * (1.0 + ');
@@ -166,17 +166,23 @@ describe("the blizzard's plume", () => {
     expect(less.asks[3]!.streak[2]).toBe(P.travel);
   });
 
-  it('comes with its object: no plume where the vapour has not come, a share of it in a fade', () => {
+  it('comes with its object over the whole of its way: no plume where nothing of it has come, a share of it in a fade', () => {
     const object = plumesOf(blizzard)[0]!;
-    const arrived = (vapour: number, opacity: number): WorldObject[] => [{ ...object, arrival: { way: 'form', share: vapour, vapour, glass: 1, opacity, weatherBorn: false } } as WorldObject];
-    const none = stand(), half = stand(), fade = stand(), plain = stand();
-    plain.draw(blizzard); none.draw(blizzard, arrived(0, 1)); half.draw(blizzard, arrived(0.5, 1)); fade.draw(blizzard, arrived(1, 0.25));
+    const arrived = (vapour: number, glass: number, opacity: number): WorldObject[] => [{ ...object, arrival: { way: 'form', share: (vapour + glass) / 2, vapour, glass, opacity, weatherBorn: false } } as WorldObject];
+    const none = stand(), vapourHalf = stand(), vapourAll = stand(), glassHalf = stand(), whole = stand(), fade = stand(), plain = stand();
+    plain.draw(blizzard); none.draw(blizzard, arrived(0, 0, 1)); vapourHalf.draw(blizzard, arrived(0.5, 0, 1)); vapourAll.draw(blizzard, arrived(1, 0, 1)); glassHalf.draw(blizzard, arrived(1, 0.5, 1)); whole.draw(blizzard, arrived(1, 1, 1)); fade.draw(blizzard, arrived(1, 1, 0.25));
     plain.asks.forEach((ask, i) => {
       expect(none.asks[i]!.bright).toBe(0);
       // By the share to the row's power (third form, Dec 11, 2026: the sheet's light is many times the sky's, so by the share alone the plume read whole at a quarter of its ramp).
+      // The share is the whole way's (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other.
       expect(P.ramp).toBe(3);
-      expect(half.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(vapourHalf.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
+      expect(vapourAll.asks[i]!.bright).toBeCloseTo(ask.bright * 0.5 ** P.ramp, 12);
+      expect(glassHalf.asks[i]!.bright).toBeCloseTo(ask.bright * 0.75 ** P.ramp, 12);
+      expect(whole.asks[i]!.bright).toBeCloseTo(ask.bright, 12);
       expect(fade.asks[i]!.bright).toBeCloseTo(ask.bright * 0.25 ** P.ramp, 12);
+      // No frame of the way's 60 (a change of kind on a live page: half a beat of vapour, half a beat of glass, a beat a second) lifts the cover by more than a twentieth of its whole.
+      for (let n = 1; n <= 60; n++) expect((n / 60) ** P.ramp - ((n - 1) / 60) ** P.ramp).toBeLessThanOrEqual(0.05);
     });
   });
 

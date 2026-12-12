@@ -75,6 +75,13 @@ export const ROD = {
  * leaving slab keeps its top over the water for five sixths of its time and its peaks to the end). Read by eye on the frames.
  */
 export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', underM: 0.002, ease: 0.5 };
+
+/**
+ * THE CARRY'S DOOR (./ride.ts; kit/spec/MOTION.md 9.4, Map to Storm): the five numbers the land's drawers lay a carried slab
+ * by, as the land's builder named them (src/world/land/cross.ts, `carriedBy`), and the part whose rest is the far end of the
+ * way (`stormPart`). The mover's own words on the slab are `GROUND_CARRIED` of src/motion/travellers.ts.
+ */
+export const GROUND_CARRY = { stormPart: 'storm-slab', growKey: 'carryGrow', xKey: 'carryX', zKey: 'carryZ', fromXKey: 'carryFromX', fromZKey: 'carryFromZ' } as const;
 /**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
