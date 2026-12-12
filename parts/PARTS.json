@@ -166,7 +166,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/frame/face.ts",
-      "sha256": "cbd61b4186947366017aece744c4a04fdedc58b7b31d933521e28a6f04a50eb6",
+      "sha256": "4e82c467f834fbbbd975046fde4da65f848a46686cc41acae6e6722514c3bbf9",
       "says": "Icons on the interface's glass panels. Built, a first form (Dec 11, 2026): the interface hands the canvas every small icon of the screen in view, and names for each the glass panel its centre stands on (`WorldIcon.panel`, `onPanel` in src/ui/frame/face.ts); the canvas draws an icon so named in the pass after the panels, over their glass (src/world/small/index.ts, `over`). Before that day an icon whose centre stood on a glass panel of its own screen was held back, Search's list, its lit row and its ground apart; no screen handed an icon on any other panel, so no frame changed when the filter went. Not drawn on a panel yet: the glyphs the small icons hold back themselves (`search` and `pin`, HELD_GLYPH_PLACES in src/world/small/settings.ts), which is that seat's row."
     },
     {
@@ -174,7 +174,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/settings.ts",
-      "sha256": "5065e6ddc1b4635dde6594d844f5687424d42ab1caa1818a4cc40c9bf5be1f33",
+      "sha256": "1f7c097e1480e1219867d8e01b3c20fa4590b15db301fa13975e550f327fd153",
       "says": "The ring of light of a press (MOTION 9.6). Built, a first form (Dec 11, 2026): a press on a glass control draws a ring of light on that panel's glass, spreading from the point touched over 1 beat and fading as it goes, beside the pressed look the whole glass takes within one frame (src/world/panels/, `RING` and `ringDrawn`; the face hands the ring's share and its point with the pressed panel, src/ui/frame/face.ts `pressedPanels`). Start numbers. The ring ends with the press: a press lifted before its beat is over cuts it there (the motion's `touchState`)."
     },
     {
@@ -182,8 +182,8 @@
       "unit": "interface",
       "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "3721183f96326c4f9418ea21bf85f70dfcf56c13a3a34667137625141e3f955d",
-      "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
+      "sha256": "c9df32f332a48a5fbf6fb876b27e224d875d74979f11538bdca2c7f0c0b01733",
+      "says": "On iPhone Search the field's pill is the canvas's glass (since Dec 11, 2026): the canvas draws that screen's ground, the scene soft and dimmed (the panel `search-ground`), and the field's panel is handed after it with the state `dark` (`PHONE_SEARCH_STATE`, src/ui/frame/panels.ts; the look `dark`, src/world/panels/settings.ts, start numbers fit to approved iPhone 15; the order in src/ui/frame/face.ts, `GROUND_PANEL`). THE NAMED FALLBACK, reached only where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page'), where Search is the plain dark screen over the whole canvas (SCREENS, screen 15, Behind) and the page lays the pill itself: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Why the fallback stays: in those three cases there is no canvas glass to draw it from. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, where the canvas was not asked), tests/frame-panels-switch.test.ts, tests/panels.test.ts and tests/frame-face.test.ts (the ground first, the field's glass after it)."
     },
     {
       "name": "level-steps",
@@ -198,7 +198,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/app/hold.ts",
-      "sha256": "2274090cdef8ef2f32ba996400a9d4649cd2dc5f32c833903b412da6d53b2e91",
+      "sha256": "1d1ee1bbc5d12c3085329bc2660faf105f571d6569cec94c0598233fdc13356f",
       "says": "Live, the page's own motion clock, over the one live clock (src/app/hold.ts). It goes on at each frame drawn by the real time since the frame before and by no more than 0.1 s (kit/spec/MOTION.md 2.1, A page that was not being drawn; fault 139): after a hidden tab, a sleep or a frame that ran long, motion goes on from where it stopped and nothing jumps. It stands still while a page opened at the Map holds its opening for the land, for 4 beats at the most (fault 128 B), and goes on from where it stood. World time is not read from it: the runtime reads it for motion alone (the seam's `motionClock`, src/capture/drawn.ts). NOT CAPPED AND NOT HELD: a page told `gate=off` (a builder's word, src/app/address.ts), which is a page whose time a check steps, so a real-time page with `gate=off` jumps as before the cap; and autopilot, whose time is the film's frame number. Pinned by tests/frame-hold.test.ts and, on a page in real time, by tests/live-move.mjs."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "17aa71674e4c9b048a72bae6ebf3b45d9c8eeaae88af150c36e168e42054b35b",
+      "sha256": "cdf9c841cc5ca3a6077dcb9d130ec971ab32d9b72da15ce06f14c6b04df4b25a",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "31458abceac80de3eb39ce86e823bfb95cd3cdf6b4e1c925375119d636a7479f",
+      "sha256": "07de70ff6d5809bd3b62e08d664c8905a5a5ee551946f92cfd56358f9695173d",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -758,7 +758,7 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "e62a26d92091b24f0e3c5086c2eb3e05ef6b3d76b39f3bbec995f49a6956a25e",
+      "sha256": "349d02ba9161dbd44c0ecbf9d284f407cc4207ea00be3e6dcaa897405a31d880",
       "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: a stream that visibly feeds and sheds it (the run passes behind it and the top stream's grains end in it), its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
@@ -766,8 +766,8 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/run.ts",
-      "sha256": "024de689fb0ce5e484e6870ef203cfe978e2f90b9b4422b3f2869f98b86649b4",
-      "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. It lacks: the dust on the glass's own face, a plume that tears and curls (it is a straight fading card), the heap fed and shed by it, its image in the water, any depth (it is flat in the box's plane); its paleness is a gain set by eye. Its events (src/world/dust/events.ts, a first form, Dec 11, 2026): in a gust it runs faster and its plumes stand half as long again; in a lull it runs slower and three quarters of it is gone from the glass; each event carries it a whole number of pattern lengths, so the frame after an event is the frame the loop gives. They lack: the cat's paw on the water (the water's), a gust in the air's own dust."
+      "sha256": "5b13346c0b09ec34f736ba8307daae278076578ece31023d65d7482c08420cc2",
+      "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. Its look (a second form, Dec 11, 2026, by the lead's eye on the first: chalk where the picture is dark brown): tan dust where it is thin and the heap's brown where it is thick, both under the fills at gains set by eye, grain in small cells with a tenth of them dark specks; three sizes of billow, the second drifting through the first at half its speed (whole patterns a loop), tear it from the middle line out; each plume opens to a fifth of the box's width, rides a wave that grows with the way from its curl, has rounder billows than the streaks on the glass and a brown clump where it leaves the curl. It lacks: the dust on the glass's own face, wisps as wide and as soft as the picture's (they are cut cards with a noise in them, not lit matter with depth), dust off the tails, the heap fed and shed by it, its image in the water, any depth (it is flat in the box's plane). Its events (src/world/dust/events.ts, a first form, Dec 11, 2026): in a gust it runs faster, half as much dust again runs, and its plumes stand half as long again; in a lull it runs slower and three quarters of it is gone from the glass; each event carries it a whole number of pattern lengths, so the frame after an event is the frame the loop gives. They lack: the cat's paw on the water (the water's), a gust in the air's own dust."
     },
     {
       "name": "dust-grains",

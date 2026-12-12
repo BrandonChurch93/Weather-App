@@ -193,3 +193,30 @@ export function holdsAtFrame(tick: HoldTick, at: number, shownAt: number | null)
   }
   return tick.hold.held();
 }
+
+/** How many of motion time's caps two frames running must each take, shown to shown, for the page to end its own opening. A first number. */
+export const OPENING_SLOW_CAPS = 5;
+/** How many such frames running. One alone (a tab come back to, one long frame) is not a slow card. */
+export const OPENING_SLOW_RUN = 2;
+
+/**
+ * A card that cannot play the opening (the lead's D530, Dec 11, 2026; lab/frame/slow-opening.md). Motion time takes
+ * no more than `capSeconds` from any one frame (kit/spec/MOTION.md line 111), so where a frame costs more than that
+ * the opening's beats are counted in frames. `shown(wall)` is told the wall's seconds at each frame shown while the
+ * opening runs and answers true once: when `OPENING_SLOW_RUN` frames running were each shown more than
+ * `OPENING_SLOW_CAPS` caps after the one before. The page then ends its opening as a visitor's tap does (MOTION 9.3).
+ */
+export function createSlowOpening(capSeconds: number): { shown(wallSeconds: number): boolean; cut(): boolean } {
+  let before: number | null = null, run = 0, cut = false;
+  return {
+    shown(wallSeconds) {
+      if (cut) return false;
+      run = before !== null && wallSeconds - before > OPENING_SLOW_CAPS * capSeconds ? run + 1 : 0;
+      before = wallSeconds;
+      if (run < OPENING_SLOW_RUN) return false;
+      cut = true;
+      return true;
+    },
+    cut: () => cut,
+  };
+}

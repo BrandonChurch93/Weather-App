@@ -67,6 +67,10 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   rest: REST,
   hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.15 },
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
+  // iPhone Search's field on the dimmed scene (the interface's `PHONE_SEARCH_STATE`; approved iPhone 15: dark glass
+  // (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height, a rim of (222, 222, 226) along the top and
+  // (133, 136, 149) at the sides). START numbers: the scene kept a little under the ground's 0.58, a small blue lift, the rim of a control.
+  dark: { ...REST, keep: 0.5, tint: [0.011, 0.0103, 0.021], sheen: [0.0085, 0.0103, 0.0163], rim: 0.76, rimLeast: 0.45 },
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
 /**
