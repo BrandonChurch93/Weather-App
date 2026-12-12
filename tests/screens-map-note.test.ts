@@ -12,8 +12,9 @@ import { createSource } from '../src/data/source';
 import { stateView } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenProps, Values } from '../src/ui/screens/contract';
-import { chipRoom, mapNoteTop } from '../src/ui/screens/group3/chipRoom';
+import { chipRoom, mapBlockPlaces, MAP_LINE_PITCH, mapNoteTop } from '../src/ui/screens/group3/chipRoom';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
+import { TYPE_ROLES } from '../src/ui/type/roles';
 import map from '../src/ui/screens/map';
 import { copy } from '../src/ui/copy';
 import { fromDisk } from './dataSet';
@@ -103,6 +104,21 @@ describe('the Map says which source is down', () => {
       const base = values.get(0)!;
       const view = stateView({ route: 'map', state: 'source-down' } as never, { ...base, get: base.get, count: base.count, ids: base.ids, state: 'source-down', down } as never);
       expect(view.note, down).toBe(words);
+    }
+  });
+  it('on a phone the legend stands under the block: with the line and the note it goes down by the note\'s row, and the note is not drawn under the legend', () => {
+    // Read on the page at 393x852, Dec 11, 2026, 8:59 PM MT: the legend's bar lay across "Radar unavailable".
+    const phone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
+    const line = 'Moving east at 18 mph. Rain ends in Denver by 10 PM.';
+    const row = TYPE_ROLES.body.size.iphone * MAP_LINE_PITCH;
+    expect(mapBlockPlaces(phone, { line }).legend.y).toBe(232);
+    expect(mapBlockPlaces(phone, { line, note: copy.dataNote.radarUnavailable }).legend.y).toBeCloseTo(232 + row, 6);
+    // With no line the note stands in the line's own room: the legend keeps its place.
+    expect(mapBlockPlaces(phone, { note: copy.dataNote.radarUnavailable }).legend.y).toBe(232);
+    // Desktop and iPad: the legend is not under the block; it does not move.
+    for (const size of ['desktop', 'ipad'] as const) {
+      const frame = frameLayout(FRAMES[size][0], FRAMES[size][1]);
+      expect(mapBlockPlaces(frame, { line, note: copy.dataNote.radarUnavailable }).legend.y).toBe(mapBlockPlaces(frame, { line }).legend.y);
     }
   });
 });
