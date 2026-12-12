@@ -109,6 +109,25 @@ describe('the curtains\' image on the sea', () => {
     expect(block.split('* (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)})').length - 1).toBe(1);
     expect(frag.split('slD').length - 1).toBe(block.split('slD').length - 1); // nowhere outside the curtains' read
   });
+  // The lead, Dec 11, 2026, 6:41 PM MT: "the head's sea shows level dark and green bands where approved has upright
+  // columns broken by ripples". The image is scaled by the low curtains at the bearing, near over wide. It stands
+  // inside the curtains' own read, its strength goes with the width the air crosses, far water keeps the whole image.
+  it('stands the image in upright columns by the low curtains at the bearing, under the curtains alone', () => {
+    const columns = WATER.curtainsImage.columns;
+    expect(columns.low).toBeGreaterThan(0); expect(columns.low).toBeLessThan(1); // the sine of a height in the sky
+    expect(columns.soft).toBeGreaterThan(0); expect(columns.wide).toBeGreaterThan(columns.soft);
+    expect(columns.taps).toBeGreaterThanOrEqual(3);
+    expect(columns.over[1]).toBeGreaterThan(columns.over[0]);
+    expect(columns.gap).toBeGreaterThan(0); expect(columns.gap).toBeLessThan(1); expect(columns.lift).toBeGreaterThan(1); // never to black
+    expect(columns.from[0]).toBeGreaterThan(0); expect(columns.from[1]).toBeGreaterThan(columns.from[0]); // far water keeps the whole image
+    expect(columns.sway).toBeGreaterThanOrEqual(0); expect(columns.sway).toBeLessThan(1);
+    const at = frag.indexOf('if(uSkyAcross > 0.0){'); const end = frag.indexOf('\n    }\n', at);
+    const block = frag.slice(at, end);
+    expect(block.split('float lowNear = 0.0, lowWide = 0.0;').length - 1).toBe(1);
+    expect(block.split('(uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)}) * smoothstep(${f(WATER.curtainsImage.columns.from[0])}, ${f(WATER.curtainsImage.columns.from[1])}, -d.y));').length - 1).toBe(1);
+    expect(frag.split('lowNear').length - 1).toBe(block.split('lowNear').length - 1); // nowhere outside the curtains' read
+    expect(block.indexOf('lowNear / max(lowWide, 1e-5)')).toBeLessThan(block.indexOf('vec2 slD = ')); // the columns stand first, the dashes break them
+  });
 });
 
 // The lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot". MEASURED on approved Clear Night Moon Down: the sea's
@@ -122,16 +141,35 @@ describe('the night\'s level streaks on the sea', () => {
     for (const kind of ['sunny', 'cloudy', 'fog', 'rainbow', 'hurricane', WATER.curtainsImage.kind]) expect(swellLow(kind)).toBe(0);
     expect(frag.split('if(uSwellLow > 0.0){').length - 1).toBe(1);
     expect(frag.indexOf('    col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;')).toBeLessThan(frag.indexOf('if(uSwellLow > 0.0){')); // the old colour stands first, as it was
-    expect(pipeline.split('bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0];').length - 1).toBe(1);
+    expect(pipeline.split('bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0];').length - 1).toBe(1); // Dec 11, 2026: restated, the layout's share follows the air's read
   });
-  it('reads the marks round the eye with no seam, never to black, and leaves a mirrored thing\'s image as it is', () => {
+  it('reads the marks across the camera\'s view with no seam, never to black, and leaves a mirrored thing\'s image as it is', () => { // Dec 11, 2026: restated, was "round the eye"
     expect(Number.isInteger(night.across)).toBe(true); expect(night.across).toBeGreaterThan(0); // whole tiles round the bearing
     expect(night.down).toBeGreaterThan(night.across); // the marks lie level: longer across than down
     for (const share of Object.values(night.share)) { expect(share).toBeGreaterThan(0); expect(share * night.dark).toBeLessThan(1); }
     expect(night.lift).toBeGreaterThan(0); expect(night.light[1]).toBeGreaterThan(night.light[0]);
     const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
-    expect(block.split('col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(').length - 1).toBe(1);
-    expect(block).toContain('textureLod(uSea, vec2(safeAtan(d.x, -d.z) * '); // a named copy of the sea's own waves: it moves as they do
+    expect(block.split('col *= 1.0 + uSwellLow * smoothstep(').length - 1).toBe(1); // Dec 11, 2026: restated, was '... uSwellLow * (1.0 - m.a) * mix('
+    expect(block).toContain('textureLod(uSea, vec2(dot(d.xz, vec2(-fwdN.y, fwdN.x)) * '); // Dec 11, 2026: restated, was 'safeAtan(d.x, -d.z)' // a named copy of the sea's own waves: it moves as they do
+  });
+  it('keeps the glints to one band and the foot under the middle, calm elsewhere, weaker on the phone, and lets go under a steep camera', () => {
+    // D574's terms, Dec 11, 2026: "iPhone's strength down; one glint band and a bright foot; the edge's bowing".
+    const spot = (depth: number, x: number) => Math.exp(-(((x - 0.5) / night.mid) ** 2)) * Math.max(Math.exp(-(((depth - night.band[0]) / night.band[1]) ** 2)), Math.min(1, Math.max(0, (depth - night.foot[0]) / (night.foot[1] - night.foot[0]))));
+    expect(spot(night.band[0], 0.5)).toBe(1); expect(spot(1, 0.5)).toBe(1); // the band and the foot, whole under the middle
+    expect(spot((night.band[0] + night.foot[0]) / 2, 0.5)).toBeLessThan(0.05); expect(spot(0, 0.5)).toBeLessThan(0.05); // calm between them and at the line
+    expect(spot(night.band[0], 0.02)).toBeLessThan(0.1); expect(spot(1, 0.98)).toBeLessThan(0.1); // calm at the frame's sides
+    expect(night.band[0] + night.band[1]).toBeLessThan(night.foot[0]); expect(night.foot[1]).toBeGreaterThan(night.foot[0]); expect(night.foot[1]).toBeLessThanOrEqual(1);
+    expect(night.calm).toBeGreaterThan(0); expect(night.calm).toBeLessThan(0.5); // the level streaks stay, well under the glints
+    expect(night.glint).toBeGreaterThan(night.lift); expect(night.glintAt[1]).toBeGreaterThan(night.glintAt[0]); expect(night.glintAt[0]).toBeGreaterThan(night.light[0]); // fewer marks glint than are lifted
+    for (const share of Object.values(night.share)) expect(share * night.dark * (night.calm + 1)).toBeLessThan(1); // never to black, with both darkenings at once
+    expect(night.by.iphone).toBeLessThan(night.by.desktop); expect(night.by.ipad).toBe(night.by.desktop); for (const by of Object.values(night.by)) { expect(by).toBeGreaterThan(0); expect(by).toBeLessThanOrEqual(1); }
+    expect(night.ahead[0]).toBeGreaterThan(0); expect(night.ahead[1]).toBeGreaterThan(night.ahead[0]); // a ray that runs down or behind takes no marks: no division near nothing
+    const at = frag.indexOf('if(uSwellLow > 0.0){'); const block = frag.slice(at, frag.indexOf('\n    }\n', at));
+    expect(block).toContain('vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN);'); // the camera's own frame: level and straight from edge to edge
+    expect(block).toContain('smoothstep(${f(WATER.nightSwell.ahead[0])}, ${f(WATER.nightSwell.ahead[1])}, aheadN) * (1.0 - m.a) * (');
+    expect(block).toContain('smoothstep(${f(WATER.nightSwell.flat[0])}, ${f(WATER.nightSwell.flat[1])}, length(uCamWorld[2].xz)) * smoothstep('); expect(night.flat[0]).toBeGreaterThan(0.5); expect(night.flat[1]).toBeGreaterThan(night.flat[0]); expect(night.flat[1]).toBeLessThan(1); // a camera that looks down (the Map) takes no marks: seen there as rays fanned from the foot
+    expect(block.split('max(aheadN, 1e-4)').length - 1).toBe(2); expect(block).not.toContain('safeAtan(');
+    expect(block).toContain('float depthN = downN / max(downN + vUv.y, 1e-4);'); // the sea's own height on the screen, whatever the layout
   });
   it('crosses with the air\'s own share in a change of kind, so it steps on no frame', () => {
     const half = acrossKinds({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'stars', kindShare: 0.5 }, (kind) => [swellLow(kind)])[0];
