@@ -19,12 +19,16 @@ export function visibilityKmOf(visibilityMiles?: number | null): number {
 
 /**
  * D78. The visibility of the far air, km, for a kind and the set's reading in miles: the kind's clear-air number moved
- * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air.
+ * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air, and
+ * where such a kind has no reading its own set's reading (FAR_AIR.noReadingM), never clear air.
  */
 export function farVisibilityKm(kind?: string | null, visibilityMiles?: number | null): number {
   const k = kind ?? BREAK_KIND_DEFAULT;
   const has = visibilityMiles !== undefined && visibilityMiles !== null && visibilityMiles > 0;
-  if (FAR_AIR.airKinds.includes(k)) return visibilityKmOf(has ? visibilityMiles : null);
+  if (FAR_AIR.airKinds.includes(k)) {
+    const own = FAR_AIR.noReadingM[k];
+    return visibilityKmOf(has ? visibilityMiles : own !== undefined ? own / FAR_AIR.mPerMile : null);
+  }
   const clear = FAR_AIR.clearKm[k] ?? FAR_AIR.clearDefaultKm;
   if (!has) return clear;
   const own = FAR_AIR.ownMiles[k] ?? FAR_AIR.ownDefaultMiles;

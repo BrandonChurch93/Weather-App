@@ -1263,6 +1263,14 @@ export const FAR_AIR = {
   thickEnd: 0.5, thinEnd: 1.25,
   // The kinds whose weather is the air itself.
   airKinds: ['haze', 'smoke', 'dust', 'fog'] as readonly string[],
+  // Where the set carries no reading (Places gives the sky none; a station may send none), a kind whose weather is the
+  // air stands at its own Showcase set's reading, metres, and not at clear air: at clear air Places under Dust drew a
+  // grey-black sky where Now at the same hour is tan, and Fog drew no fog (KINDS' find, 10:44 PM Dec 11).
+  // Source: data/showcase/kinds/<kind>/obs/KBJC.json, properties.visibility.value; tests/sky-far-air.test.ts reads
+  // the four sets and holds these to them.
+  noReadingM: { dust: 4828, smoke: 3000, fog: 400, haze: 6000 } as Record<string, number>,
+  // Metres in a mile (exact, the international mile).
+  mPerMile: 1609.344,
   // Q38: the kinds whose haze carries its own many-times light (air.ts hazeOwnLight): fog and haze, where the
   // visibility is the set's own reading and the haze is water and scatters without swallowing. Smoke and dust swallow
   // light, the blue most, and the law entered here is for a layer that does not: with it their sky went grey where the
