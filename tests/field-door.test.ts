@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { fieldDoor, openFieldDoor, readLayerShown, readStepShown } from '../src/data/fieldDoor';
+import { fieldDoor, openFieldDoor, readLayerAtStep, readLayerShown, readStepShown } from '../src/data/fieldDoor';
 import { DATA_REPO } from '../src/data/load';
 import { createSource } from '../src/data/source';
 
@@ -64,5 +64,36 @@ describe.skipIf(!existsSync(join(FIELDS, 'index.json')))('the door of the map fi
     expect(called).toContain(`${DATA_REPO}index.json`);
     createSource(config, parseAddress('/map?mode=capture&layer=cloud', config), { outside: async () => null, outsideBytes: async () => null });
     expect(fieldDoor()).toBeNull();
+  });
+
+  // D583, item 6 (Dec 11, 2026): a recorded day's Map drew no cloud bank. Its instant is not the shipped made day's,
+  // so the drawers' first read gives nothing; the source now opens the door on the day's own kept fields, of this site.
+  it('a recorded day: the source opens the door on the day\'s own kept fields, and the cloud field of its instant comes through it', async () => {
+    const ROOT = join(__dirname, '..'), id = '20261206T0001Z', DAY_TWO = Date.parse('2026-12-06T00:01:00Z');
+    if (!existsSync(join(ROOT, 'data', 'recorded', id, 'fields', 'index.json'))) return;
+    const asked: string[] = [];
+    const sameOrigin = async (file: string): Promise<unknown> => { asked.push(file); return existsSync(join(ROOT, file)) ? JSON.parse(readFileSync(join(ROOT, file), 'utf8')) : null; };
+    const sameOriginBytes = async (file: string): Promise<Uint8Array | null> => { asked.push(file); return existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null; };
+    const address = parseAddress(`/map?recorded=${id}&layer=cloud`, config);
+    const source = createSource(config, address, { sameOrigin, sameOriginBytes });
+    expect(fieldDoor()).toBeNull();
+    await source.load(address);
+    expect(fieldDoor()).not.toBeNull();
+    // The shipped made day holds nothing for this instant: the bank's own read (`readLayerAtStep`) goes through the door.
+    expect(await readLayerShown('cloud', DAY_TWO, json, bytes)).not.toBeNull();
+    const cloud = await readLayerAtStep('cloud', DAY_TWO, 0, json, bytes);
+    expect(cloud?.picture.width).toBeGreaterThan(0);
+    expect(cloud?.meta.layers.cloud).toBeDefined();
+    const later = await readLayerAtStep('cloud', DAY_TWO, 3, json, bytes);
+    expect(later?.family).toBe('forecast');
+    // Every file asked for is of this site, under the day's own folder; a file the manifest does not list is not asked for.
+    for (const file of asked) expect(file.startsWith(`data/recorded/${id}/`)).toBe(true);
+    expect(await fieldDoor()!.json('not-kept.json')).toBeNull();
+    expect(asked).not.toContain(`data/recorded/${id}/fields/not-kept.json`);
+    // The address leaves the recorded day: the page's own door stands again (shut here: this page was not made Live).
+    await source.load(parseAddress('/map?mode=capture&layer=cloud', config));
+    expect(fieldDoor()).toBeNull();
+    await source.load(address);
+    expect(fieldDoor()).not.toBeNull();
   });
 });
