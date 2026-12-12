@@ -50,7 +50,12 @@ describe('a day sheet\'s relief', () => {
     expect(DECK_RELIEF.heavyRag.turns.every((n) => Number.isInteger(n))).toBe(true);
     expect(SKY).toContain('if(uDeckHeavy.x > 0.0){');
     expect(SKY).toContain('if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;');
-    expect(SKY).toContain(`skyDeckOver = smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + ${DECK_RELIEF.heavyRag.hang} * rag);\n    sky *= mix(vec3(1.0), uDeckTint, skyDeckOver);`);
+    expect(SKY).toContain(`skyDeckOver = smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + ${DECK_RELIEF.heavyRag.hang} * rag);\n    sky *= mix(vec3(1.0), uDeckTint * mix(vec3(1.0), vec3(`);
+    // Over the edge the share kept grows with the height by channel (DECK_RELIEF.heavyTop), from none to whole between two heights: no channel falls by it.
+    expect(DECK_RELIEF.heavyTop.gain.every((v) => v >= 1)).toBe(true);
+    expect(DECK_RELIEF.heavyTop.up[0]).toBeGreaterThan(0);
+    expect(DECK_RELIEF.heavyTop.up[0]).toBeLessThan(DECK_RELIEF.heavyTop.up[1]);
+    expect(SKY).toContain(`smoothstep(${DECK_RELIEF.heavyTop.up[0]}, ${DECK_RELIEF.heavyTop.up[1]}, up.y)), skyDeckOver);`);
     // Where type stands the sharp sky shuts the slot with the deck's own share (the type's judge read eight words
     // under 3 to 1 on the open slot); the panorama and the sea's mirror keep the slot whole.
     expect(SKY).toContain('vec3 band = 1.0 + fall * mix(1.0, uDeckLean, across);');

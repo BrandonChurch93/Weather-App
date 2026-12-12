@@ -107,7 +107,8 @@ export const TOWER = {
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
     depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 22, cover: 0.8, sun: 0.35, fill: [0.6, 2.2, 0.3], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
     // The cloud moves (MOTION 8.3; the world's builder's line): tiles of its noise a loop, a whole count so it closes; half under reduced motion.
-    flow: { perLoop: 2, stillPerLoop: 1 },
+    // `wisp` (the world's builder's line, a first form): the cloud stands in wisps so its climb reads; the share of its cover cut between them, the noise's two ends of the cut, and the noise's scale along its way (drawn out).
+    flow: { perLoop: 2, stillPerLoop: 1, wisp: [0.6, 0.45, 0.8, 0.4] as readonly [number, number, number, number] },
   },
   /**
    * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
