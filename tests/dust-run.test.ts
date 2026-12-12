@@ -60,7 +60,7 @@ describe("the dust's run along the glass", () => {
     let far = 0;
     for (let i = 0; i < points; i++) {
       const row = mesh.run[4 * i + 3]!, off = mesh.off[i]!;
-      if (row < STREAMS.three.length || row >= 2 * STREAMS.three.length) expect(off).toBe(0);
+      if (row < STREAMS.three.length || row >= 2 * STREAMS.three.length) expect(off).toBeLessThanOrEqual(0);
       else { expect(off).toBeGreaterThanOrEqual(0); expect(off).toBeLessThanOrEqual(1); far = Math.max(far, off); expect(mesh.run[4 * i + 2]!).toBeLessThanOrEqual(RUN.plume.full * Math.max(RUN.dark.dust, RUN.dark.lesser.dust)); }
     }
     expect(far).toBe(1);
@@ -289,16 +289,38 @@ describe("the dust's run along the glass", () => {
     expect(RUN.dark.lesser.long).toBeLessThan(1);
     expect(RUN.dark.lesser.dust).toBeLessThan(RUN.dark.dust);
     expect(RUN.dark.brown).toBeGreaterThan(RUN.plumeBrown);
-    // Its small billows are a whole number in a cell of the first billow, so the loop closes; they move its dust less than its whole width.
-    expect(Number.isInteger(RUN.dark.small)).toBe(true);
-    expect(RUN.dark.turn).toBeGreaterThan(0);
-    expect(RUN.dark.turn).toBeLessThan(1);
-    expect(RUN.dark.grit).toBeGreaterThan(0);
-    expect(RUN.dark.grit).toBeLessThan(1);
-    // The shader knows the dark plume by its row alone, and nothing else is turned or kept brown by it.
+    // It is smoke: it shows softly over a span of its dust and the billows' lift, its dark core begins inside that span and returns less light than the thick brown, its thin edge hides less than all.
+    const S = RUN.dark.smoke;
+    expect(S.from).toBeLessThan(S.to);
+    expect(S.core).toBeGreaterThan(0);
+    expect(S.core).toBeLessThan(1);
+    expect(S.least).toBeGreaterThan(0);
+    expect(S.least).toBeLessThan(1);
+    expect(S.thin).toBeGreaterThan(0);
+    expect(S.thin).toBeLessThan(1);
+    expect(S.deep).toBeGreaterThan(0);
+    expect(S.deep).toBeLessThanOrEqual(1);
+    expect(S.sweep).toBeGreaterThan(0);
+    expect(S.sweep).toBeLessThan(1);
+    expect(S.tear).toBeGreaterThan(0);
+    // The shader knows the dark plume by its row and by its place past the curl; its four billows each come round in a pattern's length (whole multiples of the first billow's cells), so the loop closes; the veils keep their own way.
     expect(RUN_FRAG).toContain('float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));');
-    expect(RUN_FRAG).toContain('float dust = vRun.z * max(1.0 - across * across, 0.0) * (1.0 + uRunEnd.z);');
-    expect(RUN_FRAG).toContain('thick *= mix(1.0, mix(uRunPale, uRunDark.y, dark), smoothstep(uRunClump.x, uRunClump.y, vOff));');
+    expect(RUN_FRAG).toContain('if (dark > 0.5 && vOff > 0.0) {');
+    for (const size of ['6.0', '12.0', '24.0', '48.0']) expect(RUN_FRAG).toContain(`cx * ${size});`);
+    expect(RUN_FRAG).toContain('float dust = vRun.z * (1.0 - vRun.y * vRun.y) * (1.0 + uRunEnd.z);');
+    expect(RUN_FRAG).toContain('thick *= mix(1.0, uRunPale, smoothstep(uRunClump.x, uRunClump.y, vOff));');
+    // Its curl holds its dust: the points of the dark stream's curl know how far round it they lie, under nothing, and keep all their dust to `held[1]`; no other veil's point has any.
+    const [, nCurl] = [RUN.cut[0], RUN.cut[1]];
+    let under = 0, least = 0;
+    for (let i = 0; i < points; i++) {
+      const row = mesh.run[4 * i + 3]!, off = mesh.off[i]!;
+      if (off < 0) { expect(row).toBe(RUN.dark.stream); under++; least = Math.min(least, off); if (-off <= RUN.dark.held[1]) expect(mesh.run[4 * i + 2]!).toBe(1); }
+    }
+    expect(under).toBe(2 * (nCurl - 1));
+    expect(least).toBe(-1);
+    expect(RUN.dark.held[0]).toBeLessThan(RUN.dark.held[1]);
+    expect(RUN.dark.root).toBeLessThan(RUN.dark.wide);
+    expect(RUN_FRAG).toContain('float onCurl = max(-vOff, 0.0);');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
