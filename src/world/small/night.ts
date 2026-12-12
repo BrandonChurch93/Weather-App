@@ -4,6 +4,7 @@
 // (settings: NIGHT_BODIES). A body is this folder's own mesh (./geometry.ts: the two discs' crescent, the star) in
 // the one glass (../glass/dress.ts) at the `full` grade, lit by light() alone: no lamp, and no light of its own but
 // the events' (settings: NIGHT_EVENTS): the small stars hold `twinkle`, dark at rest; `glint` is a small star on a rim.
+// The stars' wave (settings: STAR_WAVE): the large star of `stars` holds the light of its wave, its small stars their answers.
 // Nothing here keeps anything from one frame to the next but its dresses, their meshes and a count of the frames it drew.
 import { Matrix4, Vector3 } from 'three';
 import type { WorldObject } from '../../core/frame';
@@ -17,7 +18,8 @@ import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { byNight } from './ownlight';
-import { ARRIVAL, CROSSING, FINEST_PX, NIGHT_BODIES, NIGHT_EVENTS, STARS, type NightBody } from './settings';
+import { loopOf, startOf } from './motion';
+import { ARRIVAL, CROSSING, FINEST_PX, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE, STARS, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -63,6 +65,35 @@ export const twinkleLight = (at: readonly number[], spanM: number, level: number
 };
 
 /**
+ * THE STARS' WAVE (settings: STAR_WAVE) at a share of the loop: `reach`, how far the light has run from the core to the tips (0 to 1), and `level`, how much of it is on (0 to 1).
+ * `lagBeats`: how long after the large star's this one begins (a small star's answer). Reduced motion: one wave a loop at half strength. Pure, and whole at the loop's seam (0 at both ends of a turn).
+ */
+export function starWave(loop: number, lagBeats = 0, reduced = false): { reach: number; level: number } {
+  const W = STAR_WAVE, perLoop = reduced ? W.reduced.perLoop : W.perLoop, turnBeats = W.loopBeats / perLoop, strength = reduced ? W.reduced.strength : 1;
+  const beats = (((loop * W.loopBeats - lagBeats) % turnBeats) + turnBeats) % turnBeats, ease = (t: number): number => t * t * (3 - 2 * t);
+  if (beats < W.runBeats) { const t = beats / W.runBeats; return { reach: ease(t), level: strength * ease(t) }; }
+  if (beats < W.runBeats + W.holdBeats) return { reach: 1, level: strength };
+  return { reach: 1, level: strength * (1 - ease((beats - W.runBeats - W.holdBeats) / (turnBeats - W.runBeats - W.holdBeats))) };
+}
+/** The `pulse` event on the stars (settings: STAR_WAVE.pulse): the stronger wave's reach and level from the frame's events; none under reduced motion. Pure. */
+export function starPulse(events: readonly NightEvent[] | undefined, reduced = false): { reach: number; level: number } {
+  const P = STAR_WAVE.pulse; let best = { reach: 0, level: 0 };
+  if (reduced) return best;
+  for (const event of (events ?? []).filter((one) => nightEvent(one, P.name))) {
+    const share = Math.min(1, Math.max(0, event.share)), level = event.strength * P.times * eventLevel(share, P.peak);
+    if (level > best.level) best = { reach: Math.min(1, share / P.peak), level };
+  }
+  return best;
+}
+/** A star's wave as a light inside its dress: at its own place in the dress's mesh, its reach from the core to the tips, its amount by its level. `share`: a small star's share of the light. */
+export const waveLight = (at: readonly number[], spanM: number, wave: { reach: number; level: number }, share = 1): GlassInnerLight => {
+  const W = STAR_WAVE;
+  return { at: [at[0]!, at[1]!, at[2]!], radiusM: spanM * (W.radius[0] + (W.radius[1] - W.radius[0]) * wave.reach), amount: W.amount * share * wave.level };
+};
+/** The stronger of a star's wave and the `pulse` running on it. */
+const stronger = (a: { reach: number; level: number }, b: { reach: number; level: number }): { reach: number; level: number } => (b.level > a.level ? b : a);
+
+/**
  * `glint` on a body's rim (settings: NIGHT_EVENTS.glint): for each running event the place of its star about the body's middle in shares of the body's width, and how much of it is on.
  * `baseDeg`: where the part's stretch of rim is counted from (a crescent's: the middle of its lit limb, opposite its inner disc). `rim`: the rim's radius, a share of the width. Pure.
  */
@@ -79,7 +110,7 @@ export function glintsOn(events: readonly NightEvent[] | undefined, part: string
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. It names the glass's plain arrival ALWAYS, so a body has one text whole or leaving in a crossing (settings: CROSSING); whole, the glass hands out what it did before. */
 export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   const look = body.dress, frost = look.frost;
-  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(twinkles(body) ? { inner: { own: NIGHT_EVENTS.twinkle.own } } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
+  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(twinkles(body) ? { inner: { own: NIGHT_EVENTS.twinkle.own } } : body === NIGHT_BODIES[STAR_WAVE.part] ? { inner: { own: STAR_WAVE.own } } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
 }
 
 /** The leaving body's dress in a crossing (settings: CROSSING) at its grade: whole in form, since it is mixed over the frame by its share, and what is seen through it melted by its level. */
@@ -130,6 +161,12 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     // THE EVENTS (settings: NIGHT_EVENTS). `lit`, `glinted`: what the last frame drew of them, for info(). The glint's star: one dress a width, the make the caller hands (`glintWear`).
     const lights = twinkles(body), caught = glintWear && NIGHT_EVENTS.glint.on[part] ? NIGHT_EVENTS.glint.on[part] : null, stars = new Map<number, GlassDress>(), glintAt = new Matrix4();
     let lit = 0, glinted = 0, litNow = 0, glintedNow = 0;
+    // THE STARS' WAVE (settings: STAR_WAVE): the large star's, and the small stars' answers to it; both stand at the large star's own start in the loop, so the answers follow it.
+    const waves = part === STAR_WAVE.part, answers = part === STAR_WAVE.answers, waveStart = startOf(context.seed, STAR_WAVE.part);
+    const waveOf = (pass: PartPass, index: number): { reach: number; level: number } => {
+      const frame = pass.frame, loop = loopOf(frame.motionBars, waveStart), pulse = starPulse(frame.events, frame.reducedMotion);
+      return stronger(starWave(loop, waves ? 0 : (index + 1) * STAR_WAVE.answerBeats, frame.reducedMotion), pulse);
+    };
     const glint = (pass: PartPass, object: WorldObject, spanM: number, away: number): void => {
       if (!caught || !glintWear) return;
       const rim = body.form === 'crescent' ? body.shape.lune?.outer ?? caught.rim : caught.rim, base = body.form === 'crescent' ? body.shape.tiltDeg + object.at.rotation[2] + 180 : 0;
@@ -191,7 +228,12 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         if (rest) rest.push({ dress: () => one.dress, wear: { opts: one.opts, pieced: false } });
         if (!rest) one.frame = frames;
         // `twinkle` (settings: NIGHT_EVENTS): the lit stars' lights inside the one dress, each at its star's place in it; none lit, none.
-        if (!rest && lights) { const levels = twinkleLevels(pass.frame.events, objects.length), on = levels.flatMap((level, index) => (level > 0 ? [twinkleLight(one.off[index]!, one.spans[index]!, level)] : [])); one.dress.inner(on); if (pass.name === 'glass') litNow += on.length; }
+        if (!rest && lights) {
+          const levels = twinkleLevels(pass.frame.events, objects.length), on = levels.flatMap((level, index) => (level > 0 ? [twinkleLight(one.off[index]!, one.spans[index]!, level)] : []));
+          // The stars' wave (settings: STAR_WAVE): a small star that is not twinkling answers the large star's wave.
+          if (answers) levels.forEach((level, index) => { const wave = waveOf(pass, index); if (!(level > 0) && wave.level > 0) on.push(waveLight(one.off[index]!, one.spans[index]!, wave, STAR_WAVE.answer)); });
+          one.dress.inner(on); if (pass.name === 'glass') litNow += on.length;
+        }
         const drawn = rest ? false : one.dress.draw(pass, model.makeTranslation(x, y, z));
         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
       }
@@ -218,7 +260,13 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
           continue;
         }
         // `twinkle` on a star that is drawn alone (in a move): its light at its own heart where it stands whole, else none (a dress is shared by the stars of one width, so it is told each draw).
-        if (lights) { const level = isWhole(grade) ? twinkleLevels(pass.frame.events, objects.length)[index]! : 0; one.dress.inner(level > 0 ? [twinkleLight([0, 0, 0], spanM, level)] : []); if (level > 0 && pass.name === 'glass') litNow += 1; }
+        if (lights) {
+          const level = isWhole(grade) ? twinkleLevels(pass.frame.events, objects.length)[index]! : 0, wave = answers && isWhole(grade) && !(level > 0) ? waveOf(pass, index) : null;
+          one.dress.inner(level > 0 ? [twinkleLight([0, 0, 0], spanM, level)] : wave && wave.level > 0 ? [waveLight([0, 0, 0], spanM, wave, STAR_WAVE.answer)] : []);
+          if ((level > 0 || (wave && wave.level > 0)) && pass.name === 'glass') litNow += 1;
+        }
+        // The large star's wave (settings: STAR_WAVE): its light at its core, where it stands whole.
+        if (waves) { const wave = isWhole(grade) ? waveOf(pass, 0) : { reach: 0, level: 0 }; one.dress.inner(wave.level > 0 ? [waveLight([0, 0, 0], spanM, wave)] : []); if (wave.level > 0 && pass.name === 'glass') litNow += 1; }
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
         // `glint` (settings: NIGHT_EVENTS): the small star on the rim of a body that stands whole.
         if (isWhole(grade)) glint(pass, object, spanM, away);
