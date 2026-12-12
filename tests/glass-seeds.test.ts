@@ -16,8 +16,12 @@ describe('seed bubbles are cast in the large cloud\'s glass', () => {
     for (const [lobe, n] of seeds.in) { expect(CLOUD_LOBES[lobe]).toBeDefined(); many += n; }
     expect(many).toBeLessThanOrEqual(seeds.count);
     expect(seeds.sizeR[0]).toBeGreaterThan(0);
-    expect(seeds.sizeR[1]).toBeLessThan(seeds.bigR);
-    expect(seeds.bigR).toBeLessThan(0.05);
+    for (const big of seeds.bigR) { expect(seeds.sizeR[1]).toBeLessThan(big); expect(big).toBeLessThan(0.05); }
+    expect(seeds.lean.share).toBeGreaterThanOrEqual(0);
+    expect(seeds.lean.share).toBeLessThanOrEqual(1);
+    expect(seeds.lean.reach[0]).toBeLessThan(seeds.lean.reach[1]);
+    expect(seeds.lean.reach[1]).toBeLessThanOrEqual(1);
+    expect(seeds.sun).toBeGreaterThanOrEqual(0);
     expect(seeds.depth[1]).toBeLessThan(1);
   });
 
@@ -25,6 +29,10 @@ describe('seed bubbles are cast in the large cloud\'s glass', () => {
     expect(large).toContain(`uniform vec4 uSeed[${seeds.count}]`);
     expect(large).toContain('#if OWN_SHAPE == 1 && ROUTE == 0\n  lines += seedLight(Wp, V, sunNow, L.sunDir, massCover); // seed bubbles cast in the glass\n#endif');
     expect(other).toContain('#define OWN_SHAPE 0');
+  });
+
+  it('a seed takes the sun where the sight runs toward it, by the warm lines\' own span', () => {
+    expect(large).toContain('dot(sky, LUMA) * sunNow / max(sn, 1e-6) * (uSeedLook.w * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, S)) * smoothstep(0.0, uLineHueDark, sn))');
   });
 
   it('nothing in it is chance or the clock', () => {

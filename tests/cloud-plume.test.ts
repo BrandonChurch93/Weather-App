@@ -135,7 +135,7 @@ describe("the blizzard's plume", () => {
         expect(-(foot[0]! / w + 0.5)).toBeCloseTo(0.7, 9); expect(-(foot[0]! / w + 0.5)).toBeGreaterThanOrEqual(SHEET.fade * long - 1e-9);
         expect(asks[i]!.seed).toBe(seed); expect(asks[i]!.bright).toBeCloseTo(P.cover * share, 12);
         // Its tone, the share of the sheet's level its light stands at: the underside in shade, the top card whole; every card falls from the wind's line (third form).
-        expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); expect(turn).toBeLessThan(0);
+        expect(asks[i]!.tone).toBe(tone); expect(tone).toBeGreaterThan(0); expect(tone).toBeLessThanOrEqual(1); expect(turn).toBeLessThan(10); expect(turn).toBeGreaterThan(-45); // Restated Dec 11, 2026 (order 278; old: every turn under 0, the third form's fan DOWN the wind's line): the fourth form's top card lies 4 degrees over the wind's line, the fan within 45 under it and 10 over
       });
       expect(new Set(asks.map((ask) => ask.seed)).size).toBe(3);
       // Densest at the glass, thinner downwind: the longer a card the fainter and the wider.

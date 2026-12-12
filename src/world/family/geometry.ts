@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, WIND, type PlateTurn, type RibbonSet } from './settings';
+import { BLIZZARD, BOLT, BOW, CLOUD, CRYSTAL, DROPS, FLAKE, FOG, FREEZE, ICICLES, MOON, MOON_BALL, PLATE, SMALL_GLASS, SMOKE, STARS, SUN, THERMO, TORNADO, WIND, type PlateTurn, type RibbonSet } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -569,6 +569,23 @@ export function hungIciclesMesh(spanM: number, scale: Scale): FamilyMesh {
     for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([x * spanM, (F.top - long * u) * spanM]); radius.push(spanM * root * Math.max(F.tipShare, Math.pow(1 - u, F.taper))); }
     return tubeMesh(path, radius, F.around[scale]);
   }));
+}
+
+/** I33's funnel (`TORNADO`): a cone turned about the vertical, its mouth up at `top` and its point down, stepped in rings; about the icon's middle. */
+export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
+  const T = TORNADO, rings = T.rings[scale], per = T.per[scale], n = rings * per, tall = T.tall * spanM, R = T.mouth * spanM, profile: [number, number, number][] = [[0, (T.top - T.tall) * spanM, R * T.tip]];
+  // From the point up: each ring swells by `step` over the cone's own line, so the wall reads as stacked rings.
+  for (let k = 1; k <= n; k++) { const u = k / n, bump = Math.sin(Math.PI * ((k % per) / per || 1)), r = R * (T.tip + (1 - T.tip) * Math.pow(u, T.taper)) * (1 + T.step * Math.abs(bump)); profile.push([r, (T.top - T.tall) * spanM + tall * u, r]); }
+  profile.push([0, T.top * spanM + R * T.cap, R]);
+  return lathe(profile, T.steps[scale]);
+}
+
+/** A small thermometer of an icon (`THERMO`): `bulbTubeMesh` in the icon's own shares, its foot at `footY`; `inner` the liquid, drawn in by the wall and standing to `level` of the tube. About the piece's own place. */
+export function iconThermoMesh(spanM: number, scale: Scale, inner: boolean, level = 1): FamilyMesh {
+  const T = THERMO, foot = T.foot * spanM, top = (T.foot + T.tall) * spanM, bulb = T.bulb * spanM, tube = T.tube * spanM, wall = T.wall * spanM;
+  if (!inner) return bulbTubeMesh(foot, top, bulb, tube, T.steps[scale], T.rings[scale]);
+  const low = foot + wall + 2 * (bulb - wall), high = top - wall;
+  return bulbTubeMesh(foot + wall, low + (high - low) * level, bulb - wall, tube - wall, T.steps[scale], T.rings[scale]);
 }
 
 /** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, thin at its foot, to a hook at its top, [foot across, foot up, height, wave's reach, which way it first leans, hook's radius] in shares of the span; one mesh. */

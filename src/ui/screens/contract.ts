@@ -123,6 +123,11 @@ export interface Values {
    * (SCREENS.md 4, Screen 16), a row of Search its own place. Undefined for an id not held.
    */
   of?(place: string): Values | undefined;
+  /**
+   * The same values at another step of the Map's time bar: in a step's move the chips cross from what they read at the step
+   * left (kit/spec/MOTION.md 8.2, City chips). Undefined where the values cannot say (values built by hand, numbers not yet landed).
+   */
+  step?(at: number): Values | undefined;
   /** True when the rows of `result` are the last six places opened (R31, under "RECENT"), not matches of the typed text. */
   recent?: boolean;
   /** Showcase or Live, as the address says. */

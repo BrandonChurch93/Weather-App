@@ -28,7 +28,7 @@ describe('the bow through a move between two sizes', () => {
   it('the pipeline eases the bow over the half the ring is not in, and holds it while the ring stands', () => {
     expect(pipeline).toContain('eased(2 * reflow.share - 1)');
     expect(pipeline).toContain('eased(2 * reflow.share)');
-    expect(pipeline).toContain("frame.objects.some((object) => object.part === 'hour-ring')");
+    expect(pipeline).toContain("frame.objects.some((object) => object.part === 'hour-ring' && (object.arrival?.share ?? 1) > 0)");
   });
 
   it("the fade's end in the bow's text is the quarter turn as the frame's own number", () => {

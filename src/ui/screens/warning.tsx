@@ -32,7 +32,7 @@ const warning: ScreenDefinition = {
         name: 'own:sheet',
         title: true,
         role: 'dialog',
-        spoken: tornado ? copy.readAloud.warning.tornado : copy.readAloud.warning.severeThunderstorm,
+        spoken: tornado ? copy.readAloud.warning.tornado : /hurricane/i.test(String(props.values.get('storm.event')?.raw ?? '')) ? copy.readAloud.warning.hurricane : copy.readAloud.warning.severeThunderstorm,
         // On iPhone the sheet runs from its top to the foot of the frame, at the frame's own width.
         at: !reference
           ? { x: 0, y: SHORT_TOP, width: frame.W, height: Math.max(0, frame.H - SHORT_TOP), space: 'frame', from: ['left', 'top'] }

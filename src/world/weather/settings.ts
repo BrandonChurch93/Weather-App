@@ -75,7 +75,12 @@ export const RAIN = {
   // gust is the rain's: 3.6 alone gives the rain one (the gusts of 3.10, 3.14, 3.15, 3.16, 3.19 and 3.20 are their own
   // parts'). `fromMph`, `toMph`: the wind and the gust of config/showcase.json's `rainbow` (pinned to it by test).
   // `riseBeats`, `holdBeats`, `beats`: the rise, the hold and the event's length; the ease back is the rest.
-  gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6 },
+  // `lagBeats` (the lead's order of Dec 11, 2026, 5:09 PM MT: the fall leaned as one stiff sheet, every stroke at the same
+  // angle at the same instant; "the foot lags the belly by about a quarter beat"): the gust reaches the water this many
+  // beats after it reaches the cloud's belly, and a drop reads the wind of its own height between the two. The foot's
+  // wind begins its rise so much later and is back at the event's end with the belly's, so nothing steps when it ends.
+  // The holder the rings and the crowns read carries the foot's wind: a drop lands where its ring is.
+  gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6, lagBeats: 0.25 },
   swing: { kind: 'showers', third: 1 / 3 },
   burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
@@ -780,13 +785,9 @@ export const ICE = {
    * bounces "2 to 4 times, each bounce lower" (`lower`: each bounce's height as a share of the one before), then
    * skitters `skitterS` along its own way at `driftMS` and slower, lies "2 to 4 beats" and melts over `meltS`. In the
    * fall it is the fleck the shutter leaves of it. Under reduced motion "half the count with one bounce". `grow`: the
-   * share of its fall over which it comes in at the top. `lastBeats`: the age, in beats from its birth, by which its
-   * melt is done (the lead's order of Dec 11, 2026, 5:28 PM MT): the stage keeps a fall's words on the frame for
-   * FALL_AFTER_BEATS past a move's end (src/motion/settings.ts, 4, kept by D453), so nothing of a fall has a body past
-   * that. Its fall, bounces, skitter and melt take about half of it, so a pellet lies its own share of what is left,
-   * shorter than the "2 to 4 beats" of the words (tests/fall-after.test.ts reads it; tests/rain-ice.test.ts holds the two numbers together).
+   * share of its fall over which it comes in at the top.
    */
-  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, lastBeats: 4, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
+  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
   /**
    * The beads that lie on the plate: `count` of them, `sizeM` across and `flat` high for their width, within `reach`
    * of the plate's radius of its middle. They lie still (the plate does not ride the swell yet).

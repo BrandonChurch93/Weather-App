@@ -175,8 +175,10 @@ export function sheetNow(events: readonly { name: string; startBars: number; wai
  * The gust on one frame (RAIN.gust; MOTION 3.6, Events): how many times the frame's wind the lean's law reads. 1 where
  * none runs: for a kind whose gust is not the rain's, while the event waits, and under reduced motion ("no gust").
  * The highest of the frame's running gusts stands; it rises and eases back smoothly, so no drop steps in the air.
+ * `lagBeats`: 0 for the wind at the cloud's belly; the foot's (RAIN.gust.lagBeats) begins its rise so much later and
+ * is back with the belly's at the event's end.
  */
-export function gustNow(events: readonly { name: string; startBars: number; waiting?: boolean }[] | undefined, at: { bars: number; kind?: string | null; reducedMotion?: boolean }): number {
+export function gustNow(events: readonly { name: string; startBars: number; waiting?: boolean }[] | undefined, at: { bars: number; kind?: string | null; reducedMotion?: boolean }, lagBeats = 0): number {
   const G = RAIN.gust;
   if (at.reducedMotion === true || at.kind == null || !G.kinds.includes(at.kind)) return 1;
   const smooth = (t: number): number => { const c = Math.min(Math.max(t, 0), 1); return c * c * (3 - 2 * c); };
@@ -184,7 +186,7 @@ export function gustNow(events: readonly { name: string; startBars: number; wait
   for (const one of events ?? []) {
     const beats = (at.bars - one.startBars) * MOTION.beatsPerBar;
     if (one.name !== G.name || one.waiting || beats < 0 || beats > G.beats) continue;
-    stands = Math.max(stands, smooth(beats / G.riseBeats) * smooth((G.beats - beats) / (G.beats - G.riseBeats - G.holdBeats)));
+    stands = Math.max(stands, smooth((beats - lagBeats) / G.riseBeats) * smooth((G.beats - beats) / (G.beats - G.riseBeats - G.holdBeats - lagBeats)));
   }
   return 1 + (G.toMph / G.fromMph - 1) * stands;
 }

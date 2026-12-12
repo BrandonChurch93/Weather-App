@@ -20,12 +20,13 @@ const vec3 TERMINAL = vec3(${RAIN.terminal.map(f).join(', ')});
 uniform float uLoop;
 uniform vec3 uHover; // amplitude m, phase, 0
 float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }
-float slotLeanAt(float fallM){
+float slotLeanBy(float fallM, float w){
   float vt = TERMINAL.x - TERMINAL.y * exp(-TERMINAL.z * aSlot.w); float q = vt * vt / uG;
-  float fall = max(fallM, 1e-4); float T = sqrt(2.0 * fall / uG); float w = uLeanK.y;
+  float fall = max(fallM, 1e-4); float T = sqrt(2.0 * fall / uG);
   float way = w * T - q * log(1.0 + w * T / q);
   return clamp(uLeanK.x * way / fall, -LEAN_MOST, LEAN_MOST);
 }
+float slotLeanAt(float fallM){ return slotLeanBy(fallM, uLeanK.y); }
 float slotLean(){ return slotLeanAt(aSlot2.x); }
 float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x + uHover.x * sin(6.2831853 * (rel + uHover.y)); }
 // The births (./births.ts; MOTION 9.1, 9.2, M11): a drop is kept by its own age on this frame. It was born before
@@ -79,6 +80,7 @@ uniform vec4 uBox; uniform vec4 uBoxFoot; uniform vec3 uBoxOwn;
 // its whole fall. Two sheets may run at once: the earlier one a drop was born under draws it, and no other. The
 // same lines as sheetBornZ() in ./births.ts. With a draw of 0 nothing moves.
 uniform vec4 uSheet, uSheetB;
+uniform float uLeanTop; // in a gust, how much more than the holder's the wind at the belly is, as a share of it (./setup.ts); 0: one wind at every height
 float sheetIn(vec4 s, float beats){ float on = s.x - beats; return s.w > 0.0 && on >= 0.0 && on <= s.y ? 1.0 : 0.0; }
 float gathered(float u, float w){ return u * exp(-0.5 * u * u / (w * w)); } // how far a drop u metres from a line of half width w is drawn to it, over the draw
 float sheetDraw(vec4 s, float z, float beats){
@@ -123,8 +125,18 @@ void main(){
   float lead = smoothstep(uLead.x, uLead.y, mm) * (1.0 - apart);
   // A lone drop is drawn larger than its size, and the heavier the more: most are fine sparks and a few are large
   // drops (the lead's order of Dec 6, 5:14 AM MT), from the small draw at the first size to the full draw at the last.
-  float pathK = length(vec2(lean, 1.0));
-  vec2 axis = safeNormalize2(vec2(lean, -1.0)); vec2 side = vec2(-axis.y, axis.x);
+  // A gust by height (RAIN.gust.lagBeats; uLeanTop): the wind reaches the belly first and the water last, so a drop
+  // leans by the wind of its own height, between the belly's and the holder's (the foot's, which the rings and the
+  // crowns read: at the water the drop stands where it always landed). Its mark lies along the way that gives, the
+  // slope where it stands. At 0 nothing here is read. None in a box.
+  float slope = lean;
+  if (uLeanTop != 0.0 && !boxed) {
+    float down = clamp(drop / max(y0, 1e-4), 0.0, 1.0); float topLean = slotLeanBy(aSlot2.x, uLeanK.y * (1.0 + uLeanTop));
+    float here = slotLeanBy(aSlot2.x, uLeanK.y * (1.0 + uLeanTop * (1.0 - down)));
+    slope = here + down * (lean - topLean); lean = here;
+  }
+  float pathK = length(vec2(slope, 1.0));
+  vec2 axis = safeNormalize2(vec2(slope, -1.0)); vec2 side = vec2(-axis.y, axis.x);
   // The bead hangs under the belly (MOTION 2.4: the rain is born there), its top at the glass, and falls from there.
   vec3 c = vec3(born.x + lean * drop, y0 - drop, born.y);
   // Where the rain stands (uPlace, metres from the sculpture's axis): the fall is worked out about the axis with the

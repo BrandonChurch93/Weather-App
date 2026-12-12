@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import * as motion from '../src/motion';
 import { TOWER } from '../src/world/stage/settings';
-import { crawlShare, towerCore } from '../src/world/stage/tower';
+import { crawlShare, slowGlow, towerCore } from '../src/world/stage/tower';
 
 const SEED = config.seed;
 const BEATS = motion.motionSettings.SCHEDULE_BARS * 4;
@@ -73,5 +73,19 @@ describe("the tower's own lights (TOWER.core)", () => {
   it('the cloud inside stands thinner and dimmer than the frosted one (cover under a half)', () => {
     expect(TOWER.inside.cover).toBeLessThan(0.5);
     expect(TOWER.inside.bright).toBeLessThan(27);
+  });
+  it("reduced motion's glow (8.3): one rise and fall every 2 bars, the whole core and no climbing band", () => {
+    const { bars, amount } = TOWER.core.slow;
+    expect(bars).toBe(2);
+    expect(slowGlow(0)).toBeCloseTo(0, 9);
+    expect(slowGlow(bars / 2)).toBeCloseTo(amount, 9);
+    expect(slowGlow(bars)).toBeCloseTo(0, 9);
+    expect(slowGlow(bars * 3.25)).toBeCloseTo(slowGlow(bars * 0.25), 9);
+    for (let k = 0; k <= 40; k += 1) { const one = slowGlow((bars * k) / 40); expect(one).toBeGreaterThanOrEqual(0); expect(one).toBeLessThanOrEqual(amount + 1e-9); }
+    const rest = towerCore(ENDS, 0.2, 0, null), swollen = towerCore(ENDS, 0.2, 0, null, slowGlow(bars / 2));
+    expect(swollen).toHaveLength(1);
+    expect(swollen[0]!.amount).toBeCloseTo(rest[0]!.amount + amount, 9);
+    // A strike's light, were one ever handed, is not added to: the brighter of the two stands.
+    expect(towerCore(ENDS, 0.2, 5, null, amount)[0]!.amount).toBe(5);
   });
 });

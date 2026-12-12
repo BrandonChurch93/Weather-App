@@ -15,7 +15,7 @@ vi.mock('../src/world/glass/dress', async (original) => {
     // To a tenth of a millimetre: the mesh holds its places in 32 bits.
     const one = { highM: Math.round(2 * high * 1e4) / 1e4, draws: 0, disposed: false };
     dressed.push(one);
-    return { draw: () => { one.draws += 1; return true; }, warmBuffers: () => false, dispose() { one.disposed = true; } };
+    return { arrival: () => undefined, draw: () => { one.draws += 1; return true; }, warmBuffers: () => false, dispose() { one.disposed = true; } };
   } };
 });
 

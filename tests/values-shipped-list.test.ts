@@ -38,7 +38,7 @@ describe('the sets\' own list', () => {
   it('names every file of JSON of the showcase day and of each kind\'s set and no other, each a file of its own', () => {
     const there = [...filesUnder('data/showcase/day'), ...filesUnder('data/showcase/kinds')].filter((file) => file.endsWith('.json')).sort();
     expect(Object.keys(list).sort()).toEqual(there);
-    expect(there.length).toBe(384);
+    expect(there.length).toBe(385);
     // Each kind's set and the day's own begin with a manifest.
     for (const kind of Object.keys(config.kinds)) expect(list[`data/showcase/kinds/${kind}/manifest.json`], kind).toBeTypeOf('string');
     expect(list['data/showcase/day/manifest.json']).toBeTypeOf('string');

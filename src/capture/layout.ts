@@ -20,6 +20,16 @@ export function stagingFor(width: number, height: number, config: AppConfig, bef
 }
 
 /**
+ * The frame's own layout where it has no staging of its own (a short or a very small frame), else null. The stage
+ * of such a frame is the nearest of the three's (`stagingFor`); its face (the glass and the icons on the canvas) is
+ * laid in the frame's own layout, as the page's type is, so the two never name two layouts for one frame.
+ */
+export function unstagedLayoutOf(width: number, height: number, before: LayoutName | null = null): 'short' | 'glance' | null {
+  const own = frameLayoutOf(width, height, before);
+  return own === 'short' || own === 'glance' ? own : null;
+}
+
+/**
  * The layout of a frame inside a move between two sizes (D58; MOTION 9.3, size
  * to size; SCREENS R04): the layout of the pane's width of the instant, with
  * the frame keeping the layout it left until it is past the boundary's give.

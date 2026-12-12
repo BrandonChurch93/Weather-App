@@ -23,6 +23,8 @@ import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { createEaser } from './easeLive';
+import { openFieldDoor, readMapHourAtStep, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -73,6 +75,11 @@ export interface SourceValues extends Values, SceneValues {
   recent: boolean;
   /** The values of another place the set holds (a cell of Places, a row of Search). Undefined for a place it does not hold. */
   of(placeId: string): SourceValues | undefined;
+  /**
+   * The same values at another step of the Map's time bar (the keeper's seam of Dec 11, 2026): in a step's move the Map's chips
+   * cross from what they read at the step left (kit/spec/MOTION.md 8.2, City chips), and the values of one address hold one step.
+   */
+  step(at: number): SourceValues;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -172,7 +179,9 @@ export interface Source {
   locate(worldMs: number): Promise<'here' | 'location-off' | 'outside-us' | 'source-down'>;
 }
 
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; winds?: 'asked' | 'read'; windLayer?: LayerRead | null; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[]; rainReader?: () => Promise<RainCells | null>; rainAsked?: boolean } | { failed: string };
+/** The Map's place at an hour, read off the fields of a set (`loadHour`): null with no word. */
+type HourReader = (step: number, place: { latitude: number; longitude: number }, atMs?: number | null) => Promise<MapHour['place']>;
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; winds?: 'asked' | 'read'; windLayer?: LayerRead | null; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[]; rainReader?: () => Promise<RainCells | null>; rainAsked?: boolean; hourReader?: HourReader } | { failed: string };
 
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
@@ -249,6 +258,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
+  // guarded calls; on a made page it is shut, so capture and the showcase never call out.
+  openFieldDoor(
+    loadedAt.data === 'live' && outside !== null && outsideBytes !== null
+      ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
+      : null,
+  );
   const held = new Map<string, Held>();
   const loading = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
@@ -406,7 +422,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const asked = new Map<string, Promise<Uint8Array | null>>();
     const once: typeof read = read && ((address) => asked.get(address) ?? (asked.set(address, read(address)), asked.get(address)!));
     const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null), hourReader: hourFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {
@@ -448,7 +464,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
         mapRead: await mapFor(raw, `${folder}/fields/`, real, bytes),
       };
-      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, `${folder}/fields/`, real, bytes, layer), rainReader: () => rainFor(raw!, `${folder}/fields/`, real, bytes) });
+      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, `${folder}/fields/`, real, bytes, layer), rainReader: () => rainFor(raw!, `${folder}/fields/`, real, bytes), hourReader: hourFor(raw!, `${folder}/fields/`, real, bytes) });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
       held.set(key, { failed: 'authored' });
@@ -686,6 +702,61 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return work;
   }
 
+  /** FIELDS of a set in a folder at a step of the Map: over one place, the share of the sky covered and the rate of rain (`loadHour`). */
+  const hourFor = (raw: RawSet, base: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null): HourReader => async (step, place, atMs = null) => {
+    if (readBytes === null) return null;
+    try {
+      const instantMs = atMs ?? parseManifest(raw.manifest, raw.files).instantMs;
+      if (instantMs === null) return null;
+      return (await readMapHourAtStep(instantMs, step, { ids: () => [], get: () => undefined }, place, (file) => readJson(`${base}${file}`).catch(() => null), (file) => readBytes(`${base}${file}`))).place;
+    } catch {
+      return null;
+    }
+  };
+  /**
+   * THE MAP'S PLACE BY THE HOUR (the stage's ask of Dec 11, 2026, 5:26 PM MT; kit/spec/MOTION.md 8.1: "The time shown
+   * decides where clouds, rain, storms ... are"). A first form: on the Map's Rain layer, over the address's place at the
+   * address's step past NOW, the share of the sky covered (`map.cloud_share`, 0 to 1) and the rate of rain (`map.rain_rate`,
+   * inches an hour), so the stage's cloud over that place follows the hour with no read of its own. Read once a set,
+   * place and step, off the same fields the layers are drawn from (two pictures a step); `onChange` tells when it lands.
+   * Nothing is told until it is read, nor where the field has no word.
+   */
+  const hours = new Map<string, MapHour['place'] | 'asked'>();
+  const hoursRunning = new Map<string, Promise<void>>();
+  const hourKey = (key: string, address: Readonly<Address>): string => `${key}|${address.place}|${address.step}`;
+  const hourOf = (key: string, address: Readonly<Address>): MapHour['place'] => {
+    const kept = address.route === 'map' ? hours.get(hourKey(key, address)) : undefined;
+    return kept === undefined || kept === 'asked' ? null : kept;
+  };
+  function loadHour(address: Readonly<Address>): Promise<void> {
+    // At NOW nothing is read: the stage draws NOW's own cloud there, and a Live page's first Map costs no call more.
+    if (address.route !== 'map' || address.layer !== 'rain' || address.step === 0) return Promise.resolve();
+    const key = keyOf(address), id = hourKey(key, address);
+    const found = held.get(key);
+    if (!isHeld(found) || hours.has(id)) return hoursRunning.get(id) ?? Promise.resolve();
+    const at = found.values.places.find((p) => p.id === address.place)?.values, lat = at?.['place.lat']?.raw, lon = at?.['place.lon']?.raw;
+    if (typeof lat !== 'number' || typeof lon !== 'number') return Promise.resolve();
+    const [reader, bytes] = [outside, outsideBytes];
+    const listed = async (a: string): Promise<unknown> => (a === `${DATA_REPO}index.json` ? found.fields : reader!(a));
+    const live = found.way === 'live';
+    const hourReader = live ? (reader !== null && bytes !== null && found.fields && !guard.stopped(DATA_REPO_HOST) ? hourFor(found.raw, DATA_REPO, listed, bytes) : undefined) : found.hourReader;
+    if (!hourReader) return Promise.resolve();
+    hours.set(id, 'asked');
+    const refusedBefore = repoRefusals;
+    const work = hourReader(address.step, { latitude: lat, longitude: lon }, live ? (found.made?.instantMs ?? lastMs) : null)
+      .catch(() => null)
+      .then((read) => {
+        hoursRunning.delete(id);
+        // Live, left alone mid-read or a call refused: not kept, so it is asked again once the host may be asked.
+        if (live && (guard.stopped(DATA_REPO_HOST) || repoRefusals !== refusedBefore)) return void hours.delete(id);
+        hours.set(id, read);
+        while (hours.size > 64) hours.delete(hours.keys().next().value!);
+        if (read !== null) tell();
+      });
+    hoursRunning.set(id, work);
+    return work;
+  }
+
   /**
    * 6.6 for the rain layer's own words (3.11): the first time the Map stands on its rain layer, the two `rain`
    * pictures are read and the set is written again with their cells; `onChange` tells when they land. Not read with
@@ -731,6 +802,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return loadSet(address, worldMs)
       .then(() => loadSteps(address))
       .then(() => loadRain(address))
+      .then(() => loadHour(address))
       .then(() => (opensList(address) ? (listForSearch(), gazetteer) : null))
       .then(() => undefined);
   }
@@ -953,6 +1025,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return true;
   }
 
+  const ease = createEaser();
   function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
     const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
@@ -981,14 +1054,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // 6.6: the steps of the layer in view when the bar leaves NOW, the rain's cells when the rain layer is in view.
       if (!repoQuiet && address.route === 'map' && address.step !== 0) void loadSteps(address);
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadRain(address);
+      if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadHour(address);
     }
     const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
-    if (cache !== null && cache.key === cacheKey) return cache.values;
+    // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
+    if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
     const clock = clockOf(address, key, live);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
-    return made;
+    return live ? ease(made, worldMs, address.place) : made;
   }
 
   /** PLACES for Search: read once, when the first text is typed or a recent place is not in the set. */
@@ -1015,7 +1090,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1030,6 +1105,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock) : undefined);
       }
       return others.get(id);
+    };
+    // The same address at another step of the time bar, made once for these values.
+    const steps = new Map<number, SourceValues>();
+    const step = (at: number): SourceValues => {
+      if (!steps.has(at)) {
+        const there = { ...address, step: at };
+        steps.set(at, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
+      }
+      return steps.get(at)!;
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1057,6 +1141,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return {
       ...base,
       get: (name) => {
+        // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
+        if (name === 'map.cloud_share' || name === 'map.rain_rate') {
+          const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
+          return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
+        }
         const asked = typeof name === 'string' && name.startsWith('result[') ? RESULT.exec(name) : null;
         if (asked === null) return base.get(name);
         const found = theRows()[Number(asked[1])];
@@ -1076,11 +1165,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       ids: (what) => (what === 'result' ? theRows().map((r) => r.id) : base.ids(what)),
       recent: !searching && options.opened !== undefined,
       of,
+      step,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1132,7 +1222,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));

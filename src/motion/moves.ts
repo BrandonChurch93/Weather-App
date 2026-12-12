@@ -10,7 +10,7 @@ import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } fro
 import {
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
-  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
+  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_FIT, SIZE_REFLOW_BEATS, SIZE_RING, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
 
 export type MoveName =
   | 'opening-first' | 'opening-later' | 'opening-film' | 'kind-to-kind' | 'place-to-place' | 'screen-to-screen'
@@ -31,6 +31,8 @@ export interface MoveSpec {
   oldWeatherEndsBeat: Beats | null;
   /** Beat, from 0, on which the new weather starts. Null: the weather stays and never stops. */
   newWeatherStartsBeat: Beats | null;
+  /** A size move fitted to a handed length (`sizeMove`, `fit`): the ring's clocks read `ringClock`. Left out everywhere else. */
+  fitted?: true;
   /** The place in the kit. */
   source: string;
   /** Going back (9.4: "The same move run the other way"): this move is another one run the other way (`reverseMove`). Left out: it is not. */
@@ -177,15 +179,39 @@ export function hourMove(hoursMoved: number): MoveSpec {
   return { ...MOVES['hour-to-hour'], lengthBeats, travels: [t('sky', 'swell', 0, lengthBeats)] };
 }
 
-/** Size to size. Live: the 2-beat re-flow. Film: the time between the two cues, never less than 2 beats. */
-export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null): MoveSpec {
+/**
+ * Size to size. Live: the 2-beat re-flow. Film: the time between the two cues, never less than 2 beats. `fit` (the film's page alone,
+ * FILM's seam D537): where a ring arrives or leaves the move lasts the beats between the cues even under `SIZE_RING.beats`, and the room
+ * is `SIZE_FIT.roomShare` of it.
+ */
+export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS, ring: 'arrives' | 'leaves' | null = null, fit = false): MoveSpec {
   if (ring) {
     // LAB (the ring's entrance): the room is made in the first beats where the ring arrives and in the last where it leaves.
-    const whole = Math.max(SIZE_RING.beats, beatsBetweenCues), from = ring === 'arrives' ? 0 : whole - SIZE_RING.room;
-    return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', from, from + SIZE_RING.room), t('parts', 'swell', from, from + SIZE_RING.room)] };
+    const fitted = fit && beatsBetweenCues > 0;
+    const whole = fitted ? beatsBetweenCues : Math.max(SIZE_RING.beats, beatsBetweenCues), room = fitted ? whole * SIZE_FIT.roomShare : SIZE_RING.room;
+    const from = ring === 'arrives' ? 0 : whole - room;
+    return { ...MOVES['size-to-size'], lengthBeats: whole, travels: [t('camera', 'swell', from, from + room), t('parts', 'swell', from, from + room)], ...(fitted ? { fitted: true as const } : {}) };
   }
   const lengthBeats = Math.max(SIZE_REFLOW_BEATS, beatsBetweenCues);
   return { ...MOVES['size-to-size'], lengthBeats, travels: [t('camera', 'swell', 0, lengthBeats), t('parts', 'swell', 0, lengthBeats)] };
+}
+
+/**
+ * The ring's clock in a size move: the beat and the whole as the ring's own settings are written (`SIZE_RING`: the room first, then
+ * the mark, the glass and the hours), and the share of that whole. Unfitted it is the move's own beat, length and share. In a fitted
+ * move (`sizeMove`, `fit`) the room is read from the running move, the camera's own window, and laid on the written room; the rest of
+ * the move is laid on the rest of the written whole, so the ring's parts keep their lengths one to another. One function for the
+ * stage's clock (src/capture/drawn.ts, `reflowNow`) and the interface's (src/app/main.tsx, `ringRun` and `slideNow`).
+ */
+export function ringClock(move: MoveSpec, state: { beat: Beats; share: number }): { beat: Beats; beats: Beats; share: number } {
+  const beat = state.beat;
+  const camera = move.fitted ? move.travels.find((one) => one.name === 'camera') : undefined;
+  if (!camera || move.lengthBeats <= 0) return { beat, beats: move.lengthBeats, share: state.share };
+  const arrives = camera.fromBeat <= 0, room = camera.toBeat - camera.fromBeat, rest = move.lengthBeats - room;
+  const since = arrives ? beat : move.lengthBeats - beat;
+  const written = since <= room ? (room <= 0 ? 0 : (since / room) * SIZE_RING.room) : SIZE_RING.room + (rest <= 0 ? 0 : ((since - room) / rest) * (SIZE_RING.beats - SIZE_RING.room));
+  const at = arrives ? written : SIZE_RING.beats - written;
+  return { beat: at, beats: SIZE_RING.beats, share: at / SIZE_RING.beats };
 }
 
 /** Reduced motion (9.2, M10): every move becomes a 1-beat fade from the old to the new. Nothing travels and the camera does not move. The weather keeps falling. */

@@ -32,6 +32,11 @@ export function curtainsAcross(kind: string): number {
   return kind === WATER.curtainsImage.kind ? WATER.curtainsImage.across.soft : 0;
 }
 
+/** The share of the night's level streaks on the sea's colour (see WATER.nightSwell); 0 under a kind not named. */
+export function swellLow(kind: string): number {
+  return WATER.nightSwell.share[kind] ?? 0;
+}
+
 /** The air of a frame as the motion hands it in a move (src/motion/stageMove.ts): the two kinds it is between, and how far. */
 export interface AirBetween { kind: string; kindFrom?: string | null; kindTo?: string | null; kindShare?: number }
 

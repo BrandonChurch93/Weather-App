@@ -269,7 +269,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);
     // The march's length is the hull's own diagonal, in the stage's metres, and a metre of it takes the light a body
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
-    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1);
+    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1); own.uVEven.value = row.even ?? 0; own.uVWide.value = row.square ? Math.max(1, Math.round(scene.long / scene.flat)) : 1;
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
@@ -303,7 +303,10 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
       // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
       // The share is the vapour's own (uVLoop: the loop's at full motion, half rate over two loops under the reduced word), so the travel and the stepping masses take the reduced form with the text.
-      const loop = +(frame.uVLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
+      const loop = +(frame.uVLoop?.value as number) || 0, wide = made.own.uVWide.value as number,
+        // A row whose reads stand square (uVWide over 1) reads them that many times finer along its length, so that share of a tile closes the loop too: its travel is held to the nearest whole number of those shares, never none.
+        travel = given.travel && wide > 1 ? Math.max(1, Math.round(given.travel * wide)) / wide : given.travel ?? 0,
+        t = bodyTravel(travel, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
       made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
@@ -326,7 +329,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // pixel of the picture the march is drawn into: the frame's own numbers where it is marched whole, the small
       // target's where at half size. The frame's holder is read here and never written; the mirror's pass reads none.
       const fieldOf = frame.uSoftShadeFrame?.value as number[] | undefined, field = m.uniforms.uSoftShadeFrame.value as number[];
-      m.uniforms.uVField.value = pass.name === 'behind' && fieldOf ? 1 : 0;
+      m.uniforms.uVField.value = pass.name === 'behind' && fieldOf ? 1 - (row.under ?? 0) : 0; // the share of the field's need the body gives up (./settings.ts, under)
       if (fieldOf) { field[0] = fieldOf[0]; field[1] = fieldOf[1]; }
       if (share < 1) {
         // The half-size march: the same hull, camera and text into the small target (cleared to nothing, so the

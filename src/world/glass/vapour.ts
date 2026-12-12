@@ -29,7 +29,7 @@ uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The last float of this line is the vapour's own share of the loop, the one word its text reads the loop by: the
 // drawer sets it as the loop's own share at full motion and, under the reduced word (law M10), at half rate, closing
 // over two loops (../pipeline.ts, state() and the frame; the lead's ruling of Dec 7, 2026, 2:24 PM MT).
-uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel, uVLoop; uniform vec4 uVKind;
+uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec, uVTravel, uVLoop, uVEven, uVWide; uniform vec4 uVKind;
 // The kind's own light numbers (settings.ts, VapourKind): uVFill the fill's shares of the zenith, the horizon and the
 // sea, and .w how deep the six steps' shade counts; uVLit .x the light's turn toward the eye, .y the share taken of
 // light()'s nearby lights along the ray (0: none). The read is compiled only where the material carries the define
@@ -58,7 +58,11 @@ float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; 
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vFillK(){ return uVOwn > 0.5 ? uVFill : vec4(${f(V.zenithShare)}, ${f(V.horizonShare)}, ${f(V.seaShare)}, ${f(V.shadeDepth)}); }
 vec3 vLitK(){ return uVOwn > 0.5 ? uVLit : vec3(${f(V.lightFront)}, 0.0, ${f(V.slopeShade)}); }
-vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
+// uVWide (a row's own word, ../vapour/settings.ts, square; Dec 11, 2026): a body drawn out along its length (long, across)
+// had every read drawn out with it, so a bank's reads stood as level streaks and its top as a ruled line. The reads of
+// such a row are taken this many times finer along the length, a whole number (the nearest to the drawing out), so they
+// stand square on the picture and the travelling read still closes its loop. 1: as it stood, to the bit.
+vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, vec3(p.x * uVWide, p.yz)); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
 // Its lobes are joined hollowJoin times rounder than the glass's own (the roundness as handed, uLobeK): the balls are
 // smaller than the glass's, so at the glass's own roundness the hollow's joins lay deeper than the glass's and the
@@ -184,7 +188,14 @@ float vBody(vec3 u, float n0, float fill, float pf){
   // fewer steps than capture's cuts it into terraces (the rings on the live face). Where the frame marches fewer, the
   // ramp is widened about its own middle by the ratio of the two counts (../vapour/index.ts): nothing at capture's count.
   ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)} - uVFace, ${f(V.depthOut)} + uVFace, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * vHead(pf));` : 'float deep = 1.0;'}
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0, pf)' : ''};
+  // EVEN (a row's own word, ../vapour/settings.ts, even; Dec 11, 2026): over 0, the body stands at this one fullness all
+  // through its masses and takes its outline from them alone (their own fade toward their wall, and the reads that eat
+  // it), not from the level, the fall to the right and the one cloud form laid across its box: a long row under that one
+  // form stood as one lens in the middle of its box. Under the thin share (soft), so the reads open it as they open a
+  // body's edge. 0, and where the drawer has not joined: as it stood, to the bit.
+  float whole = clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0, pf)' : ''};
+  float ev = uVOwn > 0.5 ? uVEven : 0.0;
+  return ev > 0.0 ? ev : whole;
 }
 vec2 vStill(vec3 pl){ return vNoise(vSway(pl) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).rg; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
@@ -516,7 +527,7 @@ void main(){
     vec2 at = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
     vec2 away = at - uSoftShadePool.xy;
     float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);
-    gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - min(need, 1.0));
+    gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - uVField * min(need, 1.0));
   }
 #endif
 }`;

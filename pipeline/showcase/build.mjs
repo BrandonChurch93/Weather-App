@@ -470,7 +470,8 @@ function buildSet(dir, set) {
   }
   files.push(write(dir, 'alerts.json', alertsFile(set.alerts ?? [], instant)));
   files.push(write(dir, 'fields/sky/aurora.json', auroraFile(instant, set.aurora ?? (() => 0))));
-  const listed = (id) => { const p = placeOf(id); return { id: p.id, name: p.name, state: p.state, latitude: p.latitude, longitude: p.longitude }; };
+  // The height of the ground where the place's row gives one (kit/spec/DATA.md 5.2, D16: Denver's 1,609 m), so a new bake keeps it.
+  const listed = (id) => { const p = placeOf(id); return { id: p.id, name: p.name, state: p.state, latitude: p.latitude, longitude: p.longitude, ...(typeof p.elevationM === 'number' ? { elevationM: p.elevationM } : {}) }; };
   write(dir, 'manifest.json', {
     authored: true,
     name: set.name,

@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, crossOf, hourSpan } from './cross';
+import { atHour, crossOf, hourSpan, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -190,6 +190,17 @@ export function comeDropM(share: number, highestM: number): number {
  */
 export function rideM(slab: WorldObject, builtToM: number): number {
   return slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 - builtToM;
+}
+
+/**
+ * WHERE THE BODY STANDS UNDER ITS PLACE, metres (0 or less at rest): its own late rise (`comeDropM` of `share`), and under
+ * it the LOWER of two words of one leaving or arriving, never their sum: the stage's own lowering of the slab it hands
+ * (`rideM` under 0: src/world/stage/ride.ts sinks the Map's slab in a move that leaves or reaches it) and the arrival's
+ * share (./cross.ts, `standsBy`). Each alone sinks the land whole; with both in one frame the land is not sunk twice.
+ */
+export function standM(slab: WorldObject, builtToM: number, share: number, highestM: number): number {
+  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival), highestM);
+  return comeDropM(share, highestM) + (ride < 0 ? Math.min(ride, told) : ride + told);
 }
 
 /** A sun's height, degrees, from how far up its direction points. */
@@ -465,7 +476,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // What stands for this layout in this frame (./top.ts): the frame's body, with its drop while it comes.
           const stood = shown.find((body) => body !== null) ?? null;
           const stoodAt = stood ? shown.indexOf(stood) : -1;
-          if (stood) stood.stands.dropM = comeDropM(share, stood.land.highest.y) + rideM(pass.objects[stoodAt]!, stood.wallM);
+          if (stood) stood.stands.dropM = standM(pass.objects[stoodAt]!, stood.wallM, share, stood.land.highest.y);
           landStands(pass.frame.format.layout, stood ? stood.stands : null);
           stoodFor.add(pass.frame.format.layout);
           // THE SLAB BY THE LEVEL. The lattice this frame's level asks for on this layout (a capture is drawn as `high`), and
@@ -512,8 +523,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place. And it rides the stage's slab (`rideM`): under its place by as much as the frame's
           // slab is under its own rest, so a body made early in the slab's rise comes out of the sea with it.
-          const ride = rideM(object, one.wallM);
-          model.makeTranslation(one.middle[0], comeDropM(share, one.land.highest.y) + ride, one.middle[1]);
+          // And it goes and comes by the stage's word of it (./cross.ts, `standsBy`): a slab that leaves sinks, one that arrives rises.
+          const ride = rideM(object, one.wallM), by = share * standsBy(object.arrival);
+          model.makeTranslation(one.middle[0], standM(object, one.wallM, share, one.land.highest.y), one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
@@ -525,7 +537,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const body = shownLight[index] ?? one;
           if ((pass.name === FRONT_PASS ? body.front : body.under).draw(pass, model)) { draws += 1; drawn += (pass.name === FRONT_PASS ? body.land.front : body.land.under).indices.length / 3; }
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
-          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
+          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : by, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
           // The wind's flow marks ride over the top: in the eye's pass, through the picture of the hour the stage hands.
           const windSpan = hourSpan(object), wind = pass.name === FRONT_PASS ? given.wind?.(pass.frame, atHour(object, windSpan.hi)) : null;
           const windLeft = wind && windSpan.share > 0 ? given.wind?.(pass.frame, atHour(object, windSpan.lo)) ?? null : null, two = Boolean(wind && windLeft && windLeft !== wind);
@@ -560,7 +572,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             if (!field) continue;
             const cell = rider.part === 'storm-cells', come = cloudCome(body.arrival), light = come.opacity * (cell ? cellStrike(context.seed, context.config.motion.liveBeatSeconds, pass.frame.motionBars, pass.frame.reducedMotion, typeof rider.values.index === 'number' ? rider.values.index : 0, typeof rider.values.of === 'number' ? rider.values.of : 1).light : 1) * hour * grow * grow * (3 - 2 * grow);
             if (light * come.glow <= 0) continue;
-            const lit = { share: light * come.glow, cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
+            const lit = { share: light * come.glow, cutM: given.uncut ? -1e9 : townsCutM(ride < 0 ? 0 : by, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars };
             if (cell) {
               const { x, z, widthM } = burstPlace(body), half = widthM / 2;
               // A cell whose width about its burst's place lies wholly off the frame: its burst and the band through it are not drawn, as the cell is not (./clouds.ts).

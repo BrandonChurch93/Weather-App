@@ -125,11 +125,12 @@ describe('the end of a size move: its panels, its icons and the cells of Places'
 
   it('the page asks each of the four with the layout named: the ring, the week row, the panels with the icons, the cells', () => {
     const page = readFileSync('src/app/main.tsx', 'utf8');
-    const asked = page.split('\n').filter((line) => line.includes('frameLayout(') && line.includes('size.layout'));
+    const asked = page.split('\n').filter((line) => line.includes('frameLayout(') && (line.includes('size.layout') || line.includes('faceLayoutOf(size)')));
     expect(asked).toHaveLength(4);
     // The fourth word is R04's `before` (the layout the frame had, with its give): an end has none. The fifth names the layout.
     // LAB (capture's road): the panels' frame is laid in the layout a move between two layouts arrives at while that move stands, and in the layout named otherwise.
-    for (const line of asked) expect(line).toMatch(/, null, (arrives\(instant\.move\) \?\? )?size\.layout\)/);
+    // The panels' frame alone names it by `faceLayoutOf(size)`: the layout named, or the frame's own where the stage has none for it (short, glance; tests/frame-short-face.test.ts).
+    for (const line of asked) expect(line).toMatch(/, null, (arrives\(instant\.move\) \?\? faceLayoutOf\(size\)|size\.layout)\)/);
     expect(asked.filter((line) => line.includes('arrives(instant.move)'))).toHaveLength(1);
   });
 });

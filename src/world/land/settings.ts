@@ -331,7 +331,7 @@ export const STORM_SLAB = {
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
    */
-  swell: { slope: 0.12, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 2 },
+  swell: { slope: 0.2, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 2 },
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**
@@ -350,7 +350,15 @@ export const STORM_SLAB = {
    * `near` of it at the near edge; and across, `lean` more at `leanReach` (of the width) left of the foot and as much
    * less right of it. A size not named: the light as it is.
    */
-  lightBy: { iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
+  lightBy: {
+    // Approved Desktop 13 and iPad 13: the face is dark wet water toward the far edge and right of the tower, lit left
+    // of it (MEASURED Dec 11, 2026 on Desktop 13 at 1408 across, boxes clear of the tower, the rod and the chips: the
+    // far left 66,63,84, the near right 25,64,93, the far right 24,52,73, where the face unlit by the size stood at
+    // 140,123,140 and 53,87,118 and 38,74,103). A FIRST FORM: the same fall as the iPhone's, by the numbers below.
+    desktop: { times: 0.85, far: 0.22, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
+    ipad: { times: 0.85, far: 0.22, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
+    iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 },
+  } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
    * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along

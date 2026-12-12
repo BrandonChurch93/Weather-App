@@ -10,6 +10,7 @@ import { gustNow } from '../src/world/weather/births';
 import { leanTan, rainLean } from '../src/world/weather/lean';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
+import { RAIN_VERT, SLOT } from '../src/world/weather/shaders';
 
 const moment = JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds.rainbow as { windFromDeg: number; windMph: number; gustMph: number; headingDeg: number };
 const G = RAIN.gust, top = G.toMph / G.fromMph;
@@ -65,7 +66,42 @@ describe('the rain\'s gust', () => {
     expect(blown[0]).toBe(rest[0]);
     expect(blown[1]).toBeCloseTo(rest[1] * top, 12);
     expect(blown[2]).toBeGreaterThan(rest[2] * 2);
+    expect(u.uLeanTop.value).toBeCloseTo(0, 12); // held: one wind at every height
     expect(frame(2, [])).toEqual(rest);
+    expect(u.uLeanTop.value).toBe(0);
     expect(frame(2, [gust(4)], true)).toEqual(rest);
+    expect(u.uLeanTop.value).toBe(0);
+  });
+
+  it('reaches the water a quarter beat after the belly: the foot lags, lands where its ring is, and is back with the belly at the end', () => {
+    expect(G.lagBeats).toBe(0.25);
+    const foot = (beats: number): number => gustNow([gust(4)], at(beats), G.lagBeats), belly = (beats: number): number => gustNow([gust(4)], at(beats));
+    expect(foot(G.lagBeats)).toBe(1); // the belly has risen for a quarter beat and the foot has not begun
+    expect(belly(G.lagBeats)).toBeGreaterThan(1);
+    for (let f = 1; f < G.beats * 60; f++) { // behind the belly both ways: under it while the wind rises, over it while the wind eases back
+      const beats = f / 60;
+      if (beats <= G.riseBeats + G.holdBeats) expect(foot(beats)).toBeLessThanOrEqual(belly(beats) + 1e-12);
+      else expect(foot(beats)).toBeGreaterThanOrEqual(belly(beats) - 1e-12);
+    }
+    expect(foot(G.riseBeats + G.lagBeats)).toBeCloseTo(top, 12);
+    expect(foot(G.beats)).toBeCloseTo(1, 12); expect(belly(G.beats)).toBeCloseTo(1, 12);
+    let most = 0;
+    for (let f = 0; f < G.beats * 60; f++) most = Math.max(most, Math.abs(foot((f + 1) / 60) - foot(f / 60)));
+    expect(most).toBeLessThan((top - 1) * 0.03);
+    // The uniforms: the holder is the foot's wind, and the belly's is said as a share over it.
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    const rain = { id: 'rain', part: 'rain', at: { position: [0, 0, 0] }, box: [1, 1, 1], values: { born: 1, rateMmH: 1.5 } } as unknown as WorldObject;
+    const air = { visibilityM: null, windFromDeg: moment.windFromDeg, windMph: moment.windMph, headingDeg: moment.headingDeg };
+    updateRainUniforms(u, air); const still = u.uLeanK.value.y;
+    updateRainWeather(u, rain, { ...at(0.5), loopSeconds: 8, events: [gust(4)] });
+    expect(u.uLeanK.value.y).toBeCloseTo(still * foot(0.5), 12);
+    expect(u.uLeanK.value.y * (1 + u.uLeanTop.value)).toBeCloseTo(still * belly(0.5), 12);
+    expect(u.uLeanTop.value).toBeGreaterThan(0.2);
+  });
+
+  it('is drawn by the law itself at the drop\'s own height, and reads nothing with no gust', () => {
+    expect(SLOT).toContain('float slotLeanAt(float fallM){ return slotLeanBy(fallM, uLeanK.y); }');
+    expect(RAIN_VERT).toContain('if (uLeanTop != 0.0 && !boxed) {');
+    expect(RAIN_VERT).toContain('float here = slotLeanBy(aSlot2.x, uLeanK.y * (1.0 + uLeanTop * (1.0 - down)));');
   });
 });

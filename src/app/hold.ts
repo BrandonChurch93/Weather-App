@@ -206,7 +206,7 @@ export const OPENING_SLOW_RUN = 2;
  * opening runs and answers true once: when `OPENING_SLOW_RUN` frames running were each shown more than
  * `OPENING_SLOW_CAPS` caps after the one before. The page then ends its opening as a visitor's tap does (MOTION 9.3).
  */
-export function createSlowOpening(capSeconds: number): { shown(wallSeconds: number): boolean; cut(): boolean } {
+export function createSlowOpening(capSeconds: number): { shown(wallSeconds: number): boolean; cut(): boolean; slow(): boolean } {
   let before: number | null = null, run = 0, cut = false;
   return {
     shown(wallSeconds) {
@@ -218,5 +218,20 @@ export function createSlowOpening(capSeconds: number): { shown(wallSeconds: numb
       return true;
     },
     cut: () => cut,
+    /** Whether the frame shown last came slowly after the one before it, or the rule has fired: the cover's word to stay (src/app/main.tsx). */
+    slow: () => cut || run > 0,
   };
+}
+
+/**
+ * Whether the cover leaves onto the frame just shown (the lead's order of Dec 11, 2026, 4:54 PM MT: the cover stays,
+ * with the page's type and a bar that can be read, until the world's first frame is drawn; kit/01-SUBJECT.md line 119).
+ * `drewOpening`: the frame drew the opening's own picture, not the world whole. `slow`: `createSlowOpening`'s word
+ * after that frame. A frame of the world: yes. A frame of the opening: never the first one (nothing has said yet how
+ * long a frame takes), and after it only where the card draws at speed, so the opening plays in its own time. A slow
+ * card's opening frames never lose the cover: the rule ends that opening, and the next frame is the world's.
+ */
+export function coverLeaves(first: boolean, drewOpening: boolean, slow: boolean): boolean {
+  if (!drewOpening) return true;
+  return !first && !slow;
 }

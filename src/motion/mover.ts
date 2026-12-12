@@ -70,7 +70,7 @@ export function mapStepAlone(a: Address, b: Address): boolean {
  * else the Map's layer (tab to tab), else the layout. Null: nothing that
  * moves differs, and the state is simply the new one.
  */
-export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFinger = false): MoveSpec | null {
+export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFinger = false, fit = false): MoveSpec | null {
   const a = from.address;
   const b = to.address;
   let move: MoveSpec | null = null;
@@ -83,7 +83,7 @@ export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFi
   else if (a.layer !== b.layer) move = { ...MOVES['tab-to-tab'], from: a.layer, to: b.layer };
   // The Map's time bar (kit/spec/MOTION.md 8.2: the map eases between its frames over the beats between them): a step of the hour alone is a move of one beat, the bar's own pace, with no traveller. A first form (Dec 11, 2026): the slab's numbers glide over it (src/scenes/map/index.ts).
   else if (mapStepAlone(a, b)) move = { ...MOVES['hour-to-hour'], lengthBeats: MAP_STEP_BEATS, travels: [], from: String(a.step), to: String(b.step) };
-  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives'), from: from.layout, to: to.layout };
+  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats, a.route !== SIZE_RING.route || (from.layout === SIZE_RING.ringless) === (to.layout === SIZE_RING.ringless) ? null : to.layout === SIZE_RING.ringless ? 'leaves' : 'arrives', fit), from: from.layout, to: to.layout };
   if (!move || lengthBeats === undefined || move.name === 'size-to-size' || lengthBeats <= 0) return move;
   // A length handed in (the film's cues) stretches the move and every window in it.
   const stretch = lengthBeats / move.lengthBeats;
@@ -166,8 +166,8 @@ export function moverRestated(mover: Mover, restate: (shown: Shown) => Shown): M
 }
 
 /** Capture and the film: one move, exactly as long as written, on the bar it is told. A pure function of what it is handed. */
-export function moverOfMove(from: Shown, to: Shown, startedAtBars: MotionBars, options: { lengthBeats?: Beats; reducedMotion?: boolean } = {}): Mover {
-  const move = moveBetween(from, to, options.lengthBeats);
+export function moverOfMove(from: Shown, to: Shown, startedAtBars: MotionBars, options: { lengthBeats?: Beats; reducedMotion?: boolean; fit?: boolean } = {}): Mover {
+  const move = moveBetween(from, to, options.lengthBeats, false, options.fit ?? false);
   if (!move) return moverAt(to, options.reducedMotion ?? false);
   return { shown: from, legs: [{ from, to, move: options.reducedMotion ? reducedMove(move) : move, startedAtBars, film: true }], queued: null, reducedMotion: options.reducedMotion ?? false };
 }

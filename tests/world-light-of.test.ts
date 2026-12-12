@@ -27,7 +27,9 @@ describe('the light of one frame', () => {
     expect(src).toContain('    lit = lightOf({ worldMs: ms, place: at, camera: { headingDeg } });');
     // The instant is the frame's own number, not minutes multiplied back: a door's `lightOf(frame)` holds the same.
     expect(src).toContain('    const ms = worldMs ?? momentMin * 60000;');
-    expect(src).toContain('    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place,');
+    // RESTATED Dec 11, 2026, 6:03 PM MT: the pass's instant is now the stage's shown one (worldShownMs(frame), the
+    // stage's line of c1e93187, the Map's hour; told to WORLD at 4:52 PM MT). Until then: frame.worldMs itself.
+    expect(src).toContain('    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place,');
     expect(src).toContain('mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU };');
   });
 });

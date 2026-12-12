@@ -498,6 +498,7 @@ describe('a film leg (moverOfMove): the move the film hands the app, on the film
     'sizes:phone: size-to-size 2 beats',
     'sizes:ipad: size-to-size 6 beats, the film writes 2',
     'tour:play: hour-to-hour 1 beats',
+    'tour:steps: hour-to-hour 1 beats',
     'desk:lights: kind-to-kind 4 beats',
     'desk:gather: kind-to-kind 4 beats',
     'closeups:desktop: size-to-size 6 beats, the film writes 2',

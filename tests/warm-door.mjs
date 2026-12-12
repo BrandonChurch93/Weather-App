@@ -383,7 +383,7 @@ await withApp(async ({ browser, origin }) => {
         const early = reads.filter((one) => one.warm !== null && !(one.warm.ended && one.warm.listed.length > 0) && (one.shown === true || one.frames > 0));
         check(early.length === 0, `${where}: of ${reads.length} reads none found a frame drawn or the page shown before the first list was over (${early.length} did)`);
         const pre = atFirst.preloader;
-        check(pre !== null && pre.ended && pre.fill === 1 && pre.listed[0] === 'page:the level' && pre.listed.length === atFirst.warm.listed.length + 1 && atFirst.warm.listed.every((part, at) => pre.listed[at + 1] === part), `${where}: the preloader's list is the probe, then the warm-up's first list (${pre ? pre.listed.length : '?'} listed; ${atFirst.warm.listed.length} parts)`);
+        check(pre !== null && pre.ended && pre.fill === 1 && pre.listed[0] === 'page:the level' && pre.listed.length === atFirst.warm.listed.length + 2 && atFirst.warm.listed.every((part, at) => pre.listed[at + 1] === part) && pre.listed.at(-1) === 'page:the first frame', `${where}: the preloader's list is the probe, then the warm-up's first list, then the frame the cover leaves onto (${pre ? pre.listed.length : '?'} listed; ${atFirst.warm.listed.length} parts)`);
         check(pre !== null && pre.unmet.length === 0 && pre.coverMet === true, `${where}: the bar stood full when the cover went: every part of its list was met, and the world says so (unmet: ${pre ? pre.unmet.join(', ') || 'none' : '?'}; coverMet ${pre ? pre.coverMet : '?'})`);
         const fills = reads.map((one) => (one.preloader ? one.preloader.fill : 0));
         check(fills.every((fill, i) => i === 0 || fill >= fills[i - 1]), `${where}: of ${reads.length} reads the bar's fill never moved back`);

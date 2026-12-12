@@ -140,8 +140,10 @@ test('in this repo: what the two kinds take out is notes alone, the searched wor
   }
   // The files and the notes read on tree 36 (d9feae16): 12 in strings in quotes (11 in the glass's shaders, one in
   // its vapour) and 6 in the water's (five that run into a name, and the one the fifth had held on its next line).
+  // Dec 11, 2026, restated 18 to 21: the water's shaders hold 9 such notes (MEASURED by file on main a657e867 and on
+  // agent/water-curtain-dashes: glass 11, vapour 1, water 9); the three more came with the water's heads of Dec 11.
   assert.equal(changed, 3);
-  assert.equal(notes, 18);
+  assert.equal(notes, 21);
 });
 
 test('the step in the product\'s build asks for both kinds, and the first step alone for neither', () => {

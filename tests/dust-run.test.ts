@@ -88,6 +88,13 @@ describe("the dust's run along the glass", () => {
     }
     expect(RUN.cloud.wide).toBeGreaterThan(RUN.wideLeast);
     expect(RUN.cloud.cover).toBeLessThan(1);
+    // It is as thick as its dust and is not torn, so it comes from nothing evenly and has no front; its thinnest billow keeps a share of it.
+    expect(RUN.cloud.least).toBeGreaterThan(0);
+    expect(RUN.cloud.least).toBeLessThan(1);
+    // Its billows lean and bend, and tear it less than the veil's: no cell's wall stands upright in it.
+    expect(RUN.cloud.lean).toBeGreaterThan(0);
+    expect(RUN.cloud.bend).toBeGreaterThan(0);
+    expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
     // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
     expect(mesh.run[3]).toBe(2 * n);
   });

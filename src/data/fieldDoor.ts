@@ -1,0 +1,189 @@
+// The door by which the world's drawers read a map field (kit/spec/DATA.md 6.5, 8.6): the Map's picture layers (cloud,
+// temperature, wind) are drawn in the world, not in the values, so their pictures do not pass through `source.values`.
+// Until Dec 11, 2026 the drawers read the shipped made day alone, and a Live page drew no layer at all. Now:
+//   - the shipped made day's field where the instant shown is its own (a made page: no call leaves the site);
+//   - else, on a Live page, the data repository's field, by the source's own guarded calls (the ceiling of D55 and the
+//     host's rest count for these as for every other call). The source opens the door when it is made for a Live
+//     address and leaves it shut for a made one, so capture and the showcase never call out.
+// A first form: the door is the page's one, opened once; a page that changes from made to Live without a new load keeps it shut.
+import { decodePng, parseFieldsIndex, parseFieldsMeta, readLayerNow, readRain, stepHourMs, valueAt, type LayerRead, type MapLayer, type Picture, type ReadFieldBytes, type ReadFieldJson } from './fields';
+import { STEP_SEAM_HOURS, easedTempPicture, freshField } from './stepSeam';
+import { mmhToInh } from './units';
+
+export interface FieldDoor {
+  json: ReadFieldJson;
+  bytes: ReadFieldBytes;
+}
+
+let door: FieldDoor | null = null;
+
+/** The source's: opens the door on a Live page (its guarded readers of the data repository), or shuts it with null. */
+export function openFieldDoor(next: FieldDoor | null): void {
+  door = next;
+}
+/** The door as it stands: null on a made page and before any source is made. */
+export const fieldDoor = (): FieldDoor | null => door;
+
+/** One map layer at the instant shown (`readLayerNow`): the shipped day's, else the data repository's through the open door. */
+export async function readLayerShown(layer: MapLayer, instantMs: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  const made = await readLayerNow(layer, instantMs, shippedJson, shippedBytes);
+  if (made !== null || door === null) return made;
+  return readLayerNow(layer, instantMs, door.json, door.bytes);
+}
+
+const stepPicture = async (layer: MapLayer, hourMs: number, json: ReadFieldJson, bytes: ReadFieldBytes): Promise<Picture | null> => {
+  try {
+    const raw = await json('index.json');
+    if (raw === null || raw === undefined) return null;
+    const file = parseFieldsIndex(raw).forecast?.[layer].find((one) => one.validMs === hourMs);
+    const got = file ? await bytes(file.path) : null;
+    return got ? await decodePng(got) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The forecast picture of one layer valid at an hour: the shipped day's, else the data repository's through the open door. Null with none. */
+export async function readStepShown(layer: MapLayer, hourMs: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<Picture | null> {
+  const made = await stepPicture(layer, hourMs, shippedJson, shippedBytes);
+  if (made !== null || door === null) return made;
+  return stepPicture(layer, hourMs, door.json, door.bytes);
+}
+
+const stepRead = async (layer: MapLayer | 'rain', hourMs: number, json: ReadFieldJson, bytes: ReadFieldBytes): Promise<LayerRead | null> => {
+  try {
+    const raw = await json('index.json');
+    if (raw === null || raw === undefined) return null;
+    const index = parseFieldsIndex(raw), file = index.forecast?.[layer].find((one) => one.validMs === hourMs);
+    if (!index.forecast || !file) return null;
+    const [rawMeta, got] = await Promise.all([json(index.forecast.meta), bytes(file.path)]);
+    if (rawMeta === null || rawMeta === undefined || got === null) return null;
+    const meta = parseFieldsMeta(rawMeta);
+    return meta.layers[layer] ? { meta, picture: await decodePng(got), validMs: file.validMs, family: 'forecast' } : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * One map layer at a step of the time bar (kit/spec/DATA.md 7.3: step k is the whole hour nearest the instant, plus k
+ * hours): at step 0 the layer of NOW (`readLayerShown`); at a later step the forecast's picture of that hour, the
+ * shipped day's, else the data repository's through the open door. Null with none.
+ */
+export async function readLayerAtStep(layer: MapLayer, instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  if (!(step > 0)) return readLayerShown(layer, instantMs, shippedJson, shippedBytes);
+  return forecastAtHour(layer, stepHourMs(instantMs, step), shippedJson, shippedBytes);
+}
+
+/** The forecast's picture of one whole hour: the shipped day's, else the data repository's through the open door. */
+async function forecastAtHour(layer: MapLayer | 'rain', hourMs: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  const made = await stepRead(layer, hourMs, shippedJson, shippedBytes);
+  if (made !== null || door === null) return made;
+  return stepRead(layer, hourMs, door.json, door.bytes);
+}
+
+/**
+ * The Temperature layer at a step, by the chips' own rule (./stepSeam.ts): inside the seam the forecast's picture of
+ * the step, moved cell by cell by what the field of NOW shows over the forecast's own word on that hour, on a fresh
+ * field of NOW only; else the forecast's picture as it stands.
+ */
+export async function readTempAtStep(instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  const at = await readLayerAtStep('temp', instantMs, step, shippedJson, shippedBytes);
+  if (at === null || !(step > 0) || step >= STEP_SEAM_HOURS) return at;
+  const [now, base] = await Promise.all([readLayerShown('temp', instantMs, shippedJson, shippedBytes), forecastAtHour('temp', stepHourMs(instantMs, 0), shippedJson, shippedBytes)]);
+  return now !== null && base !== null && freshField(now, instantMs) ? { ...at, picture: easedTempPicture(at, base, now, step) } : at;
+}
+
+/** What the Rain layer is read from at a step: the radar's own picture (`rain`) or the forecast's rain of the hour. */
+export interface RainAtStep extends LayerRead {
+  from: 'radar' | 'forecast';
+}
+
+/**
+ * THE RAIN BY THE HOUR (kit/spec/MOTION.md 8.1: "The time shown decides where clouds, rain, storms, colours and the
+ * edge of night are"; DATA.md 6.5). A first form, Dec 11, 2026, for the world's Rain layer: the rate of rain at each
+ * place of the field (mm an hour, `meta.layers.rain`), in one picture.
+ *   - step 0: the radar's newest picture, not over 60 minutes old (`readRain`); with none, the forecast's rain of the
+ *     hour NOW stands for (6.5);
+ *   - a later step: the forecast's rain of that step's hour.
+ * The shipped day's first, else the data repository's through the open door, as every read of this file. Null with none.
+ */
+export async function readRainAtStep(instantMs: number, step: number, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<RainAtStep | null> {
+  if (!(step > 0)) {
+    const radar = (await readRain(instantMs, shippedJson, shippedBytes)) ?? (door === null ? null : await readRain(instantMs, door.json, door.bytes));
+    if (radar !== null) return { meta: radar.meta, picture: radar.newest, from: 'radar' };
+  }
+  const at = await forecastAtHour('rain', stepHourMs(instantMs, Math.max(0, step)), shippedJson, shippedBytes);
+  return at === null ? null : { ...at, from: 'forecast' };
+}
+
+/** The values of a Map address, as much of them as the hour's read asks (src/data/source.ts, `ScreenValues`). */
+export interface MapHourValues {
+  ids(kind: string): readonly string[];
+  get(name: string): { raw: unknown } | undefined;
+}
+
+/** One warned storm at the hour shown: in force there or not, and where it stands (degrees; null where it is not in force or has no place). */
+export interface StormAtHour { id: string; inForce: boolean; lat: number | null; lon: number | null }
+
+/**
+ * THE MAP'S HOUR IN NUMBERS (the land's ask of Dec 11, 2026, 5:17 PM MT, for the Rain layer by the hour; MOTION.md 8.1).
+ * `storms`: every storm the values list, at the hour of the values' own step (src/data/load.ts moves `storm[<id>].lat`
+ * and `.lon` along the storm's way and tells none past the warning's end). `place`: over the place the Map stands on,
+ * the share of the sky covered (0 to 1) and the rate of rain in inches an hour, each null where its field has no word.
+ * `rain`: the rate of rain over the land as a picture (`readRainAtStep`), null with none.
+ */
+export interface MapHour {
+  step: number;
+  /** The hour shown, epoch milliseconds: NOW's instant at step 0. */
+  shownMs: number;
+  storms: readonly StormAtHour[];
+  place: { cloudShare: number | null; rainInHr: number | null } | null;
+  rain: RainAtStep | null;
+}
+
+/** The storms of a Map address's values at the hour of its step. */
+export function stormsAtHour(values: MapHourValues): StormAtHour[] {
+  return values.ids('storm').map((id) => {
+    const lat = values.get(`storm[${id}].lat`)?.raw, lon = values.get(`storm[${id}].lon`)?.raw;
+    const told = typeof lat === 'number' && typeof lon === 'number';
+    return { id, inForce: told, lat: told ? lat : null, lon: told ? lon : null };
+  });
+}
+
+/** The Map's hour at a step: the fields' part is read (shipped first, else through the open door), the storms' is the values'. */
+export async function readMapHourAtStep(instantMs: number, step: number, values: MapHourValues, place: { latitude: number; longitude: number } | null, shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): Promise<MapHour> {
+  const [rain, cloud] = await Promise.all([
+    readRainAtStep(instantMs, step, shippedJson, shippedBytes).catch(() => null),
+    place === null ? null : readLayerAtStep('cloud', instantMs, step, shippedJson, shippedBytes).catch(() => null),
+  ]);
+  const cover = place !== null && cloud !== null ? valueAt(cloud.meta, 'cloud', cloud.picture, place.latitude, place.longitude) : null;
+  const rate = place !== null && rain !== null ? valueAt(rain.meta, 'rain', rain.picture, place.latitude, place.longitude) : null;
+  return {
+    step, shownMs: step > 0 ? stepHourMs(instantMs, step) : instantMs, storms: stormsAtHour(values), rain,
+    place: place === null ? null : { cloudShare: cover === null ? null : Math.min(Math.max(cover / 100, 0), 1), rainInHr: rate === null ? null : Math.max(0, mmhToInh(rate)) },
+  };
+}
+
+/**
+ * The same for a caller that draws every frame and cannot wait: null until the hour's fields are read ("not read yet"),
+ * then the hour, its storms read from the values handed with each call. One read an hour and place; the newest few kept.
+ */
+export function mapHours(shippedJson: ReadFieldJson, shippedBytes: ReadFieldBytes): { at(instantMs: number, step: number, values: MapHourValues, place: { latitude: number; longitude: number } | null): MapHour | null; settled(): Promise<void> | null } {
+  const kept: { key: string; read: Promise<void>; hour: MapHour | null }[] = [];
+  let last: Promise<void> | null = null;
+  return {
+    at(instantMs, step, values, place) {
+      const key = `${step > 0 ? stepHourMs(instantMs, step) : `now${Math.floor(instantMs / 300000)}`}:${place ? `${place.latitude},${place.longitude}` : ''}`;
+      let one = kept.find((each) => each.key === key);
+      if (!one) {
+        const mine: (typeof kept)[number] = { key, read: Promise.resolve(), hour: null };
+        mine.read = readMapHourAtStep(instantMs, step, values, place, shippedJson, shippedBytes).then((hour) => { mine.hour = hour; }).catch(() => undefined);
+        kept.push(mine); last = mine.read; one = mine;
+        while (kept.length > 6) kept.shift();
+      }
+      return one.hour === null ? null : { ...one.hour, storms: stormsAtHour(values) };
+    },
+    settled: () => last,
+  };
+}

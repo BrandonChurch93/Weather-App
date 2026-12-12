@@ -21,7 +21,7 @@ describe('cloud-loop', () => {
     // The vapour's own word for the loop's share (uVLoop: the pipeline sets it as uLoop at full motion, and at half
     // rate under the reduced word; the test below). The text reads the loop by no other word.
     const uses = (GLSL.match(/\buVLoop\b[^,;)]*/g) ?? []).map((use) => use.trim()), turns = uses.filter((use) => use !== 'uVLoop');
-    expect(uses.length - turns.length).toBe(1); expect(GLSL).toContain('uVTravel, uVLoop; uniform'); // the one bare word is its declaration
+    expect(uses.length - turns.length).toBe(1); expect(GLSL).toContain('uVTravel, uVLoop, uVEven, uVWide; uniform'); // restated Dec 11, 2026 (order 278; old: 'uVTravel, uVLoop; uniform'): two more words of a row beside it // the one bare word is its declaration
     expect(turns.length).toBeGreaterThanOrEqual(2);
     for (const use of turns) expect(use).toMatch(/^uVLoop \* -?\d+\.0$/);
     expect(GLSL).not.toMatch(/\buLoop\b|uTime|uFrame|uSeedFrame/);
