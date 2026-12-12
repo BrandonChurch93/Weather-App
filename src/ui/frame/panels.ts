@@ -317,13 +317,20 @@ export interface UnderCut {
  * picture to load, so a still is whole on its first frame): the layer whole, less the panel's rounded box at its phase.
  * Null where there is nothing to cut.
  */
-export function underCut(panel: InterfacePanel | null): UnderCut | null {
+export function underCut(panel: InterfacePanel | null, fadeTo: number | null = null, clear = 0): UnderCut | null {
   if (panel === null || panel.phase <= 0 || panel.rect.width <= 0 || panel.rect.height <= 0) return null;
   const { x, y, width: w, height: h } = panel.rect;
   const r = Math.max(0, Math.min(panel.radius, w / 2, h / 2));
   const ink = `rgb(0 0 0 / ${round4(Math.min(1, panel.phase))})`;
   const flat = `linear-gradient(${ink}, ${ink})`;
-  const corner = (cx: string, cy: string): string => `radial-gradient(circle at ${cx} ${cy}, ${ink} ${px(r - 0.5)}, transparent ${px(r + 0.5)})`;
+  // `fadeTo`: the cut goes on under the box's foot and thins to nothing at this height of the frame, CSS px
+  // (`listRoom`), whole for the first `clear` px and then by `letGoAt`: what stands close under a short panel is gone
+  // and what stands far under it is whole. The box's lower corners are then square, since the cut does not end at them.
+  const fade = fadeTo !== null && fadeTo > y + h ? fadeTo - (y + h) : 0;
+  const still = Math.max(0, Math.min(clear, fade));
+  const inkAt = (share: number): string => `rgb(0 0 0 / ${round4(Math.min(1, panel.phase) * letGoAt(share))})`;
+  const thinning = `linear-gradient(to bottom, ${ink} ${px(still)}, ${LET_GO_STOPS.map((share) => `${inkAt(share)} ${px(still + share * (fade - still))}`).join(', ')}, transparent ${px(fade)})`;
+  const corner = (cx: string, cy: string, lower = false): string => (lower && fade > 0 ? flat : `radial-gradient(circle at ${cx} ${cy}, ${ink} ${px(r - 0.5)}, transparent ${px(r + 0.5)})`);
   // The whole layer first, then the box in seven pieces that do not overlap: the middle band, the two strips, the four corners.
   const pieces: { image: string; box: [number, number, number, number] }[] = [
     { image: flat, box: [x, y + r, w, h - 2 * r] },
@@ -331,8 +338,9 @@ export function underCut(panel: InterfacePanel | null): UnderCut | null {
     { image: flat, box: [x + r, y + h - r, w - 2 * r, r] },
     { image: corner('100%', '100%'), box: [x, y, r, r] },
     { image: corner('0%', '100%'), box: [x + w - r, y, r, r] },
-    { image: corner('100%', '0%'), box: [x, y + h - r, r, r] },
-    { image: corner('0%', '0%'), box: [x + w - r, y + h - r, r, r] },
+    { image: corner('100%', '0%', true), box: [x, y + h - r, r, r] },
+    { image: corner('0%', '0%', true), box: [x + w - r, y + h - r, r, r] },
+    { image: thinning, box: [x, y + h, w, fade] },
   ].filter((piece) => piece.box[2] > 0 && piece.box[3] > 0) as { image: string; box: [number, number, number, number] }[];
   return {
     maskImage: ['linear-gradient(#000, #000)', ...pieces.map((piece) => piece.image)].join(', '),
@@ -353,6 +361,33 @@ export const SEARCH_LIST_FULL_PX = 282;
  * ran through the first line of the readings. With six rows, as approved 15 has it, none of them is seen. So what the
  * full list would cover is let go whenever a list stands, however short; the glass itself keeps its own box.
  */
+/** Under a short list the screen underneath is let go whole this far below the list's foot, reference px, before it thins. START. */
+export const SEARCH_LIST_CLEAR_PX = 12;
+/** The power of the share by which the screen underneath comes back down the room under a short list. START. */
+export const SEARCH_LIST_LET_GO_POWER = 3;
+/**
+ * How much is let go at a share of the way from where the thinning starts (0) to the foot of the room (1): 1 less the
+ * share to `SEARCH_LIST_LET_GO_POWER`, so what stands near the list is gone and the last of the room is nearly whole.
+ * SEEN Dec 12, 2026 on a live page: with an even fall iPad Now's readings stood as half read ghosts right under the
+ * panel, with the square still as a faint smudge of two numbers.
+ */
+export const letGoAt = (share: number): number => 1 - Math.min(1, Math.max(0, share)) ** SEARCH_LIST_LET_GO_POWER;
+/** The shares at which the page's mask is given a stop between its ends: straight between them it stays within 0.03 of `letGoAt`. */
+const LET_GO_STOPS = [0.2, 0.4, 0.6, 0.8, 0.9] as const;
+/**
+ * How much of a thing of the screen underneath is let go at a height of the frame (CSS px) under Search's list: all
+ * of it down to the list's own foot and `SEARCH_LIST_CLEAR_PX` more, then less by `letGoAt` down to the foot of the
+ * room the full list takes (`listRoom`), none below. The page's mask (`underCut` with `fadeTo`) and the canvas's
+ * icons go by the one number.
+ */
+export function listLetGo(panel: InterfacePanel | null, s: number, y: number): number {
+  const room = listRoom(panel, s);
+  if (panel === null || room === null) return 0;
+  const foot = panel.rect.y + panel.rect.height, end = room.rect.y + room.rect.height;
+  if (y < panel.rect.y || y >= end) return 0;
+  const from = Math.min(end, foot + SEARCH_LIST_CLEAR_PX * s);
+  return y <= from ? 1 : letGoAt((y - from) / (end - from));
+}
 export function listRoom(panel: InterfacePanel | null, s: number): InterfacePanel | null {
   if (panel === null) return null;
   const height = Math.max(panel.rect.height, SEARCH_LIST_FULL_PX * s);

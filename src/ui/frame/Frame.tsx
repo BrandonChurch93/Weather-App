@@ -25,7 +25,7 @@ import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, coverShare, dimShare, fadePill, litMove, screenPropsOf, sheetLeaves, underPropsOf } from './face';
-import { glassByCanvasAt, listRoom, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
+import { glassByCanvasAt, listRoom, litNow, PHONE_SEARCH_PILL, SEARCH_LIST_CLEAR_PX, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { partBlockRect } from './shade';
 import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './sheet';
@@ -422,9 +422,12 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const screenPropsRest: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const screenProps: ScreenProps = reflow ? { ...screenPropsRest, reflow } : screenPropsRest;
   const state = screenProps.state;
-  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`), by the room the
-  // list takes when it is full (`listRoom`): nothing of the screen underneath stands half covered under a short list.
-  const listCut = canvasGlass && route === 'search' ? underCut(listRoom(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null, frame.s)) : null;
+  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`): whole under the
+  // list's own box, then thinning to nothing at the foot of the room the full list takes (`listRoom`), so under a
+  // short list nothing stands half covered and the room below it does not stand empty.
+  const listPanel = canvasGlass && route === 'search' ? screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null : null;
+  const listFoot = listRoom(listPanel, frame.s);
+  const listCut = underCut(listPanel, listFoot ? listFoot.rect.y + listFoot.rect.height : null, SEARCH_LIST_CLEAR_PX * frame.s);
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame, fade ? fade.own : null);
   // THE SHEET ARRIVES (sheet.ts; MOTION 8.4): through the whole of its move the Warning sheet is drawn, on its way from the
