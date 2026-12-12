@@ -75,6 +75,8 @@ export interface GlassDressOptions {
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
   sheen?: number;
+  /** How much the glass bends the sight through it (its index); GLASS.ior where none is given. 1: no bend at all, the picture behind stands where it stands beside the body. Named by a card of clear glass (./tornado.ts): seen from near, its flat face bent the picture more toward its sides, and its outline stood as a box on the sea (Dec 12, 2026). */
+  ior?: number;
   /** The lit rim's tint: its bright lines' light (the sun's and the sky's) times this colour; GLASS.rimTint (none) where none is given. Asked by the small icons' builder for the hour ring's tube, whose rim lines came the sky's blue white where the picture has a warm white (Dec 5, 2026, 10:59 PM MT). */
   rimTint?: readonly [number, number, number];
   /** The lit rim by where the face looks: at `share` 1 the bright lines' light is times the part of the face's outer normal turned to light()'s sun, never under `floor` (so the far side is dim, not gone); at 0 or unset as it was (GLASS.rimFacing). Asked by the small icons' builder for the hour ring's tube, whose lines were equally bright all round. */
@@ -401,6 +403,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
+  if (opts.ior !== undefined) own.uIor = { value: opts.ior };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
   if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
   if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };
