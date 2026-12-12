@@ -2,6 +2,7 @@
 // round search button and the bottom row of the reading pages. Each takes
 // its words as props; the frame hands them the words of src/ui/copy.ts.
 
+import { useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { CONTROL, FIELD_PLACES, fieldLift } from './places';
 import { arrowKeys, Press } from './Press';
@@ -177,14 +178,27 @@ export const fieldPaddingRight = (clearShown: boolean): number => (clearShown ? 
 /** The clear button is there while the field in use holds a letter (approved 15, all three layouts). */
 export const clearShown = (inUse: boolean, value: string): boolean => inUse && value.length > 0;
 
+/**
+ * The letters the field shows. In use: the text of the address. Not in use: none, but for the letters a visitor has
+ * just typed into this field. Search opens by a move, and the field is "in use" only when that move has brought
+ * Search into view; a visitor types before then. SEEN on a live page (LAND's find, Dec 12, 2026, 5:12 AM MT): the
+ * field was emptied after each key until Search was in view, so every key began from nothing: "Seattle" left "e" and
+ * "Reno" left "no", with no list for the city meant. `typed` is the text of the last key in this field; it is shown
+ * for as long as the address still holds exactly that text, so a field left, cleared or closed shows nothing again.
+ */
+export const fieldText = (inUse: boolean, value: string, typed: string | null): string => (inUse || (typed !== null && typed === value) ? value : '');
+
 export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false, phone = false, open = 1 }: SearchFieldProps) {
   const drawnCaret = caret && inUse;
+  // The text of the last key typed here (`fieldText`): the field's own, so the letters stand before the frame is drawn again.
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = fieldText(inUse, value, typed);
   // With nothing typed the placeholder stands where the letters will: the bar then stands BEFORE it, as far before
   // the letters' start as it stands after a word's end, clear of the first letter (the lead's eye, Dec 6, 2026:
   // the bar crossed the "S" of the placeholder, where the approved bar stands clear after its word).
   const bare = drawnCaret && value === '';
   const at = phone ? FIELD_PLACES.phone : FIELD_PLACES.wide;
-  const empty = (inUse ? value : '') === '';
+  const empty = text === '';
   const lift = fieldLift(at.lift);
   // Down the page is positive: the rest of the lift that padding cannot carry, less the placeholder's half px.
   const down = (lift.down - (empty ? FIELD_TEXT.placeholderLift : 0)) * s;
@@ -225,11 +239,14 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           role="searchbox"
           aria-label={words}
           placeholder={words}
-          value={inUse ? value : ''}
+          value={text}
           autoComplete="off"
           spellCheck={false}
           onFocus={onOpen}
-          onChange={(event) => onType(event.target.value)}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            onType(event.target.value);
+          }}
           data-caret={drawnCaret ? '' : undefined}
         />
         {drawnCaret ? (

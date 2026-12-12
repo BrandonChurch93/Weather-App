@@ -16,7 +16,7 @@ import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import type { SceneValues } from '../src/scenes/contract';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig, fitFraming } from '../src/scenes/camera';
-import { mapCamera, mapCityPoints, mapPointOf, mapRestView } from '../src/scenes/map/chips';
+import { mapCamera, mapCityPoints, mapPointOf, mapRestView, mapViewAsked } from '../src/scenes/map/chips';
 import { LAND_RIM_DEG, REST_VIEW_WIDTH_DEG, SHORT_FRAME_LAND } from '../src/scenes/map/settings';
 import { shortPlacesFraming } from '../src/scenes/places';
 import { BASE_OVER_CELL_PX, SHORT_PLACES_TOP_PX } from '../src/scenes/places/settings';
@@ -78,12 +78,22 @@ describe('the Map on a Short frame', () => {
       expect(denver!.y).toBeGreaterThan(SHORT_FRAME_LAND.topPx);
       expect(denver!.y).toBeLessThan(height - SHORT_FRAME_LAND.footPx);
     });
-    it(`${at}: a view of so many degrees is as far from the land as on the fitted frame, its middle on the frame's middle column`, () => {
+    it(`${at}: a view of so many degrees is as far from the land as on the fitted frame, its middle on the middle column of the land's room`, () => {
       const view = '39.74,-104.99,20';
       const here = mapCamera(config, short(width, height), view), there = mapCamera(config, plain(width, height), view);
       for (const i of [1, 2]) expect(here.position[i]).toBeCloseTo(there.position[i]!, 9);
       const middle = mapPointOf({ config, format: short(width, height), address: { view } }, 39.74, -104.99)!;
-      expect(middle.x).toBeCloseTo(width / 2, 6);
+      expect(middle.x).toBeCloseTo((SHORT_ROOM.columnPx + SHORT_ROOM.marginPx + width - SHORT_ROOM.marginPx) / 2, 6);
+      // The opening view written as degrees is the opening camera: a place's seat is worked from it.
+      const open = mapRestView(config, short(width, height));
+      const named = mapCamera(config, short(width, height), [open.latDeg, open.lonDeg, open.widthDeg].join(','));
+      const rest = mapCamera(config, short(width, height), null);
+      for (const i of [0, 1, 2]) expect(named.position[i]).toBeCloseTo(rest.position[i]!, 6);
+      // A place that is not Denver (Miami, the seat part of the way): the land's west keeps right of the text column.
+      const asked = mapViewAsked({ view: null, place: 'miami-fl' }, null, short(width, height), config);
+      expect(asked).not.toBeNull();
+      const rim = LAND_RIM_DEG.map((one) => mapPointOf({ config, format: short(width, height), address: { view: asked } }, one.lat, one.lon)!);
+      expect(Math.min(...rim.map((point) => point.x))).toBeGreaterThan(SHORT_ROOM.columnPx);
     });
   }
 

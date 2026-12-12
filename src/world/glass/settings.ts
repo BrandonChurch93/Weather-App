@@ -268,6 +268,22 @@ export const GLASS = {
   // sky under the body; facing: the downward part of the face's direction it comes in from and is whole by. On the
   // large cloud's wall alone (the pipeline's cloudWallU); the sides and the top keep wallBehind. A first form.
   wallUnder: { floor: 0.5, facing: [0.15, 0.6] },
+  // nearFill (Dec 12, 2026, 4:58 AM MT): the wall of the large cloud on the side of the outline turned to the sun is
+  // no clear glass between its lines; it holds a pale fill. The lines stood there as thin bright stripes with the bare
+  // sky between them, a dark striped band along the top of the left lobe, where the rim of the picture is a filled band.
+  // MEASURED on Desktop Now under Rainbow: the picture down column 990 from the outline in: 206,189,209 (the line),
+  // 153,142,159, 152,146,165, 155,152,175 (the outer band), 47,47,70 (a thin dark line), 105,112,136, 111,134,171,
+  // 97,110,145 (the inner band); ours down column 1030 before: 131,115,116, 63,58,77, 178,162,158, 43,44,72, 32,38,70,
+  // 78,71,87, 40,43,73 (the sky between the lines is 27,32,62); with the fill: 144,131,135, 131,125,140, 207,199,203,
+  // 122,119,135, 41,48,79, 102,109,132, 81,97,126, 81,98,128.
+  // outer, inner: the shares of the two bands, of the sky line. facing: the part of the direction of the face across
+  // the sight that points to the sun, where the fill comes in and where it is whole (the side turned from the sun has
+  // none; the far rim has its own light). at: by the place in the wall, where the outer band falls off (from, to: a
+  // thin dark line stands at to) and where the inner band falls off (from, to). outerHue, innerHue: the hue of each
+  // band, at the brightness of the sky line: black when light() is dark (no floor in the glass). The fill is added
+  // after the lines near the sun take the hue of the sun. None at a seam, none under the body. On the wall of the
+  // large cloud alone (cloudWallU in the pipeline); every other body reads 0 and is unchanged. A first form.
+  nearFill: { outer: 0.55, inner: 0.6, facing: [-0.6, 0.2], at: [0.42, 0.55, 0.95, 1.4], outerHue: [1.11, 0.95, 1.21], innerHue: [0.67, 1.02, 1.74] },
   // hollowEdge: the switch from hollow to wall (the ray inside the wall can no longer leave into the hollow) is
   // decided whole for each pixel and stood as one-pixel stairs in runs of 4 to 12 px under a hard dark dashed line
   // along the vapour's lower edge (fault 97's last part; proved the shell's by a debug colour, Dec 6, 2026). px: over
