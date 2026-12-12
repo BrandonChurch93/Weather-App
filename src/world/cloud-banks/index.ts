@@ -9,6 +9,7 @@
 import { BufferAttribute, BufferGeometry, Camera, ClampToEdgeWrapping, DataTexture, DoubleSide, Euler, LinearFilter, Matrix4, Mesh, NormalBlending, Quaternion, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector3, type WebGLRenderer } from 'three';
 import type { Layout } from '../../core/config';
 import type { WorldFrame } from '../../core/frame';
+import { subsolarPoint, sunAltitudeFromSubsolar, type SubsolarPoint } from '../../data/astro';
 import { decodePng, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
 import { readLayerAtStep } from '../../data/fieldDoor';
 import { stepHourMs } from '../../data/fields';
@@ -18,11 +19,12 @@ import { mapLandLay, mapNumber, mapShownMs, slabTopOf } from '../../scenes/map/l
 import { SLAB_PART } from '../../scenes/map/settings';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { crossOf } from '../land/cross';
+import { exposureOf } from '../sky/air';
 import { LAND_FILES } from '../land/settings';
 import { MOTION } from '../shared/motion';
 import { BANKS } from './settings';
 
-const RAD = Math.PI / 180, HOUR_MS = 3_600_000;
+const RAD = Math.PI / 180, HOUR_MS = 3_600_000, MINUTE_MS = 60_000;
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const clamp01 = (n: number): number => Math.min(Math.max(n, 0), 1);
 const smooth = (a: number, b: number, x: number): number => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -86,6 +88,24 @@ export function banksLandOf(sheet: unknown, picture: Pick<Picture, 'data' | 'cha
 /** How much of a sheet the land lets stand (0 to 1) where the land's reading is `inland` (0 to 1): `height` 0 the lowest sheet, 1 the highest. */
 export const inlandOf = (inland: number, height: number): number => smooth(BANKS.inland.from[0] + (BANKS.inland.from[1] - BANKS.inland.from[0]) * height, BANKS.inland.to[0] + (BANKS.inland.to[1] - BANKS.inland.to[0]) * height, inland);
 
+/** The share of its colour a bank keeps (red, green, blue) with the sun `sunDeg` over the horizon: whole by day, `BANKS.night.keeps` in the night. */
+export function bankLight(sunDeg: number): [number, number, number] {
+  const day = smooth(BANKS.night.sunDeg[0], BANKS.night.sunDeg[1], sunDeg), keeps = BANKS.night.keeps;
+  return [keeps[0] + (1 - keeps[0]) * day, keeps[1] + (1 - keeps[1]) * day, keeps[2] + (1 - keeps[2]) * day];
+}
+
+/** The share of its fitted colour a bank is given where the frame's sun stands `sunDeg` up, so that colour times exposure is what it was fit at (`BANKS.exposure`). No height told: 1. */
+export function bankExposure(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(BANKS.exposure.most, exposureOf(BANKS.exposure.fitSunDeg) / exposureOf(sunDeg));
+}
+
+/** The banks' light at the field's west end and at its east end, with the sun over the place `under`. */
+export const bankLights = (under: SubsolarPoint): [[number, number, number], [number, number, number]] => [
+  bankLight(sunAltitudeFromSubsolar(under, BANKS.night.ends[0]![0], BANKS.night.ends[0]![1])),
+  bankLight(sunAltitudeFromSubsolar(under, BANKS.night.ends[1]![0], BANKS.night.ends[1]![1])),
+];
+
 // The grain, in plain numbers, line for line with the text.
 const hash = (x: number, y: number): number => { let a = fract(x * 0.1031), b = fract(y * 0.103); const d = a * (b + 33.33) + b * (a + 33.33); a += d; b += d; return fract((a + b) * b); };
 const cell = (x: number, y: number): number => {
@@ -133,7 +153,7 @@ void main(){ vUv = uv; vec4 world = vec4(position.x, uY, position.z, 1.0); vSlab
  * uBefore and uCross: the field shown before this one and how far this one has come over it (1: this one alone).
  */
 export const BANKS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform sampler2D uLand; uniform vec2 uLandUv; uniform float uCross; uniform vec4 uNow;
+varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform sampler2D uLand; uniform vec2 uLandUv; uniform float uCross; uniform vec4 uNow; uniform vec3 uLitWest; uniform vec3 uLitEast;
 float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
 float cell(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3.0 - 2.0 * g);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), g.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), g.x), g.y); }
@@ -147,11 +167,11 @@ void main(){
   float sheet = smoothstep(height * ${f(BANKS.heap)}, height * ${f(BANKS.heap)} + ${f(BANKS.soft)}, bank * (1.0 - ${f(BANKS.lumps.share)} * (1.0 - smoothstep(${f(BANKS.lumps.from)}, ${f(BANKS.lumps.to)}, g))));
   vec2 edge = min(vUv, 1.0 - vUv), slab = ${f(0.5 + BANKS.beyond)} - abs(vSlab.xz);
   float fade = smoothstep(0.0, ${f(BANKS.edgeFade)}, min(edge.x, edge.y)) * smoothstep(0.0, ${f(BANKS.edgeFade)}, min(slab.x, slab.y));
-  float inland = texture2D(uLand, vUv * uLandUv).r;
+  float inland = min(texture2D(uLand, vUv * uLandUv).r, texture2D(uLand, vec2(vUv.x, vUv.y - ${f(BANKS.lean)} * height) * uLandUv).r);
   fade *= smoothstep(mix(${f(BANKS.inland.from[0])}, ${f(BANKS.inland.from[1])}, height), mix(${f(BANKS.inland.to[0])}, ${f(BANKS.inland.to[1])}, height), inland);
   float a = ${f(BANKS.opacity)} * sheet * fade * uNow.z;
   if (a <= 0.002) discard;
-  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height), a);
+  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height) * mix(uLitWest, uLitEast, vUv.x), a);
 }`;
 
 /** The sheet's lattice for a laying: every node's place on the stage's ground (x, 0, z) and its place of the picture. */
@@ -201,7 +221,7 @@ interface Held { hour: number; read: Promise<void>; texture: DataTexture | null;
 export function createBanksDrawer(context: PartContext, readers: BanksReaders = ownReaders): PartDrawer {
   const { renderer, config } = context;
   const material = new ShaderMaterial({ vertexShader: BANKS_VERT, fragmentShader: BANKS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: NormalBlending,
-    uniforms: { uCover: { value: null }, uBefore: { value: null }, uLand: { value: null }, uLandUv: { value: [1, 1] }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
+    uniforms: { uCover: { value: null }, uBefore: { value: null }, uLand: { value: null }, uLandUv: { value: [1, 1] }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uLitWest: { value: [1, 1, 1] }, uLitEast: { value: [1, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
   const geometry = new BufferGeometry(), mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const held: Held[] = [], door = new Camera(), slab = new Matrix4();
@@ -210,6 +230,8 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
   // one frame is whole. LACK: a second step inside a cross starts from the field the first was going to.
   const hourCross = crossOf(BANKS.cross.bars), firstCross = crossOf(BANKS.cross.bars);
   let was: Held | null = null;
+  let sun: { minute: number; lights: [[number, number, number], [number, number, number]] } | null = null;
+  const litWest = [1, 1, 1], litEast = [1, 1, 1];
   let laid: string | null = null, made = false, lastRead: Promise<void> | null = null, shown: Held | null = null, last = { banks: 0, draws: 0, hour: null as number | null };
 
   // WHERE THE LAND IS: read once, with the first field. Until it is known no bank is drawn (a bank that stood over the sea
@@ -267,7 +289,7 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
       for (const object of pass.objects) {
         if (object.values.layer !== BANKS.layer) continue;
         // The hour of the time bar: the stage writes it on the slab (`mapNumber(slab, 'hours')`), not on the banks; they ride the slab.
-        const land = pass.frame.objects.find((other) => other.part === SLAB_PART), hours = land ? mapNumber(land, 'hours') : 0;
+        const onSlab = pass.frame.objects.find((other) => other.part === SLAB_PART), hours = onSlab ? mapNumber(onSlab, 'hours') : 0;
         const one = fieldOf(mapShownMs(pass.frame, object), Math.max(0, Math.round(hours)));
         // The hour's own field once it is in; until then the one last drawn, so a step of the time bar never blinks.
         const bars = pass.frame.motionBars as number, atOnce = pass.frame.format.capture;
@@ -286,6 +308,13 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
         const [rx, ry, rz] = object.at.rotation;
         slab.compose(new Vector3(...object.at.position), new Quaternion().setFromEuler(new Euler(rx * RAD, ry * RAD, rz * RAD, 'XYZ')), new Vector3(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2])).invert();
         (material.uniforms.uSlab!.value as Matrix4).copy(slab);
+        // The light of the hour shown (the slab carries the time bar's hours): the sun's place is read once a minute shown.
+        const minute = Math.floor(mapShownMs(pass.frame, onSlab ?? object) / MINUTE_MS);
+        if (!sun || sun.minute !== minute) sun = { minute, lights: bankLights(subsolarPoint(minute * MINUTE_MS)) };
+        // The picture's exposure of this frame is taken back out of the colour (`bankExposure`): a bank is never a light of its own.
+        const given = bankExposure(pass.shared.light?.sunAltitudeDeg);
+        for (let c = 0; c < 3; c += 1) { litWest[c] = sun.lights[0][c]! * given; litEast[c] = sun.lights[1][c]! * given; }
+        material.uniforms.uLitWest!.value = litWest; material.uniforms.uLitEast!.value = litEast;
         material.uniforms.uCover!.value = drawn.texture; material.uniforms.uBefore!.value = was?.texture ?? drawn.texture; material.uniforms.uCross!.value = was ? far : 1;
         const top = slabTopOf(object), loop = loopOf(pass.frame), tall = drawn.layer!.rows / drawn.layer!.columns;
         const shells = shellsOf(pass.frame.format);

@@ -6,11 +6,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
-import { BANKS_FRAG, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
+import { BANKS_FRAG, bankExposure, bankLight, bankLights, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
+import { subsolarPoint } from '../src/data/astro';
 import { decodePng, parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
 import { crossOf } from '../src/world/land/cross';
 import { MOTION } from '../src/world/shared/motion';
+import { exposureOf } from '../src/world/sky/air';
 
 const meta = parseFieldsMeta(JSON.parse(readFileSync('data/showcase/day/fields/now/2026061902/meta.json', 'utf8')));
 const layer = meta.layers.cloud!;
@@ -137,5 +139,60 @@ describe('map-cloud-banks', () => {
     expect(land.down).toBeCloseTo(1, 2);
     expect(BANKS_FRAG).toContain('texture2D(uLand, vUv * uLandUv)');
     expect(banksLandOf({}, { data: new Uint8Array(4), channels: 4, width: 1, height: 1 })).toBeNull();
+  });
+});
+
+// D583 (Dec 11, 2026), items 2, 3 and 4 of the wrong-firsts of the first banks.
+describe('map-cloud-banks: the night, the north coast and a mostly cloudy sky', () => {
+  it('by day a bank keeps its whole colour; in the night it keeps a small share, bluest, and never glows', () => {
+    expect(bankLight(40)).toEqual([1, 1, 1]);
+    expect(bankLight(BANKS.night.sunDeg[1])).toEqual([1, 1, 1]);
+    const night = bankLight(-30);
+    expect(night).toEqual([...BANKS.night.keeps]);
+    expect(night[2]).toBeGreaterThan(night[0]);
+    // The brightest sheet at night, after the picture's exposure, is under what it is at the dusk it was fit at: a bank is not a light of its own.
+    // MEASURED Dec 11, 2026 before this line: the 2 AM step's banks were whiter than the day's, since the night's exposure is 12 times the dusk's.
+    const fit = exposureOf(BANKS.exposure.fitSunDeg);
+    for (const deg of [-40, -18, -12, -10]) for (let c = 0; c < 3; c += 1) {
+      const seen = BANKS.high[c]! * bankLight(deg)[c]! * bankExposure(deg) * exposureOf(deg);
+      expect(seen, `sun ${deg}, channel ${c}`).toBeLessThan(BANKS.high[c]! * fit * 0.75);
+    }
+    // A bank keeps the light after the ground: whole with the sun just under the horizon (the showcase's dusk over Chicago).
+    expect(BANKS.night.sunDeg[1]).toBeLessThan(0);
+    expect(bankLight(-1.2)).toEqual([1, 1, 1]);
+    expect(bankExposure(BANKS.exposure.fitSunDeg)).toBe(1);
+    expect(bankExposure(-30)).toBeCloseTo(fit / exposureOf(-30), 9);
+    expect(bankExposure(60)).toBeLessThanOrEqual(BANKS.exposure.most);
+    expect(bankExposure(undefined)).toBe(1);
+    for (let deg = -20; deg < 20; deg += 1) for (let c = 0; c < 3; c += 1) expect(bankLight(deg + 1)[c]!).toBeGreaterThanOrEqual(bankLight(deg)[c]!);
+    // No jump: a degree of the sun never moves the light by more than a tenth.
+    for (let deg = -18; deg < 12; deg += 1) expect(Math.abs(bankLight(deg + 1)[0]! - bankLight(deg)[0]!)).toBeLessThan(0.1);
+  });
+
+  it('the edge of night crosses the banks from the east: on the showcase evening the east end is darker than the west, and at local midnight both are night', () => {
+    const [west, east] = bankLights(subsolarPoint(Date.parse('2026-06-19T01:42:00Z')));
+    expect(east[0]).toBeLessThan(west[0]);
+    const [w2, e2] = bankLights(subsolarPoint(Date.parse('2026-06-19T07:00:00Z')));
+    expect(w2).toEqual([...BANKS.night.keeps]);
+    expect(e2).toEqual([...BANKS.night.keeps]);
+    const [w3, e3] = bankLights(subsolarPoint(Date.parse('2026-06-19T18:00:00Z')));
+    expect(w3).toEqual([1, 1, 1]);
+    expect(e3).toEqual([1, 1, 1]);
+    expect(BANKS_FRAG).toContain('* mix(uLitWest, uLitEast, vUv.x)');
+  });
+
+  it('a sheet stands only where the ground it is seen over is land too: the higher the sheet the further north it looks', () => {
+    expect(BANKS.lean).toBeGreaterThan(0);
+    expect(BANKS.lean).toBeLessThan(0.2);
+    expect(BANKS_FRAG).toContain(`texture2D(uLand, vec2(vUv.x, vUv.y - ${BANKS.lean} * height) * uLandUv)`);
+  });
+
+  it('a place the words call mostly cloudy stands under a bank; a partly cloudy one under none where the grain is even', () => {
+    // The showcase day's Denver: 70 percent.
+    expect(bankOf(0.7, 0.5)).toBeGreaterThan(0.3);
+    expect(sheetOf(bankOf(0.7, 0.5), 0, 0.5)).toBeGreaterThan(0.9);
+    expect(bankOf(1, 0.2)).toBeGreaterThan(0.5);
+    expect(bankOf(0.4, 0.5)).toBe(0);
+    expect(bankOf(0.2, 0.8)).toBe(0);
   });
 });
