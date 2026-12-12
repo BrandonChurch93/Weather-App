@@ -578,7 +578,10 @@ export const RAIN = {
     // Hurricane at the low level and under reduced motion). Between these two tangents of the veil's lean the rule
     // of `lost` gives way to the count's own: leaned past the second the veil is taken by the share of the drops
     // the level keeps, and under reduced motion by the share that law keeps (`reduced.countK`). A first form.
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
+    // The same holds of a column thicker than its most (Hurricane's): its most is taken by the same share there, and
+    // `soft.sideOut` is the power it thins by from its axis to its rim leaned past the second tangent, so the column
+    // that stands out over the open sky is a haze with no edge and not a band (the lead's order of Dec 11, 2026, 6:41 PM MT).
+    soft: { side: 2.0, sideOut: 4.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
 
 /**
