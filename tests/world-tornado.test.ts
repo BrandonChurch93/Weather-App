@@ -53,6 +53,10 @@ describe('Tornado\'s funnel and spiral', () => {
       expect(Math.abs(y)).toBeLessThanOrEqual(h / 2 + 1e-12);
     }
     expect(lobes[0][3]).toBeLessThan(lobes[lobes.length - 1][3]);
+    // The picture's funnel flares wide into the cloud (Dec 12, 2026): its top is more than three waists wide, and the
+    // waist is its narrowest place; before, the top was 0.29 beside a waist of 0.23, a strip of one width.
+    expect(f.top).toBeGreaterThan(3 * f.waist);
+    expect(Math.min(...lobes.map((lobe) => lobe[3]))).toBeCloseTo(w * f.waist * f.soft, 3);
     expect(card(1, 2).positions).toHaveLength(12);
   });
 

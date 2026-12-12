@@ -18,7 +18,9 @@ export const TORNADO = {
   // and the turns the masses wind round the axis from the water to the cloud; how far the top stands to the side of the
   // foot, a share of the height (the draw leans the masses, not the card); its card's width and height, shares of the
   // box's (wider and higher than the masses, so none is cut at its edge; the cloud hides what stands over the box).
-  funnel: { foot: 0.225, waist: 0.23, top: 0.29, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [2.8, 1.2] },
+  // The top is wide (Dec 12, 2026): the picture's funnel flares into the cloud, more than three waists there; with a
+  // top of 0.29 it was a strip of one width. The card is as much wider (3.8), so the leaned top is not cut.
+  funnel: { foot: 0.225, waist: 0.23, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height; two arms of
@@ -40,7 +42,7 @@ export const TORNADO = {
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.018, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.07, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
