@@ -5,7 +5,7 @@
 
 import { loadConfig } from '../../core/config';
 import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
-import { copy } from '../copy';
+import { copy, SEPARATOR } from '../copy';
 import { limitUnder } from '../frame/ink';
 import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { LAYOUT_RULES } from '../layout/layout';
@@ -53,6 +53,9 @@ const map: ScreenDefinition = {
     const layer: Layer = LAYER_ORDER.includes(address.layer) ? address.layer : 'rain';
     const clock = values.get('place.time')?.text;
     const date = values.get('place.date')?.text;
+    // A source that is down says so after the date (R49; SCREENS.md 5, `source-down`: "Warnings unavailable", "Radar unavailable",
+    // "Rain map unavailable"), as Now's place line does. The chips keep clear of the longer line.
+    const dated = state.note === null || state.bare ? date : date === undefined ? state.note : `${date}${SEPARATOR}${state.note}`;
     const step = state.bare ? 0 : Math.max(0, Math.min(STEPS, address.step));
 
     // The headline block: the stamp, then the headline and the line, which speak of now and are hidden away from step 0.
@@ -116,8 +119,8 @@ const map: ScreenDefinition = {
       name: 'place',
       at: place.title,
       // The view's name over the date, from 5 px over the block: the name's line stands over its own top.
-      block: { y: -5, width: Math.max(roleWide(title, 'title', layout), roleWide(date, 'body', layout)), height: 5 + at.title.date + roleHigh('body', layout), limit: limitUnder('title', 'body') },
-      content: <TitleBlock title={title} date={date} at={at.title} px={px} map={mapSpoken(title, layer)} />,
+      block: { y: -5, width: Math.max(roleWide(title, 'title', layout), roleWide(dated, 'body', layout)), height: 5 + at.title.date + roleHigh('body', layout), limit: limitUnder('title', 'body') },
+      content: <TitleBlock title={title} date={dated} at={at.title} px={px} map={mapSpoken(title, layer)} />,
     });
     parts.push({
       name: 'layer-row',
@@ -189,12 +192,12 @@ const map: ScreenDefinition = {
         const wordsAt = (id: string): ChipWords | undefined => chipWords(layer, id, values, kindAt(id), warnedAt(id), at);
         const headlineAt = said ? state.words[0] : at === 0 ? values.get('map.headline')?.text : undefined;
         const lineAt = said ? state.words[1] : at === 0 ? values.get('map.line')?.text : undefined;
-        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt });
+        const roomAt = chipRoom(frame, { title, date: dated, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt });
         // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
         let first: string[] | undefined;
         if (at !== 0) {
           const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
-          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow });
+          const roomNow = chipRoom(frame, { title, date: dated, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow });
           first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
             .map((chip) => chip.id);
         }
@@ -202,7 +205,7 @@ const map: ScreenDefinition = {
         return { layout, scale, points, words: wordsAt, kind: kindAt, ...roomAt, first, named: at === 0 ? citiesNamed(values, [headlineAt, lineAt]) : undefined };
       };
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
-      const room = chipRoom(frame, { title, date, stamp, headline, line });
+      const room = chipRoom(frame, { title, date: dated, stamp, headline, line });
       const now = chipsNow(HELD.get(nav) ?? null, placingAt(step), [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '), address.view ?? '', time.motionBars);
       // A step of the time bar (MOTION 8.2, City chips): in the first quarter beat of the step's move the chips of the step left
       // stand under the new ones. A number, its unit and the note cross inside a chip that stays; a chip that comes or goes fades whole.
