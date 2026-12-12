@@ -26,6 +26,7 @@ import {
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
+  NEAR_SHADOW,
   TYPE_SHADOW,
   TYPE_WHITE_VARIABLE,
   UNIT_GAP_PERCENT_PX,
@@ -148,6 +149,17 @@ export function typeCss(): string {
     '.readingUnit.percent {\n  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}',
     '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
     `.white {\n  color: ${WHITE_COLOUR};\n}`,
+    '/* The near ground (settings.ts, NEAR_SHADOW): inside a box that wears it every word has, over its one soft shadow, a wide shadow by its own size and a close one, and every share of white is read as white. */',
+    [
+      '.near .type {',
+      `  text-shadow: ${[
+        `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s) * var(--type-shade, 1)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${TYPE_SHADOW.share} * var(--type-shade-gain, 1)))`,
+        ...Array.from({ length: NEAR_SHADOW.wide.times }, () => `0 0 calc(${NEAR_SHADOW.wide.blurEm}em * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${NEAR_SHADOW.wide.share} * var(--type-shade-gain, 1)))`),
+        ...Array.from({ length: NEAR_SHADOW.close.times }, () => `0 0 calc(${NEAR_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${NEAR_SHADOW.close.share} * var(--type-shade-gain, 1)))`),
+      ].join(', ')};`,
+      '}',
+    ].join('\n'),
+    `.near .type,\n.near .type * {\n  ${TYPE_WHITE_VARIABLE}: 1 !important;\n}`,
     '',
   ].join('\n\n').replace(/\n\n$/, '\n');
 }

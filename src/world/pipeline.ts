@@ -77,6 +77,7 @@ import { towerPieces } from './stage/tower';
 import { rideM } from './land';
 import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
 import { SLAB_PART } from '../scenes/map/settings';
+import { worldShownMs } from '../scenes/map/shown';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -167,6 +168,18 @@ export interface Pipeline {
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
+// The seed bubbles cast in the large cloud's glass (GLASS.seeds): points of the body's own frame, set once from the
+// lobes by a fixed scatter (a hash of the count, no chance in it), on the half of each named lobe turned to the eye.
+function seedsOf(lobes: Lobe[]): THREE.Vector4[] {
+  const S = GLASS.seeds; const out: THREE.Vector4[] = []; const part = (k: number, j: number) => { let x = Math.imul(k * 3 + j, 0x9e3779b1); x ^= x >>> 15; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  for (const [lobe, many] of S.in) for (let n = 0; n < many && out.length < S.count; n++) {
+    const L = lobes[lobe]; const k = out.length + 1; const u = part(k, 0), v = part(k, 1), w = part(k, 2);
+    const reach = L[3] * (S.depth[0] + (S.depth[1] - S.depth[0]) * w) * Math.sqrt(u); const turn = 2 * Math.PI * v;
+    out.push(new THREE.Vector4(L[0] + reach * Math.cos(turn), L[1] + reach * Math.sin(turn), L[2] + L[3] * Math.sqrt(1 - u), L[3] * (k === 1 ? S.bigR : S.sizeR[0] + (S.sizeR[1] - S.sizeR[0]) * w * w)));
+  }
+  while (out.length < S.count) out.push(new THREE.Vector4());
+  return out;
+}
 /**
  * The pass after `over`. The registry's PASSES (src/world/index.ts, the stage's) does not name it yet: its line is
  * sent to the stage, and until it lands the word is read here as a pass name by this one conversion.
@@ -519,7 +532,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
     uLineWall: { value: new THREE.Vector4(...(wallBy.lineWall ?? GLASS.lineWall)) },
     uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, wallPeak.plateau) }, uWallLayers: { value: new THREE.Vector4(wallBy.layers?.count ?? 0, wallBy.layers?.share ?? 0, wallBy.layers?.sharp ?? 1, wallBy.layers?.sun ?? 0) }, uWallLayersAt: { value: new THREE.Vector2(...(wallBy.layers?.span ?? [0, 1])) }, uLinePeak: { value: new THREE.Vector3(wallPeak.to, wallPeak.soft, GLASS.sunLine.band) },
-    uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
+    uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uSeed: { value: seedsOf(lobes) }, uSeedLook: { value: new THREE.Vector3(GLASS.seeds.gain, GLASS.seeds.fill, GLASS.seeds.overMass) }, uLineWarm: { value: new THREE.Vector4(GLASS.lineWarm.share, GLASS.lineWarm.span[0], GLASS.lineWarm.span[1], GLASS.lineWarm.gain) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   // The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the share is the vapour's number,
@@ -1186,7 +1199,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     const restOf = (air: WorldSkyEnd['air'], deg: number) => skyRestDeg(air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, deg);
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
+    // The instant the sky and the sea show: the frame's own, and on the Map the hours the time bar stands past it (the stage's line, src/scenes/map/shown.ts).
+    state(frame.motionBars, worldShownMs(frame), frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), restOf(frame.air, frame.camera.headingDeg), frame.skyEnds, restOf, frame.format.reflow, frame.objects.some((object) => object.part === 'hour-ring'));
     // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
     // full motion; under the reduced word (law M10) at half rate, closing over two loops.
     if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
