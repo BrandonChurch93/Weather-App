@@ -412,8 +412,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // find of Dec 11, 2026, 9:10 PM MT: the Map opened under a kind showed its stamp and nothing under it). A first form:
   // each layer that has no words of a field or of a storm says what the set's own place reads now, in the forms the
   // lines of 3.11 already use ("{n}° in {city}."). The made day and Live have fields and keep the words of 3.11 alone.
+  // A kind's set is told by what it is: a made set of one place whose map read holds no city.
   let placeWords: SetValues['placeWords'];
-  if (way === 'showcase' && (options.mapRead?.cities.length ?? 0) === 0) {
+  if (way === 'showcase' && manifest.places.length === 1 && (options.mapRead?.cities.length ?? 0) === 0) {
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const name = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     if (here !== null && name !== null) {

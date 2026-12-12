@@ -53,6 +53,13 @@ describe.skipIf(!existsSync(join(KINDS, 'blizzard', 'manifest.json')))('the word
     expect(headline(await mapOf('&layer=temperature'))).toBe('Heat in the Southwest.');
   });
 
+  it('the made day read with no field (no reader of pictures) says nothing of its place: only a set of one place does', async () => {
+    const address = parseAddress('/map?mode=capture&layer=wind', config);
+    const bare = createSource(config, address, { shipped: async (file) => (existsSync(join(ROOT, file)) ? JSON.parse(readFileSync(join(ROOT, file), 'utf8')) : null) });
+    await bare.load(address);
+    expect(bare.values(address, Date.parse(config.showcase.moment)).get('map.headline')).toBeUndefined();
+  });
+
   it('under a view that does not hold the place the words are not said', async () => {
     expect(headline(await mapOf('&kind=blizzard&layer=temperature', { layout: 'desktop', west: -110, south: 35, east: -100, north: 44 }))).toBe('15° in Denver.');
     expect(headline(await mapOf('&kind=blizzard&layer=temperature', { layout: 'desktop', west: -90, south: 24, east: -78, north: 32 }))).toBeUndefined();
