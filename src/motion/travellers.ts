@@ -55,6 +55,19 @@ export const OF_THE_SEA: readonly SeaThing[] = [
  */
 export const GROUND_CARRIED = { traveller: 'slab', map: 'map.slab', storm: 'storm.slab', bothFrom: 0, bothTo: 1, shareKey: 'carryShare', latKey: 'carryLatDeg', lonKey: 'carryLonDeg', placeKeys: ['latDeg', 'lonDeg'] } as const;
 
+/**
+ * 9.4, Map to Storm: "the cell grows in the frame; on beat 3 its glass clears into the Storm sculpture's detail." THE CELL
+ * HANDED ON, a first form (the stage's builder, Dec 12, 2026, on the lead's order of Dec 11, 2:25 PM MT, and the land's
+ * builder's find of Dec 11, 10:55 PM MT; MEASURED on main 23dad846, Desktop: the cell left with the Map's rest by the half
+ * and the tower gathered from the half, so frames 104 to 152 of 240 showed the country with neither). The Map's cell of the
+ * storm the Storm page is of (part `part`, its place under `placeKeys` the same as the Storm's slab `slab` says) does not
+ * leave with the Map's rest: its glass clouds over as the rest's does and its vapour stands whole until the traveller
+ * `traveller`, then thins by that traveller's way while the tower's vapour gathers in the same beat; no frame holds neither.
+ * Going back the mirror: the cell's vapour gathers by that traveller as the tower's thins. A cell of another storm, and
+ * every cell where the Storm's slab tells no such place, leaves and arrives with the rest as before.
+ */
+export const CELL_HANDED = { traveller: 'cell-glass-clears', part: 'storm-cells', slab: GROUND_CARRIED.storm, placeKeys: GROUND_CARRIED.placeKeys } as const;
+
 /** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */
 /**
  * 12.8 SP33, two makes of one thing: "In a move that crosses between iPhone and the other two layouts the sculpture clouds
