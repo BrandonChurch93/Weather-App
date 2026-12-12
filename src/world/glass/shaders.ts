@@ -1454,6 +1454,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})) + skyCol * (uSkyLine.x * skyShare);
+  lines += sunNow * (sunHeart * smoothstep(${glslFloat(GLASS.sunCore.white[0] * GLASS.sunCore.gain)}, ${glslFloat(GLASS.sunCore.white[1] * GLASS.sunCore.gain)}, sunHeart)) * (vec3(1.0) - vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})); // the heart goes to the sun light whole at its middle: a white core, the hue round it (GLASS.sunCore.white)
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)

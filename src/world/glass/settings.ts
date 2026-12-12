@@ -171,7 +171,10 @@ export const GLASS = {
   // Dec 11, 2026, 6:40 PM MT (the lead, 6:10 PM MT: "no red flare at the left"): hue is what the heart takes of the
   // sun's light, channel by channel (1, 1, 1: the sun's own gold). Less green and blue: the core still clips pale,
   // the glow round it stands red-orange as the picture's. lift 0 to 0.3: the picture's flare stands higher on the dome.
-  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
+  // white (Dec 11, 2026, 11:30 PM MT; wall 15): the heart's middle stood cream (255, 222, 194 on Desktop rainbow) where
+  // the picture's is white (246, 252, 240). From white[0] to white[1] of the gain the heart goes from its hue to the
+  // sun's light whole, so the middle clips white and the glow round it keeps the hue.
+  sunCore: { gain: 60, halfDeg: 14, at: 0.6, reach: 0.7, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1], white: [0.3, 0.8] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
