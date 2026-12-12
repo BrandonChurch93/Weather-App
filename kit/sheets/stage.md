@@ -2098,7 +2098,7 @@ stood as frosted grey balls with no light inside. kit/spec/MOTION.md 8.3 rules b
 - Reduced motion: no strike and no glow from the page; the core rests lit. 8.3's slow glow under reduced motion is NOT built.
 - NOT built: the light of a strike on the flat top and on the wet slab; the vapour climbing; glints on the balls.
 
-## The tower's slow glow under reduced motion (Dec 11, 2026, 5:40 PM MT; the lead's order of 5:35 PM MT)
+## The tower's slow glow under reduced motion (Dec 11, 2026, 5:37 PM MT; the lead's order of 5:35 PM MT)
 
 kit/spec/MOTION.md 8.3, Reduced motion: "No `lightning.strike`. `lightning.glow` rises and falls over 2 bars and changes no
 part of the frame by more than 10% of full brightness." Before this head a visitor under reduced motion saw the core at its
