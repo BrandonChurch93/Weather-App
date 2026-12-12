@@ -257,7 +257,7 @@ describe('the soft shade: the chunk and its model', () => {
       'src/world/sky/shaders.ts',
       'src/world/smoke/index.ts',
       'src/world/vapour/body.ts',
-      'src/world/vapour/sheet.ts', // the Blizzard plume's cards end short of the frame's type blocks (frame.shade.blocks, read and never written; plumeShortOfType, Dec 12, 2026, order 278, decided by the vapour's builder; no ruling of the lead: OPEN)
+      'src/world/vapour/sheet.ts', // the Blizzard plume's cards end short of the frame's type blocks (frame.shade.blocks, read and never written; plumeShortOfType, Dec 12, 2026, order 278, decided by the vapour's builder; Lead's ruling D600, 1:38 PM MT Dec 12)
       'src/world/water/shaders.ts',
       'src/world/water/slush.ts',
       'src/world/weather/parts.ts',
