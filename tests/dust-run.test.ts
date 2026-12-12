@@ -89,7 +89,8 @@ describe("the dust's run along the glass", () => {
       for (let k = 0; k < RUN.cloud.steps; k++) expect(mesh.run[4 * (first + 2 * k) + 2]).toBeCloseTo((RUN.cloud.full * k) / RUN.cloud.steps, 5);
     }
     expect(RUN.cloud.wide).toBeGreaterThan(RUN.wideLeast);
-    expect(RUN.cloud.cover).toBeLessThan(1);
+    // Thinner than the veil: what its thickest place hides (its cover of the veil's thin dust) is less than the veil's thickest.
+    expect(RUN.cloud.cover * RUN.thin).toBeLessThan(1);
     // It is as thick as its dust and is not torn, so it comes from nothing evenly and has no front; its thinnest billow keeps a share of it.
     expect(RUN.cloud.least).toBeGreaterThan(0);
     expect(RUN.cloud.least).toBeLessThan(1);
