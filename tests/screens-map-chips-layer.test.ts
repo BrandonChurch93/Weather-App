@@ -137,6 +137,17 @@ describe('a change of layer on the showcase day', () => {
     expect(came + went).toBeGreaterThan(0);
   });
 
+  it('Rain to Temperature: the storm chip goes whole and the city chip comes whole, so no label jumps by the leader', () => {
+    const half = drawn(props(all.temperature, FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 2));
+    const comes = half.chips.get('atlanta-ga') ?? '';
+    const goes = half.leaving.get('atlanta-ga') ?? '';
+    expect(/data-chip-kind="plain"/.test(comes)).toBe(true);
+    expect(crossOf(comes)).toBeNull();
+    expect(fadeOf(comes)).toBeCloseTo(0.5, 6);
+    expect(/data-chip-kind="storm"/.test(goes)).toBe(true);
+    expect(fadeOf(goes)).toBeCloseTo(0.5, 6);
+  });
+
   it('half way through the quarter beat the cross stands at a half', () => {
     const half = drawn(props(all['temperature'], FRAMES.desktop, 'temperature', 'rain', TURN + CHIP_CROSS_BEATS / 2));
     const shares = [...half.chips.values()].map(crossOf).filter((one): one is number => one !== null);

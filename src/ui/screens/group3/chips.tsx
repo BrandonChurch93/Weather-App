@@ -537,17 +537,27 @@ export function tailDiffers(was: PlacedChip, now: PlacedChip): boolean {
   return was.words.value !== now.words.value || was.words.unit !== now.words.unit || was.note !== now.note;
 }
 
-/** The chip that stood on the same side of the same city, or undefined: its words cross inside the chip that stands now. */
+/**
+ * True where two chips are one chip whose words may cross inside it: the same city, the same side, and both or neither the
+ * storm's. The storm's chip carries a leader the others do not, so its label starts further from the dot: crossed inside one
+ * glass the name jumped by the leader's length in one frame (MEASURED Dec 12, 2026, Atlanta from Rain to Temperature: 326 px
+ * to 309 px on the frame of the turn). Such a pair fades whole, the one out as the other comes.
+ */
+export function sameSeat(a: PlacedChip, b: PlacedChip): boolean {
+  return a.id === b.id && a.side === b.side && (a.kind === 'storm') === (b.kind === 'storm');
+}
+
+/** The chip that stood in the same seat, or undefined: its words cross inside the chip that stands now. */
 export function crossedFrom(cross: ChipCross | undefined, chip: PlacedChip): PlacedChip | undefined {
-  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => old.id === chip.id && old.side === chip.side);
+  return cross === undefined || cross.share >= 1 ? undefined : cross.was.find((old) => sameSeat(old, chip));
 }
 
 /** The chips a step brings and takes whole (a city that comes or goes, a label that changes its side): they fade as chips do after a rest, over the cross's quarter beat. */
 export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipFade {
   return {
     share: cross.share,
-    fresh: chips.filter((chip) => !cross.was.some((old) => old.id === chip.id && old.side === chip.side)).map((chip) => chip.id),
-    leaving: cross.was.filter((old) => !chips.some((chip) => chip.id === old.id && chip.side === old.side)),
+    fresh: chips.filter((chip) => !cross.was.some((old) => sameSeat(old, chip))).map((chip) => chip.id),
+    leaving: cross.was.filter((old) => !chips.some((chip) => sameSeat(old, chip))),
   };
 }
 
