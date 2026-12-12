@@ -122,7 +122,7 @@ describe('the whole sky turns by one number', () => {
   it('turns the sight line at the sky\'s two doors and reads the sun through the same turn wherever its bearing is read', () => {
     expect(SKY).toContain('vec3 skyTurn(vec3 d){ return vec3(d.x * uSkyTurn.x - d.z * uSkyTurn.y, d.y, d.x * uSkyTurn.y + d.z * uSkyTurn.x); }');
     expect(SKY).toContain('vec3 skyBlendWith(vec3 d, float soft, float stars){\n  d = skyTurn(d);');
-    expect(SKY.split('skyTurn(').length).toBe(6); // and the sharp sky's own turns for the windy day's high cloud (tests/sky-cirrus.test.ts) and the night's broken cloud (tests/sky-night-broken.test.ts)
+    expect(SKY.split('skyTurn(').length).toBe(7); // and the sharp sky's own turns for the windy day's high cloud (tests/sky-cirrus.test.ts), the night's broken cloud (tests/sky-night-broken.test.ts) and a heavy deck's slot (tests/sky-deck-relief.test.ts)
     const pano = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
     expect(pano).toContain('d = skyTurn(d);');
     expect(pano).toContain("const SKY_NAMES = ['uSkyTurn', 'uSunDir',");

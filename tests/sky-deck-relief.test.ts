@@ -28,7 +28,8 @@ describe('a day sheet\'s relief', () => {
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeGreaterThan(DECK_RELIEF.lean);
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
     expect(SKY).toContain('* mix(1.0, uDeckLean, smoothstep(');
-    expect(SKY.split('uDeckLean').length - 1).toBe(2);
+    // (and once more in the sharp sky, where a heavy deck's slot is measured against the band as the sheet has it)
+    expect(SKY.split('uDeckLean').length - 1).toBe(3);
     // A heavy deck over its slot is a row's own too (hurricane): its under edge's height, its chart's count and the
     // share of the noise in the edge, and the deck's share by channel over the edge; 0, 0, 0 and 1, 1, 1 elsewhere,
     // where the sky is as it was.
@@ -131,8 +132,9 @@ describe('a day sheet\'s relief', () => {
     expect(SKY).toContain(`float finer = mix(1.0, ${DECK_RELIEF.form.finer.toFixed(1)}, form);`);
     // Five in the sheet as it stands, two in the sharp sky's own lift and one where the blocks of type are asked only
     // inside the band's height (both in the test under this one).
-    expect(SKY.split('uDeckRelief').length - 1).toBe(8);
-    expect(SKY.split('uDeckBand').length - 1).toBe(2);
+    // (one more of each in the sharp sky under a heavy deck: the band's fall there, for its slot)
+    expect(SKY.split('uDeckRelief').length - 1).toBe(9);
+    expect(SKY.split('uDeckBand').length - 1).toBe(3);
     const body = SKY.slice(SKY.indexOf('float skyDeckBillow('), SKY.indexOf('vec3 skyDeckRelief('));
     expect(body).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(|uSunDir|uSunCol/);
   });
@@ -161,7 +163,7 @@ describe('a day sheet\'s relief', () => {
     // The blocks are asked only where their answer can reach the pixel (the lead's order of 11:55 PM MT, Dec 6,
     // 2026): in a frame with a shade, under a lit mass or inside the band's height, and the walk itself only with
     // a block to walk. Elsewhere the two terms below are the same with any answer.
-    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){');
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z || skyDeckOver < 1.0)){');
     expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
     expect(sharp.split('softShadeStands(').length - 1).toBe(2); // and the windy day's high cloud's (tests/sky-cirrus.test.ts)
     expect(sharp).not.toContain('softShadeField(');
