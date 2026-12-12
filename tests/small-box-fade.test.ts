@@ -4,7 +4,7 @@
 // here to be a small body's: a solid that names its blur, rim, fire or milk, or a small body's floor or slab.
 import { describe, expect, it } from 'vitest';
 import type { GlassDressOptions } from '../src/world/glass/dress';
-import { boxFade, fadingDress, wearOf } from '../src/world/small';
+import { boxFade, everyBoxWear, fadingDress, wearOf } from '../src/world/small';
 import { WHOLE } from '../src/world/small/arrival';
 import { BOX_FADE, DOOR, DRAWN_CODES } from '../src/world/small/settings';
 
@@ -32,6 +32,13 @@ describe('the small things: an icon box fades as a whole in a move', () => {
     for (let k = 1; k <= 60; k++) { const now = boxFade(1 - k / 60); expect(now).toBeLessThanOrEqual(before); most = Math.max(most, before - now); before = now; }
     expect(most).toBeLessThan(0.05);
     expect(boxFade(0.5)).toBeLessThan(0.5);
+  });
+  it('ONE dress at rest and in a move: every dress the door makes for a box names the forming, one a code, size and side (no dress at rest without it, none clouded over)', () => {
+    const makers = everyBoxWear();
+    expect(makers.length).toBe((DRAWN_CODES as readonly string[]).length * 2 * 2);
+    let count = 0;
+    for (const make of makers) for (const wear of make() ?? []) { expect(wear.opts.arrival).toBeDefined(); expect(smallBody(wear.opts)).toBe(true); count += 1; }
+    expect(count).toBeGreaterThan(makers.length - 1);
   });
   it('nothing is drawn under the least share a pixel can show', () => {
     expect(BOX_FADE.least).toBeGreaterThan(0);

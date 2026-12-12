@@ -11,7 +11,7 @@
 import { Matrix4, Vector2 } from 'three';
 import { createBolt } from '../light/bolt';
 import { setNear, type NearLight } from '../light/bodies';
-import { createIconsDrawer, makeOf } from '../family/index';
+import { createIconsDrawer, glassHere, makeOf } from '../family/index';
 import { createDomeWeatherDrawer } from '../small/index';
 import type { PartDrawer, PartFactory } from '../index';
 import type { AppConfig } from '../../core/config';
@@ -58,7 +58,7 @@ const falls = (objects: readonly WorldObject[]): WorldObject[] => objects.filter
 function jarLights(objects: readonly WorldObject[]): NearLight[] {
   return falls(objects).flatMap((one) => {
     const L = (JARS.lights as Record<string, { colour: readonly [number, number, number]; at: number }>)[String(one.values.kind)], [x, y, z] = one.at.position;
-    return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [...L.colour] }] : [];
+    return L ? [{ centreM: [x, y + (L.at - 0.5) * one.box[1], z], radiusM: JARS.lightRadiusM, colour: [L.colour[0] * glassHere(one), L.colour[1] * glassHere(one), L.colour[2] * glassHere(one)] }] : [];
   });
 }
 /** How many places the jars' lights ask for this frame (the pipeline opens the book with it). */
@@ -113,12 +113,12 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
   const jars = (objects: readonly WorldObject[]) => objects.filter((one) => one.part === 'domes');
   let draws = 0, lights = 0;
   /** A storm jar's channel, laid from the body's belly to the plate by the size of what is drawn into; made where there is none. */
-  const boltOf = (one: WorldObject) => {
+  const boltOf = (one: WorldObject, here: number) => {
     let bolt = bolts.get(one.id);
     if (!bolt) bolts.set(one.id, (bolt = createBolt()));
     const [x, y, z] = one.at.position, h = one.box[1], B = JARS.bolt;
     drawnSize(context.renderer, size);
-    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share, grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
+    bolt.set({ seed: context.seed, startBars: B.shape, top: [x - B.sideM, y + (B.topShare - 0.5) * h, z], foot: [x + B.sideM, y - h / 2, z], share: B.share * here, grown: 1, exposure: 1, widthPx: size.x, heightPx: size.y, wide: B.wide });
     return bolt;
   };
   const struck = (objects: readonly WorldObject[]) => falls(objects).filter((one) => one.values.kind === JARS.bolt.kind);
@@ -137,9 +137,10 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       const light = glassOfFrame(context.renderer)?.uHorizonLight?.value as ArrayLike<number> | undefined, eye = pass.camera.position;
       if (light) for (const jar of jars(pass.frame.objects)) {
         const [x, y, z] = jar.at.position, air = airOf(jar);
-        if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), 1, undefined, light); draws += 1; }
+        if (air) { air.draw(pass.camera, model.makeRotationY(Math.atan2(eye.x - x, eye.z - z)).setPosition(x, y - jar.box[1] / 2, z), glassHere(jar), undefined, light); draws += 1; }
       }
-      for (const one of struck(pass.objects)) { const bolt = boltOf(one); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
+      // The channel's light goes by its own jar's glass (the stage's line, Dec 11, 2026: a leaving jar's fall is handed whole to the half, and its bolt stood alone over the sea).
+      for (const one of struck(pass.objects)) { const jar = jars(pass.frame.objects).find((each) => each.values.index === one.values.index), bolt = boltOf(one, jar ? glassHere(jar) : 0); bolt.mirrored(false); context.renderer.render(bolt.scene, pass.camera); draws += 2; }
     },
     // THE DOOR (kit/03-METHOD.md part 16): a jar's air is made by the valleys' own door, one body a call; a storm jar's
     // channel is laid and drawn once where nothing is seen (./door.ts), one jar a call, so its buffers and its two
@@ -148,7 +149,7 @@ export const domeInsidePart: PartFactory = (context): PartDrawer => {
       for (const jar of jars(frame?.objects ?? [])) if (airOf(jar)?.warm()) return true;
       const next = struck(frame?.objects ?? []).find((one) => !bolts.has(one.id));
       if (!next) return false;
-      warmScene(context.renderer, boltOf(next).scene);
+      warmScene(context.renderer, boltOf(next, 1).scene);
       return true;
     },
     info: () => ({ draws, lights }),
