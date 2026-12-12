@@ -538,8 +538,12 @@ const SLAB_TOP_NORMAL = /* glsl */ `
     N = safeNormalize(mix(N, texture2D(uSlabTopNormal, stUv).xyz * 2.0 - 1.0, stTop));
     vec2 stTexel = stUv * uSlabTopBell.yz;
     float stPerPx = sqrt(abs(dFdx(stTexel).x * dFdy(stTexel).y - dFdx(stTexel).y * dFdy(stTexel).x)); // texels to a pixel of the frame
-    float stFar = uSlabTopBell.x * sqrt(-log(max(texture2D(uSlabTopLines, stUv).r, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
-    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
+    float stBell = texture2D(uSlabTopLines, stUv).r;
+    float stFar = uSlabTopBell.x * sqrt(-log(max(stBell, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
+    // The keeper's line, Dec 12, 2026: where the picture reads its lowest steps no line is near, so none is drawn, however many texels a
+    // pixel holds (a land under 362 pixels wide was lit white as one: the Map on a Short frame, 667 x 375 at ratio 1). Under 5.28 texels to
+    // a pixel the factor is 1 wherever the line had any share: the same picture to the bit.
+    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop * smoothstep(1.0 / 255.0, 2.0 / 255.0, stBell);
   }
 `;
 // LAB (cell clear): the soft greater of two colours (the world's lab function `labSoftMax`, carried by hand) and its softness.

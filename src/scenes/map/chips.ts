@@ -15,8 +15,8 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig, fitFraming } from '../camera';
 import { stagingOf } from '../staging';
-import { PLACE_AT_VALUES } from '../settings';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SHORT_PHONE_LAND, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
+import { PLACE_AT_VALUES, SHORT_ROOM } from '../settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEAT_NARROW, SHORT_FRAME_LAND, SHORT_PHONE_LAND, SEAT_SAME_DEG, SEAT_WIDE_SHARE, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG, VIEW_TEXT_STEPS } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -30,6 +30,8 @@ export interface MapFrame {
   layout: MapFrameLayout;
   width: number;
   height: number;
+  /** True where the frame's own layout is Short and `layout` names the staging it is drawn by (the world's format, src/core/frame.ts). */
+  short?: boolean;
 }
 
 /** A view: its middle in degrees (east and north positive) and its width in degrees of longitude. */
@@ -237,14 +239,41 @@ function rest(config: AppConfig, format: MapFrame): { layout: Layout; sight: num
   const seen = camera.screens.map[layout];
   const denverX = DENVER_SEEN_X[layout] ?? (seen.box ? seen.box.x0 + DENVER_ON_SLAB.east * (seen.box.x1 - seen.box.x0) : config.sizes[layout].width * HALF);
   const short = shortPhone(config, layout, format.height, fit.scale);
+  const side = shortFrame(config, format, layout, fit.scale, denverX);
   return {
     layout,
-    sight: landSight(config, layout) / short.share,
+    sight: landSight(config, layout) / (short.share * side.share),
     focalPx: camera.focalPx[layout] * fit.scale,
-    axisX: denverX * fit.scale + fit.shiftX,
-    axisY: short.axisY ?? format.height * HALF,
+    axisX: side.axisX ?? denverX * fit.scale + fit.shiftX,
+    axisY: side.axisY ?? short.axisY ?? format.height * HALF,
     pitchDeg: camera.map.pitchDeg,
-    widthDeg: REST_VIEW_WIDTH_DEG[layout] / short.share,
+    widthDeg: REST_VIEW_WIDTH_DEG[layout] / (short.share * side.share),
+  };
+}
+
+/**
+ * THE MAP ON A SHORT FRAME (a phone on its side, a wide low window; the keeper's line in the stage's file, Dec 12, 2026). SCREENS line
+ * 57: Short has the screen's text in a left column 300 px wide and "the screen's 3D object fills the rest". The fitted framing stood
+ * the land about the frame's middle, under the column (MEASURED on main 85379150 at 852 x 393 and at 667 x 375: the headline
+ * "Storms over Atlanta." and the line under it lay on the land's west coast, at 667 x 375 the layer row's word "Cloud" too; SCREENS
+ * 8: "Type never touches a bright edge of an object"). So on a Short frame the land's box of the staging's reference picture
+ * (`camera.screens.map.<layout>.box`) stands in the middle of the room right of the column (`SHORT_ROOM`, ../settings.ts, the room
+ * every Short hero has; its rows `SHORT_FRAME_LAND`), no wider than `fill` of that room and no higher than it, never larger than
+ * fitted and never smaller than `leastShare` of it. The camera stands farther along its line of sight by that share, as on a short
+ * phone (`shortPhone`), so the land is that much smaller about Denver's spot and the opening view is wider by as much (`widthDeg`).
+ * On every other frame: share 1 and the fitted axis, to the bit.
+ */
+function shortFrame(config: AppConfig, format: MapFrame, layout: Layout, scale: number, denverX: number): { share: number; axisX: number | null; axisY: number | null } {
+  const box = cameraConfig(config).screens.map[layout].box;
+  if (!(format.layout === 'short' || format.short === true) || !box) return { share: 1, axisX: null, axisY: null };
+  const room = { x0: SHORT_ROOM.columnPx + SHORT_ROOM.marginPx, x1: format.width - SHORT_ROOM.marginPx, y0: SHORT_FRAME_LAND.topPx, y1: format.height - SHORT_FRAME_LAND.footPx };
+  const wide = (box.x1 - box.x0) * scale;
+  const high = (box.y1 - box.y0) * scale;
+  const share = clamp(Math.min(((room.x1 - room.x0) * SHORT_FRAME_LAND.fill) / wide, (room.y1 - room.y0) / high), SHORT_FRAME_LAND.leastShare, 1);
+  return {
+    share,
+    axisX: (room.x0 + room.x1) * HALF - ((box.x0 + box.x1) * HALF - denverX) * scale * share,
+    axisY: (room.y0 + room.y1) * HALF - ((box.y0 + box.y1) * HALF - config.sizes[layout].height * HALF) * scale * share,
   };
 }
 

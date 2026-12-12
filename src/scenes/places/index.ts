@@ -5,11 +5,11 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import type { WorldFormat, WorldPlaces } from '../../core/frame';
-import { cameraConfig, fitFraming, footFraming, restCamera, screenRest } from '../camera';
+import { cameraConfig, fitFraming, footFraming, restCamera, screenRest, type Framing } from '../camera';
 import { KIND_VALUE } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { JAR_PARTS, stageJarInside } from '../../world/land/dome-inside';
-import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
+import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS, SHORT_PLACES_TOP_PX } from './settings';
 
 const UNIT = 'places';
 
@@ -22,6 +22,8 @@ export default defineScene({
     const domes = cameraConfig(config).heroes.domes;
     const rest = screenRest(config, UNIT, layout);
     const objects: WorldObject[] = worldOf(input);
+    // The framing the picture is laid by where it is not the fitted: a short phone's (`footFraming`), a Short frame's (`shortPlacesFraming`).
+    let own: Framing | null = footFraming(config, format);
     if (address.route !== 'sources') {
       const columns = COLUMNS[layout];
       const height = domes.widthM * DOME_HEIGHT_SHARE[layout];
@@ -34,8 +36,9 @@ export default defineScene({
       const cells = cellsOnFrame(format);
       // A px of the frame is taken back to the reference frame's through the fitted framing, as the camera lays it (MOTION 12.11).
       // On a short phone the picture lies with its foot on the frame's foot, as the cells do (`footFraming`): the jars keep their size.
-      const fit = footFraming(config, format) ?? fitFraming(config, format);
       const focalPx = cameraConfig(config).focalPx[layout];
+      own = shortPlacesFraming(format, fitFraming(config, format), config.sizes[layout].width, rest, cells, focalPx, domes.plateWidthM, PLATE_THICK_M + height) ?? own;
+      const fit = own ?? fitFraming(config, format);
       const topRow = cells ? (Math.min(...cells.map((cell) => cell.y)) - fit.shiftY) / fit.scale - BASE_OVER_CELL_PX : null;
       const z = topRow !== null && topRow > rest.horizonY ? Math.min(0, rest.distanceM - domes.plateWidthM / 2 - (focalPx * rest.heightM) / (topRow - rest.horizonY)) : 0;
       for (let row = 0; row < ROWS[layout]; row += 1) {
@@ -69,9 +72,40 @@ export default defineScene({
         }
       }
     }
-    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, footFraming(config, format)), air: airOf(address, config), objects };
+    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg, own), air: airOf(address, config), objects };
   },
 });
+
+/**
+ * PLACES ON A SHORT FRAME (a phone on its side, a wide low window). The page's cells keep the type's own size and stand over the
+ * frame's foot, so their top row is higher on the picture than on the staging's reference frame, and the fitted picture's bases
+ * stood in them (MEASURED on main 85379150 at 852 x 393: the plates on rows 305 to 330, the places' names on row 323, the hours
+ * over them inside the glass; SCREENS 8: "Type never touches a bright edge of an object"). The picture is laid so that the row of
+ * the bases' near edge, as the config stands the jars, lies `BASE_OVER_CELL_PX` px of the frame over the cells' top row, and it is no larger than
+ * leaves the jars' tops under the page's title block (`SHORT_PLACES_TOP_PX`), and never larger than fitted. The
+ * jars keep their columns: each stands on its cell's middle. Null on every other frame and where the frame names no cells.
+ */
+export function shortPlacesFraming(
+  format: Pick<WorldFormat, 'short' | 'width'>,
+  fit: Framing,
+  referenceWidth: number,
+  rest: { horizonY: number | null; distanceM: number | null; heightM: number | null },
+  cells: WorldPlaces['cells'] | null,
+  focalPx: number,
+  plateWidthM: number,
+  topM: number,
+): Framing | null {
+  if (format.short !== true || !cells || rest.horizonY === null || rest.distanceM === null || rest.heightM === null) return null;
+  const cellTop = Math.min(...cells.map((cell) => cell.y));
+  // The row of the bases' near edge on the reference frame where the row stands as the config has it, and the cells' top row under it.
+  const near = rest.horizonY + (focalPx * rest.heightM) / (rest.distanceM - plateWidthM / 2);
+  const foot = cellTop - BASE_OVER_CELL_PX;
+  // The row of the jars' tops there (`topM`: a jar's top over the resting water, metres), at the jars' own depth.
+  const top = rest.horizonY - (focalPx * (topM - rest.heightM)) / rest.distanceM;
+  const scale = Math.min(fit.scale, (foot - SHORT_PLACES_TOP_PX) / (near - top));
+  if (!(scale > 0)) return null;
+  return { scale, shiftX: (format.width - referenceWidth * scale) / 2, shiftY: foot - near * scale };
+}
 
 /** The cells of type the frame names, or null where it names none or a figure that is no number. */
 function cellsOnFrame(format: WorldFormat): WorldPlaces['cells'] | null {

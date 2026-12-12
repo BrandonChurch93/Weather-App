@@ -667,7 +667,8 @@ function start(): void {
    */
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.layout);
+    // A Short frame hands its own cells (the keeper's line, Dec 12, 2026): their middles are the staging's, their top row is Short's, and the stage stands the bases clear over that row.
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, size.own === 'short' ? 'short' : size.layout);
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
