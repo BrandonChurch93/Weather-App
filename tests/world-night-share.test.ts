@@ -26,7 +26,7 @@ describe('the night share of a fixed light', () => {
     // the pillar's wisp falls by its own, lesser power: it stays a light in its jar after dark
     expect(pipeline).toContain('glassU.uNightWisp.value = Math.min(1, exposureOf(GLASS.night.fitSunDeg) / postMat.uniforms.uExposure.value) ** GLASS.night.wisp;');
     expect(GLASS.night.wisp).toBeLessThan(GLASS.night.fall);
-    expect(sheet).toContain("}, 'uNightWisp');"); expect(sheet.split("'uNightWisp')").length).toBe(2); // the wisp alone
+    expect(sheet).toContain('u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!;'); // the wisp alone: the one row that is not own
   });
   it('is read by the vapour\'s sheet: its level times the share', () => {
     expect(SHEET_FRAG).toContain(' * uTone * uNight * topOne(');

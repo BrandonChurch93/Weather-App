@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
 import { Frame } from '../src/ui/frame/Frame';
+import { freeRow } from '../src/ui/frame/noPicture';
 import { PHONE_SEARCH_PILL } from '../src/ui/frame/panels';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE } from '../src/ui/frame/settings';
 import type { Values } from '../src/ui/screens/contract';
@@ -23,6 +24,47 @@ const drawn = (hash: string, canvasGlass: boolean, W = 1408, H = 792): string =>
 };
 const readText = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const root = (html: string): string => html.slice(0, html.indexOf('>') + 1);
+
+describe('no picture can be drawn (no WebGL2)', () => {
+  const said = (hash: string, noPicture: string | null, W = 1408, H = 792): string => {
+    const host: StoreHost = { href: () => `http://host.test/${hash}`, push: () => undefined, replace: () => undefined, listen: () => () => undefined };
+    return renderToStaticMarkup(createElement(Frame, { W, H, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values, worldMinutes: 600, motionBars: 0, reducedMotion: false, canvasGlass: false, noPicture }));
+  };
+  it('the frame says the line once, in the page\'s type, at every size; nothing is said when a picture can be drawn', () => {
+    for (const [W, H] of [[1408, 792], [1194, 834], [393, 852]] as const) {
+      const html = said('#/now', 'The line.', W, H);
+      expect(html.split('data-no-picture').length - 1, `${W}`).toBe(1);
+      expect(html, `${W}`).toMatch(/<p class="[^"]*type[^"]*body[^"]*noPicture[^"]*"[^>]*data-no-picture="" role="status">The line\.<\/p>/);
+      expect(said('#/now', null, W, H), `${W}`).not.toContain('data-no-picture');
+    }
+    expect(drawn('#/now', false)).not.toContain('data-no-picture');
+  });
+  it('the nearest free row to the middle: the middle where nothing stands, else the nearest above or below, else none', () => {
+    expect(freeRow([], 20, 400, 30, 770)).toBe(400);
+    // Words from 380 to 420 at the middle: the line's middle goes to 370 (its foot at 380) before it goes to 430.
+    expect(freeRow([[380, 420]], 20, 400, 30, 770)).toBe(370);
+    // The upper side is taken to the top: the nearest free row is below.
+    expect(freeRow([[0, 420]], 20, 400, 30, 770)).toBe(430);
+    // A panel of text over the whole frame: no row.
+    expect(freeRow([[0, 800]], 20, 400, 30, 770)).toBeNull();
+    // Never outside the frame's margins.
+    expect(freeRow([[40, 760]], 20, 400, 30, 770)).toBe(30);
+    expect(freeRow([[20, 760]], 20, 400, 30, 770)).toBe(770);
+    const part = readText('src/ui/frame/noPicture.tsx');
+    expect(part).toMatch(/line\.style\.visibility = y === null \? 'hidden' : '';/);
+    expect(readText('src/ui/frame/Frame.tsx')).toMatch(/\{noPicture !== null \? \(\s*<NoPicture words=\{noPicture\} /);
+  });
+  it('the line stands at the middle of the frame, on nothing, and the page hands it to the frame', () => {
+    const css = readText('src/ui/frame/Frame.module.css');
+    const rule = css.slice(css.indexOf('.noPicture {'), css.indexOf('}', css.indexOf('.noPicture {')));
+    expect(rule).toMatch(/top: 50%;/);
+    expect(rule).toMatch(/text-align: center;/);
+    expect(rule).not.toMatch(/background/);
+    const main = readText('src/app/main.tsx');
+    expect(main).toMatch(/if \(error instanceof NoWebGL2Error\) noPicture = '[^']+';\s*else note = String\(\(error as Error\)\.message\);/);
+    expect(main).toMatch(/noPicture=\{noPicture\}/);
+  });
+});
 
 describe('the lift of a glass control under the pointer', () => {
   it('the canvas draws the glass: the page\'s lift is set to nothing with its fills', () => {

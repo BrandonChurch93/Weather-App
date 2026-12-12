@@ -26,6 +26,12 @@ export interface FilmMove {
   /** Beats from the move's cue to the next cue of the film; null where the music has no bar to count. */
   beatsToNextCue: number | null;
   what: 'size' | 'address';
+  /**
+   * A size step is handed to the app as a fitted move (the stage's seam of Dec 11, 2026, D537's second form:
+   * `setMove`'s `fit`): where the ring arrives or leaves, the app makes the move in `lengthBeats`, its parts set for
+   * that length, and not in its live 6 beats. Only the film's page says the word. False on every other move.
+   */
+  fit: boolean;
 }
 
 const cues: readonly FilmCue[] = [...CUTLIST.cues].sort((a, b) => a.frame - b.frame);
@@ -84,7 +90,7 @@ function stepMoveSince(frame: number): FilmMove | null {
   if (!from || !onlyStepDiffers(from, address)) return null;
   let i = 0;
   for (let k = 0; k < cues.length; k += 1) if (cues[k].frame <= since) i = k;
-  return { from, to: address, cue: cues[i].id, startedAtFrame: since, startedAtBars: motionBars(since), lengthBeats: STEP_BEATS, beatsToNextCue: beatsBetween(cues[i], cues[i + 1]), what: 'address' };
+  return { from, to: address, cue: cues[i].id, startedAtFrame: since, startedAtBars: motionBars(since), lengthBeats: STEP_BEATS, beatsToNextCue: beatsBetween(cues[i], cues[i + 1]), what: 'address', fit: false };
 }
 
 /** Beats a step of the Map's hours takes in the film: the beat between two steps. */
@@ -104,7 +110,7 @@ export function moveAt(frame: number): FilmMove | null {
     const to = shotState(next.frame).address;
     if (from && to && onlySizeDiffers(from, to)) {
       const beats = beatsBetween(here, next);
-      return { from, to, cue: here.id, startedAtFrame: here.frame, startedAtBars: motionBars(here.frame), lengthBeats: beats == null ? null : Math.max(2, beats), beatsToNextCue: beats, what: 'size' };
+      return { from, to, cue: here.id, startedAtFrame: here.frame, startedAtBars: motionBars(here.frame), lengthBeats: beats == null ? null : Math.max(2, beats), beatsToNextCue: beats, what: 'size', fit: beats != null };
     }
   }
   for (let j = i; j >= 0; j -= 1) {
@@ -114,7 +120,7 @@ export function moveAt(frame: number): FilmMove | null {
     const to = shotState(c.frame).address;
     if (from === to) continue;
     if (c.cut || !from || !to || onlySizeDiffers(from, to)) return null;
-    return { from, to, cue: c.id, startedAtFrame: c.frame, startedAtBars: motionBars(c.frame), lengthBeats: null, beatsToNextCue: beatsBetween(c, cues[j + 1]), what: 'address' };
+    return { from, to, cue: c.id, startedAtFrame: c.frame, startedAtBars: motionBars(c.frame), lengthBeats: null, beatsToNextCue: beatsBetween(c, cues[j + 1]), what: 'address', fit: false };
   }
   return null;
 }

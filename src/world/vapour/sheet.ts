@@ -60,7 +60,7 @@ export const SHEET = {
  * the box the stage hands (`blizzard-plume`), with the streaks' numbers in place of the wisp's: no march, no new text.
  */
 export const PLUME = {
-  /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (half of it under the reduced-motion word, 3.10: "at half the speed"). */
+  /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (under the reduced-motion word the loop's share handed runs at half rate, 3.10: "at half the speed"). */
   across: 6, strand: 0.5, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
@@ -106,7 +106,7 @@ export const PLUME = {
 export const WINDY = {
   /** The part whose objects it lies along. */
   of: 'windy-streams',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. */
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate. */
   across: 3, strand: 0.3, travel: 2, skyShare: 0.5,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
   card: [0.25, 2, 1, 0.6],
@@ -138,7 +138,7 @@ export const WINDY = {
 export const BANDS = {
   /** The part whose objects it lies along. */
   of: 'hurricane-spiral',
-  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); the travel is halved under the reduced-motion word. A storm's cloud is lit by its sky. */
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate. A storm's cloud is lit by its sky. */
   across: 3, strand: 0.3, travel: 1, skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. No turn: a card is a short chord, wider than it is long, and a strand that swayed across it stood as a tooth across the arm; the strands run straight along the run and the tile's curl alone moves them. */
   card: [0.25, 1, 0, 0.7],
@@ -212,7 +212,7 @@ const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = 
 
 /** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? P.travel / 2 : P.travel;
+  (u.uStreak!.value as Vector4).z = P.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...P.card); u.uThin!.value = P.thin;
   // THE HOURS' RING, where the frame holds one: its hours stand nearer the eye than the sculpture, so each is carried along its line of sight onto a plume's plane.
   const hours = pass.frame.objects.filter((one) => one.part === P.ring.part && typeof one.values[P.ring.value] === 'number'), count = hours.length, eye = pass.frame.camera.position;
@@ -231,11 +231,11 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
   }
-});
+}, true);
 
 /** Windy's vapour's drawer: one card a stream of each wind sculpture the frame holds, from the stream's tail along its run, and one off each curl; they ride with the glass. */
 export const createWindySheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, W.passes, [W.across, W.strand, W.travel, W.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? W.travel / 2 : W.travel;
+  (u.uStreak!.value as Vector4).z = W.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...W.card);
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
@@ -257,11 +257,11 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
       if (n >= W.peel.levelFrom[tier]) lay(s.end[0] + W.peel.from * s.narrow * s.r0, s.end[1] + (s.up ? 1 : -1) * s.r0, s.z, (s.up ? 1 : -1) * W.peel.turnDeg * RAD, W.peel.long, W.peel.wide, W.seeds[n]! + W.peel.seed, k * W.peel.share * W.shares[n]!);
     });
   }
-});
+}, true);
 
 /** The hurricane's bands' drawer: the cards of each arm of every spiral the frame holds, from the tip's side to the root's so the pattern runs in toward the eye; they turn with the glass. */
 export const createBandsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, B.passes, [B.across, B.strand, B.travel, B.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = pass.frame.reducedMotion === true ? B.travel / 2 : B.travel;
+  (u.uStreak!.value as Vector4).z = B.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
   (u.uCard!.value as Vector4).set(...B.card);
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
@@ -278,7 +278,7 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
       draw();
     }
   }
-});
+}, true);
 
 /** The wisp's drawer: one card a pillar of the frame. */
 export function createWispSheetDrawer(context: PartContext): PartDrawer {
@@ -293,11 +293,11 @@ export function createWispSheetDrawer(context: PartContext): PartDrawer {
       matrix.multiplyMatrices(bodyModel(o, model), card.makeTranslation(0, (tallM - h) / 2, 0).scale(size.set(S.wide * w, tallM, 1)));
       draw();
     }
-  }, 'uNightWisp'); // WORLD, Dec 11, 2026: the pillar's wisp reads the night share of its own power (GLASS.night.wisp)
+  });
 }
 
 /** A drawer of the sheet's text: one material, a row's cards, the streaks' four as the row names them (the tile's width across, the strands' width, the lengths a loop, the sky's share of the light). */
-function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, night: 'uNight' | 'uNightWisp' = 'uNight'): PartDrawer {
+function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], streak: readonly [number, number, number, number], row: Row, own = false): PartDrawer {
   const material = new ShaderMaterial({ vertexShader: SHEET_VERT, fragmentShader: SHEET_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     uniforms: { uSeed: { value: 0 }, uBright: { value: 0 }, uTone: { value: 1 }, uThin: { value: 0 }, uNear: { value: 0 }, uCard: { value: new Vector4() }, uStreak: { value: new Vector4(...streak) } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
@@ -306,9 +306,14 @@ function sheetDrawer({ renderer }: PartContext, passes: PartDrawer['passes'], st
   let made = false, camera: Camera = door;
   const draw = (): void => { renderer.render(scene, camera); made = true; };
   // The frame's own light, loop and noise: the glass's very uniforms, read and never written (glassOfFrame).
+  // THE LOOP'S SHARE of a row that says `own` (the plume, Windy's vapour, the bands) is the vapour's own (uVLoop,
+  // ../pipeline.ts: the loop's at full motion; under the reduced-motion word half rate, closing over two loops), as
+  // the bodies read it. Its travel and ride stay whole numbers a loop, so the read closes under the word too. The
+  // pillars' wisp keeps the frame's own loop (MOTION 7.4: under the word it climbs at the same speed, at half brightness). Before Dec 11, 2026 the travel was halved against the full loop: the bands'
+  // one length became a half, and their read jumped half a length in one frame at every loop's end.
   const lit = (): boolean => {
     const frame = glassOfFrame(renderer), u = material.uniforms;
-    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = frame[night]!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises
+    if (frame) { u.uSunCol = frame.uSunCol!; u.uHorizonLight = frame.uHorizonLight!; u.uLoop = (own && frame.uVLoop) || frame.uLoop!; u.uVapourNoise = frame.uVapourNoise!; u.uNight = ((!own && frame.uNightWisp) || frame.uNight)!; } // uNight: the glass's night share (GLASS.night): the sheet's fixed level falls as the exposure rises; WORLD, Dec 11, 2026: the pillar's wisp (the row that is not `own`) reads the share of its own lesser power (uNightWisp, GLASS.night.wisp)
     return !!frame;
   };
   return {
