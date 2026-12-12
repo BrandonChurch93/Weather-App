@@ -8,6 +8,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { T } from './shared/Type';
 import { moved } from './shared/move';
 import { SHEET, SHEET_EDGE, SHEET_GLASS } from './group3/places';
+import styles from './sources.module.css';
 
 const TOP = { desktop: 124, ipad: 118, iphone: 120 } as const;
 const COLUMN = 560;
@@ -37,6 +38,11 @@ export function creditLines(): string[][] {
   return [[c.weatherService], [c.spaceWeather], [c.census], [c.stateLines], [...c.terrainTiles], [c.naturalEarth], [c.astronomyEngine], [c.stars], ...(NASA_MOON_IN_USE ? [[c.moon]] : [])];
 }
 
+/** The sheet's edge, and under it on the wide layouts its shadow. */
+export function sheetShadow(wide: boolean): string {
+  return wide ? `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)` : `inset 0 0 0 1px ${SHEET_EDGE}`;
+}
+
 function parts(props: ScreenProps): ScreenPart[] {
   const { frame, values } = props;
   const layout = frame.layout;
@@ -59,8 +65,10 @@ function parts(props: ScreenProps): ScreenPart[] {
   const sheetFoot = wide ? frame.H - frame.margin : foot + NARROW.under * s;
   const sheetWide = wide ? width + 2 * pad : frame.W - 2 * (frame.margin - NARROW.out * s);
   const out: ScreenPart[] = [
-    // Its own ground, no type: never a block of the scene's shade.
-    { name: 'own:sheet', at: { x: sheetX, y: sheetY, width: sheetWide, height: Math.max(44, sheetFoot - sheetY), space: 'frame' }, block: false, content: <div aria-hidden="true" data-sources-sheet="" style={{ width: '100%', height: '100%', background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: look.corner * s }} /> },
+    // Its own ground, no type: never a block of the scene's shade. The shadow under it is cast on the wide layouts alone: on a
+    // phone the tab pill stands right under the sheet and the shadow lay over the pill and its focus ring (FOUND Dec 12, 2026:
+    // the ring round Places read 194 of 255 at its top on iPhone).
+    { name: 'own:sheet', at: { x: sheetX, y: sheetY, width: sheetWide, height: Math.max(44, sheetFoot - sheetY), space: 'frame' }, block: false, content: <div aria-hidden="true" data-sources-sheet="" style={{ width: '100%', height: '100%', background: SHEET_GLASS, boxShadow: sheetShadow(wide), borderRadius: look.corner * s }} /> },
     title,
   ];
   const first = values.mode === 'showcase' ? (values.recorded ? copy.sourcesFirstLine.recorded : copy.sourcesFirstLine.showcase) : null;
@@ -72,9 +80,11 @@ function parts(props: ScreenProps): ScreenPart[] {
     name: 'own:credits',
     at: { x, y: top, width, height: Math.max(44, foot - top), space: 'frame' },
     // The credits are the body's ink; the first line alone is white. They stand on the sheet, so the scene's shade is not asked for them.
+    // The box round the lines wears the keyboard's ring while the lines hold the focus (sources.module.css).
     block: false,
     content: (
-      <div data-credits="" tabIndex={0} role="group" aria-label={copy.sources} style={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: BETWEEN * s, maskImage: fade, WebkitMaskImage: fade }}>
+      <div className={styles.credits} data-credits-box="">
+      <div className={styles.lines} data-credits="" tabIndex={0} role="group" aria-label={copy.sources} style={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: BETWEEN * s, maskImage: fade, WebkitMaskImage: fade }}>
         {first !== null ? <p className={body} data-first-line="" style={{ margin: 0, ['--type-white' as string]: 1, lineHeight: 1.4 }}>{first}</p> : null}
         {creditLines().map((paragraph) => (
           <p key={paragraph[0]} className={body} data-credit="" style={{ margin: 0, lineHeight: 1.4 }}>
@@ -84,6 +94,7 @@ function parts(props: ScreenProps): ScreenPart[] {
           </p>
         ))}
         <span aria-hidden="true" style={{ flex: 'none', height: LINE * s }} />
+      </div>
       </div>
     ),
   });
