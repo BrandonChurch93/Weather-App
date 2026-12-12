@@ -9,9 +9,13 @@ import { ipadParts } from './now/ipad';
 import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
 import { placeSwipe } from './now/swipe';
+import { hourItem, listParts, shownOf } from './shared/list';
 import { moved } from './shared/move';
 import { pictureParts } from './shared/picture';
 import { showcaseName } from './shared/pictureNames';
+
+/** The name of the part that reads the hours aloud as a list. */
+export const HOURS_LIST = 'own:said-hours';
 
 function laidOut(props: ScreenProps): ScreenPart[] {
   switch (props.frame.layout) {
@@ -35,7 +39,11 @@ function parts(props: ScreenProps): ScreenPart[] {
   // R50: the swipe from place to place, on every layout but Glance, while there is a saved place to go to.
   // Desktop has it for a finger on a touch screen.
   // The showcase's name read aloud, over the box it is staged to (SCREENS 9). In an opening it comes with the condition.
-  const named = [...all, ...pictureParts(props.frame, 'now', showcaseName(props.values), false, 'condition')];
+  const pictured = [...all, ...pictureParts(props.frame, 'now', showcaseName(props.values), false, 'condition')];
+  // "Next hours" as a list read aloud: the hours this layout shows after now, at the place of the first (SCREENS 9).
+  const hours = shownOf(all, 'hour').filter((k) => k >= 1);
+  const first = all.find((part) => part.name === `hour:${hours[0]}`);
+  const named = props.frame.layout === 'glance' ? pictured : [...pictured, ...listParts(HOURS_LIST, copy.readAloud.hours, hours.map((k) => hourItem(props.values, k)), first?.at, 'hours')];
   return props.frame.layout === 'glance' || props.values.count('place') === 0 ? named : [...named, placeSwipe(props)];
 }
 
