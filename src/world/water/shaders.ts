@@ -162,13 +162,14 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     }
     // The sea seen from high up (see settings, high): the long set read once more, turned, longer and moved, so the
     // tile's repeat does not stand as a grid. Nothing read with the camera low.
+    float high = 0.0, turnsH = 0.0; // the storm's swell reads them too (./storm.ts)
     if(uCamPos.y > ${f(WATER.high.fromM, 3)}){
-      float high = smoothstep(${f(WATER.high.fromM, 3)}, ${f(WATER.high.byM, 3)}, uCamPos.y);
+      high = smoothstep(${f(WATER.high.fromM, 3)}, ${f(WATER.high.byM, 3)}, uCamPos.y);
       mat2 turnH = mat2(${f(Math.cos((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(-Math.sin((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(Math.cos((WATER.high.turnDeg * Math.PI) / 180), 5)});
       float lodH = clamp(log2(max(reach / float(FOOTA) / (uTile.z * ${f(WATER.high.timesLonger, 3)}), 1.0)), 0.0, top);
       vec2 slH = vec2(0.0);
       for(int j = 0; j < FOOTA; j++) slH += textureLod(uSea, (turnH * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + vec2(${f(WATER.high.offsetM[0], 3)}, ${f(WATER.high.offsetM[1], 3)})) * (uTile.x / ${f(WATER.high.timesLonger, 3)}), lodH).rg - 0.5;
-      float turnsH = smoothstep(${f(0.5 - WATER.high.soft, 3)}, ${f(0.5 + WATER.high.soft, 3)}, textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) * ${f(WATER.farPatch.tileM[0] / WATER.high.patchM, 3)} - ${f(WATER.farPatch.turns, 1)} * uLoop, dot(p.xz, uFarPatch.zw) * ${f(WATER.farPatch.tileM[1] / WATER.high.patchM, 3)}, ${f(WATER.high.slice, 3)}), 0.0).r) * 1.5708;
+      turnsH = smoothstep(${f(0.5 - WATER.high.soft, 3)}, ${f(0.5 + WATER.high.soft, 3)}, textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) * ${f(WATER.farPatch.tileM[0] / WATER.high.patchM, 3)} - ${f(WATER.farPatch.turns, 1)} * uLoop, dot(p.xz, uFarPatch.zw) * ${f(WATER.farPatch.tileM[1] / WATER.high.patchM, 3)}, ${f(WATER.high.slice, 3)}), 0.0).r) * 1.5708;
       sl += high * ((slH * turnH) * sin(turnsH) - slA * (1.0 - cos(turnsH))) * (chop.x / float(FOOTA) / ${f(WATER.tileGain, 2)});
     }
     // The storm sea (./storm.ts): the waves steeper, a swell of its own and the white of its crests; nothing read with no storm.${STORM_SLOPE_GLSL}    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
