@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "4b85faef60d772da41d59d1775402391daecc59a4af36a65b8f6f872714c2a86",
+      "sha256": "da178dcff035df4a64b040fea93530f210a790894c2cf5b3d3128ab5be3b178f",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -390,7 +390,7 @@
       "unit": "humidity",
       "state": "built",
       "file": "src/world/glass/drop.ts",
-      "sha256": "6d723b2713b28642d43f52fc1b88397c6977314c4bc59cbc27fab8288a2ef33c",
+      "sha256": "6f35c8230e3acef7051baf9796e45e00441d4c3793a619d469d32e030d299ff2",
       "says": "Humidity's glass drop (MOTION 6.2). Built, a first make, Dec 11, 2026 (the order of 1:14 PM MT: a part that is missing is built first), by `src/world/glass/drop.ts` and the part's lines in `src/world/pipeline.ts`: a drop of clear glass, round below and drawn to a round tip above, with a small bead on a thin neck under its foot, ONE closed body turned about the vertical through the glass's own dress (the wind sculpture's), fitted to picture Desktop 05 Humidity (widest a third of the way up) and as wide and as tall as the scene's box; it hovers and turns as the wind sculpture does. Before that day: one bobbing box. Since Dec 12, 2026 it holds THE WATER (the leading thing of MOTION 6.2), a first form: the glass reads the body as a vessel (`level` in `src/world/glass/dress.ts`), water under a flat top at the height the staged drop carries (the humidity in percent of the marked height), air over it, the top rocking by the loop's place and steady under reduced motion; pinned by `tests/world-drop-water.test.ts`. Since Dec 12, 2026 it carries THE GAUGE MARKS too (the glass's own option `marks`): strokes on the wall at the left, one each 2.5% of the marked height from 10% to 100%, a long one each 10%; pinned by `tests/world-drop-marks.test.ts`. Since Dec 12, 2026 too: FOUR BUBBLES rise through the water, each crossing its height in 3 beats, and THE DRIP: a bead of the same glass swells in the hanging bead for a beat, lets go and falls to the sea (none under 40% humidity, one a loop from 40%, two from 80%; none under reduced motion); pinned by `tests/world-drop-drip.test.ts`. And THE MIST in the air over the water: a soft veil that travels to the right at 0.05 m/s and closes with the loop, half that speed under reduced motion; pinned by `tests/world-drop-mist.test.ts`. What it still lacks: the mist that spills out of the glass and off to the right; the ring on the sea where the bead lands; the hanging bead itself does not grow (it stands while the other falls); from 40% to 59% the drip falls each loop where MOTION 6.2 names every second one; the wall is not hollow (the body is solid glass)."
     },
     {

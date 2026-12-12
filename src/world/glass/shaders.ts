@@ -505,10 +505,10 @@ const LEAN_NORMAL = /* glsl */ `
 // (uLevelLook.x: the share of the lens kept). The top seen from above mirrors the sky by its own Fresnel share times
 // uLevelLook.y, and the line where the top meets the wall is dark (uLevelLook.z: its half width as a share of the
 // radius of the top; uLevelLook.w: how dark; found here, it is taken off the body's whole colour where that is made,
-// so it runs to the outline through the mirror and the lines there). Every colour here is the sky or the picture
-// behind: none of its own.
+// so it runs to the outline through the mirror and the lines there). Every colour here is the sky, the picture
+// behind or the light of light(): none written in.
 const SMALL_LEVEL = /* glsl */ `
-  float lvLine = 0.0; float lvAir = 0.0; float lvOver = 0.0;
+  float lvLine = 0.0; float lvAir = 0.0; float lvOver = 0.0; vec3 lvShine = vec3(0.0);
   if(uLevel.w > 0.0){
     float lvUnit = length(modelMatrix[1].xyz);
     vec3 lvN = safeNormalize(mat3(modelMatrix) * vec3(uLevel.y, 1.0, uLevel.z));
@@ -531,6 +531,18 @@ const SMALL_LEVEL = /* glsl */ `
     float lvF = 0.02 + 0.98 * safePow(1.0 - min(abs(lvD), 1.0), 5.0);
     trans = mix(trans, env(reflect(dg, lvN)), lvTop * (1.0 - lvUnder) * min(lvF * uLevelLook.y, 1.0));
     lvLine = uLevelLook.w * (1.0 - smoothstep(0.0, uLevelLook.z * uLevel.w * lvUnit, abs(lvH)));
+    // The water is lit: it takes a share of the light about it (uLevelLit.z of the overhead light times uLevelLit.x plus
+    // the sun times uLevelLit.y), and it gathers the sun where the sight, bent through the body, leaves toward it
+    // (uLevelSun: the gain and the lobe of that fan). Both are of light() alone: dark when it is.
+    // It leans (uLevelEdge.x): the side whose bent sight leaves toward the sun takes more of the sun, the far side more
+    // of the overhead light. Under the dark line the top shows as a pale band of the same light (uLevelEdge.y: its
+    // gain; uLevelEdge.z: its width in half widths of the dark line), added where the whole colour of the body is made.
+    float lvSide = uLevelEdge.x * (2.0 * max(dot(dout, L.sunDir), 0.0) - 1.0);
+    vec3 lvLit = L.zenith * (uLevelLit.x * (1.0 - lvSide)) + sunNow * (uLevelLit.y * (1.0 + lvSide));
+    trans = mix(trans, lvLit, uLevelLit.z * lvWet);
+    float lvW = uLevelLook.z * uLevel.w * lvUnit;
+    lvShine = lvLit * (uLevelEdge.y * (1.0 - smoothstep(0.0, uLevelEdge.z * lvW, abs(lvH + (1.0 + uLevelEdge.z) * lvW))));
+    trans += sunNow * (uLevelSun.x * lvWet * safePow(max(dot(dout, L.sunDir), 0.0), uLevelSun.y));
   }
 `;
 // The mist in the air over the water a small solid holds (./dress.ts, mist; it needs the level): a soft veil that
@@ -590,7 +602,7 @@ const SMALL_MARKS = /* glsl */ `
   }
 `;
 const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.level ? 'uniform vec4 uLevel; uniform vec4 uLevelLook;\n' : '') + (own.marks ? 'uniform vec4 uMarks; uniform vec4 uMarkAt; uniform vec4 uMarkLook;\n' : '') + (own.mist ? SMALL_MIST_HEAD.slice(1) : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}${own.flow ? ' uniform float uMilkClimb;' : ''}\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uTubeSun; uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.level ? 'uniform vec4 uLevel; uniform vec4 uLevelLook; uniform vec3 uLevelLit; uniform vec2 uLevelSun; uniform vec3 uLevelEdge;\n' : '') + (own.marks ? 'uniform vec4 uMarks; uniform vec4 uMarkAt; uniform vec4 uMarkLook;\n' : '') + (own.mist ? SMALL_MIST_HEAD.slice(1) : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec3 uFireCore, uFireCoreAt, uFireArms, uFireGold; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint; uniform vec2 uFireRayLine; uniform vec4 uFireWall; uniform vec3 uFireWallTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;${own.tint ? ' uniform vec4 uMilkTint, uMilkHeart;' : ''}${own.flow ? ' uniform float uMilkClimb;' : ''}\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -1626,7 +1638,7 @@ ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y,
 #endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
-${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
+${own.level ? '  col *= 1.0 - lvLine; // the dark line where the water meets the wall\n  col += lvShine; // the pale band of the top under it\n' : ''}${own.marks ? '  col = mix(col, mkPale, mkOn); // the gauge marks, over the body\n' : ''}${own.slabTop && own.slabLight ? SLAB_TOP_CLEAR : ''}${own.fire /* a fire's body: a share (uFireGold.x) of its red over a floor (.y), up to a span (.z), comes off its blue (0: none, as before); the last pass takes a blue under 0 */ ? '  col.b -= uFireGold.x * clamp(col.r - uFireGold.y, 0.0, uFireGold.z) * bodyIn;\n' : ''}${own.clear && route === 0 ? `  col = labSoftMax(col, texture2D(uBehind, suv).rgb, ${LAB_CLEAR_SOFT.toFixed(2)}); // LAB (cell clear): never darker than what stands straight behind\n` : ''}#if OWN_SHAPE == 1
   col += faceClearBand * (faceLow * (1.0 - massCover)); // the large cloud's clear band, off where its vapour covers
 #endif
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
