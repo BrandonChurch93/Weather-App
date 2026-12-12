@@ -77,15 +77,16 @@ export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undef
  * THE AIR IN A JAR (approved 16): half walls inside the jar's own, one inside another, from the plate up, their open
  * side away from the eye (the drawer turns the body to the eye), drawn as one body by the valleys' program
  * (./valleys.ts: no text of its own), a light laid over the frame. A wall is nothing at its top, which goes up and
- * down along it (JARS.air): a mist is thickest at the plate and lumped, a mound; the fog's body is as wide as the
- * jar, soft at its top. The outer wall is whole from side to side, or thins toward its two ends by the form's `edge`
- * (the fog's); an inner one thins to nothing at its two sides.
+ * down along it (JARS.air): a mist is thickest at the plate and lumped, a mound; the fog's and the haze's bodies are
+ * as wide as the jar and lumped at the top as a mist is. The outer wall is whole from side to side, or thins toward
+ * its two ends by the form's `edge` (the fog's, the haze's); an inner one thins to nothing at its two sides, and
+ * sooner by the same `edge`, so that no wall's end is seen as an upright line.
  */
 export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
   const A = JARS.air, n = A.steps, R = widthM / 2, position: number[] = [], across: number[] = [], index: number[] = [];
   A.rings.forEach((ring, wall) => {
     for (let i = 0; i <= n; i++) {
-      const t = (Math.PI * i) / n, side = wall ? Math.sin(t) : Math.sin(t) ** of.edge;
+      const t = (Math.PI * i) / n, side = Math.sin(t) ** (wall ? 1 + of.edge : of.edge);
       const wave = (turns: number, k: number): number => Math.sin(turns * 2 * t + wall * A.phase[0] + k * A.phase[1]);
       const top = Math.min(heightM - R, of.top * heightM * A.tops[wall]! * (1 + of.lift * wave(A.waves[0], 0)) * Math.sin(t) ** of.round);
       for (let j = 0; j <= A.rows; j++) {
