@@ -190,8 +190,8 @@ describe('what stands inside the jars of Places', () => {
     // The fog stands behind its own number: a top of 0 is no air, any other top its own form over the mist's.
     const fog: { top: number } = A.kinds.fog;
     if (fog.top) expect(airOfKind('fog', config.kinds)).toEqual({ ...A.mist, ...A.kinds.fog }); else expect(airOfKind('fog', config.kinds)).toBeUndefined();
-    expect(A.kinds.fog.lump).toBe(0);
-    // The fog's jar holds fog (a first form, Dec 12, 2026): to the jar's middle, its sides thinning toward the glass; no other kind has an edge.
+    expect(A.kinds.fog.lump).toBeGreaterThan(0);
+    // The fog's jar holds fog (a second form, Dec 12, 2026): to the jar's middle, lumped at its top, its sides thinning toward the glass; the mist has no edge.
     expect(fog.top).toBeGreaterThan(0.4);
     expect(fog.top).toBeLessThan(0.7);
     expect(A.kinds.fog.edge).toBeGreaterThan(0);
@@ -200,7 +200,7 @@ describe('what stands inside the jars of Places', () => {
     for (const of of [A.wet, ...Object.values(A.kinds)]) { expect(of.colour).toHaveLength(3); for (const c of of.colour) expect(c).toBeGreaterThan(0); }
   });
 
-  it('the air\'s body: three half walls inside the jar, under its straight wall, nothing at the top; a mist is a mound, the fog\'s sides thin toward the glass and its top has no lumps', () => {
+  it('the air\'s body: three half walls inside the jar, under its straight wall, nothing at the top; a mist is a mound, the fog\'s sides thin toward the glass and its top is lumped', () => {
     const A = JARS.air, n = A.steps, rows = A.rows, columns = n + 1, perWall = columns * (rows + 1);
     expect(A.rings).toHaveLength(3);
     for (const [widthM, heightM] of [[0.84, 0.84 * 1.655], [0.84, 0.83]] as const) {
