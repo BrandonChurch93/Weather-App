@@ -120,12 +120,15 @@ export interface GlassDressOptions {
    * so it is named only beside `grain`). `disc`: see `disc()`; the least share of this body left inside the ball
    * and the share of the ball's radius from which it comes back. Left out: GLASS.smallArrival's, with which the
    * text draws what it drew.
+   * `thin`: the power of the body's opacity its gathered vapour is cut by, over the opacity itself (0 or left out:
+   * as it was). A body all vapour at a small opacity still read whole and pale (MEASURED on main 91acc4e9, Now,
+   * Hurricane to Blizzard, share 0.371), because light() makes the vapour far brighter than what is behind it.
    * `plain`: a body whose faces have one turn to the eye all over (a plate's top; the lead's order of Dec 6, 2026,
    * 10:05 AM MT): no front. A front by the facing crosses such a face all at once, inside 1 / (1 + spread) of the
    * stage's ramp. With `plain` the glass's and the vapour's shares are the stage's own numbers, the same on every
    * pixel, so the body clears evenly over the whole of the ramp; `spread` and `radiusM` are not read.
    */
-  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number] };
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number]; plain?: boolean; grain?: readonly [number, number, number, number]; edgeFloor?: number; disc?: readonly [number, number]; thin?: number };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -241,7 +244,7 @@ export interface GlassDressOptions {
    * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
    * light() on the side that looks to it (`sun`).
    */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number; /** The masses' own colour: what they keep of the light's red, green and blue, each from 0 to 1 (no light of their own). None where not given. */ tint?: readonly [number, number, number]; /** A tinted body's lit heart (./shaders.ts, `milkBody`): how many times the light the lit masses keep at the body's middle, red, green and blue, and the length, metres, over which that falls to its half. None: the tint alone. */ heart?: readonly [number, number, number, number]; /** The body's first masses that only cover: none of the heart's light stands on them (0 where not given). */ unlit?: number; /** What a metre of the lit masses takes of the heart's share. */ litPerM?: number };
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number; /** The masses' own colour: what they keep of the light's red, green and blue, each from 0 to 1 (no light of their own). None where not given. */ tint?: readonly [number, number, number]; /** A tinted body's lit heart (./shaders.ts, `milkBody`): how many times the light the lit masses keep at the body's middle, red, green and blue, and the length, metres, over which that falls to its half. None: the tint alone. */ heart?: readonly [number, number, number, number]; /** The body's first masses that only cover: none of the heart's light stands on them (0 where not given). */ unlit?: number; /** What a metre of the lit masses takes of the heart's share. */ litPerM?: number; /** The vapour moves (kit/spec/MOTION.md 8.3): `up` the body's own height, or `out` from its middle both ways along its own x. How far is told for each draw with `GlassDress.milkClimb`. */ flow?: 'up' | 'out' };
   /**
    * The model is drawn at a scale that changes (FAMILY's lines, Dec 11, 2026: a row's icon on its way from Now's plate to This Week's pillar is drawn `grow` times as large; its sun stood speckled and
    * its cloud's vapour swung clear and white with the scale): the fire's ball and the vapour's masses go by the model's own scale in each draw. Absent: both as dressed, whatever the model's scale.
@@ -294,6 +297,8 @@ export interface GlassDress {
   arrival(glass: number, vapour: number, opacity: number): void;
   /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it, and with `tint` the body's own colour where the dress names one. Nothing on a body with no milk. */
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void;
+  /** How far the vapour of a dress with `milk.flow` has moved, in tiles of its noise, for the draws that follow (until it is called again). A whole tile is the same picture. Nothing for a dress with no flow. */
+  milkClimb(tiles: number): void;
   /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
   /**
    * A ball drawn before this body shows through it (the lead's ruling of Dec 8, 2026, 9:21 PM MT: a sun behind its
@@ -416,7 +421,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -503,6 +508,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uMilkEven = { value: opts.milk.sunEven ?? 0 };
       if (opts.milk.tint) { own.uMilkTint = { value: new THREE.Vector4(...opts.milk.tint, opts.milk.litPerM ?? 0) }; own.uMilkHeart = { value: new THREE.Vector4(...(opts.milk.heart ?? [0, 0, 0, 1])) }; }
       own.uMilkNear = { value: opts.milk.near ?? 0 };
+      if (opts.milk.flow) own.uMilkClimb = { value: 0 };
       own.uMilkFill = { value: new THREE.Vector4(...(opts.milk.fill ?? [GLASS.milkFill.zenith * GLASS.milkFill.gain, GLASS.milkFill.horizon * GLASS.milkFill.gain, GLASS.milkFill.sea * GLASS.milkFill.gain]), opts.milk.rimSoft ?? 0) };
       own.uInvModelOwn = { value: inverse };
     }
@@ -528,6 +534,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSmallGrain = { value: new THREE.Vector4(...(opts.arrival?.grain ?? GLASS.smallArrival.grain)) };
     own.uSmallDisc = { value: new THREE.Vector4() };
     own.uSmallCover = { value: new THREE.Vector3(...(opts.arrival?.disc ?? GLASS.smallArrival.disc), opts.arrival?.edgeFloor ?? GLASS.smallArrival.edgeFloor) };
+    own.uSmallThin = { value: opts.arrival?.thin ?? 0 };
     const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
     own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
   }
@@ -713,9 +720,12 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
     (own.uBodyLobe!.value as THREE.Vector4).w = shade; const to = own.uMilkFill!.value as THREE.Vector4; to.x = fill[0]; to.y = fill[1]; to.z = fill[2];
   }
+  function milkClimb(tiles: number): void {
+    if (own.uMilkClimb) own.uMilkClimb.value = tiles;
+  }
   function fireLight(share: number): void {
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, milkClimb, fireLight, warmBuffers };
 }
