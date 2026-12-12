@@ -995,6 +995,9 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
 /** How high the liquid stands, 0 the bulb's top to 1 the tube's top: the stage's own (`values.levelShare`), a half where it gives none. */
 export const thermometerLevel = (object: WorldObject): number => (typeof object.values.levelShare === 'number' && Number.isFinite(object.values.levelShare) ? Math.min(1, Math.max(0, object.values.levelShare)) : 0.5);
 
+/** A level as a kind's thermometer keeps its liquid: to the thousandth of the tube. */
+export const heldLevel = (level: number): number => Math.round(level * 1000) / 1000;
+
 /** A kind's thermometer's measures in its box, m, about the box's middle: the glass's and the liquid's radii and feet, the liquid's top at `level` (`levelY`), and the length of the tube the level is counted on (`tubeM`). */
 export function thermometerSpan(widthM: number, heightM: number, level: number) {
   const T = THERMOMETER, bulb = widthM * T.bulbShare, tube = widthM * T.tubeShare, wall = tube * T.wallShare, foot = -heightM / 2, top = heightM / 2;
@@ -1039,7 +1042,9 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
           if (!here(object)) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // The liquid's level, under the event `mercury.set` while it runs (MOTION 3.17 and 3.18; `mercuryLevel`): the liquid alone is made anew for a new level, the glass round it is kept.
-          const level = mercuryLevel(thermometerLevel(object), pass.frame.events);
+          // The level is held to the thousandth its liquid is kept under (`heldLevel`), so the liquid is made from the level that names it: a frame is a function of its number, whatever was drawn
+          // before it (the film's find of Dec 12, 2026, 10:31 AM MT: made from the level itself, two levels of one thousandth shared the liquid of whichever was drawn first).
+          const level = heldLevel(mercuryLevel(thermometerLevel(object), pass.frame.events));
           const body = `${kind}|${size(widthM)}|${size(heightM)}`, key = `${body}|${Math.round(level * 1000)}`;
           const [x, y, z] = object.at.position;
           // The liquid's top trembles (settings: THERMO_TREMBLE; MOTION 3.17): the liquid's one body drawn taller or shorter about its own foot, no mesh made by it; still under reduced motion.
