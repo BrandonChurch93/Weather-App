@@ -22,6 +22,13 @@
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/;
 //                      a whole number is a film frame (--stills 1850,sizes:gust). One page, no cue check, no Part 0
 //   --stop             end every recording of this tool, detached or not (by their pid files); the frames recorded stay
+//   --loop             no film: the portfolio loop (kit/01-BRIEF.md, The card; kit/08-BUILD-ORDER.md, The final, 9). The app's
+//                      own `loopFrame(n)` is drawn on the capture page of dist/ (run `npm run build` first) at loop.width
+//                      px wide, 2:1, one PNG a frame, frames 0 to loop.seconds x loop.fps; the last is the proof and
+//                      is not in the file: it must be frame 0, pixel for pixel. Then, under out/work/portfolio/: the
+//                      looping video (no sound, no larger than loop.maxMb MB), the screenshot (the video's own decoded
+//                      frame 0) and a record. In this process, never detached. --turn S draws in turns of S seconds
+//                      (exit 4, the same command goes on); --fresh forgets the frames on disk
 //
 //   The recording page draws nothing but the film's frames, in the film's order: the cue check has a page of its own,
 //   closed before the first frame is recorded. After each shot the ORDER PIN is taken: one frame of the shot is drawn
@@ -57,12 +64,12 @@ import { createServer as createHttpServer } from 'node:http';
 import { homedir } from 'node:os';
 import { extname, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAUNCH_FLAGS, launch } from './lib/browser.mjs';
+import { DIST, LAUNCH_FLAGS, launch, openCapture, serveDist } from './lib/browser.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
+const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
 const VALUES = ['preview', 'what', 'shots', 'every', 'stills', 'sound', 'music-at', 'turn', 'prompt-from'];
 
 /**
@@ -1197,7 +1204,120 @@ async function realStills(shots) {
   return { how: 'the film page built without the stand-in swap, one frame a shot: the shot\'s middle frame, or where that shows no app the middle one of its frames that do', drawnBy: 'the app as it is on this tree (the world\'s pipeline)', folder: relative(ROOT, REAL_STILLS), sheet: relative(ROOT, sheet), stills: made, secondsToMake: (Date.now() - started) / 1000 };
 }
 
-if (arg('sound')) {
+/**
+ * The portfolio loop (`--loop`): the desktop Now screen changing through `loop.kinds` and back, drawn by the app's own
+ * `loopFrame(n)` as a ring (kit/01-BRIEF.md, The card). The film page is not opened and no cue is read.
+ */
+async function loop() {
+  const tell = (line) => console.log(`${now()} ${line}`);
+  const { width, seconds, fps, maxMb, kinds } = config.loop;
+  const height = width / 2;
+  const frames = Math.round(seconds * fps);
+  if (seconds < config.loop.minSeconds || seconds > config.loop.maxSeconds) refuse(`config/showcase.json: loop.seconds is ${seconds}; it lies from ${config.loop.minSeconds} to ${config.loop.maxSeconds}.`);
+  if (!existsSync(join(DIST, 'index.html'))) refuse('--loop draws the app as it is built: dist/ is not there. Run `npm run build` first.');
+  const folder = join(WORK, 'loop-frames');
+  const out = join(WORK, 'portfolio');
+  const known = join(folder, 'loop.json');
+  const file = (n) => join(folder, `f${String(n).padStart(4, '0')}.png`);
+  // The frames on disk belong to one commit and one build of the app; another refuses them unless --fresh.
+  const from = { ...commitNow(), build: createHash('sha256').update(readFileSync(join(DIST, 'index.html'))).digest('hex').slice(0, 12), width, height, frames, kinds };
+  if (flag('fresh')) rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const before = existsSync(known) ? JSON.parse(readFileSync(known, 'utf8')) : null;
+  if (before && JSON.stringify(before.from) !== JSON.stringify(from)) refuse(`The loop's frames on disk are of commit ${String(before.from.commit).slice(0, 8)}, build ${before.from.build}; this tree is ${from.commit.slice(0, 8)}, build ${from.build}. --fresh draws every frame again.`);
+  const kept = before ?? { from, hashes: {}, info: null, errors: [], outside: 0, drawSeconds: 0 };
+  // Frame `frames` is drawn too: it must be frame 0 (the ring closes).
+  const want = [];
+  for (let n = 0; n <= frames; n += 1) if (!existsSync(file(n)) || kept.hashes[n] === undefined) want.push(n);
+  if (want.length > 0) {
+    const began = Date.now();
+    const { origin, close } = await serveDist();
+    const { browser } = await launch();
+    const app = await openCapture(browser, origin, { name: 'loop', query: `size=${width}x${height}`, viewport: { width, height }, scale: 1 }, '', '');
+    let drawn = 0;
+    try {
+      // The frame before the first wanted one is drawn first, so a turn that begins mid-ring meets the state a run through would.
+      if (want[0] > 0) await app.page.evaluate(async (n) => { await window.drawn.loopFrame(n); }, want[0] - 1);
+      for (const n of want) {
+        if (turnSeconds !== null && (Date.now() - began) / 1000 > turnSeconds) break;
+        const read = await app.page.evaluate(async (at) => {
+          const where = await window.drawn.loopFrame(at);
+          return { where, hash: await window.drawn.pixelHash(), info: window.drawn.info() };
+        }, n);
+        await app.page.screenshot({ path: file(n) });
+        kept.hashes[n] = read.hash;
+        if (n === 0) kept.info = read.info;
+        drawn += 1;
+      }
+    } finally {
+      kept.errors.push(...app.errors);
+      kept.outside += app.outside.length;
+      kept.drawSeconds += (Date.now() - began) / 1000;
+      writeJson(known, kept);
+      await app.close();
+      await browser.close();
+      await close();
+    }
+    tell(`loop: ${drawn} frame${drawn === 1 ? '' : 's'} drawn in ${((Date.now() - began) / 1000).toFixed(0)} s, ${want.length - drawn} left of ${frames + 1}; page errors ${kept.errors.length}`);
+    if (drawn < want.length) {
+      tell(`TURN OVER (--turn ${turnSeconds}): the loop is drawn up to frame ${want[drawn] - 1}. Run the same command again to go on.`);
+      process.exitCode = 4;
+      return;
+    }
+  }
+  if (kept.errors.length > 0) { tell(`RED: the loop's page threw ${kept.errors.length} error${kept.errors.length === 1 ? '' : 's'}: ${kept.errors[0]}`); process.exitCode = 1; return; }
+  // The proof (kit/08-BUILD-ORDER.md, The final, 9): the frame after the last equals frame 0, by the pictures' own pixels.
+  const pixels = (path) => execFileSync('ffmpeg', ['-v', 'error', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 28 });
+  const first = pixels(file(0));
+  const after = pixels(file(frames));
+  let differing = 0;
+  let largest = 0;
+  for (let i = 0; i < first.length; i += 3) {
+    const d = Math.max(Math.abs(first[i] - after[i]), Math.abs(first[i + 1] - after[i + 1]), Math.abs(first[i + 2] - after[i + 2]));
+    if (d > 0) { differing += 1; if (d > largest) largest = d; }
+  }
+  const closes = { frame: frames, pixels: first.length / 3, differing, largestStep: largest, worldHashEqual: kept.hashes[0] === kept.hashes[frames] };
+  // A picture that stands still is no loop: how many of the frames differ from the one before, by the world's own hash.
+  let moving = 0;
+  for (let n = 1; n < frames; n += 1) if (kept.hashes[n] !== kept.hashes[n - 1]) moving += 1;
+  tell(`loop closes: frame ${frames} beside frame 0, ${differing} of ${closes.pixels} pixels differ${differing ? `, by ${largest} of 255 at most` : ''}; ${moving} of ${frames - 1} frames differ from the one before`);
+  // The file: no sound, the frames 0 to frames - 1 as they are, the quality stepped down only as far as loop.maxMb asks.
+  mkdirSync(out, { recursive: true });
+  const video = join(out, `${config.export.files.loop}.mp4`);
+  const still = join(out, `${config.export.files.loopStill}.png`);
+  let crf = null;
+  let bytes = 0;
+  for (const tried of [14, 16, 18, 20, 22, 24, 26, 28, 30, 32]) {
+    run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-start_number', '0', '-i', join(folder, 'f%04d.png'), '-frames:v', String(frames),
+      '-vf', 'scale=out_range=tv,setsar=1,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(tried), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', video], { cwd: ROOT });
+    bytes = statSync(video).size;
+    crf = tried;
+    if (bytes <= maxMb * 1e6) break;
+  }
+  const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_read_frames,r_frame_rate,codec_name,pix_fmt:format=duration,nb_streams', '-of', 'json', video], { cwd: ROOT }));
+  // The screenshot is the file's own decoded frame 0 (kit/01-BRIEF.md, The card), not the frame it was encoded from.
+  run('ffmpeg', ['-v', 'error', '-y', '-i', video, '-frames:v', '1', '-vf', 'scale=in_range=tv:out_range=pc,format=rgb24', still], { cwd: ROOT });
+  const stream = probe.streams[0];
+  const whole = Number(stream.nb_read_frames) === frames && stream.width === width && stream.height === height && Number(probe.format.nb_streams) === 1;
+  const red = [];
+  if (differing > 0) red.push(`the frame after the last is not frame 0 (${differing} pixels differ)`);
+  if (bytes > maxMb * 1e6) red.push(`the file is ${(bytes / 1e6).toFixed(2)} MB at crf ${crf}; loop.maxMb is ${maxMb}`);
+  if (!whole) red.push(`the file reads ${stream.nb_read_frames} frames, ${stream.width}x${stream.height}, ${probe.format.nb_streams} stream(s); ${frames} frames, ${width}x${height}, one stream were asked`);
+  if (moving === 0) red.push('no frame differs from the one before');
+  writeJson(join(out, `${config.export.files.loop}.json`), recordOf(kept.info, {
+    what: 'the portfolio loop', commit: from.commit, changedFiles: from.changed, build: from.build, kinds, seconds, fps, frames, size: { width, height },
+    drawnBy: 'window.drawn.loopFrame(n) on the capture page of dist/, one PNG a frame', drawSeconds: Math.round(kept.drawSeconds), closes, framesThatMove: moving,
+    file: { name: relative(ROOT, video), bytes, crf, codec: stream.codec_name, pixelFormat: stream.pix_fmt, frames: Number(stream.nb_read_frames), seconds: Number(probe.format.duration), sound: false },
+    still: { name: relative(ROOT, still), from: 'the file\'s own decoded frame 0' }, pageErrors: kept.errors, requestsOutside: kept.outside, red,
+  }));
+  tell(`loop: ${relative(ROOT, video)}, ${(bytes / 1e6).toFixed(2)} MB at crf ${crf}, ${stream.nb_read_frames} frames, ${Number(probe.format.duration).toFixed(2)} s, no sound`);
+  tell(`screenshot: ${relative(ROOT, still)}`);
+  if (red.length > 0) { tell(`RED: ${red.join('; ')}`); process.exitCode = 1; }
+}
+
+if (flag('loop')) {
+  await loop();
+} else if (arg('sound')) {
   // The sound alone: nothing is built, opened or recorded.
   const file = resolve(ROOT, arg('sound'));
   const musicAt = Number(arg('music-at', '0'));

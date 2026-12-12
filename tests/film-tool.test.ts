@@ -162,7 +162,8 @@ describe('film-tool', () => {
     expect(tool).toContain("if (inTurns && !checkedBefore) endTurn('the cue check took this turn; the recording starts with the next one');");
     // A turn over is not a stop: exit 4, and the line says to run the same command again.
     expect(tool).toContain('TURN OVER (--turn ${turnSeconds}): ${error.message}. Run the same command again to go on.');
-    expect(tool.indexOf('process.exitCode = 4;')).toBeGreaterThan(tool.indexOf('if (error.turnOver) {'));
+    // (The last one in the file: the loop's own turn, `--loop --turn S`, ends with exit 4 too, and stands before it.)
+    expect(tool.lastIndexOf('process.exitCode = 4;')).toBeGreaterThan(tool.indexOf('if (error.turnOver) {'));
     // A turn that starts inside a shot comes to its first frame from the frame before it.
     expect(tool).toContain('if (inTurns && missing[0] !== frames[0]) await page.evaluate((n) => window.drawn.frame(n), frames[frames.indexOf(missing[0]) - 1]);');
     // A pin that differed and was not noted is taken again; one that was the same stands.
