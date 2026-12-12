@@ -176,10 +176,11 @@ describe('settings by kind: uniforms, one program', () => {
     expect(tornado).toBeLessThan(pale * 0.6);
   });
 
-  it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.05, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
+  it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.02, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
     // Restated Dec 12, 2026 (old: toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05, air: 0.45 }), and fog under a fifth of heavy rain's march): fog keeps heavy rain's body AS IT WAS on Dec 9; heavy rain's own row is denser and as dark since.
     // Restated Dec 12, 2026, 1:26 PM MT (order 278, a full even body; old: toEqual({ dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 })): denser, the right lobes' haze, even, with the rays' grain; its light and its air as they were.
-    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45, haze: 3, milk: 0.85, grain: 0.4 });
+    // Restated Dec 12, 2026, 4:11 PM MT (the lead's order of 3:08 PM, Fog's cause before a form; old: bright: 0.05, air: 0.45): the body's own light stood 21 of 255 over the glass's own (MEASURED, settings.ts, THE BODY'S HEART DARKER); the body as it was.
+    expect(VAPOUR.kinds.fog).toEqual({ dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 });
     expect(kindSet('fog').near).toBe(0);
     const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
     expect(fog).toBeGreaterThan(0);
@@ -200,10 +201,10 @@ describe('settings by kind: uniforms, one program', () => {
   });
 
   // THE BANK'S EDGE (order 278, Dec 12, 2026; KINDS' find on the close view of Fog).
-  it("the fog's bank is thin enough that its edge fades and dark by its light: denser than no free haze, under the density at which a line stood under it, and with less light than the fog's own cloud", () => {
+  it("the fog's bank is thin enough that its edge fades and dark by its light: denser than no free haze, under the density at which a line stood under it, and with more light than the heart of the fog's own cloud, as the picture's band has", () => {
     const bank = VAPOUR.kinds['fog-bank']!;
     expect(bank.dense).toBeLessThan(2.5); expect(bank.dense).toBeGreaterThan(VAPOUR.kinds['hot-haze']!.dense); // 2.5 and over drew a line under the bank (settings.ts, THE LINE UNDER THE BANK)
-    expect(bank.bright).toBeLessThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBeGreaterThan(0);
+    expect(bank.bright).toBeGreaterThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBe(0.04); // restated Dec 12, 2026, 4:11 PM MT (old: toBeLessThan the cloud's, and over 0): the bank is as it was; the cloud's heart is now the darker of the two, as in the picture (heart 83 to 97, band about 120 to 140, sky 215)
     expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
   });
 
