@@ -17,7 +17,7 @@ import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceLeft, type IceBody, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -29,6 +29,21 @@ const middle = (range: readonly [number, number]): number => (range[0] + range[1
 export function snowBox(object: WorldObject): SnowBox {
   const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
   return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2, h: h * sy };
+}
+
+/**
+ * How far a fall is carried into its box under a cloud, 0 to 1, as the rain reads it (the stage's word RAIN.box.share;
+ * a gap said with no share is the box whole): 0 the open fall, 1 the fall in the box, between a move of the two.
+ */
+export function boxShare(object: WorldObject): number {
+  const said = object.values[RAIN.box.share];
+  return typeof said === 'number' ? Math.min(Math.max(said, 0), 1) : (num(object.values[RAIN.box.states]) ?? 0) > 0 ? 1 : 0;
+}
+
+/** The box a plain snow falls in when it is carried under a cloud: from its top to its own foot (in the fold the gap is the box's own height). */
+export function snowInBox(object: WorldObject): SnowBox {
+  const box = snowBox(object);
+  return { ...box, floor: Math.max(box.top - (box.h ?? box.top), 0) };
 }
 
 /**
@@ -116,26 +131,27 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     let shown = 0, asked = 0, driving = false, opened = 0;
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
     for (const object of objects) {
-      const box = snowBox(object);
+      const box = snowBox(object), gapBox = snowInBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame), wind: snowWind(frame.events, { bars: frame.motionBars, loopSeconds: loopS, beatsPerBar: MOTION.beatsPerBar, loopBars: MOTION.loopBars, reducedMotion: reduced }) };
-      // A driven snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
-      // fall by the snow's word, and through a move the open stream beside it, each by its share of the whole.
-      const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0, tier = frame.format.tier, set = SNOW.driving.boxed;
+      // A snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
+      // fall by the snow's word, and through a move the open fall beside it, each by its share of the whole. The plain
+      // snow in its box falls from the box's top to its foot (SNOW.gap), not to the water under the land.
+      const boxed = boxShare(object), tier = frame.format.tier, set = SNOW.driving.boxed;
       driving = driving || air.driving;
       for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false]) {
-        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
+        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox && air.driving ? set.times[tier === 'final' ? 'high' : tier] : 1);
         asked += list.length;
         for (const flake of list) {
-          // Under a cloud that says its gap the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
-          if (flake.large && !air.driving && (num(object.values[RAIN.box.states]) ?? 0) > 0) continue;
-          const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
+          // In its box under a cloud the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
+          if (flake.large && !air.driving && inBox) continue;
+          const now = flakeAt(flake, loop, loopS, inBox && !air.driving ? gapBox : box, air, MOTION.S, reduced, inBox);
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
           const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
-          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? set.size * boxed : 1 - boxed) * keeps;
+          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
           const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
           // THE TABLE OF DRAWS IS LAW (fault 163): a flake that would open a draw past the level's most is not drawn in this
@@ -223,6 +239,15 @@ export function icePlateHere(objects: readonly WorldObject[]): number {
   return plate ? Math.min(Math.max(glassHere(plate), 0), 1) : 1;
 }
 
+/**
+ * The box the ice falls in. Under a cloud that stands on a box (the stage's gap, RAIN.box.states: the Map) the fall
+ * runs from the box's top to its foot, the land, and is gone there; else to the water, or the plate on it.
+ */
+export function iceBox(object: WorldObject): IceBox {
+  const box = snowBox(object), gap = num(object.values[RAIN.box.states]) ?? 0;
+  return gap > 0 && gap < box.top ? { ...box, floor: box.top - gap } : box;
+}
+
 type IceMake = 'clear' | 'frost';
 const ICE_MAKES: Record<IceMake, number> = { clear: middle(ICE.drip.sizeM), frost: middle(ICE.pellet.sizeM) };
 
@@ -243,9 +268,9 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   const groups = new Map<IceMake, Matrix4[]>([['clear', []], ['frost', []]]);
   const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
   let placedFor: WorldFrame | null = null, last = { slots: 0, shown: 0, beads: 0, draws: 0, plate: false };
-  const put = (body: IceBody): void => {
+  const put = (body: IceBody, size = 1): void => {
     if (!(body.grown > 0)) return;
-    const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown;
+    const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown * size;
     groups.get(make)!.push(new Matrix4().makeTranslation(body.x, body.y, body.z).multiply(turn.makeScale(k, k * body.high, k)));
   };
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
@@ -253,13 +278,18 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true, plate = icePlateOf(frame.objects), here = icePlateHere(frame.objects);
     let asked = 0, shown = 0, lying = 0;
     for (const object of objects) {
-      const box = snowBox(object);
+      const box = iceBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const { list, stoppedS, startedS, came } = iceShown(slots, object, reduced, loopS);
       asked += list.length;
       // A fall the stage holds stopped melts out over the hold's last half beat (ICE.stop): what lies on the plate is not cut in one frame.
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
+      // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size, coming in with the carry.
+      const size = box.floor == null ? 1 : iceBoxedSize(object.values[RAIN.box.share]);
+      if (!(size > 0)) continue;
+      // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
+      const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
         const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
@@ -270,14 +300,14 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
         const k = now.ageS > startedS ? (came < 0 || (now.stage === 'fall' && (slot.pellet || slot.rain)) ? 0 : came) : 1;
         if (!(k > 0)) continue;
         // On the plate (a drip's star, a pellet past its fall) it thins with the plate; under a form that says its share, `came` has said it.
-        const on = came < 0 ? here : 1;
+        const on = came < 0 ? here * going : 1;
         for (const body of now.bodies) {
           const by = k * left * (body.star || (slot.pellet && now.stage !== 'fall') ? on : 1);
-          put(by < 1 ? { ...body, grown: body.grown * by } : body);
+          put(by < 1 ? { ...body, grown: body.grown * by } : body, size);
         }
         shown += now.bodies.length > 0 ? 1 : 0;
       }
-      if (plate.r > 0) for (const bead of beads) { const body = beadAt(bead, plate); put(left * here < 1 ? { ...body, grown: body.grown * left * here } : body); lying += 1; }
+      if (plate.r > 0) for (const bead of beads) { const body = beadAt(bead, plate); put(left * here * going < 1 ? { ...body, grown: body.grown * left * here * going } : body); lying += 1; }
     }
     last = { slots: asked, shown, beads: lying, draws: 0, plate: plate.r > 0 };
   };
