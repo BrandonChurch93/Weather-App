@@ -136,10 +136,17 @@ export const GLASS = {
     // Dec 11, 2026, 9:00 PM MT (wall 10): the second line's share of the sky's line 2.0 to 0.9. MEASURED on Desktop 01
     // down the dome's top: the picture's broad inner line stands at about 105 of 255, mine stood at 150 and reads in
     // the film's close shots as a thick white arc; at 0.9 it stands at 113. The first line (143) is the picture's (137 to 149).
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
-    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
-    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; second?: { at: number; width: number }; first?: { from: number; soft: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+    // Dec 11, 2026, 10:25 PM MT (wall 13): sun: the large cloud's own sun line (gain, tight, first, wall; GLASS.sunLine's
+    // where none). DRAWN with the sun's line off: the thick cream stroke along the whole left arc of the dome is the
+    // sun's line (its share 6.5 in the wall's band), and under it the sky's thin cool lines stand, too dim alone
+    // (54,39,54 where the picture's line is 231,215,226). So the sun's line stays, thin: less of it in the band (wall
+    // 6.5 to 1.5), more in the crisp first line (first 0.35 to 1.5). MEASURED across the dome's left at y 340, pixels
+    // over 150 of 255: picture 13, before 25, now 13. A lobe power of 40 took the line away whole (drawn); it stays 12.
+    // LEFT: the line is still creamier than the picture's (215,190,173 against 243,224,221).
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 }, sun: { gain: 5, tight: 12, first: 1.5, wall: 1.5 } },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 }, sun: { gain: 5, tight: 12, first: 1.5, wall: 1.5 } },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 0.9 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 }, sun: { gain: 5, tight: 12, first: 1.5, wall: 1.5 } },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; second?: { at: number; width: number }; first?: { from: number; soft: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number; sun?: { gain: number; tight: number; first: number; wall: number } }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -164,7 +171,10 @@ export const GLASS = {
   // Dec 11, 2026, 6:40 PM MT (the lead, 6:10 PM MT: "no red flare at the left"): hue is what the heart takes of the
   // sun's light, channel by channel (1, 1, 1: the sun's own gold). Less green and blue: the core still clips pale,
   // the glow round it stands red-orange as the picture's. lift 0 to 0.3: the picture's flare stands higher on the dome.
-  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
+  // white (Dec 11, 2026, 11:30 PM MT; wall 15): the heart's middle stood cream (255, 222, 194 on Desktop rainbow) where
+  // the picture's is white (246, 252, 240). From white[0] to white[1] of the gain the heart goes from its hue to the
+  // sun's light whole, so the middle clips white and the glow round it keeps the hue.
+  sunCore: { gain: 60, halfDeg: 14, at: 0.6, reach: 0.7, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1], white: [0.3, 0.8] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -374,7 +384,11 @@ export const GLASS = {
   // down (12 times by -18 degrees), so the same light came out blown white after dark. The share is the exposure at the
   // fit's height over the exposure now, at most one, to the power `fall`: over one so a thing with no light of its own
   // dims with the night instead of standing at its dusk brightness on a black sky. Starting numbers.
-  night: { fitSunDeg: 7.5, fall: 1.5 },
+  // wisp (Dec 11, 2026, 9:40 PM MT; FAMILY's word of 9:20 PM MT, the wisps in the seven pillars on Northern lights This
+  // Week much dimmer after the night share landed): the pillar's wisp falls by its own power (uNightWisp). MEASURED on
+  // that page, the brightest 200 px of Tuesday's wisp: no share 245,250,255 (blown); fall 1.5 118,137,159; 0.75
+  // 199,213,235. Windy's vapour at 22:00 keeps fall (at 0.75 it stood as a white slab again).
+  night: { fitSunDeg: 7.5, fall: 1.5, wisp: 0.75 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
@@ -428,7 +442,12 @@ export const GLASS = {
   // (y 559, x 1590 to 1700): body 60,85,133; a flat ribbon 36 px wide to 169,176,198. clear: the band's share left
   // there; edge: the thin line's share standing at its outer edge there; hue: what both take of the light there (the
   // picture's lines are blue over the clear body). Over the vapour the band stands as before. Starting numbers.
-  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7, clear: 0.1, edge: 0.25, hue: [0.7, 0.88, 1.0] } },
+  // edgeMass (Dec 11, 2026, 11:10 PM MT; wall 14): over the vapour the band stood as a broad cream ring round the left
+  // front lobe (the sun's light, 15 px and more wide), where the picture shows the lobe's rim as a thin bright edge.
+  // The band's gain 0.7 to 0.3 (clear 0.1 to 0.233, so the clear body's share is the same 0.07) and the thin line
+  // stands at its outer edge over the vapour too, at edgeMass of itself. A brighter, wider band (gain 1.0, drawn) read
+  // as a thicker cream ring. Starting numbers.
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.3, clear: 0.233, edge: 0.25, edgeMass: 1.0, hue: [0.7, 0.88, 1.0] } },
   // clearBlue (Dec 11, 2026, 10:00 PM MT; wall 12): the large cloud's clear body holds the blue of the sky above.
   // MEASURED on approved Desktop 01: the sky beside the cloud 3,22,50; the darkest place inside it (the clear body
   // between the right front lobe and the shoulder) 28,65,102; ours stood at the sky's own 6,23,57 there, a black hole

@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, carriedBy, carryDropM, carryInto, carryTop, countryStands, crossOf, hourSpan, standsBy } from './cross';
+import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, hourSpan, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -545,7 +545,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
             const readOf = (of: Temp): { rates: Float32Array; data: Float32Array } => { const kept = fallsOf.get(of); if (kept && kept.light === light) return kept; const rates = rainRates(of.picture, of.layer, light.width, light.height), made = { light, rates, data: rainLight(rates) }; fallsOf.set(of, made); return made; };
             const fallOf = (of: Temp): Float32Array => readOf(of).data;
             const mixed = now && left && left !== now ? fallBetween(left, now, span.share, fallOf) : null, held = rainHeld, uv = one.night.uvOfStage, layout = pass.frame.format.layout;
-            light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far);
+            light.fall(mixed ? mixed.of : held, () => (mixed ? mixed.data : fallOf(held!)), far * chartStands(object));
             const nearOf = (of: Temp, at: { u: number; v: number }): number => rainNear(readOf(of).rates, light.width, light.height, at.u, at.v);
             wetOf = (rider) => {
               const at = held ? fallPlace(rider, uv, light.width, light.height, layout) : null;

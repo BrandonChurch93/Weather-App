@@ -45,6 +45,10 @@ describe('each lobe\'s own rim is seen through the clear body', () => {
     // over the clear body the band is fainter, with a thin line at its outer edge (wall 11)
     expect(body).toContain('float clearBody = two * (1.0 - massCover);');
     expect(rim.band.clear).toBeLessThan(1); expect(rim.band.edge).toBeGreaterThan(0);
+    // over the vapour the thin line stands at the band's outer edge too, and the band is the fainter of the two (wall 14)
+    expect(body).toContain(` * clearBody + ${rim.band.edgeMass.toFixed(1)} * two * massCover);`);
+    expect(rim.band.edgeMass).toBeGreaterThan(rim.band.gain);
+    expect(rim.band.gain * rim.band.clear).toBeCloseTo(0.07, 2); // the clear body's share as wall 11 left it
     for (const i of rim.back) expect(body).toContain(`light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0, massCover) * keep;`); // a back lobe's rim is one line
     // each back lobe alone: its rim runs creaseM into a neighbour of its row and is gone
     expect(body).toContain(`{ vec3 cj = uLobe[1].xyz - ql; keep *= smoothstep(-${rim.creaseM}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[1].w); }`);
