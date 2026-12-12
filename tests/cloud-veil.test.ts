@@ -54,10 +54,10 @@ describe("the fog's veil before the glass", () => {
     expect(own[0]!.without!(frameOf('blizzard'))).toBe(false);
   });
 
-  it("is the sheet's very text on its cards before the sculpture: two in a capture and at high, one at medium, none at low, none where no bank stands", () => {
+  it("is the sheet's very text on its cards before the sculpture: two in a capture and at high, one at medium and at low, none where no bank stands", () => {
     expect(V.passes).toEqual(['front']);
-    expect(V.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 2 });
-    for (const [tier, count] of [['final', 4], ['high', 4], ['medium', 1], ['low', 0]] as const) { // Restated Dec 12, 2026 (order 278; old: 2, 2, 1, 0): the two near wisps are drawn after the veil's two at high and in a capture (VEIL.wisps; ./cloud-fog-wisps.test.ts)
+    expect(V.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 1 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 2, no card at low)
+    for (const [tier, count] of [['final', 4], ['high', 4], ['medium', 1], ['low', 1]] as const) { // Restated Dec 12, 2026 (order 278; old: 2, 2, 1, 0): the two near wisps are drawn after the veil's two at high and in a capture (VEIL.wisps; ./cloud-fog-wisps.test.ts)
       const { asks, draw } = stand([0.4, 0.4, 0.4]);
       draw(frameOf('fog', 'desktop', tier));
       expect(asks.length).toBe(count);
