@@ -63,13 +63,13 @@ export const SHEET = {
  */
 export const PLUME = {
   /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (under the reduced-motion word the loop's share handed runs at half rate, 3.10: "at half the speed"). */
-  across: 12, strand: 0.35, travel: 2,
+  across: 5, strand: 0.45, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.15, 2, 0, 0.38],
+  card: [0.3, 2, 2, 0.4],
   /** The cover of a card at its densest, and how fast it thins along the card: the cover halves this many times from the foot to the end (spray thins as it travels; the wisp's and the other rows' cards do not thin: 0). */
-  cover: 0.48, thin: 2.5,
+  cover: 0.3, thin: 3,
   /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). THE SHARE IS THE WHOLE WAY'S (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other, so the cover rises over both beats of the way and not over the vapour's alone (by the vapour's alone it went 0.51 to 1 in a tenth of a second of a change of kind, six frames, and fell as fast on leaving). */
   ramp: 3,
   /**
@@ -90,16 +90,28 @@ export const PLUME = {
    * line, as the bands': with one turn and thin strands the two strands crossed as a loop), strand 0.5 to 0.35, the
    * veil's half width 0.5 to 0.38 (the top fades before the card's side), cover 0.28 to 0.48 and thin 3.5 to 2.5
    * (whiter at the lobe, reaching further). Drawn and not taken: strand 0.25 at across 6 (two curled ribbons).
-   * WRONG STILL: three blades with air between more than one torn fan; no lit top and shaded underside; it ends
-   * short of the picture's, which runs out of the frame.
+   * THE SIXTH FORM (Dec 12, 2026, 12:11 PM MT, order 278, the quality queue; decided by the vapour's builder; SEEN on
+   * the film's close view beside the picture: two thin flat streaks, a third of the sculpture's width long, where the
+   * picture holds a wide torn fan falling toward the sea): five cards from the same feet, half as long again (2.3 to
+   * 2.5 of the box's width), turned 3 degrees up to 26 down the wind's line and wide enough to lie over each other,
+   * the lowest darkest and the top one brightest; the text's numbers are a torn body's now: across 12 to 5, strand
+   * 0.35 to 0.45, the tile's stretch 0.15 to 0.3 and the turns 0 to 2 (the centre line waves, so the fan's edge is
+   * ragged and holes open in it), the veil's half width 0.38 to 0.4, cover 0.48 to 0.3 and thin 2.5 to 3 (five cards
+   * lie where three did, and the fan thins to nothing before its end). Drawn and not taken: strand 0.6 at cover 0.5
+   * and thin 2 (a flat white wing with a ruled top), strand 0.45 at one turn (an even brushed wedge).
+   * WRONG STILL: a flat grey mass, no lit top and shaded underside as the picture's; its waves are even and travel
+   * as one pattern; on Desktop Now it runs under the hours' column; the ring's fan (inRing) reads this text's
+   * numbers too and is not looked at beside a picture.
    */
-  cards: [[-2.4, -0.5, -18, 1.68, 0.75, 0.85, 0.8, 0.5], [-2.4, -0.3, -7, 1.6, 0.7, 0.48, 0.9, 0.75], [-2.4, -0.1, 4, 1.58, 0.65, 0.11, 1, 1]],
+  cards: [[-2.4, -0.55, -26, 2.3, 0.8, 0.85, 0.8, 0.4], [-2.4, -0.45, -18, 2.4, 0.8, 0.63, 0.85, 0.55], [-2.4, -0.3, -10, 2.5, 0.8, 0.48, 0.9, 0.7], [-2.4, -0.15, -3, 2.5, 0.75, 0.29, 1.1, 0.85], [-2.4, 0, 3, 2.4, 0.7, 0.11, 1.4, 1]],
   /**
    * The hours' ring (iPad and iPhone): where the frame holds the ring's hours (the part and the value that names one), a
    * card ends short of them, by this share of an hour's box inside the ring's line as the eye sees it on the plume's
    * plane, and a card with less than `least` of its length left is not drawn.
    */
   ring: { part: 'hour-ring', value: 'hour', clear: 0.5, least: 0.2 },
+  /** THE TYPE (the sixth form): where the frame holds type on the open scene (Desktop Now's hours), a card ends this many CSS px short of the block it would run under (`plumeShortOfType`). */
+  type: { clear: 12 },
   /**
    * THE FAN IN THE RING (Dec 12, 2026, 1:04 AM MT, order 278; SEEN on iPad and iPhone: no plume at all). Along the
    * wind's line the ring leaves a card 0.07 of the sculpture's width past the lee lobe, which is inside the card's own
@@ -111,8 +123,8 @@ export const PLUME = {
    * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
    */
   inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
-  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's two at the glass (one alone stood as a bar). */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the two at the glass (one alone stood as a bar). THE SIXTH FORM's five cards: medium keeps the three nearest the wind's line and low the two, a draw each as before. */
+  levelFrom: { final: 0, high: 0, medium: 2, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -572,6 +584,28 @@ export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.f
 type Row = (pass: PartPass, u: ShaderMaterial['uniforms'], matrix: Matrix4, draw: () => void) => void;
 const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = new Vector3(), turned = new Euler();
 
+/**
+ * THE FAN AND THE TYPE (P.type): the share of a card's length left where the frame holds type on the open scene (the
+ * soft shade's blocks, CSS px, as the interface gives them): the card's middle line is followed on the screen from
+ * its foot, and where it would enter a block (taken wider by half the card's width and by `clear` px) the card ends
+ * there. A block that stands in part (`share`, type arriving or leaving) cuts by that share of the way, so the fan's
+ * length never steps at one frame. No block, no horizon on the screen: the card whole.
+ */
+export function plumeShortOfType(frame: WorldFrame, o: WorldObject, [x, y, turn, long, wide]: readonly number[]): number {
+  const blocks = frame.shade?.blocks ?? [], eye = frame.camera, horizonY = eye.horizonY;
+  if (blocks.length === 0 || horizonY === null || horizonY === undefined) return 1;
+  const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], pxM = eye.focalPx / (eye.position[2] - o.at.position[2]);
+  const sx = eye.axisX + (o.at.position[0] + x! * w / 2 - eye.position[0]) * pxM, sy = horizonY - (o.at.position[1] + y! * h / 2 - eye.position[1]) * pxM;
+  const c = Math.cos(turn! * RAD), s = Math.sin(turn! * RAD), longPx = long! * w * pxM, pad = wide! * h * pxM / 2 + P.type.clear;
+  let part = 1;
+  for (const { rect, share } of blocks) {
+    const t = (rect.x - P.type.clear - sx) / c, at = sy - s * t;
+    if (!(t > 0) || t >= longPx || at < rect.y - pad || at > rect.y + rect.height + pad) continue;
+    part = Math.min(part, 1 - (share ?? 1) * (1 - t / longPx));
+  }
+  return part;
+}
+
 /** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
   // THE HOURS' RING, where the frame holds one: its hours stand nearer the eye than the sculpture, so each is carried along its line of sight onto a plume's plane.
@@ -587,7 +621,7 @@ export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => shee
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1) * (1 + (GUST.dense - 1) * gustOf(pass.frame).stands) * (1 - (1 - GUST.clear) * lullOf(pass.frame));
     for (const [x, y, turn, long, wide, seed, share, tone] of cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
-      const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
+      const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : plumeShortOfType(pass.frame, o, [x, y, turn, long, wide]);
       if (part < P.ring.least) continue;
       u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = tone;
       matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((turn - 90) * RAD).setPosition((x + part * long * c) * w / 2, y * h / 2 + part * long * s * w / 2, 0).scale(size.set(wide * h, part * long * w, 1)));
