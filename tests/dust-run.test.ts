@@ -215,4 +215,21 @@ describe("the dust's run along the glass", () => {
     }
     expect(RUN_FRAG).toContain('vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);');
   });
+
+  it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
+    expect(RUN.speck.pale).toBeGreaterThan(0.5);
+    expect(RUN.speck.pale).toBeLessThan(1);
+    expect(RUN.speck.glint).toBeGreaterThan(1);
+    expect(RUN.veil.between).toBeGreaterThan(0);
+    expect(RUN.veil.between).toBeLessThan(1);
+    expect(RUN.veil.grain).toBeLessThanOrEqual(1);
+    expect(RUN.veil.brown).toBeLessThan(1);
+    // A pale grain is never in the thick brown, and only a dark one takes the brown's colour.
+    expect(RUN_FRAG).toContain('float pale = step(fract(grain * 131.0), uRunGlint.x) * (1.0 - max(thick, clump));');
+    expect(RUN_FRAG).toContain('float brown = max(max(thick, speck * (1.0 - pale)), clump);');
+    expect(RUN_FRAG).toContain('lit *= mix(1.0, uRunGlint.y, speck * pale);');
+    // The veil's threads thin its thin dust alone; its thick brown is a mass; the cloud keeps its own threads.
+    expect(RUN_FRAG).toContain('float fine = mix(mix(1.0 - uRunVeil.z, 1.0, safePow(thread, uRunVeil.y)), 1.0, max(thick, clump));');
+    expect(RUN_FRAG).toContain('thick *= mix(uRunGlint.z, 1.0, step(2.5, vRun.w));');
+  });
 });

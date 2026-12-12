@@ -110,7 +110,11 @@ export const RUN = {
   thin: 0.4,
   soft: 0.16,
   /** The grain: grains along and across one cell of the first billow, the share of them that are dark specks, how much a speck hides, how dark the darkest grain is against the palest, and how many times as many grains lie across the plume's end as across the veil (the plume is that much wider, so a grain stays as small as it is on the glass), the share of the dark specks the plume keeps at its end, and a speck's width as a share of its cell's, the least and the most (it is round, not the cell's square). */
-  grain: { along: 70, across: 9, specks: 0.1, hides: 0.8, dark: 0.55, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
+  grain: { along: 70, across: 9, specks: 0.07, hides: 0.8, dark: 0.75, plume: 2.4, plumeSpecks: 0.3, round: [0.55, 1] },
+  /** The specks: the share of them that are pale grains of the dust's own gold, not dark grit, and how many times the veil's light a pale grain returns (it glints). SEEN Dec 11, 2026, 11:40 PM MT: every speck was dark and they stood even, like pepper; the picture's grains are fine, pale and few, with dark grit only by the clump. */
+  speck: { pale: 0.7, glint: 1.7 },
+  /** The veil is threads too, as the cloud is: threads across it, how thin a thread is (more is thinner), the share of its dust that is gone between threads, the least share of its cover a grain keeps against the fullest (the grain's own unevenness), and the share of its thick brown dust the veil along a tail keeps (the picture has dark brown at the clump and off the lower curl, none along the tails). SEEN the same hour: in a gust the veil stood between the tails as one flat sand panel with dark smears like brush strokes. */
+  veil: { threads: 5, fine: 1.4, between: 0.5, grain: 0.85, brown: 0.35 },
   /** The light on it: the fills' share and the sun's share. */
   fill: 1,
   key: 0.7,
