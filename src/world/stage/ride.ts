@@ -12,9 +12,18 @@
 // NOT ridden: a body with no arrival (at rest, and the slab of Now to Map, which the mover already poses under the sea);
 // a body the mover fades (opacity under 1: the reduced fade); the slab in a frame that holds the Storm's slab (9.4, Map
 // to Storm: "The slab under the cell becomes the Storm page's slab").
+// THE CARRY'S DOOR, a first form (the lead's rulings of Dec 11, 2026, 6:00 and 6:41 PM MT; agreed with the land's builder):
+// in Map to Storm and back the mover keeps both slabs in the frame with no arrival and says how far the way is
+// (`GROUND_CARRIED` of src/motion/travellers.ts). Here that word becomes five numbers on each slab (`GROUND_CARRY`): the
+// body drawn `carryGrow` times its rest size about its rest point under the storm's place (`carryFromX`, `carryFromZ`), that
+// point put at (`carryX`, `carryZ`). The Storm's laying is the Map's grown `times` about that place, so the Map's slab grows
+// by `times` to the power of the way and the Storm's by `times` to the power of the way less 1: their ratio is `times` in
+// every frame and the two lie on each other; the point goes straight from its place on the Map to the origin. Where the
+// layings are not in yet no number is written and the land draws its bodies at rest.
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { OVER_BOX_KEY } from '../../motion/settings';
-import { SEA_RIDE } from './settings';
+import { GROUND_CARRIED } from '../../motion/travellers';
+import { GROUND_CARRY, SEA_RIDE } from './settings';
 
 const unit = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -48,4 +57,27 @@ export function seaRidden(object: WorldObject, frame: Pick<WorldFrame, 'objects'
   const down = seaRideM(object, frame);
   if (down === 0) return object;
   return { ...object, at: { ...object.at, position: [object.at.position[0], object.at.position[1] + down, object.at.position[2]] } };
+}
+
+/** The two layings as one ground, for a storm's place (src/scenes/storm/land.ts, `groundCarry`); null while the land's grid is not in. */
+export type GroundOf = (latDeg: number, lonDeg: number) => { times: number; map: readonly [number, number]; storm: readonly [number, number] } | null;
+
+/** The slab as the carry hands it to the land's drawer: the five numbers of `GROUND_CARRY` on its values, or itself where the mover says no way (or the ground is not in). */
+export function groundCarried(object: WorldObject, ground: GroundOf): WorldObject {
+  const way = object.values[GROUND_CARRIED.shareKey], lat = object.values[GROUND_CARRIED.latKey], lon = object.values[GROUND_CARRIED.lonKey];
+  if (typeof way !== 'number' || typeof lat !== 'number' || typeof lon !== 'number') return object;
+  const one = ground(lat, lon);
+  if (!one || !(one.times > 0)) return object;
+  const s = unit(way), storm = object.part === GROUND_CARRY.stormPart, from = storm ? one.storm : one.map;
+  return {
+    ...object,
+    values: {
+      ...object.values,
+      [GROUND_CARRY.growKey]: Math.pow(one.times, storm ? s - 1 : s),
+      [GROUND_CARRY.xKey]: one.map[0] + (one.storm[0] - one.map[0]) * s,
+      [GROUND_CARRY.zKey]: one.map[1] + (one.storm[1] - one.map[1]) * s,
+      [GROUND_CARRY.fromXKey]: from[0],
+      [GROUND_CARRY.fromZKey]: from[1],
+    },
+  };
 }
