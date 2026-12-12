@@ -295,7 +295,7 @@ export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
   const set = TOWER.inside, lobes = towerFill(piece, pieces), most = Math.max(...lobes.map((lobe) => lobe[3]));
   const ballM = piece.name === 'top' ? piece.tallM * TOWER.anvil.ballTallShare : piece.wideM * TOWER.column.ballWideShare;
   return {
-    body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: LIGHTNING.rgb }, arrival: {},
+    body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: TOWER.core.rgb }, arrival: {},
     milk: { lobes, sigmaPerM: set.depthAcross / (Math.sqrt(Math.PI) * most), tileM: piece.wideM * set.tileShare, noise: set.noise, bright: set.bright, cover: set.cover, sun: set.sun, fill: set.fill, rimSoft: set.rimSoft, facet: set.facet, billow: set.billow, shade: set.shade },
   };
 }
