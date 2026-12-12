@@ -14,7 +14,7 @@ import { publishGlass } from '../src/world/glass/dress';
 import { HURRICANE } from '../src/world/glass/hurricane';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
-import { armAt, BANDS, createBandsSheetDrawer, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
+import { armAt, BANDS, createBandsSheetDrawer, ragAt, SHEET_FRAG, SHEET_VERT } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const B = BANDS, NAME = 'hurricane-bands';
@@ -138,5 +138,38 @@ describe("the hurricane's cloud bands", () => {
     // A frame that carries no share of the vapour's own: the frame's loop stands.
     const bare = stand(); bare.draw(frameOf('hurricane'));
     expect((bare.asks[0]!.loop as { value: number }).value).toBe(0.25);
+  });
+
+  // THE RAGS OFF THE RIMS (order 278, Dec 12, 2026; MOTION 3.20: "rags of cloud tear off the arms' outer edges and
+  // trail behind"): a first form, on main no rag was drawn.
+  it("tears rags off the arms' outer edges: the last cards of the frame, each with its foot on the rim away from the eye, run toward the arm's tip and outward, three an arm in a capture and at high, one at medium, none at low", () => {
+    const R = B.rags, [ex, ey] = HURRICANE.eye;
+    expect(R.per).toEqual({ final: 3, high: 3, medium: 1, low: 0 });
+    expect(R.at.length).toBe(3);
+    expect(Number.isInteger(R.card[1] * B.travel)).toBe(true); // whole tiles a loop: the rags' read closes
+    for (const way of [1, -1] as const) R.at.forEach((at, n) => {
+      const [px, py, half] = armAt(at, way), [tx, ty] = armAt(at + 0.01, way), [x, y, turn, long] = ragAt(n, way);
+      const fx = x - 0.5 * long * Math.cos(turn), fy = y - 0.5 * long * Math.sin(turn);
+      expect(long).toBe(R.long);
+      expect(Math.hypot(fx - px, fy - py)).toBeCloseTo(R.foot * half, 9); // its foot: out from the arm's middle line by its share of the arm's half width
+      expect(Math.hypot(fx - ex, fy - ey)).toBeGreaterThan(Math.hypot(px - ex, py - ey)); // on the side away from the eye
+      expect(Math.cos(turn) * (tx - px) + Math.sin(turn) * (ty - py)).toBeGreaterThan(0); // it runs toward the tip: the bands flow the other way, in toward the eye
+      expect(Math.hypot(x - ex, y - ey)).toBeGreaterThan(Math.hypot(fx - ex, fy - ey)); // and outward
+      expect(Math.hypot(fx - ex, fy - ey)).toBeGreaterThan(HURRICANE.ring + HURRICANE.tube); // no rag in the eye
+    });
+    for (const [tier, per] of [['final', 3], ['high', 3], ['medium', 1], ['low', 0]] as const) {
+      const frame = frameOf('hurricane', 'desktop', tier), o = frame.objects.find((object) => object.part === B.of)!, w = o.box[0] * o.at.scale[0], { asks, draw } = stand();
+      draw(frame);
+      const rags = per > 0 ? asks.slice(-2 * per) : [];
+      expect(rags.length).toBe(2 * per);
+      rags.forEach((ask, i) => {
+        const way = i < per ? 1 : -1, n = i % per, e = ask.matrix;
+        expect(ask.seed).toBeCloseTo(R.seed + 0.11 * n + (way < 0 ? B.seed[2] : 0), 12);
+        expect(ask.bright).toBeCloseTo(B.cover * R.cover, 12);
+        expect(Math.hypot(e[0]!, e[1]!, e[2]!)).toBeCloseTo(R.wide * w, 9);
+        expect(Math.hypot(e[4]!, e[5]!, e[6]!)).toBeCloseTo(R.long * w, 9);
+        expect(ask.frag).toBe(SHEET_FRAG); expect(ask.near).toBeCloseTo(B.before * w, 12);
+      });
+    }
   });
 });

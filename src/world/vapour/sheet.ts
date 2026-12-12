@@ -186,6 +186,18 @@ export const BANDS = {
    * arms' bands lit on it). Drawn before the arms' own cards. A first form: flat cards still, no march.
    */
   between: { turnDeg: 90, run: [0.06, 0.62], per: { final: 4, high: 4, medium: 2, low: 0 }, cover: 0.9, tone: 0.76 },
+  /**
+   * THE RAGS OFF THE RIMS (Dec 12, 2026, 6:15 AM MT, order 278; MOTION 3.20: "rags of cloud tear off the arms' outer
+   * edges and trail behind"; picture Hurricane: thin torn rags curling off the outer rims; the row's lack: no rags).
+   * A first form: short narrow cards whose feet stand inside an arm's outer edge, each run back toward the arm's tip
+   * and turned outward off the arm's line, so the pattern streams off the rim the way the bands came from. Where
+   * along an arm (shares of its run, the tip's side first to draw), the cards an arm at each level, the turn off the
+   * arm's line in degrees, a card's length and width (of the box's width), where its foot stands from the arm's middle
+   * line (of the arm's half width there), its cover for the bands', its tone, the card's four as the text reads them
+   * (one turn: a rag curls) and the first seed. Drawn after the bands. Not slots yet (3.20: "rags and drops are
+   * slots"): they stand where they stand and only stream.
+   */
+  rags: { at: [0.82, 0.62, 0.42], per: { final: 3, high: 3, medium: 1, low: 0 }, turnDeg: 8, long: 0.2, wide: 0.09, foot: 1, cover: 0.65, tone: 0.9, card: [0.3, 1, 1, 0.5], seed: 0.57 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -264,6 +276,19 @@ export function funnelWispAt(loop: number, n: number): [number, number, number, 
 export function armAt(u: number, way: 1 | -1): [number, number, number] {
   const H = HURRICANE, far = H.root + H.out * u ** H.power, a = (H.from + (H.to - H.from) * u) * Math.PI / 180;
   return [H.eye[0] + way * far * Math.cos(a), H.eye[1] + way * far * Math.sin(a) * (way < 0 ? H.lowTall : 1), Math.max(0, Math.min(H.half * Math.sin(Math.PI * u ** H.early) ** H.bell, far - H.clear))];
+}
+
+/**
+ * A rag off an arm's rim, in plain numbers for the drawer and the tests: its card's middle (box widths from the box's
+ * middle), its run's turn in radians and its length (box widths). Its foot stands `foot` of the arm's half width out
+ * from the arm's middle line, on the side away from the eye; it runs toward the arm's tip, turned outward.
+ */
+export function ragAt(n: number, way: 1 | -1): [number, number, number, number] {
+  const R = BANDS.rags, at = R.at[n]!, [px, py, half] = armAt(at, way), [ax, ay] = armAt(at - 0.01, way), [bx, by] = armAt(at + 0.01, way);
+  const run = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / run, ty = (by - ay) / run;
+  const out = (px - HURRICANE.eye[0]) * -ty + (py - HURRICANE.eye[1]) * tx >= 0 ? 1 : -1, nx = -ty * out, ny = tx * out;
+  const c = Math.cos(R.turnDeg * RAD), s = Math.sin(R.turnDeg * RAD), dx = c * tx + s * nx, dy = c * ty + s * ny;
+  return [px + nx * R.foot * half + 0.5 * R.long * dx, py + ny * R.foot * half + 0.5 * R.long * dy, Math.atan2(dy, dx), R.long];
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -432,7 +457,16 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
         draw();
       }
     }
-    u.uTone!.value = 1;
+    // THE RAGS OFF THE RIMS (B.rags): from the outer edge, back toward the tip and outward.
+    const R = B.rags, rags = R.per[pass.frame.format.tier];
+    (u.uCard!.value as Vector4).set(...R.card); u.uTone!.value = R.tone;
+    for (const way of [1, -1] as const) for (let n = 0; n < rags; n += 1) {
+      const [x, y, turn, long] = ragAt(n, way);
+      u.uSeed!.value = R.seed + 0.11 * n + (way < 0 ? B.seed[2] : 0); u.uBright!.value = k * R.cover;
+      matrix.multiplyMatrices(ride, card.makeRotationZ(turn - Math.PI / 2).setPosition(x * w, y * w, 0).scale(size.set(R.wide * w, long * w, 1)));
+      draw();
+    }
+    (u.uCard!.value as Vector4).set(...B.card); u.uTone!.value = 1;
   }
 }, true);
 
