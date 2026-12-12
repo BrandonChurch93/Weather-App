@@ -3,7 +3,7 @@
 // stream's seam, its speed, that every grain stands inside the crescent's box and by the line, the ends, and the winks.
 import { describe, expect, it } from 'vitest';
 import { dustLights, dustShine, nightDress } from '../src/world/small/night';
-import { SILVER_DUST as DUST, NIGHT_BODIES } from '../src/world/small/settings';
+import { CRESCENT_SWIRL, SILVER_DUST as DUST, NIGHT_BODIES } from '../src/world/small/settings';
 
 const body = NIGHT_BODIES[DUST.part]!, line = body.dress.frost!.at;
 const whole = line.slice(1).reduce((sum, at, index) => sum + Math.hypot(at[0]! - line[index]![0]!, at[1]! - line[index]![1]!), 0);
@@ -12,7 +12,8 @@ const sorted = (lights: ReturnType<typeof dustLights>) => lights.map((one) => [o
 describe('the silver dust', () => {
   it('is the clear night crescent\'s, whose dress names the light, and no other body\'s dress changes for it', () => {
     expect(nightDress(body).inner).toEqual({ own: DUST.own });
-    for (const [part, other] of Object.entries(NIGHT_BODIES)) if (other.form === 'crescent' && part !== DUST.part) expect(nightDress(other).inner).toBeUndefined();
+    // Restated Dec 12, 2026 (was: no other crescent names an inner light): the northern lights' crescent names its swirl's (settings: CRESCENT_SWIRL; tests/small-swirl.test.ts).
+    for (const [part, other] of Object.entries(NIGHT_BODIES)) if (other.form === 'crescent' && part !== DUST.part) expect(nightDress(other).inner, part).toEqual(part === CRESCENT_SWIRL.part ? { own: CRESCENT_SWIRL.own } : undefined);
     expect(DUST.grains).toBeLessThanOrEqual(8);
   });
 
