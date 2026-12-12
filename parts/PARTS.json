@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "7b7540271b2d338b1cf2cbfad40d339eea9e7773fa2a3999e87329032a90dcd6",
+      "sha256": "83a0e96393434c011f1eae9d2e08da01644d6abb7c1ab99e00f11bba031d530e",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "67caed69f3884d859dcd6aa39b2d46469a08b11ee211a81bae14db48b1af8852",
+      "sha256": "ce53086c2fabc34756f36997885e4a0e83af2639500b912fff0200a3b3224552",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "d9ce12f1caac0858dc6b08110cc4ef52cbca6c8cb8c021381069aed9cfb8bbae",
+      "sha256": "34b7baaf9694ee61b1be5e5a07a5384016e49e20959e3075352b5d59290a77d7",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -198,7 +198,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/app/hold.ts",
-      "sha256": "1d1ee1bbc5d12c3085329bc2660faf105f571d6569cec94c0598233fdc13356f",
+      "sha256": "660246ff8d58b06f8b7266dacc80f66df28091b7435f5dd45cd9efec06ca88dc",
       "says": "Live, the page's own motion clock, over the one live clock (src/app/hold.ts). It goes on at each frame drawn by the real time since the frame before and by no more than 0.1 s (kit/spec/MOTION.md 2.1, A page that was not being drawn; fault 139): after a hidden tab, a sleep or a frame that ran long, motion goes on from where it stopped and nothing jumps. It stands still while a page opened at the Map holds its opening for the land, for 4 beats at the most (fault 128 B), and goes on from where it stood. World time is not read from it: the runtime reads it for motion alone (the seam's `motionClock`, src/capture/drawn.ts). NOT CAPPED AND NOT HELD: a page told `gate=off` (a builder's word, src/app/address.ts), which is a page whose time a check steps, so a real-time page with `gate=off` jumps as before the cap; and autopilot, whose time is the film's frame number. Pinned by tests/frame-hold.test.ts and, on a page in real time, by tests/live-move.mjs."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "07de70ff6d5809bd3b62e08d664c8905a5a5ee551946f92cfd56358f9695173d",
+      "sha256": "e5061af3a26399774eac88c9333a3df29761876dba1787458bb8d3057aefaa9d",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "fbdf655fb2d617357c367fc8772089bdb7053fbfdd73bff60dba36f042cda6d3",
+      "sha256": "f5bcd79114243241c7e310ffc2a932487152f1fe507e7bd5992660de022482ff",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -446,7 +446,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/tower.ts",
-      "sha256": "5c7455c8eaf361c85d6a55bab6674fd13c98e0225942b64a9ef870aabebb890b",
+      "sha256": "7803446d7860fc6043e288b73308801c9f6a66068251b6f88bebb6151da35bc9",
       "says": "The Storm page's glass thundercloud (MOTION 8.3). Built, a first version, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createTowerDrawer in tower.ts, the numbers in settings.ts under TOWER): three pieces at their staged boxes, the anvil a ring of uneven balls round a level oval with a spine inside, the column ten rings of thirteen small balls swelling at the foot and under the anvil, the dish a dark turned bowl a quarter taller than its box; every ball its own closed body by the world's own shape (fitLobes, buildCloudGeometry, by import), dressed by the glass's own dress as solid glass at the full grade; the cloud inside is the dress's own body of vapour by formula (five soft masses in the anvil, four in the column); the lightning is the world's bolt by import, from under the anvil to just over the dish, on the frame's lightning.strike, drawn in the glass pass and in the sea's image, its light in the cloud one band of the dress's own inner light in the lightning's colour; it forms in a move by the dress's own arrival; at a size's lower levels its balls are divided less by the size's own row (TOWER.less; fault 144): 35,752 triangles whole on Desktop and iPad and 31,272 on iPhone, in capture and at high; Desktop 17,852 at low; iPad 22,752 at medium and 17,852 at low; iPhone 15,332 at medium and 13,232 at low; each drawn three times a frame where the sea's image holds it and twice where it does not (TOWER.less, mirror: out of the image at low on every size and at medium on iPhone, in at high and final; fault 144, item 1, the lead's ruling of Dec 6, 2026, 10:23 PM MT; tests/stage-mirror.test.ts); every mesh at every size and level is pinned as closed bodies (no open edge, a volume over 0, finite normals; tests/stage-tower.test.ts). It was a stand-in of three bobbing boxes until then. WHAT IT STILL LACKS, most first: the cloud is not seen THROUGH clear glass (a solid ball is a lens: it shows the dark sky upside down, and the vapour by formula fills each ball as one flat milky tone, so it reads as a heap of frosted marbles; a cloud seen through clear bubbles needs the vapour's own body inside the tower by its drawer, with the bubbles as shells); a net of rings (every ball inside the silhouette shows its whole outline; the dress has no way to hold the bright line to the outer outline); the column is a heap of marbles, not a bubbled skin; the anvil's balls are still too tall and its middle has no dome; the dish is a near black bowl with one glare where the picture's is a clear dish with a dark foot, one bright lip and water running off its rim; the bolt is a line laid on the front, not inside the vapour; no lightning.glow (the violet light crawling up the tower) and no gust; no warm glint on the anvil's left end; the forming reads as frosted balls, not as clear glass arriving; no rain under the dish (the rain's builder's); the meshes and dresses of the layout in hand at its three levels are made in the drawer's door behind the preloader (warmBuffers, the world's seam; fault 149), from the config alone, ONE slice a call (the dish whole, a piece of balls begun, or TOWER.door.balls more balls of it), the door answering more while a piece is left; the app does not call the world's door yet, so until it does a level's mesh is still made in the frame the level first comes; when no mesh is left a call of the door is handed on to each dress's own door (the glass's warmBuffers), so the GPU's buffers and programs of a dress are made behind the preloader too; the whole tower's cloud as one body for the vapour's drawer (towerBody) is hung behind one word, TOWER.body.hung, which stands at false: hung, the balls are shells with no cloud of their own and the vapour's one body is drawn in the sea's image and behind the glass, and at its starting numbers it darkens the tower on the fixed still (measured Dec 6, 2026, 10:33 PM MT), so the dress's own cloud stands until the vapour's row is lighter (tests/stage-body.test.ts); the strike's two ends are handed to the world's lights by towerStrikeEnds."
     },
     {
@@ -758,7 +758,7 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "349d02ba9161dbd44c0ecbf9d284f407cc4207ea00be3e6dcaa897405a31d880",
+      "sha256": "82af460c7414aa9e6f22e344898e653ed1da568eea4fac30db633d1332a14e96",
       "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It lacks: a stream that visibly feeds and sheds it (the run passes behind it and the top stream's grains end in it), its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number."
     },
     {
@@ -766,8 +766,8 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/run.ts",
-      "sha256": "5b13346c0b09ec34f736ba8307daae278076578ece31023d65d7482c08420cc2",
-      "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. Its look (a second form, Dec 11, 2026, by the lead's eye on the first: chalk where the picture is dark brown): tan dust where it is thin and the heap's brown where it is thick, both under the fills at gains set by eye, grain in small cells with a tenth of them dark specks; three sizes of billow, the second drifting through the first at half its speed (whole patterns a loop), tear it from the middle line out; each plume opens to a fifth of the box's width, rides a wave that grows with the way from its curl, has rounder billows than the streaks on the glass and a brown clump where it leaves the curl. It lacks: the dust on the glass's own face, wisps as wide and as soft as the picture's (they are cut cards with a noise in them, not lit matter with depth), dust off the tails, the heap fed and shed by it, its image in the water, any depth (it is flat in the box's plane). Its events (src/world/dust/events.ts, a first form, Dec 11, 2026): in a gust it runs faster, half as much dust again runs, and its plumes stand half as long again; in a lull it runs slower and three quarters of it is gone from the glass; each event carries it a whole number of pattern lengths, so the frame after an event is the frame the loop gives. They lack: the cat's paw on the water (the water's), a gust in the air's own dust."
+      "sha256": "6a90f7a2294efeda9311616d1ef07d1b46027f694cc35840b67792b9ee8be5a1",
+      "says": "The dust that runs along the three glass streams, round their curls and off them downwind (MOTION 3.15, Leading). Built, a first form well below the picture, Dec 11, 2026 (the lead's order 278: missing parts first, each as a first form that runs): one flat veil a stream, laid along the stream's own path (its run and its curl, `STREAMS.three` of src/world/glass/streams.ts, read and not changed) a little behind the glass, and one veil off each curl, downwind, longer in a stronger wind; one mesh and one draw in the pass `behind`, so the glass shows it through itself; carried by the glass's own matrix (its hover and its turn). Its streaks travel toward the curl a whole number of pattern lengths a loop, by 6% of the wind at the sculpture (12 at most), half as fast under reduced motion. Drawn at every level. Its look (a second form, Dec 11, 2026, by the lead's eye on the first: chalk where the picture is dark brown): tan dust where it is thin and the heap's brown where it is thick, both under the fills at gains set by eye, grain in small cells with a tenth of them dark specks, each round and of its own size; three sizes of billow, the second drifting through the first at half its speed (whole patterns a loop), tear it from the middle line out; each plume opens to a fifth of the box's width, rides a wave that grows with the way from its curl, has rounder billows than the streaks on the glass and a brown clump where it leaves the curl. Its cloud (a first form, Dec 11, 2026): one wide soft card of tan dust along each stream's run, begun upwind of its tail and gone by the run's end, drawn under the veils, with no grain and no brown in it; and, by the lead's eye of 5:09 PM MT, the plumes' edges are softer and their specks fewer toward their ends, and the plume is shorter, so in a gust it stops short of the hours' rows on Desktop. It lacks: the dust on the glass's own face, wisps as wide and as soft as the picture's (the cloud is three cut cards with a noise in them, not lit matter with depth), the heap fed and shed by it, its image in the water, any depth (it is flat in the box's plane). Its events (src/world/dust/events.ts, a first form, Dec 11, 2026): in a gust it runs faster, half as much dust again runs (the torn edges fill), and its plumes stand two fifths as long again; in a lull it runs slower and half of it is gone from the glass; each event carries it a whole number of pattern lengths, so the frame after an event is the frame the loop gives. They lack: the cat's paw on the water (the water's), a gust in the air's own dust."
     },
     {
       "name": "dust-grains",
@@ -1078,7 +1078,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "09ab5494d078f2596229ac1c1e9c4463853773a05631e4b1e16661b6ddcfda91",
+      "sha256": "38cf8ae50e01efe92f48c692d65b7a9873ecd9d848fb71c3d445d008473a1f23",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1166,7 +1166,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/cloud-banks/index.ts",
-      "sha256": "b4f1ceefd101be33ca1c1c7f7f8704b5fc8e2ddc28b5dda12bb3d1493aa5e5fd",
+      "sha256": "075407860b200b1ec390448fe3dda08f36a284bf64a5b1e599127d3b975a0976",
       "says": "The Map's cloud layer: the banks of cloud over the land, as approved 12 has them (kit/spec/SCREENS.md, the Map: \"Glass cloud banks lie over the slab, as thick as the cover\"). A FIRST MAKING, Dec 11, 2026 (the data's seat, on the lead's order 278: missing parts first, each as a first form that runs): on the Cloud layer, white sheets lie one over another a little over the slab's top, across the rectangle of the day's cloud field, laid as the land is laid. Where a bank stands is the field's cover at the hour the Map shows (cloud.png, percent of the sky), read as the Map's words read it; a higher sheet is drawn only where the bank is thicker, so a bank heaps toward its middle; its broken edge is a grain of the file's own that drifts and closes with the loop. The banks ride the slab (they come as the land comes). No cover, no bank. LACKS: the banks are flat sheets, not glass bodies (the vapour's seat can stand its bodies in their place: src/world/vapour/); they take no light of the hour (the same white by day and by night) and cast no shade on the land; the spiral over the Great Lakes and the heaped mass of the picture are not shaped, only what the field's cover gives; on a live page nothing is drawn (the made day's field is the one read; the live field of the data's repository is not yet handed to the drawer); the look is not judged."
     },
     {

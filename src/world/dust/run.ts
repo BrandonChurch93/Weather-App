@@ -74,6 +74,20 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
     }
     for (let i = 0; i < points.length - 1; i++) { const a = first + 2 * i; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   };
+  // The clouds first, so the veils and the plumes are drawn over them: one wide soft card along each stream's run, begun upwind of its tail
+  // (the wind is from screen left, MOTION 3.0) and gone by the run's end.
+  STREAMS.three.forEach((_stream, index) => {
+    const C = RUN.cloud, wayPoints = streamWay(widthM, index, nRun, nCurl).slice(0, nRun), tail = wayPoints[0]!, next = wayPoints[1]!;
+    const l = Math.hypot(next.x - tail.x, next.y - tail.y) || 1, ux = (next.x - tail.x) / l, uy = (next.y - tail.y) / l, long = wayPoints[wayPoints.length - 1]!.s;
+    const points = [];
+    for (let k = C.steps; k >= 1; k--) {
+      const d = (k / C.steps) * C.before * widthM;
+      const q = 1 - k / C.steps, rise = q * q * (3 - 2 * q);
+      points.push({ x: tail.x - ux * d, y: tail.y - uy * d, z: tail.z, nx: tail.nx, ny: tail.ny, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: -d / widthM, here: C.full * rise });
+    }
+    for (const p of wayPoints) points.push({ ...p, half: C.wide * widthM, here: C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
+    strip(points, index + 2 * STREAMS.three.length);
+  });
   STREAMS.three.forEach((stream, index) => {
     const wayPoints = streamWay(widthM, index, nRun, nCurl), half = (p: WayPoint) => Math.min(p.most, Math.max(RUN.wideTubes * p.r, RUN.wideLeast * widthM));
     strip(wayPoints.map((p) => ({ ...p, half: half(p) })), index);
