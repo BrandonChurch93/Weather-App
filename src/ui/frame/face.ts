@@ -118,6 +118,23 @@ export function dimShare(move: MoveNow | null | undefined, drawn: Pick<Address, 
   return drawn.route === 'search' ? searchSide(move, drawn) : 1;
 }
 
+/**
+ * Search's ground where Search covers the canvas (the screens' panel `search-ground`, the scene soft and dimmed): how
+ * much of it stands in a move to or from Search. It rises over the WHOLE move opening and goes over the whole move
+ * closing, under whichever side is drawn, so the words of the side left go into a scene already going soft and the
+ * field arrives over one half soft. Before this it came with Search's side alone (`coverShare`), and at the move's
+ * half the scene stood bare and sharp, no word on it (MEASURED Dec 11, 2026, CAPTURE, iPhone 393, stills at eighth
+ * beats). null outside such a move, on Desktop, iPad and Glance, and in the reduced fade: the ground is then the
+ * drawn screen's own, whole.
+ */
+export function groundShare(move: MoveNow | null | undefined, frame: Pick<FrameLayout, 'layout'>): number | null {
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'glance') return null;
+  if (!move || move.state.done || !move.state.running || move.move.name === 'reduced-fade') return null;
+  if ((move.from.route === 'search') === (move.to.route === 'search')) return null;
+  const share = Math.min(1, Math.max(0, move.state.share));
+  return move.to.route === 'search' ? share : 1 - share;
+}
+
 /** In a move to or from Search: the side drawn by its half of the move, the side left 1 to 0 over the first, the side arrived at 0 to 1 over the second. Else 1. */
 function searchSide(move: MoveNow | null | undefined, drawn: Pick<Address, 'route'>): number {
   if (!move || move.state.done || !move.state.running || move.move.name === 'reduced-fade') return 1;
@@ -290,10 +307,16 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // The Back pill's panel arrives and leaves with the pill on the page.
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
+  let lentGround = false;
   if (panelsOf && address.ui && frame.layout !== 'glance') {
     // A screen's ground (iPhone Search's soft, dimmed scene) lies under every control: it is handed first.
-    const own = cover < 1 ? panelsOf(props).map((panel) => ({ ...panel, phase: panel.phase * cover })) : panelsOf(props);
-    out.panels = [...own.filter((panel) => panel.id === GROUND_PANEL), ...out.panels, ...own.filter((panel) => panel.id !== GROUND_PANEL)];
+    // In a move to or from such a Search the ground rises and goes over the whole move (`groundShare`): on Search's
+    // side by that share, not by the side's own half; on the other side it is lent from Search's, handed first too.
+    const rise = groundShare(props.move ?? null, frame), move = props.move ?? null;
+    const own = panelsOf(props).map((panel) => (panel.id === GROUND_PANEL ? (rise === null ? panel : { ...panel, phase: panel.phase * rise }) : cover < 1 ? { ...panel, phase: panel.phase * cover } : panel));
+    const lent = rise !== null && move && address.route !== 'search' ? panelsOf({ ...props, address: move.to.route === 'search' ? move.to : move.from }).filter((panel) => panel.id === GROUND_PANEL).map((panel) => ({ ...panel, phase: panel.phase * rise })) : [];
+    lentGround = lent.length > 0;
+    out.panels = [...lent, ...own.filter((panel) => panel.id === GROUND_PANEL), ...out.panels, ...own.filter((panel) => panel.id !== GROUND_PANEL)];
   }
   out.panels = pressedPanels(out.panels, props.touch ?? null);
   out.panels = lookPanels(out.panels, address.look ?? null);
@@ -304,7 +327,9 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const list = out.panels.find((panel) => panel.id === UNDER_CUT_BY)?.rect ?? null;
   const cut = (rect: Box): boolean => list !== null && centreIn(rect, list);
   // Every icon names the panel it stands on, among the panels handed in this frame.
-  const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, out.panels);
+  // A ground lent from Search is under this screen's icons, not their glass: they are drawn as at rest and go soft with the scene.
+  const stood = lentGround ? out.panels.filter((panel) => panel.id !== GROUND_PANEL) : out.panels;
+  const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, stood);
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
   // Every icon of the screen in view is handed: one that stands on a glass panel is drawn over it (`icons-on-panels`).
   const own = (cover < 1 ? iconsOf(props).map((icon) => ({ ...icon, phase: icon.phase * cover })) : iconsOf(props)).map(named);
