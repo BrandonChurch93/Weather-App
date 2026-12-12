@@ -25,5 +25,6 @@ describe('the far air of Cold and Hot', () => {
   it('Cold\'s sea smoke: 100 degrees wide, 2.5 under the horizon to 5.5 over it, 60 m away, 0.06 of that deep', () => { expect(boxOf('cold', 'world.sea-smoke')).toEqual(far(100, -2.5, 5.5, 60, 0.06).map((n) => Number(n.toFixed(9)))); });
   // HOT'S HAZE (the lead's ruling of Dec 8, 2026, 5:23 and 5:26 AM MT, and its word of 5:36 PM: its own commit behind Cold's).
   // RESTATED the same day: the box was -0.28 to 2.2 degrees; it is -3 to 3 (src/scenes/hot/settings.ts, HAZE).
-  it('Hot\'s haze: 100 degrees wide, 3 under the horizon to 3 over it, 20 m away, 0.06 of that deep', () => { expect(boxOf('hot', 'world.haze')).toEqual(far(100, -3, 3, 20, 0.06).map((n) => Number(n.toFixed(9)))); });
+  // RESTATED Dec 12, 2026 (a line that pins an old number): the box was -3 to 3 degrees; it is -4.5 to 1.8 (the steam on the water under the line).
+  it('Hot\'s haze: 100 degrees wide, 4.5 under the horizon to 1.8 over it, 20 m away, 0.06 of that deep', () => { expect(boxOf('hot', 'world.haze')).toEqual(far(100, -4.5, 1.8, 20, 0.06).map((n) => Number(n.toFixed(9)))); });
 });
