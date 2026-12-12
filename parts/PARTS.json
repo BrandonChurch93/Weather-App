@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "481bc3740e2908f8e7310968abc5a4471bf0c3377c3d1e2d132cb769997ab635",
+      "sha256": "e347f5ae7cc282e56beda87ff0b9a332208073255c148003546eb7ee3bd946d5",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "88e0bcaa1e0246389425068908c878922a8ff1dc7e7c5f2546f84b2706f10978",
+      "sha256": "a60bfce51e7c769a9daceef0e8a9e10d45edd40ed089648dc37d84df74b493ab",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
