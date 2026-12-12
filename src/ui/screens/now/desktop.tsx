@@ -353,6 +353,18 @@ function restAfter(whole: string, begins: string): string | null {
   return whole !== begins && begins !== '' && whole.startsWith(begins) ? whole.slice(begins.length) : null;
 }
 
+/** Desktop and iPad: half the tab pill's width, reference px. MEASURED on live pages, Dec 12, 2026: the pill 244 px wide at 1408x792 and at 1194x834, 209 at 1024x768 (0.857 of it). */
+export const TAB_PILL_HALF = 122;
+
+/**
+ * The body's line as drawn over its width by the table (`lineWide`: the table's heavier weight; the body is lighter).
+ * MEASURED on live pages, Dec 12, 2026: "Saturday, December 12 · 10:14 AM · No connection · Updated 8:45 AM" drawn 500 px
+ * wide at 1408x792 for the table's 527 (0.949); "No connection · Updated 9:59 AM" 222 for 233.4 at 393x852 (0.951).
+ * Taken a little over, so the line is never read as shorter than it is. Before it Desktop lost its weekday to a line
+ * that stood 24 px clear of the pill.
+ */
+export const BODY_OF_TABLE = 0.96;
+
 /** Short: the room the date line keeps from the tab pill beside it. START: no page of the kit gives it; the reading pages' marks keep the same 8 px from a control. */
 export const SHORT_LINE_CLEAR = 8;
 
@@ -399,9 +411,22 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
-  // Short: the line ends before the tab pill, with a note or with none (`lineBesidePill`).
-  const tabs = frame.layout === 'short' ? controlPlaces(frame, 'now', false).tabPill : null;
-  const fitted = tabs && at.space === 'frame' ? lineBesidePill(lineIn(form), state.note, (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // The line ends before the control that stands at its height on its right (`lineBesidePill`). Short: the tab pill,
+  // with a note or with none. With a note, iPhone: the search button; Desktop and iPad: the tab pill. SEEN Dec 12, 2026
+  // on live pages with the connection cut: at 393x852 "Saturday, December 12 · No connection · Updated 8:58 AM" ran
+  // under the button and past the page's edge; at 1194x834 and 1024x768 "Saturday, December 12 · 10:38 AM · No
+  // connection · Updated 9:59 AM" ran under the pill, "Now" printed over the time. With no note these three are as they were.
+  const controls = controlPlaces(frame, 'now', false);
+  const framed = at.space === 'frame';
+  const room =
+    frame.layout === 'short'
+      ? framed && controls.tabPill ? (controls.tabPill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s : null
+      : state.note === null
+        ? null
+        : frame.layout === 'iphone'
+          ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
+          : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
