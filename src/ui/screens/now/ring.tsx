@@ -8,7 +8,7 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
-import { HOUR_ROW, HourStackWords, RING_NEAR, dotPlaces } from './hourWords';
+import { CHANCE_BESIDE_GAP, HOUR_ROW, HourStackWords, RING_NEAR, chanceBeside, chanceSeat, dotPlaces, onFace } from './hourWords';
 import { hoursShown } from './hoursFrom';
 import { onTheHour } from '../shared/words';
 import { limitUnder } from '../../frame/ink';
@@ -343,12 +343,6 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
   );
 }
 
-/** The hour of the clock face a written time stands at: "8 PM" gives 8, "7:42 PM" gives 7.7. */
-function onFace(text: string): number | null {
-  const found = /^(\d{1,2})(?::(\d{2}))?/.exec(text);
-  return found ? (Number(found[1]) % 12) + (found[2] ? Number(found[2]) / 60 : 0) : null;
-}
-
 /** The most a line of the label role takes, CSS px: small capitals, its letters spread by the role's tracking. */
 function labelWide(text: string, frame: ScreenProps['frame']): number {
   const size = roleSize('label', frame.layout);
@@ -378,11 +372,16 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const [nudgeX, nudgeY] = ring.nudge?.[face] ?? [0, 0];
     // The box of the label's type, for the scene's shade (`block`, contract.ts): as wide as its widest line, hung as
     // the part is (centred on its point), from 2 px over its top (the label's line box) down its two or three lines.
-    const wide = Math.max(labelWide(label.text, frame), frame.px(lineWide(temp.text, roleSize('value', frame.layout))), pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0);
-    const high = frame.px(pop ? 60 : 41);
+    // The lowest hour of a ring that stands close over the week row has its chance of rain beside its temperature (hourWords.tsx, `CHANCE_BESIDE`; fault 449): two lines, and the box reaches as far left as right.
+    const beside = pop !== undefined && chanceBeside(frame.layout, label.text);
+    const tempWide = frame.px(lineWide(temp.text, roleSize('value', frame.layout)));
+    const popWide = pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0;
+    const wide = Math.max(labelWide(label.text, frame), tempWide, beside ? tempWide + 2 * (frame.px(CHANCE_BESIDE_GAP * roleSize('value', frame.layout)) + popWide) : popWide);
+    const three = pop !== undefined && !beside;
+    const high = frame.px(three ? 60 : 41);
     const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
     const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
-    const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, pop ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
+    const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, three ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
     // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
     const flow = flowOf(props, `hour:${k}`);
     out.push({
@@ -396,8 +395,17 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       ) : (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
-          <T role="value" style={RING_NEAR}>{temp.text}</T>
-          {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
+          {pop && beside ? (
+            <span style={{ position: 'relative', display: 'flex' }}>
+              <T role="value" style={RING_NEAR}>{temp.text}</T>
+              <span data-beside="1" style={chanceSeat(1, frame.px(roleSize('value', frame.layout)), frame.px(roleSize('chanceOfRain', frame.layout)), ring.gap ?? frame.px(4))}><T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T></span>
+            </span>
+          ) : (
+            <>
+              <T role="value" style={RING_NEAR}>{temp.text}</T>
+              {pop ? <T role="chanceOfRain" style={RING_NEAR}>{pop.text}</T> : null}
+            </>
+          )}
         </span>
       ),
     });
