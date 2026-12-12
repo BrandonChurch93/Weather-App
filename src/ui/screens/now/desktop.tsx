@@ -127,6 +127,8 @@ interface NameEnd {
   end: number;
   high: number;
   word: number;
+  /** Short, where the pill has no room between the name and the tab pill: its left edge and its middle from the block's corner, px of the frame (`pillAway`). */
+  away?: { x: number; mid: number };
 }
 
 /** The place's name as a layout writes it: with its state (the canonical form) or alone. */
@@ -159,13 +161,36 @@ function nameEnd(props: ScreenProps, form: 'canonical' | 'short'): NameEnd | nul
     const share = here.startsWith(was) ? Math.min(1, 2 * flow.arrange) : was.startsWith(here) ? Math.max(0, 2 * flow.arrange - 1) : flow.arrange < 0.5 ? 0 : 1;
     end = wide(was) + (end - wide(was)) * share;
   }
-  return { end, high, word: px('rowWord') };
+  const seat: NameEnd = { end, high, word: px('rowWord') };
+  const away = flow ? null : pillAway(frame, seat);
+  return away ? { ...seat, away } : seat;
+}
+
+/**
+ * Short: the pill after the name ends before the tab pill, or stands after it. FOUND on live stills of 0445c157
+ * (Dec 12, 2026): at 560 x 320 "Seal Beach" and its "Add" pill reached 11 px into the tab pill; by the type's widths
+ * "Colorado Springs" and its pill reach 27 px into it at 667 x 375. Where the pill at its widest word ("Added") does
+ * not end 8 px before the tab pill it is seated 8 px after the tab pill's right end, its middle on the tab pill's:
+ * there is room there on every Short frame (at 560 px wide, 91 px before the search button). The line of R34 stays
+ * after the name. START: no page of the kit seats the pill on Short.
+ */
+function pillAway(frame: FrameLayout, seat: NameEnd): { x: number; mid: number } | null {
+  if (frame.layout !== 'short') return null;
+  const tabs = controlPlaces(frame, 'now', false).tabPill;
+  const on = placeOn(frame);
+  if (!tabs || on.at.space !== 'frame') return null;
+  const widest = Math.max(lineWide(copy.action.add, seat.word), lineWide(copy.action.added, seat.word)) + 2 * ADD.pad * frame.s;
+  const before = tabs.x - (SHORT_PILL_HALF + SHORT_LINE_CLEAR) * frame.s;
+  if (on.at.x + seat.end + ADD.gap * frame.s + widest <= before) return null;
+  return { x: tabs.x + (SHORT_PILL_HALF + SHORT_LINE_CLEAR) * frame.s - on.at.x, mid: tabs.y + tabs.height / 2 - on.at.y };
 }
 
 /** The pill's box from the block's corner, px of the frame, for the word it holds: 12 px after the name, its middle on the name's. */
 function pillBox(seat: NameEnd, word: string, s: number): { x: number; y: number; width: number; height: number } {
   const height = ADD.height * s;
-  return { x: seat.end + ADD.gap * s, y: (seat.high - height) / 2, width: 2 * ADD.pad * s + lineWide(word, seat.word), height };
+  const width = 2 * ADD.pad * s + lineWide(word, seat.word);
+  if (seat.away) return { x: seat.away.x, y: seat.away.mid - height / 2, width, height };
+  return { x: seat.end + ADD.gap * s, y: (seat.high - height) / 2, width, height };
 }
 
 /** What a place offers: true where it is neither saved nor the current place. */
@@ -201,7 +226,10 @@ function AddPill({ s, seat, place, offer, full, bars, save }: { s: number; seat:
   if (!held && !offer) return null;
   const box = pillBox(seat, held ? copy.action.added : copy.action.add, s);
   // With the text size raised (R44) the name and the word are wider by f: the pill follows them on the page.
-  const at: CSSProperties = { position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
+  // Seated after the tab pill (`pillAway`) it hangs on no word's width.
+  const at: CSSProperties = seat.away
+    ? { position: 'absolute', left: box.x, top: box.y }
+    : { position: 'absolute', left: `calc(${seat.end}px * ${F} + ${ADD.gap * s}px)`, top: `calc((${seat.high}px * ${F} - ${box.height}px) / 2)` };
   const look: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', width: `calc(${2 * ADD.pad * s}px + ${box.width - 2 * ADD.pad * s}px * ${F})`, height: box.height, borderRadius: box.height / 2, background: `var(--page-glass, ${FLAT.glass})`, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px var(--page-edge, ${FLAT.edge})` };
   if (held) return <span role="status" data-add="added" style={{ ...at, ...look }}><T role="rowWord" lit>{copy.action.added}</T></span>;
   // `data-glass-of`: the name of the pill's glass on the canvas (`screenPanels`), which the pointer reads before the part's.
@@ -325,6 +353,18 @@ function restAfter(whole: string, begins: string): string | null {
   return whole !== begins && begins !== '' && whole.startsWith(begins) ? whole.slice(begins.length) : null;
 }
 
+/** Desktop and iPad: half the tab pill's width, reference px. MEASURED on live pages, Dec 12, 2026: the pill 244 px wide at 1408x792 and at 1194x834, 209 at 1024x768 (0.857 of it). */
+export const TAB_PILL_HALF = 122;
+
+/**
+ * The body's line as drawn over its width by the table (`lineWide`: the table's heavier weight; the body is lighter).
+ * MEASURED on live pages, Dec 12, 2026: "Saturday, December 12 · 10:14 AM · No connection · Updated 8:45 AM" drawn 500 px
+ * wide at 1408x792 for the table's 527 (0.949); "No connection · Updated 9:59 AM" 222 for 233.4 at 393x852 (0.951).
+ * Taken a little over, so the line is never read as shorter than it is. Before it Desktop lost its weekday to a line
+ * that stood 24 px clear of the pill.
+ */
+export const BODY_OF_TABLE = 0.96;
+
 /** Short: the room the date line keeps from the tab pill beside it. START: no page of the kit gives it; the reading pages' marks keep the same 8 px from a control. */
 export const SHORT_LINE_CLEAR = 8;
 
@@ -371,9 +411,22 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
-  // Short: the line ends before the tab pill, with a note or with none (`lineBesidePill`).
-  const tabs = frame.layout === 'short' ? controlPlaces(frame, 'now', false).tabPill : null;
-  const fitted = tabs && at.space === 'frame' ? lineBesidePill(lineIn(form), state.note, (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // The line ends before the control that stands at its height on its right (`lineBesidePill`). Short: the tab pill,
+  // with a note or with none. With a note, iPhone: the search button; Desktop and iPad: the tab pill. SEEN Dec 12, 2026
+  // on live pages with the connection cut: at 393x852 "Saturday, December 12 · No connection · Updated 8:58 AM" ran
+  // under the button and past the page's edge; at 1194x834 and 1024x768 "Saturday, December 12 · 10:38 AM · No
+  // connection · Updated 9:59 AM" ran under the pill, "Now" printed over the time. With no note these three are as they were.
+  const controls = controlPlaces(frame, 'now', false);
+  const framed = at.space === 'frame';
+  const room =
+    frame.layout === 'short'
+      ? framed && controls.tabPill ? (controls.tabPill.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s : null
+      : state.note === null
+        ? null
+        : frame.layout === 'iphone'
+          ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
+          : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the

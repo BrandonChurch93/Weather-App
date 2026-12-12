@@ -78,10 +78,10 @@ describe("the blizzard's plume", () => {
     }
   });
 
-  it('draws fewer cards at a lower level, those at the glass kept: three in a capture and at high, two at medium, none at low (the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
-    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 });
+  it('draws fewer cards at a lower level, those at the glass kept: three in a capture and at high, two at medium and at low (the low level\'s old none: the frame\'s draws have a line by level, config tiers.budgets; the lead\'s ruling of 6:11 PM MT, Dec 8, 2026)', () => {
+    expect(P.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 1 }); // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: low 3, no card at low)
     const seeds = P.cards.map((one) => one[5]);
-    for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 0]] as const) {
+    for (const [tier, cards] of [['final', 3], ['high', 3], ['medium', 2], ['low', 2]] as const) {
       const { asks, draw } = stand();
       draw({ ...blizzard, format: { ...blizzard.format, tier, capture: tier === 'final' } });
       // The last of the row stand: the nearest the wind's line, the last with the whole of the cover and of the light (third form, Dec 11, 2026).

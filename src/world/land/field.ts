@@ -57,7 +57,8 @@ function fieldGround(grid: FieldGrid, layer: FieldLayer, width: number, height: 
  * The Temperature layer's light for each texel of a picture `width` by `height` laid over the field's own rectangle (the
  * land's pictures cover the `temp` layer's rectangle), row by row from the north-west: three numbers a texel, red, green
  * and blue in the measure of `NIGHT.day`. A texel takes the mean of the field's cells under it, less the lapse for its
- * height over the broad ground about it (`relief`; none: no lapse); one with no cell keeps the day's.
+ * height over the broad ground about it (`relief`; none: no lapse), and less of that light where its ground falls toward
+ * the south-east (`FIELD.temp.shade`: the ranges' own shade); one with no cell keeps the day's.
  */
 export function fieldLight(picture: Picture, layer: FieldLayer, width: number, height: number, relief: FieldRelief | null = null, grid: FieldGrid | null = null, set: typeof FIELD.temp = FIELD.temp): Float32Array {
   const out = new Float32Array(width * height * 3), day = NIGHT.day, count = width * height;
@@ -73,7 +74,7 @@ export function fieldLight(picture: Picture, layer: FieldLayer, width: number, h
     }
     if (cells > 0) degrees[v * width + u] = sum / cells;
   }
-  const lapse: number = set.lapseFKm;
+  const lapse: number = set.lapseFKm, shade = new Float32Array(count).fill(1), deep: number = set.shade.deep;
   if (relief && lapse !== 0) {
     const high = new Float32Array(count), land = new Float32Array(count);
     for (let v = 0; v < height; v++) for (let u = 0; u < width; u++) {
@@ -90,6 +91,11 @@ export function fieldLight(picture: Picture, layer: FieldLayer, width: number, h
     if (grid) ground = fieldGround(grid, layer, width, height, relief, set.ground);
     else { const broad = high.slice(), weight = land.slice(); soften(broad, weight, width, height, Math.max(1, Math.round(set.broad * width)), 3); ground = broad.map((sum, i) => (weight[i]! > 0 ? sum / weight[i]! : high[i]!)); }
     for (let i = 0; i < count; i++) if (land[i]! > 0) degrees[i] = degrees[i]! - (lapse * (high[i]! - ground[i]!)) / 1000;
+    // The ranges' own shade: a place whose ground falls toward the south-east stands away from a light from the north-west.
+    if (deep > 0) for (let v = 0; v < height; v++) for (let u = 0; u < width; u++) {
+      const i = v * width + u, a = Math.max(0, v - 1) * width + Math.max(0, u - 1), b = Math.min(height - 1, v + 1) * width + Math.min(width - 1, u + 1);
+      if (land[i]! > 0) shade[i] = 1 - deep * Math.min(1, Math.max(0, ((land[a]! > 0 ? high[a]! : high[i]!) - (land[b]! > 0 ? high[b]! : high[i]!)) / set.shade.overM));
+    }
   }
   for (let i = 0; i < count; i++) {
     const at = i * 3;
@@ -98,7 +104,7 @@ export function fieldLight(picture: Picture, layer: FieldLayer, width: number, h
     const low: readonly number[] = SEEN_LIGHT[k]!, top: readonly number[] = SEEN_LIGHT[k + 1]!;
     const most = Math.max(low[0]! + (top[0]! - low[0]!) * t, low[1]! + (top[1]! - low[1]!) * t, low[2]! + (top[2]! - low[2]!) * t), held = most > SEEN_HOLD ? SEEN_HOLD / most : 1;
     for (let c = 0; c < 3; c++) {
-      const field = Math.max(0, (low[c]! + (top[c]! - low[c]!) * t) * held - SEEN_BESIDE[c]!) / SEEN_YIELD[c]!;
+      const field = (Math.max(0, (low[c]! + (top[c]! - low[c]!) * t) * held - SEEN_BESIDE[c]!) / SEEN_YIELD[c]!) * shade[i]!;
       out[at + c] = day[c]! + (field - day[c]!) * set.share;
     }
   }
