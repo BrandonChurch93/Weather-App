@@ -52,12 +52,12 @@ describe("Windy's vapour", () => {
     expect(frameOf('clear').objects.filter((object) => object.part === NAME)).toEqual([]);
   });
 
-  it('is the sheet\'s very text on one card a stream and one off each curl, after the glass, WITH the depth test and writing no depth: six at high and in a capture, two at medium, none at low', () => {
+  it('is the sheet\'s very text on one card a stream and one off each curl, after the glass, WITH the depth test and writing no depth: six at high and in a capture, two at medium and at low', () => {
     expect(W.passes).toEqual(['front']);
-    expect(W.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 3 }); expect(W.peel.levelFrom).toEqual({ final: 0, high: 0, medium: 3, low: 3 });
+    expect(W.levelFrom).toEqual({ final: 0, high: 0, medium: 1, low: 1 }); expect(W.peel.levelFrom).toEqual({ final: 0, high: 0, medium: 3, low: 3 });
     expect(STREAMS.three.length).toBe(3);
     // A card a stream, then a card off each curl: the curls' at high and in a capture alone.
-    for (const [tier, count, peel] of [['final', 3, 3], ['high', 3, 3], ['medium', 2, 0], ['low', 0, 0]] as const) {
+    for (const [tier, count, peel] of [['final', 3, 3], ['high', 3, 3], ['medium', 2, 0], ['low', 2, 0]] as const) { // Restated Dec 12, 2026 (order 278, item 2: the low level drew no vapour; old: W.levelFrom low 3 and no card at low)
       const { asks, drawer, draw } = stand();
       expect(drawer.passes).toEqual(['front']);
       draw(frameOf('windy', 'desktop', tier));
@@ -121,7 +121,7 @@ describe("Windy's vapour", () => {
       expect(whirlAt(0.1 + 1 / H.per, n, 1, wide)[4]).toBeCloseTo(whirlAt(0.1, n, 0, wide)[4], 9);
     });
     // On the frame: after the streams' and the curls' cards, a square card a whirl that shows, with the whirl's own streaks, the streams' handed back after.
-    for (const [tier, before] of [['final', 6], ['high', 6], ['medium', 2], ['low', 0]] as const) {
+    for (const [tier, before] of [['final', 6], ['high', 6], ['medium', 2], ['low', 2]] as const) {
       const frame = frameOf('windy', 'desktop', tier), glass = frame.objects.find((object) => object.part === W.of)!, w = glass.box[0] * glass.at.scale[0], { asks, draw } = stand();
       draw(frame);
       const whirls = asks.slice(before), due: number[][] = [];

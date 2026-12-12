@@ -1121,10 +1121,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         funnel ??= dressGlass(r, card(object.box[0] * TORNADO.funnel.card[0], object.box[1] * TORNADO.funnel.card[1]), funnelDress(object.box[0], object.box[1]));
         const a = turn * (pass.frame.reducedMotion === true ? 1 : TORNADO.funnel.turns);
         const k = TORNADO.funnel.lean;
+        formed(funnel, object); // it comes and goes by its own arrival, as the streams do
         funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
       } else {
         const wide = 4 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`). The spiral stands in the cloud's own frame (the cloud's matrix and its share about its low point, as the cloud is drawn), its heart at a named place from the cloud's middle, turned and laid flat as the picture has it: it moves and scales with the cloud (the lead's ruling of Dec 8, 2026, 5:26 AM MT; the stage's box is not read for its place)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
+        formed(spiral, object);
         spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
@@ -1378,7 +1380,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: lit, near: nearU, bySun: byAlt /* the family's line, Dec 12, 2026: a drawer's own shares by the sun's height go by the two ends' mix in a move, as this file's own do */ }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
     const view = frame.format.diagnostic;
     const layer = view === null ? undefined : LAYER_VIEWS.get(view);
