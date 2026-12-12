@@ -835,8 +835,11 @@ export const ICE = {
    * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408). `fromShare`: the share of the carry into the box
    * from which the bodies come in, none there, whole at rest (READ on Ice, Now to the Map, Desktop: the stage first
    * says the gap at beat 3 of the move, where its share is 0.84375, so the fall in the gap is not there whole in one frame).
+   * `openFrom`: the share of the carry from which the open fall under the travelling cloud shrinks, whole there and
+   * none at `fromShare` (READ on the same move: the share is 0.5 at beat 2, where the plate is gone and the cloud
+   * stands over the land; before the mend the open fall stood whole to beat 3 and was cut there in one frame).
    */
-  boxed: { size: 2, fromShare: 0.85 },
+  boxed: { size: 2, fromShare: 0.85, openFrom: 0.5 },
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the

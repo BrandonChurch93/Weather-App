@@ -18,7 +18,7 @@ import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceBoxedSize, iceGoing, iceLeft, iceOpenSize, type IceBody, type IceBox, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -283,7 +283,7 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
   const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
   let placedFor: WorldFrame | null = null, last = { slots: 0, shown: 0, beads: 0, draws: 0, plate: false };
   const put = (body: IceBody, size = 1): void => {
-    if (!(body.grown > 0)) return;
+    if (!(body.grown > 0) || !(size > 0)) return;
     const make: IceMake = body.frost ? 'frost' : 'clear', k = (body.wideM / ICE_MAKES[make]) * body.grown * size;
     groups.get(make)!.push(new Matrix4().makeTranslation(body.x, body.y, body.z).multiply(turn.makeScale(k, k * body.high, k)));
   };
@@ -300,8 +300,9 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
       // In a box under the Map's cloud the eye stands far off: each body is drawn ICE.boxed.size times its own size, coming in with the carry.
-      const size = box.floor == null ? 1 : iceBoxedSize(object.values[RAIN.box.share]);
-      if (!(size > 0)) continue;
+      // The open fall under a cloud on its way into that box shrinks to none where the box begins (ICE.boxed.openFrom); what lies on the plate keeps its own way.
+      const size = box.floor == null ? iceOpenSize(object.values[RAIN.box.share]) : iceBoxedSize(object.values[RAIN.box.share]);
+      if (!(size > 0) && box.floor != null) continue;
       // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
       const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
