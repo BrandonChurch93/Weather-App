@@ -12,7 +12,7 @@ import { LAYOUT_RULES } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart, Values } from './contract';
-import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
+import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces, mapNoteTop } from './group3/chipRoom';
 import { mapStepAlone } from '../../motion/mover';
 import { CHIP_CROSS_BEATS, SLAB_TRAVELLER, chipOver, chipParts, chipWords, chipsWithLand, citiesNamed, crossFade, isTornado, placeChips, stormCity, stormCityNamed, type ChipCross, type ChipKind, type ChipWords, type ChipsInput } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
@@ -62,6 +62,10 @@ const map: ScreenDefinition = {
     const said = state.slot === 'headline' && state.words.length > 0;
     const headline = said ? state.words[0] : step === 0 && !state.bare ? values.get('map.headline')?.text : undefined;
     const line = said ? state.words[1] : step === 0 && !state.bare ? values.get('map.line')?.text : undefined;
+    // A note of `source-down` (SCREENS.md R49: "A note of `source-down` on the Map is the last line of the headline block"; DATA 12.1:
+    // "Warnings unavailable", "Radar unavailable", "Rain map unavailable"). The frame hands it (src/ui/frame/states.ts); until Dec 11,
+    // 2026 the Map drew none, so a visitor was never told (DATA's line of 6:36 PM MT that day).
+    const note = state.bare || state.note === null ? undefined : state.note;
     // The words of a state are marked for the slot they stand in (SCREENS.md 5).
     const marked = said ? { 'data-state-words': 'headline' } : {};
     const label = TYPE_ROLES.label.size[layout];
@@ -73,12 +77,14 @@ const map: ScreenDefinition = {
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
         {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: short ? column : px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{short || at.headline.measure === undefined ? headline : balancedLines(headline, TYPE_ROLES.headline.size[layout], HEADLINE_MEASURED, at.headline.measure).map((words, n, all) => <span key={n} style={{ display: 'block', whiteSpace: 'nowrap' }} data-map-words-line="">{n + 1 < all.length ? `${words} ` : words}</span>)}</p> : null}
         {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, ...lineWhite }} data-map-line="" {...marked}>{line}</p> : null}
+        {note !== undefined ? <span className={typeClass('body')} style={{ marginTop: px(TYPE_ROLES.body.size[layout] * (LINE_PITCH - 1)), ...ONE }} data-state-note="">{note}</span> : null}
       </span>
     ) : (
       <span className={styles.block} data-map-headline="">
         {stamp !== undefined ? <span className={`${styles.row} ${typeClass('label', { lit: true })}`} style={{ marginTop: px(at.headline.stamp), ...ONE }} data-map-stamp="">{stamp}</span> : null}
         {headline !== undefined ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="" {...marked}>{headline}</span> : null}
         {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), ...lineWhite, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
+        {note !== undefined && !phone ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(mapNoteTop(layout, { headline, line })), ...ONE }} data-state-note="">{note}</span> : null}
       </span>
     );
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
@@ -92,14 +98,14 @@ const map: ScreenDefinition = {
         // On a phone the block is as wide as it is set and the line may take two lines, as the chips' room has it.
         block: {
           ...(phone
-            ? { y: -1.5, width: place.headline.width ?? at.headline.width ?? 0, height: 1.5 + (headline === undefined && line === undefined ? at.headline.stamp + roleHigh('label', layout) : at.headline.line + 2 * body * LINE_PITCH) }
+            ? { y: -1.5, width: place.headline.width ?? at.headline.width ?? 0, height: 1.5 + (headline === undefined && line === undefined ? at.headline.stamp + roleHigh('label', layout) : at.headline.line + 2 * body * LINE_PITCH) + (note !== undefined ? TYPE_ROLES.body.size[layout] * LINE_PITCH : 0) }
             : {
                 y: -1.5,
-                width: Math.max(labelWide(stamp, layout), roleWide(headline, 'headline', layout), roleWide(line, 'line', layout)),
-                height: 1.5 + (line !== undefined ? at.headline.line + roleHigh('line', layout) : headline !== undefined ? at.headline.headline + roleHigh('headline', layout) : at.headline.stamp + roleHigh('label', layout)),
+                width: Math.max(labelWide(stamp, layout), roleWide(headline, 'headline', layout), roleWide(line, 'line', layout), roleWide(note, 'body', layout)),
+                height: 1.5 + (note !== undefined ? mapNoteTop(layout, { headline, line }) + roleHigh('body', layout) : line !== undefined ? at.headline.line + roleHigh('line', layout) : headline !== undefined ? at.headline.headline + roleHigh('headline', layout) : at.headline.stamp + roleHigh('label', layout)),
               }),
           // The stamp is lit; the line under the headline is the pictures' 88% (HEADLINE_LINE_WHITE).
-          limit: limitUnder('label.lit', headline !== undefined ? 'headline' : null, line !== undefined ? HEADLINE_LINE_WHITE : null),
+          limit: limitUnder('label.lit', headline !== undefined ? 'headline' : null, line !== undefined ? HEADLINE_LINE_WHITE : null, note !== undefined ? 'body' : null),
         },
         content: (
           <>
@@ -189,12 +195,12 @@ const map: ScreenDefinition = {
         const wordsAt = (id: string): ChipWords | undefined => chipWords(layer, id, values, kindAt(id), warnedAt(id), at);
         const headlineAt = said ? state.words[0] : at === 0 ? values.get('map.headline')?.text : undefined;
         const lineAt = said ? state.words[1] : at === 0 ? values.get('map.line')?.text : undefined;
-        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt });
+        const roomAt = chipRoom(frame, { title, date, stamp: stampWords(at, clock, date, file), headline: headlineAt, line: lineAt, note });
         // A step of the time bar (D516): the towns shown at NOW are taken first, so the count drops none of them; then the rest, to the cap.
         let first: string[] | undefined;
         if (at !== 0) {
           const kindNow = (id: string): ChipKind => (id === address.place ? 'selected' : warnedNow(id) && layer === 'rain' ? 'storm' : 'plain');
-          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow });
+          const roomNow = chipRoom(frame, { title, date, stamp: stampWords(0, clock, date, file), headline: headlineNow, line: lineNow, note });
           first = placeChips({ layout, scale, points, words: (id) => chipWords(layer, id, values, kindNow(id), warnedNow(id), 0), kind: kindNow, ...roomNow, named: citiesNamed(values, [headlineNow, lineNow]) })
             .map((chip) => chip.id);
         }
@@ -202,7 +208,7 @@ const map: ScreenDefinition = {
         return { layout, scale, points, words: wordsAt, kind: kindAt, ...roomAt, first, named: at === 0 ? citiesNamed(values, [headlineAt, lineAt]) : undefined };
       };
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
-      const room = chipRoom(frame, { title, date, stamp, headline, line });
+      const room = chipRoom(frame, { title, date, stamp, headline, line, note });
       const now = chipsNow(HELD.get(nav) ?? null, placingAt(step), [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '), address.view ?? '', time.motionBars);
       // A step of the time bar (MOTION 8.2, City chips): in the first quarter beat of the step's move the chips of the step left
       // stand under the new ones. A number, its unit and the note cross inside a chip that stays; a chip that comes or goes fades whole.

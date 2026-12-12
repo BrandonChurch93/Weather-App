@@ -35,6 +35,15 @@ describe('seed bubbles are cast in the large cloud\'s glass', () => {
     expect(large).toContain('dot(sky, LUMA) * sunNow / max(sn, 1e-6) * (uSeedLook.w * smoothstep(uLineWarm.y, uLineWarm.z, dot(V, S)) * smoothstep(0.0, uLineHueDark, sn))');
   });
 
+  it('the dust is fine seeds in layers of the dome, fixed in the body, thick at the sun side', () => {
+    const d = seeds.dust;
+    expect(large).toContain(`for(int k = 0; k < ${d.layers}; k++){`);
+    expect(large).toContain('vec3 c0 = uLobe[0].xyz; float r0 = uLobe[0].w;');
+    expect(large).toContain('vec3 p = ql + vl * ((c0.z + r0 * (');
+    expect(d.sizeR[0] + d.sizeR[1]).toBeLessThan(0.2 * d.cell); // a speck stays inside its own cell
+    expect(d.at * Math.cos((seeds.lean.turnDeg * Math.PI) / 180)).toBeLessThan(0); // toward the sun's side on Now
+  });
+
   it('nothing in it is chance or the clock', () => {
     const at = large.indexOf('vec3 seedLight(');
     const text = large.slice(at, large.indexOf('\n}\n', at));

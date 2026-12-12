@@ -6,10 +6,11 @@
 // over the two beats its `unform` takes and the type of the screen arrived at comes over the two beats of its
 // `form`. Only where the kit gives type a beat of its own does it keep it: the Warning sheet (8.4, "the sheet's
 // text fades up over the second beat") and Search's list with it.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { MoveNow } from '../../../motion';
 import type { Route, ScreenPart, ScreenProps } from '../contract';
-import { nearClass } from '../../type';
+import { loadConfig } from '../../../core/config';
+import { dipClass, nearClass } from '../../type';
 
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
 const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
@@ -19,10 +20,33 @@ const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humid
  * place with its date, the hero, a screen's headline, the hours with their degrees and the word NOW, the days, the
  * readings and the facts, a reading page's value, line and sentence, the warning's line. In a change of kind these dip
  * (`partShown`). A title, a drawing (the ring, a chart, a trace) and a touch area are the same on both sides and cross.
- * The place's line dips too: the date and the hour differ between kinds (config/showcase.json: 11 of the 25 kinds
- * stand on June 18 at 1:00 PM, the other 14 on other days or hours), and two dates crossed lie one over the other.
  */
 const KIND_DIP = /^(hero|place|headline|hour:|day:|reading:|fact:|own:(now-mark|reading|line|sentence|warning))/;
+/**
+ * Inside a part that dips, the words that are the same on both sides of a change of kind and so keep the cross (the
+ * lead's fault rows of Dec 11, 2026, 6:10 PM MT, "only a value that changes should dip", and the ruling of 7:01 PM MT,
+ * "a word whose text is the same before and after stands; only changed words dip"), by the class of the type's sheet
+ * that names them (src/ui/type/css.ts, `.dipLabel`, `.dipDate`):
+ * - a reading's and a fact's label (WIND, HUMIDITY): always;
+ * - a day's name and an hour's word (2 PM; Desktop's list and the ring), where the two kinds stand at one moment
+ *   (`sameMoment`); else the day is another day, the hour another hour, and the whole part dips;
+ * - the place's part: all of it but the line under the name (the date, the hour, a note of the kind), which dips; where
+ *   the two kinds stand at one moment the date is the same too and the whole part crosses;
+ * - the word NOW on the ring: where the two kinds stand at one moment it stands at one place of the face and crosses;
+ *   else it dips, so it never stands at the new end's place while the icons stand at the old end's (the ruling of Dec 8, 2026, 7:14 PM MT).
+ * A mark in such a part that is not type says which it is by `data-dip`: `value` (an hour's dot, set by its degrees) or `same` (a row's rule).
+ */
+const SAME_LABEL = /^(reading:|fact:)/;
+const SAME_LABEL_AT_ONE_MOMENT = /^(day:|hour:)/;
+const SAME_BUT_DATE = /^place$/;
+const SAME_AT_ONE_MOMENT = /^(place|own:now-mark)$/;
+
+/** True where the two kinds of a change of kind stand at one moment (config.kinds, `testTime`): the date, the hour and the days' names are then the same on both sides. */
+function sameMoment(move: MoveNow): boolean {
+  const kinds = loadConfig().kinds;
+  const [from, to] = [move.from.kind, move.to.kind].map((kind) => (kind ? kinds[kind]?.testTime : undefined));
+  return from !== undefined && from === to && move.from.time === move.to.time;
+}
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -57,7 +81,9 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from'][
  *   2 of the bar; beat 1 of the 2-beat move under a finger) and the side arrived at comes in over the first half of
  *   the beat the new glass clears. So two numbers never stand one over the other (the hero's 84 over 82, seen by the
  *   lead on Dec 11, 2026; the ring's by its ruling of Dec 8, 2026, 7:14 PM MT) and no word stands at the new end's
- *   place while the icons stand at the old end's. Every other part (a title, a drawing), and whoever asks with no
+ *   place while the icons stand at the old end's. Inside such a part the words that are the same on both sides (a
+ *   reading's label, the place's name, a day's name where the two kinds stand at one moment) keep the cross
+ *   (`partSame`), and where the two kinds stand at one moment the place's whole line does. Every other part (a title, a drawing), and whoever asks with no
  *   part's name (the frame's cross of the two sides, the shade behind the type, a screen's icons), keeps the cross
  *   through the vapour's beat, so nothing that is the same on both sides blinks. Only on the screens whose numbers
  *   are the place's. Place to place keeps its cross for every part (line 1130).
@@ -102,19 +128,51 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const clears = !places && part !== undefined && KIND_DIP.test(part) ? traveller(move, 'new-glass-clears') : null;
+    const dips = !places && part !== undefined && KIND_DIP.test(part) && !(SAME_AT_ONE_MOMENT.test(part) && sameMoment(move));
+    const clears = dips ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
   }
   return 1;
 }
 
-/** One part's content, with how much of it is there. The box is always drawn, so nothing inside is made again when a move starts or ends. */
-function Shown({ shown, inControl, near, children }: { shown: number; inControl: boolean; near: string | undefined; children: ReactNode }) {
+/** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name. */
+export type SameWords = 'label' | 'date';
+
+/**
+ * The words of a part that are the same on both sides of a change of kind: which they are (`words`, a class of the
+ * type's sheet) and how much of them is there, the cross through the vapour's beat, while the part's values dip
+ * (`partShown`). Null for every other part and move: the part is one thing and `partShown` says it.
+ */
+export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | undefined, part: string): { words: SameWords; shown: number } | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  if (move.from.route !== move.to.route || move.from.place !== move.to.place || move.from.kind === move.to.kind) return null;
+  const words = SAME_LABEL.test(part) || (SAME_LABEL_AT_ONE_MOMENT.test(part) && sameMoment(move)) ? 'label' : SAME_BUT_DATE.test(part) && !sameMoment(move) ? 'date' : null;
+  if (words === null) return null;
+  const values = partShown(move, drawn, part);
+  const whole = partShown(move, drawn);
+  return values === whole ? null : { words, shown: whole };
+}
+
+/**
+ * One part's content, with how much of it is there. The box is always drawn, so nothing inside is made again when a move starts or ends.
+ * `same` (a change of kind, `partSame`): some words of the part keep the cross while its values dip. The box then stands
+ * at the greater of the two shares and the type's sheet brings each word down to its own (`--dip-value`, `--dip-same`).
+ */
+function Shown({ shown, same, inControl, near, children }: { shown: number; same: { words: SameWords; shown: number } | null; inControl: boolean; near: string | undefined; children: ReactNode }) {
   // Inside a control (the frame draws the part as a button) the box is a span; elsewhere a div, so a heading may sit in it.
   const Box = inControl ? 'span' : 'div';
+  const said = (share: number) => Math.floor(share * 1000 + 0.5) / 1000;
+  const top = same ? Math.max(shown, same.shown) : shown;
+  const of = (share: number) => (top > 0 ? said(share / top) : 0);
+  const dip = same ? ({ '--dip-value': of(shown), '--dip-same': of(same.shown) } as CSSProperties) : null;
   return (
-    <Box className={near} data-shown={shown < 1 ? Math.floor(shown * 1000 + 0.5) / 1000 : undefined} style={{ display: 'block', width: '100%', height: '100%', opacity: shown < 1 ? shown : undefined }}>
+    <Box
+      className={same ? [near, dipClass(same.words)].filter(Boolean).join(' ') : near}
+      data-shown={shown < 1 ? said(shown) : undefined}
+      data-same={same ? said(same.shown) : undefined}
+      style={{ display: 'block', width: '100%', height: '100%', opacity: top < 1 ? top : undefined, ...dip }}
+    >
       {children}
     </Box>
   );
@@ -144,7 +202,7 @@ export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>, part?: st
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} same={partSame(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */
