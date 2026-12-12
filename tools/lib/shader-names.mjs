@@ -21,7 +21,9 @@
 // - it touches a `${...}` anywhere, or begins or ends as a word that does (`${name}Fade`: what the hole holds is not
 //   known here, so no name that ends `Fade` is changed);
 // - it is in a word or a pattern a file searches a text for (`searchedIn` of tools/lib/lean.mjs);
-// - it is one or two letters long, or begins `gl_`, or is a word GLSL keeps.
+// - it is one or two letters long, or begins `gl_`, or is a word GLSL keeps;
+// - it is a guard's name (`safePow`, `safeAtan`, ...): strict's reading of the built text (`scanBuilt` of
+//   tools/lib/strict.mjs) knows the one place a bare call belongs by that name.
 // The short names are two letters that are no word of any shader text, of the program's code or of three's source.
 //
 // THE PROOFS are not here: a name changed wrongly fails a link (tools/compile.mjs reads every program of 16 pages)
@@ -33,6 +35,8 @@ import { parseAst } from 'rolldown/parseAst';
 import { searchedIn, shaderKind } from './lean.mjs';
 
 const TYPES = 'float|int|uint|bool|void|[ibu]?vec[234]|mat[234](?:x[234])?|sampler2D|samplerCube|sampler3D|sampler2DArray|sampler2DShadow';
+/** A guard function's name, as tools/lib/strict.mjs reads it (`withoutGuards`). */
+const GUARD = /^safe[A-Z]/;
 const PRECISION = '(?:(?:lowp|mediump|highp)\\s+)?';
 const DECLARED = new RegExp(`\\b(?:${TYPES})\\s+([A-Za-z_]\\w*)`, 'g');
 const ASKED = [
@@ -175,6 +179,7 @@ export function shaderNames(files, three) {
   for (const word of declared) {
     const why = word.length <= 2 ? 'one or two letters'
       : word.startsWith('gl_') ? 'GLSL\'s own'
+        : GUARD.test(word) ? 'a guard\'s name'
         : program.has(word) ? 'written outside shader text'
           : three.has(word) ? 'written in three\'s source'
             : held.get(word)

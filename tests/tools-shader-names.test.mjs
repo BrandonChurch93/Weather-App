@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { leanZeros } from '../tools/lib/lean.mjs';
 import { namedSource, renameWords, shaderNames, shaderPiecesOf, treeNames, wordsOf } from '../tools/lib/shader-names.mjs';
+import { scanBuilt } from '../tools/lib/strict.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { shaderPieces, sourceFiles } from '../tools/lib/strict.mjs';
 
@@ -61,6 +62,19 @@ test('shader names: a name declared and written in shader text alone is changed;
   assert.equal(kept['begins or ends as a word beside a ${...}'], 1);
   assert.ok(kept['written outside shader text'] >= 2);
   assert.ok(kept['written in three\'s source'] >= 1);
+});
+
+test('shader names: a guard keeps its name, since strict reads the built text for the one place a bare call belongs', () => {
+  const source = ['export const FRAG = /* glsl */ `', '  float safeAtan(float y, float x) { return (abs(x) + abs(y)) > 1e-9 ? atan(y, x) : 0.0; }',
+    '  float turnOfPoint(vec2 platePoint) { return safeAtan(platePoint.y, platePoint.x); }', '  void main() { gl_FragColor = vec4(turnOfPoint(vec2(1.0))); }', '`;'].join('\n');
+  const { names, kept } = shaderNames([{ path: 'src/c.ts', source }], new Set(['main', 'abs', 'atan']));
+  assert.ok(!('safeAtan' in names), 'safeAtan stays');
+  assert.ok('turnOfPoint' in names && 'platePoint' in names);
+  assert.equal(kept['a guard\'s name'], 1);
+  // The built text with the names short: strict finds no bare call, the guard's body being the one place for it.
+  assert.deepEqual(scanBuilt([namedSource(source, 'ts', names).code], []).fails, []);
+  // And with the guard's name short too, as this pass once shipped it, strict fails the page: the reason for the rule.
+  assert.equal(scanBuilt([renameWords(source, { ...names, safeAtan: 'qz' })], []).fails.length, 1);
 });
 
 test('shader names: each short name is two letters, no word of any text, and no two names share one', () => {
