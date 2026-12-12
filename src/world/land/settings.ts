@@ -615,7 +615,7 @@ export const JARS = {
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
-  drops: { count: 70, wet: 150, sizeM: [0.007, 0.018], tall: 1.5, colour: [8, 8.5, 10], cover: 0.95, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
+  drops: { count: 90, wet: 190, sizeM: [0.004, 0.011], tall: 2, colour: [8, 8.5, 10], cover: 0.75, ring: 0.995, from: 0.04, to: 0.86, sides: 0.07 },
 } as const;
 
 /**
