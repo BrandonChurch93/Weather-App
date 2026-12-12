@@ -3,7 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN, RINGS, WATER } from './settings';
+import { CROWN, HOLLOW, RINGS, WATER } from './settings';
 import { f } from './num';
 import { DECK } from '../sky/constants';
 import { shadeSceneLine } from '../shared/shade';
@@ -441,11 +441,17 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       vec2 toSun = L.sunDir.xz / max(length(L.sunDir.xz), 1e-4);
       float faceSky = max(dot(nR, vec3(toSun.x * ${f(Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180), 5)}, toSun.y * ${f(Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180), 5)})), 0.0) / ${f(Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180), 5)};
       float turned = min(safePow((1.0 - max(-d.y, 0.0)) / ${f(WATER.steepCam.skyAt)}, ${f(WATER.steepCam.skyPow, 3)}), ${f(WATER.steepCam.skyMost, 3)}) * (${f(WATER.steepCam.sky[0])} + ${f(WATER.steepCam.sky[1])} * safePow(side, ${f(WATER.steepCam.sidePow[1], 3)}));
-      float face = max(dot(nR, L.sunDir), 0.0) / max(L.sunDir.y, ${f(WATER.steepCam.sunLow)}); // 1 on the level sea
+      // The relief's own sun (see settings, steepCam.reliefSunMostDeg): under a high sun every face of a low wave
+      // takes nearly the same light and the sea stood as a flat card; the faces are read under a sun no higher
+      // than that, on the sun's own side. Under a lower sun it is the sun itself, to the bit.
+      vec3 sunRead = L.sunDir.y > ${f(Math.sin((WATER.steepCam.reliefSunMostDeg * Math.PI) / 180), 5)} ? vec3(toSun.x * ${f(Math.cos((WATER.steepCam.reliefSunMostDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.reliefSunMostDeg * Math.PI) / 180), 5)}, toSun.y * ${f(Math.cos((WATER.steepCam.reliefSunMostDeg * Math.PI) / 180), 5)}) : L.sunDir;
+      float face = max(dot(nR, sunRead), 0.0) / max(sunRead.y, ${f(WATER.steepCam.sunLow)}); // 1 on the level sea
+      // The sky's fill is read sharper away from the sun's side (see settings, steepCam.skySharpFar).
+      float sharpSky = mix(${f(WATER.steepCam.skySharpFar, 3)}, ${f(WATER.steepCam.sharp, 3)}, safePow(side, ${f(WATER.steepCam.sidePow[1], 3)}));
       vec3 sunLit = L.sun * (uSteepLight.x * safePow(side, ${f(WATER.steepCam.sidePow[0], 3)})), skyLit = L.zenith * (uSteepLight.y * turned);
       float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${f(1 / (WATER.steepCam.knee * WATER.steepCam.knee))}; // by the level sea's light, so the waves keep their relief
       bend = inversesqrt(sqrt(1.0 + bend * bend)); // what the knee keeps; what it folds away takes the deep sea's hue
-      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue, 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(hueBy, 2)}, 1.0));
+      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, sharpSky)) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue, 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(hueBy, 2)}, 1.0));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The storm sea (./storm.ts): the white of a breaking crest; nothing read with no storm.${STORM_COLOUR_GLSL}    // Tonight's tube on the water (./tube.ts): the tube's own image by the sea's slope, pink, blue and gold along its run; nothing read with no tube.${TUBE_COLOUR_GLSL}    // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
@@ -475,7 +481,7 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth; uniform vec3 uClose;
 uniform float uBold; uniform vec4 uPlates[${WATER.platesMost}]; uniform vec3 uRingAt, uCamPos; // LAB r25: 1 on the rain's own stamps (the feet's copy holds none); the plates of the frame; where the rain stands (the stamps are made about its axis); the eye
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
@@ -495,7 +501,10 @@ void main(){
   float tall = min(uHeight.x * safePow(mm / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
-  vHollow = vec2(mm >= uClassMm.y ? uHollow.z : uHollow.y, mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  // With the camera close it is wider and stands longer (HOLLOW.close); on a screen both gains are 1 exactly.
+  float hClose = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+  float hLife = uHollow.w * mix(1.0, ${f(HOLLOW.close.lifeTimes)}, hClose);
+  vHollow = vec2((mm >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, ${f(HOLLOW.close.times)}, hClose), mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(hLife, 1e-4), 0.0, 1.0) : 0.0);
   // LAB r25: a large drop whose landing the eye sees clear of the plates before it rings boldly (see settings, RINGS.bold).
   vBold = 0.0;
   if(uBold > 0.0 && aRing.w >= ${f(RINGS.bold.fromMm)}){
