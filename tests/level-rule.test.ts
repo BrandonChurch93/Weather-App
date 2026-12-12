@@ -6,11 +6,11 @@ import { readJson } from './helpers';
 import { levelOf } from '../src/app/address';
 import { createFrameGate } from '../src/app/frameGate';
 import {
-  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, LEVEL_ONCE, LEVEL_STEPS,
+  LEVELS, LEVEL_DOWN_SECONDS, LEVEL_QUIET_SECONDS, LEVEL_RATE_SECONDS, LEVEL_UP_SECONDS, LEVEL_WELL_OVER, LEVEL_ONCE, LEVEL_STEPS, LEVEL_FAR_UNDER,
   createLevelRule, createProbeCount, heavier, lighter, pickLevel, probeMostSeconds,
 } from '../src/app/level';
 import { FRAME_GATE_SLOW_SECONDS } from '../src/app/settings';
-import { runLevelProbe } from '../src/app/levelProbe';
+import { PROBE_PASSES, runLevelProbe } from '../src/app/levelProbe';
 import type { CoreRenderer } from '../src/core/renderer';
 import type { Level } from '../src/core/config';
 
@@ -115,6 +115,31 @@ describe('level: the rule', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
     const steps = run(rule, 0, 60, 1 / 3);
     expect(steps.map((step) => step.to)).toEqual(['medium', 'low']);
+  });
+  it('far under the lowest floor the step goes straight to the lowest level, in one step', () => {
+    expect(LEVEL_FAR_UNDER).toBeGreaterThan(0);
+    expect(LEVEL_FAR_UNDER).toBeLessThan(1);
+    const far = floors.low * LEVEL_FAR_UNDER;
+    // A page that draws 3 frames a second (read Dec 11, 2026): one step, at the first time the rule may step.
+    const rule = createLevelRule('high', floors, 'probe', null);
+    const steps = run(rule, 0, 30, 3);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
+    expect(steps[0].at).toBeLessThanOrEqual(LEVEL_QUIET_SECONDS + LEVEL_RATE_SECONDS + LEVEL_DOWN_SECONDS + 1);
+    expect(rule.read().steps).toEqual([{ from: 'high', to: 'low', atSeconds: steps[0].at, rate: expect.any(Number) }]);
+    // From `medium` the same: one step, as before.
+    expect(run(createLevelRule('medium', floors, 'probe', null), 0, 30, 3).map((step) => step.to)).toEqual(['low']);
+    // Under the lowest floor and not far under it: level by level, as before.
+    const near = Math.ceil(far) + 2;
+    expect(near).toBeLessThan(floors.low);
+    expect(run(createLevelRule('high', floors, 'probe', null), 0, 60, near).map((step) => step.to)).toEqual(['medium', 'low']);
+    // At the lowest level nothing is left to step to.
+    expect(run(createLevelRule('low', floors, 'probe', null), 0, 30, 3)).toEqual([]);
+  });
+  it('once: a card that fell straight to the lowest may step up one level and never back to the one it fell from', () => {
+    const rule = createLevelRule('high', floors, 'probe', null, true, true);
+    expect(run(rule, 0, 10, 3).map((step) => step.to)).toEqual(['low']);
+    expect(run(rule, 10, 60, 60).map((step) => step.to)).toEqual(['medium']);
+    expect(rule.read().level).toBe('medium');
   });
   it('under its floor for less than 2 s is not a step: the count begins again when the rate holds the floor', () => {
     // The rate is read over a second, so 1 s of slow frames holds it under the floor for about 1.5 s, and 2 s of
@@ -298,6 +323,13 @@ describe('level: the probe on a card', () => {
     expect(rendered).toBe(1);
     expect(now).toBeLessThan(probeMostSeconds(90, floors) + 0.1);
     expect(pickLevel(found!, floors)).toBe('low');
+    expect(left).toBe(0);
+  });
+  it('a frame of the probe is the sheet drawn more than once, and one fence for them all', async () => {
+    expect(PROBE_PASSES).toBeGreaterThan(1);
+    const { found, rendered, left } = await probeOn(0);
+    expect(found).toMatchObject({ frames: 90, cut: false });
+    expect(rendered).toBe(90 * PROBE_PASSES);
     expect(left).toBe(0);
   });
   it('time out of sight is not read as a slow card: the probe begins again', async () => {
