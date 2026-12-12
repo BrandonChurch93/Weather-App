@@ -13,6 +13,7 @@ import styles from './group3.module.css';
 import { limitUnder } from '../../frame/ink';
 import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
 import { factPieces } from '../reading/parts';
+import { partShown } from '../shared/move';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
@@ -202,6 +203,8 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(at.pitch)}px), transparent)`;
   const foot = layout === 'iphone' ? ({ bottom: frame.insets.bottom, maskImage: fade, WebkitMaskImage: fade } as const) : undefined;
   const corner = px(at.corner);
+  // The frame's line (Dec 11, 2026): how much of the sheet's type is there in the sheet's move; 1 at rest.
+  const type = partShown(props.move ?? null, props.address);
   return (
     <div
       ref={sheet}
@@ -218,7 +221,8 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
         </Press>
       </span>
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
-      <div className={styles.scroll} style={foot} data-sheet-scroll="" tabIndex={0} role="group" aria-label={copy.screen.warning}>
+      {/* The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts; MOTION 8.4): the glass arrives whole and "the sheet's text fades up over the second beat". */}
+      <div className={styles.scroll} style={type < 1 ? { ...foot, opacity: type } : foot} data-sheet-scroll="" data-sheet-type={type < 1 ? type.toFixed(3) : undefined} tabIndex={0} role="group" aria-label={copy.screen.warning}>
         <div className={styles.top} style={{ height: px(at.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}

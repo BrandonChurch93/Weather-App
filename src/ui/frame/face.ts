@@ -17,6 +17,7 @@ import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, Time
 import { partShown } from '../screens/shared/move';
 import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
 import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
+import { sheetMove } from './sheet';
 import { addressDrawn, stateView } from './states';
 
 /** The sheet and the list that lie over a screen: neither is a panel that scrolls the scene (MOTION 9.7). */
@@ -141,6 +142,20 @@ function searchSide(move: MoveNow | null | undefined, drawn: Pick<Address, 'rout
   if ((move.from.route === 'search') === (move.to.route === 'search')) return 1;
   const share = Math.min(1, Math.max(0, move.state.share));
   return drawn.route === move.from.route ? Math.max(0, 1 - 2 * share) : Math.max(0, 2 * share - 1);
+}
+
+/**
+ * In the Warning sheet's move (sheet.ts, `sheetMove`), while the frame stands on Storm's side: how much of each shared
+ * control that the Warning's side does not have is there (the tab pill at the foot of a phone, which the sheet
+ * covers). It goes with Storm's own parts over the first beat and comes back over the second when the sheet leaves
+ * (SCREENS R05). 1 for a control both sides have, on the Warning's side, and outside such a move.
+ */
+export function sheetLeaves(move: MoveNow | null | undefined, drawn: Pick<Address, 'route'>, frame: FrameLayout): { tabPill: number; bottomRow: number } {
+  const sheet = drawn.route === 'storm' ? sheetMove(move) : null;
+  if (sheet === null) return { tabPill: 1, bottomRow: 1 };
+  const here = controlPlaces(frame, 'storm', (BACK_TREE.storm ?? null) !== null);
+  const there = controlPlaces(frame, 'warning', (BACK_TREE.warning ?? null) !== null);
+  return { tabPill: here.tabPill && !there.tabPill ? sheet.goes : 1, bottomRow: here.bottomRow && !there.bottomRow ? sheet.goes : 1 };
 }
 
 /**
@@ -304,6 +319,9 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
     out.panels = out.panels.map((panel) => ({ ...panel, phase: panel.phase * arrived }));
     out.icons = out.icons.map((icon) => ({ ...icon, phase: icon.phase * arrived }));
   }
+  // The Warning sheet's move (sheet.ts): a control only Storm's side has goes with that side's own parts, its glass with its word.
+  const leaves = sheetLeaves(props.move ?? null, address, frame);
+  if (leaves.tabPill < 1) out.panels = out.panels.map((panel) => (panel.id === 'tab-pill' || panel.id.startsWith('tab-pill:') ? { ...panel, phase: panel.phase * leaves.tabPill } : panel));
   // The Back pill's panel arrives and leaves with the pill on the page.
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
