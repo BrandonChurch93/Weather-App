@@ -101,7 +101,8 @@ export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'va
 
 /** What is staged where no weather is known: the world's `keeps` alone on a screen of a kind's own unit; elsewhere those and the screen's own. */
 function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[] {
-  const own = ROUTE_UNITS[sceneAddress(input).route] !== undefined;
+  // A route with a unit of its own (every screen but Now, whose unit is its kind's: `ROUTE_UNITS` holds null for it).
+  const own = typeof ROUTE_UNITS[sceneAddress(input).route] === 'string';
   return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START)));
 }
 
