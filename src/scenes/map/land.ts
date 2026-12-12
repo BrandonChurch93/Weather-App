@@ -25,7 +25,8 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
-import { decodePng, parseFieldsIndex, parseFieldsMeta, readLayerNow, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { parseFieldsMeta, stepHourMs, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { readStepShown, readTempAtStep } from '../../data/fieldDoor';
 import { SHOWCASE_DAY } from '../../data/shipped';
 import { form } from '../../motion/ease';
 import { LATE_OBJECTS_BEATS } from '../../motion/settings';
@@ -259,7 +260,10 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let live: ReturnType<typeof createLiveClock> | null = null;
   // The Temperature layer's picture of the hour the slab shows, one read an hour, and the Wind layer's the same way (of the
   // showcase day's forecast). A layer is read from the frame its share leaves 0 (`mapNumber`), so it is there to cross in.
-  const temps = new Map<number, { picture: Picture; layer: FieldLayer } | null>();
+  // THE DATA'S LINES (Dec 11, 2026; the lead's D526): the picture is read through the data's door (src/data/fieldDoor.ts), so
+  // a Live page draws the data repository's field; at a step of the bar it is the forecast's hour eased from the field of NOW
+  // by the chips' own rule (`readTempAtStep`, src/data/stepSeam.ts); a read that gave no field is asked again a minute after.
+  const temps = new Map<number, { picture: Picture; layer: FieldLayer } | null>(), tempAgain = new Map<number, number>();
   let tempRead: Promise<void> | null = null;
   const winds = new Map<number, Picture | null>();
   let windRead: Promise<void> | null = null;
@@ -268,15 +272,17 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     read,
     temp(frame, object) {
       if (!(mapNumber(object, 'temperature') > 0) || !readers.picture) return null;
-      const hourMs = hourOf(frame, object);
-      if (!temps.has(hourMs)) {
-        temps.set(hourMs, null);
+      // The instant of NOW under the bar, and the whole hours the hour shown stands past NOW's own: the step the chips are on.
+      const hourMs = hourOf(frame, object), shownMs = mapShownMs(frame, object), nowMs = shownMs - mapNumber(object, 'hours') * HOUR_MS;
+      const step = Math.max(0, Math.round((hourMs - stepHourMs(nowMs, 0)) / HOUR_MS)), key = hourMs + step, again = tempAgain.get(key);
+      if (!temps.has(key) || (again !== undefined && shownMs >= again)) {
+        temps.set(key, null); tempAgain.delete(key);
         const fields = `${SHOWCASE_DAY}/fields/`;
-        tempRead = readLayerNow('temp', hourMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
-          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) temps.set(hourMs, { picture: got.picture, layer }); })
-          .catch(() => undefined);
+        tempRead = readTempAtStep(nowMs, step, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((got) => { const layer = got?.meta.layers.temp; if (got && layer) temps.set(key, { picture: got.picture, layer }); else tempAgain.set(key, shownMs + 60000); })
+          .catch(() => { tempAgain.set(key, shownMs + 60000); });
       }
-      return temps.get(hourMs) ?? null;
+      return temps.get(key) ?? null;
     },
     tempRead: () => tempRead,
     wind(frame, object) {
@@ -285,10 +291,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       if (!winds.has(hourMs)) {
         winds.set(hourMs, null);
         const fields = `${SHOWCASE_DAY}/fields/`;
-        windRead = readers.shipped(`${fields}index.json`)
-          .then((raw) => parseFieldsIndex(raw).forecast?.wind.find((file) => file.validMs === hourMs))
-          .then((file) => (file ? readers.picture!(fields + file.path) : null))
-          .then(async (bytes) => { if (bytes) winds.set(hourMs, await decodePng(bytes)); })
+        windRead = readStepShown('wind', hourMs, (path) => readers.shipped(fields + path).catch(() => null), (path) => readers.picture!(fields + path))
+          .then((picture) => { if (picture) winds.set(hourMs, picture); })
           .catch(() => undefined);
       }
       return winds.get(hourMs) ?? null;

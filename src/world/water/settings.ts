@@ -790,7 +790,22 @@ export const WATER = {
   // of the panorama to each side. Under every other kind the width is 0 and the read is the old one, to the bit.
   // A first form. Tried and left out: the bearing swayed by the long waves' slope (0.03 and 0.12 turns for a slope
   // of one showed no change my eye could find on a Desktop still, frame 120).
-  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 } },
+  // `dash` (the lead, Dec 11, 2026, 5:09 PM MT: in the picture "the lights' image is broken into level dashes"; ours
+  // was one soft wash). A wave's face turned from the eye gives back the low dark under the curtains' feet, not the
+  // curtains: under this kind the sky given back is dimmed by `share` where the waves' slope along the eye's line
+  // (toward the eye over 0) falls from `toward[1]` to `toward[0]`, only where the waves are drawn (their slope's
+  // length from `seen[0]` to `seen[1]`: far water, whose waves are lost, keeps the whole image, as the picture's
+  // bright band under the shore). A first form.
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6, farLift: -3, skyLift: { desktop: 0, ipad: 0, iphone: 0.03 }, across: { soft: 0.004, taps: 5 }, dash: { swell: 3, share: 0.75, toward: [-0.003, 0.003] as [number, number], seen: [0.0005, 0.003] as [number, number] } },
+  // The night's level streaks (the lead, Dec 11, 2026, 5:09 PM MT: "Stars' flat dark foot"). MEASURED on approved
+  // Clear Night Moon Down, 2816x1584: the sea's foot is 4,9,22 with level streaks, the luma's spread across a band
+  // of rows 6 to 10 and its brightest twentieth 23 to 30; ours was 8,15,29 with a spread of about 1. The sea's
+  // colour is scaled by a long swell's marks that lie level in the frame: the long set read round the eye, `across`
+  // whole tiles round the bearing (whole, so the read has no seam) and `down` tiles to a fall of the eye's ray of
+  // 1 in 1, at the copy `level`; from 1 - `dark` between the marks to 1 + `lift` on them (the read's red less a
+  // half, over `light`), by `share` of the kind (0 for a kind not named: its program takes the old colour). The marks
+  // stand round the eye, so they go with the camera in a move. A first form.
+  nightSwell: { share: { stars: 1 } as Record<string, number>, across: 2, down: 16, level: 2, light: [0.004, 0.03] as [number, number], dark: 0.35, lift: 1.2 },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'

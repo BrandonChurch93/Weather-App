@@ -36,6 +36,8 @@ export interface FieldFamily {
   wind: FieldFile[];
   temp: FieldFile[];
   cloud: FieldFile[];
+  /** The family's `rain` pictures by the hour (the forecast's; the radar's own five minute files are the `rain` family, `readRain`). */
+  rain: FieldFile[];
 }
 export interface FieldsIndex {
   /** The `pres` files of the `now` family and of the `forecast` family, with the meta file of each and the time each family was made. */
@@ -63,6 +65,7 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
     const wind: FieldFile[] = [];
     const temp: FieldFile[] = [];
     const cloud: FieldFile[] = [];
+    const rain: FieldFile[] = [];
     for (const entry of found.files) {
       if (!isObject(entry)) continue;
       const validMs = timeOf(entry.valid);
@@ -77,8 +80,10 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
       const cloudPath = pathOf('cloud');
       if (tempPath !== undefined) temp.push({ path: tempPath, validMs });
       if (cloudPath !== undefined) cloud.push({ path: cloudPath, validMs });
+      const rainPath = pathOf('rain');
+      if (rainPath !== undefined) rain.push({ path: rainPath, validMs });
     }
-    return { meta: found.meta, generatedMs: timeOf(found.generated), runMs: runOf(found.run), pres, wind, temp, cloud };
+    return { meta: found.meta, generatedMs: timeOf(found.generated), runMs: runOf(found.run), pres, wind, temp, cloud, rain };
   };
   return { now: family('now'), forecast: family('forecast') };
 }
@@ -469,6 +474,10 @@ export const stepHourMs = (instantMs: number, step: number): number => (Math.rou
  * step from 1 on and each layer, the `forecast` picture valid at that step's hour, from a run under 30 hours old
  * (6.5), handed to `each` and then let go. A step with no file, or a file that cannot be read, is passed over: its
  * cities show no value there.
+ *
+ * Step 0 is handed too: the forecast's own word on the hour NOW stands for. No chip shows it; it is the base the
+ * steps after are eased from (src/data/load.ts, `STEP_SEAM_HOURS`), so that a chip does not jump between the
+ * reading of NOW and the forecast's first hour.
  */
 export async function readLayersAtSteps(layers: readonly MapLayer[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, each: (step: number, layer: MapLayer, read: LayerRead) => void): Promise<void> {
   let index: FieldsIndex;
@@ -486,7 +495,7 @@ export async function readLayersAtSteps(layers: readonly MapLayer[], instantMs: 
   } catch {
     return;
   }
-  for (let step = 1; step <= MAP_STEPS; step += 1) {
+  for (let step = 0; step <= MAP_STEPS; step += 1) {
     const validMs = stepHourMs(instantMs, step);
     await Promise.all(
       layers.map(async (layer) => {
