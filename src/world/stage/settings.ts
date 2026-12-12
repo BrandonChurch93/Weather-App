@@ -103,7 +103,7 @@ export const TOWER = {
   inside: {
     anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
-    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 8, cover: 0.35, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 22, cover: 0.8, sun: 0.35, fill: [0.6, 2.2, 0.3], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
   /**
    * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
@@ -118,7 +118,21 @@ export const TOWER = {
    * the frame by more than 10% of full brightness"): the whole core swells by `amount` over the rest's and eases back, once
    * every `bars`; no band climbs and nothing strikes.
    */
-  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 }, slow: { bars: 2, amount: 0.12 } },
+  /*
+   * THE TOWER'S FAULTS, a first mend (Dec 11, 2026, 7:50 PM MT; the lead's wrong-first list of 5:35 to 6:10 PM MT: dark balls
+   * with pale rims, a pink bar for a violet bolt, the bolt as dark flecks on iPhone, the slow glow faint). Read on three
+   * rounds of stills beside approved 13 (Desktop frames 96 and 128, iPhone and iPad 128), thirteen trial sets:
+   * - `rgb`: the core's own colour, linear before exposure, where the world's lightning colour stood (0.116, 0.084, 0.145:
+   *   red over blue 0.8, a pink bar on the dusk frame). Bluer, so the band reads violet blue as the picture's bolt does.
+   * - `inside.cover` 0.35 to 0.8, `inside.bright` 8 to 22, `inside.fill` 0.3, 1.6, 0.1 to 0.6, 2.2, 0.3: the cloud in the
+   *   balls stands paler, so a ball is no dark marble. MEASURED, Desktop, the anvil's mean of 255: approved 46, 63, 87;
+   *   before 28, 41, 66; now 44, 57, 84. The column's at rest: approved 78, 83, 98; before 62, 65, 91; now 82, 95, 127.
+   *   NOT YET: clear glass with glints; the balls read as frosted, and bluer than the picture's.
+   * - `linesLevel` 1.5 to 2.2: the lit lines brighter (the picture's highlights are near white).
+   * - `slow.amount` 0.12 to 0.2: MEASURED on Desktop under reduced motion, the most any pixel changes between the rest and
+   *   the swell's top: 5.9% of full brightness at 0.12, 10.6% at 0.25; 0.2 stands under the kit's 10%.
+   */
+  core: { rgb: [0.1, 0.085, 0.19], restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 }, slow: { bars: 2, amount: 0.2 } },
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
@@ -176,7 +190,7 @@ export const TOWER = {
    * keep the scene's own colour and only stand brighter. No light is added. The picture's column sides are white where
    * the lines at level 1 are the dusk sky's blue at a low level.
    */
-  linesLevel: 1.5,
+  linesLevel: 2.2,
   /** The height the pieces' lobes are written at before the world's fit, metres: the fit probes a width between 0.2 and 0.6 m up. */
   writtenMidM: 0.4,
   /**
@@ -354,3 +368,11 @@ export const DROP = {
   marks: { count: 41, from: 0.2183, to: 0.778, longEach: 5, inShare: 0.0635, shortShare: 0.0585, longShare: 0.1003, hairShare: 0.0033, sides: 6, pieceShare: 0.015 },
   outline: [[0.0294, 0.0, 0.0], [0.0349, 0.087, 0.0], [0.0422, 0.1455, 0.0], [0.0532, 0.1839, 0.0], [0.0807, 0.2722, 0.0], [0.1083, 0.3294, 0.0], [0.1541, 0.398, 0.0], [0.2, 0.4415, 0.0], [0.2459, 0.4722, 0.0], [0.2917, 0.491, 0.0], [0.3376, 0.4967, 0.0], [0.3835, 0.4906, -0.001], [0.4294, 0.4789, -0.002], [0.4752, 0.4582, -0.003], [0.5211, 0.4341, -0.004], [0.567, 0.406, -0.005], [0.6587, 0.3361, -0.007], [0.7505, 0.2559, -0.009], [0.7963, 0.2137, -0.0099], [0.8422, 0.1709, -0.0109], [0.8881, 0.1324, -0.0119], [0.9339, 0.097, -0.0129], [0.9468, 0.0876, -0.0133], [0.9651, 0.0729, -0.0136], [0.9798, 0.0552, -0.0136], [0.9872, 0.0378, -0.0136], [0.9899, 0.0227, -0.0136], [0.9921, 0.0, -0.0136]],
 } as const;
+
+/**
+ * THE OPENING'S BLUE AS THE WORLD LAYS IT (./opening.ts; the lead's ruling D578, OP01 (1)): the part's name, the pass it is
+ * drawn in (the last draw of it), the colour it is made for (the icon's deep blue, `OPENING_BLUE` of src/motion/settings.ts,
+ * as bytes), and `scene`: the light, at an exposure of 1, that the last pass shows as that colour (MEASURED, the stage's
+ * sheet says how: the card drawn, the picture read, the light corrected until the picture is the colour).
+ */
+export const OPENING_LAID = { part: 'opening-blue', pass: 'behind', colour: [0x0b, 0x1f, 0x4a], scene: [0.01082, 0.01567, 0.05691] } as const;

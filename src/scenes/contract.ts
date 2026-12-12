@@ -63,6 +63,12 @@ export interface SceneInput {
   place: WorldPlace;
   /** Null until the value map is wired: a scene then stages from the config's own figures. */
   values: SceneValues | null;
+  /**
+   * True when `values` is what a data source holds for the address at this instant (the runtime's frames): null then
+   * means nothing is on hand, not "not wired". Absent or false, null stages from the config's own figures, as ever.
+   * One reader: `noWeatherKnown` of ./index.ts (the lead's ruling D591).
+   */
+  fromSource?: boolean;
   config: AppConfig;
   /**
    * The hour the pointer or the film has turned the ring to on Now (kit/spec/SCREENS.md R50): an hour of the place's local day, 0 to 24,

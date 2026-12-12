@@ -2091,6 +2091,40 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
 
+## The opening's blue is laid behind the glass, so the cloud stands on it (Dec 11, 2026, 8:55 PM MT; the lead's ruling D578, OP01 (1))
+
+1. WHAT WAS WRONG (READ on main's stills, Desktop, `opening=0.5`): beat 1 was a flat blue with the place and the degrees and no cloud. The kit (MOTION 9.3): "Beat 1: the icon's deep blue fills the frame, the glass cloud holds where the icon was". The runtime laid the blue over the whole picture because no world said it had laid it (`worldLaidBlue`, `src/capture/drawn.ts`).
+2. WHAT STANDS NOW: a drawer of the stage (`src/world/stage/opening.ts`, part `opening-blue`, the last part registered in `src/world/index.ts`) lays the frame's blue (`WorldFrame.opening`, now typed in `src/core/frame.ts`) as the last draw of the pass `behind`: the sky and the sea are under it, the glass pass draws the cloud over it and reads the blue as the picture behind it. The world says `openingBlueDrawn` in its info, and the runtime then lays none.
+3. THE LIGHT, BY MEASURE (`OPENING_LAID.scene` in `src/world/stage/settings.ts`): the card is drawn before the last pass, so its light is the setting over the frame's exposure (`exposureOf`). The setting was found on a lab build with a knob (never pushed): the card drawn at `opening=0.5`, a patch of the picture read, the three channels corrected by Newton's steps on a measured slope until the picture read 10.9, 31.0, 74.1 for the icon's 11, 31, 74. MEASURED at six places of the frame (four corners, two middles) on the showcase kind, `kind=clear_night` and `kind=sunny` (exposures 0.50, 4.64, 0.48): all within 0.1 of a byte step.
+4. FAULT 301: one program more (three.js's own plain material, no shader text of the app), with its door (`warmBuffers`: one ask with no triangle drawn).
+5. NOT YET, AND WRONG: the blue is not byte for byte the icon's on every pixel (the grain lies on it); parts of the pass `front` and the glass parts are no longer under the blue, so whatever of them stands in beats 1 to 4 shows at full strength; a world without the pipeline's light lays nothing and the runtime's blue over the picture stands as before; no approved picture shows the opening.
+
+### The leaving cloud is no torn rag (Dec 11, 2026, 9:15 PM MT; D578, OP01 (3))
+
+1. WHAT WAS WRONG (READ on main's stills, Desktop, `kind=clear_night`, `opening=3` and `3.5`): where the kind's sculpture is another thing the cloud leaves by `unform`; at the half its glass was 0 and the cloud's own vapour stood alone, a ragged piece with cut edges.
+2. WHAT STANDS NOW (`OPENING_LEAVING_GLASS`, `src/motion/settings.ts`; `openingObjects`, `src/motion/opening.ts`; MOTION's files, the lines are the stage's, told not asked): the glass clouds over to a share of 0.5 in the first beat and no further, so the outline holds; in the second beat the whole body thins by its opacity. Chosen on six lab frames with a knob (704x396): at a glass of 0.5 a soft cloud, at 0.25 and under the rag.
+3. NOT YET, AND WRONG: the kit's "the vapour thins away" is here a plain fade of the whole body; the kind's own sculpture (the Moon) still forms beside it as pieces (a wedge, a curved bar), the glass's, not mended here.
+
+## No weather known: the sky and the sea alone (Dec 11, 2026, 8:20 PM MT; the lead's ruling D591)
+
+Found (the data keeper's stills of 7:00 PM MT, then MEASURED on main in a Live window with every other host stopped): with the forecast source down and nothing stored, Now has no kind, and the stage stood the showcase kind: a raining glass cloud, its rain and seven empty plates under "Forecast unavailable" (Desktop) and "No connection." (iPhone). A visitor read rain where no weather is known.
+
+The kit (kit/spec/SCREENS.md section 5): `offline` with nothing stored, "Now shows the scene and two lines where the hero goes"; `source-down`, "only the slots fed by that source hide"; `first-open`, "no numbers and no empty boxes". The kit names no sculpture for a weather that is not known, so (the lead's word where the kit is silent, and the stage's own decision that the empty stands go too): sky and sea only, no hero, no fall, no bow, no stands.
+
+Now (`NO_WEATHER`, `src/scenes/settings.ts`; `noWeatherKnown` and `withoutWeather`, `src/scenes/index.ts`): on a page on Live data (`address.data`) whose address names no kind and whose values give none (`now.kind`), the world keeps the sky and the sea and nothing else of its own; on Now nothing of the screen's is staged either; every other screen keeps its own objects (the week's pillars, the Map's land) and loses the world's weather. A page with no values at all is so only where the frame says its values are a source's (`SceneInput.fromSource`, `src/scenes/contract.ts`; the runtime says it for every frame, one line in `src/capture/drawn.ts`, the frame's file, named in the LAND mail): Live's scene is null while it loads and when every call fails (the data keeper's word of 7:55 PM MT). A bare input (a test's, a tool's) with no values and no such word stages from the config's own figures, as ever, and a page on Showcase data (capture, autopilot, a named kind or time, `data=showcase`) is never so.
+
+What follows from it: while a Live page loads, the stage is the sky and the sea; when the values land the runtime folds the two stagings of the state as a move (src/motion/late.ts), so the hero and the stands arrive as a move's arrivals, not as a change of hands.
+
+Wrong, stated: the air and the unit stay the showcase kind's (the sky's light and the camera are that kind's, a rain day's); loading and failed are not told apart by the stage (the source's `values(address, ms).state` tells them; the page's words do); a map that holds the days' icons and no `now.kind` loses its plates too; no approved picture shows this state.
+
+## The tower's faults, a first mend: a violet blue core, paler balls, brighter lines, a slow glow that is seen (Dec 11, 2026, 7:50 PM MT; the lead's wrong-first list of 5:35 to 6:10 PM MT)
+
+Four numbers of `TOWER` (src/world/stage/settings.ts), read on thirteen trial sets of stills beside approved 13: the core's own colour `core.rgb` (0.1, 0.085, 0.19) where the world's lightning colour made a pink bar; the cloud in the balls paler (`inside.cover` 0.8, `inside.bright` 22, `inside.fill` 0.6, 2.2, 0.3); the lit lines at `linesLevel` 2.2; reduced motion's swell `core.slow.amount` 0.2 (MEASURED on Desktop: a pixel changes by 5.9% of full brightness at 0.12 and 10.6% at 0.25; the kit's bound is 10%).
+
+MEASURED on Desktop, means of 255: the anvil approved 46, 63, 87; before 28, 41, 66; now 44, 57, 84. The column at rest approved 78, 83, 98; before 62, 65, 91; now 82, 95, 127.
+
+Wrong, said first in the LAND mail: the balls read as frosted blue grey, not clear glass with glints; the column is bluer than the picture's; the strike lights neither the flat top nor the slab; the hurricane on Storm still takes no bolt and no glow (it goes with its laying near level, the lead's order); the dish's lip, drips and image are not made.
+
 ## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
 
 The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
