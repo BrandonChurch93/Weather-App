@@ -3,7 +3,7 @@
 // its least opacity and swaps it; a sheet that lies on it takes that opacity cubed, so it is all but gone by the turn.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { KIND_BODIES } from '../src/motion/stageMove';
+import { KIND_BODIES } from '../src/motion/travellers';
 import { TURN, sheetShare } from '../src/world/vapour/sheet';
 
 const text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
