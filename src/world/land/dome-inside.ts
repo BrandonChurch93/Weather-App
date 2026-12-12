@@ -65,7 +65,7 @@ function jarLights(objects: readonly WorldObject[]): NearLight[] {
 export const jarLightsAsked = (objects: readonly WorldObject[]): number => jarLights(objects).length;
 
 /** A kind's air: its top as a share of the jar's height, its colour in the frame's horizon light, and its form (JARS.air.mist's words). */
-export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number };
+export type Air = { top: number; colour: readonly [number, number, number]; cover: readonly number[]; fall: number; lift: number; lump: number; round: number; rise: number; edge: number };
 
 /** The air a jar of this kind holds: the kind's own, or the wet one of a kind that rains; none for any other kind, and none where its top is 0. */
 export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undefined {
@@ -78,13 +78,14 @@ export function airOfKind(kind: unknown, kinds: AppConfig['kinds']): Air | undef
  * side away from the eye (the drawer turns the body to the eye), drawn as one body by the valleys' program
  * (./valleys.ts: no text of its own), a light laid over the frame. A wall is nothing at its top, which goes up and
  * down along it (JARS.air): a mist is thickest at the plate and lumped, a mound; the fog's body is as wide as the
- * jar, soft at its top. The outer wall is whole from side to side; an inner one thins to nothing at its two sides.
+ * jar, soft at its top. The outer wall is whole from side to side, or thins toward its two ends by the form's `edge`
+ * (the fog's); an inner one thins to nothing at its two sides.
  */
 export function airMesh(widthM: number, heightM: number, of: Air): ValleyRibbons {
   const A = JARS.air, n = A.steps, R = widthM / 2, position: number[] = [], across: number[] = [], index: number[] = [];
   A.rings.forEach((ring, wall) => {
     for (let i = 0; i <= n; i++) {
-      const t = (Math.PI * i) / n, side = wall ? Math.sin(t) : 1;
+      const t = (Math.PI * i) / n, side = wall ? Math.sin(t) : Math.sin(t) ** of.edge;
       const wave = (turns: number, k: number): number => Math.sin(turns * 2 * t + wall * A.phase[0] + k * A.phase[1]);
       const top = Math.min(heightM - R, of.top * heightM * A.tops[wall]! * (1 + of.lift * wave(A.waves[0], 0)) * Math.sin(t) ** of.round);
       for (let j = 0; j <= A.rows; j++) {

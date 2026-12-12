@@ -1144,6 +1144,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const now = { mover, motionBars, worldMs };
     const sinceStart = worldMs - worldStartNow();
     mover = { ...mover, legs: mover.legs.slice(0, -1), queued: null };
+    // A fade over a change of the window's size: the picture before it is laid for the window as it now stands, not for
+    // the one that is gone. The canvas already has the new size, and the old layout drawn into it is a squeezed picture.
+    if (leg.from.layout !== leg.to.layout) mover = moverRestated(mover, (shown) => (shown.layout === leg.to.layout ? shown : { ...shown, layout: leg.to.layout }));
     motionBars = leg.startedAtBars;
     worldMs = sinceStart + worldStartNow();
     paintWorld();

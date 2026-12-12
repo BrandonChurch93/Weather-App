@@ -1,6 +1,7 @@
 // The water's own (Dec 12, 2026): the detail pages' sculptures (Wind, Humidity, Pressure, Sun, Moon) stand over the water
 // as bodies, and so do Week's pillars (approved Desktop 03), so the sea holds an image of them, tight and cut by the waves as Tonight's hours are. Before it both of the
 // sea's depths lay at the eye there and the sea put out every image past half a metre.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -9,7 +10,9 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Layout } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { STAND, standDepths, standsOver, standTight } from '../src/world/water/stand';
+import { WATER } from '../src/world/water/settings';
+import { backgroundFrag } from '../src/world/water/shaders';
+import { STAND, standDepths, standFoot, standsOver, standTight } from '../src/world/water/stand';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -107,5 +110,33 @@ describe('the detail pages hold an image in the water', () => {
       for (let f = 1; f < read.length; f += 1) if (Math.abs(read[f] - read[f - 1]) > most) { most = Math.abs(read[f] - read[f - 1]); at = f; }
       expect(most, `${from} to ${to} frame ${at}: ${read[at - 1]} to ${read[at]}`).toBeLessThanOrEqual(STEP_MOST);
     }
+  // TYPE, Dec 12, 2026 (MEASURED by the type judge on 2d943abf, iPhone 393 x 852): the Moon's image ran through the row of page
+  // names, Sun at 2.02 to 1 and Pressure at 2.21 to 1. The names stand from about y 690 to 725 of 852, the dock from 745 to 815;
+  // TYPE asked for the image dimmed from about y 670 down.
+  it('on iPhone a detail page\'s image is quiet under the page names and the dock; Desktop and iPad are as they were', () => {
+    expect(WATER.tightFoot.share).toEqual({ desktop: 0, ipad: 0, iphone: 1 });
+    expect(WATER.tightFoot.band[0], 'the whole of the dim from y 670 of 852 down').toBeGreaterThanOrEqual(1 - 670 / 852);
+    expect(WATER.tightFoot.band[1]).toBeGreaterThan(WATER.tightFoot.band[0]);
+    expect(WATER.tightFoot.band[1], 'the image under the sculpture keeps its light').toBeLessThan(0.4);
+    expect(WATER.tightFoot.least).toBeLessThanOrEqual(0.1);
+  });
+
+  it('the dim is a detail page\'s alone: Tonight\'s hours, the plates and the large sculpture are not dimmed', () => {
+    expect(standFoot([detail])).toBe(1);
+    expect(standFoot([{ part: STAND.hourPart, at: { position: [0, 0.1, -1] as const } }])).toBe(0);
+    expect(standFoot([plate, body])).toBe(0);
+    for (const route of ['wind', 'humidity', 'pressure', 'sun', 'moon']) expect(standFoot(frameOf(route, 'iphone').objects), route).toBe(1);
+    for (const route of ['', 'tonight']) expect(standFoot(frameOf(route, 'iphone').objects), route).toBe(0);
+  });
+
+  it('the sea dims the tight image by the frame\'s height before it is laid in, and the pipeline sends the layout\'s share', () => {
+    const WATER_FRAG = backgroundFrag(5, [1, 1]);
+    const dim = WATER_FRAG.indexOf('mTight.rgb *= mix(1.0,'), laid = WATER_FRAG.indexOf('m = mix(m, mTight, uTight);');
+    expect(dim).toBeGreaterThan(0);
+    expect(laid).toBeGreaterThan(dim);
+    expect(WATER_FRAG.slice(dim, laid)).toContain('uTightFoot * (1.0 - smoothstep(');
+    expect(WATER_FRAG.slice(dim, laid)).toContain('vUv.y');
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain('bgMat.uniforms.uTightFoot.value = standFoot(frame.objects) * WATER.tightFoot.share[layout];');
   });
 });

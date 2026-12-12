@@ -15,6 +15,7 @@ import { glassShine, paneCorner } from './phone/solid';
 import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
 import { mirrorCss } from './mirror';
+import { carriedPoint, wallWash } from './wash';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -72,9 +73,17 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
         // It lies low and wide on the line where the desk begins, with a bluer heart (the approved desk scene).
         const { colour, strength, centre, radius, core } = DESK_ROOM.glow;
+        // Carried by the camera with the desk: its heart keeps its place on the desk's far edge through the push.
+        const k = layer.desk ? layer.desk.scale : 1;
+        const at = (point: { x: number; y: number }) => (layer.surface ? carriedPoint(point, layer.surface, k) : point);
         const round = (one: { colour: string; strength: number; centre: { x: number; y: number }; radius: { x: number; y: number } }) =>
-          `radial-gradient(ellipse ${one.radius.x}px ${one.radius.y}px at ${one.centre.x}px ${one.centre.y}px,rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
+          `radial-gradient(ellipse ${px(one.radius.x * k)} ${px(one.radius.y * k)} at ${px(at(one.centre).x)} ${px(at(one.centre).y)},rgba(${one.colour},${(one.strength * layer.glow!).toFixed(4)}) 0%,rgba(${one.colour},${(one.strength * layer.glow! * 0.45).toFixed(4)}) 45%,rgba(${one.colour},0) 100%)`;
         box(under, WHOLE, `background:${round(core)},${round({ colour, strength, centre, radius })};`, 'violet-glow');
+        if (layer.surface) {
+          // The strip of cool light low on the wall, over the round glow and under the desk's top.
+          const wash = wallWash(layer.surface, k, layer.glow);
+          box(under, wash.rect, wash.css, 'wall-wash');
+        }
       }
       if (layer.surface) {
         // The desk's top takes the glow: a band of its light from the far edge toward the camera, and the edge a line of it.
