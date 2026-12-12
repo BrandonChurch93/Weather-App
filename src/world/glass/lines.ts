@@ -98,10 +98,13 @@ export function skyLine(dome: V3, place: number, there: V3 = dome, face = 1, dow
 }
 
 /** sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline (Ns, the face's direction across the view ray) that faces away from it. */
-export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
+export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number, own?: { tight: number; lift: number }): V3 {
   const t = dot(S, V), across = norm([S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t]);
-  const l = GLASS.sunLine, at = Math.max(-dot(Ns, across), 0);
-  const k = l.gain * l.far * (Math.pow(at, l.farTight) * wallShapes(place).first * (firstCrisp(place) + (1 - firstCrisp(place)) * l.farShoulder) * (place <= 1 ? 1 : 0) + Math.pow(at, l.farFillTight) * l.farFill * (1 - smooth(1 - l.farReach, 1, place)));
+  // own: the large cloud's keeping of it (GLASS.cloudFar): its own power, its middle moved by a share of the up direction
+  const lift = own?.lift ?? 0, up = norm([-V[0] * V[1], 1 - V[1] * V[1], -V[2] * V[1]]);
+  const mid = norm([up[0] * lift - across[0], up[1] * lift - across[1], up[2] * lift - across[2]]);
+  const l = GLASS.sunLine, at = Math.max(dot(Ns, mid), 0);
+  const k = l.gain * l.far * (Math.pow(at, own?.tight ?? l.farTight) * wallShapes(place).first * (firstCrisp(place) + (1 - firstCrisp(place)) * l.farShoulder) * (place <= 1 ? 1 : 0) + Math.pow(at, l.farFillTight) * l.farFill * (1 - smooth(1 - l.farReach, 1, place)));
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
