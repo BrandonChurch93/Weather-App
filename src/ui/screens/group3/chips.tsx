@@ -239,6 +239,35 @@ export interface ChipsInput {
    * taken before the rest, in their own order, so the count never drops a town a visitor was looking at. Then the rest, to the cap.
    */
   first?: readonly string[];
+  /**
+   * The cities the Map's headline or its line names, as the screen reads them off its own words (`citiesNamed`). The
+   * words say "21 mph in Omaha": a visitor looks for Omaha on the land. Where the order of R24 leaves such a city out
+   * because a chip placed before it stands in its way, the placing is worked again with that city taken first.
+   */
+  named?: readonly string[];
+}
+
+/**
+ * The cities of the list whose name stands in one of these words, whole (not "York" in "New York"), in the list's order.
+ * The screen's own reading: the values hand the words and each city's name, and no list of the cities the words name.
+ */
+export function citiesNamed(values: Values, words: readonly (string | undefined)[]): string[] {
+  const said = words.filter((text): text is string => text !== undefined && text !== '');
+  if (said.length === 0) return [];
+  const names = values.ids('city').map((id) => ({ id, name: values.get(`city[${id}].name` as never)?.text ?? '' })).filter((city) => city.name !== '');
+  const letter = /[\p{L}\p{N}]/u;
+  const whole = (text: string, name: string): boolean => {
+    for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+      const before = at === 0 ? '' : text[at - 1]!;
+      const after = text[at + name.length] ?? '';
+      if (!letter.test(before) && !letter.test(after)) return true;
+    }
+    return false;
+  };
+  // A longer name that holds a shorter one takes the words first: "Kansas City" is not also "Kansas".
+  const without = (text: string, name: string): string =>
+    names.filter((other) => other.name.length > name.length && other.name.includes(name)).reduce((rest, other) => rest.split(other.name).join('\u0000'), text);
+  return names.filter((city) => said.some((text) => whole(without(text, city.name), city.name))).map((city) => city.id);
 }
 
 /** The width of a label with these words, CSS px at scale 1. */
@@ -281,6 +310,22 @@ const SIDES = ['right', 'left'] as const;
  * if it still collides it is left out, and so is its dot.
  */
 export function placeChips(input: ChipsInput): PlacedChip[] {
+  const plain = placeInOrder(input);
+  const named = input.named ?? [];
+  if (named.length === 0) return plain;
+  // A city the words name that has a point in the frame and no chip: it is taken first and the placing worked again.
+  // What stands is kept only where it costs no chip of the place in view or of a storm, and names more cities than before.
+  const stands = new Set(plain.map((chip) => chip.id));
+  const seen = new Set(input.points.filter((point) => point.inFrame).map((point) => point.id));
+  const missing = named.filter((id) => seen.has(id) && !stands.has(id));
+  if (missing.length === 0) return plain;
+  const again = placeInOrder({ ...input, first: [...missing, ...(input.first ?? plain.map((chip) => chip.id))] });
+  const has = new Set(again.map((chip) => chip.id));
+  const count = (set: Set<string>): number => named.filter((id) => set.has(id)).length;
+  return plain.every((chip) => chip.kind === 'plain' || has.has(chip.id)) && count(has) > count(stands) ? again : plain;
+}
+
+function placeInOrder(input: ChipsInput): PlacedChip[] {
   const clear = CHIP_CLEAR * input.scale;
   const cap = input.cap ?? CHIP_CAP[input.layout];
   const placed: PlacedChip[] = [];
@@ -300,8 +345,9 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
     return over > 0 && over <= CHIP_SLIDE * input.scale ? shape(input, point, kind, side, words, note, over) : chip;
   };
 
-  const kept = new Set(input.first ?? []);
-  const order = kept.size === 0 ? input.points : [...input.points.filter((point) => kept.has(point.id)), ...input.points.filter((point) => !kept.has(point.id))];
+  // The towns taken first stand in the order they are handed in (the order NOW placed them), then the rest in the list's order.
+  const kept = new Map((input.first ?? []).map((id, at) => [id, at] as const));
+  const order = kept.size === 0 ? input.points : [...input.points.filter((point) => kept.has(point.id)).sort((a, b) => kept.get(a.id)! - kept.get(b.id)!), ...input.points.filter((point) => !kept.has(point.id))];
   for (const point of order) {
     if (placed.length >= cap) break;
     if (!point.inFrame || points.has(point.id)) continue;
