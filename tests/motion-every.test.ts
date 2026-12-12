@@ -92,9 +92,18 @@ const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 /**
  * What travels (MOTION 9.4; src/motion/travellers.ts) comes and goes with no arrival and still never whole in one frame: a
  * thing of the sea is under the water in the frame it is first or last there, and a thing carried bears its other name in
- * the frame beside (`beside`: the ids of that frame).
+ * the frame beside (`beside`: the ids of that frame). THE CARRIED GROUND (`motion.GROUND_CARRIED`, the carry's door, Map to
+ * Storm; restated Dec 11, 2026, 10:59 PM MT, red on main since the door landed): the two slabs are one ground in two sizes
+ * and neither forms or unforms, so a slab that comes or goes says its share of the carry and the other slab stands in the
+ * frame beside. What the eye gets at the hand-over is the land's drawers' (they lay and sink the bodies by that share) and is
+ * measured by frames, not here.
  */
 function travelsIn(object: WorldFrame['objects'][number], beside: ReadonlySet<string>): boolean {
+  // The carried ground first: the Map's slab is a thing of the sea in its other moves, and here it is carried.
+  const ground = motion.GROUND_CARRIED;
+  for (const [here, there] of [[ground.map, ground.storm], [ground.storm, ground.map]]) {
+    if (object.id === here && beside.has(there) && typeof object.values[ground.shareKey] === 'number') return true;
+  }
   for (const thing of motion.OF_THE_SEA) {
     if (motion.numberIn(thing.id, object.id) === null) continue;
     return object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2 <= UNDER_THE_SEA_MOST_M;

@@ -51,6 +51,8 @@ export const ROD = {
    * `createMarksDrawer`; the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B. As a rod each they were 138 calls a frame).
    */
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
+  /** The Storm page's own rod, the part this drawer is registered under with no part named: its door makes the config's rod, and the rods of that name the frame it is handed holds (their marks come with a value). */
+  own: 'rod',
   /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
   markSides: 6,
   /**

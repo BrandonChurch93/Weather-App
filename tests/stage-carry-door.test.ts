@@ -41,10 +41,10 @@ const slab = (objects: readonly WorldObject[], id: string): WorldObject | undefi
 const GROUND: GroundOf = () => ({ times: 8, map: [0.5, -0.25], storm: [0, 0] });
 
 describe('the carry of Map to Storm: the mover keeps both slabs, with no arrival', () => {
-  it('Map to Storm: the Map\'s slab to three quarters, the Storm\'s from a quarter, both in the middle', () => {
-    for (const share of [0.05, 0.2]) { const f = at('map', 'storm', share); expect(slab(f.objects, GROUND_CARRIED.map)).toBeDefined(); expect(slab(f.objects, GROUND_CARRIED.storm)).toBeUndefined(); }
+  it('Map to Storm: both slabs are in the frame all the way of the move', () => {
+    for (const share of [0.05, 0.2]) { const f = at('map', 'storm', share); expect(slab(f.objects, GROUND_CARRIED.map)).toBeDefined(); expect(slab(f.objects, GROUND_CARRIED.storm)).toBeDefined(); }
     for (const share of [0.4, 0.5, 0.6]) { const f = at('map', 'storm', share); expect(slab(f.objects, GROUND_CARRIED.map)).toBeDefined(); expect(slab(f.objects, GROUND_CARRIED.storm)).toBeDefined(); }
-    for (const share of [0.9, 0.97]) { const f = at('map', 'storm', share); expect(slab(f.objects, GROUND_CARRIED.map)).toBeUndefined(); expect(slab(f.objects, GROUND_CARRIED.storm)).toBeDefined(); }
+    for (const share of [0.9, 0.97]) { const f = at('map', 'storm', share); expect(slab(f.objects, GROUND_CARRIED.map)).toBeDefined(); expect(slab(f.objects, GROUND_CARRIED.storm)).toBeDefined(); }
   });
 
   it('no arrival stands on a carried slab, the way grows toward the Storm and both slabs say one way and one place', () => {
@@ -69,9 +69,9 @@ describe('the carry of Map to Storm: the mover keeps both slabs, with no arrival
   it('Storm to Map is the mirror: the way falls from the Storm\'s rest to the Map\'s', () => {
     const early = at('storm', 'map', 0.1), late = at('storm', 'map', 0.9);
     expect(slab(early.objects, GROUND_CARRIED.storm)).toBeDefined();
-    expect(slab(early.objects, GROUND_CARRIED.map)).toBeUndefined();
+    expect(slab(early.objects, GROUND_CARRIED.map)).toBeDefined();
     expect(slab(late.objects, GROUND_CARRIED.map)).toBeDefined();
-    expect(slab(late.objects, GROUND_CARRIED.storm)).toBeUndefined();
+    expect(slab(late.objects, GROUND_CARRIED.storm)).toBeDefined();
     expect(slab(early.objects, GROUND_CARRIED.storm)!.values[GROUND_CARRIED.shareKey] as number).toBeGreaterThan(slab(late.objects, GROUND_CARRIED.map)!.values[GROUND_CARRIED.shareKey] as number);
   });
 

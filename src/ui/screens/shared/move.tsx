@@ -139,7 +139,9 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     const list = traveller(move, 'search-list');
     if (list) return route === 'search' ? list.clearing : 1;
     const sheet = traveller(move, 'warning-sheet');
-    if (sheet) return route !== 'warning' ? 1 : leaving ? 1 - clamp01(2 * sheet.share) : clamp01(2 * sheet.share - 1);
+    // The frame's line (Dec 11, 2026; src/ui/frame/sheet.ts): a part of the Warning's side asked by its name is whole: the rod
+    // stays (8.4: "nothing in the scene changes place") and the sheet's glass travels whole. The sheet's type asks with no name.
+    if (sheet) return route !== 'warning' || part !== undefined ? 1 : leaving ? 1 - clamp01(2 * sheet.share) : clamp01(2 * sheet.share - 1);
     // Instrument to instrument.
     const goes = traveller(move, 'old-clouds-over');
     const comes = traveller(move, 'new-clears');
