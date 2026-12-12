@@ -226,7 +226,9 @@ const map: ScreenDefinition = {
           return name === undefined ? [] : [{ id: point.id, x: point.x, y: point.y, name }];
         });
         const pointers = placePointers({ layout, scale, frame: { width: frame.W, height: frame.H }, storms: outside, keepOut: [...room.keepOut, ...now.chips.map((chip) => chip.body)], within: room.within });
-        const warning = isTornado(values.get('storm.event')) ? copy.readAloud.warning.tornado : copy.readAloud.warning.severeThunderstorm;
+        // A hurricane's warning is read aloud as what it is (the data's line, Dec 11, 2026; as the storm chip's note is, ./group3/chips.tsx).
+        const event = values.get('storm.event'), hurricane = typeof event?.raw === 'string' && /hurricane/i.test(event.raw);
+        const warning = isTornado(event) ? copy.readAloud.warning.tornado : hurricane ? copy.readAloud.warning.hurricane : copy.readAloud.warning.severeThunderstorm;
         const hundredth = (n: number): number => Math.floor(n * 100 + 0.5) / 100;
         parts.push(
           ...pointerParts(pointers, layout, scale, (pointer) => copy.readAloud.stormPointer(warning, pointer.name), (pointer) => {

@@ -179,7 +179,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     // Phoenix, Dallas and Omaha are in the stage's view; the pictures' lines name El Paso and Albuquerque.
     expect(wordsOf('rain', view)).toBe('Rain over the Front Range. / Moving east at 18 mph. Rain ends in Denver by 10 PM.');
     expect(wordsOf('temperature', view)).toBe('Heat in the Southwest. / 103° in Phoenix. Cooler behind the rain in Denver.');
-    expect(wordsOf('wind', view)).toBe('Wind across the Plains. / Strongest east of Denver. 21 mph in Omaha.');
+    // Until Dec 11, 2026: "21 mph in Omaha." Omaha lies in the east 12% of the frame, where a chip has no room (PHONE_EAST_MARGIN).
+    expect(wordsOf('wind', view)).toBe('Wind across the Plains. / Strongest east of Denver. 21 mph in Lincoln.');
     expect(wordsOf('cloud', view)).toBe('Cloud over the Northwest. / Overcast north of Nampa. Clear southwest of Albuquerque.');
     expect(phoneChips('rain', view)).toEqual(['Denver 64° Light rain', 'Phoenix 103°', 'Dallas 93° (left)', 'San Antonio 89° (left)', 'Oklahoma City 88° (left)']);
     expect(phoneChips('temperature', view)).toEqual(['Denver 64°', 'Phoenix 103°', 'Dallas 93° (left)', 'San Antonio 89° (left)', 'Oklahoma City 88° (left)']);

@@ -179,7 +179,8 @@ export function chipWords(layer: Layer, id: string, values: Values, kind: ChipKi
       const cut = time.lastIndexOf(' ');
       return cut < 0 ? [time, ''] : [time.slice(0, cut), ZONE_WORD[time.slice(cut + 1)] ?? time.slice(cut + 1)];
     })();
-    spoken = copy.readAloud.stormCell(isTornado(values.get('storm.event')) ? copy.readAloud.warning.tornado : copy.readAloud.warning.severeThunderstorm, name, hour!, zone!);
+    const event = values.get('storm.event'), hurricane = typeof event?.raw === 'string' && /hurricane/i.test(event.raw);
+    spoken = copy.readAloud.stormCell(isTornado(event) ? copy.readAloud.warning.tornado : hurricane ? copy.readAloud.warning.hurricane : copy.readAloud.warning.severeThunderstorm, name, hour!, zone!);
   } else if (layer === 'rain' && temp !== undefined && condition !== undefined) {
     spoken = copy.readAloud.chip(name, temp.text.replace(copy.unit.degree, ''), condition.text);
   }
