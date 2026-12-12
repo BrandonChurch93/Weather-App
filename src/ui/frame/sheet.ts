@@ -100,7 +100,13 @@ export function sheetMove(move: MoveNow | null | undefined): SheetMove | null {
   const share = Math.min(1, Math.max(0, move.state.share));
   const placeOf = (state: MoveNow['state'] | null): number | null => state?.travels.find((one) => one.name === SHEET_TRAVELLER)?.place ?? null;
   // Fast at first and slow to stop, by the traveller's own word; where no arrival's state is handed, the same word by the share.
-  const way = arrives ? placeOf(move.state) ?? settle(share) : placeOf(move.state.forward) ?? settle(1 - share);
+  // LET GO LOW (Dec 12, 2026). A sheet a finger dragged down and let go was run the same way as one closed where it
+  // rests: the arrival backwards, a quarter of its way in the first beat. Under the finger it had been going down as
+  // fast as the hand; let go, it all but stopped for a beat and then fell (MEASURED Dec 11, 2026, LIVE WINDOW, iPhone
+  // 393). A first form: let go below its rest it goes on down fast at first and slow to stop, the traveller's own word
+  // run forward, three quarters of what is left in the first beat. Never in a capture, where nothing is held.
+  const letGo = !arrives && held > 0;
+  const way = arrives ? placeOf(move.state) ?? settle(share) : letGo ? 1 - settle(share) : placeOf(move.state.forward) ?? settle(1 - share);
   return {
     warning: arrives ? move.to : move.from,
     storm: arrives ? move.from : move.to,
