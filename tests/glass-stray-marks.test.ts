@@ -25,11 +25,14 @@ describe('no stray mark stands in the clear body', () => {
 
   it('a back lobe\'s rim is not drawn inside its neighbour of the back row; the dome\'s right foot lies inside the shoulder', () => {
     const rim = GLASS.innerRim;
+    // Restated Dec 11, 2026 (the lobes read apart): every back lobe shows its own rim; inside a neighbour of its
+    // row it runs creaseM further and is gone, so the bar is at most a short crease.
     expect(rim.backBeside.length).toBeGreaterThan(0);
+    expect(rim.creaseM).toBeLessThan(0.05);
     for (const i of rim.backBeside) {
       expect(CLOUD_LOBES[i]).toBeDefined();
-      expect([...rim.front, ...rim.back]).not.toContain(i);
-      expect(large).toContain(`{ vec3 c = uLobe[${i}].xyz - ql; back *= smoothstep(0.0, ${rim.widthM}, length(c - vl * dot(c, vl)) - uLobe[${i}].w); }`);
+      expect(rim.back).toContain(i);
+      expect(large).toContain(`{ vec3 cj = uLobe[${i}].xyz - ql; keep *= smoothstep(-${rim.creaseM}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[${i}].w); }`);
     }
     const [dome] = rim.back.map((i) => CLOUD_LOBES[i]), [shoulder] = rim.backBeside.map((i) => CLOUD_LOBES[i]);
     const rightFoot = [dome[0] + dome[3], dome[1]]; // the dome's own outline at its right, where the bar stood

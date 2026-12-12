@@ -63,7 +63,7 @@ describe('the glass\'s bright lines', () => {
     expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     const src = glassFrag(0, true);
     expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);'); // a seam takes a named share of the heart off (GLASS.sunCore.seam)
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);');
+    expect(src).toContain(`vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(', ')})) + skyCol * (uSkyLine.x * skyShare);`);
   });
 
   it('give exactly zero from the sky when the sky is black, and a line all round when it is not', () => {
@@ -208,7 +208,7 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');
     expect(src).toContain('Light L = light(vWp, N); vec3 sunNow = bodyLight(L);');
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);');
+    expect(src).toContain(`vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(', ')})) + skyCol * (uSkyLine.x * skyShare);`);
     expect(src).toContain('vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }');
     expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
     expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.z, N.z)), uSkyDome.x); }');
