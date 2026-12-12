@@ -266,7 +266,7 @@ export const DUST = {
 /**
  * The small thermometer of I31 and I32 (`iconThermoMesh`), in shares of the span about its own place: its foot, its height, the bulb's and the tube's radius, the glass wall the liquid is drawn in by.
  * `hot` and `cold`: the liquid's level in the tube and what it takes of the light across the bulb (red standing high, blue standing low: MOTION 4.x, I31 and I32). The liquid is drawn first, the clear glass over it.
- * NOT YET: `mercury.set`, the level's move.
+ * Its top trembles (`THERMO_TREMBLE`, Dec 12, 2026). NOT YET on the icons: `mercury.set`, the level's move (the sculptures have it: `MERCURY`).
  */
 export const THERMO = {
   foot: -0.36, tall: 0.72, bulb: 0.07, tube: 0.04, wall: 0.014,
@@ -1610,3 +1610,10 @@ export const ARCH_SUN = { row: 'arch-sun', kind: 'sunny', widthShare: 1.06, at: 
  * without the overshoot" (the stage gives one level); the liquid's top is flat, with no round head, and nothing clings to the tube behind it.
  */
 export const MERCURY = { event: 'mercury.set', climbBeats: 2, settleBeats: 1, pastShare: 0.03 } as const;
+/**
+ * THE LIQUID'S TOP TREMBLES (kit/spec/MOTION.md, the icon parts' table, `thermo`: "Its top edge trembles by ±1% of the tube (start), once per 2 beats", medium "4 per loop", small "Not shown", reduced motion
+ * "Still liquid"; 3.17, Hot's sculpture: "its top trembles ±0.5% of the tube's length"). Until Dec 12, 2026 the liquid stood dead still in the icons I31 and I32 and in Hot's and Cold's sculptures. The
+ * liquid is not glass (rigid glass never stretches, MOTION 2.3; a liquid may): its one body is drawn a little taller or shorter about its own foot, so its top rides by the share and no mesh is made
+ * for it. `perLoop`: the trembles a loop; `icon`, `kind`: the most the top leaves its level either way, as a share of the tube the level is counted on.
+ */
+export const THERMO_TREMBLE = { perLoop: 4, icon: 0.01, kind: 0.005 } as const;
