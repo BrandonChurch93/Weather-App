@@ -58,6 +58,15 @@ describe('no weather known', () => {
     for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places']) {
       const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}`, null);
       expect(world(frame), route).toEqual([...NO_WEATHER.keeps].sort());
+      if (route === 'places') {
+        // RESTATED Dec 12, 2026 (DATA): these values hold no place in their list, and Places with nothing saved stands ONE
+        // dome (kit/spec/SCREENS.md 5, `no-places`), the first of the row. OLD: the screen's own objects equal to those of
+        // the frame with no values at all, a row of five empty jars (20 objects). NEW: 4 objects, each one of that row's.
+        expect(own(frame).length, route).toBe(4);
+        expect(own(before).length, route).toBe(20);
+        for (const object of own(frame)) expect(own(before), `${route} ${object.id}`).toContainEqual(object);
+        continue;
+      }
       expect(own(frame), route).toEqual(own(before));
     }
   });
