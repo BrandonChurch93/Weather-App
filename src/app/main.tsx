@@ -964,14 +964,14 @@ function start(): void {
      * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
      * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
      * part whole before the first frame.
-     * A visitor's page whose probe was cut (`LevelProbe.cut`: the card draws under the lowest floor) is listed as a
-     * capture is: what its first frame draws, the rest at first use. No door splits its work yet (src/world/index.ts,
-     * `warmPart`), so the other parts were met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws
-     * in software, plain address at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
+     * One plan on every card (the lead's D536, Dec 11, 2026, 5:09 PM MT, which withdraws the list by the probe's cut:
+     * kit/03-METHOD.md lines 303 and 304: everything the card will ever need is made behind the preloader, and the
+     * four counts do not rise after it). No door splits its work yet (src/world/index.ts, `warmPart`), so the other
+     * parts are met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws in software, plain address
+     * at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
      */
     const writeWarm = (): void => {
-      const slowCard = preloaderRuns && levelRule.read().probe?.cut === true;
-      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns && !slowCard ? 'live' : 'first');
+      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first');
       const plans = warmPlans(registered, live.partsOf(), warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
       preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
