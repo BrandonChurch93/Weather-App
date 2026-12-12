@@ -100,7 +100,7 @@ describe("the blizzard's plume", () => {
     expect(SHEET_FRAG.match(/uStreak/g)?.length).toBe(5);
     expect(SHEET_FRAG).toContain('topOne(mix(topOne(uSunCol), topOne(uHorizonLight), uStreak.w))');
     expect(SHEET_FRAG).toContain('- uLoop * uStreak.z,');
-    expect(SHEET_FRAG).toContain(' * uTone * topOne(');
+    expect(SHEET_FRAG).toContain(' * uTone * uNight * topOne('); // Restated Dec 11, 2026 (WORLD, the night fault): was ' * uTone * topOne('; the level falls by the glass's night share
     expect(P.cards.map((one) => one[7])).toEqual([...P.cards.map((one) => one[7])].sort((x, y) => x - y)); expect(P.cards.at(-1)![7]).toBe(1);
     expect(SHEET_FRAG).toContain('p.x * uCard.x * uStreak.x + uSeed * 1.7');
     expect(SHEET_FRAG).toContain('/ (uStreak.y * (1.0 + ');
