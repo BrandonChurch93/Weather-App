@@ -526,6 +526,15 @@ uniform float uVSteps;
 void main(){
   vec3 V = safeNormalize(vWp - cameraPosition);
   gl_FragColor = marchVapour(vWp, V, uVSteps, ign(gl_FragCoord.xy));
+  // THE BODY LEAVES EVENLY (Dec 12, 2026, 8:15 AM MT; LAND's find on main 761a8e00, Places to Now: the jars' clouds
+  // stood plain at a vapour share of 0.067 and were gone four instants on, a cut to the eye). The thinning of vWall
+  // takes the share off the density, and a thick body's cover hardly falls until the share is next to nothing. So
+  // the march's answer (colour times cover, and cover) also carries the share, squared: the light falls with it from
+  // the first instant and softly to nothing at the last, and to the eye about evenly (by the share alone the stills
+  // of the move still stood near half bright at a share of 0.12: the screen's curve). At rest the share is 1 and
+  // nothing is changed.
+  float stay = 1.0 - vThin();
+  gl_FragColor *= stay * stay;
 #ifdef VAPOUR_FREE
   // A body that stands free of glass is a layer behind type (kit/spec/SCREENS.md 8): under type it gives up light as the
   // sky behind it does, by the scene's one line, on its own colour (the march's answer is its colour times its cover).
