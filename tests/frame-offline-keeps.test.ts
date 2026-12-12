@@ -32,7 +32,7 @@ const turns = async (): Promise<void> => {
 };
 
 /** A visit at a route, live, on a device's store. `line.up` false: no outside call answers. */
-async function open(route: string, kept = device(), line = { up: true }) {
+async function open(route: string, kept = device(), line: { up: boolean; said?: boolean } = { up: true }) {
   const address = at(route);
   const calls: string[] = [];
   const answer = async (asked: string): Promise<unknown | null> => {
@@ -41,7 +41,7 @@ async function open(route: string, kept = device(), line = { up: true }) {
     const file = byAddress.get(asked);
     return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
   };
-  const source = createSource(config, address, { outside: answer, wait, kept, firstPlace: denver, sameOrigin: repo, places: list });
+  const source = createSource(config, address, { outside: answer, wait, kept, firstPlace: denver, sameOrigin: repo, places: list, online: () => line.said !== false });
   const read = async (ms: number) => {
     source.values(address, ms);
     await source.load(address, ms);
@@ -100,6 +100,52 @@ describe('The connection goes after the weather came, live', () => {
     expect(again.values.state).toBe('offline');
     expect(again.values.get('now.temp')).toBeUndefined();
     expect(stateView(again.address, again.values).words).toEqual(['No connection.', 'The weather returns when you are back online.']);
+  });
+
+  // kit/spec/DATA.md 12.1, `offline`: "The browser reports no connection, or every call in the last 60 seconds failed".
+  it('the browser says it has no connection: `offline` at that read, with the weather held, and no wait for the round', async () => {
+    const visit = await open('/');
+    visit.line.said = false;
+    const made = visit.calls.length;
+    const now = visit.source.values(visit.address, RECORDED_AT + 1000);
+    expect(now.state).toBe('offline');
+    expect(now.get('now.temp')?.text).toBe('36°');
+    expect(stateView(visit.address, now).note?.startsWith('No connection')).toBe(true);
+    expect(visit.calls.length).toBe(made);
+  });
+
+  it('the browser says it is back: the set is asked for on that read, not five minutes on', async () => {
+    const visit = await open('/');
+    visit.line.said = false;
+    visit.line.up = false;
+    expect((await visit.read(LATER)).state).toBe('offline');
+    const made = visit.calls.length;
+    // Still cut a second later: nothing new is asked.
+    visit.source.values(visit.address, LATER + 1000);
+    await turns();
+    expect(visit.calls.length).toBe(made);
+    visit.line.said = true;
+    visit.line.up = true;
+    // The read alone asks: no `load()` is called here.
+    visit.source.values(visit.address, LATER + 2000);
+    for (let i = 0; i < 40 && visit.source.values(visit.address, LATER + 2000).state === 'offline'; i += 1) await turns();
+    expect(visit.calls.length).toBeGreaterThan(made);
+    const back = visit.source.values(visit.address, LATER + 2000);
+    expect(back.state).not.toBe('offline');
+    expect(back.get('now.temp')?.text).toBe('36°');
+  });
+
+  it('a first visit while the browser says it has no connection: `offline`, and the two lines', async () => {
+    const address = at('/');
+    const never = (): Promise<unknown | null> => new Promise(() => undefined);
+    const source = createSource(config, address, { outside: never, wait, kept: device(), firstPlace: denver, sameOrigin: repo, places: list, online: () => false });
+    // No call has answered or failed yet: the words do not wait for the retries.
+    const first = source.values(address, RECORDED_AT);
+    expect(first.state).toBe('offline');
+    expect(stateView(address, first).words).toEqual(['No connection.', 'The weather returns when you are back online.']);
+    const visit = await open('/', device(), { up: false, said: false });
+    expect(visit.values.state).toBe('offline');
+    expect(stateView(visit.address, visit.values).words).toEqual(['No connection.', 'The weather returns when you are back online.']);
   });
 
   it('a first visit with no connection: `offline`, as before', async () => {
