@@ -293,7 +293,7 @@ export function registerStageParts(register: (part: string, make: (context: Part
   // THE STREAMS' LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/windstream.ts, settings WIND_STREAM; MOTION 6.1, Leading): lights of the figure's
   // own run each stream from tail to curl, a whole number of passes a loop by the wind's speed (the stage's value `mph`).
   register('wind-figure', (context) => createMarksDrawer(context, (figures) => streamsBody(figures[0].box[1]), (figures) => ({ ...rodDress((figures[0].box[1] / 2) * STREAMS.thick), ...ROD.domed, inner: { own: WIND_STREAM.rgb } }),
-    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg); }, true));
+    (pass) => { const figure = pass.objects[pass.objects.length >> 1]; return streamLights(figure.box[1], figure.values.mph, pass.frame.motionBars / MOTION.loopBars, pass.frame.reducedMotion, pass.shared.light?.sunAltitudeDeg, figure.values.gustPush); }, true));
   // THE POINTS OF LIGHT ROUND THE MARKS (a line of the small things' builder, Dec 12, 2026; ../small/ticklights.ts, settings TICK_LIGHTS; MOTION 6.1 and 6.3, Ambient):
   // lights of the marks' own slide from mark to mark, once round the ring a loop.
   for (const part of ROD.parts) register(part, part === TICK_LIGHTS.part ? (context) => createMarksDrawer(context, marksMesh, (marks) => ({ ...rodDress(marks[0].box[0] / 2), inner: { own: TICK_LIGHTS.rgb } }), (pass) => tickLights(pass.objects, pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg)) : (context) => createRodDrawer(context, part));
