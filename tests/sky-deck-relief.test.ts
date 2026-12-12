@@ -21,7 +21,50 @@ describe('a day sheet\'s relief', () => {
       expect(u.uDeckRelief.value, kind).toEqual(row ? [row.dark, row.light, row.up] : [0, 0, 0]);
       // A kind with a twilight row (DECK_SHEET.duskByKind: ice) has its band at its picture's hour alone: none by day (fault 349).
       expect(u.uDeckBand.value, kind).toEqual(row && !(kind in DECK_SHEET.duskByKind) ? [...row.band] : [0, 0, 0]);
+      // The share of the band kept at the frame's right is the row's own where it names one (blizzard, whose white
+      // low haze stands right across its picture), else the rows' shared lean.
+      expect(u.uDeckLean.value, kind).toBe(row?.lean ?? DECK_RELIEF.lean);
     }
+    expect(DECK_RELIEF.byKind.blizzard!.lean).toBeGreaterThan(DECK_RELIEF.lean);
+    expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
+    expect(SKY).toContain('* mix(1.0, uDeckLean, smoothstep(');
+    // (and once more in the sharp sky, where a heavy deck's slot is measured against the band as the sheet has it)
+    expect(SKY.split('uDeckLean').length - 1).toBe(3);
+    // A heavy deck over its slot is a row's own too (hurricane): its under edge's height, its chart's count and the
+    // share of the noise in the edge, and the deck's share by channel over the edge; 0, 0, 0 and 1, 1, 1 elsewhere,
+    // where the sky is as it was.
+    for (const kind of Object.keys(showcase.kinds)) {
+      const u = sky(kind, 40), heavy = DECK_RELIEF.byKind[kind]?.heavy;
+      expect(u.uDeckHeavy.value, kind).toEqual(heavy ? [heavy.edge, heavy.finer, heavy.slot] : [0, 0, 0]);
+      expect(u.uDeckTint.value, kind).toEqual(heavy ? [...heavy.tint] : [1, 1, 1]);
+    }
+    expect(Object.entries(DECK_RELIEF.byKind).filter(([, row]) => row.heavy).map(([kind]) => kind)).toEqual(['hurricane']);
+    const heavy = DECK_RELIEF.byKind.hurricane!.heavy!;
+    expect(Number.isInteger(heavy.finer) && heavy.finer >= 1).toBe(true);
+    expect(heavy.edge).toBeGreaterThan(0);
+    expect(heavy.tint.every((v) => v > 0 && v < 1)).toBe(true);
+    // The deck is navy: it keeps most of the blue and least of the red.
+    expect(heavy.tint[2]).toBeGreaterThan(heavy.tint[1]);
+    expect(heavy.tint[1]).toBeGreaterThan(heavy.tint[0]);
+    expect(DECK_RELIEF.heavyEdge[0]).toBeLessThan(DECK_RELIEF.heavyEdge[1]);
+    expect(DECK_RELIEF.heavyRag.turns.every((n) => Number.isInteger(n))).toBe(true);
+    expect(SKY).toContain('if(uDeckHeavy.x > 0.0){');
+    expect(SKY).toContain('if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;');
+    expect(SKY).toContain(`skyDeckOver = smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + ${DECK_RELIEF.heavyRag.hang} * rag);\n    sky *= mix(vec3(1.0), uDeckTint, skyDeckOver);`);
+    // Where type stands the sharp sky shuts the slot with the deck's own share (the type's judge read eight words
+    // under 3 to 1 on the open slot); the panorama and the sea's mirror keep the slot whole.
+    expect(SKY).toContain('vec3 band = 1.0 + fall * mix(1.0, uDeckLean, across);');
+    expect(SKY).toContain('vec3 shut = mix(uDeckTint, vec3(1.0), skyDeckOver) / band;');
+    // Where none stands the slot's light is right across the line in the sharp sky alone: the row's slot share in
+    // place of the band's lean, which the one sky of the sea, the glass and the panorama keeps.
+    expect(SKY).toContain('vec3 wide = (1.0 + fall * mix(1.0, uDeckHeavy.z, across)) / band;');
+    expect(SKY).toContain(`col *= mix(wide, shut, smoothstep(0.0, ${DECK_RELIEF.heavyHold}, stands));`);
+    expect(DECK_RELIEF.heavyHold).toBeGreaterThan(0);
+    expect(DECK_RELIEF.heavyHold).toBeLessThanOrEqual(1);
+    expect(heavy.slot).toBeGreaterThan(DECK_RELIEF.lean);
+    expect(DECK_RELIEF.byKind.hurricane!.lean).toBeUndefined();
+    expect(SKY).toContain('float skyDeckOver = 1.0;');
+    expect(SKY.split('uDeckTint').length - 1).toBe(3);
     for (const kind of Object.keys(DECK_RELIEF.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
   });
 
@@ -89,8 +132,9 @@ describe('a day sheet\'s relief', () => {
     expect(SKY).toContain(`float finer = mix(1.0, ${DECK_RELIEF.form.finer.toFixed(1)}, form);`);
     // Five in the sheet as it stands, two in the sharp sky's own lift and one where the blocks of type are asked only
     // inside the band's height (both in the test under this one).
-    expect(SKY.split('uDeckRelief').length - 1).toBe(8);
-    expect(SKY.split('uDeckBand').length - 1).toBe(2);
+    // (one more of each in the sharp sky under a heavy deck: the band's fall there, for its slot)
+    expect(SKY.split('uDeckRelief').length - 1).toBe(9);
+    expect(SKY.split('uDeckBand').length - 1).toBe(3);
     const body = SKY.slice(SKY.indexOf('float skyDeckBillow('), SKY.indexOf('vec3 skyDeckRelief('));
     expect(body).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(|uSunDir|uSunCol/);
   });
@@ -119,7 +163,7 @@ describe('a day sheet\'s relief', () => {
     // The blocks are asked only where their answer can reach the pixel (the lead's order of 11:55 PM MT, Dec 6,
     // 2026): in a frame with a shade, under a lit mass or inside the band's height, and the walk itself only with
     // a block to walk. Elsewhere the two terms below are the same with any answer.
-    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){');
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z || skyDeckOver < 1.0)){');
     expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
     expect(sharp.split('softShadeStands(').length - 1).toBe(2); // and the windy day's high cloud's (tests/sky-cirrus.test.ts)
     expect(sharp).not.toContain('softShadeField(');
@@ -146,7 +190,9 @@ describe('a day sheet\'s relief', () => {
     // The fills are worked in air.ts, which does not know the relief, and no fill uniform is set from it.
     expect(readFileSync('src/world/sky/air.ts', 'utf8')).not.toContain('DECK_RELIEF');
     const index = readFileSync('src/world/sky/index.ts', 'utf8');
-    expect(index.split('DECK_RELIEF').length - 1).toBe(3);
+    // (Two more since the band's lean is a row's own: the holder's first value and the write, no fill among them;
+    // one more since a heavy deck is a row's own, in the comment over its write.)
+    expect(index.split('DECK_RELIEF').length - 1).toBe(6);
     expect(index).toContain('const relief = clear ? undefined : DECK_RELIEF.byKind[kind];');
   });
 });

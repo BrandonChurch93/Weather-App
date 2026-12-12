@@ -96,6 +96,12 @@ uniform vec3 uAurora;
 // The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
 uniform float uDeckLit;
+// The share of a day sheet's band kept at the frame's right (DECK_RELIEF lean, or the kind's own).
+uniform float uDeckLean;
+// A storm's heavy deck over its slot (DECK_RELIEF heavy): the sine of the height of the deck's under edge over the
+// line, the chart's own count round the compass and the share of the slot's light kept at the frame's right in
+// the sharp sky; the deck's own share by channel over that edge. 0, 0, 0 and 1, 1, 1 in a kind with none.
+uniform vec3 uDeckHeavy, uDeckTint;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
@@ -632,11 +638,16 @@ float skyDeckHeap(float az, float h, float swing){
 // The day sheet's billow as the sheet last read it on this pixel's sight line (0 where a kind has no relief): the sharp
 // sky's lit side reads it here, so the heap is worked once a pixel.
 float skyDeckSeen = 0.0;
+// A heavy deck's share on this pixel's sight line as the sheet last read it (1 over its under edge, 0 in the slot;
+// 1 where a kind has none): the sharp sky lets the deck hang over the slot where type stands.
+float skyDeckOver = 1.0;
 float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   float y = max(up.y, 0.0);
   // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
   // bearing closes on itself).
   float finer = mix(1.0, ${f(DECK_RELIEF.form.finer)}, form);
+  // A heavy deck's masses are the chart's own size (DECK_RELIEF heavy finer, a whole number too).
+  if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;
   float az = safeAtan(up.x, -up.z) * finer;
   float h = log(y + ${f(DECK_SHUT.chart.floor)}) * finer;
   // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
@@ -689,7 +700,15 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);
     sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
   }
-  sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
+  sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, uDeckLean, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
+  // A heavy deck (DECK_RELIEF heavy): over its under edge the sheet keeps the deck's own share by channel, so the
+  // band under it is a slot with an upper edge; the edge is where the height over the line and the frame's noise, read by bearing and height (heavyRag), sum to one, so it is ragged in lumps.
+  if(uDeckHeavy.x > 0.0){
+    float round = safeAtan(up.x, -up.z);
+    float rag = texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[0] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[0] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.61)).r + ${f(DECK_RELIEF.heavyRag.fine)} * texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[1] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[1] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.23)).g - ${f(0.5 * (1 + DECK_RELIEF.heavyRag.fine))};
+    skyDeckOver = smoothstep(${f(DECK_RELIEF.heavyEdge[0])}, ${f(DECK_RELIEF.heavyEdge[1])}, up.y / uDeckHeavy.x + ${f(DECK_RELIEF.heavyRag.hang)} * rag);
+    sky *= mix(vec3(1.0), uDeckTint, skyDeckOver);
+  }
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
   // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).
@@ -914,13 +933,29 @@ vec3 skySharp(vec3 d){
     // or inside the band's height. Elsewhere both terms below are the same with any answer, so none is worked;
     // with no block in the frame the walk is not entered at all.
     float stands = 0.0;
-    if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){
+    if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z || skyDeckOver < 1.0)){
       ${STANDS_BLOCKS}
       // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
       // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
       ${STANDS_SWITCH}
     }
     if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckSeen * (1.0 - stands);
+    // Under a heavy deck (DECK_RELIEF heavy) the sharp sky has two things of its own, as a day sheet's lit masses are
+    // its own. Where type stands the slot is shut: the band is taken off and the deck's own share hangs over the
+    // slot (on the open slot the judge of the type read eight words under 3 to 1 on Desktop, MEASURED Dec 11,
+    // 2026). Where no type stands the slot's light stands right across the line (the row's slot share at the right
+    // in place of the band's lean); the panorama, the sea's mirror and the glass keep the band as every sheet has
+    // it, so the sea under the type is no brighter (with the slot's whole light in the one sky the iPhone's switch
+    // read "Map" 2.22 to 1 where it read 3.57, MEASURED).
+    if(uDeckHeavy.x > 0.0){
+      vec3 fall = uDeckBand * exp(-max(d.y, 0.0) / max(uDeckRelief.z, 0.001));
+      float across = smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, skyTurn(d).x);
+      vec3 band = 1.0 + fall * mix(1.0, uDeckLean, across);
+      vec3 shut = mix(uDeckTint, vec3(1.0), skyDeckOver) / band;
+      vec3 wide = (1.0 + fall * mix(1.0, uDeckHeavy.z, across)) / band;
+      // A block of a small share (the readings' tiles) shuts the slot whole: the type's share counts from heavyHold.
+      col *= mix(wide, shut, smoothstep(0.0, ${f(DECK_RELIEF.heavyHold)}, stands));
+    }
     open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);
   }
   vec3 bare = col;
