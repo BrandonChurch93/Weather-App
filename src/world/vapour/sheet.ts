@@ -241,6 +241,17 @@ export const VEIL = {
   cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
   /** The first card of the row a level draws, as the plume's: a card is a draw. */
   levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /**
+   * THE NEAR WISPS (Dec 12, 2026, 9:50 AM MT, order 278; MOTION 3.12, Leading: "the near ones as thin wisps in front of
+   * the glass"; "near wisps 12% of the frame's width per beat", "cover no more than 15% of the sculpture"). On main the
+   * nearest fog was the veil, soft and slow (about 5% a beat). A first form: thinner cards of the veil's own kind,
+   * laid as the veil's and read nearer the eye, whose streaks go `travel` whole lengths a loop with `tiles` whole
+   * tiles along a card: about 12% of a Desktop frame's width a beat. `cards` as the veil's; `before` as the veil's;
+   * `levelFrom` the first card a level draws (none at medium and low). A lull does not thin them.
+   * WRONG STILL: the frame's wind does not scale the speed; they do not part round the cloud nor cling to it; they
+   * ride with the glass.
+   */
+  wisps: { travel: 2, tiles: 2, before: 0.5, cards: [[0.1, 0.25, 2.0, 0.3, 1.05, 2, 0.5], [-0.3, -0.3, 2.0, 0.24, 1.4, 1.6, 0.45]], levelFrom: { final: 0, high: 0, medium: 2, low: 2 } },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -630,18 +641,21 @@ export const createLayersSheetDrawer = (context: PartContext): PartDrawer => she
 export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, V.passes, [V.across, V.strand, V.travel, V.skyShare], (pass, u, matrix, draw) => {
   const bank = pass.frame.objects.find((one) => one.part === V.of);
   if (!bank) return;
-  (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
-  const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1) * (1 - LULL.veil * lullOf(pass.frame));
+  u.uThin!.value = V.thin;
+  const arrival = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1), k = arrival * (1 - LULL.veil * lullOf(pass.frame)), tier = pass.frame.format.tier;
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
   const sky = skyTone(u);
   for (const o of pass.frame.objects) {
     if (o.part !== V.on) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
-    u.uNear!.value = V.before * w;
-    for (const [x, y, long, wide, seed, share, grey] of V.cards.slice(V.levelFrom[pass.frame.format.tier])) {
-      u.uSeed!.value = seed; u.uBright!.value = k * share; u.uTone!.value = grey * sky;
-      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
-      draw();
+    // THE VEIL'S CARDS, then THE NEAR WISPS (V.wisps): the same lay, faster streaks, nearer the eye; a lull thins the veil alone.
+    for (const [cards, travel, tiles, before, cover] of [[V.cards.slice(V.levelFrom[tier]), V.travel, V.card[1], V.before, k], [V.wisps.cards.slice(V.wisps.levelFrom[tier]), V.wisps.travel, V.wisps.tiles, V.wisps.before, arrival]] as const) {
+      (u.uStreak!.value as Vector4).z = travel; (u.uCard!.value as Vector4).set(V.card[0], tiles, V.card[2], V.card[3]); u.uNear!.value = before * w;
+      for (const [x, y, long, wide, seed, share, grey] of cards) {
+        u.uSeed!.value = seed; u.uBright!.value = cover * share; u.uTone!.value = grey * sky;
+        matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ(-Math.PI / 2).setPosition(x * w / 2, y * h / 2, 0).scale(size.set(wide * h, long * w, 1)));
+        draw();
+      }
     }
   }
 }, true);
