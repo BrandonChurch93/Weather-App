@@ -8,6 +8,7 @@ import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { MOVES, moveEndBars, moveState } from '../src/motion/moves';
 import { stageMove } from '../src/motion/stageMove';
+import { KIND_BODIES } from '../src/motion/travellers';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -17,6 +18,8 @@ import { readJson } from './helpers';
 const config = readJson<AppConfig>('config/showcase.json');
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const FRAME_BARS = 1 / 60 / config.motion.liveBeatSeconds / BEATS_PER_BAR, START_BARS = 3, TODAY = 'now.plate.0.icon', OTHER = 'now.plate.1.icon';
+/** How thin the row's icon is where its code changes (src/motion/stageMove.ts, `WORD_CLOUDS.least`; the mover keeps it to itself). */
+const LEAST = 0.03;
 const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null });
 /** Now under that kind, TODAY's icon of that code and the next day's the same on both sides. */
 const staged = (kind: string, code: string, bars: number, layout: Layout): Staged => {
@@ -24,8 +27,8 @@ const staged = (kind: string, code: string, bars: number, layout: Layout): Stage
   const frame: WorldFrame = stageFrame({ address, format: formatOf(layout), motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
   return { camera: frame.camera, air: frame.air, objects: frame.objects.map((one) => (one.id === TODAY ? { ...one, values: { ...one.values, code } } : one.id === OTHER ? { ...one, values: { ...one.values, code: 'I03' } } : one)) };
 };
-function framesOf(layout: Layout): { bars: number; objects: readonly WorldObject[] }[] {
-  const move = { ...MOVES['kind-to-kind'], from: 'rainbow', to: 'sunny' }, end = moveEndBars(move, START_BARS), frames: { bars: number; objects: readonly WorldObject[] }[] = [];
+function framesOf(layout: Layout, name: 'kind-to-kind' | 'reduced-fade' = 'kind-to-kind'): { bars: number; objects: readonly WorldObject[] }[] {
+  const move = { ...MOVES[name], from: 'rainbow', to: 'sunny' }, end = moveEndBars(move, START_BARS), frames: { bars: number; objects: readonly WorldObject[] }[] = [];
   for (let bars = START_BARS; bars < end + FRAME_BARS / 2; bars += FRAME_BARS) frames.push({ bars, objects: stageMove(staged('rainbow', 'I12', bars, layout), staged('sunny', 'I01', bars, layout), moveState(move, START_BARS, Math.min(bars, end))).objects });
   return frames;
 }
@@ -53,6 +56,31 @@ describe('family-kind-icon: the row\'s TODAY icon in a change of kind', () => {
       }
       expect(changes).toBe(1);
       expect(least).toBeCloseTo(0, 9);
+    });
+    it(`${layout}: the code changes on a thin body: whole while its glass clouds over and clears, thinning to its least where the code changes and gathering from it, with no step`, () => {
+      const opacity = (one: WorldObject): number => arrivalOf(one)[2];
+      let changes = 0, thinnest = 1;
+      for (let n = 1; n < today.length; n += 1) {
+        const before = today[n - 1], now = today[n];
+        // By the square of its way: the largest step is at the beat's two ends, twice the mean.
+        expect(Math.abs(opacity(now) - opacity(before)), `bar ${frames[n].bars}`).toBeLessThan(0.07);
+        thinnest = Math.min(thinnest, opacity(now));
+        // Where there is glass the body is whole: it thins only as vapour.
+        if (glassHere(now) > 0) expect(opacity(now)).toBeCloseTo(1, 9);
+        if (now.values.code === before.values.code) continue;
+        changes += 1;
+        // On main the two stood whole (opacity 1) on either side of the change; at the hero's least (0.2) the change was still seen as a cut.
+        expect(opacity(before)).toBeLessThan(LEAST + 0.01);
+        expect(opacity(now)).toBeCloseTo(LEAST, 9);
+      }
+      expect(changes).toBe(1);
+      expect(thinnest).toBeCloseTo(LEAST, 9);
+      expect(LEAST).toBeLessThan(KIND_BODIES.least);
+    });
+    it(`${layout}: under reduced motion the mover hands the new screen whole from the fade's first step (the picture fades, not the icon): no arrival, no thinning`, () => {
+      const faded = framesOf(layout, 'reduced-fade').map((frame) => frame.objects.find((one) => one.id === TODAY)!);
+      expect(faded[0].values.code).toBe('I12');
+      for (const one of faded.slice(1)) { expect(one.values.code).toBe('I01'); expect(one.arrival).toBeUndefined(); }
     });
     it(`${layout}: a day whose code does not change is handed no arrival in any frame`, () => {
       for (const frame of frames) expect(frame.objects.find((one) => one.id === OTHER)!.arrival).toBeUndefined();

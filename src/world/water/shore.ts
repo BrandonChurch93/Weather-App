@@ -6,7 +6,7 @@
 // The sea side is taken as the side away from the slab's middle (true of a coast at the slab's end, not of a bay
 // that turns back on itself). The box's cut sides carry none; a slab with no coast gives nothing and the sea is as it
 // was to the bit. No clock: the lines' turn is a whole number of turns in the loop.
-import { Vector3, Vector4 } from 'three';
+import { Vector4 } from 'three';
 import { STAND, standSlab } from './stand';
 import { STORM } from './storm';
 
@@ -19,8 +19,8 @@ export const SHORE = {
   wallM: 0.024,
   /** The wash: foam whole from the wall out to here, m, and the most its ragged edge adds, m. */
   washM: 0.025, raggedM: 0.04,
-  /** The wash is no stripe: a finer noise (this share of the patch) holes it, least at the wall and most at its outer edge. */
-  fine: 0.25,
+  /** The wash is foam, not a band of one tone: a web with round holes over its whole width, read from the noise's cells (its G). patch: the cells' tile as a share of the patch; thin: the foam's share where the web is thin, whole only thickBy further up the noise (one tone was paint); turns: the whole turns a loop the web churns by in place (whole, so the loop closes: the noise tiles); under reduced motion it stands still; wall: how much the wall favours web over holes; edge: the two levels the web is cut between. */
+  lace: { patch: 1, wall: 0.22, edge: [0.5, 0.58], turns: 1, thin: 0.8, thickBy: 0.16 },
   /** The lines that run in: their gap, m; the share of a gap a line's foam trails over; their share of the wash's white; where they are whole no more and where they end, m from the wall. */
   gapM: 0.035, trail: 0.4, lineShare: 0.7, reachM: [0.05, 0.14] as readonly [number, number],
   /** One line reaches the place of the next in this many shown seconds. */
@@ -146,12 +146,13 @@ export const shoreTurns = (loopSec: number): number => Math.max(1, Math.round(lo
  * one's; unused ones all 0), the slab's middle (x, z), its size under a carry, the lines' turn (0 to 1), and the two
  * bodies' shares. Placed as the land places the body: turned by the slab's turn less the piece's, set at the slab's
  * middle, grown and moved by the stage's carry. The third number of `by` is the running lines' share: whole, or
- * SHORE.reduced under reduced motion.
+ * SHORE.reduced under reduced motion. churn: how far the wash's web has turned in place (SHORE.lace.turns whole turns
+ * a loop; 0 and still under reduced motion).
  */
-export function shoreNow(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion = false): { parts: number[]; ends: number[]; at: [number, number, number, number]; by: [number, number, number] } {
+export function shoreNow(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion = false): { parts: number[]; ends: number[]; at: [number, number, number, number]; by: [number, number, number]; churn: number } {
   const parts = new Array<number>(SHORE.most * 8).fill(0), ends = new Array<number>(SHORE.ends * 4).fill(SHORE_FAR);
   const o = objects.find((one) => one.part === STAND.slabPart), here = standSlab(objects);
-  if (!o || !standing || !(here > 0)) return { parts, ends, at: [0, 0, 1, 0], by: [0, 0, 0] };
+  if (!o || !standing || !(here > 0)) return { parts, ends, at: [0, 0, 1, 0], by: [0, 0, 0], churn: 0 };
   const [grow, x, z, fromX, fromZ] = STAND.slabCarry.map((key) => { const n = o.values?.[key]; return typeof n === 'number' && Number.isFinite(n) ? n : null; });
   const carried = grow !== null && grow! > 0 && x !== null && z !== null && fromX !== null && fromZ !== null;
   const g = carried ? grow! : 1, shift = carried ? [x! - g * fromX!, z! - g * fromZ!] : [0, 0];
@@ -171,13 +172,13 @@ export function shoreNow(objects: readonly Stood[], loop: number, loopSec: numbe
   };
   const one = lay(standing, 0), two = lay(leaving, SHORE.most * 4);
   const turn = shoreTurns(loopSec) * loop;
-  return { parts, ends, at: [g * cx + shift[0]!, g * cz + shift[1]!, g, turn - Math.floor(turn)], by: [one ? here * come : 0, two ? here * (1 - come) : 0, !one && !two ? 0 : reducedMotion ? SHORE.reduced : 1] };
+  return { parts, ends, at: [g * cx + shift[0]!, g * cz + shift[1]!, g, turn - Math.floor(turn)], by: [one ? here * come : 0, two ? here * (1 - come) : 0, !one && !two ? 0 : reducedMotion ? SHORE.reduced : 1], churn: reducedMotion ? 0 : SHORE.lace.turns * loop };
 }
 
 /** The sea's holder of the surf (uShore, uShoreAt, uShoreBy) and its writer, called once a frame. */
-export function seaShore(): { parts: Vector4[]; ends: Vector4[]; at: Vector4; by: Vector3; set(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion?: boolean): void } {
-  const parts = Array.from({ length: SHORE.most * 2 }, () => new Vector4()), ends = Array.from({ length: SHORE.ends }, () => new Vector4(SHORE_FAR, SHORE_FAR, SHORE_FAR, SHORE_FAR)), at = new Vector4(0, 0, 1, 0), by = new Vector3();
-  return { parts, ends, at, by, set(objects, loop, loopSec, reducedMotion = false) { const now = shoreNow(objects, loop, loopSec, reducedMotion); parts.forEach((v, i) => v.fromArray(now.parts, i * 4)); ends.forEach((v, i) => v.fromArray(now.ends, i * 4)); at.fromArray(now.at); by.fromArray(now.by); } };
+export function seaShore(): { parts: Vector4[]; ends: Vector4[]; at: Vector4; by: Vector4; set(objects: readonly Stood[], loop: number, loopSec: number, reducedMotion?: boolean): void } {
+  const parts = Array.from({ length: SHORE.most * 2 }, () => new Vector4()), ends = Array.from({ length: SHORE.ends }, () => new Vector4(SHORE_FAR, SHORE_FAR, SHORE_FAR, SHORE_FAR)), at = new Vector4(0, 0, 1, 0), by = new Vector4();
+  return { parts, ends, at, by, set(objects, loop, loopSec, reducedMotion = false) { const now = shoreNow(objects, loop, loopSec, reducedMotion); parts.forEach((v, i) => v.fromArray(now.parts, i * 4)); ends.forEach((v, i) => v.fromArray(now.ends, i * 4)); at.fromArray(now.at); by.set(now.by[0], now.by[1], now.by[2], now.churn); } };
 }
 
 const f = (v: number) => v.toFixed(4);
@@ -187,7 +188,7 @@ export const SHORE_UNIFORMS_GLSL = /* glsl */ `
 uniform vec4 uShore[${SHORE.most * 2}]; // the coast's straight parts on the water (./shore.ts): from (x, z) to (x, z), m; the standing body's, then the leaving one's
 uniform vec4 uShoreEnds[${SHORE.ends}]; // the ends of the coast's line, two points each (x, z, x, z): the standing body's, then the leaving one's; far away where there is none
 uniform vec4 uShoreAt;     // the slab's middle (x, z), its size under a carry, the lines' turn
-uniform vec3 uShoreBy;     // the share of the standing body's surf and of the leaving one's (both 0 with no coast on the slab), and the running lines' share
+uniform vec4 uShoreBy;     // the share of the standing body's surf and of the leaving one's (both 0 with no coast on the slab), the running lines' share, and how far the wash's web has turned in place
 `;
 
 /** The sea's text for the surf, laid over the colour col at the place p: nothing read with no coast on the slab. */
@@ -197,7 +198,7 @@ export const SHORE_GLSL = /* glsl */ `
       vec2 shoreP = (p.xz - uShoreAt.xy) / uShoreAt.z;
       float shoreRag = textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM)}, 0.37), 0.0).r;
       float shoreGaps = textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM * 2.5)}, 0.71), 0.0).r;
-float shoreFine = textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM * SHORE.fine)}, 0.13), 0.0).r;
+      float shoreFine = 1.0 - textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM * SHORE.lace.patch)}, 0.13 + uShoreBy.w), 0.0).g;
             for(int body = 0; body < 2; body++){
         float shoreBy = body == 0 ? uShoreBy.x : uShoreBy.y;
         if(shoreBy > 0.0){
@@ -212,7 +213,8 @@ float shoreFine = textureLod(uNoise, vec3(shoreP / ${f(SHORE.patchM * SHORE.fine
           for(int e = 0; e < ${SHORE.ends / 2}; e++){ vec4 two = uShoreEnds[body * ${SHORE.ends / 2} + e]; endAt = min(endAt, min(distance(sq, two.xy), distance(sq, two.zw))); }
           seaSide *= smoothstep(0.0, ${f(SHORE.endM)}, endAt / uShoreAt.z);
           float wash = 1.0 - smoothstep(${f(SHORE.washM)}, ${f(SHORE.washM)} + ${f(SHORE.raggedM)} * shoreRag, off);
-          wash *= smoothstep(0.3, 0.6, shoreFine + 0.5 * (1.0 - clamp(off / ${f(SHORE.washM + SHORE.raggedM)}, 0.0, 1.0)));
+          wash *= smoothstep(${f(SHORE.lace.edge[0])}, ${f(SHORE.lace.edge[1])}, shoreFine + ${f(SHORE.lace.wall)} * (1.0 - clamp(off / ${f(SHORE.washM + SHORE.raggedM)}, 0.0, 1.0)));
+          wash *= mix(${f(SHORE.lace.thin)}, 1.0, smoothstep(${f(SHORE.lace.edge[1])}, ${f(SHORE.lace.edge[1] + SHORE.lace.thickBy)}, shoreFine + ${f(SHORE.lace.wall)} * (1.0 - clamp(off / ${f(SHORE.washM + SHORE.raggedM)}, 0.0, 1.0))));
           float along = fract(off / ${f(SHORE.gapM)} + uShoreAt.w + 0.5 * shoreRag);
           float line = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.06, ${f(SHORE.trail)}, along)) * smoothstep(0.35, 0.6, shoreGaps);
           line *= 1.0 - smoothstep(${f(SHORE.reachM[0])}, ${f(SHORE.reachM[1])}, off);
