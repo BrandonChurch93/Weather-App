@@ -6,7 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
-import { footHoursShown, partShown } from '../shared/move';
+import { footHoursShown, nowWordsShown, partShown } from '../shared/move';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { CHANCE_BESIDE_GAP, HOUR_ROW, HourStackWords, RING_NEAR, chanceBeside, chanceSeat, dotPlaces, onFace } from './hourWords';
@@ -389,7 +389,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const flow = flowOf(props, `hour:${k}`);
     // In a move to or from This Week the hours under the ring's lower third go first and come last (shared/move.tsx, `footHoursShown`; fault 372):
     // the part's box wears the screen's own share (`inMove`), so the words wear what is left of theirs over it.
-    const footShown = Math.cos(face * TURN) <= FOOT_HOURS_FROM ? footHoursShown(props.move, props.address) : null;
+    // In a move to or from any other screen every hour's words do, sooner: the ring's own icons travel over them (`nowWordsShown`).
+    const footShown = (Math.cos(face * TURN) <= FOOT_HOURS_FROM ? footHoursShown(props.move, props.address) : null) ?? nowWordsShown(props.move, props.address);
     const whole = footShown === null ? 1 : partShown(props.move, props.address, `hour:${k}`);
     const foot = footShown === null || whole <= 0 || footShown >= whole ? undefined : Math.floor((footShown / whole) * 1000 + 0.5) / 1000;
     out.push({

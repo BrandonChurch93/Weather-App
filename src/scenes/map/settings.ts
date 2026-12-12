@@ -261,6 +261,14 @@ export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 
  */
 export const SHORT_PHONE_LAND = { topPx: 293, footPx: 678, leastShare: 0.4 } as const;
 /**
+ * The land's room on a Short frame (`shortFrame`, ./chips.ts; the keeper's line, Dec 12, 2026), px of the frame: `topPx` under the
+ * legend's words at the frame's top right (MEASURED on the head's Short Map picture at 852 x 393: LIGHT and HEAVY end at row 68),
+ * `footPx` over the frame's foot. `fill`: the share of the room's width the land's box takes, the rest left to the chips that stand
+ * beside the coasts (the share every Short hero takes of its room, `SHORT_ROOM.fill`). `leastShare`: the land is never smaller than
+ * this share of its fitted size (at 667 x 375 the share is 0.62; at the narrowest Short frame, 560 px, 0.5).
+ */
+export const SHORT_FRAME_LAND = { topPx: 84, footPx: 12, fill: 0.86, leastShare: 0.5 } as const;
+/**
  * The opening view's seat (`mapViewAsked`, ./chips.ts). `SEAT_SAME_DEG`: a place this near Denver in latitude and in longitude is
  * Denver, and the camera is the rest camera as the pictures have it. `VIEW_TEXT_STEPS`: the steps to a degree in a view's text, the
  * hundredths an address holds.
