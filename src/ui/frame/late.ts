@@ -50,6 +50,7 @@ export function valuesBefore(values: Values): Values {
     count: (of) => (kept(of) ? values.count(of) : 0),
     ids: (of) => (kept(of) ? values.ids(of) : []),
     of: () => undefined,
+    step: () => undefined,
     updated: () => undefined,
     state: values.state ?? STATE_BEFORE,
     instantMs: null,

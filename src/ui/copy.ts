@@ -728,7 +728,7 @@ export const copy = {
     stormSculpture: (top: string, compassWord: string, speed: string): string =>
       `Thunderstorm, top at ${top} feet, moving ${compassWord} at ${speed} miles per hour`,
     /** Warning sheet, dialog: "Severe thunderstorm warning"; the same pattern for the second warning. */
-    warning: { severeThunderstorm: 'Severe thunderstorm warning', tornado: 'Tornado warning' },
+    warning: { severeThunderstorm: 'Severe thunderstorm warning', tornado: 'Tornado warning', hurricane: 'Hurricane warning' },
     /** dome and its cell, button: "Denver, current place, 64 degrees, light rain, 7:42 PM. Opens Now." */
     dome: (place: string, current: boolean, temp: string, condition: string, clockTime: string): string =>
       `${place},${current ? ' current place,' : ''} ${temp} degrees, ${condition.toLowerCase()}, ${clockTime}. Opens Now.`,

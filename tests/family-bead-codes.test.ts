@@ -13,8 +13,8 @@ const GUESTS = ALL_CODES.filter((code) => makeOf(code) === 'unbuilt-code-bead');
 describe('family-bead-codes: a plate of a code the family has not built shows that code\'s icon', () => {
   it('the codes are I16 and I20 to I36, and the small things have a make of every one of them', () => {
     // RESTATED Dec 11, 2026 (the lead's order of 4:04 PM MT: each code its own body): I20, I27, I25 and I16 are the family's own now (tests/family-guests.test.ts); before, the list was I16 and I20 to I36.
-    // RESTATED again, 5:05 PM MT: I21, I24, I28 and I29 too (tests/family-guests-2.test.ts); ten are left.
-    expect(GUESTS).toEqual(Array.from({ length: 17 }, (_, n) => `I${20 + n}`).filter((code) => !['I20', 'I25', 'I27', 'I21', 'I24', 'I28', 'I29'].includes(code)));
+    // RESTATED again, 5:05 PM MT: I21, I24, I28 and I29 too (tests/family-guests-2.test.ts); ten are left. And 5:35 PM MT: I30 to I33 (tests/family-guests-3.test.ts); six are left.
+    expect(GUESTS).toEqual(['I22', 'I23', 'I26', 'I34', 'I35', 'I36']);
     for (const code of GUESTS) {
       const pieces = piecesOf(code, 0.1, 'small', 96, 'ring') ?? [];
       expect(pieces.length, code).toBeGreaterThan(0);

@@ -9,11 +9,15 @@
 import { BufferAttribute, BufferGeometry, Camera, ClampToEdgeWrapping, DataTexture, DoubleSide, Euler, LinearFilter, Matrix4, Mesh, NormalBlending, Quaternion, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector3, type WebGLRenderer } from 'three';
 import type { Layout } from '../../core/config';
 import type { WorldFrame } from '../../core/frame';
-import { readLayerNow, type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { type FieldGrid, type FieldLayer, type Picture } from '../../data/fields';
+import { readLayerAtStep } from '../../data/fieldDoor';
+import { stepHourMs } from '../../data/fields';
 import { SHOWCASE_DAY, shippedPictureAddress, shippedReader } from '../../data/shipped';
 import { mapStagingOf } from '../../scenes/map/chips';
-import { mapLandLay, mapShownMs, slabTopOf } from '../../scenes/map/land';
+import { mapLandLay, mapNumber, mapShownMs, slabTopOf } from '../../scenes/map/land';
+import { SLAB_PART } from '../../scenes/map/settings';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { crossOf } from '../land/cross';
 import { MOTION } from '../shared/motion';
 import { BANKS } from './settings';
 
@@ -71,15 +75,21 @@ export const bankOf = (cover: number, grain: number): number => smooth(BANKS.cov
  */
 export const sheetOf = (bank: number, height: number, grain = 1): number => smooth(height * BANKS.heap, height * BANKS.heap + BANKS.soft, bank * (1 - BANKS.lumps.share * (1 - smooth(BANKS.lumps.from, BANKS.lumps.to, grain))));
 
+/** The sheets a frame draws: all of them on a capture page, the level's own count on a visitor's. */
+export const shellsOf = (format: { capture: boolean; tier: 'final' | 'low' | 'medium' | 'high' }): number => (format.capture ? BANKS.shells : BANKS.shellsAt[format.tier]);
+
 /** The loop's share of a frame (0 to 1); none where motion is reduced. */
 export const loopOf = (frame: Pick<WorldFrame, 'motionBars' | 'reducedMotion'>): number => (frame.reducedMotion ? 0 : ((((frame.motionBars as number) / MOTION.loopBars) % 1) + 1) % 1);
 
 export const BANKS_VERT = /* glsl */ `varying vec2 vUv; varying vec3 vSlab; uniform float uY; uniform mat4 uSlab;
 void main(){ vUv = uv; vec4 world = vec4(position.x, uY, position.z, 1.0); vSlab = (uSlab * world).xyz; gl_Position = projectionMatrix * viewMatrix * world; }`;
 
-/** uNow: the loop's share, the sheet's height (0 lowest, 1 highest), how far the part has come, the field's height over its width. */
+/**
+ * uNow: the loop's share, the sheet's height (0 lowest, 1 highest), how far the part has come, the field's height over its width.
+ * uBefore and uCross: the field shown before this one and how far this one has come over it (1: this one alone).
+ */
 export const BANKS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform vec4 uNow;
+varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform float uCross; uniform vec4 uNow;
 float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
 float cell(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3.0 - 2.0 * g);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), g.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), g.x), g.y); }
@@ -88,7 +98,7 @@ void main(){
   float loop = uNow.x, height = uNow.y;
   vec2 p = vec2(vUv.x, vUv.y * uNow.w), drift = vec2(${f(BANKS.drift[0] * MOTION.loopBars * MOTION.beatsPerBar)}, ${f(BANKS.drift[1] * MOTION.loopBars * MOTION.beatsPerBar)});
   float g = 0.5 + (mix(grain(p - drift * loop), grain(p - drift * (loop - 1.0)), loop) - 0.5) * inversesqrt((1.0 - loop) * (1.0 - loop) + loop * loop);
-  float cover = texture2D(uCover, vUv).r;
+  float cover = mix(texture2D(uBefore, vUv).r, texture2D(uCover, vUv).r, uCross);
   float bank = smoothstep(${f(BANKS.cover.from)}, ${f(BANKS.cover.to)}, cover + ${f(BANKS.grain.reach)} * (g - 0.5)) * smoothstep(0.0, ${f(BANKS.cover.from)}, cover);
   float sheet = smoothstep(height * ${f(BANKS.heap)}, height * ${f(BANKS.heap)} + ${f(BANKS.soft)}, bank * (1.0 - ${f(BANKS.lumps.share)} * (1.0 - smoothstep(${f(BANKS.lumps.from)}, ${f(BANKS.lumps.to)}, g))));
   vec2 edge = min(vUv, 1.0 - vUv), slab = ${f(0.5 + BANKS.beyond)} - abs(vSlab.xz);
@@ -128,35 +138,44 @@ const ownReaders: BanksReaders = {
   },
 };
 
-interface Held { hour: number; read: Promise<void>; texture: DataTexture | null; layer: FieldLayer | null; grid: FieldGrid | null }
+interface Held { hour: number; read: Promise<void>; texture: DataTexture | null; layer: FieldLayer | null; grid: FieldGrid | null; again: number | null }
 
 /** The drawer: the sheets of one object of the part, on the Cloud layer. */
 export function createBanksDrawer(context: PartContext, readers: BanksReaders = ownReaders): PartDrawer {
   const { renderer, config } = context;
   const material = new ShaderMaterial({ vertexShader: BANKS_VERT, fragmentShader: BANKS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: NormalBlending,
-    uniforms: { uCover: { value: null }, uNow: { value: [0, 0, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
+    uniforms: { uCover: { value: null }, uBefore: { value: null }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
   const geometry = new BufferGeometry(), mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const held: Held[] = [], door = new Camera(), slab = new Matrix4();
+  // NOTHING OF THE BANKS CHANGES HANDS IN ONE FRAME on a visitor's page (../land/cross.ts): one hour's field gives way to the
+  // next's over `BANKS.cross.bars`, and a first field that lands after the part has come fades up as long. A capture page's
+  // one frame is whole. LACK: a second step inside a cross starts from the field the first was going to.
+  const hourCross = crossOf(BANKS.cross.bars), firstCross = crossOf(BANKS.cross.bars);
+  let was: Held | null = null;
   let laid: string | null = null, made = false, lastRead: Promise<void> | null = null, shown: Held | null = null, last = { banks: 0, draws: 0, hour: null as number | null };
 
   const fields = `${SHOWCASE_DAY}/fields/`;
   // The field of the hour shown, read once an hour; the newest few are held.
-  const fieldOf = (ms: number): Held => {
-    const hour = Math.floor(ms / HOUR_MS);
+  // THE TIME BAR: at a step it is the forecast's field of the step's hour (kit/spec/DATA.md 7.3), as the chips' values are.
+  const fieldOf = (ms: number, step = 0): Held => {
+    const hour = step > 0 ? stepHourMs(ms, step) / HOUR_MS + 0.5 : Math.floor(ms / HOUR_MS);
     let one = held.find((h) => h.hour === hour);
+    // A read that gave no field (Live: the data repository late, refused or resting) is asked again after `BANKS.againMs`.
+    if (one && one.again !== null && ms >= one.again) { const gone = one; held.splice(held.findIndex((h) => h === gone), 1); one = undefined; }
     if (one) return one;
-    one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null };
+    one = { hour, read: Promise.resolve(), texture: null, layer: null, grid: null, again: null };
     const mine = one;
-    mine.read = readLayerNow('cloud', ms, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
+    mine.read = readLayerAtStep('cloud', ms, step, (path) => readers.json(fields + path).catch(() => null), (path) => readers.picture(fields + path))
       .then((got) => {
         const layer = got?.meta.layers.cloud;
-        if (!got || !layer || !held.some((h) => h === mine)) return;
+        if (!got || !layer) { mine.again = ms + BANKS.againMs; return; }
+        if (!held.some((h) => h === mine)) return;
         const texture = new DataTexture(coverBytes(got.picture, layer), got.picture.width, got.picture.height, RedFormat, UnsignedByteType);
         texture.minFilter = LinearFilter; texture.magFilter = LinearFilter; texture.wrapS = ClampToEdgeWrapping; texture.wrapT = ClampToEdgeWrapping; texture.unpackAlignment = 1; texture.needsUpdate = true;
         mine.texture = texture; mine.layer = layer; mine.grid = got.meta.grid;
       })
-      .catch(() => undefined);
+      .catch(() => { mine.again = ms + BANKS.againMs; });
     held.push(mine); lastRead = mine.read;
     while (held.length > BANKS.held) held.shift()?.texture?.dispose();
     return mine;
@@ -176,21 +195,31 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
       if (pass.name === BANKS.passes[0]) last = { banks: pass.objects.length, draws: 0, hour: null };
       for (const object of pass.objects) {
         if (object.values.layer !== BANKS.layer) continue;
-        const one = fieldOf(mapShownMs(pass.frame, object));
+        // The hour of the time bar: the stage writes it on the slab (`mapNumber(slab, 'hours')`), not on the banks; they ride the slab.
+        const land = pass.frame.objects.find((other) => other.part === SLAB_PART), hours = land ? mapNumber(land, 'hours') : 0;
+        const one = fieldOf(mapShownMs(pass.frame, object), Math.max(0, Math.round(hours)));
         // The hour's own field once it is in; until then the one last drawn, so a step of the time bar never blinks.
-        if (one.texture) shown = one;
-        const drawn = shown;
+        const bars = pass.frame.motionBars as number, atOnce = pass.frame.format.capture;
+        if (one.texture && one !== shown) {
+          const same = shown?.layer && one.layer && shown.layer.columns === one.layer.columns && shown.layer.rows === one.layer.rows;
+          was = same && !atOnce ? shown : null; shown = one; hourCross(false, bars, true);
+        }
+        const drawn = shown, first = firstCross(Boolean(drawn?.texture), bars, atOnce);
         if (!drawn?.texture || !held.some((h) => h === drawn)) continue;
-        const come = object.arrival ? clamp01(object.arrival.vapour * object.arrival.opacity) : 1;
+        if (was && !(was.texture && held.some((h) => h === was))) was = null;
+        const far = was ? hourCross(true, bars, atOnce) : 1;
+        if (!(far < 1)) was = null;
+        const come = (object.arrival ? clamp01(object.arrival.vapour * object.arrival.opacity) : 1) * first;
         if (!(come > 0)) continue;
         layFor(mapStagingOf(pass.frame.format, config), drawn);
         const [rx, ry, rz] = object.at.rotation;
         slab.compose(new Vector3(...object.at.position), new Quaternion().setFromEuler(new Euler(rx * RAD, ry * RAD, rz * RAD, 'XYZ')), new Vector3(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2])).invert();
         (material.uniforms.uSlab!.value as Matrix4).copy(slab);
-        material.uniforms.uCover!.value = drawn.texture;
+        material.uniforms.uCover!.value = drawn.texture; material.uniforms.uBefore!.value = was?.texture ?? drawn.texture; material.uniforms.uCross!.value = was ? far : 1;
         const top = slabTopOf(object), loop = loopOf(pass.frame), tall = drawn.layer!.rows / drawn.layer!.columns;
-        for (let s = 0; s < BANKS.shells; s += 1) {
-          const height = BANKS.shells > 1 ? s / (BANKS.shells - 1) : 0;
+        const shells = shellsOf(pass.frame.format);
+        for (let s = 0; s < shells; s += 1) {
+          const height = shells > 1 ? s / (shells - 1) : 0;
           material.uniforms.uY!.value = top + BANKS.liftM[0] + (BANKS.liftM[1] - BANKS.liftM[0]) * height;
           material.uniforms.uNow!.value = [loop, height, come, tall];
           material.uniformsNeedUpdate = true;

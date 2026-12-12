@@ -93,4 +93,20 @@ describe('the curtains\' image on the sea', () => {
     const half = acrossKinds({ kind: 'stars', kindFrom: 'stars', kindTo: WATER.curtainsImage.kind, kindShare: 0.5 }, (kind) => [curtainsAcross(kind)])[0];
     expect(half).toBeCloseTo(WATER.curtainsImage.across.soft / 2, 12);
   });
+  // The lead, Dec 11, 2026, 5:09 PM MT: in the picture "the lights' image is broken into level dashes"; ours was one
+  // soft wash. A long swell (the long set read larger) dims the image on its faces turned from the eye. It stands
+  // inside the curtains' own read, so no other kind draws it, and its strength goes with the width that the air
+  // crosses in a change of kind, so it steps on no frame.
+  it('breaks the image into level dashes by a long swell, under the curtains alone', () => {
+    const dash = WATER.curtainsImage.dash;
+    expect(dash.swell).toBeGreaterThan(1);
+    expect(dash.share).toBeGreaterThan(0); expect(dash.share).toBeLessThan(1); // never to black
+    expect(dash.toward[0]).toBeLessThan(0); expect(dash.toward[1]).toBeGreaterThan(0);
+    expect(dash.seen[0]).toBeGreaterThan(0); expect(dash.seen[1]).toBeGreaterThan(dash.seen[0]); // a flat far sea keeps the whole image
+    const at = frag.indexOf('if(uSkyAcross > 0.0){'); const end = frag.indexOf('\n    }\n', at);
+    const block = frag.slice(at, end);
+    expect(block.split('vec2 slD = (textureLod(uSea, p.xz * (uTile.x / ').length - 1).toBe(1);
+    expect(block.split('* (uSkyAcross / ${f(WATER.curtainsImage.across.soft, 5)})').length - 1).toBe(1);
+    expect(frag.split('slD').length - 1).toBe(block.split('slD').length - 1); // nowhere outside the curtains' read
+  });
 });
