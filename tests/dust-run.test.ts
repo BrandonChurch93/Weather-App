@@ -119,8 +119,8 @@ describe("the dust's run along the glass", () => {
     expect(RUN.cloud.turn).toBeLessThanOrEqual(1);
     expect(RUN.cloud.bend).toBeGreaterThan(0);
     expect(RUN.cloud.tear).toBeLessThan(RUN.tear);
-    // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
-    expect(mesh.run[3]).toBe(2 * n);
+    // The mesh's first points are the bank's lowest card, then the clouds: drawn first, under the veils and the plumes.
+    expect(mesh.run[3]).toBe(3 * n + RUN.bank.cards - 1);
   });
 
   it('has a bank under the lowest stream: the cloud\'s own cards, each lower and thinner than the one before, begun further upwind, back on the stream\'s line by the run\'s end, drawn first', () => {
