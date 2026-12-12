@@ -112,6 +112,12 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * its line bows (`sag`). `thickShare`: a ribbon's thickness; `tailShare`: its tail's, as a share of that, swelling to whole by `swellBy` of the line; `endShare`: its inner end's; `turns`: how far the curl winds;
  * `curlIn`: the curl's last radius as a share of its first; `depth`: its depth toward the eye as a share of its width.
  */
+/**
+ * THE GUESTS' WEIGHT AT ROW SIZE (the lead's term of Dec 11, 2026, 6:10 PM MT, D543: "at row size they are thinner and paler than main's flat guests, clearly so on iPhone (I32 reads as a thin star and a
+ * line)"). At the small scale (an icon 48 CSS px and under: iPhone's week row, the hours list) a guest's thin bodies (ribbons, strands, bars, icicles, a spiral's arms, the large flake's arms, the small
+ * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
+ */
+export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
 export const WIND = {
   ribbons: [
     { from: [-0.2, 0.115], to: [0.2, 0.1], curl: 0.075, sag: 0.02 },
@@ -204,7 +210,11 @@ export const DUST = {
 export const THERMO = {
   foot: -0.36, tall: 0.72, bulb: 0.07, tube: 0.04, wall: 0.014,
   steps: { medium: 14, small: 6 }, rings: { medium: 8, small: 4 },
-  hot: { level: 0.85, takes: [0.15, 2.2, 2.4] }, cold: { level: 0.25, takes: [2.2, 0.9, 0.12] }, cover: 1,
+  // SEEN on the lab's Hot at a cover of 1 and takes of [0.15, 2.2, 2.4] (7:07 PM MT): the column stood, but pink, washed by its own pale body. The body covers less, the liquid takes more.
+  hot: { level: 0.85, takes: [0.1, 3.6, 3.9] }, cold: { level: 0.25, takes: [3.6, 1.5, 0.1] }, cover: 0.45,
+  // The lead's term of 6:10 PM MT (D543), the liquid seen: the clear glass reads the scene behind the icons, not the icon's own liquid, so drawn whole it painted the liquid out (SEEN on Desktop's Cold and
+  // the lab's Hot: a clear tube, no red, no blue). Less than whole (`glass`, the piece's opacity, as I09's clear cloud and the kinds' thermometer) the liquid drawn before it shows through.
+  glass: 0.45,
 } as const;
 /** I31 Hot: the sun (its width as a share of the span) left of the thermometer. NOT YET: the core's rise and fall, the rays' turn. */
 export const HOT = { sunShare: 0.74 } as const;
@@ -212,12 +222,16 @@ export const HOT = { sunShare: 0.74 } as const;
 export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
- * as a share of the mouth's), its wall stepped in `rings` rings (each `per` cuts; `step` a ring's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
+ * as a share of the mouth's), its wall cut in `rings` times `per` rows with a ridge winding round it (`step` the ridge's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
  * NOT YET: the funnel's turn, the vapour turning with it.
  */
 export const TORNADO = {
-  cloudShare: 0.84, top: 0.02, tall: 0.47, mouth: 0.17, tip: 0.04, taper: 0.8, step: 0.16, cap: 0.3,
-  rings: { medium: 6, small: 3 }, per: { medium: 3, small: 2 }, steps: { medium: 16, small: 8 }, cover: 0.6, bright: 0.7,
+  // The lead's term of 6:10 PM MT (D543), the funnel coiled. The first form was a stout cone of stacked level rings. READ on the approved cut: a slim cone flaring to its mouth, one ridge of glass winding
+  // round it (three to four turns seen), its point leaning to the left. Now: the cone's own line (`taper` over 1: the flare), a ridge `step` of the radius high winding `turns` times round from point to
+  // mouth (`sharp`: how narrow the ridge is across its pitch), the point drawn `bend` of the span to the left by the square of the way down.
+  cloudShare: 0.84, top: 0.02, tall: 0.5, mouth: 0.19, tip: 0.05, taper: 1.35, step: 0.3, cap: 0.3,
+  turns: { medium: 3.5, small: 2 }, sharp: 3, bend: 0.07,
+  rings: { medium: 10, small: 4 }, per: { medium: 3, small: 2 }, steps: { medium: 16, small: 8 }, cover: 0.6, bright: 0.7,
 } as const;
 /**
  * I26 Windy and cloudy: the white cloud with two ribbons sweeping down to the right from under it, the upper one curling up at its end and the lower one down (`WIND`'s shape of row). NOT YET: the light that
