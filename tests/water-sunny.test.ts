@@ -78,8 +78,8 @@ describe('the sea of sunny: the blue, by kind', () => {
     expect(pipeline.split('{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value;').length - 1).toBe(1);
   });
   it('sets the deep colour on the sea\'s own uniform, once a frame, from the shared one, which it does not write', () => {
-    const line = '{ const times = acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
-    expect(pipeline.split(line).length - 1).toBe(1);
+    const line = '{ const times = seaDeepAfterDark(acrossKinds(frame.air, (kind) => [...seaDeepTimes(kind), ...byLayout((l) => seaDeepFarTimes(kind, l))]), byAlt(stormBodyShare)), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); bgMat.uniforms.uDeepFar.value.set(deep.x * times[3], deep.y * times[4], deep.z * times[5]); }';
+    expect(pipeline.split(line).length - 1).toBe(1); // Dec 11, 2026: restated, the six numbers now pass through seaDeepAfterDark with the night's share
     expect(pipeline.split('bgMat.uniforms.uDeep.').length - 1).toBe(1);
     expect(pipeline.split('seaDeepTimes').length - 1).toBe(2); // the import and this line
     // The sea's own object, named after the shared ones in the background material's uniforms, so it is not the sky's and the bodies'.
