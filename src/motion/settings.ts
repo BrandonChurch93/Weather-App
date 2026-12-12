@@ -192,8 +192,12 @@ export const LIGHTNING_EVENT_BEATS = 2;
 export const STORM_PAGE_FLASHES = 8;
 /** The Storm page's strikes, "never two within 3 beats" (8.3): the least beats between two of their starts. */
 export const STORM_STRIKE_APART_BEATS = 3;
-/** The screen whose own lines the frame's events are given beside the kind's (`SCREEN_EVENT_LINES`): the Storm page's lightning. The Map's line stays as it was, not handed here. */
-export const EVENT_SCREEN_ROUTE = 'storm';
+/**
+ * The screens whose own lines the frame's events are given beside the kind's (`SCREEN_EVENT_LINES`): the Storm page's lightning, and (a line of the small things' builder, Dec 12, 2026,
+ * DECIDED BY SMALL, the lead on hold) the Map's `twinkle` (kit/spec/MOTION.md 8.2: the city lights take turns to brighten), which the land's towns read (src/world/land/towns.ts) and
+ * the page gave none of until now, so in the app the towns held steady.
+ */
+export const EVENT_SCREEN_ROUTES: readonly string[] = ['storm', 'map'];
 /** `ring` and `crown`, cue only (2.2, 3.4): the kit names no length in beats; these are this file's own numbers. */
 export const RING_EVENT_BEATS = 2;
 export const CROWN_EVENT_BEATS = 1;
