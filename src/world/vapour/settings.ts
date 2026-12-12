@@ -831,7 +831,7 @@ export const VAPOUR = {
     // level in the tufts, no glow under the sun, dimmer than the picture's.
     // COLD'S SMOKE STANDS ON THE SEA (Dec 11, 2026, 11:19 PM MT; SEEN on the head before: a grey marbled band over the
     // line with a firm foot on it and threads drawn out level). By stills on Desktop Now, frame 240: the box 2.5
-    // degrees under the line to 4 over (src/scenes/cold/settings.ts); the read as Hot's steam (upright 2 to 3, lean
+    // degrees under the line to 5.5 over (src/scenes/cold/settings.ts); the read as Hot's steam (upright 2 to 3, lean
     // 0.6 to 1: strands that lean, not level threads), across 0.3 to 0.24 (tufts with thin air between), even 0.485,
     // dense 0.6 to 0.4, bright 1 to 1.5 (white, as the picture's). With the box lowered alone and bright 1.5: one
     // heavy white slab of level threads. under 0.45 to 0.3: half again brighter, it keeps under type what it kept. WRONG STILL: no wide glow rising over the line under the sun, the tufts
