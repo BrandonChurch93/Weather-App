@@ -43,6 +43,13 @@ const INSTANTS: Record<string, CueInstant> = {
   launch: 'launch',
 };
 
+/**
+ * The cues that run a whole bar (a line of the small things' builder, Dec 12, 2026): `tour:hours`, "The hour sculptures
+ * glint in order from now, one on each half beat of the bar". One written glint is 0.75 beat, so the cue is handed
+ * with the bar's length and Tonight's drawer (src/world/small) times each hour's star from the cue's start.
+ */
+const A_WHOLE_BAR = ['tonight, hour sculptures'];
+
 /** The objects that are the film's own, not the app's: their cues are drawn by the film (src/film/shots/home.ts). */
 const THE_FILMS_OWN = ['home screen icon'];
 
@@ -79,11 +86,11 @@ export function filmEventCues(): FilmEventCue[] {
 }
 
 /** One cue as the runtime takes it (`FilmCue` of src/motion/events.ts, through `window.drawn.setCues`). */
-export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: null; instant: CueInstant; on?: string; startBars?: number; heldFromBars?: number }
+export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: number | null; instant: CueInstant; on?: string; startBars?: number; heldFromBars?: number }
 
 /**
  * The cue sheet's events as they are handed to the app, once, at ready. A cue's length is the event's own written
- * one (null). Where the cue sheet names the event's start (the mercury on 37.1, the funnel on 41.1) the start is
+ * one (null), but for a cue that runs a whole bar (`A_WHOLE_BAR`). Where the cue sheet names the event's start (the mercury on 37.1, the funnel on 41.1) the start is
  * handed too, and the runtime fits the event to both.
  *
  * Where a `hold` of the cue sheet ends in the cue (the hold names the cue's event, and the cue is the next to fire
@@ -101,7 +108,7 @@ export function cuesForTheApp(): CueForTheApp[] {
     return {
       name: cue.name,
       atBars: cue.atBars,
-      lengthBeats: null,
+      lengthBeats: A_WHOLE_BAR.includes(cue.on ?? '') ? BEATS_PER_BAR : null,
       instant: cue.instant,
       ...(cue.on === null ? {} : { on: cue.on }),
       ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }),

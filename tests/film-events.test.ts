@@ -76,7 +76,8 @@ describe('film-events', () => {
     const cues = events.filmEventCues();
     expect(forTheApp).toHaveLength(29);
     forTheApp.forEach((cue, index) => {
-      expect(cue.lengthBeats).toBeNull();
+      // RESTATED Dec 12, 2026 (the small things' builder; was: every length null): `tour:hours` runs its whole bar, "one on each half beat of the bar"; every other cue keeps the event's written length.
+      expect(cue.lengthBeats).toBe(cue.on === 'tonight, hour sculptures' ? 4 : null);
       expect(motion.cueFault(cue)).toBeNull();
       // The runtime's own pure function, with the whole list held: on the cue's bar the event runs, fired by the cue.
       const running = motion.eventsOfFrame({ seed: 1, kind: null, motionBars: cue.atBars, moves: [], cues: forTheApp, reducedMotion: false });
