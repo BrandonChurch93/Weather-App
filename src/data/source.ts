@@ -1428,7 +1428,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
       state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
-      updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
+      // With no connection the Updated words give the time of the oldest reading on screen, whatever its age (SCREENS 5, `offline`).
+      updated: (of) => (of === 'reading' ? (place?.staleTime ?? ((live && (offline || cutOff)) || address.state === 'offline' ? place?.readTime : null) ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
       // blocked: the Map was told `forecast`, a note it does not show, and so said nothing of the warnings.

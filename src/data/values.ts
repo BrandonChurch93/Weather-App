@@ -153,6 +153,11 @@ export interface PlaceValues {
   down: ('forecast' | 'warnings')[];
   /** The time of the oldest reading on screen, when the state is `stale`. */
   staleTime: Written | null;
+  /**
+   * The time of the oldest reading on screen, whatever its age: the Updated words of `offline` (kit/spec/SCREENS.md 5:
+   * "the data note says why and gives the time of the oldest reading on screen"). Null with no reading shown.
+   */
+  readTime: Written | null;
   /** Storm ids of the active warnings whose polygon holds the place. */
   warnings: string[];
 }
@@ -248,7 +253,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the station ladder (3.2, D4) --
   const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
-  const staleness: { any: boolean; oldest: number | null } = { any: false, oldest: null };
+  const staleness: { any: boolean; oldest: number | null; first: number | null } = { any: false, oldest: null, first: null };
   function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean } = {}): Reading | null {
     for (const station of stations) {
       const latest = replies.obs[station.id] ?? null;
@@ -275,6 +280,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
       staleness.any = true;
       staleness.oldest = staleness.oldest === null ? r.time : Math.min(staleness.oldest, r.time);
     }
+    if (r) staleness.first = staleness.first === null ? r.time : Math.min(staleness.first, r.time);
     return r;
   };
   const fahrenheit = (q: u.Quantity | null): number | null => within(q ? u.toFahrenheit(q) : null, BOUNDS.tempF);
@@ -714,6 +720,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.
   const oldest = staleness.oldest === null ? null : staleness.oldest + (clockMs - instantMs);
   const staleTime: Written | null = oldest === null ? null : { text: u.writeClock(oldest, zone), spoken: u.writeClock(oldest, zone), raw: oldest };
+  const first = staleness.first === null ? null : staleness.first + (clockMs - instantMs);
+  const readTime: Written | null = first === null ? null : { text: u.writeClock(first, zone), spoken: u.writeClock(first, zone), raw: first };
   return {
     id: place.id,
     instantMs,
@@ -727,6 +735,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     state: down.length > 0 ? 'source-down' : staleness.any ? 'stale' : null,
     down,
     staleTime,
+    readTime,
     warnings: warningsHere.map((w) => w.stormId ?? w.id ?? '').filter((id) => id !== ''),
   };
 }

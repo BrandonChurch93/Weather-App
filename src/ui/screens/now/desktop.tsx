@@ -361,9 +361,14 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
     const words = date ? (as === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
     return words !== '' && values.mode === 'showcase' && address.mode !== 'capture' ? words + copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase) : words;
   };
-  // Short: a line with a note ends before the tab pill (`lineBesidePill`).
-  const tabs = frame.layout === 'short' ? controlPlaces(frame, 'now', false).tabPill : null;
-  const fitted = tabs && at.space === 'frame' ? lineBesidePill(lineIn(form), state.note, (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
+  // Short: a line with a note ends before the tab pill (`lineBesidePill`). iPhone: before the search button, which
+  // stands at the line's height on the right. SEEN Dec 12, 2026 on a live page at 393x852 with the connection cut:
+  // "Saturday, December 12 · No connection · Updated 8:58 AM" ran under the button and past the page's edge.
+  const controls = at.space === 'frame' && (frame.layout === 'short' || frame.layout === 'iphone') ? controlPlaces(frame, 'now', false) : null;
+  const tabs = frame.layout === 'short' ? (controls?.tabPill ?? null) : null;
+  const button = frame.layout === 'iphone' ? (controls?.searchButton ?? null) : null;
+  const room = tabs ? (tabs.x - SHORT_PILL_HALF - SHORT_LINE_CLEAR - at.x) / frame.s : button ? (button.x - at.x) / frame.s - SHORT_LINE_CLEAR : null;
+  const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
   // Inside a move between two layouts (shared/reflow.tsx): the words the two forms share never leave; what only the
