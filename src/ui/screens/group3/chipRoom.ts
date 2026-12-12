@@ -95,7 +95,7 @@ export function balancedLines(text: string, size: number, weight: MeasuredWeight
  * left one). On a phone the legend stands under the line: the pictures' line is one line (iPhone 09 to 12),
  * and a line that takes more moves the legend down by its further lines.
  */
-export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'line'> = {}): MapBlockPlaces {
+export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'line' | 'note'> = {}): MapBlockPlaces {
   const layout = group3Layout(frame);
   const phone = layout === 'iphone';
   const short = frame.layout === 'short';
@@ -107,7 +107,11 @@ export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'l
   const measure = at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left);
   const lineSize = TYPE_ROLES.line.size[layout];
   const further = phone && !short && words.line !== undefined && measure !== undefined ? linesIn(words.line, lineSize, LINE_WEIGHT, measure) - 1 : 0;
-  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH;
+  // A note of `source-down` is the last line of the headline block (R49). On the phone the legend stands under that
+  // block, so where the line stands and the note follows it the legend goes down by the note's row, as it does by a
+  // further row of the line. With no line the note stands in the line's own room and the legend keeps its place.
+  const noteRow = phone && !short && words.line !== undefined && words.note !== undefined ? TYPE_ROLES.body.size[layout] * MAP_LINE_PITCH : 0;
+  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH + noteRow;
   const barWidth = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
   return {
     headline: short
