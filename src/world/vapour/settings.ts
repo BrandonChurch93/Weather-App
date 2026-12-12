@@ -834,7 +834,7 @@ export const VAPOUR = {
     // degrees under the line to 4 over (src/scenes/cold/settings.ts); the read as Hot's steam (upright 2 to 3, lean
     // 0.6 to 1: strands that lean, not level threads), across 0.3 to 0.24 (tufts with thin air between), even 0.485,
     // dense 0.6 to 0.4, bright 1 to 1.5 (white, as the picture's). With the box lowered alone and bright 1.5: one
-    // heavy white slab of level threads. WRONG STILL: no wide glow rising over the line under the sun, the tufts
+    // heavy white slab of level threads. under 0.45 to 0.3: half again brighter, it keeps under type what it kept. WRONG STILL: no wide glow rising over the line under the sun, the tufts
     // lower and wispier than the picture's soft columns, a lilac cast where the smoke is thinnest.
     // HOT'S STEAM IN PATCHES ON THE WATER (Dec 11, 2026, 11:03 PM MT; the lead's fault row: Hot has no rising columns;
     // SEEN on main: one white marbled ribbon over the line, white-blue on the amber air). By stills on Desktop Now,
@@ -848,7 +848,7 @@ export const VAPOUR = {
     // upright 5: one level band with rings. WRONG STILL: curls marbled inside the patches, no columns that stand
     // taller than wide, the patch under the sun no brighter than the others, cream where the picture's is gold.
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
