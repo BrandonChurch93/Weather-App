@@ -14,6 +14,7 @@ import { MOTION } from '../shared/motion';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
 import { ARCH, RIBBON, RING, ROD, STAR } from './settings';
 import { hubBody } from './hub';
+import { laidOnGround } from './ride';
 import { STREAMS, streamsBody } from './streams';
 import { createTowerDrawer, towerLess } from './tower';
 
@@ -133,6 +134,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         const one = made(rod, shape);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
