@@ -53,7 +53,8 @@ describe('one-light', () => {
     // The sky's turn is the cosine and the sine of one angle, no colour (tests/sky-turn.test.ts).
     // The far wall's gains, lean and grain are authored numbers by the kind, no colour of the light (tests/sky-wall.test.ts).
     // The low sun's colour is a bearing and a share by the kind and the sun's height, no colour of the light (tests/sky-low-sun-colour.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
+    // The sky's slow loop is a share of the loop, no colour of the light (tests/sky-reduced.test.ts).
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkySlow' && name !== 'uLowSun' && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay') && !name.startsWith('uWall')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
