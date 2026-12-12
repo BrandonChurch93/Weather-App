@@ -86,6 +86,18 @@ export function standTight(objects: readonly StoodObject[]): number {
 }
 
 /**
+ * How far each plate is here as a body, 0 to 1, in the order of `plateDiscs`: whole at rest; in a move its fade times the more of its vapour
+ * and its glass (the family's foreign line, Dec 12, 2026, the lead's order of Dec 11, 2026, 1:13 PM MT: the dark the sea holds close under a
+ * plate was whole under a plate nearly gone, a dark disc on the sea that cut in one frame, MEASURED Places to Now by the value map's builder).
+ */
+export function plateShares(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[], most: number): number[] {
+  const unit = (x: number) => Math.min(1, Math.max(0, x));
+  const shares = objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, most).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1));
+  while (shares.length < most) shares.push(0);
+  return shares;
+}
+
+/**
  * How far the storm's slab is here, 0 to 1 (see settings, slabFoot): 1 where it stands whole, its glass's share while it comes or goes
  * in a move, 0 on every frame without it, where the sea is as it was to the bit.
  */

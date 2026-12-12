@@ -10,7 +10,10 @@ import type { ScreenDefinition, ScreenPart } from './contract';
 import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
 import { FactBlock, Heading, headingWords, rodParts, shortRodParts, stormFacts } from './group3/storm';
 import { factPieces } from './reading/parts';
+import { announceParts } from './shared/announce';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { stormName } from './shared/pictureNames';
 
 /** The Short layout's column: the text block left at the iPhone sizes (section 2). */
 const SHORT_TOP = 68;
@@ -94,7 +97,7 @@ const storm: ScreenDefinition = {
     });
 
     // The rod's marks: at their measured places on the three layouts, by the stage's framing on Short.
-    return [...parts, ...rodParts(props), ...shortRodParts(props)];
+    return [...parts, ...rodParts(props), ...shortRodParts(props), ...(state.bare ? [] : [...pictureParts(frame, 'storm', stormName(values)), ...announceParts(values)])];
   },
 };
 

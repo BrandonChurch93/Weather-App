@@ -6,6 +6,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { limitUnder } from '../frame/ink';
 import { DayColumn, dayColumnInks } from './shared/DayColumn';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
+import { dayItem, listParts, shownOf } from './shared/list';
 import { moved } from './shared/move';
 import { stagedOn } from './shared/staged';
 
@@ -21,7 +22,7 @@ const COLUMNS: Record<Size, { first: number; step: number; y: number; width: num
 export const SHORT_COLUMN = { width: 44, room: 4, height: 68, rows: COLUMNS.iphone.rows } as const;
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 
-function parts(props: ScreenProps): ScreenPart[] {
+function laid(props: ScreenProps): ScreenPart[] {
   const { frame, values } = props;
   const layout = frame.layout;
   if (layout === 'short' || layout === 'glance') {
@@ -73,6 +74,17 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   }
   return out;
+}
+
+/** The name of the part that reads the days aloud as a list. */
+export const DAYS_LIST = 'own:said-days';
+
+/** The page's parts, and "This week" as a list read aloud: the days it shows, at the place of the first (SCREENS 9). */
+function parts(props: ScreenProps): ScreenPart[] {
+  const out = laid(props);
+  const days = shownOf(out, 'day');
+  const first = out.find((part) => part.name === `day:${days[0]}`);
+  return [...out, ...listParts(DAYS_LIST, copy.readAloud.week, days.map((d) => dayItem(props.values, d)), first?.at)];
 }
 
 const week: ScreenDefinition = {
