@@ -5,7 +5,8 @@
 // and only cover; the arms and the heart keep a share of the light by colour (`tint`), many times as much near the
 // middle (`lit`), so the violet stands only near the heart (the lead's rulings of Dec 8, 2026, 3:20 and 5:26 AM MT).
 // A difference against MOTION 3.19, entered by the lead: the lamp the kit names at the centre and its 5 percent
-// wander are not built; neither are the picture's grey streaks and fine threads.
+// wander are not built; neither are the picture's fine threads that fly off the funnel. Its grey streaks are a
+// first form on the funnel alone (`funnel.streak`, Dec 12, 2026).
 // First makings, plain: the funnel turns whole turns a loop about its own leaning axis and the spiral half a turn
 // (its two arms are alike and its dark body is a ring about the middle, so half a turn closes), and nothing more (no
 // sway, no wander of the foot, no band that runs faster at the waist, no wisp).
