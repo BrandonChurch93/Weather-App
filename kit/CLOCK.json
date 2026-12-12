@@ -28,16 +28,21 @@
         "hours": 18,
         "words": "There is no time limit just keep working until it's close as you can possibly get it bare minimum of 18 hours [Brandon, Dec 10, 2:30 PM MT, in the chat, one minute after his 2:29 PM message \"Please give me an update on where you're at? I just looked at your most recent images and they still don't look nowhere near as good as the approved images. We need to keep working on that.\" Applied by quality-bar rule 24: 18 hours added. His \"no time limit\" is logged under Notes from Brandon and in D412.]",
         "date": "2026-12-10"
+      },
+      {
+        "hours": 48,
+        "words": "Hey, you may continue working for another 48 hours. I'm not sure if I've blocked you in anyway but please continue working.",
+        "date": "2026-12-12"
       }
     ],
-    "usedHours": 101.0206,
+    "usedHours": 127.9561,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
     "check": "answered"
   },
-  "lastTickAt": "2026-12-11T17:26:45.997Z",
-  "lastStatusAt": "2026-12-11T17:26:45.997Z",
+  "lastTickAt": "2026-12-12T20:22:53.712Z",
+  "lastStatusAt": "2026-12-12T20:16:23.782Z",
   "log": [
     {
       "event": "start",
@@ -166,6 +171,23 @@
       "at": "2026-12-11T15:16:35.990Z",
       "machine": "afcbb4804c46",
       "count": 1
+    },
+    {
+      "event": "build time",
+      "phase": "4",
+      "hours": 26.9355,
+      "firstAt": "2026-12-12T20:10:06.886Z",
+      "lastAt": "2026-12-12T20:22:53.712Z"
+    },
+    {
+      "event": "hours added",
+      "at": "2026-12-12T20:10:06.886Z",
+      "hours": 48,
+      "newLimit": 162
+    },
+    {
+      "event": "check answered",
+      "at": "2026-12-12T20:10:07.093Z"
     }
   ]
 }
