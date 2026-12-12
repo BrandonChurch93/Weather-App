@@ -703,7 +703,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     vec2 q = vec2(up.x, max(up.y, 0.0)) * uWallGrain.xy;
     float wide = texture(uNoise, vec3(q, 0.31)).r;
     float t = clamp(uWallGrain.z * (mix(wide, texture(uNoise, vec3(q * ${f(DECK_WALL.fine[0])} + vec2(0.0, ${f(DECK_WALL.fine[2])} * wide), 0.53)).r, ${f(DECK_WALL.fine[1])}) - 0.5) + dot(uWallLean, vec3(up.x, max(up.y, 0.0), 1.0)), 0.0, 1.0);
-    sky = (sky + uWallOwn) * mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
+    sky += uWallOwn;
+    sky *= mix(mix(uWallDark, uWallMid, min(2.0 * t, 1.0)), uWallLight, max(2.0 * t - 1.0, 0.0));
   }
   // The clear day's far banks (DAY_HEAPS): heaps met at their sides, low over the line. Where a bank stands along the
   // line its tops reach their share of the height; a head is the field over a level that rises from the feet to the

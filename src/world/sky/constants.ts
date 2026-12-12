@@ -1256,8 +1256,8 @@ export const FAR_AIR = {
   // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
   // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
   swallow: {
-    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-6, 30, 1.2], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
-    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-6, 30, 1.2], keep: [1, 0.6, 0.3], keepDeg: [2, 20] },
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
   } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 

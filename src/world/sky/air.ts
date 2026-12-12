@@ -199,7 +199,7 @@ export function swallowOf(kind: string | null | undefined, sunAltitudeDeg: numbe
   if (!row) return { own: 0, keep: [1, 1, 1] };
   const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
   const fall = 1 - step(row.sunDeg[0], row.sunDeg[1]), low = 1 - step(row.keepDeg[0], row.keepDeg[1]);
-  return { own: fall > 0 ? (row.share.map((v) => v * fall) as Rgb) : 0, keep: row.keep.map((v) => 1 + (v - 1) * low) as Rgb };
+  return { own: fall > 0 ? (row.share.map((v) => v * fall) as Rgb) : 0, keep: row.keep.map((v) => v * low + (1 - low)) as Rgb };
 }
 
 /**

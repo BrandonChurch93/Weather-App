@@ -128,7 +128,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The wall's own light as the sun falls (air.ts wallOwnLight): 0, 0, 0 by the pictures' hour and in a kind with no row.
   // It is put before the wall's gains, which keep less with the sun low (swallow.keep, for the twilight's blue): that share is given back to it here.
   put(u.uWallOwn, wall ? wallOwnLight(kind, deg, heightM, visibilityKm).map((v, i) => v / swallow.keep[i]!) : [0, 0, 0]);
-  const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk);
+  // With the sun low, dust and smoke leave less of the blue of the light from above too (swallow.keep; 1, 1, 1 in every other kind and by day).
+  const kept = (v: readonly number[]) => v.map((x, i) => x * swallow.keep[i]!) as [number, number, number];
+  const whole = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through, dusk);
+  const fill = { zenith: kept(whole.zenith), horizon: kept(whole.horizon), seaUp: kept(whole.seaUp) };
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
   put(u.uSunSeen, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
@@ -150,9 +153,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A kind of broken cloud has its share of the cover before the sun too.
   const share = sunShare(sunRest, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);
-  // With the sun low, dust and smoke leave less of the blue of the light from above too (swallow.keep; 1, 1, 1 in every other kind and by day).
-  const kept = (v: readonly number[]) => v.map((x, i) => x * swallow.keep[i]!);
-  put(u.uZenithLight, kept(fill.zenith)); put(u.uHorizonLight, kept(fill.horizon)); put(u.uSeaUp, kept(fill.seaUp));
+  put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
@@ -164,7 +165,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
   const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
   put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
-  if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, kept(fill.horizon).map((v, i) => v + own.ring[i]!)); }
+  if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
   // The low sun's colour in the open sky (LOW_SUN): the sun's bearing and the kind's share at this sun height; its
   // mean over the ring joins the horizon's fill. 0 in a kind not named and at every other hour, to the bit.
   const warm = lowSunColour(kind, sunRest, state.sunAltitudeDeg);
