@@ -1,17 +1,18 @@
 // The water's own (Dec 12, 2026): the detail pages' sculptures (Wind, Humidity, Pressure, Sun, Moon) stand over the water
-// as bodies, so the sea holds an image of them, tight and cut by the waves as Tonight's hours are. Before it both of the
+// as bodies, and so do Week's pillars (approved Desktop 03), so the sea holds an image of them, tight and cut by the waves as Tonight's hours are. Before it both of the
 // sea's depths lay at the eye there and the sea put out every image past half a metre.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldFormat } from '../src/core/frame';
+import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Layout } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { STAND, standDepths, standFoot, standTight } from '../src/world/water/stand';
+import { STAND, standDepths, standFoot, standsOver, standTight, standWeek } from '../src/world/water/stand';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -50,8 +51,8 @@ describe('the detail pages hold an image in the water', () => {
     expect(standTight([detail, body])).toBe(0);
   });
 
-  it('every detail page stages a sculpture the sea knows, ahead of the eye, on every size', () => {
-    for (const route of ['wind', 'humidity', 'pressure', 'sun', 'moon']) for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+  it('every detail page, and Week with its pillars, stages a sculpture the sea knows, ahead of the eye, on every size', () => {
+    for (const route of ['wind', 'humidity', 'pressure', 'sun', 'moon', 'week']) for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const frame = frameOf(route, layout);
       const mine = frame.objects.filter((o) => STAND.detailParts.includes(o.part));
       expect(mine.length, `${route} ${layout}`).toBeGreaterThan(0);
@@ -61,10 +62,53 @@ describe('the detail pages hold an image in the water', () => {
     }
   });
 
-  it('Now, Tonight and Week are as they were: no detail part stands there', () => {
-    for (const route of ['', 'tonight', 'week']) {
+  it('Now and Tonight are as they were: no such part stands there', () => {
+    for (const route of ['', 'tonight']) {
       const frame = frameOf(route, 'desktop');
       expect(frame.objects.some((o) => STAND.detailParts.includes(o.part)), route).toBe(false);
+    }
+  });
+
+  // Week's pillars sink into the sea and rise out of it while the plates lie in the frame (the move between Week and Now).
+  const pillar = (y: number, z = -1) => ({ part: 'pillars', at: { position: [0, y, z] as const }, box: [0.1, 0.3, 0.1] as const });
+
+  it('a pillar is in the sea by how much of its box stands over the water; a part that does not sink is whole', () => {
+    expect(standsOver(pillar(0.15))).toBeCloseTo(1, 9);
+    expect(standsOver(pillar(0))).toBeCloseTo(0.5, 9);
+    expect(standsOver(pillar(-0.15))).toBeCloseTo(0, 9);
+    expect(standsOver(pillar(-0.4))).toBe(0);
+    expect(standsOver({ ...detail, box: [0.1, 0.3, 0.1] as const })).toBe(1);
+  });
+
+  it('with the plates in the frame the pillars\' image is tight by that share, and the far depth reaches the farthest pillar', () => {
+    expect(standTight([pillar(0.15), plate])).toBeCloseTo(1, 9);
+    expect(standTight([pillar(0), pillar(-0.075), plate])).toBeCloseTo(0.5, 9);
+    expect(standTight([pillar(-0.15), plate, body])).toBeCloseTo(0, 9);
+    expect(standDepths([plate, pillar(0, -1), pillar(0, -1.2)], [0, 1], [0, -1]).farM).toBeCloseTo(2.2, 9);
+    expect(standDepths([plate, pillar(0, -1)], [0, 1], [0, -1]).nearM).toBeCloseTo(1.5, 9);
+  });
+
+  it('between Week and Now the image\'s tight share is whole at Week, none at Now, and steps on no frame', () => {
+    const FRAME_BARS = 1 / 60 / motion.liveSecondsOfBars(1), START_BARS = 2, AFTER_FRAMES = 20, STEP_MOST = 0.05;
+    const shown = (route: string): motion.Shown => ({ address: parseAddress(`/${route}?mode=capture`, config), layout: 'desktop' });
+    const stage = (bars: number) => (state: motion.Shown) => {
+      const format: WorldFormat = { layout: 'desktop', width: SIZES.desktop[0], height: SIZES.desktop[1], pixelRatio: 1, tier: 'final', capture: true, diagnostic: null };
+      const frame = stageFrame({ address: state.address, format, motionBars: bars, worldMs: WORLD_MS, place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+      return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+    };
+    for (const [from, to] of [['week', ''], ['', 'week']]) {
+      let mover = motion.moverOfMove(shown(from), shown(to), START_BARS);
+      const count = Math.ceil((motion.moveEndBars(mover.legs[0].move, START_BARS) - START_BARS) / FRAME_BARS) + AFTER_FRAMES;
+      const read = Array.from({ length: count + 1 }, (_, f) => {
+        const bars = START_BARS + f * FRAME_BARS;
+        mover = motion.moverSettle(mover, bars);
+        return standTight((motion.moverStages(mover, bars) ? motion.moverStaged(mover, bars, stage(bars)) : stage(bars)(mover.shown)).objects);
+      });
+      expect(read[0], `${from} to ${to} first`).toBe(from === 'week' ? 1 : 0);
+      expect(read[read.length - 1], `${from} to ${to} last`).toBe(to === 'week' ? 1 : 0);
+      let most = 0, at = 0;
+      for (let f = 1; f < read.length; f += 1) if (Math.abs(read[f] - read[f - 1]) > most) { most = Math.abs(read[f] - read[f - 1]); at = f; }
+      expect(most, `${from} to ${to} frame ${at}: ${read[at - 1]} to ${read[at]}`).toBeLessThanOrEqual(STEP_MOST);
     }
   });
 
@@ -87,14 +131,27 @@ describe('the detail pages hold an image in the water', () => {
     for (const route of ['', 'tonight']) expect(standFoot(frameOf(route, 'iphone').objects), route).toBe(0);
   });
 
+  it('on Week the pillars\' images are whole at their feet and quiet by the top of the week\'s words, on every size', () => {
+    // READ off the approved pictures, shares of the frame's height from the foot: the pillars' feet / the top of the words.
+    const READ = { desktop: [0.21, 0.154], ipad: [0.25, 0.134], iphone: [0.273, 0.18] } as const;
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const [low, high] = WATER.tightFoot.week[layout];
+      expect(low, `${layout}: at least by the top of the words`).toBeGreaterThanOrEqual(READ[layout][1]);
+      expect(high, `${layout}: whole at the feet`).toBeLessThanOrEqual(READ[layout][0] + 0.01);
+      expect(high).toBeGreaterThan(low);
+      expect(standWeek(frameOf('week', layout).objects), layout).toBe(true);
+    }
+    for (const route of ['', 'tonight', 'sun', 'moon']) expect(standWeek(frameOf(route, 'desktop').objects), route).toBe(false);
+  });
+
   it('the sea dims the tight image by the frame\'s height before it is laid in, and the pipeline sends the layout\'s share', () => {
     const WATER_FRAG = backgroundFrag(5, [1, 1]);
     const dim = WATER_FRAG.indexOf('mTight.rgb *= mix(1.0,'), laid = WATER_FRAG.indexOf('m = mix(m, mTight, uTight);');
     expect(dim).toBeGreaterThan(0);
     expect(laid).toBeGreaterThan(dim);
-    expect(WATER_FRAG.slice(dim, laid)).toContain('uTightFoot * (1.0 - smoothstep(');
+    expect(WATER_FRAG.slice(dim, laid)).toContain('uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)');
     expect(WATER_FRAG.slice(dim, laid)).toContain('vUv.y');
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain('bgMat.uniforms.uTightFoot.value = standFoot(frame.objects) * WATER.tightFoot.share[layout];');
+    expect(pipeline).toContain('.set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]);');
   });
 });
