@@ -530,6 +530,11 @@ export function mapLayerAlone(a: { route: string; layer: string; step: number; k
 export interface ChipCross {
   share: number;
   was: readonly PlacedChip[];
+  /**
+   * A change of kind: the words that left have gone with the part's own dip and the words that come arrive by it
+   * (src/ui/screens/shared/move.tsx, `MAP_KIND_DIP`). Only the glass eases from the width left, and a storm's look turns.
+   */
+  bare?: boolean;
 }
 
 /** True where what stands after the name differs: the value, its unit or the note. */
@@ -556,7 +561,7 @@ export function crossFade(cross: ChipCross, chips: readonly PlacedChip[]): ChipF
   };
 }
 
-function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number } }): ReactNode {
+function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number; cross?: { was: PlacedChip; share: number; bare?: boolean } }): ReactNode {
   const look = CHIP_LABEL[layout];
   const k = scale;
   const { words, kind } = chip;
@@ -635,12 +640,12 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0, cross }:
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
         {crossing && was ? (
           <span style={{ position: 'relative', display: 'flex', flex: 'none', alignItems: 'center', gap, height, marginLeft: bare ? -gap : undefined, marginRight: wide }} data-chip-cross={Math.floor(crossing.share * 1000 + 0.5) / 1000}>
-            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>
-            <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, clipPath: cutWas, pointerEvents: 'none' }} data-chip-tail="was">
+            <span style={{ display: 'flex', flex: 'none', alignItems: 'center', gap, opacity: crossing.bare ? undefined : crossing.share, clipPath: cutNow }} data-chip-tail="now">{tail}</span>
+            {crossing.bare ? null : <span aria-hidden="true" style={{ position: 'absolute', left: bare ? gap : 0, top: 0, height, display: 'flex', alignItems: 'center', gap, opacity: 1 - crossing.share, clipPath: cutWas, pointerEvents: 'none' }} data-chip-tail="was">
               {was.words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }}>{was.words.value}</span> : null}
               {was.words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }}>{was.words.unit}</span> : null}
               {was.note !== undefined ? <span {...whiteAt(NOTE_WHITE)}>{was.note}</span> : null}
-            </span>
+            </span>}
           </span>
         ) : tail}
       </span>
@@ -693,9 +698,9 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
 export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion, cross?: ChipCross): ScreenPart[] {
   const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
-  const within = (chip: PlacedChip): { was: PlacedChip; share: number } | undefined => {
+  const within = (chip: PlacedChip): { was: PlacedChip; share: number; bare?: boolean } | undefined => {
     const was = crossedFrom(cross, chip);
-    return was && cross ? { was, share: cross.share } : undefined;
+    return was && cross ? { was, share: cross.share, bare: cross.bare } : undefined;
   };
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({

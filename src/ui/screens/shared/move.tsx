@@ -127,7 +127,9 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   }
 
   const fade = traveller(move, 'fade');
-  if (!routes && !places && kinds && route === 'map') {
+  // The keeper's line (Dec 12, 2026): the hurricane is the one kind with a place of its own (Miami), so its change of kind
+  // changes the place too, and every word of the Map changed in one frame at the half again. The Map dips there as well.
+  if (!routes && kinds && route === 'map') {
     // One side at a time (see `MAP_KIND_DIP`): whoever asks with no part's name gets 1, so the frame draws no second side.
     if (part === undefined || !MAP_KIND_DIP.test(part) || (MAP_SAME_AT_ONE_MOMENT.test(part) && sameMoment(move))) return 1;
     if (fade) return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
@@ -234,7 +236,7 @@ export type SameWords = 'label' | 'date' | 'bar' | 'chip';
  */
 export function partSame(move: MoveNow | null | undefined, drawn: Ends | null | undefined, part: string): { words: SameWords; shown: number } | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
-  if (move.from.route !== move.to.route || move.from.place !== move.to.place || move.from.kind === move.to.kind) return null;
+  if (move.from.route !== move.to.route || (move.from.place !== move.to.place && drawn.route !== 'map') || move.from.kind === move.to.kind) return null;
   const words: SameWords | null =
     drawn.route === 'map'
       ? part.startsWith('chip:') ? 'chip' : part === 'time-bar' ? 'bar' : part === 'place' ? 'date' : part === 'headline' && sameMoment(move) ? 'label' : null
