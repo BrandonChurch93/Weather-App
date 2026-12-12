@@ -217,6 +217,16 @@ export const CELL_LAYERS: readonly string[] = ['rain'];
 
 /** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
 export const CLOUD_LAYERS: readonly string[] = ['rain'];
+
+/**
+ * THE CLOUD OVER THE PLACE BY THE HOUR (./hour.ts; the lead's ruling D577; the data's names of Dec 11, 2026): `share` and `rate`
+ * are the values read (the share of the sky covered, 0 to 1; the rate of rain, inches an hour). `clearUnder`: a share under it,
+ * with no rain, is a clear sky and no cloud is staged. `leastSize`: the cloud's size, a share of its full box, at no cover (it is
+ * the full box at a whole cover). `rainShare`: the cover an hour that rains has at least. `rain`: the rain staged where the
+ * kind in view holds none and the hour rains (the rain kind's own id, part and unit). Working numbers of a first form, no
+ * picture's: no approved picture shows the Map at another hour.
+ */
+export const CLOUD_BY_HOUR = { share: 'map.cloud_share', rate: 'map.rain_rate', clearUnder: 0.1, leastSize: 0.45, rainShare: 0.5, rain: { id: 'world.rain', part: 'rain', unit: 'rain' } } as const;
 export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;
