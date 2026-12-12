@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  mapStepAlone, moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, ringClock, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -164,6 +164,8 @@ export interface DrawnMove {
   lengthBeats?: number | null;
   /** Reduced motion: the move is a 1-beat fade. */
   reducedMotion?: boolean;
+  /** The film's page alone (FILM's seam D537): a size move in which a ring arrives or leaves lasts `lengthBeats` even under the ring's written length (src/motion/moves.ts, `sizeMove`). */
+  fit?: boolean;
 }
 
 export interface Drawn {
@@ -742,7 +744,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // LAB (B of the gate of adf42e78; the lead's ruling of Dec 11, 2026, 8:16 AM MT): the move's first instant is the left address drawn
     // alone, so the ring's clock (`beat`, `beats`) is handed from the first share over 0, as the page lays the layout arrived at from
     // there (src/app/main.tsx, `arrives`). At share 0 the stage reads no clock and stages each end as it rests.
-    const clock = moving.state.share > 0 ? { beat: moving.state.beat, beats: moving.move.lengthBeats } : {};
+    const ring = ringClock(moving.move, moving.state), clock = moving.state.share > 0 ? { beat: ring.beat, beats: ring.beats } : {};
     return { reflow: { from: moving.move.from as Layout, to: moving.move.to as Layout, share: moving.state.travels.find((one) => one.name === 'camera')?.place ?? moving.state.place, ...clock } };
   };
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
@@ -1403,7 +1405,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       mapHand.drop();
-      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
+      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion, fit: move.fit });
       // The frame follows the move: between two sizes it goes from one to the other as the camera does. Row 359: the frame is
       // laid and the world staged by the size as the move gives it, not rounded; the canvas alone stands in whole CSS px (`fit`).
       const wide = address.size.width === null ? css.width : moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!);
