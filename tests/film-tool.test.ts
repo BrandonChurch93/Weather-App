@@ -101,7 +101,8 @@ describe('film-tool', () => {
     // Restated Dec 11, 2026: the cue check's page is at a preview's scale whatever the film's (the final's outlasts a turn).
     const opened = tool.indexOf('const cues = await openPage(CUE_CHECK_SCALE);');
     expect(tool).toContain('const CUE_CHECK_SCALE = 0.5;');
-    const checked = tool.indexOf('eventCues = await cueCheck(cues.page, film);');
+    // Restated Dec 12, 2026: the check goes on over turns (tests/film-turns.test.ts), still on its own page.
+    const checked = tool.indexOf('const found = await cueCheck(cues.page, film, cuesSoFar,');
     const closed = tool.indexOf('await cues.context.close();');
     expect(opened).toBeGreaterThan(-1);
     expect(checked).toBeGreaterThan(opened);

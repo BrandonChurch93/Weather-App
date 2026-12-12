@@ -2,6 +2,7 @@
 // as the source sends it, keeps full precision and the source's own unit, and
 // turns a null or a missing field into an absent value (section 12). A reply
 // that fails its shape check throws ShapeError and is never half used (12.2).
+import { humidityOf, readMetar } from './metar';
 import type { Quantity } from './units';
 
 export class ShapeError extends Error {
@@ -135,20 +136,25 @@ function observation(p: Json, shape: string): Observation {
   const time = instant(p.timestamp);
   if (time === null) throw new ShapeError(shape, 'no timestamp');
   const station = text(p.stationId) ?? (text(p.station)?.split('/').pop() ?? null);
+  // The record's own report stands in for a value the record left null, and for no other (src/data/metar.ts).
+  const message = text(p.rawMessage);
+  const said = message === null ? null : readMetar(message, time);
+  const temperature = quantity(p.temperature) ?? said?.temperature ?? null;
+  const dewpoint = quantity(p.dewpoint) ?? said?.dewpoint ?? null;
   return {
     stationId: station,
     time,
     icon: text(p.icon),
     textDescription: text(p.textDescription),
-    temperature: quantity(p.temperature),
-    dewpoint: quantity(p.dewpoint),
-    windDirection: quantity(p.windDirection),
-    windSpeed: quantity(p.windSpeed),
-    windGust: quantity(p.windGust),
-    barometricPressure: quantity(p.barometricPressure),
-    seaLevelPressure: quantity(p.seaLevelPressure),
+    temperature,
+    dewpoint,
+    windDirection: quantity(p.windDirection) ?? said?.windDirection ?? null,
+    windSpeed: quantity(p.windSpeed) ?? said?.windSpeed ?? null,
+    windGust: quantity(p.windGust) ?? said?.windGust ?? null,
+    barometricPressure: quantity(p.barometricPressure) ?? said?.barometricPressure ?? null,
+    seaLevelPressure: quantity(p.seaLevelPressure) ?? said?.seaLevelPressure ?? null,
     visibility: quantity(p.visibility),
-    relativeHumidity: quantity(p.relativeHumidity),
+    relativeHumidity: quantity(p.relativeHumidity) ?? (said ? humidityOf(temperature, dewpoint) : null),
     windChill: quantity(p.windChill),
     heatIndex: quantity(p.heatIndex),
     precipitationLastHour: quantity(p.precipitationLastHour),

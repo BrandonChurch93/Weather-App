@@ -22,7 +22,12 @@ describe('how far the top\'s lines can say that no line is near', () => {
 
   it('the glass reads the distance as the picture is made: the bell\'s number, the floor of 1 in 255, texels to a pixel', () => {
     const glass = readFileSync(join(ROOT, 'src/world/glass/shaders.ts'), 'utf8');
-    expect(glass).toContain('float stFar = uSlabTopBell.x * sqrt(-log(max(texture2D(uSlabTopLines, stUv).r, 1.0 / 255.0))) / max(stPerPx, 1e-4);');
-    expect(glass).toContain('slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;');
+    // The keeper's restatement, Dec 12, 2026: the reading is kept by name (`stBell`), and where it is the picture's lowest steps no line is
+    // drawn, so a land that holds more texels to a pixel than the reach (under 362 pixels wide at ratio 1) is not lit white as one.
+    expect(glass).toContain('float stBell = texture2D(uSlabTopLines, stUv).r;');
+    expect(glass).toContain('float stFar = uSlabTopBell.x * sqrt(-log(max(stBell, 1.0 / 255.0))) / max(stPerPx, 1e-4);');
+    expect(glass).toContain('slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop * smoothstep(1.0 / 255.0, 2.0 / 255.0, stBell);');
+    // Under this many texels to a pixel the new factor is 1 wherever the line had any share (the bell at 2 in 255, over the line's outer px).
+    expect(TOP_PICTURE.bellTexels * Math.sqrt(Math.log(255 / 2)) / TOP_PICTURE.linePx[1]).toBeGreaterThan(5.28);
   });
 });

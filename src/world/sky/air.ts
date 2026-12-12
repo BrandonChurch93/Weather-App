@@ -107,7 +107,14 @@ export function ozoneSeen(sunAltitudeDeg: number): number {
 
 /** The sky's fall once the sun is under the horizon. */
 export function twilight(sunY: number): number {
-  return Math.exp(Math.min(sunY, 0) * AIR.twilightFall);
+  return Math.exp(Math.min(sunY, 0) * AIR.twilightFall) * twilightLinger(sunY);
+}
+
+/** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
+export function twilightLinger(sunY: number): number {
+  const row = AIR.twilightLinger, d = -Math.min(sunY, 0);
+  const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (d - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  return 1 + (row.gain - 1) * step(Math.sin(-row.inDeg[0] * RAD), Math.sin(-row.inDeg[1] * RAD)) * (1 - step(Math.sin(-row.outDeg[0] * RAD), Math.sin(-row.outDeg[1] * RAD)));
 }
 
 /** The direct light of the sun after the air: its colour is what the air leaves of it. */
