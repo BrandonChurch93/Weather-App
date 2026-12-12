@@ -4,7 +4,7 @@
 // `placeValues` is one pure function: it makes no call and reads no clock.
 // The instant is passed in, and so is the sky (the sun and moon port).
 import { copy } from '../ui/copy';
-import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { HOT_FROM_F, chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, knowsCode, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
 import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
 import type { SkyPlace, SkyPort } from './skyPort';
 import { stateName } from './states';
@@ -315,11 +315,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   /** The code of an hour: out of the icon address, else by the sky cover rule (4.6). */
   const codeAt = (icon: string | null, ms: number, use: 'now' | 'hour'): { code: string; word: 'day' | 'night' | null } | null => {
     const address = parseIconAddress(icon);
-    if (address) return { code: chosenPart(address, use).code, word: address.word };
+    const said = address ? chosenPart(address, use).code : null;
+    if (address && said && knowsCode(said)) return { code: said, word: address.word };
+    // No address, or one in a code this app cannot draw: the grid's own weather and sky, so the place is not left blank.
     const wet = codeOfGridWeather(weatherAt(grid, ms));
     const cover = percent(layerAt(grid, 'skyCover', ms));
     const code = wet ?? (cover === null ? null : u.skyCode(cover));
-    return code ? { code, word: null } : null;
+    return code ? { code, word: address?.word ?? null } : null;
   };
   interface Hour {
     start: number;
@@ -380,7 +382,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const iconRecord = (() => {
     for (const station of stations) {
       const o = replies.obs[station.id] ?? null;
-      if (o && fits(o, FRESH_MS) && parseIconAddress(o.icon)) return o;
+      const address = o && fits(o, FRESH_MS) ? parseIconAddress(o.icon) : null;
+      if (o && address && knowsCode(chosenPart(address, 'now').code)) return o;
     }
     return null;
   })();
@@ -666,7 +669,12 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const rise = minute(times.sunriseMs);
     const set = minute(times.sunsetMs);
     const next = times.next === 'sunset' ? set : times.next === 'sunrise' ? rise : null;
-    if (times.next !== null) put('sun.next', times.next, times.next);
+    // Neither a sunrise nor a sunset within 24 hours (far northern Alaska): the event waited for is still said, a sunrise
+    // while the sun is down and a sunset while it is up, with no time; the Sun page then reads "No sunrise today." or
+    // "No sunset today." (SCREENS, screen 7). SEEN on a Live page, Utqiagvik, Dec 12, 2026: the name was not given, so
+    // the page stood with "SUNSET", no reading and no line in the polar night.
+    const waited = times.next ?? (times.sunIsUp ? 'sunset' : 'sunrise');
+    put('sun.next', waited, waited);
     clock('sun.next_time', next);
     clock('sun.rise', rise);
     clock('sun.set', set);

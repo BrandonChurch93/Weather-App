@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
-import { isRainKind } from './codes';
+import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
@@ -847,7 +847,8 @@ export interface LiveOptions {
   nowMs?: number;
   /**
    * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
-   * each station of the ladder in turn until one holds a temperature and an icon. No warnings, no forecast.
+   * each station of the ladder in turn until one holds a temperature and an icon. No warnings; the hours only when
+   * no station of the ladder holds both (the condition now is then the hour's, 3.4).
    */
   readingsAlone?: boolean;
 }
@@ -903,17 +904,31 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }
   };
   if (options.readingsAlone) {
-    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && typeof reply.properties.icon === 'string';
+    // A sky said in a code this app can draw; any other is a sky not said (values.ts, `iconRecord`).
+    const skySaid = (icon: unknown): boolean => {
+      const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
+      return address !== null && knowsCode(chosenPart(address, 'now').code);
+    };
+    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
         await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
+        // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
+        let sky = false;
         for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
           await take(path.obs(station.id), obsAddress(station.id));
-          if (holds(files[path.obs(station.id)])) break;
+          const reply = files[path.obs(station.id)];
+          sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
+          if (holds(reply)) break;
         }
+        // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
+        // are asked for this row, and for no other. MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a
+        // temperature and no icon, and 2 an icon in a code no icon is drawn for. A first form: one call more for such a row.
+        if (!sky) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
       }),
     );
     return set;

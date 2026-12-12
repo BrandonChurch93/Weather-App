@@ -18,9 +18,10 @@ import { LIGHTNING } from '../light/lightning';
 import { exposureOf } from '../sky/air';
 import { createDomeWeatherDrawer } from '../small';
 import { coreLevel } from '../smoke';
+import { ICE_PLATE } from '../water/ice';
 import { barsMesh, heft, blizzardFlakesMesh, curtainMesh, spiralMesh, funnelMesh, iconThermoMesh, boltMesh, bowBandMesh, bulbTubeMesh, cloudMesh, flakeMesh, fogBarsMesh, hungIciclesMesh, ribbonsMesh, strandsMesh, windMesh, crystalMesh, iciclesMesh, dropMesh, crescentForm, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type MoonPhase, type Scale, type SunShape } from './geometry';
 import { MOTION } from '../shared/motion';
-import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { boltLight, cloudSlide, coreBreath, crystalTurn, cuedDripStart, cuedDrop, cuedDropX, dropAt, dropMiddleY, hoverLift, icicleDrip, kindFlare, laneRains, loopAt, mercuryLevel, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { DRIP_CUE, KIND_BREATH, KIND_FLARE, ARCH_SUN, GLOSS, NIGHT_RIM, nightShare, SMALL_WEIGHT, ARRIVAL, ARRIVAL_PLATE, BLIZZARD, BOLT, BOW, COLD, CURTAIN, SPIRAL, WINDY_CLOUD, DUST, FOG, FREEZE, HAZE, HOT, SMOKE, THERMO, TORNADO, WIND, BUDGET, BURSTS, BUILT_CODES, CARRY, CLOUD, CRYSTAL, ICICLES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, PLATE_THIN, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, NO_CODE, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
@@ -1057,10 +1058,24 @@ export function iciclesDress(widthM: number, heightM: number, depthM: number): {
   return { piece, dress };
 }
 
-/** `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass; still (the film of water down each is not built yet). */
+/** `ice`'s big bead (`ICICLES.drip`): a ball `acrossM` wide in the icicles' own clear glass, nothing in it and no light of its own. */
+export function icicleBeadDress(acrossM: number): { piece: IconPiece; dress: GlassDressOptions } {
+  const G = ICICLES.glass;
+  const piece: IconPiece = { name: 'icicle-bead', place: 'cloud', body: 'solid', tint: null, mesh: sunBallMesh(acrossM / 2 / SUN.ballShare, 'medium', 0.5), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
+  const dress = dressOf(piece, 'medium');
+  dress.glint = G.glint;
+  return { piece, dress };
+}
+/** The state the door meets the bead in (whole, hung): the walk of a door draws nothing. */
+const BEAD_HUNG = { fall: 0, size: 1 } as const;
+
+/**
+ * `ice`'s icicles (`ICICLES`): drawn where the stage puts `now.icicles`, hung from its box's top. One draw a pass, still (the film of water down each is not built yet); under the event `drip` one draw
+ * more, the big bead at the longest icicle's point (`ICICLES.drip`, motion.ts `icicleDrip`). The bead's dress is met at the door, so no frame of an event makes it.
+ */
 export function createIciclesDrawer(): PartFactory {
   return (context) => {
-    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4();
+    const clothes = wardrobe(context), way = doorway(context), model = new Matrix4(), turn = new Matrix4();
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
@@ -1072,8 +1087,20 @@ export function createIciclesDrawer(): PartFactory {
           if (one.arrives) one.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity); else if (!way.open && glassHere(object) <= 0) continue;
           const [x, y, z] = object.at.position;
           model.makeTranslation(x, y, z);
-          const drawn = way.put(one.dress, pass, model) ? 1 : 0;
-          if (pass.name === 'glass' && !way.open) last = { triangles: one.triangles, draws: drawn, widthM };
+          let drawn = way.put(one.dress, pass, model) ? 1 : 0, triangles = one.triangles;
+          // THE DRIP: the bead swells at the longest icicle's point, lets go, falls to the plate of ice and sinks into it. It forms with the icicles (the same arrival).
+          const state = way.open ? BEAD_HUNG : icicleDrip(pass.frame.events);
+          if (state && state.size > 0) {
+            const D = ICICLES.drip, [across, long, root, deep] = ICICLES.list[D.icicle], acrossM = D.acrossShare * widthM;
+            const bead = clothes.get(`icicle-bead|${size(acrossM)}`, () => icicleBeadDress(acrossM));
+            if (bead.arrives) bead.dress.arrival(glass, vapour, opacity * ICICLES.glass.opacity);
+            // The plate's top as the sea's pass and the sleet read it (the water's own named thickness of its radius; src/world/weather/parts.ts, `icePlateOf`).
+            const plate = pass.frame.objects.find((other) => other.part === D.onto), plateTop = plate ? ICE_PLATE.thick * 0.5 * plate.box[0] * plate.at.scale[0] : 0;
+            const point = y + heightM / 2 - long * widthM - root * widthM * ICICLES.tipShare;
+            model.makeTranslation(x + across * widthM, dropMiddleY(state, point + D.intoTip * acrossM, plateTop, acrossM), z + deep * depthM).multiply(turn.makeScale(state.size, state.size, state.size));
+            if (way.put(bead.dress, pass, model)) { drawn += 1; triangles += bead.triangles; }
+          }
+          if (pass.name === 'glass' && !way.open) last = { triangles, draws: drawn, widthM };
         }
     };
     return {

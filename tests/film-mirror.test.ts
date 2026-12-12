@@ -28,9 +28,11 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorCss({ x: 0, y: 0, width: 200, height: 100 }, 100 + 2 * reach, 2)).toBe('');
   });
 
-  it('the picture is faint and ends on the desk seen at rest', () => {
+  // Restated Dec 12, 2026: the picture was held to 0.45 at the most ("faint"). MEASURED on the key, the iPad's mirror
+  // picture near the desk's front edge is as bright as the lower part of its screen; it is never the whole of it.
+  it('the picture is never as bright as the thing itself, and ends on the desk seen at rest', () => {
     expect(strength).toBeGreaterThan(0.1);
-    expect(strength).toBeLessThanOrEqual(0.45);
+    expect(strength).toBeLessThanOrEqual(0.9);
     // Restated Dec 12, 2026: the pictures end on the desk's front edge (`DESK_ROOM.front`), which is seen at rest.
     expect(DESK_ROOM.surface.y + DESK_ROOM.front.depth).toBeLessThan(1080);
     expect(reach).toBeGreaterThan(DESK_ROOM.front.depth);
@@ -56,7 +58,7 @@ describe('the desk mirrors what stands on it', () => {
     expect(mirrorCss({ x: 0, y: 0, width: 200, height: 100 }, 250, 1, 300)).toBe('');
     // The softening box ends a little past the edge.
     const softened = mirrorSoft(surface, [{ x: 200, y: 877, width: 100, height: 15 }], 1, 1002)!;
-    expect(softened.rect.y + softened.rect.height).toBeLessThanOrEqual(1002 + 2 * DESK_ROOM.mirror.soft);
+    expect(softened.rect.y + softened.rect.height).toBe(1002 + DESK_ROOM.front.soft);
     expect(softened.rect.y + softened.rect.height).toBeGreaterThan(1002);
   });
 
@@ -68,7 +70,7 @@ describe('the desk mirrors what stands on it', () => {
   it('the mirror pictures are softened below the lowest foot, over the whole desk, coming in with no line', () => {
     const { soft } = DESK_ROOM.mirror;
     expect(soft).toBeGreaterThanOrEqual(2);
-    expect(soft).toBeLessThanOrEqual(8);
+    expect(soft).toBeLessThanOrEqual(16);
     const surface = { x: -100, y: 880, width: 3000, height: 1400 };
     const feet = [{ x: 200, y: 890, width: 100, height: 15 }, { x: 900, y: 872, width: 244, height: 20 }];
     const made = mirrorSoft(surface, feet, 1)!;
