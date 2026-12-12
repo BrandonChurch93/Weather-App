@@ -85,7 +85,10 @@ export default defineScene({
     // rests under the water line at the foot it will rise from". The water hides nothing (MEASURED: a box under the line drew a
     // whole bright sun over the water and over the foot's time), so a first form: at night the sun is not staged, and the arch
     // stands empty. Until now a night stood the sun at the top of its path, as with no value at all.
-    const night = typeof rise === 'number' && typeof set === 'number' && set <= rise;
+    // DATA's line (Dec 12, 2026; told to the stage, not asked): a polar night has no sunrise and no sunset in reach, and the values
+    // then say the event waited for with no time (`sun.next` is "sunrise"). SEEN at Utqiagvik: the sun stood bright at the top.
+    const polarNight = typeof rise !== 'number' && typeof set !== 'number' && input.values?.get('sun.next')?.raw === 'sunrise';
+    const night = polarNight || (typeof rise === 'number' && typeof set === 'number' && set <= rise);
     const share = typeof rise === 'number' && typeof set === 'number' && set > rise ? Math.min(1, Math.max(0, (input.worldMs - rise) / (set - rise))) : null;
     const turn = (share ?? ARCH_SUN_NO_VALUE_SHARE) * Math.PI;
     const sun = arch.widthM * ARCH_SUN_SHARE;
