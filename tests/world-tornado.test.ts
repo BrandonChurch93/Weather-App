@@ -72,6 +72,18 @@ describe('Tornado\'s funnel and spiral', () => {
     for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ body: 'solid', noDepth: true, rim: 0, blur: 0 });
   });
 
+  it('both bodies come and go by the mover\'s own share in a change of kind, evenly over the card, with no gathered vapour', () => {
+    // Before this they were drawn whole from the first frame that carried them: whole and dark one frame after nothing.
+    expect(TORNADO.arrival).toEqual({ plain: true, cover: 0 });
+    for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ arrival: { plain: true, cover: 0 } });
+    for (const body of ['funnel', 'spiral']) {
+      const read = pipeline.indexOf(`formed(${body}, object);`), draw = pipeline.indexOf(`${body}.draw(`);
+      expect(read).toBeGreaterThan(0);
+      expect(draw).toBeGreaterThan(read);
+      expect(draw - read).toBeLessThan(120);
+    }
+  });
+
   it('the spiral is cut by the cloud\'s own glass: its card covers the cloud, stands a cloud\'s height behind its masses, and is drawn only where a body wrote its depth before it; the funnel is not', () => {
     expect(spiralDress(0.263).inside).toBe(true);
     expect(funnelDress(0.09, 0.3).inside).toBeUndefined();

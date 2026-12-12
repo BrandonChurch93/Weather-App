@@ -35,16 +35,26 @@ describe('the cloud inside the Storm tower moves', () => {
     for (const text of [up, out]) {
       expect(text).toContain('uniform float uMilkClimb;');
       expect(text).toContain('vec3 mq = (uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y;');
-      expect(text).toContain('thick *= mix(1.0 - uMilk.z, 1.0, vNoise(mq).r);');
+      expect(text).toContain('float mn = vNoise(mq).r; thick *= mix(1.0 - uMilk.z, 1.0, mn);');
+      // the wisps: the cover is cut between them by the same one read of the noise (no read more)
+      expect(text).toContain('uniform vec4 uMilkWisp;');
+      expect(text).toContain('am *= mix(1.0 - uMilkWisp.x, 1.0, smoothstep(uMilkWisp.y, uMilkWisp.z, mn));');
+      expect(text.split('vNoise(mq)').length).toBe(2);
     }
-    expect(up).toContain('mq.y -= uMilkClimb;'); expect(up).not.toContain('abs(mq.x)');
-    expect(out).toContain('mq.x = abs(mq.x) - uMilkClimb;'); expect(out).not.toContain('mq.y -= uMilkClimb;');
+    expect(up).toContain('mq.y = mq.y * uMilkWisp.w - uMilkClimb;'); expect(up).not.toContain('abs(mq.x)');
+    expect(out).toContain('mq.x = abs(mq.x) * uMilkWisp.w - uMilkClimb;'); expect(out).not.toContain('mq.y = mq.y * uMilkWisp.w');
+    expect(plain).not.toContain('uMilkWisp');
   });
 
   it('is told to the dress for each draw, and the tower\'s column and anvil name their flow', () => {
     const dress = read('src/world/glass/dress.ts'), tower = read('src/world/stage/tower.ts');
     expect(dress).toContain('if (opts.milk.flow) own.uMilkClimb = { value: 0 };');
     expect(dress).toContain('if (own.uMilkClimb) own.uMilkClimb.value = tiles;');
+    expect(dress).toContain('if (opts.milk.flow) own.uMilkWisp = { value: new THREE.Vector4(...(opts.milk.wisp ?? [0, 0, 1, 1])) };'); // a flow that names no wisps: none cut, the noise not drawn out
+    expect(tower).toContain('wisp: set.flow.wisp, flow:');
+    const [cut, from, to, along] = TOWER.inside.flow.wisp;
+    expect(cut).toBeGreaterThan(0); expect(cut).toBeLessThan(1); // some of the cover is left between the wisps
+    expect(from).toBeLessThan(to); expect(along).toBeGreaterThan(0); expect(along).toBeLessThanOrEqual(1); // drawn out along its way, not squeezed
     expect(dress).toContain('...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {})');
     expect(tower).toContain("flow: piece.name === 'top' ? 'out' : 'up' },");
     expect(tower).toContain('one.dress.milkClimb?.(towerClimb(pass.frame.motionBars, pass.frame.reducedMotion));');
