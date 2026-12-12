@@ -81,7 +81,10 @@ const PINS = {
   raycast: { count: 9, hash: '43fd971bccdc5803' },
   behind: { count: 8, hash: 'bccb5f07b879dd9b' },
   written: { count: 1, hash: '26f447ca763e9ba8' },
-  quoted: { count: 12 },
+  // 12 to 14, Dec 12, 2026: two lines of WORLD's src/world/glass/shaders.ts with a note the first step takes,
+  // `col *= 1.0 - lvLine; // the dark line where the water meets the wall` and `col = mix(col, mkPale, mkOn);
+  // the gauge marks` (the drop's water level and gauge, joined in batches 6z and 7a); both stand lean in the build.
+  quoted: { count: 14 },
   stubs: { count: 38, hash: '0f2ee9170b76a96b' },
 };
 const pinOf = (texts) => ({ count: texts.length, hash: sha(JSON.stringify(texts)).slice(0, 16) });
@@ -229,12 +232,17 @@ if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(par
 // The steps of tools/lib/three-unreached.mjs take parts of three's core file out, and the bundler then leaves out
 // the declarations behind them (the lead's ruling of Dec 10, 2026, 9:26 AM MT): `unreachedTexts` hands out the
 // very text of each, and a string may be missing as often as those texts and the rows hold it, together, and no
-// oftener. The words are counted as the bundler writes them: `typeof x === 'undefined'` ships as `typeof x>"u"`.
+// oftener. The words are counted as the bundler writes them: `typeof x === 'undefined'` ships as `typeof x>"u"`,
+// and a constant of three that is one string (`const SRGBColorSpace = 'srgb';`) ships as that string where a text
+// compares with it, so a text that names the constant holds the string as often as it names it (MEASURED Dec 12,
+// 2026: `getStyle`, left out by the methods' step, shipped `e===\`srgb\`` in the build as written).
+const threeWords = new Map(); // a constant of three's two files that is one string, to that string
 const wordsIn = (code, found) => {
   const add = (text) => found.set(text, (found.get(text) ?? 0) + 1);
   const walk = (one, parent) => {
     if (!one || typeof one !== 'object') return;
     if (Array.isArray(one)) { for (const each of one) walk(each, parent); return; }
+    if (one.type === 'Identifier' && threeWords.has(one.name) && !(parent?.type === 'MemberExpression' && parent.property === one && !parent.computed)) { add(threeWords.get(one.name)); return; }
     if (one.type === 'TemplateLiteral') { add(one.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join('_I_')); walk(one.expressions, one); return; }
     if (one.type === 'Literal' && typeof one.value === 'string') {
       const ofTypeof = one.value === 'undefined' && parent?.type === 'BinaryExpression' && [parent.left, parent.right].some((side) => side.type === 'UnaryExpression' && side.operator === 'typeof');
@@ -246,6 +254,7 @@ const wordsIn = (code, found) => {
   walk(parseAst(code, { lang: 'js' }), null);
 };
 const coreText = readFileSync(join(ROOT, 'node_modules', THREE_CORE_FILE), 'utf8');
+for (const text of [coreText, readFileSync(join(ROOT, 'node_modules', 'three', 'build', 'three.module.js'), 'utf8')]) for (const [, name, word] of text.matchAll(/^const ([A-Za-z_$][\w$]*) = '([^'\\\n]*)';$/gm)) threeWords.set(name, word);
 const unreached = unreachedTexts(coreText);
 const heldByThree = new Map();
 for (const one of unreached) {
@@ -311,8 +320,13 @@ if (stopsWrong.length > 0) failures.push(`${stopsWrong.length} of the ${threeSto
 const ofThree = touched.filter((text) => threeOut.has(text) && !strings.lean.has(text));
 if (ofThree.length !== threeOut.size) failures.push(`${threeOut.size} different shader texts of three are named to be left out and ${ofThree.length} are left out of the lean build`);
 // The errors' words are shipped as codes (tools/lib/error-words.mjs; the lead's order of Dec 11, 2026, 5:35 PM MT,
-// D538 (3), row E): the one text of each `new Error(` of src/ may be missing as often as the source writes it, and
-// only where what the step ships for it (its code, then its values) stands in the lean build as often.
+// D538 (3), row E): the one text of each `new Error(` of src/ may be missing as often as what the step ships for it
+// (its code, then its values) stands in the lean build, and no oftener. Two things the bundler does are counted as
+// it does them (MEASURED Dec 12, 2026): a place of src/ the product does not hold ships neither its words nor its
+// code (`src/motion/clock.ts:50`), so a code may stand less often than the source writes it, never less often than
+// the words are missing; and a value that is a constant is written into the text (`holds ${SHADE_BLOCKS_MOST} at
+// most` ships as `holds 16 at most`), in the words and behind the code alike, so a text of the build is an error's
+// where each of its values is either left a value or one short written word.
 const textAsBuilt = (raw) => {
   let node = parseAst(`(${raw})`, { lang: 'ts' }).body[0].expression;
   while (node.type === 'ParenthesizedExpression') node = node.expression;
@@ -324,12 +338,24 @@ for (const row of errorRows(files)) {
   forms.set(textAsBuilt(shippedFor(row)), (forms.get(textAsBuilt(shippedFor(row))) ?? 0) + 1);
   errorsHeld.set(textAsBuilt(row.words), forms);
 }
+const FOLDED_MOST = 24; // the longest written word a value may be folded to
+const asBuiltIs = (written) => new RegExp(`^${written.split('_I_').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(`(?:_I_|[^_]{1,${FOLDED_MOST}}?)`)}$`, 's');
+const errorKeys = [...errorsHeld.keys()].map((key) => ({ key, is: key.includes('_I_') ? asBuiltIs(key) : null }));
+const errorsOf = (text) => errorKeys.filter((one) => one.key === text || (one.is !== null && one.is.test(text))).map((one) => one.key);
+const leanTexts = [...strings.lean];
+const standsTimes = (form) => {
+  if (!form.includes('_I_')) return strings.lean.get(form) ?? 0;
+  const is = asBuiltIs(form);
+  const code = form.split(' ')[0];
+  return leanTexts.reduce((sum, [text, times]) => sum + (text.startsWith(code) && is.test(text) ? times : 0), 0);
+};
+const errorForms = (text) => errorsOf(text).flatMap((key) => [...errorsHeld.get(key)]);
 const errorStands = (text) => {
-  const forms = [...(errorsHeld.get(text) ?? [])];
-  return forms.length > 0 && missingTimes(text) <= forms.reduce((sum, [, times]) => sum + times, 0) && forms.every(([form, times]) => (strings.lean.get(form) ?? 0) >= times);
+  const forms = errorForms(text);
+  return forms.length > 0 && missingTimes(text) <= forms.reduce((sum, [form, times]) => sum + Math.min(times, standsTimes(form)), 0);
 };
 const ofErrors = touched.filter((text) => !ofLists.includes(text) && !ofQuoted.includes(text) && errorStands(text));
-const errorsGone = touched.filter((text) => errorsHeld.has(text) && !ofLists.includes(text) && !errorStands(text));
+const errorsGone = touched.filter((text) => errorsOf(text).length > 0 && !ofLists.includes(text) && !errorStands(text));
 if (errorsGone.length > 0) failures.push(`${errorsGone.length} text(s) of an error are missing from the lean build and their code does not stand there as often, the first: ${JSON.stringify(errorsGone[0].slice(0, 160))}`);
 if (errorsHeld.size > 0 && ofErrors.length === 0) failures.push(`no text of the ${errorsHeld.size} errors of src/ is missing from the lean build: the step that ships their codes did nothing`);
 const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofLists.includes(text) && !ofQuoted.includes(text) && !ofThree.includes(text) && !ofErrors.includes(text));
