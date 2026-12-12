@@ -13,7 +13,7 @@ describe('the rain is drawn while the frame holds a rain object', () => {
   it('the rain and the water draw by the frame\'s rain object', () => {
     expect(lines).toContain("rainHere = frame.objects.some((object) => object.part === 'rain');");
     expect(lines).toContain("if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);");
-    expect(lines).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);");
+    expect(lines).toContain("else if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);"); // restated by the water, Dec 11, 2026 (rainbow-bar c7016159: in the mirror's pass the crowns wait for the mirror's copies, the line above it); it stood without "else"
   });
 
   // MOTION 9.1 and 9.2: nothing new is born once unform starts; what is in the air finishes its fall. The frame's
