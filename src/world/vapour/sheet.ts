@@ -409,6 +409,19 @@ export const GUST = {
   dense: 1.5, clear: 0.6,
 } as const;
 
+/**
+ * THE TURN OF A MOVE ON THE SHEETS (Dec 12, 2026, 10:10 AM MT, order 278; WORLD's find, 9:54 AM: "what still cuts at
+ * 0.371 to 0.379 is your bands and rags on the spiral and the white on the streams"). Between two kinds the mover thins
+ * a body to its least opacity (0.2 to 0.23 MEASURED at the turn, vapour 1) and swaps it for the next in one frame. A
+ * sheet whose cover was the vapour's share times that opacity stood at a fifth of itself in the last frame and at
+ * nothing in the next. Now the bands, Windy's vapour and the tornado's wisps take the opacity to the power `power`:
+ * under a hundredth of their cover at the turn (0.2 cubed is 0.008), whole at rest (1 cubed is 1).
+ * WRONG STILL: they come in later and leave sooner than the glass they lie on.
+ */
+export const TURN = { power: 3 } as const;
+/** A sheet's share of its cover by its object's arrival: the vapour's share times the opacity to `TURN.power`; whole with no arrival. */
+export const sheetShare = (o: { arrival?: { vapour: number; opacity: number } | undefined }): number => (o.arrival ? o.arrival.vapour * o.arrival.opacity ** TURN.power : 1);
+
 /** What the frame's gusts ask of a sheet: how far a gust stands, 0 to 1 (the strongest), and the lengths the read is ahead by (each gust's own, summed). None under reduced motion, none of one that waits. */
 export function gustOf(frame: Pick<WorldFrame, 'events' | 'reducedMotion'>): { stands: number; ahead: number } {
   let stands = 0, ahead = 0;
@@ -546,7 +559,7 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
   const tier = pass.frame.format.tier, by = 2 * Math.PI * ((u.uLoop!.value as number) + W.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== W.of) continue;
-    const w = o.box[0] * o.at.scale[0], k = W.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    const w = o.box[0] * o.at.scale[0], k = W.cover * sheetShare(o), [rx, ry, rz] = o.at.rotation;
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `windy-streams`): its rise and its turn, one cycle a loop, so the vapour lies on the glass through the loop.
     ride.makeTranslation(o.at.position[0], o.at.position[1] + o.box[1] * o.at.scale[1] * MOTION.hoverShare * Math.sin(by), o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = W.before * w;
@@ -584,7 +597,7 @@ export const createWispsSheetDrawer = (context: PartContext): PartDrawer => shee
   const loop = u.uLoop!.value as number, from = T.levelFrom[pass.frame.format.tier];
   for (const o of pass.frame.objects) {
     if (o.part !== T.of) continue;
-    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * sheetShare(o);
     T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
       const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
       if (n < from || !(k * shown > 0)) return;
@@ -667,7 +680,7 @@ export const createBandsSheetDrawer = (context: PartContext): PartDrawer => shee
   const per = B.per[pass.frame.format.tier], by = 2 * Math.PI * ((u.uLoop!.value as number) + B.ride);
   for (const o of pass.frame.objects) {
     if (o.part !== B.of || per < 1) continue;
-    const w = o.box[0] * o.at.scale[0], k = B.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1), [rx, ry, rz] = o.at.rotation;
+    const w = o.box[0] * o.at.scale[0], k = B.cover * sheetShare(o), [rx, ry, rz] = o.at.rotation;
     // THE GLASS'S OWN MOVE (../pipeline.ts, the part `hurricane-spiral`): its turn, one cycle a loop; its rise is in the place the stage hands.
     ride.makeTranslation(o.at.position[0], o.at.position[1], o.at.position[2]).multiply(card.makeRotationFromEuler(turned.set(rx * RAD, ry * RAD - MOTION.turnDeg * RAD * Math.cos(by), rz * RAD, 'XYZ')));
     u.uNear!.value = B.before * w;
