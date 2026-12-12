@@ -539,8 +539,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     asked = worldMs;
     alertsAsked = worldMs;
-    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
-    offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
+    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading. A reply the device
+    // kept (POINT and STATIONS, `takeKept`) is no call: counted, a round with no connection read as one that answered, and
+    // the weather on screen gave way to a set of two kept replies (SEEN live, Dec 12, 2026, 8:09 AM MT).
+    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
+    offline = Object.entries(raw.files).every(([file, reply]) => keptFiles.has(file) || reply === null || reply === undefined);
     if (offline) return;
     // The Map's read of the fields at step 0 stays until the Map reads it anew (`askMap`), so no chip goes bare between rounds.
     const before = held.get(key);
