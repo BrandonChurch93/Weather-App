@@ -64,6 +64,20 @@ describe('the eleven states of section 5', () => {
     }
     expect(wordsOn('source-down', { down: 'forecast' }, true)).toEqual({});
   });
+  // SEEN on a live page, Dec 12, 2026, 6:49 AM MT, the weather service not answering on a first visit: Now was a place line,
+  // "Forecast unavailable" and the sunrise over an empty page (iPhone 393x852: nothing else at all).
+  it('source-down with the forecast failing and nothing stored: Now says its two lines where the hero goes, and keeps the note', () => {
+    const view = at('now', 'source-down', { down: 'forecast' });
+    expect(view.words).toEqual(['No weather for this place right now.', 'Trying again.']);
+    expect(view.slot).toBe('hero');
+    expect(view.note).toBe('Forecast unavailable');
+    expect(view.bare).toBe(false);
+    expect(wordsOn('source-down', { down: 'forecast' })).toEqual({ now: ['No weather for this place right now.', 'Trying again.'] });
+    // Another source failing, or a temperature held: no words, as before.
+    for (const down of ['rain-map', 'radar', 'warnings'] as const) expect(at('now', 'source-down', { down }).words).toEqual([]);
+    expect(at('now', 'source-down', { down: 'forecast' }, true).words).toEqual([]);
+    expect(at('now', 'source-down').words).toEqual([]);
+  });
   it('R49: Search, Places and the Sources page show no note, in any state', () => {
     for (const state of STATE_NAMES) for (const route of ['search', 'places', 'sources'] as Route[]) expect(at(route, state, { ...updated, down: 'radar' }, true).note).toBeNull();
   });
