@@ -14,7 +14,7 @@ import { drawPhoneSolid } from './phone/draw';
 import { glassShine, paneCorner } from './phone/solid';
 import { drawAppIcon, drawDarkIcon, drawHomeFoot, drawHomeWallpaper } from './home/draw';
 
-import { mirrorCss, mirrorSoft } from './mirror';
+import { deskFront, mirrorCss, mirrorSoft } from './mirror';
 import { carriedPoint, wallWash } from './wash';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
@@ -98,6 +98,8 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           'desk-surface',
         );
       }
+      // The page y on which the desk's top ends toward the camera (`DESK_ROOM.front`); no mirror picture is seen below it.
+      const deskEnd = layer.surface ? layer.surface.y + DESK_ROOM.front.depth * (layer.desk ? layer.desk.scale : 1) : undefined;
       if (layer.desk) {
         // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
         const { flash, pools, stand } = DESK_ROOM;
@@ -111,16 +113,22 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
             under,
             part,
             i === 0
-              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);${mirrorCss(part, standLine, k)}`
-              : `${mirrorCss(part, standLine, k)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
+              ? `background:linear-gradient(to right,${stand.side} 0%,${stand.colour} 22%,${stand.colour} 78%,${stand.side} 100%);${mirrorCss(part, standLine, k, deskEnd)}`
+              : `${mirrorCss(part, standLine, k, deskEnd)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 30%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(6 * k)} ${px(14 * k)} ${DESK_ROOM.bodies.shadow};`,
             'monitor-stand',
           ),
         );
-        for (const part of layer.desk.feet) box(under, part, `${mirrorCss(part, part.y + part.height, k)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
+        for (const part of layer.desk.feet) box(under, part, `${mirrorCss(part, part.y + part.height, k, deskEnd)}background:linear-gradient(to bottom,${stand.top} 0%,${stand.colour} 35%,${stand.side} 100%);border-radius:${px(3 * k)};box-shadow:0 ${px(5 * k)} ${px(12 * k)} ${DESK_ROOM.bodies.shadow};`, 'device-foot');
         for (const one of layer.desk.pools) {
           const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
           box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
         }
+      }
+      if (layer.surface) {
+        // The desk ends toward the camera: below its front edge the room is dark. Over the stand, the feet and the
+        // screens' light on the desk; under the devices, which may stand before it.
+        const front = deskFront(layer.surface, layer.desk ? layer.desk.scale : 1);
+        if (front) box(under, front.rect, front.css, 'desk-front');
       }
       if (layer.desk && state.camera.pane) {
         // The devices' bodies, behind their panes: a dark body with a thin line of the room's light on its edge. The
@@ -131,13 +139,13 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           const { bezel, corner } = bodies[name];
           const rect = { x: pane.x - bezel * k, y: pane.y - bezel * k, width: pane.width + 2 * bezel * k, height: pane.height + 2 * bezel * k };
           const foot = name === 'monitor' ? null : layer.desk.feet[layer.devices.findIndex((device) => device.name === name)];
-          box(under, rect, `${foot ? mirrorCss(rect, foot.y + foot.height, k) : ''}background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
+          box(under, rect, `${foot ? mirrorCss(rect, foot.y + foot.height, k, deskEnd) : ''}background:${bodies.colour};border-radius:${px(corner * k)};box-shadow:inset 0 0 0 ${px(Math.max(1, 1.2 * k))} ${bodies.edge},0 ${px(10 * k)} ${px(30 * k)} ${bodies.shadow};`, `body-${name}`);
         }
       }
       for (const device of layer.devices) {
         const corner = layer.desk ? DESK_ROOM.bodies[device.name].pane * layer.desk.scale : 10;
         const foot = layer.desk?.feet[layer.devices.indexOf(device)];
-        const element = box(under, device.rect, `${foot ? mirrorCss(device.rect, foot.y + foot.height, layer.desk!.scale) : ''}background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
+        const element = box(under, device.rect, `${foot ? mirrorCss(device.rect, foot.y + foot.height, layer.desk!.scale, deskEnd) : ''}background:#05070a;border:2px solid #05070a;border-radius:${px(corner)};display:flex;align-items:center;justify-content:center;overflow:hidden;`, `device-${device.name}`);
         const picture = panes[device.name];
         if (picture) {
           // The pane's own pass, laid by frame number: the app's frame at the pane's size, fitted to the box.
@@ -150,7 +158,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       }
       if (layer.desk && layer.surface) {
         // The desk's top is polished, not a mirror: what it shows of the devices is softened below the lowest foot.
-        const soft = mirrorSoft(layer.surface, [...layer.desk.feet, layer.desk.stand[1]], layer.desk.scale);
+        const soft = mirrorSoft(layer.surface, [...layer.desk.feet, layer.desk.stand[1]], layer.desk.scale, deskEnd);
         if (soft) box(under, soft.rect, soft.css, 'desk-mirror-soft');
       }
       if (layer.bodies) {

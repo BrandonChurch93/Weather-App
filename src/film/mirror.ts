@@ -12,17 +12,35 @@ const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
  * edge). `scale`: page px to one film px of the desk at rest. Empty when the box ends too far above the line for any
  * of its picture to be seen.
  */
-export function mirrorCss(rect: Rect, line: number, scale: number): string {
+export function mirrorCss(rect: Rect, line: number, scale: number, end?: number): string {
   const { strength, reach } = DESK_ROOM.mirror;
   const gap = Math.max(0, line - (rect.y + rect.height));
   const far = reach * scale;
-  if (strength <= 0 || far <= 0 || gap >= far) return '';
+  // `end`: the page y where the desk's top ends toward the camera; the picture is cut there (a top has no picture past its edge).
+  const cut = end === undefined ? far : Math.min(far, end - line);
+  if (strength <= 0 || far <= 0 || gap >= cut) return '';
   // A point of the box `d` above the line is seen `d` below it, at `strength * (1 - d / far)^2` (two straight runs).
   const at = (d: number) => strength * Math.max(0, 1 - d / far) ** 2;
-  const from = rect.height + gap - far; // the box's y, from its top, where the picture is gone
-  const mid = rect.height + gap - far / 2;
-  const stop = (y: number, d: number) => `rgba(0,0,0,${at(d).toFixed(4)}) ${px(y)}`;
-  return `-webkit-box-reflect:below ${px(2 * gap)} linear-gradient(to bottom,rgba(0,0,0,0) ${px(from)},${stop(mid, far / 2)},${stop(rect.height, gap)});`;
+  const y = (d: number) => rect.height + gap - d; // the box's y, from its top, of the point seen `d` below the line
+  const stop = (d: number) => `rgba(0,0,0,${at(d).toFixed(4)}) ${px(y(d))}`;
+  const stops = cut < far ? [`rgba(0,0,0,0) ${px(y(cut))}`, stop(cut)] : [`rgba(0,0,0,0) ${px(y(far))}`];
+  if (far / 2 < cut) stops.push(stop(far / 2));
+  stops.push(stop(gap));
+  return `-webkit-box-reflect:below ${px(2 * gap)} linear-gradient(to bottom,${stops.join(',')});`;
+}
+
+/**
+ * The desk's front: the box that ends the desk's top toward the camera, `DESK_ROOM.front.depth` film px from its far
+ * edge, dark below (the key: the top is 96 px deep at the key's scale, lit to its front edge, and under that edge the
+ * picture is 4,4,4). It comes in over `soft` film px. `surface`: the desk's top on the page; `scale`: page px to one
+ * film px of the desk at rest. Null when the edge lies below the surface's own end.
+ */
+export function deskFront(surface: Rect, scale: number): { rect: Rect; css: string } | null {
+  const { depth, colour, soft } = DESK_ROOM.front;
+  const top = surface.y + (depth - soft) * scale;
+  const height = surface.y + surface.height - top;
+  if (depth <= 0 || height <= 0) return null;
+  return { rect: { x: surface.x, y: top, width: surface.width, height }, css: `background:linear-gradient(to bottom,rgba(${colour},0) 0px,rgba(${colour},1) ${px(soft * scale)});` };
 }
 
 /**
@@ -31,12 +49,15 @@ export function mirrorCss(rect: Rect, line: number, scale: number): string {
  * each screen's light, never its letters). It comes in over a few px so no line shows where it begins. Null when
  * nothing is to be softened.
  */
-export function mirrorSoft(surface: Rect, feet: readonly Rect[], scale: number): { rect: Rect; css: string } | null {
+export function mirrorSoft(surface: Rect, feet: readonly Rect[], scale: number, end?: number): { rect: Rect; css: string } | null {
   const { strength, reach, soft } = DESK_ROOM.mirror;
   if (strength <= 0 || soft <= 0 || feet.length === 0) return null;
   const line = Math.max(...feet.map((foot) => foot.y + foot.height));
   const top = line + scale;
-  const rect = { x: surface.x, y: top, width: surface.width, height: (reach + 2 * soft) * scale };
+  // To the end of the reach, or a little past the desk's front edge (`end`), which it softens too.
+  const height = Math.min((reach + 2 * soft) * scale, end === undefined ? Infinity : end - top + 2 * soft * scale);
+  if (height <= 0) return null;
+  const rect = { x: surface.x, y: top, width: surface.width, height };
   const blur = `blur(${px(soft * scale)})`;
   const comes = `linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,1) ${px(2 * soft * scale)})`;
   return { rect, css: `-webkit-backdrop-filter:${blur};backdrop-filter:${blur};-webkit-mask-image:${comes};mask-image:${comes};` };

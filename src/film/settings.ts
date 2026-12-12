@@ -365,13 +365,24 @@ export const DESK_ROOM = {
    */
   // Dec 12, 2026: `soft`: the blur of the mirror pictures, in the film px of the desk at rest (they were sharp
   // enough to read the phone's tabs upside down; the key's top shows a smear of light).
-  mirror: { strength: 0.42, reach: 170, soft: 4 },
+  // Dec 12, 2026: the pictures run to the desk's front edge (`front`) and are still a third of their strength there
+  // (reach 260, it was 170 with no edge; the key's are bright to the edge).
+  mirror: { strength: 0.42, reach: 260, soft: 4 },
+  /**
+   * The desk's front edge. MEASURED on the key at 1920 px wide (Dec 12, 2026): the top runs from y 792 to y 888, 96 px,
+   * and is still lit at its front (28,38,63 where its far edge is 58,59,108); below it the picture is 4,4,4 within
+   * 8 px. Our devices are 1.27 times the key's (monitor 924 px wide against 725), so the top is `depth` 122 film px
+   * of the desk at rest; `colour` is what lies below it; `soft` the px over which the edge comes in. My line of
+   * Dec 12 that the key shows no front edge was wrong: it shows this one.
+   */
+  front: { depth: 122, colour: '4,4,5', soft: 3 },
   /**
    * The desk's top lit by the glow behind the devices: a pool from its far edge toward the camera, `reach` film px
    * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
    * far edge itself a line of the same light.
    */
-  top: { colour: '104,108,226', strength: 0.75, reach: 150, spread: 1150, edge: 0.9 },
+  // Dec 12, 2026: reach 300 (it was 150): with the front edge the top is half lit there, as in the key, and dark below it.
+  top: { colour: '104,108,226', strength: 0.75, reach: 300, spread: 1150, edge: 0.9 },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).

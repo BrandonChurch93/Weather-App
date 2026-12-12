@@ -1,7 +1,7 @@
 // The devices' mirror picture in the desk's top (`src/film/mirror.ts`).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { mirrorCss, mirrorSoft } from '../src/film/mirror';
+import { deskFront, mirrorCss, mirrorSoft } from '../src/film/mirror';
 import { DESK_ROOM } from '../src/film/settings';
 
 describe('the desk mirrors what stands on it', () => {
@@ -31,7 +31,33 @@ describe('the desk mirrors what stands on it', () => {
   it('the picture is faint and ends on the desk seen at rest', () => {
     expect(strength).toBeGreaterThan(0.1);
     expect(strength).toBeLessThanOrEqual(0.45);
-    expect(DESK_ROOM.surface.y + 12 + reach).toBeLessThanOrEqual(1080);
+    // Restated Dec 12, 2026: the pictures end on the desk's front edge (`DESK_ROOM.front`), which is seen at rest.
+    expect(DESK_ROOM.surface.y + DESK_ROOM.front.depth).toBeLessThan(1080);
+    expect(reach).toBeGreaterThan(DESK_ROOM.front.depth);
+  });
+
+  it('the desk ends toward the camera: a dark box below its front edge, and no mirror picture past it', () => {
+    const { depth, colour, soft } = DESK_ROOM.front;
+    const surface = { x: -100, y: 880, width: 3000, height: 1400 };
+    const made = deskFront(surface, 1)!;
+    expect(made.rect).toEqual({ x: -100, y: 880 + depth - soft, width: 3000, height: 1400 - depth + soft });
+    expect(made.css).toContain(`rgba(${colour},0) 0px,rgba(${colour},1) ${soft}px`);
+    // Carried by the camera: the edge is twice as far from the far edge on a desk pushed to twice its size.
+    expect(deskFront({ ...surface, y: 600 }, 2)!.rect.y).toBe(600 + 2 * (depth - soft));
+    expect(deskFront({ ...surface, height: 50 }, 1)).toBeNull();
+    // The key: about 96 px at the key's scale, 1.27 times that at ours; dark below.
+    expect(depth).toBeGreaterThanOrEqual(100);
+    expect(depth).toBeLessThanOrEqual(140);
+    expect(colour.split(',').map(Number).every((part) => part <= 8)).toBe(true);
+    // A box on the line 892 with the desk ending at 1002: its picture is cut 110 px below the line, still seen there.
+    const css = mirrorCss({ x: 0, y: 492, width: 200, height: 400 }, 892, 1, 1002);
+    expect(css).toContain(`rgba(0,0,0,0) ${400 - 110}px,rgba(0,0,0,${(strength * (1 - 110 / reach) ** 2).toFixed(4)}) ${400 - 110}px`);
+    // And a box whose picture would begin past the edge has none.
+    expect(mirrorCss({ x: 0, y: 0, width: 200, height: 100 }, 250, 1, 300)).toBe('');
+    // The softening box ends a little past the edge.
+    const softened = mirrorSoft(surface, [{ x: 200, y: 877, width: 100, height: 15 }], 1, 1002)!;
+    expect(softened.rect.y + softened.rect.height).toBeLessThanOrEqual(1002 + 2 * DESK_ROOM.mirror.soft);
+    expect(softened.rect.y + softened.rect.height).toBeGreaterThan(1002);
   });
 
   it('the pushed camera scales the reach with the desk', () => {
