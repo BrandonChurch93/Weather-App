@@ -79,8 +79,9 @@ describe('family-core-breath: Sunny\'s core breathes 4% either way, one cycle a 
     expect(new Set(overLoop('sunny', true).map((level) => level.toFixed(9)))).toEqual(new Set(['1.000000000']));
   });
 
-  it('no other kind\'s sun breathes', () => {
-    for (const kind of ['hot', 'smoke', 'haze'] as const) { made.length = 0; expect(new Set(overLoop(kind).map((level) => level.toFixed(9))), kind).toEqual(new Set(['1.000000000'])); }
+  // Restated Dec 12, 2026: Hot's glare breathes 6% now (MOTION 3.17; tests/family-hot-breath.test.ts), so Hot left this line; it held ['hot', 'smoke', 'haze'] and the name 'no other kind's sun breathes'.
+  it('smoke\'s sun and haze\'s do not breathe', () => {
+    for (const kind of ['smoke', 'haze'] as const) { made.length = 0; expect(new Set(overLoop(kind).map((level) => level.toFixed(9))), kind).toEqual(new Set(['1.000000000'])); }
   });
 
   it('the week row\'s suns do not breathe', () => {
