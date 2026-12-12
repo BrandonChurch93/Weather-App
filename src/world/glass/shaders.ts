@@ -927,11 +927,11 @@ vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two, float
   // lobe's rim stays the one thin line (a second line of its own stood as a third ring in the dome).
   float sb = -g / ${glslFloat(GLASS.innerRim.band.widthM)};
   // Over the clear body (no vapour behind: massCover 0) the band keeps its clear share and a thin line at its outer
-  // edge stands in it (edge, the share of the thin line), both in the hue named; over the vapour the band stands whole.
+  // edge stands in it (edge, the share of the thin line), both in the hue named; over the vapour the band stands whole and the thin line stands at its outer edge too (edgeMass).
   float thin = line;
   line = mix(line, ${glslFloat(GLASS.innerRim.band.gain)} * smoothstep(0.0, ${glslFloat(GLASS.innerRim.band.rise)}, sb) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.band.fall)}, 1.0, sb)), two);
   float clearBody = two * (1.0 - massCover);
-  line = line * mix(1.0, ${glslFloat(GLASS.innerRim.band.clear)}, clearBody) + thin * (${glslFloat(GLASS.innerRim.band.edge)} * clearBody);
+  line = line * mix(1.0, ${glslFloat(GLASS.innerRim.band.clear)}, clearBody) + thin * (${glslFloat(GLASS.innerRim.band.edge)} * clearBody + ${glslFloat(GLASS.innerRim.band.edgeMass)} * two * massCover);
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
   vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));

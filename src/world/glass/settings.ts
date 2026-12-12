@@ -435,7 +435,12 @@ export const GLASS = {
   // (y 559, x 1590 to 1700): body 60,85,133; a flat ribbon 36 px wide to 169,176,198. clear: the band's share left
   // there; edge: the thin line's share standing at its outer edge there; hue: what both take of the light there (the
   // picture's lines are blue over the clear body). Over the vapour the band stands as before. Starting numbers.
-  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7, clear: 0.1, edge: 0.25, hue: [0.7, 0.88, 1.0] } },
+  // edgeMass (Dec 11, 2026, 11:10 PM MT; wall 14): over the vapour the band stood as a broad cream ring round the left
+  // front lobe (the sun's light, 15 px and more wide), where the picture shows the lobe's rim as a thin bright edge.
+  // The band's gain 0.7 to 0.3 (clear 0.1 to 0.233, so the clear body's share is the same 0.07) and the thin line
+  // stands at its outer edge over the vapour too, at edgeMass of itself. A brighter, wider band (gain 1.0, drawn) read
+  // as a thicker cream ring. Starting numbers.
+  innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.3, clear: 0.233, edge: 0.25, edgeMass: 1.0, hue: [0.7, 0.88, 1.0] } },
   // clearBlue (Dec 11, 2026, 10:00 PM MT; wall 12): the large cloud's clear body holds the blue of the sky above.
   // MEASURED on approved Desktop 01: the sky beside the cloud 3,22,50; the darkest place inside it (the clear body
   // between the right front lobe and the shoulder) 28,65,102; ours stood at the sky's own 6,23,57 there, a black hole
