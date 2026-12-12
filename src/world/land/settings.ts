@@ -346,8 +346,11 @@ export const STORM_SLAB = {
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
    * A FIRST FORM of Dec 12, 2026 (SEEN beside approved Desktop 13: its cracks read first by their warm pale light, where
    * ours at 0.0012 m, a gain of 0.22 and a cold blue read as rows of dots beside a dark hair): wider, warm and brighter.
+   * `fullAtPx`: that was judged on the Desktop's picture, 1,584 pixels high; on a short frame (667 x 375, 740 x 360) every
+   * crack's light stood as a pale scratch on the ground, so under that height it has as much less light (./valleys.ts,
+   * lightOnFrame). The three approved sizes' pictures are all that high or higher: nothing changes on them. A FIRST FORM.
    */
-  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, fullAtPx: 1584, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from

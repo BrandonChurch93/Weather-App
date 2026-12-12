@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLandMeshOf, landGrid, landSamplers, whole, type LandLay } from '../src/world/land/index';
 import { flatOf, grownLay, layStretch, pieceSteps, type PieceBox } from '../src/world/land/piece';
 import { RELIEF_TIMES, STORM_SLAB } from '../src/world/land/settings';
+import { lightOnFrame } from '../src/world/land/valleys';
 import { baked, CITIES, fields, rectangle, testLay } from './land-shared';
 
 /** The rod's measure (config `camera.heroes.rod.heightM` to the storm's top, 50,000 ft): the test's own scale for the piece. */
@@ -182,5 +183,15 @@ describe('the storm\'s piece of the land', () => {
     // iPad and iPhone name no share of their own right of the tower: the far edge's one share.
     expect(STORM_SLAB.lightBy.ipad!.farRight).toBeUndefined();
     expect(STORM_SLAB.lightBy.iphone!.farRight).toBeUndefined();
+  });
+
+  it('gives the cracks their whole warm light on the approved sizes and as much less on a short frame', () => {
+    const full = STORM_SLAB.valleyGlint.fullAtPx;
+    for (const height of [1584, 1668, 2556]) expect(lightOnFrame(full, height)).toBe(1); // the three approved sizes' pictures (config/showcase.json, sizes)
+    expect(lightOnFrame(full, 375)).toBeCloseTo(375 / 1584, 6);
+    expect(lightOnFrame(full, 360)).toBeLessThan(0.25);
+    expect(lightOnFrame(undefined, 375)).toBe(1);
+    // The dark crack and the other lines name no height: they are as they were on every frame.
+    for (const set of [STORM_SLAB.valley, STORM_SLAB.edgeLine, STORM_SLAB.shore, STORM_SLAB.faceGlints]) expect('fullAtPx' in set).toBe(false);
   });
 });
