@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TABLE_ROLE_NAMES, TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { NEAR_KINDS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_ROW_SHADOW, NEAR_SHADOW, NEAR_VEIL, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { NEAR_KINDS, NEAR_PATCH, NEAR_PATCH_KINDS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_ROW_SHADOW, NEAR_LINE_VEIL, NEAR_SHADOW, NEAR_VEIL, PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -288,6 +288,20 @@ describe('the CSS the three layouts read', () => {
     expect(veil.startsWith('rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 0%')).toBe(true);
     expect(veil.endsWith('rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))) 100%')).toBe(true);
     expect(NEAR_VEIL.stops.every(([out, part], k, all) => k === 0 || (out > all[k - 1]![0] && part <= all[k - 1]![1]))).toBe(true);
+    // The hero's line under the near ground: a band that ends in nothing at its two ends and above and below (no box, no edge).
+    expect(NEAR_LINE_VEIL).toEqual({ share: 0.15, sideEm: 1.5, upEm: 0.6, fade: 0.32 });
+    expect(css).toContain('.near .line {\n  position: relative;\n  isolation: isolate;\n}');
+    const band = css.match(/\.near \.line::before \{[^}]*\}/)![0]!;
+    expect(band).toContain('inset: -0.6em -1.5em;');
+    expect(band).toContain('background: linear-gradient(to right, rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))), rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) 1.5em, rgb(4 6 22 / calc(0.15 * var(--type-shade-gain, 1))) calc(100% - 1.5em), rgb(4 6 22 / calc(0 * var(--type-shade-gain, 1))));');
+    expect(band).toContain('mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);');
+    // The patch behind a word of the hours and the readings where bright curtains move behind them (fault 367): the word's box and 0.6em around it, ending in nothing; no shadow of the type is changed by it.
+    expect(NEAR_PATCH).toEqual({ share: 0.2, outEm: 0.6, roundEm: 0.5 });
+    expect(NEAR_PATCH_KINDS).toEqual(['northern_lights']);
+    expect(['hour:0', 'hour:11', 'reading:wind', 'reading:sun', 'own:now-mark'].every((name) => NEAR_PATCH_PARTS.test(name)) && !['hero', 'place', 'day:2', 'own:ring', 'hour', 'reading:'].some((name) => NEAR_PATCH_PARTS.test(name))).toBe(true);
+    expect(css).toContain('.nearPatch .type {\n  background-color: rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  box-shadow: 0 0 0.6em 0.6em rgb(4 6 22 / calc(0.2 * var(--type-shade-gain, 1)));\n  border-radius: 0.5em;\n}');
+    expect(css).toContain('.nearPatch .type .type {\n  background-color: transparent;\n  box-shadow: none;\n}');
+    expect(css).not.toMatch(/\.nearPatch[^{]*\{[^}]*(text-shadow|--type-white)/);
     expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
     // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
     expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });

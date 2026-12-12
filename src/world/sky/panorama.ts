@@ -177,7 +177,18 @@ void main(){
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
 const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
-const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uWallDark', 'uWallMid', 'uWallLight', 'uWallLean', 'uWallGrain', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uWallDark', 'uWallMid', 'uWallLight', 'uWallLean', 'uWallGrain', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uSkySlow', 'uNoise'] as const;
+
+/**
+ * The sky's slow loop, for what the kit slows under reduced motion (law M10): the stars' twinkle (MOTION line 137
+ * and 3.22, half rate) and the northern lights' folds (3.25, half speed). The world's half-rate share where the
+ * holders carry one (`uVLoop`, ../pipeline.ts: the loop's own share at full motion, half as fast and closing over
+ * two loops under the reduced word), else the loop's own.
+ */
+export function skySlowLoop(u: Record<string, { value: unknown } | undefined>): number {
+  const slow = u.uVLoop?.value, loop = u.uLoop?.value;
+  return typeof slow === 'number' ? slow : typeof loop === 'number' ? loop : 0;
+}
 
 /** The holders the northern lights' map reads: the loop's share and the noise. */
 const AURORA_NAMES = ['uLoop', 'uNoise'] as const;
@@ -220,6 +231,9 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number, cross?: PanoramaCross | null): void {
     /** A frame draws every scene it has; the door's call draws the one it names. */
     const at = (n: number): boolean => door === undefined || door === n;
+    // The sky's slow loop (uSkySlow) is the world's half-rate share where the world carries one (its `uVLoop`: the
+    // loop's own share at full motion, half as fast over two loops under the reduced word, law M10), else the loop's.
+    if (u.uSkySlow) u.uSkySlow.value = skySlowLoop(u);
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
     for (const name of SKY_NAMES) if (u[name]) skyMat.uniforms[name] = u[name] as THREE.IUniform;
     skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uSoftShadeLights = litHolder;
@@ -234,11 +248,19 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     if (door === undefined && u.uSoftShadeNeed) u.uSoftShadeNeed.value = shaded ? need.texture : null;
     for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
     for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
+    // Under reduced motion the curtains' folds run at half speed (MOTION 3.25): their loop is the sky's slow one.
+    if (u.uSkySlow) auroraMat.uniforms.uLoop = u.uSkySlow as THREE.IUniform;
     // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
     // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
     // One end's sky into `into`, after the passes it reads, for the holders as they stand. `part` given, the amount is
     // laid over the one that stands by that part and no sky is drawn (the leaving end's is the kept picture).
+    // The two targets no scene of the door draws into, the leaving end's kept picture and the northern lights' map, are
+    // bound at the door, one a call, and nothing is drawn: the card makes each there and not inside the first frame of
+    // a move or the first with lights. MEASURED Dec 11, 2026, 8:38 PM MT on a visitor's page at iPhone, thunder then
+    // northern lights: both were asked of the card inside the first frame of the move. Each is drawn whole before it is read.
+    if (door === 1) renderer.setRenderTarget(held);
+    if (door === 2) renderer.setRenderTarget(aurora);
     const sky = (into: THREE.WebGLRenderTarget, part?: number) => {
       // The northern lights' map first, in a frame that has them: the lights' pass below reads the sky with its curtains
       // from it, as the sky does (drawn after the lights, the need was reckoned on a sky without them).

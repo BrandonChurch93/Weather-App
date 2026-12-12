@@ -61,6 +61,13 @@ export interface WorldFormat {
    */
   glance?: boolean;
   /**
+   * True where the frame's own layout is Short (kit/spec/SCREENS.md line 57: the text in a left column, the screen's object in
+   * the rest). Such a frame is staged by the nearest of the three and laid by Short's own framing (`shortFraming` of
+   * src/scenes/camera.ts); Now stands its showcase alone, no hour ring and no week row. Absent or false: the fitted framing.
+   * The page fills it from the frame's own layout (src/capture/drawn.ts).
+   */
+  short?: boolean;
+  /**
    * Where the interface's own hour ring stands on this frame (O13, D153): the middle of the circle and the radius of
    * its centre line, CSS px of the frame, from the layout's own arithmetic. The stage stands the world's ring on it.
    * Null or absent: the frame has no such word, and the stage takes the config's `camera.ring.<layout>.seen`, scaled

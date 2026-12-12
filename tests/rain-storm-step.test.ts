@@ -172,9 +172,13 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the storm\'s plac
       expect(share as number).toBeCloseTo(direct.cloudShare!, 1);
       expect(rate as number).toBeCloseTo(direct.rainInHr!, 2);
     }
-    // At NOW nothing is told: the stage draws NOW's own cloud.
+    // At NOW no field is read: the place's own air answers (`air.cover` over 100, `air.rain`), on the Rain layer alone.
     await source.load(at(0));
-    expect(source.values(at(0), SHOWN_AT).get('map.cloud_share')).toBeUndefined();
+    const now = source.values(at(0), SHOWN_AT);
+    if (process.env.SEAM_TABLE) console.log(`VALUES step 0: map.cloud_share ${now.get('map.cloud_share')?.raw}, map.rain_rate ${now.get('map.rain_rate')?.raw}; air.cover ${now.get('air.cover')?.raw}, air.rain ${now.get('air.rain')?.raw}, kind ${now.get('now.kind')?.raw}`);
+    expect(now.get('map.cloud_share')?.raw).toBe((now.get('air.cover')!.raw as number) / 100);
+    expect(now.get('map.rain_rate')?.raw).toBe(now.get('air.rain')!.raw);
+    expect(source.values(parseAddress('/map?mode=capture&layer=cloud', config), SHOWN_AT).get('map.cloud_share')).toBeUndefined();
     // Kept by set, place and step: told on another layer once read, and not at a step that was never loaded.
     expect(source.values(parseAddress('/map?mode=capture&layer=cloud&step=1', config), SHOWN_AT).get('map.cloud_share')?.raw).toBeTypeOf('number');
     expect(source.values(at(9), SHOWN_AT).get('map.cloud_share')).toBeUndefined();

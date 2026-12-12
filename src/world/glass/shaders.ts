@@ -739,6 +739,7 @@ const ARRIVAL_OUT = /* glsl */ `
   if(uArrival.x < 1.0 || uArrival.y < 1.0){
     float turn = abs(dot(N, V));
     float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);
+    shell *= mix(vapourAlone.a, 1.0, uArrival.x); // the vapour's builder's line, Dec 11, 2026 (the lead's order of 6:41 PM MT): where no vapour stands under it the bare shell comes with the glass's own share, so a lobe with no body in it (the cloud's lee lobe) does not stand alone on the sky before the rest
     col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;
     cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;
   }
@@ -920,10 +921,11 @@ vec4 nearRim = vec4(0.0);
 vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
-  // The wall's inner face: a second line further in, the body clear between the two (GLASS.innerRim.second).
-  float s2 = (-g - ${glslFloat(GLASS.innerRim.second.atM)}) / ${glslFloat(GLASS.innerRim.second.widthM)};
-  line += two * ${glslFloat(GLASS.innerRim.second.share)} * smoothstep(0.0, 0.5, s2) * (1.0 - smoothstep(0.5, 1.0, s2)); // two: 1 the front row, 0 a back lobe (one line: its second stood as a third ring in the dome)
   line *= ${glslFloat(GLASS.innerRim.gain)};
+  // two: 1 the front row, 0 a back lobe. The front row's wall is one broad soft band (GLASS.innerRim.band); a back
+  // lobe's rim stays the one thin line (a second line of its own stood as a third ring in the dome).
+  float sb = -g / ${glslFloat(GLASS.innerRim.band.widthM)};
+  line = mix(line, ${glslFloat(GLASS.innerRim.band.gain)} * smoothstep(0.0, ${glslFloat(GLASS.innerRim.band.rise)}, sb) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.band.fall)}, 1.0, sb)), two);
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
   vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));

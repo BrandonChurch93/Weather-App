@@ -128,6 +128,19 @@ export interface MapBlockWords {
   stamp?: string;
   headline?: string;
   line?: string;
+  /** A note of `source-down` (SCREENS.md R49): "A note of `source-down` on the Map is the last line of the headline block." */
+  note?: string;
+}
+
+/**
+ * Where the note stands inside the headline block on Desktop and iPad, reference px under the block's top: the row under the
+ * last line the block holds. Under the line it is one line's pitch on; with no line it takes the line's own row; with the stamp
+ * alone, the headline's. START (the keeper's, Dec 11, 2026): the kit says "the last line of the headline block" and gives no number.
+ */
+export function mapNoteTop(layout: 'desktop' | 'ipad', words: Pick<MapBlockWords, 'headline' | 'line'>): number {
+  const at = MAP_PLACES[layout].headline;
+  if (words.line !== undefined) return at.line + TYPE_ROLES.line.size[layout] * LINE_PITCH;
+  return words.headline !== undefined ? at.line : at.headline;
 }
 
 /** The heaviest of the two measured weights stands in for a role's own weight, so a block is never taken narrower than it is. */
@@ -167,11 +180,12 @@ export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: B
   if (layout === 'iphone') {
     const width = place.headline.width ?? at.headline.width ?? 0;
     const height = words.headline === undefined && words.line === undefined ? at.headline.stamp + size('label') : at.headline.line + PHONE_LINES * size('line') * LINE_PITCH;
-    keepOut.push(boxAt(frame, place.headline, width, height));
+    // The note is the block's last line: one line of body type under what stands.
+    keepOut.push(boxAt(frame, place.headline, width, height + (words.note !== undefined ? size('body') * LINE_PITCH : 0)));
   } else {
     const width = Math.max(wide(words.stamp, 'label') * 1.1, wide(words.headline, 'headline'), wide(words.line, 'line'));
     const height = words.line !== undefined ? at.headline.line + size('line') : words.headline !== undefined ? at.headline.headline + size('headline') : at.headline.stamp + size('label');
-    keepOut.push(boxAt(frame, place.headline, width, height));
+    keepOut.push(boxAt(frame, place.headline, Math.max(width, wide(words.note, 'body')), words.note !== undefined ? mapNoteTop(layout, words) + size('body') : height));
   }
   // The time bar.
   keepOut.push(boxAt(frame, place.bar, place.barWidth, at.bar.height));
