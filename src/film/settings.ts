@@ -309,7 +309,12 @@ export const DESK_ROOM = {
   /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
   // Dec 11, 2026: the key's glow lies low and wide behind the devices, on the line where the desk begins, bluer at
   // its heart (`core`); it was one round light of 760 px about the monitor's middle. The rise and fall are unchanged.
-  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 700 }, radius: { x: 1150, y: 620 }, core: { colour: '98,104,232', strength: 0.36, centre: { x: 1068, y: 840 }, radius: { x: 780, y: 300 } } },
+  // Dec 12, 2026: against the key the heart was dim and the desk under it nearly black (SEEN on a still of frame
+  // 3400 beside `references/approved/film/Weather App - Desk Scene - 2816x1584.png`: the wall behind the stand
+  // there is the room's brightest thing, strongest on the desk's far edge). The heart stands on that edge now and
+  // is 0.72 strong (it was 0.36, 40 px above the edge); the desk's top and its far edge take more of it (`top`),
+  // over a shorter reach (150 px, it was 190), so the desk is dark again before the picture's lower edge, as in the key.
+  glow: { colour: '108,72,200', strength: 0.44, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 700 }, radius: { x: 1150, y: 620 }, core: { colour: '112,118,234', strength: 0.72, centre: { x: 1068, y: 878 }, radius: { x: 820, y: 330 } } },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
@@ -341,13 +346,13 @@ export const DESK_ROOM = {
    * deep and `spread` to each side of the glow's heart at rest, in `colour` at `strength` times the glow, and the
    * far edge itself a line of the same light.
    */
-  top: { colour: '96,92,212', strength: 0.42, reach: 190, spread: 1150, edge: 0.55 },
+  top: { colour: '104,108,226', strength: 0.75, reach: 150, spread: 1150, edge: 0.9 },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
    */
   pools: {
-    strength: 0.2,
+    strength: 0.3,
     reach: 1.5,
     depth: 0.16,
     colours: { clear_night: [86, 110, 170], northern_lights: [80, 210, 160], thunderstorm: [120, 132, 176] } as Record<string, readonly [number, number, number]>,

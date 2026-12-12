@@ -137,7 +137,7 @@ export function makeVapourModel(scene: ModelScene) {
     if (VAPOUR.formHollow[3] > 0) { const h = VAPOUR.formHollow; bore = 1 - (1 - h[6]) * (1 - smoothstep(1 - h[5], 1, Math.hypot((u[0] - h[0]) * R[0], (u[1] - h[1]) * R[1] / h[4], Math.min((u[2] - h[2]) * R[2], 0)) / (h[3] * R[0]))); }
     const val = (core + (1 - core) * thin) * cleft * bore;
     if (VAPOUR.formHaze[0] > 0) { // the right lobe's even haze: no form of its own; hzS the share by which the place is that haze
-      const hz = VAPOUR.formHaze[0] * smoothstep(VAPOUR.formHaze[1], VAPOUR.formHaze[2], u[0]);
+      const hz = VAPOUR.formHaze[0] * kind.haze * smoothstep(VAPOUR.formHaze[1], VAPOUR.formHaze[2], u[0]);
       hzS = Math.min(Math.max(2 - val / Math.max(hz, 1e-4), 0), 1);
       return Math.max(VAPOUR.formVeil, Math.max(val, hz));
     }

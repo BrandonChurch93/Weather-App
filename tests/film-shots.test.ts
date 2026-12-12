@@ -115,4 +115,19 @@ describe('film-shots', () => {
     expect(shotState(cueFrame('opens:arrive')).layer.icon).toBeNull();
     expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
   });
+
+  it('the desk room: the glow\'s heart stands on the desk\'s far edge and is the room\'s strongest light', async () => {
+    const { DESK_ROOM } = await import('../src/film/settings');
+    const { glow, surface, top } = DESK_ROOM;
+    // On the edge (the key: `references/approved/film/Weather App - Desk Scene - 2816x1584.png`), not above it.
+    expect(Math.abs(glow.core.centre.y - surface.y)).toBeLessThanOrEqual(10);
+    expect(glow.core.strength).toBeGreaterThan(glow.strength);
+    expect(glow.core.strength).toBeLessThanOrEqual(0.8);
+    // The desk's top takes that light, and its far edge is a line of it.
+    expect(top.strength).toBeGreaterThanOrEqual(0.5);
+    expect(top.edge).toBeGreaterThan(top.strength);
+    expect(top.edge).toBeLessThanOrEqual(1);
+    // And the desk is dark again before the picture's lower edge at rest.
+    expect(top.reach).toBeLessThan(1080 - surface.y);
+  });
 });

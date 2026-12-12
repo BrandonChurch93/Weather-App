@@ -114,6 +114,12 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   const route = leaving ? move.from.route : move.to.route;
   const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
+  // Now's day words in a move to or from This Week: gone before the week's pillars rise through them (`FOOT_DAY_PARTS`).
+  if (routes && part !== undefined && FOOT_DAY_PARTS.test(part)) {
+    const foot = footHoursShown(move, drawn);
+    if (foot !== null) return foot;
+  }
+
   const fade = traveller(move, 'fade');
   if (!routes && !places && kinds && route === 'map') {
     // One side at a time (see `MAP_KIND_DIP`): whoever asks with no part's name gets 1, so the frame draws no second side.
@@ -169,6 +175,14 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
  * `FOOT_HOURS_BEATS` of the leaving's two beats, and on the way back they come over the last as much of the coming's.
  */
 export const FOOT_HOURS_BEATS = 0.75;
+/**
+ * The words of Now's week row (a day's name, its high and its low) go and come as the ring's lowest hours do, in the
+ * same move: the week's pillars rise out of the row's own plates, and the words stood whole on the domes and on the
+ * pillars' glass until beat 1.75 (fault 364; MEASURED on stills of iPad under rain, `98f2a64b`: at beat 0.5 the domes
+ * stand behind all 21 words, at beat 1 the pillars' glass). So `partShown` gives them `footHoursShown`. The words of
+ * This Week's own days are not these: they stand under the pillars and come with the screen.
+ */
+export const FOOT_DAY_PARTS = /^day:\d+$/;
 export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
   if (!move || move.state.done || !move.state.running || !drawn) return null;
   const between = (move.from.route === 'now' && move.to.route === 'week') || (move.from.route === 'week' && move.to.route === 'now');
