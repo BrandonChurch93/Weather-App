@@ -262,12 +262,14 @@ describe('the CSS the three layouts read', () => {
     expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s) * var(--type-shade, 1)) calc(14px * var(--type-s) * var(--type-shade, 1)) rgb(4 6 22 / calc(0.6 * var(--type-shade-gain, 1)));');
     // Restated with the near ground (settings.ts): the one soft shadow, and the three near rules' own lines, each of which begins with the same shadow.
     // Restated again Dec 11, 2026 (the lead's word of 5:09 PM MT, the numeral's dark smudge): 2 lines became 4; the fog words' shadow was 0.4em four times at 90% with 6 px twice at 90%, and is 0.7em three times at 55%.
-    expect(css.match(/text-shadow/g)!.length).toBe(4);
+    // Restated Dec 11, 2026: 4 became 5 with the close shadow of a place's words on Places under fog (settings.ts, NEAR_CELL_SHADOW).
+    expect(css.match(/text-shadow/g)!.length).toBe(5);
     expect(NEAR_SHADOW).toEqual({ blurEm: 0.7, share: 0.55, times: 3 });
     expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
     expect(NEAR_VEIL.share).toBe(0.15);
     expect(NEAR_KINDS).toEqual(['fog']);
-    expect(NEAR_ROUTES).toEqual(['now']);
+    // Restated Dec 11, 2026: was ['now']; Places joined when the sky gave it fog's own air (tests/type-places-fog.test.ts).
+    expect(NEAR_ROUTES).toEqual(['now', 'places']);
     // The week row's days under a rough sea wear the same shadows, and keep their shares of white.
     expect(NEAR_ROW_KINDS).toEqual(['hurricane', 'windy', 'blizzard', 'tornado']);
     expect(['day:0', 'day:6'].every((name) => NEAR_ROW_PARTS.test(name)) && !['hero', 'hour:2', 'day', 'day:x'].some((name) => NEAR_ROW_PARTS.test(name))).toBe(true);
