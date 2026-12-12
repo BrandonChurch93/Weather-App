@@ -247,7 +247,9 @@ export type Where = 'box' | 'ring' | 'title';
 /** The heart of a list star at a share of the night (settings: LIST_NIGHT.star): by day GLEAM.star as it stands; by night stronger and wider, so the star is a lit body on the dark list. Pure. */
 export const listStarHeart = (night: number): { amount: number; radius: number } => ({ amount: GLEAM.star.amount * (1 + (LIST_NIGHT.star.amount - 1) * night), radius: GLEAM.star.radius * (1 + (LIST_NIGHT.star.radius - 1) * night) });
 /** The list moon's still glows at a share of the night (settings: LIST_NIGHT.moon): each times `glows`, the wide band along the crescent's middle (the glow at `bandAt`) times `band` as well; by day as they stand. Pure. */
-export const listNightGlows = <L extends { amount: number }>(glows: readonly L[], night: number): L[] => glows.map((light, n) => ({ ...light, amount: light.amount * (1 + (LIST_NIGHT.moon.glows - 1) * night) * (n === LIST_NIGHT.moon.bandAt ? 1 + (LIST_NIGHT.moon.band - 1) * night : 1) }));
+export const listNightGlows = <L extends { amount: number }>(glows: readonly L[], night: number, bandAt: number = LIST_NIGHT.moon.bandAt): L[] => glows.map((light, n) => ({ ...light, amount: light.amount * (1 + (LIST_NIGHT.moon.glows - 1) * night) * (n === bandAt ? 1 + (LIST_NIGHT.moon.band - 1) * night : 1) }));
+/** Where the wide band stands among the glows the list's moon behind its cloud holds (those up to NIGHT_HOUR.glowUpTo along the crescent); -1: it holds none. */
+export const BEHIND_BAND_AT = GLEAM.listMoonGlow.filter((glow) => glow.along <= NIGHT_HOUR.glowUpTo).indexOf(GLEAM.listMoonGlow[LIST_NIGHT.moon.bandAt]!);
 /** The line of one draw of the moon and cloud hour by night (settings: NIGHT_HOUR): the moon's draws by MOON_LINE's number of the place, the cloud's by NIGHT_HOUR's, any other 1; exactly 1 from the horizon up. */
 export function nightHourLine(key: string, where: Where, sunDeg?: number): number {
   const most = key.startsWith('moon') ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : key === 'cloud' && where !== 'title' ? NIGHT_HOUR.cloud[where] : 1;
@@ -319,7 +321,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     };
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     return [
-      where === 'box' ? lit(behindList(), (moment) => listMoonGlows((moment.ownShare ?? 1) * NIGHT_HOUR.listGlow * byNight(moment.sunDeg), MOON_SHAPES.box.behind, NIGHT_HOUR.glowUpTo), GLEAM.listMoon.own) /* the list's moon behind its cloud was not seen by night (dark navy on the dark sky): it holds the list moon's own still glows (settings: NIGHT_HOUR) */ : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
+      where === 'box' ? lit(behindList(), (moment) => listNightGlows(listMoonGlows((moment.ownShare ?? 1) * NIGHT_HOUR.listGlow * byNight(moment.sunDeg), MOON_SHAPES.box.behind, NIGHT_HOUR.glowUpTo), byNight(moment.sunDeg), BEHIND_BAND_AT), GLEAM.listMoon.own) /* the list's moon behind its cloud was not seen by night (dark navy on the dark sky): it holds the list moon's own still glows (settings: NIGHT_HOUR) */ : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...NIGHT_CLOUD.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px, true)
         : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
     ];

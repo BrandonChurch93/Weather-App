@@ -2,10 +2,10 @@
 // moon stood a dark grey shape and its stars dim slate specks). On numbers: by day nothing changes, by night the stars' hearts and the moon's glows
 // carry their own light, the way from day to night has no step, and the lights are held to the hour.
 import { describe, expect, it } from 'vitest';
-import { listNightGlows, listStarHeart, piecesOf, type Moment } from '../src/world/small';
+import { BEHIND_BAND_AT, listNightGlows, listStarHeart, piecesOf, type Moment } from '../src/world/small';
 import { starSwell } from '../src/world/small/motion';
 import { byNight, ownShareOf } from '../src/world/small/ownlight';
-import { GLEAM, LIST_NIGHT, NIGHT_LINE, STARS } from '../src/world/small/settings';
+import { GLEAM, LIST_NIGHT, NIGHT_HOUR, NIGHT_LINE, STARS } from '../src/world/small/settings';
 
 const SPAN = 0.02, PX = 30;
 const at = (sunDeg: number | undefined, loop = 0.3): Moment => ({ loop, px: PX, windMph: 9, ...(sunDeg === undefined ? {} : { sunDeg, ownShare: ownShareOf(sunDeg) }) }) as Moment;
@@ -44,6 +44,19 @@ describe('the hours list by night', () => {
     const day = moon(at(10)), dark = moon(at(-30)), stills = GLEAM.listMoonGlow.length;
     expect(dark.length).toBeGreaterThanOrEqual(stills);
     for (let n = 0; n < stills; n += 1) expect(dark[n]!.amount / ownShareOf(-30)).toBeCloseTo((day[n]!.amount / ownShareOf(10)) * LIST_NIGHT.moon.glows * (n === LIST_NIGHT.moon.bandAt ? LIST_NIGHT.moon.band : 1));
+  });
+
+  it('by night the list\'s moon behind its cloud holds the same lift on the glows it keeps, and none by day', () => {
+    const kept = GLEAM.listMoonGlow.filter((glow) => glow.along <= NIGHT_HOUR.glowUpTo);
+    expect(BEHIND_BAND_AT).toBeGreaterThanOrEqual(0); expect(kept[BEHIND_BAND_AT]).toBe(GLEAM.listMoonGlow[LIST_NIGHT.moon.bandAt]);
+    const behind = piecesOf(NIGHT_HOUR.code, SPAN, 'small', PX, 'box')!.find((piece) => piece.lights && piece.dress.inner?.own === GLEAM.listMoon.own)!;
+    expect(behind).toBeDefined();
+    behind.lights!(at(10)).forEach((light) => expect(light.amount).toBe(0));
+    const dark = behind.lights!(at(-30)), plain = listNightGlows(dark, 0);
+    expect(dark.length).toBe(kept.length);
+    dark.forEach((light, n) => { expect(light.amount).toBeGreaterThan(0); expect(light.amount / kept[n]!.amount).toBeCloseTo((dark[0]!.amount / kept[0]!.amount) * (n === BEHIND_BAND_AT ? LIST_NIGHT.moon.band : 1)); });
+    expect(dark[0]!.amount).toBeCloseTo(kept[0]!.amount * ownShareOf(-30) * NIGHT_HOUR.listGlow * LIST_NIGHT.moon.glows);
+    expect(plain).toEqual(dark);
   });
 
   it('the way from day to night has no step: a 20th of a degree of the sun moves no light by a 50th of its night', () => {

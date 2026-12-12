@@ -200,6 +200,9 @@ export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joine
  * before 353; 83, 76, 77; 134, as set (glows 3, band 6) 916; 122, 112, 111; 183 (trials: band 1 half lit, band 10 a matte cream with no shade). The picture's list stars at dusk
  * (Desktop 01): 120, 127, 141. No approved picture shows the list by night. Not the picture's glass: a lit heart and a soft cream body where the dusk picture has fine bright lines; the
  * moon's light is the dusk gleam's cream, not silver.
+ * The list's moon behind its cloud (NIGHT_HOUR.code) takes the same lift on the glows it keeps (those up to NIGHT_HOUR.glowUpTo; index.ts BEHIND_BAND_AT names its band): MEASURED Dec 12, 2026,
+ * 7:14 AM MT (Desktop Now under Partly cloudy night, frame 600, the 11 PM moon's box, brighter than 40 of 255): before 111; 66, 68, 80, now 276; 109, 103, 106. Its lower end, past
+ * `glowUpTo`, stays dark behind the cloud.
  */
 export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, radius: 3 }, moon: { glows: 3, band: 6, bandAt: 2 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
