@@ -692,6 +692,11 @@ export const SNOW = {
    * and 3 to spare, 31, and the count is sized under it as it was under 42 (0.22 of the count: with the line lifted no
    * frame asks more than the line, so no fleck is held back and none blinks). At `high` the same page read 213 to 219 of
    * 220, 109 without the snow: inside the table, and its line stands as it was sized on Dec 8.
+   * FEWER, LARGER DRAWS, the same day (the lead's word of 3:42 PM MT: the way back at `low` is not the line). A draw holds
+   * `perDraw` flecks, 24 from 8 (this dress's own list of pieces, the glass's `piecesMost` for one dress). MEASURED on the page at `low`, frames 300 and 420,
+   * with the count as it stood on main (0.31): the same bytes as main's stills, and frame 420 draws 118 for 139, the snow's
+   * 14 for 35. So the count comes back with no line moved: 0.5 at `low` (125 draws on frame 420, the snow's 21) and main's
+   * 0.7 at `medium`. The lines stand as hard lines; no count meets them now, so no fleck is held back at any level.
    * (MEASURED by the tools' counter on the Map in the kind blizzard, Desktop `low`, Dec 8, 2026, 9:28 PM MT,
    * with the count asked once: 41 draws a frame at rest and 46 at the most, 13 of them the snow's, of the table's 140;
    * so twice over fits at `low` as at the others, and the Map's fall is one fall at every level). The falling snow opens 18 at most. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
@@ -711,7 +716,7 @@ export const SNOW = {
    * from frame to frame; its dash stays the world's length, the stream's own speed in the shutter's time (the lead's
    * rulings of Dec 8, 2026, 5:04 and 5:49 AM MT, on the rain's speed strip: at the world's speed every frame was a new scatter).
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.6, low: 0.22 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 31 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.5 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, drawsMost: { final: Infinity, high: 122, medium: 70, low: 31 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
     boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 2 }, streamM: 3.6 },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5, fill: [0, 70, 0] as const, facet: 0.4 } },
@@ -778,8 +783,8 @@ export const SNOW = {
    */
   glass: { floorM: 0.0002, rim: 0, rimThin: 0, blur: 0.6, edgeCoverPx: 2, grainCoverPx: 3, glint: { gain: 0, tight: 60 }, reachM: 0.06,
     frost: { massM: 4, perM: 20, cover: 0.85, bright: 0.8, fill: [0, 130, 0] as const, sun: 0, facet: 0.8, tint: [1.64, 1.56, 0.34] as const, night: { fitSunDeg: -2, fall: 0.75, white: 1 } } },
-  /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
-  perDraw: 8,
+  /** Flakes in one draw: the pieces of the snow's own dress (the glass's `piecesMost` for one dress, at most GLASS.piecesCap). */
+  perDraw: 24,
 };
 
 /**
