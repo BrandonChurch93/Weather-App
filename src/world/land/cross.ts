@@ -119,12 +119,15 @@ export function carryTop(uv: { elements: number[] } | null | undefined, carried:
 
 /**
  * THE COUNTRY ROUND THE PIECE IN A CARRY (a first form). The stage holds both slabs in the frame about the move's half
- * and tells how far the move is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
- * whole; the Map's land, the country round it, stands whole to `sinksFrom` of the way and is all under the sea at
- * `goneAt`, as a rigid whole (kit/spec/MOTION.md 2.4), so the piece is what is left under the cell and nothing goes in
- * one frame. 1 where the stage tells no share.
+ * and tells how far the way is on both (`carryShare`: 0 at the Map's rest, 1 at the Storm's). The Storm's piece stands
+ * whole from the frame it is in (a quarter of the way); it lies inside the Map's grown ground there, so it is not seen
+ * until the country round it goes. The Map's land stands whole to `sinksFrom` of the way and is all under the sea at
+ * `goneAt`, as a rigid whole (kit/spec/MOTION.md 2.4): the low ground about the piece goes under first and the piece is
+ * what is left under the cell. READ on stills of Dec 11, 2026: sunk from the half to three quarters the country still
+ * filled the frame when the stage took it out, and the piece under it came in one frame; from a quarter it does not.
+ * 1 where the stage tells no share.
  */
-export const CARRY = { sinksFrom: 0.5, goneAt: 0.75 } as const;
+export const CARRY = { sinksFrom: 0.25, goneAt: 0.6 } as const;
 export function countryStands(object: { values?: Record<string, unknown> }): number {
   const s = object.values?.carryShare;
   if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
