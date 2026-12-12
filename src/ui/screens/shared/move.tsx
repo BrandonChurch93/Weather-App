@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import type { MoveNow } from '../../../motion';
 import type { Route, ScreenPart, ScreenProps } from '../contract';
+import { nearClass } from '../../type';
 
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
 const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
@@ -100,20 +101,41 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
 }
 
 /** One part's content, with how much of it is there. The box is always drawn, so nothing inside is made again when a move starts or ends. */
-function Shown({ shown, inControl, children }: { shown: number; inControl: boolean; children: ReactNode }) {
+function Shown({ shown, inControl, near, children }: { shown: number; inControl: boolean; near: string | undefined; children: ReactNode }) {
   // Inside a control (the frame draws the part as a button) the box is a span; elsewhere a div, so a heading may sit in it.
   const Box = inControl ? 'span' : 'div';
   return (
-    <Box data-shown={shown < 1 ? Math.floor(shown * 1000 + 0.5) / 1000 : undefined} style={{ display: 'block', width: '100%', height: '100%', opacity: shown < 1 ? shown : undefined }}>
+    <Box className={near} data-shown={shown < 1 ? Math.floor(shown * 1000 + 0.5) / 1000 : undefined} style={{ display: 'block', width: '100%', height: '100%', opacity: shown < 1 ? shown : undefined }}>
       {children}
     </Box>
   );
 }
 
+/**
+ * The kind a screen's words stand over, by the scene's own rule (src/scenes/index.ts, `kindShown`): the kind the address
+ * names, and with none named the kind the values of the place in view hold (`now.kind`, which the value map writes beside
+ * the screen's own names).
+ */
+function kindDrawn(props: Pick<ScreenProps, 'address' | 'values'>): string | null {
+  if (typeof props.address.kind === 'string') return props.address.kind;
+  const held = (props.values as { get(name: string): { raw: unknown } | undefined } | undefined)?.get('now.kind')?.raw;
+  return typeof held === 'string' ? held : null;
+}
+
+/**
+ * The class of the near ground for a box of words drawn at this address with these values (src/ui/type/settings.ts,
+ * `NEAR_ROUTES` and `NEAR_KINDS`): by the kind of the side drawn, so in a change of kind each side's words wear their own
+ * and it comes and goes with them; `part` names the part, for the week row's days. None on every other screen and in every other kind.
+ */
+export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>, part?: string): string | undefined {
+  const address = props.address as ScreenProps['address'] | undefined; // a caller without an address (a part drawn alone) wears none
+  return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part) : undefined;
+}
+
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */

@@ -62,7 +62,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     expect(GLASS.fold.third[0]).toBeLessThan(GLASS.fold.third[1]);
     // The fold's own light: the one sun's (it multiplies sunNow, so it is dark when light() is dark), near the whole
     // body's outline alone and not under the body.
-    expect(large).toContain('lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);');
+    expect(large).toContain('lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0));'); // on the wall's own lines since Dec 11, 2026
     expect(large).toContain('if(foldOwn > 0.0) foldOwn *= 1.0 - smoothstep(uFoldOwn.z, uFoldOwn.w, insideLobes(Wp, V));');
     expect(large).toContain('foldOwn *= smoothstep(uFoldUp.x, uFoldUp.y, Ns.y);');
     expect(GLASS.fold.own.toM[0]).toBeLessThan(GLASS.fold.own.toM[1]);
