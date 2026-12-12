@@ -14,9 +14,6 @@ export type FocusNow = 'nowhere' | 'field' | 'elsewhere';
 /** What the frame does about the field's focus on a page opened at an address: take it, wait for the field, or leave it for good. */
 export type OpenFocus = 'take' | 'wait' | 'leave';
 
-/** Under the cover the page takes no focus: how often the field is asked again until it does, in ms. */
-export const OPEN_FOCUS_EVERY_MS = 200;
-
 /** True for a page that opens at Search and has a visitor to type in it. */
 export const opensAtSearch = (route: Route, mode: Mode): boolean => route === 'search' && mode === 'live';
 

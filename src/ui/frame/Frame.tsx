@@ -32,7 +32,7 @@ import { SHEET_PART, holdSheet, sheetHeldIn, sheetMove, sheetShift } from './she
 import { slideOf, slidStyle, type RingRun, type Slid, type Slide, type SlideNow } from './slide';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
-import { OPEN_FOCUS_EVERY_MS, openFocus, opensAtSearch } from './openFocus';
+import { openFocus, opensAtSearch } from './openFocus';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { partsOnLand } from './land';
@@ -374,22 +374,21 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
 
   // Search opened by its own address takes the focus once, when the field first stands in the page (openFocus.ts).
   // Under the cover the page takes no focus (main.tsx holds it unseen and inert until the cover leaves), so the field is
-  // asked again, a few times a second, until it has it or the visitor has gone elsewhere.
+  // asked again after each frame the page draws, until it has it or the visitor has gone elsewhere. No timer: the frame
+  // is drawn again with every picture, and that is the only clock the page has (tests/no-wall-clock.test.ts).
+  const openWatch = useRef<boolean | null>(null);
   useEffect(() => {
-    const first = store.address();
-    if (!opensAtSearch(first.route, first.mode)) return undefined;
-    let timer: number | undefined;
-    const turn = () => {
-      const active = document.activeElement;
-      const focus = active !== null && active === field.current ? 'field' : active instanceof HTMLElement && active !== document.body && active !== early.current ? 'elsewhere' : 'nowhere';
-      const now = openFocus(store.address().route, field.current !== null, focus);
-      if (now === 'leave') return;
-      if (now === 'take') field.current?.focus({ preventScroll: true });
-      if (field.current === null || document.activeElement !== field.current) timer = window.setTimeout(turn, OPEN_FOCUS_EVERY_MS);
-    };
-    turn();
-    return () => window.clearTimeout(timer);
-  }, [store]);
+    if (openWatch.current === null) {
+      const first = store.address();
+      openWatch.current = opensAtSearch(first.route, first.mode);
+    }
+    if (!openWatch.current) return;
+    const active = document.activeElement;
+    const focus = active !== null && active === field.current ? 'field' : active instanceof HTMLElement && active !== document.body && active !== early.current ? 'elsewhere' : 'nowhere';
+    const now = openFocus(store.address().route, field.current !== null, focus);
+    if (now === 'take') field.current?.focus({ preventScroll: true });
+    if (now === 'leave' || (field.current !== null && document.activeElement === field.current)) openWatch.current = false;
+  });
 
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
