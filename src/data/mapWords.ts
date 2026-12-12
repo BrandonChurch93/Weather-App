@@ -24,6 +24,8 @@ export const HEADLINE_POPULATION = 250000;
 export const HEAT_FROM_F = 95;
 /** With no heat in view the Temperature layer names the warmest and the coldest city; one with a larger headline city this near is passed by. */
 export const NEIGHBOUR_WITHIN_MILES = 35;
+/** On iPhone a city this near the place in view is passed by too: its chip has no room beside the place's own. */
+export const PHONE_NEIGHBOUR_WITHIN_MILES = 150;
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
 /** 3.11: overcast from this cloud cover on, in percent. */
@@ -330,7 +332,11 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // warmest and how cold it gets: "Warmest in {region}." / "{n}° in {warmest city}. {n}° in {coldest city}."
     // A city with a larger headline city within 35 miles does not speak here (Aurora by Denver, Mesa by Phoenix): its
     // chip cannot stand beside the larger one's, and a line would name a city the land does not show.
-    const alone = read.cities.filter((city) => city.tempF !== null && !read.cities.some((other) => other.id !== city.id && other.population > city.population && milesBetween(city.latitude, city.longitude, other.latitude, other.longitude) <= NEIGHBOUR_WITHIN_MILES));
+    // So is a city this near the place in view, which keeps its own chip (on iPhone within 150 miles: Colorado Springs by
+    // Denver was named with no chip, MEASURED on a Live page at 6:48 AM MT).
+    const here = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null;
+    const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
+    const alone = read.cities.filter((city) => city.tempF !== null && !byHere(city) && !read.cities.some((other) => other.id !== city.id && other.population > city.population && milesBetween(city.latitude, city.longitude, other.latitude, other.longitude) <= NEIGHBOUR_WITHIN_MILES));
     const high = first(alone, (city) => city.tempF!)[0];
     const coldest = first(alone, (city) => -city.tempF!)[0];
     const low = high && coldest && coldest.id !== high.id && coldest.tempF !== high.tempF ? coldest : null;

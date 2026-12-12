@@ -3,7 +3,7 @@
 // from 95 degrees only, so the layer was wordless on most days of the year. It now says where it is warmest and how
 // cold it gets, and names only cities whose chip can stand.
 import { describe, expect, it } from 'vitest';
-import { HEAT_FROM_F, NEIGHBOUR_WITHIN_MILES, mapFieldNamed, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
+import { HEAT_FROM_F, NEIGHBOUR_WITHIN_MILES, PHONE_NEIGHBOUR_WITHIN_MILES, mapFieldNamed, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
 
 const QUIET: MapContext = { current: null, storm: null, underWarning: new Set() };
 const city = (name: string, state: string, latitude: number, longitude: number, tempF: number | null, population = 500_000): CityRead =>
@@ -45,6 +45,17 @@ describe('the Temperature layer with no headline city at 95 degrees', () => {
     const words = mapFieldWords(read([{ ...MIAMI, tempF: 96 }, DENVER]), QUIET).temperature;
     expect(words?.['map.headline']?.text).toBe('Heat in the Southeast.');
     expect(words?.['map.line']?.text).toBe('96° in Miami.');
+  });
+
+  it('on iPhone a city within 150 miles of the place in view is passed by: Colorado Springs at 24° beside Denver', () => {
+    expect(PHONE_NEIGHBOUR_WITHIN_MILES).toBe(150);
+    const springs = city('Colorado Springs', 'CO', 38.8339, -104.8214, 24);
+    const dallas = city('Dallas', 'TX', 32.7767, -96.797, 54);
+    const context: MapContext = { ...QUIET, current: { name: 'Denver', coolerBehindRain: false, id: 'denver-co', latitude: DENVER.latitude, longitude: DENVER.longitude } };
+    const box = { west: -118, south: 26, east: -90, north: 46 };
+    const on = (layout: string) => mapFieldWords(read([DENVER, springs, dallas]), context, { layout, ...box } as never).temperature?.['map.line']?.text;
+    expect(on('iphone')).toBe('54° in Dallas. 27° in Denver.');
+    expect(on('desktop')).toBe('54° in Dallas. 24° in Colorado Springs.');
   });
 
   it('under a view only the cities in it speak', () => {
