@@ -23,6 +23,17 @@ export const AIR = {
   // air.ts hazeOwnLight). The haze is all drops at fogKm[0] and under, all fine haze at fogKm[1] and over; the
   // second end is a starting number (mist stands between fog and haze).
   fogKm: [1, 2] as readonly [number, number], dropForward: 0.85,
+  // Fog's late light (air.ts fogLateLight), a first form FITTED on the page; no measurement is claimed. The law of
+  // hazeOwnLight is the sun's beam on the layer's top alone, and the frame's exposure is one curve for every kind,
+  // fitted on clear skies that stay bright to sunset: under it Fog's sky fell from 172,169,165 at 1 PM to 93,83,73
+  // at 6:40 PM, 39,27,24 at 7:40 PM with the sun 8 degrees up, and 0,2,17 at 8:40 PM (MEASURED on main 40d14587,
+  // Desktop Now, sky rows 8 to 45 %): a near-black box all evening, with no fog in it. A fog bank is lit by the whole
+  // dome over it, which falls far slower than the beam, and the eye and a camera open to it. So under holdDeg the
+  // drops keep the light they had at holdDeg, as the frame shows it, and it goes out evenly down to outDeg, where the
+  // night's own fog (NIGHT.fogLit) has come in; with the sun at holdDeg and higher nothing is added, so the picture's
+  // hour (73.7 degrees) stands to the bit. tint: the dome after sunset is the twilight's blue, so the grey cools by
+  // these gains, none of it at tintDeg[1] and higher, all of it at tintDeg[0] and lower.
+  fogLate: { holdDeg: 45, outDeg: -14, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
   // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
   // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
   // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
@@ -1263,6 +1274,14 @@ export const FAR_AIR = {
   thickEnd: 0.5, thinEnd: 1.25,
   // The kinds whose weather is the air itself.
   airKinds: ['haze', 'smoke', 'dust', 'fog'] as readonly string[],
+  // Where the set carries no reading (Places gives the sky none; a station may send none), a kind whose weather is the
+  // air stands at its own Showcase set's reading, metres, and not at clear air: at clear air Places under Dust drew a
+  // grey-black sky where Now at the same hour is tan, and Fog drew no fog (KINDS' find, 10:44 PM Dec 11).
+  // Source: data/showcase/kinds/<kind>/obs/KBJC.json, properties.visibility.value; tests/sky-far-air.test.ts reads
+  // the four sets and holds these to them.
+  noReadingM: { dust: 4828, smoke: 3000, fog: 400, haze: 6000 } as Record<string, number>,
+  // Metres in a mile (exact, the international mile).
+  mPerMile: 1609.344,
   // Q38: the kinds whose haze carries its own many-times light (air.ts hazeOwnLight): fog and haze, where the
   // visibility is the set's own reading and the haze is water and scatters without swallowing. Smoke and dust swallow
   // light, the blue most, and the law entered here is for a layer that does not: with it their sky went grey where the
@@ -1270,6 +1289,24 @@ export const FAR_AIR = {
   // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
   // without this light, so it is not entered there until they are fitted again with it.
   ownLightKinds: ['fog', 'haze'] as readonly string[],
+  // A first form of that law for dust and smoke, entered only as the sun falls (air.ts swallowOf), so that their
+  // pictures' hour (the sun 73.7 degrees up) and every hour with the sun at sunDeg[1] or higher stand to the bit.
+  // share: of the many-times light of a layer that swallows nothing (hazeOwnLight), what this air passes on, by
+  // channel (the blue least: STATED, mineral dust and smoke swallow the blue most, https://en.wikipedia.org/wiki/Mineral_dust
+  // and https://en.wikipedia.org/wiki/Brown_carbon); all of it with the sun at sunDeg[0] and lower, none at sunDeg[1].
+  // wall: the far wall is that air seen from the side and hides the sky's air, so it takes the same light itself
+  // (uWallOwn, before its gains), times this number. FITTED. hold, dusk: under hold degrees the law's light reddens and
+  // goes out faster than a dusty evening does (MEASURED with the law alone: 132, 79, 35 at 7:40 PM, 101, 32, 15 at
+  // 8:10 PM, 3, 2, 6 at 8:40 PM, the sun 2 degrees under), so the wall keeps that height's colour and dims by dusk
+  // (air.ts wallOwnLight). AUTHORED.
+  // keep: what the air leaves of the far wall's gains and of the fills with the sun at keepDeg[0] and lower, by channel, 1, 1, 1 at
+  // keepDeg[1] and higher: the twilight's blue from above the layer does not come down through it. FITTED on the
+  // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
+  // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
+  swallow: {
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
+  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;

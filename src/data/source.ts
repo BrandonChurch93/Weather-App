@@ -25,7 +25,7 @@ import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { createEaser } from './easeLive';
-import { fieldDoor, openFieldDoor, readMapHourAtStep, type FieldDoor, type MapHour } from './fieldDoor';
+import { fieldDoor, openFieldDoor, readMapHourAtStep, shownFor, tellMadeClock, type FieldDoor, type MapHour } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -261,9 +261,21 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
   // guarded calls; on a made page it is shut, so capture and the showcase never call out.
+  // THE LAST GOOD REPLY. The fields' index is asked of its host again on every read (./browser.ts), so each drawer of
+  // the Map asks it once more after the round has; where that one call fails or the ceiling refuses it, the drawer had
+  // nothing and its layer stood bare for a minute (MEASURED on a running page, Dec 11, 2026: the Temperature layer
+  // without its colour after one failed call of `index.json`). A file of JSON that does not answer is answered through
+  // the door with its last reply to this page, the round's own or a drawer's; a first call that fails still gives nothing.
+  const lastGood = new Map<string, unknown>();
+  const repoJson = async (address: string): Promise<unknown> => {
+    const got = outside === null ? null : await outside(address).catch(() => null);
+    if (got === null || got === undefined) return lastGood.get(address) ?? null;
+    lastGood.set(address, got);
+    return got;
+  };
   const pageDoor: FieldDoor | null =
     loadedAt.data === 'live' && outside !== null && outsideBytes !== null
-      ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
+      ? { json: (file) => repoJson(`${DATA_REPO}${file}`), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
       : null;
   openFieldDoor(pageDoor);
   // A recorded day's own door (see `readRecorded`), by the set's key: open while that day is the address's, the page's own again after.
@@ -424,7 +436,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const read = options.shippedBytes ?? null;
     const asked = new Map<string, Promise<Uint8Array | null>>();
     const once: typeof read = read && ((address) => asked.get(address) ?? (asked.set(address, read(address)), asked.get(address)!));
-    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
+    const made: SetOptions = { gazetteer: await placesFor(raw, shipped), pressureSteps: await stepsFor(raw, folder, shipped, once), carryPressure: folder !== SHOWCASE_DAY, stormWinds: await windsFor(raw, folder, shipped, once), mapRead: await mapFor(raw, `${folder}/fields/`, shipped, once) };
     held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null), hourReader: hourFor(raw, `${folder}/fields/`, shipped, options.shippedBytes ?? null) });
   }
 
@@ -646,6 +658,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         // The fields at step 0 at the headline cities (7.6), for the chips and the words of the Map: the list just read
         // answers for itself, so this asks only the meta files and the three pictures.
         const address = `${DATA_REPO}index.json`;
+        if (list !== undefined) lastGood.set(address, list);
         const once = new Map<string, Promise<unknown>>();
         const read1 = (a: string): Promise<unknown> => once.get(a) ?? (once.set(a, reader(a)), once.get(a)!);
         const refusedBefore = repoRefusals;
@@ -720,7 +733,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     try {
       const instantMs = atMs ?? parseManifest(raw.manifest, raw.files).instantMs;
       if (instantMs === null) return null;
-      return (await readMapHourAtStep(instantMs, step, { ids: () => [], get: () => undefined }, place, (file) => readJson(`${base}${file}`).catch(() => null), (file) => readBytes(`${base}${file}`))).place;
+      return (await readMapHourAtStep(shownFor(instantMs), step, { ids: () => [], get: () => undefined }, place, (file) => readJson(`${base}${file}`).catch(() => null), (file) => readBytes(`${base}${file}`))).place;
     } catch {
       return null;
     }
@@ -1075,6 +1088,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
     if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
     const clock = clockOf(address, key, live);
+    // The world's drawers read the made day's fields at the set's own hour while the address moves the clock (./fieldDoor.ts).
+    const under = held.get(key);
+    tellMadeClock(clock !== null && isHeld(under) ? { setMs: under.values.instantMs, clockMs: clock } : null);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
     return live ? ease(made, worldMs, address.place) : made;

@@ -11,6 +11,8 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { openingObjects } from '../src/motion/opening';
 import { stageFrame } from '../src/scenes';
+// The kind a fixture's values hold: a page on Live data whose values give none has no weather known and stages no ring (D591; tests/stage-no-weather.test.ts).
+import { KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { dressGlass, GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
@@ -42,7 +44,7 @@ const DAY = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'I25', 'I02
 /** The frame of a layout at rest, its hours' icons `codes` in turn. */
 function staged(layout: Layout, codes: readonly string[] = DAY, kind = ''): WorldFrame {
   const size = config.sizes[layout];
-  const values = { get: (name: string) => { const hour = /^hour\[(\d+)\]\.icon$/.exec(name); return hour ? { raw: codes[Number(hour[1]) % codes.length]! } : undefined; }, count: () => 0, ids: () => [] };
+  const values = { get: (name: string) => { const hour = /^hour\[(\d+)\]\.icon$/.exec(name); return hour ? { raw: codes[Number(hour[1]) % codes.length]! } : name === KIND_VALUE ? { raw: SHOWCASE_KIND } : undefined; }, count: () => 0, ids: () => [] };
   return stageFrame({ address: parseAddress(kind ? `/?kind=${kind}` : '/', config), format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: values as never, config });
 }
 const DUSK = { sunDirection: [0.6, 0.2, -0.77], sunAltitudeDeg: 7.5 } as const;
@@ -232,6 +234,25 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     for (const [name, step] of Object.entries(steps)) expect(made(count, step).programs, name).toBe(0);
     expect(count().programs).toBe(total.programs);
     boxes.dispose();
+  });
+  it('on a live page a box in a move keeps the metres it stood at: the eye\'s lens changes while the boxes go, and nothing is made; back at rest nothing; a capture draws each frame from the frame alone (STAGE\'s read of Dec 11, 2026, 10:12 PM MT: 2 bodies a frame in Now to Storm)', () => {
+    const row = ['I17', 'I17', 'I12', 'wind', 'drop'];
+    for (const capture of [false, true]) {
+      const { renderer, count } = card(), boxes = createIconBoxDrawer({ renderer, config, seed: 1 });
+      const still = framed(30, 1, null, row), rest: WorldFrame = { ...still, format: { ...still.format, capture, tier: capture ? 'final' : 'high' } };
+      drawFrame(boxes, rest, []); door(boxes, renderer, 'desktop', count); drawFrame(boxes, rest, []);
+      // The move: forty frames, the lens a tenth longer by its end, every box thinning to nothing.
+      const step = (n: number): void => drawFrame(boxes, { ...rest, camera: { ...rest.camera, focalPx: rest.camera.focalPx * (1 + (0.1 * n) / 40) }, icons: icons(30, 1 - n / 40, null, row) as never }, []);
+      const moved = made(count, () => { for (let n = 1; n < 40; n += 1) step(n); });
+      expect(moved.programs, `capture ${capture}`).toBe(0);
+      if (capture) expect(moved.buffers).toBeGreaterThan(0); else expect(moved.buffers).toBe(0);
+      // The lens alone moving, every box whole (a move that keeps its boxes): nothing either, live.
+      const whole = made(count, () => { for (let n = 1; n < 8; n += 1) drawFrame(boxes, { ...rest, camera: { ...rest.camera, focalPx: rest.camera.focalPx * (1 + (0.1 * n) / 40) } }, []); });
+      if (!capture) expect(whole).toEqual({ programs: 0, buffers: 0 });
+      // At rest where it stood: nothing (the second frame at rest is the frame's own width again).
+      expect(made(count, () => { drawFrame(boxes, rest, []); drawFrame(boxes, rest, []); }), `capture ${capture}`).toEqual({ programs: 0, buffers: 0 });
+      boxes.dispose();
+    }
   });
   it('the boxes\' door asks the glass for `glass` alone: a box is drawn in `glass` or in the pass after the panels, which the glass draws by the same program, and in no other (the lead\'s ruling of Dec 7, 2026, 12:47 PM MT, 8)', () => {
     for (const boxes of [[], [{ over: false }], [{ over: true }], [{ over: false }, { over: true }]]) expect(boxPasses(boxes).filter((name) => name !== 'glass' && name !== GLASS_OVER_PASS)).toEqual([]);

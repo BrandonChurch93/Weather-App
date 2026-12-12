@@ -64,6 +64,10 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);'); // a seam takes a named share of the heart off (GLASS.sunCore.seam)
     expect(src).toContain(`vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map((v) => (Number.isInteger(v) ? v.toFixed(1) : String(v))).join(', ')})) + skyCol * (uSkyLine.x * skyShare);`);
+    // the heart goes to the sun's light whole at its middle: a white core, the hue round it (wall 15)
+    const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)), w = GLASS.sunCore.white, g = GLASS.sunCore.gain;
+    expect(src).toContain(`lines += sunNow * (sunHeart * smoothstep(${f(w[0] * g)}, ${f(w[1] * g)}, sunHeart)) * (vec3(1.0) - vec3(${GLASS.sunCore.hue.map(f).join(', ')}));`);
+    expect(w[0]).toBeGreaterThan(0); expect(w[1]).toBeGreaterThan(w[0]); expect(w[1]).toBeLessThanOrEqual(1);
   });
 
   it('give exactly zero from the sky when the sky is black, and a line all round when it is not', () => {
