@@ -34,22 +34,24 @@ const LINES = STREAMS.lines.map((line) => {
 });
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
-/** Where light `light` of stream `stream` stands along its stream, 0 to 1, at `loop` of the loop: it runs passes / each of the stream a loop, so the picture closes with the loop. */
-export function streamShare(stream: number, light: number, passes: number, loop: number): number {
-  const at = (passes / WIND_STREAM.each) * loop + (light + stream * WIND_STREAM.apart) / WIND_STREAM.each;
+/** Where light `light` of stream `stream` stands along its stream, 0 to 1, at `loop` of the loop: it runs passes / each of the stream a loop, so the picture closes with the loop. `push`: passes more, by a `gust` (a whole one more is the same picture: the next light stands where this one stood). */
+export function streamShare(stream: number, light: number, passes: number, loop: number, push = 0): number {
+  const at = (passes / WIND_STREAM.each) * loop + (light + stream * WIND_STREAM.apart + push) / WIND_STREAM.each;
   return at - Math.floor(at);
 }
 
 /**
  * The figure's lights for a draw, in the figure's own space (the ring's plane, the wind going east; the drawer turns them with the
  * body): `highM` the ring's height, `mph` the wind's speed, `loop` the loop's share, `sunDeg` the sun's height (the lights are held
- * against the hour, and by night kept to the share `night` of that: on a dark sky the held light still read as flat pale patches).
+ * against the hour, and by night kept to the share `night` of that: on a dark sky the held light still read as flat pale patches);
+ * `push`: the passes a `gust` has pushed the light on by, 0 to 1 (src/scenes/wind/gust.ts: exactly one extra pass a gust).
  */
-export function streamLights(highM: number, mph: unknown, loop: number, reduced = false, sunDeg: unknown = null): GlassInnerLight[] {
+export function streamLights(highM: number, mph: unknown, loop: number, reduced = false, sunDeg: unknown = null, push: unknown = 0): GlassInnerLight[] {
   const S = WIND_STREAM, R = highM / 2, passes = streamPasses(mph, reduced), share = ownShareOf(sunDeg) * (1 - byNight(sunDeg) * (1 - S.night)), lights: GlassInnerLight[] = [];
+  const on = !reduced && typeof push === 'number' && Number.isFinite(push) ? push : 0;
   LINES.forEach(({ path, lengths }, stream) => {
     for (let light = 0; light < S.each; light += 1) {
-      const s = streamShare(stream, light, passes, loop), { at, way } = along(path, lengths, s);
+      const s = streamShare(stream, light, passes, loop, on), { at, way } = along(path, lengths, s);
       const amount = S.amount * share * smooth(s / S.ends[0]) * smooth((1 - s) / S.ends[1]);
       lights.push({ at: [at[0] * R, at[1] * R, 0], along: [way[0] * S.long * R, way[1] * S.long * R, 0], radiusM: R * STREAMS.thick * S.radius, amount });
     }
