@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
 import { arcTubeMesh, arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point, mistMesh } from './geometry';
 import { tonightGlint, swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_FADE, RING_ARC, RING_FORM, RING_SMOOTH, RING_MARK, RING_SUN_RAYS, MOON_LINE, NIGHT_HOUR, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, TONIGHT_HOURS_PART, TONIGHT_HOURS_SHARE, TONIGHT_GLINT, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -244,6 +244,11 @@ function sunWithCloud(pieces: Piece[], sun: number, spanM: number, scale: Scale)
 /** Where a small thing is drawn: in an icon box of the interface, or on the hour ring (whose moons are pearl and whose stars are long sparkles, as iPad 01 and iPhone 01 show them). */
 export type Where = 'box' | 'ring' | 'title';
 
+/** The line of one draw of the moon and cloud hour by night (settings: NIGHT_HOUR): the moon's draws by MOON_LINE's number of the place, the cloud's by NIGHT_HOUR's, any other 1; exactly 1 from the horizon up. */
+export function nightHourLine(key: string, where: Where, sunDeg?: number): number {
+  const most = key.startsWith('moon') ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : key === 'cloud' && where !== 'title' ? NIGHT_HOUR.cloud[where] : 1;
+  return 1 + (most - 1) * byNight(sunDeg);
+}
 /** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list and for the crescent behind a cloud, whose row names its one draw); 0: the line is left alone. */
 export function nightLine(code: string, where: Where, sunDeg?: number): number {
   const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code in MOON_LINE.behind ? MOON_LINE.list : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
@@ -270,6 +275,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   const shape = moonShape(scale, where);
   // One form for every moon (D215 item 2), made in one place (./moon.ts) for this drawer's three uses and for a drawer that asks for it.
   const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, ...crescentBody(spanM, scale, where, share), pose: still(x, y, z) });
+  // The list's moon's still glows (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour, for a crescent of `size` of the span, those up to `upTo` along it: the night moon's own, and by night the moon behind the cloud of I09 (settings: NIGHT_HOUR).
+  const listMoonGlows = (share: number, size: number, upTo = 1): GlassInnerLight[] => (where === 'box' ? GLEAM.listMoonGlow.filter((glow) => glow.along <= upTo).map((glow) => {
+    const middle = crescentMiddle(shape), p = pointOn(middle, glow.along), a = pointOn(middle, glow.along - 0.02), b = pointOn(middle, glow.along + 0.02), run = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(glow.along, shape), out = (arc + glow.rim * crescentHalf(glow.along, shape)) / arc;
+    return glint(spanM * size, px, glow, p[0] * out, p[1] * out, share, [(b[0] - a[0]) / run, (b[1] - a[1]) / run]);
+  }) : []);
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
     if (where === 'ring' && scale === 'medium') {
@@ -282,10 +292,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const own = where === 'box' ? GLEAM.listMoon.own : undefined;
     const moonAt: readonly [number, number, number] = where === 'box' ? MOON_SHAPES.box.at : MOON.at; // the list's moon stands in the middle of its box (settings: MOON_SHAPES.box.at)
     // The list's moon holds three still glows inside its glass (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour.
-    const glows = (share: number): GlassInnerLight[] => (where === 'box' ? GLEAM.listMoonGlow.map((glow) => {
-      const p = pointOn(middle, glow.along), a = pointOn(middle, glow.along - 0.02), b = pointOn(middle, glow.along + 0.02), run = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(glow.along, shape), out = (arc + glow.rim * crescentHalf(glow.along, shape)) / arc;
-      return glint(spanM * shape.size, px, glow, p[0] * out, p[1] * out, share, [(b[0] - a[0]) / run, (b[1] - a[1]) / run]);
-    }) : []);
+    const glows = (share: number): GlassInnerLight[] => listMoonGlows(share, shape.size);
     return [lit(moon(shape.size, ...moonAt), (moment) => {
       const c = crossingOn(middle, moment.loop, MOON.passes), along = crossing(moment.loop, MOON.passes).along, arc = crescentArc(along, shape), far = (arc + gleam.rim * crescentHalf(along, shape)) / arc, still = glows(own ? moment.ownShare ?? 1 : 1);
       return c.size > 0 ? [...still, glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1) * (own ? moment.ownShare ?? 1 : 1), c.way)] : still;
@@ -308,7 +315,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     };
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     return [
-      where === 'box' ? behindList() : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
+      where === 'box' ? lit(behindList(), (moment) => listMoonGlows((moment.ownShare ?? 1) * NIGHT_HOUR.listGlow * byNight(moment.sunDeg), MOON_SHAPES.box.behind, NIGHT_HOUR.glowUpTo), GLEAM.listMoon.own) /* the list's moon behind its cloud was not seen by night (dark navy on the dark sky): it holds the list moon's own still glows (settings: NIGHT_HOUR) */ : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...NIGHT_CLOUD.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px, true)
         : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
     ];
@@ -779,6 +786,8 @@ function workshop(context: PartContext) {
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
       const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
+      // The moon and cloud hour by night (settings: NIGHT_HOUR): its moon by the night moon's number, its cloud by its own, each draw by its key.
+      if (code === NIGHT_HOUR.code && !mirrored) dressed.forEach((one, n) => one?.dress.rimTimes(nightHourLine(worn[n].key, where, pass.shared.light?.sunAltitudeDeg as number)));
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
       let triangles = 0, draws = 0;
@@ -904,8 +913,14 @@ function everyRingWear(grades: readonly Grade[] = [WHOLE, CLOUDED], only: (code:
 }
 
 export function createIconBoxDrawer(context: PartContext): PartDrawer {
-  const shop = workshop(context), base = new Matrix4(), at = new Vector3();
+  const shop = workshop(context), base = new Matrix4(), at = new Vector3(), grown = new Vector3();
   let last: Readout[] = [], undrawn: string[] = [], passes = boxPasses([]);
+  // A BOX IN A LIVE MOVE KEEPS THE METRES IT STOOD AT (STAGE's read of Dec 11, 2026, 10:12 PM MT: in Now to Storm the boxes made 2 bodies anew in every frame of the move's first half, 74 in all, none let go).
+  // A box's width in metres is its pixels over the eye's lens (boxInView), and the lens changes through a move: so the width did in every frame, and with it the key of the box's dresses.
+  // Live, while any box of the frame is part-way or the lens is not last frame's, a box wears what a box of its pixels wore when the page last stood (what it is first seen at where none stood), and its matrix carries the rest: its size on the screen is the frame's own.
+  // At rest it is made by the frame's own width, as ever. A capture draws each frame from the frame alone.
+  const rested = new Map<number, number>();
+  let lens = 0;
   // THE DOOR (./door.ts): the last frame this drawer was handed, and every dress an icon box can ever wear: each code this folder draws, at both sizes, and the Moon page's title glyphs mirrored.
   let handed: PartPass | null = null;
   const all = everyBoxWear();
@@ -921,16 +936,21 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
       if (pass.frame.format.diagnostic === OFF_VIEW) { last = []; return; }
       const boxes = boxesOf(pass.frame);
       if (!over) { passes = boxPasses(boxes); handed = { ...pass }; }
+      const focal = pass.frame.camera.focalPx, moving = !pass.frame.format.capture && (boxes.some((box) => box.phase < 1) || (lens !== 0 && focal !== lens));
       for (const box of boxes) {
         if ((box.over === true) !== over) continue;
-        const seen = boxInView(pass.frame, box.rect, box.code);
+        const seen = boxInView(pass.frame, box.rect, box.code), held = heldPx(seen.px), stood = moving ? rested.get(held) : undefined;
+        if (!pass.frame.format.capture && stood === undefined) rested.set(held, seen.spanM);
+        if (stood !== undefined) { const times = seen.spanM / stood; seen.spanM = stood; grown.set(times, times, times); }
         at.set(...seen.view).applyMatrix4(pass.camera.matrixWorld);
         base.copy(pass.camera.matrixWorld).setPosition(at);
+        if (stood !== undefined) base.scale(grown);
         // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
         // THE BOX IN A MOVE (settings: BOX_FADE): the box's share as the interface hands it, unstepped, is how far it has clouded over and thinned (boxForm); under `least` of its opacity nothing of it is drawn.
         const forms = boxForm(box.phase);
         if (forms[2] >= BOX_FADE.least) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE, false, 1, undefined, forms));
       }
+      if (over || !passes.includes(GLASS_OVER_PASS)) lens = focal; // the frame's last pass of the boxes: the lens the next frame is held against
       last = readout;
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },

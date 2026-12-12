@@ -49,8 +49,11 @@ export const OF_THE_SEA: readonly SeaThing[] = [
  * shares a slab is not in the frame. Each carries `shareKey` (0 at the Map's rest, 1 at the Storm's) and the storm's place as
  * the Storm's slab says it (`placeKeys` read there, written under `latKey` and `lonKey`). The stage's ride
  * (src/world/stage/ride.ts) turns them into the similarity the land's drawers lay their bodies by.
+ * Dec 11, 2026, 10:24 PM MT (the stage's builder's yes to the land's): `bothFrom` 0 and `bothTo` 1, both slabs in the frame
+ * all the way; what stands of each is the land's drawers' by the share (src/world/land/cross.ts, `CARRY`). At 0.75 the way,
+ * eased, took the country out at bars 0.62 of the move and the Storm's piece stood alone on a dark sea to bars 0.76.
  */
-export const GROUND_CARRIED = { traveller: 'slab', map: 'map.slab', storm: 'storm.slab', bothFrom: 0.25, bothTo: 0.75, shareKey: 'carryShare', latKey: 'carryLatDeg', lonKey: 'carryLonDeg', placeKeys: ['latDeg', 'lonDeg'] } as const;
+export const GROUND_CARRIED = { traveller: 'slab', map: 'map.slab', storm: 'storm.slab', bothFrom: 0, bothTo: 1, shareKey: 'carryShare', latKey: 'carryLatDeg', lonKey: 'carryLonDeg', placeKeys: ['latDeg', 'lonDeg'] } as const;
 
 /** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */
 /**
