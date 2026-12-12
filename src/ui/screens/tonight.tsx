@@ -10,6 +10,8 @@ import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { hourOfDay, twoLines } from './shared/words';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { ribbonName } from './shared/pictureNames';
 import { stagedOn } from './shared/staged';
 import { tubeLine, tubeTempNames } from '../../scenes/tonight/line';
 
@@ -217,7 +219,7 @@ interface Ink {
 const inkOf = (part: ScreenPart): Ink | null =>
   part.block ? { x0: part.at.x + (part.block.x ?? 0), x1: part.at.x + (part.block.x ?? 0) + (part.block.width ?? 0), y0: part.at.y + (part.block.y ?? 0), y1: part.at.y + (part.block.y ?? 0) + (part.block.height ?? 0) } : null;
 
-function parts(props: ScreenProps): ScreenPart[] {
+function laid(props: ScreenProps): ScreenPart[] {
   const { frame, values } = props;
   const layout = frame.layout;
   if (layout === 'short' || layout === 'glance') {
@@ -299,6 +301,12 @@ function parts(props: ScreenProps): ScreenPart[] {
     });
   }
   return out;
+}
+
+/** The page's parts, and with numbers to show, the ribbon's name read aloud over the box it is staged to (SCREENS 9). */
+function parts(props: ScreenProps): ScreenPart[] {
+  const out = laid(props);
+  return props.state.bare ? out : [...out, ...pictureParts(props.frame, 'tonight', ribbonName(props.values))];
 }
 
 const tonight: ScreenDefinition = {

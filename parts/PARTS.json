@@ -22,7 +22,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/now.tsx",
-      "sha256": "a0d40e1bd1abd16c0173a5574b18b31129b4b9452a7590c7a909b27ffb92fd02",
+      "sha256": "2b3e14cce9fe40d0aea7f8076918a11fc135b2455a07d89fad33c0c779df84e5",
       "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name; inside a warning the note's slot holds the warning line of R12 (`own:warning`, a control that opens Storm), drawn when the values give `place.warning`."
     },
     {
@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "6fae7eacaadc4eadfebdc81c1472362817c2b8e2e7dfbeb21cf6bc3779ac0246",
+      "sha256": "996f44c7bd0b646434e5068559873b4ebb02c878631c0f2e146b93937c820022",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name. THE LABELS RIDE WITH THE TUBE (Dec 12, 2026, lines of the small things' builder: `liftOf`, `pointAt`; src/scenes/tonight/line.ts): on a night whose temperatures are not the pictures', each labelled point stands as far over or under the pictures' place as its tube does, so the room between a label and the tube stays the pictures'; on the showcase night nothing moves."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "03ff2392f34d633850e3528b1b619753aae2636264c972aca5c509b4b0eae6da",
+      "sha256": "f21683642360b602b8cc544f58f9e9dd48ebeb56c6a5de73ded721ccd61cd792",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "5065b0b0a394083bde2fdcdef06e232dbf550e7c270ed1dc452c001aa540366b",
+      "sha256": "077ada2893fbefb14e7a6421ef004030a3ff2857729b8e8c8f5a9b158780ebca",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "c7114c493c2ac9ac6ecfeaf4d44a3901197849ac7adf704f663c666e535c3ea0",
+      "sha256": "e7efd8fe1adb4ee9a1a4fd8b9de30a05efc03ab8e236c0eb04faf2a6bcce1c04",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "57e7f6358a0a0929c4eab3b22a98d826cbe1c870b23faa52d42215a00f7e676f",
+      "sha256": "53666a3721de76d719caafd9bcd55c7622619c8aa663c7f7b348a407adbf1a48",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -70,7 +70,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sun.tsx",
-      "sha256": "8b14b6e7ef4420562cbdc2101e2fd7ba1b670446146a1bdfa2a128a34480f4e3",
+      "sha256": "c5ea8fa913d859906563644797b0edbe16f07d262c040e33f87f0b174bf9f05b",
       "says": "The screen of the route /sun: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -78,7 +78,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "0740e0539951c59b857005863a03d8e11b52948c129a56e2b4950c5e89f9645b",
+      "sha256": "5162abc2c5941a4b7e45ca059623d654afdd6bc5ebd858abe3db5f54a51419cf",
       "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "1225980c954d4e79cb6323ff242dc25b9bdecf469a3cc93134b71f6af624fdc5",
+      "sha256": "a5a15972e7fe8f1210572556426516a5c06a8c6ecd1118e2d4c489ca8e9f4faa",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
