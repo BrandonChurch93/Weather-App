@@ -2067,6 +2067,23 @@ Found in the frames of the move Now to Map on Desktop (main, read frame by frame
 
 Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
 
+## The tower's lit core and the Storm page's own lightning, a first form (Dec 11, 2026, 5:15 PM MT; the lead's order of 4:17 PM MT)
+
+FOUND, MEASURED by a scan of the events of frames 0 to 960 on the Storm page at its own kind: sunbreak, gust and drip only.
+No `lightning.strike` and no `lightning.glow` ever ran there, so the tower never struck for a visitor, and between strikes it
+stood as frosted grey balls with no light inside. kit/spec/MOTION.md 8.3 rules both, 8 a schedule each.
+
+- The page's lines: `SCREEN_EVENT_LINES.storm` (src/motion/eventLines.ts): `lightning.strike` 8, never two starts within 3
+  beats; `lightning.glow` 8. Handed to the frame's events for the route `storm` only (src/capture/drawn.ts, two calls;
+  `EVENT_SCREEN_ROUTE` in src/motion/settings.ts). The Map's `twinkle` line is not switched on by this.
+- The core (`TOWER.core`, src/world/stage/settings.ts; `towerCore`, `crawlShare` in src/world/stage/tower.ts): one band of
+  the lightning's own colour up the axis in every frame at `restAmount`, or at the strike's amount where that is more; a
+  `lightning.glow` is a second, short band that climbs from the foot to the top and has no stroke.
+- The cloud inside thinner and dimmer (`TOWER.inside.cover` 0.35 for 0.94, `bright` 8 for 27), so the balls read as glass
+  round the core and not as frosted grey.
+- Reduced motion: no strike and no glow from the page; the core rests lit. 8.3's slow glow under reduced motion is NOT built.
+- NOT built: the light of a strike on the flat top and on the wet slab; the vapour climbing; glints on the balls.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).
