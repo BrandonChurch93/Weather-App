@@ -153,7 +153,8 @@ describe('a day sheet\'s relief', () => {
     // The fills are worked in air.ts, which does not know the relief, and no fill uniform is set from it.
     expect(readFileSync('src/world/sky/air.ts', 'utf8')).not.toContain('DECK_RELIEF');
     const index = readFileSync('src/world/sky/index.ts', 'utf8');
-    expect(index.split('DECK_RELIEF').length - 1).toBe(3);
+    // (Two more since the band's lean is a row's own: the holder's first value and the write, no fill among them.)
+    expect(index.split('DECK_RELIEF').length - 1).toBe(5);
     expect(index).toContain('const relief = clear ? undefined : DECK_RELIEF.byKind[kind];');
   });
 });
