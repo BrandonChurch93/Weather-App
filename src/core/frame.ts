@@ -142,6 +142,12 @@ export interface WorldCamera {
   axisX: number;
   /** The row of the horizon, CSS px of this frame; null where the view has none (the Map). */
   horizonY: number | null;
+  /**
+   * Where the view has no horizon (the Map): the row where the projection's axis meets the frame, CSS px of this frame, the
+   * frame's middle row. The scene writes it so that the fold of a move to or from a view that has a horizon can glide the
+   * row between the two and not hand it over in one frame (src/motion/stageMove.ts, `cameraBetween`). Absent elsewhere.
+   */
+  midRowY?: number;
   /** The near and far planes, metres. */
   near: number;
   far: number;
