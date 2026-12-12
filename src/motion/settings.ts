@@ -75,9 +75,11 @@ export const LIVE_LENGTHEN_BEATS = 1;
  * How long after a move's end the two words of its fall (`weatherEnded`, `weatherStartedBeats`) stay on the frame: as long as a
  * drop born before the end can still be in the air or the new fall is not yet full. kit/spec/MOTION.md, 9.2 law 2 ("Nothing in
  * the air is removed... the last ones land") and line 1129; ruled by the lead, 5:21 PM MT of December 5. The number is the
- * rain's builder's (its longest fall, in beats); until it answers, 4 beats.
+ * rain's builder's (its longest fall, in beats), and its answer of December 11, 2026 is 7: its longest fall is 6.189 beats,
+ * a pellet of the sleet that lands on the plate, bounces, skitters, lies "2 to 4 beats" and melts (kit/spec/MOTION.md 3.11;
+ * tests/fall-after.test.ts reads every fall against this number). The lead's ruling D541, 6:00 PM MT of December 11.
  */
-export const FALL_AFTER_BEATS = 4;
+export const FALL_AFTER_BEATS = 7;
 /**
  * The moves in which the sky, the light and the water cross over with no travel of the sun or moon and no turn of the camera
  * drawn (kit/spec/MOTION.md, lines 1129 and 1130; O27, ruled by the lead at 5:21 PM MT of December 5): the frame's own instant,
