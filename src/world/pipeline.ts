@@ -871,7 +871,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const cy = bowLiftN - (bowRn * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
     // The band's hard end stays at the waterline until the ring's form is whole; what lies under its centre goes out by the fade's share (uBowArc.w), not by a cut.
     const aEnd = ringWay < 1 ? Math.acos(Math.max(-1, Math.min(1, -cy / bowRn))) : Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowRn)) : Math.PI / 2);
-    bowU.uBow.value.set(0, cy, bowRn, -BOW.planeBehindM);
+    // The centre aside of the sculpture's middle (BOW.noRing.asideShare), toward the bow's own side; none with the ring.
+    const bowAside = (sunDir.x < 0 ? 1 : -1) * BOW.noRing.asideShare * W * (1 - ringWay);
+    bowU.uBow.value.set(bowAside, cy, bowRn, -BOW.planeBehindM);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, ringWay);
     // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
     // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
@@ -879,7 +881,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const side = sunDir.x < 0 ? 1 : -1, middleR = bowRn * (1 - BOW.bandShare / 2);
       bowEye.copy(cam.position).applyMatrix4(invModel);
       bowU.uBowEdge.value = bowEdge((angle) => {
-        bowPoint.set(side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        bowPoint.set(bowAside + side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
         return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
       }, aEnd);
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
@@ -887,7 +889,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
     const foot = bowFootOf(cy, bowRn, BOW.bandShare, bowU.uBowState.value.w);
-    bowFoot.x = foot.x; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.x = foot.widthM > 0 ? bowAside + foot.x : 0; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
     bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
