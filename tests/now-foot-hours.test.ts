@@ -92,8 +92,9 @@ describe("the ring's lowest hours in a move between Now and This Week (fault 372
     }
   });
 
-  it('at rest and in a move that is not to This Week the hour is drawn as it was: no share of its own', () => {
-    for (const move of [null, moveAt('#/', '#/tonight', 0.5)]) {
+  it('at rest and in a change of kind the hour is drawn as it was: no share of its own', () => {
+    // A move to another screen gives every hour a share of its own (tests/now-words-leave.test.ts).
+    for (const move of [null, moveAt('#/', '#/?kind=rain', 0.5)]) {
       for (const part of partsOf(day, 1194, 834, 'ipad', move)) if (part.name.startsWith('hour:')) expect(html(part), part.name).not.toMatch(/data-foot/);
     }
   });

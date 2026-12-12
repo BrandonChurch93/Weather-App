@@ -70,8 +70,8 @@ describe("the words of Now's week row in a move between Now and This Week (fault
     for (const name of ['days', 'day', 'day:x', 'hour:3', 'reading:wind', 'place']) expect(FOOT_DAY_PARTS.test(name), name).toBe(false);
     // The side arrived at: This Week's days come with the screen over beats 3 and 4.
     for (const beats of [0.5, 1, 2.5, 3, 3.5]) near(partShown(moveAt('#/', '#/week', beats), on('#/week'), 'day:2'), partShown(moveAt('#/', '#/week', beats), on('#/week')));
-    // Another screen left for: the row's words go with the screen.
-    for (const to of ['#/tonight', '#/wind', '#/map', '#/places']) near(partShown(moveAt('#/', to, 0.5), on('#/'), 'day:2'), partShown(moveAt('#/', to, 0.5), on('#/')));
+    // Another screen left for: the row's words go sooner still, before the row's own plates come over them (tests/now-words-leave.test.ts).
+    for (const to of ['#/tonight', '#/wind', '#/map', '#/places']) expect(partShown(moveAt('#/', to, 0.5), on('#/'), 'day:2'), to).toBe(0);
     // A change of kind on Now: the dip, as before.
     near(partShown(moveAt('#/', '#/?kind=rain', 1), on('#/'), 'day:2'), partShown(moveAt('#/', '#/?kind=rain', 1), on('#/'), 'day:5'));
     // Reduced motion: the one fade for every part.
