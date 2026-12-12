@@ -104,7 +104,11 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
 };
 /** I20's flake (geometry.ts, `flakeMesh`), in shares of its half height: an arm's radius at the middle and at its point, a twig's at its root, the twigs' lean off the arm, and for each size the pairs of twigs, [where on the arm, how long]; how many points round a tube; its depth toward the eye as a share of its width.
  * One pair of twigs an arm: with two pairs and six points round, three flakes and the cloud were 7,700 triangles for the table's 6,000 (MEASURED, tests/family-guests.test.ts); small, bare arms of three points round (with a pair of twigs and four points, 2,228 for the table's 1,200). */
-export const FLAKE = { arms: 6, footShare: 0.12, tipShare: 0.06, twigShare: 0.09, twigDeg: 58, twigs: { medium: [[0.5, 0.34]], small: [] as readonly (readonly [number, number])[] }, around: { medium: 5, small: 3 }, depth: 0.6 } as const;
+export const FLAKE = { arms: 6, footShare: 0.12, tipShare: 0.06, twigShare: 0.09, twigDeg: 58, twigs: { medium: [[0.5, 0.34]], small: [] as readonly (readonly [number, number])[] }, around: { medium: 5, small: 3 }, depth: 0.6,
+  // I32's one large flake, the approved cut's form (Free cold 512x512, MEASURED by eye at twice its size, Dec 12, 2026, 1:20 PM MT; shares of half the flake's height): arms as wide at the tip as at
+  // the hub, about 0.10 (ours fell from 0.12 to 0.06 and stood as a thin star); two pairs of twigs an arm, a short pair near the hub (at 0.22, 0.18 long) and a long pair half way out (at 0.5,
+  // 0.33 long), each about 0.065 thick in the cut; at 0.065 ours stood at under half the arm's width beside the cut's two thirds (one still, 1:21 PM MT), so 0.08. The medium scale's alone (geometry.ts, `flakeMesh`).
+  large: { footShare: 0.105, tipShare: 0.095, twigShare: 0.08, twigTip: 0.07, twigs: [[0.22, 0.18], [0.5, 0.33]], around: { medium: 8, small: 8 } } } as const;
 /** I27 Fog: the cloud's width as a share of the span and its vapour's share of the light; the three bars under it, each [its middle across, its height, its length] in shares of the span about the icon's middle; a bar's thickness; the points round one; its pale body (as the bolt's: one even mass). */
 export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52], [0.09, -0.285, 0.46], [-0.04, -0.37, 0.56]], thickShare: 0.052, around: { medium: 10, small: 6 } } as const;
 /**
@@ -317,8 +321,14 @@ export const THERMO = {
 // MEASURED on the approved cut (Dec 12, 2026, 11:55 AM MT; span 435 px from the left ray's tip to the bulb's right edge): the ball 227 px (0.52), the sun with its rays 380 px tall (0.874), its middle 0.086
 // left of the span's; the thermometer's middle 0.407 right. Ours stood at 0.74 (ball 0.44). Now the cut's (`PLACES.I31`).
 export const HOT = { sunShare: 0.86 } as const;
-/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026). NOT YET: the point of light along an arm. */
-export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
+/**
+ * I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026).
+ * `point` (Dec 12, 2026; kit/spec/MOTION.md, the icons' table, I32: "A point of light runs out along one arm at a time"): one round light inside the flake's glass, running from `from` to `to` of an arm's
+ * length, hub to tip, one arm after the next (`perLoop` runs a loop, each arm once; under reduced motion `reducedPerLoop`, every other arm, so each loop is the same); it swells in near the hub and out
+ * at the tip, so a run's end is no cut. Its colour is the body's sun of light(), no number of its own (as the ribbons' running light). `radius`: a share of the span; `amount`: the ribbons' to begin with.
+ * At the medium scale only: the small icon keeps one clear motion, the turn (4.1). It is given in the flake's own space, so it turns with the crystal. No mesh, no draw and no dress is made by it.
+ */
+export const COLD = { flakeShare: 0.74, cover: 0.5, point: { perLoop: 6, reducedPerLoop: 3, from: 0.12, to: 0.92, radius: 0.04, amount: 0.7 } } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
  * as a share of the mouth's), its wall cut in `rings` times `per` rows with a ridge winding round it (`step` the ridge's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
@@ -387,7 +397,12 @@ export const CURTAIN = {
  */
 export const BOW = { at: [0, -0.16], radiusShare: 0.518, bandShare: 0.036, stepShare: 0.92, fromDeg: 68, toDeg: -4, depth: 0.6, steps: { medium: 18, small: 9 }, around: { medium: 6, small: 4 },
   // As clear tinted glass alone the bands were near black over the dusk sea (MEASURED by eye, Dec 11, 2026, 4:33 PM MT): each has a pale body lit by light() (the bolt's, `cover` its share of the bolt's cover), seen through its tint.
-  takes: [[0.1, 1.6, 2.0], [1.5, 0.12, 1.4], [1.7, 0.8, 0.1]], cover: 1 } as const;
+  takes: [[0.1, 1.6, 2.0], [1.5, 0.12, 1.4], [1.7, 0.8, 0.1]], cover: 1,
+  // THE GLEAM (Dec 12, 2026; kit/spec/MOTION.md, the icon parts' table, `bow`: "A gleam runs along the rainbow arc from the water up and over, once per loop", small "Not shown. The bow is steady",
+  // reduced motion "Kept"). Until now the bow of the week row's and Today's I16 stood dead. One band of light inside each band of the bow, lying along the arc, from the bow's foot at the water
+  // (`toDeg`) up and over to its other end (`fromDeg`), `perLoop` times a loop; it swells in at the foot and out at the end, so a pass's end is no cut. Its colour is the body's sun of light(), no
+  // number of its own (as the ribbons' running light). `radius` and `half` (half the band's length): shares of the span. The medium scale's alone. No mesh, no draw and no dress is made by it.
+  gleam: { perLoop: 1, amount: 0.3, radius: 0.04, half: 0.07 } } as const;
 
 /**
  * GROUP 2 OF THE 28, THE THREE OF THREE BODIES (the same ruling): I14 (Showers: the sun behind I12's cloud and its three drops), I15 (Showers at night: I06's crescent behind them) and I18 (Thunderstorm
