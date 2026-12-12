@@ -541,6 +541,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uSunLine: { value: new THREE.Vector4(wallBy.sun?.gain ?? GLASS.sunLine.gain, wallBy.sun?.tight ?? GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(wallBy.sun?.first ?? GLASS.sunLine.first, wallBy.sun?.wall ?? GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) },
     uFarHeart: { value: new THREE.Vector4(GLASS.farHeart.gain, 1 / (rad(GLASS.farHeart.halfDeg) * rad(GLASS.farHeart.halfDeg)), GLASS.farHeart.lift, GLASS.farHeart.tight) }, // the far rim's heart (GLASS.farHeart): the large cloud's wall alone
     uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.cloudFar.tight, GLASS.sunLine.farShoulder) }, uSunFarLift: { value: GLASS.cloudFar.lift }, // the large cloud's own far line (GLASS.cloudFar): in place of the shared one
+    uWallUnder: { value: new THREE.Vector4(GLASS.wallUnder.floor, 1, GLASS.wallUnder.facing[0], GLASS.wallUnder.facing[1]) }, // the large cloud's lower floor of sky under the body (GLASS.wallUnder)
     uClearBlue: { value: 0 }, // the clear body's blue (GLASS.clearBlue), by the height of the sun: written each frame
     uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) }, // the large cloud's own second line where its layout names one
     uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, // and its own first line
@@ -1328,6 +1329,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
+    ringRect.z = RINGS.squareM; if (!rain) ringRect.copy(feetRings.square); // the water's: with no rain the rings' square stands about the feet (./water/feet.ts, footSquare)
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
     crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)

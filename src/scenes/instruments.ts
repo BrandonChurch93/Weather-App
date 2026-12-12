@@ -6,15 +6,44 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { Vec3, WorldCamera, WorldFormat, WorldObject } from '../core/frame';
-import { metresPerPx, restCamera, screenRest } from './camera';
-import { TICK_LENGTH_SHARE, TICK_LONG_EVERY, TICK_LONG_SHARE, TICK_RADIUS_SHARE, TICK_STEP_DEG, TICK_THICK_SHARE } from './instruments.settings';
+import { fitFraming, metresPerPx, restCamera, screenRest, type FitFrame, type Framing } from './camera';
+import { INSTRUMENT_PHONE_ROOM, TICK_LENGTH_SHARE, TICK_LONG_EVERY, TICK_LONG_SHARE, TICK_RADIUS_SHARE, TICK_STEP_DEG, TICK_THICK_SHARE } from './instruments.settings';
 import { box } from './shared';
 
 /** The screen whose hero sets the shared camera. */
 export const SHARED_CAMERA_SCREEN = 'wind';
 
 export function instrumentCamera(config: AppConfig, format: WorldFormat, headingDeg: number): WorldCamera {
-  return restCamera(config, format, screenRest(config, SHARED_CAMERA_SCREEN, format.layout), headingDeg);
+  return restCamera(config, format, screenRest(config, SHARED_CAMERA_SCREEN, format.layout), headingDeg, instrumentFraming(config, format));
+}
+
+/**
+ * The five pages' framing on a phone lower than the reference frame (the keeper's line, Dec 12, 2026). On an iPhone frame lower than
+ * its scaled reference the page's reading, sentence and facts keep their distance from the top and its hour chart, row of pages and
+ * tab pill theirs from the foot (SCREENS R03, line 53: "Each block stays fixed to the corner or edge it is nearest in the reference
+ * ... The 3D objects stay centred in the room left between the blocks"): the room between them is lower by the whole missing
+ * height. The band of rows the figures and their marks take (`INSTRUMENT_PHONE_ROOM`) stays where the fitted framing lays it while
+ * it stands in that room; where it does not, it is moved into the room, and where the room is lower than the band the picture is
+ * laid smaller by that share, about the frame's middle column. MEASURED on main 5ef1a8bc at 393 x 660 with the fitted framing:
+ * Humidity's drop lay on the fact VISIBILITY and on four of the chart's numbers, the Wind ring and the Pressure dial on the facts'
+ * values and on the numbers. Null on every other frame: the caller keeps Short's framing or the fitted one, to the bit.
+ */
+export function instrumentFraming(config: AppConfig, format: FitFrame): Framing | null {
+  if (format.layout !== 'iphone') return null;
+  const fit = fitFraming(config, format);
+  const size = config.sizes.iphone;
+  const lack = format.height - size.height * fit.scale;
+  if (!(lack < 0)) return null;
+  const HALF = 0.5;
+  const room = { top: INSTRUMENT_PHONE_ROOM.topPx * fit.scale, foot: INSTRUMENT_PHONE_ROOM.footPx * fit.scale + lack };
+  const band = (INSTRUMENT_PHONE_ROOM.bandFootPx - INSTRUMENT_PHONE_ROOM.bandTopPx) * fit.scale;
+  const share = Math.min(1, Math.max((room.foot - room.top) / band, INSTRUMENT_PHONE_ROOM.leastShare));
+  const scale = fit.scale * share;
+  // The band's middle row: where the fitted framing has it, held inside the room.
+  const middle = (INSTRUMENT_PHONE_ROOM.bandTopPx + INSTRUMENT_PHONE_ROOM.bandFootPx) * HALF;
+  const half = band * share * HALF;
+  const at = Math.min(Math.max(middle * fit.scale + fit.shiftY, room.top + half), Math.max(room.foot - half, room.top + half));
+  return { scale, shiftX: format.width * HALF - size.width * HALF * scale, shiftY: at - middle * scale };
 }
 
 /** Where a page's hero stands under the shared camera: across by its seen box's centre column, and nearer or farther by its own distance. Its height is the caller's. */

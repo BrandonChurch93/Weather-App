@@ -25,6 +25,10 @@ export type VapourKind = {
   slope?: number;
   /** The share this kind keeps of the right lobe's even haze (VAPOUR.formHaze's share times this). Left out: all of it. */
   haze?: number;
+  /** The share by which this kind's gaps, threads and creases even out to their means all through (a soft mist, no curls). Left out: none. */
+  milk?: number;
+  /** The share of the sky's own light behind it (the frame's soft panorama, on the eye's line at the horizon and higher) under which this kind's fill does not stand: a body in a lit air is no darker than the air (Fog by night). Left out: none. */
+  air?: number;
 };
 export type VapourKindSet = Required<VapourKind>;
 
@@ -639,7 +643,14 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2, slope: 0 },
+    // THE STORM'S BODY STANDS (Dec 12, 2026, 2:51 AM MT, order 278; picture Thunderstorm: a dark billowed mass fills the
+    // whole glass). SEEN on main, Desktop Now, frame 240: the body near black, the right lobes empty. bright 0.6 to
+    // 1.5, so the mounds read as violet-grey masses; near 0.2 to 0.08, so the flash's own light in the body is what it
+    // was (the product of the two, 0.12, stands: the frame's rise at the stroke is not raised; MEASURED, Desktop,
+    // the frame's mean grey at 1321 over 240: +6.7 in 100 before, +6.3 after); haze 3: the right lobes' even haze at
+    // three times its share, so the mass reaches the right wall. Still to come: the wide glow through the body at the
+    // strike, the billows' lit edges.
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 1.5, near: 0.08, slope: 0, haze: 3 },
     // THE SLOPE BY KIND (the lead's rulings of 2:14 and 3:09 PM MT, Dec 8, 2026). Snow, ice and blizzard had no row and
     // drew by rainbow's; each has rainbow's numbers and its own slope. At rainbow's 8 the thin pale bodies of snow and
     // ice carried a bright upright streak down their middle (MEASURED, Desktop Now, frame 240: the brightest column 17
@@ -663,7 +674,7 @@ export const VAPOUR = {
     // 0.87 (0.66 to 1.05); 0.05 0.76 (0.54 to 0.94). The glass with no vapour in it stands at 1.03 itself, so the row
     // cannot reach the picture alone: 0.05 taken as the ruled step, still the pale side of the picture. The warm cast
     // where the picture is blue-grey is the frame's own light: no tint here.
-    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05 },
+    fog: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
@@ -684,7 +695,16 @@ export const VAPOUR = {
     // dense 2 to 3.5 and bright 0.12 to 0.09. MEASURED on Desktop Now, frame 240, the darkest row as a share of the
     // air over it: at the right (x 1900 of 2816) 0.56, was 0.67, the picture's 0.50 to 0.64; at the left (x 300) 0.73,
     // the picture's 0.70 to 0.83. The steepest step under the foot 3.2 levels a row (was 2.8; a line stood at 8.5).
-    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09 },
+    // BY NIGHT (Dec 12, 2026, 4:45 AM MT, order 278; SKY's note of 3:15 AM: under Fog's grey night sky the bank and
+    // the cloud's inside stood black). `air`: the place's light does not stand under this share of the sky's own
+    // light behind it; the creases, formDim and coverShade fall on it after, so the share is over 1 for a free body.
+    // MEASURED on Desktop Now, frame 240, ui off, 10 PM: the bank 16,16,20 on a sky of 35,35,41 (was 8,8,10), the
+    // cloud's inside 15,16,19 (was 9,9,12; the kind `fog`, air 0.45); 7 PM the bank 95,90,86 and noon 154,151,146,
+    // as they were. One sitting, the bank at 0.6, 0.85 and 2 with the floor laid after the creases: 0.85 was a flat
+    // band by day with no line in it, 2 a bank lighter than the sky. WRONG STILL: 0.46 of the sky by night for 0.82
+    // by day; the bank's shaded underside is a little more even by day; the dark inside the glass under the lobes
+    // (the sculpture's shade on the bank) stays 11,10,13.
+    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09, air: 1.4 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -698,8 +718,8 @@ export const VAPOUR = {
     // stands), so the sun's own warm light, low and behind the body, is what it is seen by, and bright goes with it.
     // Read by stills on Desktop Now, frame 240: skyGain 0.4 with the horizon's share alone was still pale lilac.
     // 11:03 PM MT: skyGain 0.05 to 0.02, sunFloor 0.25, dense 0.45 to 0.3, bright 1.5 to 1.1 (the row's note below, HOT'S STEAM IN PATCHES).
-    'hot-haze': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1.1, skyGain: 0.02, sunFloor: 0.25 },
-    'cold-sea-smoke': { dense: 0.4, darkBase: 0, fill: 0.9, bright: 1.5 },
+    'hot-haze': { dense: 0.3, darkBase: 0, fill: 0.9, bright: 1.1, skyGain: 0.02, sunFloor: 0.25, milk: 0.75 },
+    'cold-sea-smoke': { dense: 0.4, darkBase: 0, fill: 0.9, bright: 1.5, milk: 0.75 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
@@ -864,6 +884,17 @@ export const VAPOUR = {
     // angle (sunFloor 0.25; sunGain not raised), bright 1.5 to 1.1 (at 1.5 it was written white). At tile 6 and
     // upright 5: one level band with rings. WRONG STILL: curls marbled inside the patches, no columns that stand
     // taller than wide, the patch under the sun no brighter than the others, cream where the picture's is gold.
+    // Dec 12, 2026, 3:27 AM MT: the box 4.5 degrees under the line to 1.8 over (src/scenes/hot/settings.ts): on the water, not
+    // across the line. Read on the way, frame 240: bright 0.55, grey-mauve lumps; skyGain 0 with sunFloor 0.4, and bright 1.6
+    // with sunFloor 0.05, the same cream (the sun's own light here is cream, 138,115,90 on a dense dim body): the row stands.
+    // THE MIST'S MILK (Dec 12, 2026, 3:55 AM MT; SEEN on main: Hot's steam and Cold's smoke marbled, curls and level
+    // streaks drawn hard inside each patch, where the pictures' mist is soft). The two kinds' rows take `milk` 0.75
+    // (the kinds above): their gaps, threads and creases even out by that share all through, the thin edge with them
+    // (a thin free body is all edge, so the glass's own evening left it whole). By stills on Desktop Now, frame 240:
+    // Cold at 1, smooth lens blobs with no wisp left; at 0.75 soft tufts with faint threads. Cold `across` 0.3 and
+    // 0.27 with it: one risen bank, closer to the picture on Desktop, but on iPad a white mass behind the ring's
+    // "3 PM" and "4 PM" places and the snowflake's foot: left at 0.24. WRONG STILL: patches, not one low glowing
+    // band; no glow under the sun; Hot's are cream, not gold (the sun's own light here is cream).
     'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.21, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.45, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_HOT },
     'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.22, across: 0.24, section: 1.25, tile: 3, travel: 0.275, even: 0.485, under: 0.3, square: 1, upright: 3, lean: 1, rise: 1, masses: HEAPS_COLD },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; upright?: number; lean?: number; rise?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
@@ -891,6 +922,6 @@ export function kindSet(name: string | undefined): VapourKindSet {
     dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
     sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
     zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
-    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0, slope: k.slope ?? VAPOUR.slopeShade, haze: k.haze ?? 1, milk: k.milk ?? 0, air: k.air ?? 0,
   };
 }

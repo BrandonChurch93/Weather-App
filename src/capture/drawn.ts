@@ -693,7 +693,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   // The Map's hand (8.2; O16). The lens is the stage's own projection for this frame; the view goes through it as text, as an address
   // names one, with decimals enough for the slopes the hand takes.
-  const mapFrame = (): MapFrame => ({ layout: layout(), width: css.width, height: css.height });
+  const mapFrame = (): MapFrame => ({ layout: layout(), width: css.width, height: css.height, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}) });
   const mapLens = (): MapLens => {
     const format = mapFrame();
     return {
@@ -738,7 +738,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return formatSeams(
         { ring: options.ring, week: options.week, places: asked ? null : options.places },
         shown.address,
-        { width: css.width, height: css.height, layout: shown.layout },
+        // A Short frame's seams are asked with its own layout too (the keeper's line, Dec 12, 2026): the Places cells are Short's own.
+        { width: css.width, height: css.height, layout: shown.layout, ...(unstagedLayoutOf(css.width, css.height, before) === 'short' ? { own: 'short' as const } : {}) },
         () => ({ motionBars, worldMs, move: moveForFace(), opening: openingRead(), worldMinutes: minutesOfLocalDay(worldMs, offsetOf(shown.address.place, worldMs)), late: lateNumbers(lateBy.get(formatAddress(shown.address)), motionBars) }),
       );
     } finally {
@@ -1144,6 +1145,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const now = { mover, motionBars, worldMs };
     const sinceStart = worldMs - worldStartNow();
     mover = { ...mover, legs: mover.legs.slice(0, -1), queued: null };
+    // A fade over a change of the window's size: the picture before it is laid for the window as it now stands, not for
+    // the one that is gone. The canvas already has the new size, and the old layout drawn into it is a squeezed picture.
+    if (leg.from.layout !== leg.to.layout) mover = moverRestated(mover, (shown) => (shown.layout === leg.to.layout ? shown : { ...shown, layout: leg.to.layout }));
     motionBars = leg.startedAtBars;
     worldMs = sinceStart + worldStartNow();
     paintWorld();

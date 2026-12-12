@@ -8,11 +8,11 @@ import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import type { ReactNode } from 'react';
 import { loadConfig } from '../../../core/config';
-import { SHARED_CAMERA_SCREEN } from '../../../scenes/instruments';
+import { instrumentFraming, SHARED_CAMERA_SCREEN } from '../../../scenes/instruments';
 import { controlPlaces } from '../../controls/places';
 import { typeClass } from '../../type';
 import type { Across, FrameLayout, ScreenPart, ScreenProps } from '../contract';
-import { stagedOn, stagingNear } from '../shared/staged';
+import { stagedOn, stagingNear, type Staged } from '../shared/staged';
 import { SHORT_COLUMN } from './places';
 import styles from './reading.module.css';
 
@@ -100,14 +100,28 @@ export const SHORT_PILL_HALF = 116;
 export function shortMarkBox(frame: FrameLayout, screen: string, mark: Mark): { x: number; y: number; width: number; height: number } | null {
   // The reading pages share one camera, framed on Short by the Wind ring's box (src/scenes/instruments.ts), so
   // every instrument's reference picture lies on the frame by that one framing.
-  const staged = stagedOn(frame, SHARED_CAMERA_SCREEN);
+  return stagedMarkBox(frame, stagedOn(frame, SHARED_CAMERA_SCREEN), SHORT_MARK_OUT, screen, mark);
+}
+
+/**
+ * The instruments' picture on a phone lower than the reference frame: the stage's own framing there (src/scenes/instruments.ts,
+ * `instrumentFraming`: the picture smaller, in the room between the facts and the hour chart), or null on every other frame.
+ */
+export function phoneStaged(frame: FrameLayout): Staged | null {
+  if (frame.layout !== 'iphone') return null;
+  const framing = instrumentFraming(loadConfig(), { layout: 'iphone', width: frame.W, height: frame.H });
+  return framing ? { as: 'iphone', scale: framing.scale, x: (n) => n * framing.scale + framing.shiftX, y: (n) => n * framing.scale + framing.shiftY } : null;
+}
+
+/** The box of a mark's ink where the picture is laid by a framing of the stage's, px of the frame; `out` as `SHORT_MARK_OUT`. */
+export function stagedMarkBox(frame: FrameLayout, staged: Staged, push: number, screen: string, mark: Mark): { x: number; y: number; width: number; height: number } | null {
   const box = instrumentBox(screen, staged.as);
   if (!box) return null;
   const point = markPoint(box, mark.place);
   const centre = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 };
   // Pushed out along the side it stands on: a side mark sideways, a top or foot mark up or down.
   const sideways = mark.place.edge !== 'centre';
-  const out = { x: sideways ? Math.sign(point.x - centre.x) * SHORT_MARK_OUT : 0, y: sideways ? 0 : Math.sign(point.y - centre.y) * SHORT_MARK_OUT };
+  const out = { x: sideways ? Math.sign(point.x - centre.x) * push : 0, y: sideways ? 0 : Math.sign(point.y - centre.y) * push };
   const width = labelWide(mark.text, frame.layout);
   const height = roleHigh('label', frame.layout);
   const x = staged.x(point.x) + out.x - (mark.place.edge === 'centre' ? width / 2 : mark.place.edge === 'right' ? width : 0);
@@ -133,8 +147,23 @@ export function shortMarksFit(frame: FrameLayout, screen: string, marks: readonl
 /** Short: the marks at the places the stage's framing gives them, all of them or none. */
 function shortMarkParts({ frame }: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
   if (marks.length === 0 || !shortMarksFit(frame, screen, marks)) return [];
+  return framedMarkParts(marks, (mark) => shortMarkBox(frame, screen, mark)!);
+}
+
+/**
+ * A phone lower than the reference frame: the marks at the places the stage's framing gives them, pushed out by the share the
+ * picture is smaller (the type is not smaller), all of them or none: none where one would leave the frame's sides.
+ */
+function phoneMarkParts(frame: FrameLayout, staged: Staged, screen: string, marks: readonly Mark[]): ScreenPart[] {
+  const push = SHORT_MARK_OUT * (1 - staged.scale / frame.s);
+  const boxes = marks.map((mark) => stagedMarkBox(frame, staged, push, screen, mark));
+  if (boxes.some((at) => at === null || at.x < 0 || at.x + at.width > frame.W)) return [];
+  return framedMarkParts(marks, (mark) => boxes[marks.indexOf(mark)]!);
+}
+
+function framedMarkParts(marks: readonly Mark[], boxOf: (mark: Mark) => { x: number; y: number; width: number; height: number }): ScreenPart[] {
   return marks.map((mark): ScreenPart => {
-    const at = shortMarkBox(frame, screen, mark)!;
+    const at = boxOf(mark);
     // Hung as on the reference layouts: by the edge the picture was measured to, at the middle of its height.
     const edge = mark.place.edge;
     const content: ReactNode = (
@@ -152,6 +181,9 @@ export function markParts(props: ScreenProps, screen: string, marks: readonly Ma
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
   const box = instrumentBox(screen, frame.layout);
   if (!box) return [];
+  // On a phone lower than the reference frame the picture is laid smaller, between the facts and the hour chart, and the marks go with it.
+  const phone = phoneStaged(frame);
+  if (phone) return phoneMarkParts(frame, phone, screen, marks);
   // On a phone shorter than the reference frame the marks would stand in the row of pages and the
   // tab pill; there the marks are left out, all of them, so the ring never carries three of four.
   if (frame.bands !== null) {

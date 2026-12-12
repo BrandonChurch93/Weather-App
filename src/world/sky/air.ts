@@ -107,7 +107,14 @@ export function ozoneSeen(sunAltitudeDeg: number): number {
 
 /** The sky's fall once the sun is under the horizon. */
 export function twilight(sunY: number): number {
-  return Math.exp(Math.min(sunY, 0) * AIR.twilightFall);
+  return Math.exp(Math.min(sunY, 0) * AIR.twilightFall) * twilightLinger(sunY);
+}
+
+/** The twilight's linger (AIR.twilightLinger): what the air's light is shown by in the blue hour, 1 by day, at every picture's hour and by night. */
+export function twilightLinger(sunY: number): number {
+  const row = AIR.twilightLinger, d = -Math.min(sunY, 0);
+  const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (d - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  return 1 + (row.gain - 1) * step(Math.sin(-row.inDeg[0] * RAD), Math.sin(-row.inDeg[1] * RAD)) * (1 - step(Math.sin(-row.outDeg[0] * RAD), Math.sin(-row.outDeg[1] * RAD)));
 }
 
 /** The direct light of the sun after the air: its colour is what the air leaves of it. */
@@ -191,16 +198,18 @@ export function hazeOwnLight(sunY: number, heightM: number, visibilityKm: number
  * hold. The light the layer had at the hold, as the frame shows it (so over the exposure's rise and the twilight's
  * fall and the ozone on the sun's longer way, which the sky lays on every light of the air), going out evenly to the
  * row's end and cooled by the row's tint as the sun sets; less the beam's own light, so the two together never stand
- * under the beam's. 0, 0, 0 with the sun at the hold and higher, at the row's end and lower, in a haze with no drops
- * (2 km and more) and where `on` is 0.
+ * under the beam's. At the row's end and lower it stands at the row's night share of the held light, as the frame
+ * shows it, all night. 0, 0, 0 with the sun at the hold and higher, in a haze with no drops (2 km and more) and
+ * where `on` is 0.
  */
 export function fogLateLight(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
   const row = AIR.fogLate, drops = dropShare(visibilityKm);
-  if (!(drops > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  if (!(drops > 0) || !(sunAltitudeDeg < row.holdDeg)) return [0, 0, 0];
   const sunY = Math.sin(sunAltitudeDeg * RAD), heldY = Math.sin(row.holdDeg * RAD);
   const held = hazeOwnLight(heldY, heightM, visibilityKm, on), beam = hazeOwnLight(sunY, heightM, visibilityKm, on);
-  const t = (sunAltitudeDeg - row.outDeg) / (row.holdDeg - row.outDeg);
-  const dim = t * t * (3 - 2 * t) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const t = Math.max(0, (sunAltitudeDeg - row.outDeg) / (row.holdDeg - row.outDeg));
+  // The fall ends on the night's share of the held light (row.night), not on nothing: a fog by night is still lit.
+  const dim = (row.night + (1 - row.night) * t * t * (3 - 2 * t)) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
   const u = Math.min(1, Math.max(0, (row.tintDeg[1] - sunAltitudeDeg) / (row.tintDeg[1] - row.tintDeg[0]))), cool = u * u * (3 - 2 * u);
   const d = depths(heightM, visibilityKm), way = airMass(sunY) - airMass(heldY), tw = twilight(sunY);
   return [0, 1, 2].map((i) => {
@@ -268,14 +277,15 @@ export function swallowOf(kind: string | null | undefined, sunAltitudeDeg: numbe
  * The far wall's own share of that light (FAR_AIR.swallow, uWallOwn), before the wall's gains and the frame's
  * exposure: hazeOwnLight by the row's shares at the sun's strength above the air, times the row's wall. Under the
  * row's hold the light keeps that height's colour and goes out by the row's dusk (all of it at dusk[1] and higher,
- * none at dusk[0] and lower, to the power dusk[2]), against the exposure that rises as the sun sets, so the wall
- * dims evenly into the night. 0, 0, 0 by the pictures' hour and in a kind with no row.
+ * the row's night share at dusk[0] and lower, to the power dusk[2]), against the exposure that rises as the sun sets,
+ * so the wall dims evenly into the night and stands at that share, as the frame shows it, until the morning. 0, 0, 0 by the pictures' hour and in a kind with no row.
  */
 export function wallOwnLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm): Rgb {
   const row = kind ? FAR_AIR.swallow[kind] : undefined, own = swallowOf(kind, sunAltitudeDeg).own;
   if (!row || typeof own === 'number') return [0, 0, 0];
   const at = Math.max(sunAltitudeDeg, row.hold), t = Math.min(1, Math.max(0, (sunAltitudeDeg - row.dusk[0]) / (row.dusk[1] - row.dusk[0])));
-  const dim = Math.pow(t * t * (3 - 2 * t), row.dusk[2]) * (exposureOf(at) / exposureOf(sunAltitudeDeg));
+  // The fall ends on the row's night share of the held light, not on nothing: the dust is still there by night.
+  const dim = (row.night + (1 - row.night) * Math.pow(t * t * (3 - 2 * t), row.dusk[2])) * (exposureOf(at) / exposureOf(sunAltitudeDeg));
   return hazeOwnLight(Math.sin(at * RAD), heightM, visibilityKm, own).map((v) => v * AIR.sunAboveAir * row.wall * dim) as Rgb;
 }
 
@@ -338,7 +348,9 @@ export function nightShare(sunAltitudeDeg: number): number {
 /** The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. */
 export function duskShare(sunAltitudeDeg: number): number {
   const step = (from: number, to: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from))); return t * t * (3 - 2 * t); };
-  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
+  // Over the hold the share is entered over the exposure's rise from there, so the ground is shown as at the hold.
+  const lift = sunAltitudeDeg > DUSK.holdDeg ? exposureOf(DUSK.holdDeg) / exposureOf(sunAltitudeDeg) : 1;
+  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * lift * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */

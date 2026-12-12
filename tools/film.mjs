@@ -21,6 +21,9 @@
 //                      recorded with --standins, so the look is still judged; the desk's two small panes are boxes in it
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/;
 //                      a whole number is a film frame (--stills 1850,sizes:gust). One page, no cue check, no Part 0
+//   --panes-of <dir>   with --stills: lay the desk's iPad and phone panes of an earlier recording into the stills, from
+//                      its panes folder (<dir>/ipad/f003400.jpg ...), read and never written; a frame it does not hold
+//                      keeps the stand-in box. A proof of the desk with lit panes without their own passes.
 //   --stop             end every recording of this tool, detached or not (by their pid files); the frames recorded stay
 //   --loop             no film: the portfolio loop (kit/01-BRIEF.md, The card; kit/08-BUILD-ORDER.md, The final, 9). The app's
 //                      own `loopFrame(n)` is drawn on the capture page of dist/ (run `npm run build` first) at loop.width
@@ -104,7 +107,7 @@ import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
 const FLAGS = ['check', 'cuts-only', 'prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'pins-noted', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'loop', 'help'];
-const VALUES = ['final', 'points', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from'];
+const VALUES = ['final', 'points', 'preview', 'what', 'shots', 'every', 'stills', 'sound', 'mix', 'without-prompt', 'out', 'music-at', 'turn', 'prompt-from', 'panes-of'];
 
 /**
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
@@ -205,6 +208,8 @@ const turnSeconds = arg('turn') ? Number(arg('turn')) : null;
 const promptFrom = arg('prompt-from') ? Number(arg('prompt-from')) : null;
 const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
+// The panes of an earlier recording, for stills alone (`--panes-of`).
+const PANES_OF = stillsWanted && arg('panes-of') ? resolve(arg('panes-of')) : null;
 const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
 
@@ -397,7 +402,7 @@ function serveFilm(from = FILM_BUILD) {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
     // The panes' own passes are fetched by the film page from this same origin, by frame number.
-    if (path.startsWith('/panes/')) file = join(PANES, path.slice('/panes/'.length));
+    if (path.startsWith('/panes/')) file = join(PANES_OF ?? PANES, path.slice('/panes/'.length));
     else if (path.startsWith('/data/recorded/')) {
       // A recorded day is read by the app from this same origin (src/data/source.ts, RECORDED_ROOT) and the build of
       // the film page never holds it, so it is served from the repo's own data/recorded/. A file that is not there
@@ -527,10 +532,16 @@ function promptFromPreview(n) {
  * is drawn and `info().events` must hold the cue's event, fired by the cue, on what the cue names, begun by that
  * bar. The natural schedule is held off, so no event there is the schedule's. Nothing is recorded here.
  */
-async function cueCheck(page, film) {
+/**
+ * `before`: the cues a turn before this one checked (--turn); they are not drawn again. `after`: called with the
+ * list after each cue; when it answers true and cues are left, the check stops there and says so (`partial`).
+ */
+async function cueCheck(page, film, before = [], after = null) {
   if (!film.events.handedToTheApp.cues) return { handedToTheApp: false, cues: [] };
-  const checked = [];
+  const checked = [...before];
+  const done = new Set(before.map((one) => `${one.cue}@${one.frame}`));
   for (const cue of film.events.cues) {
+    if (done.has(`${cue.cue}@${cue.frame}`)) continue;
     const at = await page.evaluate(async (n) => {
       await window.drawn.frame(n);
       const state = window.drawn.filmState(n);
@@ -547,6 +558,7 @@ async function cueCheck(page, film) {
     if (at.events.some((one) => one.by === 'schedule')) throw new Error(`${where}: the natural schedule fired in the film (info().events holds ${held}); with cues set only the cues fire (kit/spec/MOTION.md M6).`);
     if (cue.startsAtBars !== null && Math.abs(fired.startBars - cue.startsAtBars) > 1e-9) throw new Error(`${where}: ${cue.name} starts on bar ${fired.startBars} in the app; the cue sheet says ${cue.startsAtBars}.`);
     checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.filter((one) => !one.waiting).map((one) => ({ name: one.name, by: one.by })), waiting: at.events.filter((one) => one.waiting).map((one) => ({ name: one.name, by: one.by })) });
+    if (after && after([...checked]) && checked.length < film.events.cues.length) return { handedToTheApp: true, partial: true, cues: checked };
   }
   return { handedToTheApp: true, readFrom: 'info().events on each cue\'s own frame, before the recording', cues: checked };
 }
@@ -972,8 +984,12 @@ async function record() {
   let paneCheck = null;
   const paneSizes = {};
   let cueChecked = false;
+  // The cues a cue check checked before its turn ended: the next turn goes on after them (Dec 12, 2026: on main
+  // 7dde7959 the 29 cues outlasted a turn of 168 s three times running, and each turn began the check again).
+  let cuesSoFar = [];
   if (kept) {
     cueChecked = Boolean(kept.cueChecked);
+    if (!cueChecked && Array.isArray(kept.cuesSoFar)) cuesSoFar = kept.cuesSoFar;
     if (cueChecked) eventCues = kept.eventCues;
     orderPins.push(...kept.orderPins);
     timings.push(...kept.timings);
@@ -990,7 +1006,7 @@ async function record() {
     writeJson(TURNS, {
       rule: 'a recording in turns (--turn): what its turns learned, for this commit and this build of the film page alone',
       buildHash, commit: here.commit, turns: (kept?.turns ?? 0) + 1, seconds: (kept?.seconds ?? 0) + (Date.now() - started) / 1000,
-      cueChecked, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
+      cueChecked, cuesSoFar: cueChecked ? [] : cuesSoFar, eventCues, promptRecord, orderPins, timings, worldTimes, recordedDays, eventFrames, eventWaits, paneSizes, outside, ended, saved: now(),
     });
   };
   const endTurn = (where) => {
@@ -1026,6 +1042,16 @@ async function record() {
       const { context: wholeContext, page: wholePage } = await openPage(1);
       film = await wholePage.evaluate(() => window.drawn.film());
       if (film.frames !== cut.frames || film.fps !== cut.fps || film.shots.length !== cut.shots.length) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
+      // The panes of an earlier recording, laid by frame number as a preview lays its own.
+      const panesOf = {};
+      if (PANES_OF) {
+        if (!existsSync(PANES_OF)) throw new Error(`--panes-of names ${PANES_OF}; there is no such folder.`);
+        for (const name of readdirSync(PANES_OF).filter((one) => statSync(join(PANES_OF, one)).isDirectory())) {
+          panesOf[name] = readdirSync(join(PANES_OF, name)).map((one) => /^f(\d{6})\.jpg$/.exec(one)).filter(Boolean).map((found) => Number(found[1])).sort((x, y) => x - y);
+        }
+        await wholePage.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesOf]);
+        say(`panes of an earlier recording laid into the stills: ${Object.entries(panesOf).map(([name, frames]) => `${name} ${frames.length}`).join(', ') || 'none'}, from ${PANES_OF}`);
+      }
       const made = [];
       for (const id of stillsWanted) {
         const cue = /^\d+$/.test(id) ? { frame: Number(id), at: null } : cut.cues.find((one) => one.id === id);
@@ -1040,7 +1066,7 @@ async function record() {
       }
       const street = (await wholePage.evaluate(() => window.drawn.info())).street ?? null;
       if (errors.length > 0) throw new Error(`The page threw: ${errors.join('; ')}`);
-      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, outsideCalls: outside, made: now() });
+      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, panesOf: PANES_OF ? { folder: PANES_OF, frames: Object.fromEntries(Object.entries(panesOf).map(([name, frames]) => [name, frames.length])) } : null, outsideCalls: outside, made: now() });
       await wholeContext.close();
       if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
       return;
@@ -1072,8 +1098,12 @@ async function record() {
       // At a preview's own scale whatever the film's: the check reads what the app says, not its pixels, and at the
       // final's size its frames outlast a turn (MEASURED Dec 11, 2026: 155 s at 1920x1080 and not done).
       const cues = await openPage(CUE_CHECK_SCALE);
-      eventCues = await cueCheck(cues.page, film);
+      if (cuesSoFar.length > 0) say(`cues: ${cuesSoFar.length} of ${film.events.cues.length} checked in the turns before this one; the check goes on after them`);
+      // In turns each cue checked is written down at once, and the check stops when the turn is over.
+      const found = await cueCheck(cues.page, film, cuesSoFar, inTurns ? (checked) => { cuesSoFar = checked; saveTurns(); return turnOver(); } : null);
       await cues.context.close();
+      if (found.partial) endTurn(`the cue check is at ${cuesSoFar.length} of ${film.events.cues.length} cues; the next turn goes on with it`);
+      eventCues = found;
       cueChecked = true;
     }
     if (eventCues.handedToTheApp) say(`cues: ${eventCues.cues.length} of ${film.events.cues.length} events fired in the app on their own frames, each by its cue (info().events)`);

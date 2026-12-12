@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, ICON, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -47,8 +47,24 @@ export function hoverLift(index: number, loop: number, heightM: number, small: b
   return ICON.hoverShare * heightM * Math.sin(TURN * (ICON.hoverCycles * loop - index * ICON.hoverLagShare));
 }
 
-/** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). */
-export const coreBreath = (loop: number): number => 1 + SUN.breath * Math.sin(TURN * loop);
+/** Sunny's core breathes: the fire's level, times this, `SUN.breath` either way, one cycle a loop, so the last frame meets the first (MOTION 3.1). `share`: another kind's own (settings: KIND_BREATH; Hot's 6%). */
+export const coreBreath = (loop: number, share: number = SUN.breath): number => 1 + share * Math.sin(TURN * loop);
+
+/**
+ * A kind sun's `flare` (settings: KIND_FLARE) as a share, 0 to 1: 0 with no flare, 1 at its height. Up over the event's first `upShare`, held to `heldShare`, down over the rest,
+ * each way eased, so no frame steps. Two flares that overlap: the higher leads. Pure: the kind, the frame's events and its reduced motion in, the share out.
+ */
+export function kindFlare(kind: string, events: readonly { name: string; share: number; strength: number; waiting?: boolean }[] | undefined, reducedMotion: boolean): number {
+  const F = KIND_FLARE.kinds[kind];
+  if (!F || !events || (reducedMotion && KIND_FLARE.still.includes(kind))) return 0;
+  const ease = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+  let top = 0;
+  for (const one of events) {
+    if (one.name !== KIND_FLARE.name || one.waiting || !(one.share >= 0 && one.share <= 1)) continue;
+    top = Math.max(top, (one.share < F.upShare ? ease(one.share / F.upShare) : one.share < F.heldShare ? 1 : 1 - ease((one.share - F.heldShare) / (1 - F.heldShare))) * one.strength);
+  }
+  return top;
+}
 
 /** The rays' turn in radians: one ray spacing a loop, so the last frame meets the first. `rays`: how many the sun has (unsaid: the icon's). */
 export const raysTurn = (loop: number, rays: number = SUN.rays): number => (TURN / rays) * SUN.turnsPerLoop * loop;
@@ -102,6 +118,31 @@ export function laneRains(lane: number, bars: number, lanes: readonly { start: n
   if (lane === 0) return true;
   const cycleBars = MOTION.loopBars / DROPS.cycles, born = (Math.floor(bars / cycleBars - lanes[lane].start + 1e-9) + lanes[lane].start) * cycleBars, at = fract(born / BURSTS.everyBars) * BURSTS.everyBars;
   return BURSTS.at.some((from) => at >= from - 1e-9 && at < from + BURSTS.bars - 1e-9);
+}
+
+/**
+ * The film's drip on This Week (settings: DRIP_CUE): the motion bar the cue began at, or null where the frame holds no such cue. The cue is the film's alone (`by`), named for the week's rainy days (`on`, the
+ * runtime's own field of a running event), and not held off.
+ */
+export function cuedDripStart(events: readonly { name: string; startBars: number; by?: string; waiting?: boolean }[] | undefined): number | null {
+  const run = events?.find((one) => one.name === DRIP_CUE.name && one.by === 'cue' && (one as { on?: unknown }).on === DRIP_CUE.on && !one.waiting);
+  return run ? run.startBars : null;
+}
+/**
+ * One cued drop (settings: DRIP_CUE), `beats` after it was let go: null before that and after it has sunk. It is nothing at its let-go and whole by `outShare` of its fall (it comes out of the cloud's foot),
+ * falls ever faster over a lane's own time of fall and sinks into the bead under it over a lane's own time of sinking (`dropAt`'s shares of a cycle). Pure: the beats in, the state out.
+ */
+export function cuedDrop(beats: number): { fall: number; size: number } | null {
+  const cycleBeats = (MOTION.loopBars * MOTION.beatsPerBar) / DROPS.cycles, fallBeats = DROPS.fallShare * cycleBeats, sinkBeats = (1 - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare) * cycleBeats;
+  if (!(beats >= 0) || beats >= fallBeats + sinkBeats) return null;
+  const ease = (x: number) => x * x * (3 - 2 * x), f = beats / fallBeats;
+  if (f < 1) return { fall: f * f, size: ease(Math.min(1, f / DRIP_CUE.outShare)) };
+  return { fall: 1, size: 1 - ease((beats - fallBeats) / sinkBeats) };
+}
+/** Where a cued drop falls, as a share of the span from the icon's middle (settings: DRIP_CUE): beside the first lane, toward the lane next to it on the right (`drop` 0, 2, ...) or on the left (1, 3, ...). */
+export function cuedDropX(lanes: readonly { x: number }[], drop: number): number {
+  const first = lanes[0].x, right = drop % 2 === 0, beside = lanes.slice(1).map((lane) => lane.x).filter((x) => (right ? x > first : x < first)).sort((a, b) => Math.abs(a - first) - Math.abs(b - first))[0];
+  return beside === undefined ? first + (right ? DRIP_CUE.aloneShare : -DRIP_CUE.aloneShare) : first + (beside - first) * DRIP_CUE.gapShare;
 }
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */

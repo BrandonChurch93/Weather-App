@@ -12,11 +12,15 @@ const RAD = Math.PI / 180;
 const seen = (deg: number): number => Math.max(nightShare(deg), duskShare(deg));
 
 describe('the dusk\'s own ground', () => {
-  it('is exactly 0 by day, to the end of civil twilight, and from the end of its span down', () => {
-    for (const deg of [90, 73.68, 20, 7.5, 0, -3, -5.99, -6]) expect(duskShare(deg)).toBe(0);
+  // Restated Dec 12, 2026 (the hole in civil twilight, tests/sky-dusk-gap.test.ts): it was 0 to the end of civil
+  // twilight (-3, -5.99 and -6 stood here) and came in with the night's own share; it now comes in from just under
+  // the Snow's and the Ice's own hour, which stands at 1.78 under.
+  it('is exactly 0 by day, to its upper height, and from the end of its span down', () => {
+    for (const deg of [90, 73.68, 20, 7.5, 0, -1.78, DUSK.riseDeg[0]]) expect(duskShare(deg)).toBe(0);
     for (const deg of [-13.4, -13.46, -15, -18, -40, -90]) expect(duskShare(deg)).toBe(0);
-    // It comes in where the night's own share does, never before.
-    expect(Math.sin(DUSK.riseDeg[0] * RAD)).toBeCloseTo(NIGHT.from, 3);
+    // It comes in before the night's own share does, and under the Snow's and the Ice's own hour.
+    expect(Math.sin(DUSK.riseDeg[0] * RAD)).toBeGreaterThan(NIGHT.from);
+    expect(DUSK.riseDeg[0]).toBeLessThan(-1.78);
     expect(DUSK.fallDeg[1]).toBeLessThan(DUSK.fallDeg[0]);
     expect(DUSK.fallDeg[0]).toBeLessThan(DUSK.riseDeg[1]);
     expect(DUSK.riseDeg[1]).toBeLessThan(DUSK.riseDeg[0]);

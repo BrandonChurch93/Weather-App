@@ -50,6 +50,21 @@ describe('Places live with nothing saved: the `no-places` state and its words', 
     expect(view.words).toEqual(['No places yet.', 'Search a city to add it here.']);
   });
 
+  // SEEN on a Live iPad page, Dec 12, 2026, 2:21 AM MT: the reading of the place in view (Denver, not saved and not shown on
+  // Places) had passed its age, the state was `stale`, and Places read "Quiet everywhere." over one empty dome.
+  it('a first visit, the reading of the place in view grown old: still `no-places`, with its two lines', async () => {
+    const { address, source } = await firstOpen('/places');
+    for (const minutes of [30, 90, 180]) {
+      const values = source.values(address, RECORDED_AT + minutes * 60_000);
+      expect(values.ids('place'), `${minutes} min`).toEqual([]);
+      expect(values.state, `${minutes} min`).toBe('no-places');
+      expect(stateView(address, values as unknown as Values).words, `${minutes} min`).toEqual(['No places yet.', 'Search a city to add it here.']);
+    }
+    // On Now the same reading is old and says so, as it did.
+    const now = await firstOpen('/');
+    expect(now.source.values(now.address, RECORDED_AT + 90 * 60_000).state).toBe('stale');
+  });
+
   it('a first visit, on another screen: no such state', async () => {
     for (const route of ['/', '/map', '/week']) expect((await firstOpen(route)).values.state, route).not.toBe('no-places');
   });

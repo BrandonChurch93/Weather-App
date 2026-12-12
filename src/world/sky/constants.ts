@@ -33,7 +33,12 @@ export const AIR = {
   // night's own fog (NIGHT.fogLit) has come in; with the sun at holdDeg and higher nothing is added, so the picture's
   // hour (73.7 degrees) stands to the bit. tint: the dome after sunset is the twilight's blue, so the grey cools by
   // these gains, none of it at tintDeg[1] and higher, all of it at tintDeg[0] and lower.
-  fogLate: { holdDeg: 45, outDeg: -14, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
+  // night: the share of the held light the fall ends on, kept all night. Fog at 10:00 PM stood 1, 2, 7 from top to
+  // horizon with the cloud body 5, 8, 15 on it (MEASURED by the world's seat on main 85379150, Desktop Now): a black
+  // page with a black body, where Cloudy's night stood 8, 14, 30. A fog by night is lit by the ground's lamps and
+  // the night sky from all round and stands brighter than a clear night (STATED: clouds over lit land up to ten
+  // times, Kyba et al., https://doi.org/10.1371/journal.pone.0017307). A first form FITTED on the page.
+  fogLate: { holdDeg: 45, outDeg: -14, night: 0.08, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
   // The fine haze's late light (air.ts fineLateLight), a first form FITTED on the page; no measurement is claimed.
   // Under a sheet the sky's fill is the air straight overhead (air.ts fills), and at Haze's hour (the sun 73.7
   // degrees up) that line looks into the haze's bright ring round the sun; as the sun leaves the zenith the ring
@@ -96,6 +101,17 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // The twilight's linger. The fall above is the light's own, and a frame held at one exposure goes near black a
+  // quarter hour after sunset; the frame's exposure rises 2.5 times by 6 degrees under (EXPOSURE_CURVE, one curve
+  // for every seat), where an eye or a camera at dusk opens far more, so the blue hour (the sun 4 to 8 degrees under,
+  // https://en.wikipedia.org/wiki/Blue_hour) was a dark navy page (MEASURED Dec 12, 2026, Desktop Now Clear, the sky's
+  // top: 18, 54, 137 at sunset, 0, 6, 47 twenty minutes after, 0, 4, 26 thirty minutes after). gain: what the air's
+  // light is shown by at its most, coming in from inDeg[0] to inDeg[1] and going out from outDeg[0] to outDeg[1], by
+  // the sine of the sun's depth. inDeg[0] is the dusk's own first height (DUSK.riseDeg[0], under Snow's and Ice's
+  // hour, the sun 1.78 degrees under) and outDeg[1] stands over the night kinds' hours (the sun 13.46 under and
+  // lower), so every picture's hour stands to the bit. The light never rises as the sun goes down
+  // (tests/sky-twilight-linger.test.ts). AUTHORED for the picture, a first form; no measurement of a real sky.
+  twilightLinger: { gain: 5, inDeg: [-1.8, -7], outDeg: [-7, -12] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
   // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
@@ -201,7 +217,17 @@ export const NIGHT = {
  * behind the numbers.
  */
 export const DUSK = {
-  riseDeg: [-6, -8] as readonly [number, number],
+  // riseDeg was [-6, -8], the night's own start: between the sun about 2 and 6 degrees under, the day's air had
+  // fallen and no ground had come in, and the whole frame went near black, darker than with the sun 8 under
+  // (MEASURED by the map's seat on Now, built f94383b7: 4:42 AM, sun 7.95 under, sky low left 22, 29, 46, sea
+  // 8, 12, 25; 5:00 AM, sun 5.23 under, 19, 19, 20 and 2, 3, 10; and by the small icons' seat in the film, frame
+  // 1717, a black pane for a quarter second as the hour runs back through it). Civil twilight is the brightest of
+  // the three (STATED: https://en.wikipedia.org/wiki/Twilight#Civil_twilight). So the ground comes in from just
+  // under the Snow's and the Ice's own hour (1.78 under, which stands to the bit) and is whole by riseDeg[1]; over
+  // holdDeg it is shown as the frame shows it at holdDeg (the share over the exposure's rise from there), so the
+  // frame does not fall through a hole on the way to the dusk. From holdDeg down it is as it was. A first form
+  // FITTED on the page; no measurement of a real twilight is behind the two heights.
+  riseDeg: [-1.8, -5] as readonly [number, number], holdDeg: -8,
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
   tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
@@ -1364,10 +1390,15 @@ export const FAR_AIR = {
   // keepDeg[1] and higher: the twilight's blue from above the layer does not come down through it. FITTED on the
   // Desktop Now page at 4:00, 5:40, 6:40, 7:40 and 8:10 PM for a tan sky that dims evenly to sunset (before: 61, 39, 21
   // at 4:00 PM, 11, 4, 6 at 6:40 PM and a navy 2, 17, 48 at 8:10 PM with the sun still up, MEASURED Dec 11, 2026).
+  // night: the share of the hold's light, as the frame shows it, that the wall keeps from the dusk's end all night, the
+  // dusk's fall ending on it and not on nothing: blown dust is still there after dark and is seen by the town's light
+  // thrown up into it (https://en.wikipedia.org/wiki/Skyglow), where the sky was a black page with no dust in it
+  // (MEASURED Dec 12, 2026, Desktop Now Dust at 10 PM: sky 17, 14, 19, the top 4, 5, 14). AUTHORED, a first form. 0 for
+  // smoke, whose night page already stands brown (MEASURED at the same read, Smoke at 10 PM: sky 53, 35, 25).
   swallow: {
-    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
-    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
-  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
+    dust: { share: [0.9, 0.75, 0.55], sunDeg: [45, 70], wall: 4, hold: 19, dusk: [-8, 30, 1], night: 0.04, keep: [1, 0.55, 0.2], keepDeg: [2, 14] },
+    smoke: { share: [0.5, 0.4, 0.3], sunDeg: [8, 30], wall: 1, hold: 19, dusk: [-8, 30, 1], night: 0, keep: [1, 0.5, 0.16], keepDeg: [2, 20] },
+  } as Readonly<Record<string, { share: readonly [number, number, number]; sunDeg: readonly [number, number]; wall: number; hold: number; dusk: readonly [number, number, number]; night: number; keep: readonly [number, number, number]; keepDeg: readonly [number, number] }>>,
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;

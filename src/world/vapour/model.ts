@@ -8,7 +8,7 @@ export type Vec3 = [number, number, number];
 const erfc = (x: number): number => { const t = x * x; const e = Math.sqrt(Math.max(1 - Math.exp(-t * (1.2732395 + 0.147 * t) / (1 + 0.147 * t)), 0)); return 1 - (x < 0 ? -e : e); };
 /** A small light of light() (its nearby: a flash's source): centre and radius in the model's own space, metres, and its linear colour at its own surface. */
 export interface ModelNear { centreM: Vec3; radiusM: number; colour: Vec3 }
-export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3; /** light()'s nearby lights; left out: none. */ near?: readonly ModelNear[] }
+export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3; /** light()'s nearby lights; left out: none. */ near?: readonly ModelNear[]; /** The sky's own light behind the body (the soft panorama on the eye's line), for a kind's air; left out: none. */ behind?: Vec3 }
 export interface ModelScene {
   seed: number;
   /** Fitted lobes, object space: x, y, z of the centre and the radius, metres. */
@@ -167,7 +167,7 @@ export function makeVapourModel(scene: ModelScene) {
     const d = hollow(p);
     fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; slope = 0;
     if (d > 0) return 0;
-    const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
+    const even = Math.max(VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven, kind.milk); // at rest: the glass is not going; a kind's own milk
     const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
     const cs = VAPOUR.carryScale / tileM;
     const bs = VAPOUR.baseScale / tileM, es = VAPOUR.eddyScale / tileM;
@@ -193,7 +193,7 @@ export function makeVapourModel(scene: ModelScene) {
       const fine = (c: number) => noise(qf[0] * fs + 0.37, qf[1] * fs + 0.11, qf[2] * fs / VAPOUR.fineStretch + 0.59, c);
       const fil0 = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, fine(2));
       let fil = fil0;
-      const ev = Math.max(even, hzS) * (1 - VAPOUR.formEdgeWisp[0] * smoothstep(VAPOUR.formEdgeWisp[1], VAPOUR.formEdgeWisp[2], thinS) * (1 - hzS)); hzKeep = Math.max(hzKeep, hzS); // the haze is even; a body's thin edge keeps its threads
+      const ev = Math.max(Math.max(even, hzS) * (1 - VAPOUR.formEdgeWisp[0] * smoothstep(VAPOUR.formEdgeWisp[1], VAPOUR.formEdgeWisp[2], thinS) * (1 - hzS)), kind.milk); hzKeep = Math.max(hzKeep, hzS); // the haze is even; a body's thin edge keeps its threads
       if (ev > 0) { eat = mixn(eat, VAPOUR.formGap, ev); fil = mixn(fil, VAPOUR.formMilk, ev); }
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
@@ -314,7 +314,8 @@ export function makeVapourModel(scene: ModelScene) {
         }
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * kind.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * kind.horizonShare + Lt.seaUp[c] * kind.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade + nearL[c]) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          const floor = kind.air > 0 && Lt.behind ? Lt.behind[c] * kind.air / Math.max(kind.bright, 1e-4) : 0; // a kind's air: not under its share of the sky's light behind it
+          col[c] += T * a * Math.max(Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade + nearL[c], floor) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }

@@ -80,12 +80,12 @@ describe('family-sun-carry: the row\'s sun becomes the week\'s by its carry, not
     expect(drawer).toContain('key = `${weekKey}${rides ? \'|row\' : \'\'}`;');
     expect(drawer).toContain('const over = rides && carry > 0 ? (cuts.get(WEEK_CUT) ?? cuts.set(WEEK_CUT, iconPieces(code as PlateCode, span, scale, \'one\').filter((piece) => piece.fire === true)).get(WEEK_CUT)!) : [];');
     expect(drawer).toContain('[[piece, true, Math.min(1, (1 - carry) / (1 - CARRY.rowWhole)), piece.nearerM ?? 0], ...over.filter((to) => to.name === piece.name).map((to): [IconPiece, boolean, number, number] => [to, false, carry, (to.nearerM ?? 0) + CARRY.overNearer * span])]');
-    expect(drawer).toContain('clothes.get(`${row ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? \'|mirror\' : \'\'}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)));');
+    expect(drawer).toContain('clothes.get(`${row && piece.fire ? key : weekKey}|${piece.name}|${piece.mesh.positions.length}${led ? \'|mirror\' : \'\'}`, () => piece.mesh, carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)), keeps);');
     expect(drawer).toContain('one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1) * share);');
     // The week's sun ahead: made at the rest's `step`, met at the door, asked and not drawn in a frame.
     expect(drawer).toContain('if (rides && carry === 0 && pieces.some((piece) => piece.fire === true)) {');
     expect(drawer).toContain('seat.ahead = `${code}|${scale}|${size(step)}`;');
-    expect(drawer).toContain('const ahead = clothes.get(`${seat.ahead}|${piece.name}|${piece.mesh.positions.length}${led ? \'|mirror\' : \'\'}`, () => piece.mesh, carried(piece, dressOf(piece, scale, 1, led)));');
+    expect(drawer).toContain('const ahead = clothes.get(`${seat.ahead}|${piece.name}|${piece.mesh.positions.length}${led ? \'|mirror\' : \'\'}`, () => piece.mesh, carried(piece, dressOf(piece, scale, 1, led)), keeps);');
     expect(drawer).toContain('if (way.open) { put(ahead.dress, pass, model); if (way.more) return; }');
     // The door's other wears go by the same word, so a rest's own wear is never met twice and the other three always are.
     expect(drawer).toContain('const plain = s !== scale && row === rides;');
