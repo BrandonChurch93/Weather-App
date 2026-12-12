@@ -44,7 +44,9 @@ function staged() {
   const format = { layout: 'iphone', width: config.sizes.iphone.width, height: config.sizes.iphone.height, pixelRatio: 1, tier: 'low', capture: false, diagnostic: null };
   const frame = stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
   const week = frame.objects.filter((object) => object.part === 'platforms');
-  return { ...frame, objects: [...frame.objects, ...week.slice(0, 2).map((object) => ({ ...object, id: `${object.id}.dome`, part: ROW, box: [object.box[0], object.box[0] * THIN, object.box[2]] }))] } as typeof frame;
+  // The values are not wired here, so no icon holds a code; one is written in, for a row with no code at all does not stand (`rowBare`, tests/family-no-forecast.test.ts).
+  const held = frame.objects.map((object) => (object.part === 'small-icons' ? { ...object, values: { ...object.values, code: 'I01' } } : object));
+  return { ...frame, objects: [...held, ...week.slice(0, 2).map((object) => ({ ...object, id: `${object.id}.dome`, part: ROW, box: [object.box[0], object.box[0] * THIN, object.box[2]] }))] } as typeof frame;
 }
 /** A lathed plate's highest point and the radii its points carry (the roll's is one of them). */
 const lathed = (mesh: { positions: Float32Array; radius: Float32Array }) => { let top = -Infinity; const rolls: number[] = []; for (let i = 0; i < mesh.radius.length; i += 1) { top = Math.max(top, mesh.positions[3 * i + 1]); rolls.push(mesh.radius[i]); } return { top, rolls }; };

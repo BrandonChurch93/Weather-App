@@ -2,7 +2,7 @@
 // page's slab"): the stage's ride hands a slab five numbers and the land draws its body grown about the point they name.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARRY, carriedBy, carryDropM, carryInto, countryStands } from '../src/world/land/cross';
+import { CARRY, carriedBy, carryDropM, carryInto, chartStands, countryStands, pieceIn } from '../src/world/land/cross';
 
 const five = { carryGrow: 4, carryX: 0.3, carryZ: -0.2, carryFromX: 1, carryFromZ: 2 };
 const at = (m: number[], p: readonly [number, number, number]): number[] => [0, 1, 2].map((row) => m[row]! * p[0] + m[4 + row]! * p[1] + m[8 + row]! * p[2] + m[12 + row]!);
@@ -68,6 +68,21 @@ describe('the carry of a slab', () => {
   });
   it('the Map\'s clouds ride the carried country', () => {
     expect(readFileSync('src/world/land/clouds.ts', 'utf8')).toMatch(/carryInto\(model\.elements, carried\)/);
+  });
+  it('the Rain layer\'s light on the land goes with the cell\'s glass: whole with no carry, none before the camera is near, never up again', () => {
+    expect(chartStands({})).toBe(1);
+    expect(chartStands({ values: { carryShare: 0 } })).toBe(1);
+    expect(chartStands({ values: { carryShare: CARRY.chart[1] } })).toBe(0);
+    expect(CARRY.chart[1]).toBeLessThanOrEqual(0.5);
+    let last = 1;
+    for (let s = 0; s <= 1.0001; s += 0.01) { const now = chartStands({ values: { carryShare: s } }); expect(now).toBeLessThanOrEqual(last + 1e-12); expect(last - now).toBeLessThan(0.06); last = now; }
+    expect(readFileSync('src/world/land/index.ts', 'utf8')).toMatch(/far \* chartStands\(object\)/);
+  });
+  it('the Storm\'s piece is drawn where no share is told, and in a carry only past `pieceFrom`', () => {
+    expect(pieceIn({})).toBe(true);
+    expect(pieceIn({ values: { carryShare: CARRY.pieceFrom } })).toBe(false);
+    expect(pieceIn({ values: { carryShare: CARRY.pieceFrom + 0.01 } })).toBe(true);
+    expect(readFileSync('src/world/land/storm.ts', 'utf8')).toMatch(/if \(!pieceIn\(object\)\) return;/);
   });
   it('both drawers lay their body under the carry', () => {
     for (const file of ['src/world/land/index.ts', 'src/world/land/storm.ts']) expect(readFileSync(file, 'utf8')).toMatch(/carryInto\(model\.elements, carried\)/);
