@@ -260,6 +260,12 @@ export interface GlassDress {
    */
   level(heightM: number, leanX: number, leanZ: number, radiusM: number): void;
   /**
+   * The body's bubbles for the draws that follow (until it is called again), where they move: up to four, each a point
+   * in the body's own frame and a radius, metres (a radius of 0: none). Never called: as dressed. Throws where the dress
+   * named no `bubbles`.
+   */
+  bubbles(at: readonly (readonly [number, number, number, number])[]): void;
+  /**
    * The body's forming for the draws that follow (until it is called again), as the large cloud reads its own arrival:
    * `vapour` 0 to 1, how far the vapour has gathered into the outline (a soft cover of light()'s own colours, at the
    * outline first, over the core last); `glass` 0 to 1, how far the glass is clear (from its core outward); `opacity`
@@ -651,6 +657,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!own.uLevel) throw new Error('GlassDress.level: the dress named no `level`');
     (own.uLevel.value as THREE.Vector4).set(heightM, leanX, leanZ, Math.max(0, radiusM));
   }
+  function bubbles(at: readonly (readonly [number, number, number, number])[]): void {
+    if (!own.uSmallBubble) throw new Error('GlassDress.bubbles: the dress named no `bubbles`');
+    (own.uSmallBubble.value as THREE.Vector4[]).forEach((v, k) => v.set(...(at[k] ?? ([0, 0, 0, 0] as const))));
+  }
   function arrival(glass: number, vapour: number, opacity: number): void {
     const unit = (x: number) => Math.min(1, Math.max(0, x));
     // A shell has no vapour of its own: the glass's share and the body's opacity are all its forming reads.
@@ -676,5 +686,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, arrival, disc, milkLight, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, level, bubbles, arrival, disc, milkLight, fireLight, warmBuffers };
 }
