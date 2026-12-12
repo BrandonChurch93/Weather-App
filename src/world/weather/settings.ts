@@ -636,6 +636,14 @@ export const SNOW = {
   /** A flake comes out of the cloud and goes into the water by its own size: the shares of its fall over which it grows from nothing and goes to nothing. */
   ends: { grow: 0.1, melt: 0.08 },
   /**
+   * The plain snow in a box under the Map's cloud (the carry's share, RAIN.box.share): it falls from the box's top to
+   * its foot, the land, by that share, and the open fall beside it by what is left. `size`: the eye stands about twice
+   * as far from the Map's cloud as from the cloud over the sea, so a small flake is drawn this many times its own size
+   * (a starting number by eye on the Desktop frame: at 1 a flake was one pixel of 1,408; the driven fleck in its box is
+   * about as large). The large flakes are left out there.
+   */
+  gap: { size: 2 },
+  /**
    * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
    * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
    * shown), which goes by the wind; `vary`: a flake's own share more or less; `scatterDeg`: about the wind, in depth;

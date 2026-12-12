@@ -32,6 +32,21 @@ export function snowBox(object: WorldObject): SnowBox {
 }
 
 /**
+ * How far a fall is carried into its box under a cloud, 0 to 1, as the rain reads it (the stage's word RAIN.box.share;
+ * a gap said with no share is the box whole): 0 the open fall, 1 the fall in the box, between a move of the two.
+ */
+export function boxShare(object: WorldObject): number {
+  const said = object.values[RAIN.box.share];
+  return typeof said === 'number' ? Math.min(Math.max(said, 0), 1) : (num(object.values[RAIN.box.states]) ?? 0) > 0 ? 1 : 0;
+}
+
+/** The box a plain snow falls in when it is carried under a cloud: from its top to its own foot (in the fold the gap is the box's own height). */
+export function snowInBox(object: WorldObject): SnowBox {
+  const box = snowBox(object);
+  return { ...box, floor: Math.max(box.top - (box.h ?? box.top), 0) };
+}
+
+/**
  * Whether a driven fleck stands nearer the eye than its own object's box (the eye looks down the z axis): such a fleck
  * is drawn after the glass (SNOW.driving.nearPass), never before it. The stage may stand the snow's box behind the
  * sculpture, and the snow is then drawn before the sculpture; a fleck in front of it would write its depth over its
@@ -116,26 +131,27 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     let shown = 0, asked = 0, driving = false, opened = 0;
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
     for (const object of objects) {
-      const box = snowBox(object);
+      const box = snowBox(object), gapBox = snowInBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame), wind: snowWind(frame.events, { bars: frame.motionBars, loopSeconds: loopS, beatsPerBar: MOTION.beatsPerBar, loopBars: MOTION.loopBars, reducedMotion: reduced }) };
-      // A driven snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
-      // fall by the snow's word, and through a move the open stream beside it, each by its share of the whole.
-      const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0, tier = frame.format.tier, set = SNOW.driving.boxed;
+      // A snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
+      // fall by the snow's word, and through a move the open fall beside it, each by its share of the whole. The plain
+      // snow in its box falls from the box's top to its foot (SNOW.gap), not to the water under the land.
+      const boxed = boxShare(object), tier = frame.format.tier, set = SNOW.driving.boxed;
       driving = driving || air.driving;
       for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false]) {
-        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
+        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox && air.driving ? set.times[tier === 'final' ? 'high' : tier] : 1);
         asked += list.length;
         for (const flake of list) {
-          // Under a cloud that says its gap the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
-          if (flake.large && !air.driving && (num(object.values[RAIN.box.states]) ?? 0) > 0) continue;
-          const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
+          // In its box under a cloud the fall is seen from far: a large flake there is smaller than the screen can show whole, and is left out.
+          if (flake.large && !air.driving && inBox) continue;
+          const now = flakeAt(flake, loop, loopS, inBox && !air.driving ? gapBox : box, air, MOTION.S, reduced, inBox);
           // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
           if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
           // Where type stands a flake gives way (flakeKeeps): the open fall before a level eye, not a box under a cloud on the Map.
           const keeps = air.view && !inBox ? flakeKeeps(frame, air.eye, air.view[2], now) : 1;
           if (!(keeps > (air.driving ? SNOW.type.fleck : 0))) continue;
-          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? set.size * boxed : 1 - boxed) * keeps;
+          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? (air.driving ? set.size : SNOW.gap.size) * boxed : 1 - boxed) * keeps;
           // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
           const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
           // THE TABLE OF DRAWS IS LAW (fault 163): a flake that would open a draw past the level's most is not drawn in this
