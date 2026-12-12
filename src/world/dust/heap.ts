@@ -3,14 +3,15 @@
 // z toward the eye), from the stream's own numbers, so it lies where the glass is. Pure: numbers in, arrays out.
 import { hashToUnit } from '../../core/random';
 import { STREAMS } from '../glass/streams';
-import { HEAP } from './settings';
+import { streamWay } from './run';
+import { HEAP, RUN } from './settings';
 
 const RAD = Math.PI / 180;
 
 export interface HeapMesh {
   positions: Float32Array;
   normals: Float32Array;
-  /** For each point: how far along the heap it lies (0 upwind to 1 at the curl) and its height as a share of the greatest. */
+  /** For each point: how far along the heap it lies (0 upwind to 1 at the curl), its height as a share of the greatest, and how much dust is there (0 none to 1 all of its grains; a point of the film has no height). */
   heap: Float32Array;
   indices: Uint16Array;
 }
@@ -30,11 +31,24 @@ export function heapHeight(seed: number, u: number, v: number): number {
   const H = HEAP, peak = H.rise / (H.rise + H.fall), top = peak ** H.rise * (1 - peak) ** H.fall;
   const along = (Math.max(u, 0) ** H.rise * Math.max(1 - u, 0) ** H.fall) / top;
   const across = Math.max(Math.cos((v - 0.5) * Math.PI), 0) ** H.across;
-  // The lumps: a value noise of the seed, smooth between its corners.
-  const fx = u * H.lumps[0], fy = v * H.lumps[1], ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+  return along * across * (H.lumpKeep + (1 - H.lumpKeep) * lumpAt(seed, u * H.lumps[0], v * H.lumps[1]));
+}
+
+/** The lumps: a value noise of the seed, smooth between its corners. */
+function lumpAt(seed: number, fx: number, fy: number): number {
+  const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
   const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), at = (i: number, j: number) => hashToUnit(seed, i, j);
-  const lump = (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy;
-  return along * across * (H.lumpKeep + (1 - H.lumpKeep) * lump);
+  return (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy;
+}
+
+/** How much dust the film holds on a stream at a place (w along its length, v round the tube, both 0 to 1): fullest at `peak`, none at its ends and at the tube's two edges, in patches. */
+export function filmDust(seed: number, stream: number, w: number, v: number): number {
+  const F = HEAP.film, [a, b] = F.ends, peak = F.peak;
+  // The outline's own powers put its greatest at a / (a + b); it is read at the place that maps `peak` there.
+  const at = a / (a + b), q = w <= peak ? (w / peak) * at : at + ((w - peak) / (1 - peak)) * (1 - at);
+  const along = (Math.max(q, 0) ** a * Math.max(1 - q, 0) ** b) / (at ** a * (1 - at) ** b);
+  const edge = Math.sqrt(Math.max(Math.sin(Math.PI * v), 0));
+  return Math.min(1, F.most * (F.streams[stream] ?? 0) * along * edge * (F.patchKeep + (1 - F.patchKeep) * lumpAt(seed + 31 * (stream + 1), w * F.patches[0], v * F.patches[1])));
 }
 
 /** The heap and its grains as one mesh for a box `widthM` wide. */
@@ -50,6 +64,22 @@ export function heapMesh(widthM: number, seed: number): HeapMesh {
     const f = face(H.along[0] + (H.along[1] - H.along[0]) * u, (v - 0.5) * 2 * H.roundDeg), lift = heapHeight(seed, u, v) * H.tall * widthM - H.sink * f.r;
     return [f.at[0] + f.out[0] * lift, f.at[1] + f.out[1] * lift, f.at[2] + f.out[2] * lift];
   };
+  // The film first, so the heap is drawn over it: a sheet on the eye's side of each stream, along the stream's own way.
+  const F = H.film, nRun = RUN.cut[0], nCurl = RUN.cut[1];
+  STREAMS.three.forEach((s, index) => {
+    const way = streamWay(widthM, index, nRun, nCurl), from = Math.round(F.from * nRun), to = nRun + Math.round(F.to * (nCurl - 1)), first = P.length / 3;
+    for (let k = from; k <= to; k++) for (let j = 0; j <= F.across; j++) {
+      const p = way[k]!, v = j / F.across, deg = F.roundDeg[0] + (F.roundDeg[1] - F.roundDeg[0]) * v, c = Math.cos(deg * RAD), e = Math.sin(deg * RAD);
+      // The tube's own section there: a blade toward the tail (as many times thinner to the eye as it is wider), round on the curl.
+      const blade = k < nRun ? 1 + s.blade * (1 - k / nRun) ** 2 : 1, out = (1 + F.lift) * p.r, w = (k - from) / (to - from);
+      P.push(p.x + p.nx * out * c, p.y + p.ny * out * c, widthM * s.z + (out / (blade * blade)) * e); N.push(p.nx * c, p.ny * c, e); A.push(w, 0, filmDust(seed, index, w, v));
+    }
+    for (let k = 0; k < to - from; k++) for (let j = 0; j < F.across; j++) {
+      const a = first + k * (F.across + 1) + j, b = a + F.across + 1;
+      I.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  });
+  const heapFirst = P.length / 3;
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
     const u = i / nu, v = j / nv, e = 0.5 / Math.max(nu, nv), p = place(u, v);
     // The normal: across the two ways of the grid, by its neighbours.
@@ -57,10 +87,11 @@ export function heapMesh(widthM: number, seed: number): HeapMesh {
     const ax = a1[0] - a0[0], ay = a1[1] - a0[1], az = a1[2] - a0[2], bx = b1[0] - b0[0], by = b1[1] - b0[1], bz = b1[2] - b0[2];
     let nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    P.push(...p); N.push(nx, ny, nz); A.push(u, heapHeight(seed, u, v));
+    const h = heapHeight(seed, u, v);
+    P.push(...p); N.push(nx, ny, nz); A.push(u, h, Math.min(1, h / H.edge));
   }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    const a = i * (nv + 1) + j, b = a + nv + 1;
+    const a = heapFirst + i * (nv + 1) + j, b = a + nv + 1;
     I.push(a, a + 1, b, b, a + 1, b + 1);
   }
   // The grains: each a small four-sided point standing on the glass's face, more of them near the heap than far from it.
@@ -74,7 +105,7 @@ export function heapMesh(widthM: number, seed: number): HeapMesh {
     const corner = (da: number, db: number, up: number) => {
       P.push(f.at[0] + tx * da * size + wx * db * size + f.out[0] * up * size, f.at[1] + ty * da * size + wy * db * size + f.out[1] * up * size, f.at[2] + wz * db * size + f.out[2] * up * size);
       const l = Math.hypot(da, db, 1) || 1;
-      N.push((f.out[0] + tx * da + wx * db) / l, (f.out[1] + ty * da + wy * db) / l, (f.out[2] + wz * db) / l); A.push(u, 0);
+      N.push((f.out[0] + tx * da + wx * db) / l, (f.out[1] + ty * da + wy * db) / l, (f.out[2] + wz * db) / l); A.push(u, 0, 1);
     };
     corner(-1, -1, 0); corner(1, -1, 0); corner(1, 1, 0); corner(-1, 1, 0); corner(0, 0, G.tall);
     I.push(first + 1, first, first + 4, first + 2, first + 1, first + 4, first + 3, first + 2, first + 4, first, first + 3, first + 4);

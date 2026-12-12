@@ -26,7 +26,7 @@ import { lightOf } from '../light/frame';
 import { landStands, type LandStanding } from './top';
 import { landGrid, type GridRectangle } from './projection';
 import { GRAIN } from '../weather/settings';
-import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, hourSpan, standsBy } from './cross';
+import { atHour, carriedBy, carryDropM, carryInto, carryTop, chartStands, countryStands, crossOf, hourSpan, slowThroughLowM, standsBy } from './cross';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
@@ -207,8 +207,10 @@ export function rideM(slab: WorldObject, builtToM: number): number {
  * In a carry the country's own going is added to the arrival's (./cross.ts, `carryDropM`).
  */
 export function standM(slab: WorldObject, builtToM: number, share: number, highestM: number): number {
-  const ride = rideM(slab, builtToM), told = comeDropM(standsBy(slab.arrival), highestM) + carryDropM(countryStands(slab), builtToM, highestM, COME.underM);
-  return comeDropM(share, highestM) + (ride < 0 ? Math.min(ride, told) : ride + told);
+  // Each drop is slow through the low ground (./cross.ts, `slowThroughLowM`): the stage's ride to the depth the ground is all under, the two shares to their own.
+  const deepM = highestM + COME.underM, low = (dropM: number, toM: number): number => slowThroughLowM(dropM, toM, builtToM);
+  const ride = rideM(slab, builtToM), told = low(comeDropM(standsBy(slab.arrival), highestM), deepM) + carryDropM(countryStands(slab), builtToM, highestM, COME.underM);
+  return low(comeDropM(share, highestM), deepM) + (ride < 0 ? Math.min(low(ride, highestM), told) : ride + told);
 }
 
 /** A sun's height, degrees, from how far up its direction points. */
@@ -705,7 +707,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       settled: () => { const temp = given.tempRead?.() ?? null, wind = given.windRead?.() ?? null, rain = given.rainRead?.() ?? null; if (temp !== tempMet || wind !== windMet || rain !== rainMet) { tempMet = temp; windMet = wind; rainMet = rain; const more = [temp, wind, rain].filter((read): read is Promise<void> => read !== null); both = more.length > 0 && reading ? Promise.all([reading, ...more]).then(() => undefined) : null; } return both ?? reading; }, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, flow: one?.flow?.drawn.triangles ?? null, topM: one ? one.wallM : null, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, step: stepNow, drawn, lighter: one ? [...one.lighter.keys()] : [], towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, flow: one?.flow?.drawn.triangles ?? null, topM: one ? one.wallM : null, highestM: one ? one.land.highest.y : null, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, step: stepNow, drawn, lighter: one ? [...one.lighter.keys()] : [], towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); for (const picture of kept) picture.dispose(); holders?.forEach((one) => one.dispose()); for (const layout of stoodFor) landStands(layout, null); stoodFor.clear(); },
     };
