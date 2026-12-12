@@ -1144,7 +1144,14 @@ export const LOW_GLOW = {
   // Drawn and dropped: 0.35 to 1.45 with ownThin 0.3 and the power 3, a long hard needle. Level still, as the ruling
   // asks: its middle keeps one height over the line. The ring's mean (./air.ts) counts the end's two shares and the
   // bell, not the thinning. A FIRST FORM.
-  ownLiftDeg: 1.15, ownEnd: [0.3, 1.1] as readonly [number, number], ownThin: 0.45, ownFall: 2,
+  // ownEnd and ownThin again, Dec 12, 2026 (KINDS' find of 7:01 AM MT on the film's close-up of Snow: "a flat orange
+  // streak with a pointed right end ... it reads as a cut bar, not a sun or a glow"). At 0.3 to 1.1 with ownThin 0.45
+  // the streak kept its whole light for a third of its reach and then ran to a point: a spearhead. The picture's strip
+  // ends blunt and soft and has no point. Now it dims from 0.1 of its reach to 1.3 and thins only to 0.85 of its
+  // height: a soft band that goes out. The two shares still sum to 1.4, so the ring's mean and every fill are as
+  // they were, to the bit. LACKS: the picture's strip is broken into two or three bright patches and lies on a dark
+  // far band; ours is one even band over open water.
+  ownLiftDeg: 1.15, ownEnd: [0.1, 1.3] as readonly [number, number], ownThin: 0.85, ownFall: 2,
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
   // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
