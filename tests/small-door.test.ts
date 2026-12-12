@@ -79,10 +79,9 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
       // AT REST and through a bar of it (the mark's levels, MOTION 7.1): nothing.
       expect(made(count, () => drawFrame(ring, frame, hours))).toEqual({ programs: 0, buffers: 0 });
       expect(made(count, () => { for (let n = 1; n <= 48; n += 1) drawFrame(ring, { ...frame, motionBars: n / 48 }, hours); })).toEqual({ programs: 0, buffers: 0 });
-      // THE WAYS IN: no program; their levels' buffers are not made ahead (the ruling's (b)).
+      // THE WAYS IN: no program, and no buffer either since the stars left the eighths (Dec 12, 2026: every hour wears its one forming dress, which the door made; before, the stars' levels were made on the way in and this line asked for more than 0).
       const ways = made(count, () => { for (const objects of opening(frame, 48)) drawFrame(ring, frame, objects); });
-      expect(ways.programs).toBe(0);
-      expect(ways.buffers).toBeGreaterThan(0);
+      expect(ways).toEqual({ programs: 0, buffers: 0 });
       // A fade (reduced motion's way in), the sun's step, a low sun, the eye's step, a step of width over the two sizes' line, other codes, other kinds, the other layouts: no program.
       const steps: Record<string, () => void> = {
         fade: () => { for (let n = 1; n < 8; n += 1) drawFrame(ring, frame, hours.map((object) => ({ ...object, arrival: { way: 'fade', share: n / 8, vapour: 1, glass: 1, opacity: n / 8, weatherBorn: true } })) as unknown as WorldObject[]); },

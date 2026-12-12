@@ -40,28 +40,53 @@ export const LAUNCH_FLAGS = [
 /** The list as it was before O23, for comparison only (`node tests/still-clock.mjs --plain`): the odd take lives here. */
 export const PLAIN_FLAGS = LAUNCH_FLAGS.filter((flag) => flag !== '--disable-gpu-rasterization');
 
-/** This machine's browser: CHROMIUM_PATH, then the workspace's pinned Chromium, then a system one. */
-export function findBrowser() {
-  const tried = [];
+/**
+ * Where a browser may stand on a machine, in the order tried: CHROMIUM_PATH, then Playwright's own folder of
+ * browsers (the newest build first), then a system one. Playwright keeps its browsers under `~/.cache` on Linux and
+ * under `~/Library/Caches` on a Mac, and names the build's folder by the chip (READ in playwright-core 1.65.2,
+ * EXECUTABLE_PATHS: `chrome-mac-arm64` and `chrome-mac-x64` hold "Google Chrome for Testing.app"; builds before it
+ * held `chrome-mac/Chromium.app`). NOT RUN on a Mac: the Mac's lines here are from that reading alone.
+ * `machine` is handed in by the test: `{ env, home, platform, has(path), names(folder) }`.
+ */
+export function browserCandidates(machine) {
+  const { env, home, platform, has, names } = machine;
   const candidates = [];
-  if (process.env.CHROMIUM_PATH) candidates.push(process.env.CHROMIUM_PATH);
-  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), '.cache', 'ms-playwright');
-  if (existsSync(cache)) {
-    const builds = readdirSync(cache).filter((name) => /^chromium-\d+$/.test(name)).sort().reverse();
+  if (env.CHROMIUM_PATH) candidates.push(env.CHROMIUM_PATH);
+  const caches = env.PLAYWRIGHT_BROWSERS_PATH
+    ? [env.PLAYWRIGHT_BROWSERS_PATH]
+    : platform === 'darwin'
+      ? [join(home, 'Library', 'Caches', 'ms-playwright'), join(home, '.cache', 'ms-playwright')]
+      : [join(home, '.cache', 'ms-playwright')];
+  const chromeForTesting = ['Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'];
+  const chromiumApp = ['Chromium.app', 'Contents', 'MacOS', 'Chromium'];
+  for (const cache of caches) {
+    if (!has(cache)) continue;
+    const builds = names(cache).filter((name) => /^chromium-\d+$/.test(name))
+      .sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)));
     for (const build of builds) {
       candidates.push(join(cache, build, 'chrome-linux64', 'chrome'), join(cache, build, 'chrome-linux', 'chrome'));
-      candidates.push(join(cache, build, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'));
+      candidates.push(join(cache, build, 'chrome-linux-arm64', 'chrome'));
+      for (const folder of ['chrome-mac-arm64', 'chrome-mac-x64', 'chrome-mac']) {
+        candidates.push(join(cache, build, folder, ...chromeForTesting), join(cache, build, folder, ...chromiumApp));
+      }
     }
   }
   candidates.push(
     '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
   );
-  for (const path of candidates) {
-    tried.push(path);
-    if (existsSync(path)) return path;
-  }
-  throw new Error(`No Chromium found on this machine. Set CHROMIUM_PATH. Tried:\n${tried.join('\n')}`);
+  return candidates;
+}
+
+/** This machine's browser: the first of `browserCandidates` that is there. */
+export function findBrowser() {
+  const candidates = browserCandidates({
+    env: process.env, home: homedir(), platform: process.platform, has: existsSync, names: (folder) => readdirSync(folder),
+  });
+  const found = candidates.find((path) => existsSync(path));
+  if (found) return found;
+  throw new Error(`No Chromium found on this machine. Set CHROMIUM_PATH. Tried:\n${candidates.join('\n')}`);
 }
 
 const TYPES = {

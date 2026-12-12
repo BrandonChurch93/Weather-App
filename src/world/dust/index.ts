@@ -51,7 +51,7 @@ export function createHeapDrawer(context: PartContext): PartDrawer {
   const H = HEAP, seed = hashName(context.seed, H.part);
   const move = new Vector4(0, H.slide, H.slides, 0), matter = new Vector4(H.albedo[0], H.albedo[1], H.albedo[2], 1);
   const material = new ShaderMaterial({
-    uniforms: { uHeapMove: { value: move }, uHeapWide: { value: 1 }, uHeapLook: { value: new Vector4(H.grainsAcross, H.dark, H.fill, H.key) }, uHeapMatter: { value: matter }, uHeapCreep: { value: H.creepCells } },
+    uniforms: { uHeapMove: { value: move }, uHeapWide: { value: 1 }, uHeapLook: { value: new Vector4(H.grainsAcross, H.dark, H.fill, H.key) }, uHeapMatter: { value: matter }, uHeapCreep: { value: H.creepCells }, uHeapHeld: { value: new Vector4(H.held.none, H.held.soft, H.held.haze, H.held.brownFrom) }, uHeapPale: { value: new Vector4(H.film.pale[0], H.film.pale[1], H.film.pale[2], H.film.gain) }, uHeapGain: { value: new Vector3(H.gain, H.film.glint, H.film.glintBy) } },
     vertexShader: HEAP_VERT, fragmentShader: HEAP_FRAG, transparent: true, premultipliedAlpha: true, depthTest: true, depthWrite: true, side: DoubleSide,
   });
   material.toneMapped = false;
@@ -64,7 +64,7 @@ export function createHeapDrawer(context: PartContext): PartDrawer {
     const mesh = heapMesh(wide, seed);
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
-    geometry.setAttribute('aHeap', new BufferAttribute(mesh.heap, 2));
+    geometry.setAttribute('aHeap', new BufferAttribute(mesh.heap, 3));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; triangles = mesh.indices.length / 3;
     material.uniforms.uHeapWide!.value = wide; move.w = H.tall * wide;
@@ -118,7 +118,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.soft) },
       uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
       uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
-      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunSpeck: { value: new Vector2(R.grain.round[0], R.grain.round[1]) }, uRunFade: { value: R.cloud.full * (1 + DUST_EVENTS.gust.more) }, uRunWisp: { value: new Vector4(R.cloud.threads, R.cloud.wind, R.cloud.fine, R.cloud.between) }, uRunGold: { value: new Vector3(R.cloud.gold[0], R.cloud.gold[1], R.cloud.gold[2]) }, uRunFinger: { value: new Vector2(R.cloud.streaks, R.cloud.reach) }, uRunBend: { value: new Vector3(R.cloud.lean, R.cloud.bend, R.cloud.tear) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.least, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
+      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunSpeck: { value: new Vector2(R.grain.round[0], R.grain.round[1]) }, uRunFade: { value: R.cloud.full * (1 + DUST_EVENTS.gust.more) }, uRunBank: { value: new Vector4(3 * STREAMS.three.length - 0.5, R.bank.body, R.bank.shade, R.bank.weight) }, uRunBankShade: { value: R.bank.shadeFrom }, uRunPale: { value: R.plumeBrown }, uRunVeil: { value: new Vector4(R.veil.threads, R.veil.fine, R.veil.between, R.veil.grain) }, uRunGlint: { value: new Vector3(R.speck.pale, R.speck.glint, R.veil.brown) }, uRunWisp: { value: new Vector4(R.cloud.threads, R.cloud.wind, R.cloud.fine, R.cloud.between) }, uRunGold: { value: new Vector3(R.cloud.gold[0], R.cloud.gold[1], R.cloud.gold[2]) }, uRunFinger: { value: new Vector2(R.cloud.streaks, R.cloud.reach) }, uRunBend: { value: new Vector3(R.cloud.lean, R.cloud.bend, R.cloud.tear) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.least, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
     },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
@@ -134,6 +134,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
     geometry.setAttribute('aRun', new BufferAttribute(mesh.run, 4));
     geometry.setAttribute('aPlume', new BufferAttribute(mesh.plume, 2));
     geometry.setAttribute('aOff', new BufferAttribute(mesh.off, 1));
+    geometry.setAttribute('aWide', new BufferAttribute(mesh.wide, 1));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; windM = windMph; triangles = mesh.indices.length / 3;
   };
