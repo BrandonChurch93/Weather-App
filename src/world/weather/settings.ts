@@ -780,9 +780,13 @@ export const ICE = {
    * bounces "2 to 4 times, each bounce lower" (`lower`: each bounce's height as a share of the one before), then
    * skitters `skitterS` along its own way at `driftMS` and slower, lies "2 to 4 beats" and melts over `meltS`. In the
    * fall it is the fleck the shutter leaves of it. Under reduced motion "half the count with one bounce". `grow`: the
-   * share of its fall over which it comes in at the top.
+   * share of its fall over which it comes in at the top. `lastBeats`: the age, in beats from its birth, by which its
+   * melt is done (the lead's order of Dec 11, 2026, 5:28 PM MT): the stage keeps a fall's words on the frame for
+   * FALL_AFTER_BEATS past a move's end (src/motion/settings.ts, 4, kept by D453), so nothing of a fall has a body past
+   * that. Its fall, bounces, skitter and melt take about half of it, so a pellet lies its own share of what is left,
+   * shorter than the "2 to 4 beats" of the words (tests/fall-after.test.ts reads it; tests/rain-ice.test.ts holds the two numbers together).
    */
-  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
+  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, lastBeats: 4, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
   /**
    * The beads that lie on the plate: `count` of them, `sizeM` across and `flat` high for their width, within `reach`
    * of the plate's radius of its middle. They lie still (the plate does not ride the swell yet).
