@@ -37,8 +37,8 @@ describe('film-tool', () => {
     expect(pidFiles()).toEqual(before);
   });
 
-  it('a shot or a cue the cut list does not have, and an --every that is no whole number, stop it too', () => {
-    for (const words of [['--shots', '3,44'], ['--stills', 'no:cue'], ['--every', '0'], ['--every', 'two']]) {
+  it('a shot, a cue or a frame the cut list does not have, and an --every that is no whole number, stop it too', () => {
+    for (const words of [['--shots', '3,44'], ['--stills', 'no:cue'], ['--stills', '999999'], ['--every', '0'], ['--every', 'two']]) {
       const stopped = run(...words);
       expect(stopped.status).toBe(2);
       expect(stopped.stderr.trim().split('\n')).toHaveLength(1);

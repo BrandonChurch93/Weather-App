@@ -23,13 +23,15 @@
 //   --stills=2       a still is kept at every so many steps (each step is read for its light whatever this is)
 //   --over=0.02      how far outside its ends a step's luminance (the frame's, and a tile's) may stand before it is named
 //   --pop=0.05       how far over its due a tile's change from one step to the next may be before it is named a pop
+//                    ABOVE THE PAGE'S OWN REST: the line is --pop over the largest change of a tile between two of
+//                    the steps read at rest before the move (decision D534), and the run prints the line it used
 //   --route=now      the screen
 //
 // WHAT IT IS WORTH. The browser's clock is held and stepped (page.clock), because a still takes longer than a beat
 // here; what a visitor's eye sees between two steps is not drawn. The page is opened with gate=off, as the stepped
 // tests open it. The luminance is of the whole frame, type and all. One browser; run it under the heavy lock.
-// What the tiles do between two steps AT REST is printed beside them (a cloud drifts, a wave moves): weigh --over and
-// --pop against it.
+// What the tiles do between two steps AT REST is printed beside them (a cloud drifts, a wave moves): the pop line
+// stands over the rest before the move by itself; weigh --over against it.
 // Exit 0: measured (and, with --prove, no step and no tile outside and no pop). Exit 1: with --prove, a step or a tile
 // outside its ends, a pop, or no move was read at all. Exit 2: a bad call.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -204,7 +206,7 @@ console.log(`live-move: ${read.outside.length} step(s) of ${read.steps} outside 
 if (tiled !== null) {
   const out = tiled.outside; const pops = tiled.pops;
   console.log(`live-move: tiles, ${tiled.tiles} by ${tiled.tiles}: ${out.count} tile(s) outside their own two ends by more than ${OVER}, at ${out.steps.length} step(s) of ${tiled.steps}${out.steps.length ? ` (${out.steps.join(', ')})` : ''}${out.worst && out.count ? `; the furthest: step ${out.worst.step}, ${tileName(out.worst.tile)}, ${out.worst.luminance.toFixed(3)} for ends of ${out.worst.low.toFixed(3)} and ${out.worst.high.toFixed(3)}` : ''}`);
-  console.log(`live-move: tiles: ${pops.count} pop(s), a tile's change from one step to the next over its due by more than ${POP}, at ${pops.steps.length} step(s)${pops.steps.length ? ` (${pops.steps.join(', ')})` : ''}; the largest: step ${pops.worst.from} to step ${pops.worst.step}, ${tileName(pops.worst.tile)}, changed ${pops.worst.change.toFixed(3)} where ${pops.worst.due.toFixed(3)} was due`);
+  console.log(`live-move: tiles: ${pops.count} pop(s), a tile's change from one step to the next over its due by more than ${tiled.popLine.toFixed(3)} (${POP} over this page's own rest before the move, ${tiled.restMost.before.toFixed(3)}), at ${pops.steps.length} step(s)${pops.steps.length ? ` (${pops.steps.join(', ')})` : ''}; the largest: step ${pops.worst.from} to step ${pops.worst.step}, ${tileName(pops.worst.tile)}, changed ${pops.worst.change.toFixed(3)} where ${pops.worst.due.toFixed(3)} was due`);
   console.log(`live-move: tiles: the pops step by step (step: tiles of ${tiled.tiles * tiled.tiles}): ${pops.byStep.length ? pops.byStep.map((at) => `${at.step}: ${at.tiles}`).join(', ') : 'none'}`);
   console.log(`live-move: tiles: ${pops.cuts.length === 0 ? 'no step at which half the tiles or more pop at once: the picture is not cut whole' : `THE PICTURE IS CUT, not crossed, at ${pops.cuts.length} step(s), half its tiles or more popping at once: ${pops.cuts.map((at) => `step ${at.from} to step ${at.step} (share ${at.share.toFixed(2)}, ${at.tiles} tiles)`).join('; ')}`}`);
   console.log(`live-move: tiles at rest: the largest change of a tile between two steps with no move is ${tiled.restMost.before.toFixed(3)} before the move and ${tiled.restMost.after.toFixed(3)} after it`);

@@ -13,7 +13,7 @@ const CODES = ['I11', 'I13'] as const;
 
 describe('family-rains: group 2, I12\'s cloud with other drops under it', () => {
   it('the two are the family\'s on a plate, are not handed to the small things\' drawer, and take the bead no more', () => {
-    expect(Object.keys(RAINS)).toEqual([...CODES]);
+    expect(Object.keys(RAINS)).toEqual([...CODES, 'I20', 'I16']);
     for (const code of CODES) {
       expect((PLATE_CODES as readonly string[]).includes(code)).toBe(true);
       expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);

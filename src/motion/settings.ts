@@ -180,6 +180,12 @@ export const FUNNEL_BURST_BEATS = 1;
 export const FROST_GROW_BEATS = 4;
 /** `lightning.glow` and `lightning.strike` (3.8): the strokes, then an afterglow fading over 1 beat. The beat the strokes stand in is this file's own number. */
 export const LIGHTNING_EVENT_BEATS = 2;
+/** The Storm page's own lightning (kit/spec/MOTION.md, 8.3): `lightning.strike` and `lightning.glow`, each this many per schedule. */
+export const STORM_PAGE_FLASHES = 8;
+/** The Storm page's strikes, "never two within 3 beats" (8.3): the least beats between two of their starts. */
+export const STORM_STRIKE_APART_BEATS = 3;
+/** The screen whose own lines the frame's events are given beside the kind's (`SCREEN_EVENT_LINES`): the Storm page's lightning. The Map's line stays as it was, not handed here. */
+export const EVENT_SCREEN_ROUTE = 'storm';
 /** `ring` and `crown`, cue only (2.2, 3.4): the kit names no length in beats; these are this file's own numbers. */
 export const RING_EVENT_BEATS = 2;
 export const CROWN_EVENT_BEATS = 1;

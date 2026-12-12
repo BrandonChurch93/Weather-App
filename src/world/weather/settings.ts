@@ -780,9 +780,13 @@ export const ICE = {
    * bounces "2 to 4 times, each bounce lower" (`lower`: each bounce's height as a share of the one before), then
    * skitters `skitterS` along its own way at `driftMS` and slower, lies "2 to 4 beats" and melts over `meltS`. In the
    * fall it is the fleck the shutter leaves of it. Under reduced motion "half the count with one bounce". `grow`: the
-   * share of its fall over which it comes in at the top.
+   * share of its fall over which it comes in at the top. `lastBeats`: the age, in beats from its birth, by which its
+   * melt is done (the lead's order of Dec 11, 2026, 5:28 PM MT): the stage keeps a fall's words on the frame for
+   * FALL_AFTER_BEATS past a move's end (src/motion/settings.ts, 4, kept by D453), so nothing of a fall has a body past
+   * that. Its fall, bounces, skitter and melt take about half of it, so a pellet lies its own share of what is left,
+   * shorter than the "2 to 4 beats" of the words (tests/fall-after.test.ts reads it; tests/rain-ice.test.ts holds the two numbers together).
    */
-  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
+  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, lastBeats: 4, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
   /**
    * The beads that lie on the plate: `count` of them, `sizeM` across and `flat` high for their width, within `reach`
    * of the plate's radius of its middle. They lie still (the plate does not ride the swell yet).
@@ -825,6 +829,13 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+  // The gust. kit/spec/MOTION.md 3.14, Events: "`gust`, smoke × 1.5 for 3 beats and embers streak, 2 per schedule."
+  // Reduced motion: "smoke at half speed; half the embers; no `gust`." A FIRST FORM, on the lead's order of Dec 11, 2026,
+  // 1:13 PM MT: while the event runs each ember is drawn longer along its own way through the air (its rise and the
+  // wind's drift, the drift `speedK` times its own as the smoke's is), and nothing of its path, its count or its light
+  // changes. `name`: the event's name on the frame. `long`: the streak's length in the ember's own widths at the
+  // gust's height. `rise`, `fall`: the shares of the event the streak grows over and shortens over.
+  gust: { name: 'gust', long: 4, speedK: 1.5, rise: 0.25, fall: 0.35 },
 };
 
 /**
