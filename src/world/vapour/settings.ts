@@ -743,7 +743,19 @@ export const VAPOUR = {
     // A FULL SOFT BODY (Dec 12, 2026, 1:38 PM MT, order 278, the quality queue; decided by the vapour's builder; SEEN
     // on the close view beside the picture: pale lilac threads where the picture holds one soft moonlit mass). Old
     // row: dense 0.9, darkBase 0.3, fill 1, bright 14. WRONG STILL: the picture's mass is greyer, dark underneath.
-    partly_cloudy_night: { dense: 2.5, darkBase: 0.7, fill: 1.3, bright: 10, haze: 2, milk: 0.8, grain: 0.4 },
+    // DARK UNDER, LIT TOP (Dec 12, 2026, 4:59 PM MT, order 278; the lead's row of 4:24 PM: one pale lilac mass where the
+    // picture's is slate, dark underneath, lit on top). THE CAUSE, MEASURED on the close view, frame 600 (sRGB; heart, underside,
+    // top): as it stood 123,133,168 / 96,107,141 / 131,142,173; with the sky's gain at nothing the body is black (2,3,7), with
+    // the moon's at nothing it is as before: by night the body's whole light is the sky's fill, which reaches every place
+    // alike, so no row of bright alone gives a top. The fill does fall with the shade toward the light's way (skyShade, the
+    // share left in the deepest shade): shadeDepth 12 and skyShade 0.01 leave it on the skin toward the moon's way only,
+    // lightFront 0 ends the lift of the face the eye sees (it made the whole face a lit side), darkBase 1 takes the fill
+    // from the foot, and bright 30 holds the top (the old row's 10 lit a body that was all top). With it: 88,99,133 /
+    // 46,56,83 / 155,165,193; the picture's 55,82,106 / 63,72,82 / 223,224,227. milk 0.65: at 0.8 the shade's deepest
+    // place stood as one black knot in the left lobe, at 0.5 the body was threads. WRONG STILL: the top is lilac and under
+    // the picture's silver white (the frame's light: no tint here); the lit side is the body's upper right (SEEN),
+    // and the picture's is on the crescent's side, the upper left; a dark knot is left low in the left lobe.
+    partly_cloudy_night: { dense: 2.5, darkBase: 1, fill: 1.3, bright: 30, shadeDepth: 12, skyShade: 0.01, lightFront: 0, haze: 2, milk: 0.65, grain: 0.4 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
