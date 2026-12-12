@@ -34,7 +34,7 @@ const valuesAt = async (instantMs: number) => screenValues(setValues(await liveS
 const staged = (values: unknown, worldMs: number): WorldFrame => {
   const at = config.sizes.desktop;
   const format: WorldFormat = { layout: 'desktop', width: at.width, height: at.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null };
-  return stageFrame({ address: parseAddress('/sun?size=desktop', config), format, motionBars: 0, worldMs, place: { id: UTQIAGVIK.id, latitude: UTQIAGVIK.latitude, longitude: UTQIAGVIK.longitude, utcOffsetMinutes: -540 }, values: values as never, config });
+  return stageFrame({ address: parseAddress('/sun?size=desktop', config), format, motionBars: 0, worldMs, place: { id: UTQIAGVIK.id, latDeg: UTQIAGVIK.latitude, lonDeg: UTQIAGVIK.longitude, heightM: 3, utcOffsetMinutes: -540 }, values: values as never, config });
 };
 /** The line the Sun page writes (src/ui/screens/sun.tsx), by its own rule. */
 const lineOf = (values: { get(name: string): { raw: unknown } | undefined }): string | undefined =>
