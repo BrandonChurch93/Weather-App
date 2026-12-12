@@ -147,6 +147,15 @@ export const GROOVE = { halfWidthM: 0.0022, depthM: 0.0005 } as const;
 /** A lake: a flat at its own level (the bake lays it), sunk by `sinkM` with a shore `shoreM` wide, so the shore catches the light. */
 export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
 
+/**
+ * THE MAP'S WALL AS A ROLLED EDGE (./mesh.ts, `wallRoll`; approved 09: the coast's wall is a lit clear edge with a bright
+ * line on its shoulder). A FIRST FORM of Dec 12, 2026. The glass takes a face as a slab's flat one where the ball that fits
+ * it is thicker than the body, and with FLAT_RADIUS_M on every vertex the wall was such a face: the rim's lines of
+ * LAND_GLASS (`slabLine`) were never drawn on it. `radiusM`: the wall's own radius; `top`, `foot`: the upward part of the
+ * normal at the wall's top and at its foot, so the tilt runs from one to the other down the wall.
+ */
+export const WALL_ROLL = { radiusM: 0.035, top: 0.8, foot: -0.8 } as const;
+
 /** The radius the glass is told for a face it should read as flat (a slab's face, not a ball's): the family's own figure. */
 export const FLAT_RADIUS_M = 100;
 
@@ -158,13 +167,15 @@ export const FLAT_RADIUS_M = 100;
  * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
  * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
  * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
- * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
+ * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
+ * stood a little darker between them (one look beside approved 09).
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
@@ -287,12 +298,17 @@ export const TOWNS = {
  * streak `share` of the brightest; `head` and `taper`, the streak's shape along its length; `bytes`, what is added to the
  * picture's east, north and gust bytes for mph (the data's meta); `gust.overMph`, the gust over `ratio` times the wind at
  * which every seeded point bears a gust's streak; `band`, under reduced motion the band's gain and its width in lengths.
+ * THE STREAMS, A SECOND FORM (Dec 12, 2026; approved 11: bold streams, each bright at its head and thin down a
+ * long tail, where ours were thin even lines): `streaks` 220 to 240, `halfPx` 1.3 to 2, `thin` (new): the share of
+ * its width a stream keeps at its tail's end and between two bands (./flow.ts narrows it from the head back), `tail` 0.45
+ * to 0.75, `taper` 1.5 to 3.2, `head` 0.08 to 0.04, `headTimes` 3 to 1.8, `rest` 0.22 to 0.14, `core` 9, 1.2 to 14, 3 (a
+ * finer, brighter thread), `gain` 1 to 1.8. Numbers by five looks beside the picture.
  */
 export const FLOW = {
-  milesWide: 2800, gapMiles: 0, pathBeats: 40, ends: 0.18, headTimes: 3, rest: 0.22, tail: 0.45, passes: [2, 4, 8], passMph: [7, 18], core: [9, 1.2], lengthBeats: 3, lifeBeats: [4, 8], fadeBeats: 1, loopBeats: 8,
-  streaks: 220, tries: 8, leastMph: 3, steps: 48,
+  milesWide: 2800, gapMiles: 0, pathBeats: 40, ends: 0.18, headTimes: 1.8, rest: 0.14, tail: 0.75, thin: 0.3, passes: [2, 4, 8], passMph: [7, 18], core: [14, 3], lengthBeats: 3, lifeBeats: [4, 8], fadeBeats: 1, loopBeats: 8,
+  streaks: 240, tries: 8, leastMph: 3, steps: 48,
   heights: [0.001, 0.003, 0.005],
-  halfPx: 1.3, light: [0.75, 0.9, 1], gain: 1, share: 0.6, head: 0.08, taper: 1.5,
+  halfPx: 2, light: [0.75, 0.9, 1], gain: 1.8, share: 0.6, head: 0.04, taper: 3.2,
   bytes: [-127, -127, 0],
   gust: { ratio: 1.5, beats: 2, scheduleBeats: 32, at: [6, 22], streaks: 0, overMph: 40 },
   band: [1.5, 0.15],
@@ -328,8 +344,10 @@ export const STORM_SLAB = {
   /**
    * THE CRACKS' LIGHT SIDE (approved 13: a dark crack with a thin glint on one side): the same lines once more, thin and
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
+   * A FIRST FORM of Dec 12, 2026 (SEEN beside approved Desktop 13: its cracks read first by their warm pale light, where
+   * ours at 0.0012 m, a gain of 0.22 and a cold blue read as rows of dots beside a dark hair): wider, warm and brighter.
    */
-  valleyGlint: { widthM: 0.0012, liftM: 0.0072, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
@@ -345,9 +363,10 @@ export const STORM_SLAB = {
   /**
    * THE SWELLS BY THE SIZE: what a layout sets over `swell`. iPhone looks down on the face from higher, and at the
    * Desktop's slope its swells stood as rows of dark dashes over a flat blue face (SEEN beside approved iPhone 13,
-   * Dec 11, 2026: there the face is smooth wet glass with faint ripples). A START.
+   * Dec 11, 2026: there the face is smooth wet glass with faint ripples). A START. Desktop since Dec 12, 2026: at 0.2 the
+   * swells stood as dark pits all over the face (SEEN beside approved Desktop 13); at 0.12 they are faint ripples.
    */
-  swellBy: { ipad: { slope: 0.1 }, iphone: { slope: 0.08 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { slope: number }>>,
+  swellBy: { desktop: { slope: 0.12 }, ipad: { slope: 0.1 }, iphone: { slope: 0.08 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { slope: number }>>,
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**

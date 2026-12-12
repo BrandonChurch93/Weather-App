@@ -5,7 +5,8 @@
 // and only cover; the arms and the heart keep a share of the light by colour (`tint`), many times as much near the
 // middle (`lit`), so the violet stands only near the heart (the lead's rulings of Dec 8, 2026, 3:20 and 5:26 AM MT).
 // A difference against MOTION 3.19, entered by the lead: the lamp the kit names at the centre and its 5 percent
-// wander are not built; neither are the picture's grey streaks and fine threads.
+// wander are not built; neither are the picture's fine threads that fly off the funnel. Its grey streaks are a
+// first form on the funnel alone (`funnel.streak`, Dec 12, 2026).
 // First makings, plain: the funnel turns whole turns a loop about its own leaning axis and the spiral half a turn
 // (its two arms are alike and its dark body is a ring about the middle, so half a turn closes), and nothing more (no
 // sway, no wander of the foot, no band that runs faster at the waist, no wisp).
@@ -18,7 +19,13 @@ export const TORNADO = {
   // and the turns the masses wind round the axis from the water to the cloud; how far the top stands to the side of the
   // foot, a share of the height (the draw leans the masses, not the card); its card's width and height, shares of the
   // box's (wider and higher than the masses, so none is cut at its edge; the cloud hides what stands over the box).
-  funnel: { foot: 0.225, waist: 0.23, top: 0.29, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [2.8, 1.2] },
+  // The top is wide (Dec 12, 2026): the picture's funnel flares into the cloud, more than three waists there; with a
+  // top of 0.29 it was a strip of one width. The card is as much wider (3.8), so the leaned top is not cut.
+  // `streak` (Dec 12, 2026): the picture's funnel is a rope of fine strands, pale and dark, that run up it a little
+  // turned; ours was one smooth body. The share of the light between a dark strand and a pale one, the noise's tile
+  // across as a share of the box's width, its scale along the height (drawn out), and the strands' turns about the
+  // axis from the water to the cloud. Starting numbers.
+  funnel: { foot: 0.225, waist: 0.23, top: 0.8, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [3.8, 1.2], streak: [1.4, 0.8, 0.04, 0.35] },
   // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
   // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
   // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height; two arms of
@@ -28,19 +35,23 @@ export const TORNADO = {
   // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
   // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
   // height. Its card is the draw's (four heights of the cloud, behind it).
-  spiral: { radius: 0.45, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.03, softer: 0.0035, body: [6, 0.8, 0.7], heart: [5, 0.02, 0.09], lit: [112, 51, 68, 0.046] },
+  spiral: { radius: 0.6, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.0225, softer: 0.0026, body: [6, 0.8, 0.7], heart: [5, 0.015, 0.07], lit: [112, 51, 68, 0.06] },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
   // what its masses keep of the light by colour, the dark body's all of it; `litPerM`: what a metre of the arms' and
   // the heart's masses takes of the heart's share (`spiral.lit`).
+  // The funnel is a round body in the light (Dec 12, 2026): its masses take the sun on their own near face (`billow`)
+  // and the side away from the sun, across the sight, loses the sun and the horizon's fill (`shade`), so one side is
+  // pale and the other dark, as the picture's is. Flat before: one slate mass. The spiral is wider for its cloud (radius
+  // 0.6 of the cloud's height, was 0.45) with its masses' soft radii cut by a quarter, so its arms stay fine.
   // How the two bodies come and go in a change of kind (the dress's `arrival`): evenly over the whole card (`plain`:
   // a card has one turn to the eye all over), by the stage's own shares, with no gathered vapour of their own before
   // them (`cover` 0: the cloud's own vapour is the vapour's builder's). With none named they stood whole and dark from
   // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
   // share 0.500, whole at 0.504).
   arrival: { plain: true, cover: 0 },
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.018, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.16, sun: 1.5, fill: [0.5, 3, 0], thinBright: 0, billow: 3, shade: 3 },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
@@ -62,7 +73,7 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   return { name: 'funnel', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, arrival: TORNADO.arrival, milk: { lobes: shares(f.masses).map((t) => {
     const up = t > f.waistAt, s = up ? (t - f.waistAt) / (1 - f.waistAt) : (f.waistAt - t) / f.waistAt, r = widthM * (f.waist + ((up ? f.top : f.foot) - f.waist) * s * s), a = 2 * Math.PI * f.wind * t;
     return [r * f.off * Math.cos(a), heightM * (t - 0.5), r * f.off * Math.sin(a), r * f.soft] as const;
-  }), ...TORNADO.air } };
+  }), ...TORNADO.air, streak: [f.streak[0], widthM * f.streak[1], f.streak[2], 2 * Math.PI * f.streak[3] / heightM] } };
 }
 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
