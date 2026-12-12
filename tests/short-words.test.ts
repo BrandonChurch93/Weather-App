@@ -3,21 +3,25 @@
 // text block left and their object right, with the bottom row and facts along the foot". Before this file the two
 // screens gave their title alone: the ribbon had no hour and no temperature, the pillars no day and no number.
 // Held here: the hours stand over the ribbon and the days under the pillars WHERE THE STAGE DRAWS THEM (a short
-// frame is staged as the nearest reference frame), inside the frame, apart from each other and clear of the title.
+// frame is staged as the nearest reference frame, by the fitted framing or by Short's own: the interface's framing
+// is held to the stage's camera), inside the frame, apart from each other and clear of the title.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
+import type { AppConfig } from '../src/core/config';
+import type { WorldFormat } from '../src/core/frame';
+import { restCamera, screenRest } from '../src/scenes/camera';
 import { stagingOf } from '../src/scenes/staging';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { SCREENS } from '../src/ui/screens/registry';
-import { stagedFrame, stagingNear } from '../src/ui/screens/shared/staged';
+import { stagedOn, stagingNear } from '../src/ui/screens/shared/staged';
 import { SHORT_COLUMN } from '../src/ui/screens/week';
 import { diskSet, SHOWCASE } from './dataSet';
 
-const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
+const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const never = () => undefined;
 /** A phone on its side, the two short wide windows of the frame's short face, the least Short frame, and one nearer iPad's shape. */
 const SIZES = [[667, 375], [704, 396], [852, 393], [560, 340], [620, 430]] as const;
@@ -54,21 +58,33 @@ describe('Short: the words that name the world\'s things stand where the stage d
     for (let W = 320; W <= 1300; W += 20) for (let H = 240; H <= 660; H += 20) expect(stagingNear(W, H), `${W}x${H}`).toBe(stagingOf('short', W, H, CONFIG));
   });
 
-  it('a frame of the three is its own staging; a short one is laid as its staging, from the centre and the middle', () => {
-    const desktop = frameLayout(1408, 792);
-    expect(stagedFrame(desktop)).toEqual({ as: 'desktop', laid: desktop });
-    const { as, laid } = stagedFrame(frameLayout(704, 396));
-    expect(as).toBe('desktop');
-    expect(laid.x(704, 'centre')).toBe(352);
-    expect(laid.y(396, 'middle')).toBe(198);
-    expect(laid.x(234.8, 'centre')).toBeCloseTo(117.4, 6);
-    // A wider frame: the picture keeps its height's scale and stands on the frame's middle column.
-    const wide = stagedFrame(frameLayout(852, 393)).laid;
-    expect(wide.s).toBeCloseTo(393 / 792, 9);
-    expect(wide.x(704, 'centre')).toBe(426);
+  it('a frame of the three is laid from its centre and middle; a short one by the framing of the stage\'s own camera', () => {
+    const desktop = stagedOn(frameLayout(1408, 792), 'week');
+    expect([desktop.as, desktop.scale, desktop.x(234.8), desktop.y(668)]).toEqual(['desktop', 1, 234.8, 668]);
+    // Tonight's ribbon is as wide as the picture: the stage keeps the fitted framing, the picture on the frame's middle.
+    const ribbon = stagedOn(frameLayout(704, 396), 'tonight');
+    expect([ribbon.as, ribbon.scale, ribbon.x(704), ribbon.y(396)]).toEqual(['desktop', 0.5, 352, 198]);
+    const wide = stagedOn(frameLayout(852, 393), 'tonight');
+    expect(wide.scale).toBeCloseTo(393 / 792, 9);
+    expect(wide.x(704)).toBeCloseTo(426, 9);
+    // Every screen with a level rest value, every size: the place the interface gives the camera's axis and horizon is the camera's own, and its scale the focal length's.
+    for (const size of SIZES) for (const screen of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'storm', 'places']) {
+      const staged = stagedOn(frameLayout(size[0], size[1]), screen);
+      const format = { layout: staged.as, width: size[0], height: size[1], pixelRatio: 1, tier: 'final', capture: true, diagnostic: null, short: true } as unknown as WorldFormat;
+      const rest = screenRest(CONFIG, screen, staged.as);
+      const camera = restCamera(CONFIG, format, rest, 0);
+      const focal = (CONFIG.camera as unknown as { focalPx: Record<string, number> }).focalPx[staged.as]!;
+      expect(staged.x(rest.axisX), `${screen} ${size.join('x')} axis`).toBeCloseTo(camera.axisX, 6);
+      expect(staged.y(rest.horizonY), `${screen} ${size.join('x')} horizon`).toBeCloseTo(camera.horizonY as number, 6);
+      expect(staged.scale, `${screen} ${size.join('x')} scale`).toBeCloseTo(camera.focalPx / focal, 9);
+    }
+    // This week on Short is not the fitted picture: the pillars stand in the room right of the text column.
+    const week = stagedOn(frameLayout(704, 396), 'week');
+    expect(week.scale).toBeLessThan(0.5);
+    expect(week.x(200)).toBeGreaterThanOrEqual(312);
   });
 
-  it('This week: seven days, each a column on its own pillar, along the foot, inside the frame and apart', () => {
+  it('This week: seven days in the pillars\' order along the foot, inside the frame and apart; each under its own pillar where the pillars leave the room', () => {
     for (const size of SIZES) {
       const props = propsOf(size, showcase);
       const days = partsOf('week', props).filter((part) => part.name.startsWith('day:'));
@@ -76,16 +92,25 @@ describe('Short: the words that name the world\'s things stand where the stage d
       const boxes = days.map((part) => boxOf(part, props));
       for (const box of boxes) {
         expect(box.width).toBe(SHORT_COLUMN.width);
-        expect(box.x, size.join('x')).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width, size.join('x')).toBeLessThanOrEqual(size[0]);
+        expect(box.x, size.join('x')).toBeGreaterThanOrEqual(props.frame.margin - 1e-9);
+        expect(box.x + box.width, size.join('x')).toBeLessThanOrEqual(size[0] - props.frame.margin + 1e-9);
         expect(box.y + box.height, size.join('x')).toBeLessThanOrEqual(size[1] - props.frame.margin + 1e-9);
         expect(box.y, size.join('x')).toBeGreaterThan(size[1] / 2);
       }
-      for (let d = 1; d < boxes.length; d += 1) expect(boxes[d]!.x - (boxes[d - 1]!.x + boxes[d - 1]!.width), `${size.join('x')} day ${d}`).toBeGreaterThanOrEqual(8);
-      // The row is the picture's row: centred on the frame's middle column as the pillars are.
-      const middle = (boxes[0]!.x + boxes[6]!.x + boxes[6]!.width) / 2;
-      const { as, laid } = stagedFrame(props.frame);
-      expect(middle, size.join('x')).toBeCloseTo(laid.x(as === 'desktop' ? 234.8 + 3 * 156.4 : 181 + 3 * 138.7, 'centre'), 6);
+      for (let d = 1; d < boxes.length; d += 1) expect(boxes[d]!.x - (boxes[d - 1]!.x + boxes[d - 1]!.width), `${size.join('x')} day ${d}`).toBeGreaterThanOrEqual(SHORT_COLUMN.room - 1e-9);
+      const staged = stagedOn(props.frame, 'week');
+      const first = staged.as === 'desktop' ? 234.8 : 181;
+      const step = staged.as === 'desktop' ? 156.4 : 138.7;
+      if (step * staged.scale >= SHORT_COLUMN.width + SHORT_COLUMN.room) {
+        boxes.forEach((box, d) => expect(box.x + box.width / 2, `${size.join('x')} day ${d}`).toBeCloseTo(staged.x(first + d * step), 6));
+        // The type begins at or under the place the picture's own type begins under the pillars.
+        expect(boxes[0]!.y, size.join('x')).toBeLessThanOrEqual(staged.y(staged.as === 'desktop' ? 668 : 716) + 1e-9);
+      }
+    }
+    // The two windows of the frame's short face: the days are on their pillars there.
+    for (const size of [[704, 396], [852, 393]] as const) {
+      const staged = stagedOn(frameLayout(size[0], size[1]), 'week');
+      expect(156.4 * staged.scale, size.join('x')).toBeGreaterThanOrEqual(SHORT_COLUMN.width + SHORT_COLUMN.room);
     }
   });
 

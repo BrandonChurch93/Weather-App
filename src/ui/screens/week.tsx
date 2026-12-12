@@ -7,7 +7,7 @@ import { limitUnder } from '../frame/ink';
 import { DayColumn, dayColumnInks } from './shared/DayColumn';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { moved } from './shared/move';
-import { stagedFrame } from './shared/staged';
+import { stagedOn } from './shared/staged';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -17,8 +17,8 @@ const COLUMNS: Record<Size, { first: number; step: number; y: number; width: num
   ipad: { first: 181, step: 138.7, y: 716, width: 100, rows: [2, 19, 40.5, 58.5] },
   iphone: { first: 42, step: 51.3, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
 };
-/** Short: a day's column, px of the frame at s 1: the iPhone's width and rows, and the height the four rows take. */
-export const SHORT_COLUMN = { width: COLUMNS.iphone.width, height: 68, rows: COLUMNS.iphone.rows } as const;
+/** Short: a day's column, px of the frame at s 1: its width (the widest day's word and number at the iPhone sizes), the least room between two, the height the four rows take, and the iPhone's rows. */
+export const SHORT_COLUMN = { width: 44, room: 4, height: 68, rows: COLUMNS.iphone.rows } as const;
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 
 function parts(props: ScreenProps): ScreenPart[] {
@@ -27,11 +27,18 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (layout === 'short' || layout === 'glance') {
     const out = titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, copy.title.thisWeek, layout === 'short' ? 'week.summary' : null);
     if (layout === 'glance' || props.state.bare) return out;
-    // Short: the four rows of each day along the foot, each under its own pillar where the stage draws it, at the iPhone sizes.
-    const { as, laid } = stagedFrame(frame);
-    const under = COLUMNS[as];
+    // Short: the four rows of each day under its own pillar where the stage draws it, at the iPhone sizes. Where the
+    // pillars stand nearer than a column's width and its room, the row keeps their middle and their order and takes
+    // the room its type needs, inside the frame.
+    const staged = stagedOn(frame, 'week');
+    const under = COLUMNS[staged.as];
     const col = SHORT_COLUMN;
-    const y = Math.min(laid.y(under.y, 'middle'), frame.H - frame.margin - col.height * frame.s);
+    const width = col.width * frame.s;
+    const step = Math.max(under.step * staged.scale, width + col.room * frame.s);
+    const span = 6 * step + width;
+    const middle = staged.x(under.first + 3 * under.step);
+    const left = Math.max(frame.margin, Math.min(middle - span / 2, frame.W - frame.margin - span));
+    const y = Math.min(staged.y(under.y), frame.H - frame.margin - col.height * frame.s);
     for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
       const name = values.get(`day[${d}].name`);
       if (!name) continue;
@@ -39,7 +46,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       out.push({
         name: `day:${d}`,
         group: 'days',
-        at: { x: laid.x(under.first + d * under.step, 'centre') - (col.width * frame.s) / 2, y, width: col.width * frame.s, height: col.height * frame.s, space: 'frame' },
+        at: { x: left + d * step, y, width, height: col.height * frame.s, space: 'frame' },
         block: { limit: limitUnder(...dayColumnInks(day)) },
         content: <DayColumn frame={frame} name={name} {...day} width={col.width} form="stack" rows={col.rows} />,
       });

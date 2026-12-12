@@ -10,7 +10,7 @@ import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { hourOfDay } from './shared/words';
 import { moved } from './shared/move';
-import { stagedFrame } from './shared/staged';
+import { stagedOn } from './shared/staged';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -195,7 +195,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     if (layout === 'glance' || props.state.bare) return out;
     // Short: the labelled points of the staging the stage draws the ribbon in, at the iPhone sizes. A point's type keeps
     // its foot where the picture's stands over the ribbon, so the larger type grows upward and not onto the hour's icon.
-    const { as, laid } = stagedFrame(frame);
+    const staged = stagedOn(frame, 'tonight');
+    const as = staged.as;
     const high = (on: Size | 'short') => roleHigh('label', on) + POINT_GAP[on === 'short' ? 'iphone' : on] + roleHigh('value', on);
     // The widest label's 40 px and 8 px clear (TRAVEL.apart): the nearest two points of the least Short frame stand 55 px apart.
     const width = TRAVEL.apart * frame.s;
@@ -206,7 +207,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       const temp = k === 0 ? values.get('now.temp') : values.get(`hour[${k}].temp`);
       const at = POINTS[as][i];
       if (!label || !temp || !at) return;
-      const point = { k, x: laid.x(at[0], 'centre'), y: laid.y(at[1] + high(as), 'middle') - high('short') * frame.s };
+      const point = { k, x: staged.x(at[0]), y: staged.y(at[1] + high(as)) - high('short') * frame.s };
       ribbon.push(point);
       out.push({
         name: `hour:${k}`,
