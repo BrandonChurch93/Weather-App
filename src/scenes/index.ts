@@ -7,7 +7,7 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, NO_WEATHER, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, GLANCE_ROOM, KIND_VALUE, NO_SCENE_KEEPS_WORLD, NO_WEATHER, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
@@ -167,7 +167,18 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[], fallOf?: Scene
  * place in view give (`kindShown`). Said once, for the staging and for every read of a state beside it (`shadeDepthAt`).
  */
 function asStaged(given: SceneInput): SceneInput {
-  return withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
+  const seen = onGlance(given);
+  return withKindShown({ ...seen, place: placeOnEarth(seen.place, seen.values, sceneAddress(seen).route) });
+}
+
+/**
+ * A Glance frame (kit/spec/SCREENS.md line 58: "the showcase, the temperature and the condition, nothing else") is staged as
+ * Now whatever screen its address names: the page lays Now's two lines on it on every route (src/ui/frame/Frame.tsx), and the
+ * world behind them is the same place's showcase, not the Map's land or the Storm. Every other frame: as given.
+ */
+function onGlance(given: SceneInput): SceneInput {
+  if (given.format.glance !== true || given.address.route === GLANCE_ROOM.route) return given;
+  return { ...given, address: { ...given.address, route: GLANCE_ROOM.route }, under: null };
 }
 
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */

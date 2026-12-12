@@ -6,6 +6,7 @@ import { parseAddress } from '../src/app/address';
 import type { Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
+import { cameraConfig, glanceFraming } from '../src/scenes/camera';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { config, LAYOUTS } from './camera-shared';
 
@@ -27,12 +28,16 @@ const staged = (layout: Layout, kind: string, glance?: boolean): WorldFrame => {
 
 describe('Now on a Glance frame: the showcase alone', () => {
   for (const layout of LAYOUTS) for (const kind of ['partly_cloudy', 'full_moon', 'thunderstorm']) {
-    it(`${layout}, ${kind}: no hour ring and no week row; the showcase, the sky and the water stand as on the whole Now, under the same camera`, () => {
+    it(`${layout}, ${kind}: no hour ring and no week row; the showcase, the sky and the water stand as on the whole Now, the camera in its place with Glance's own lens`, () => {
       const whole = staged(layout, kind), glance = staged(layout, kind, true);
       expect(whole.objects.filter((one) => ROWS.includes(one.part)).length).toBeGreaterThan(0);
       expect(glance.objects.filter((one) => ROWS.includes(one.part))).toEqual([]);
       expect(glance.objects).toEqual(whole.objects.filter((one) => !ROWS.includes(one.part)));
-      expect(glance.camera).toEqual(whole.camera);
+      // The camera stands where the whole Now's does; its lens lays the picture by Glance's own framing (src/scenes/camera.ts, `glanceFraming`).
+      const rest = cameraConfig(config).now[layout];
+      const framing = glanceFraming(glance.format, rest.box, rest.horizonY)!;
+      const k = framing.scale;
+      expect(glance.camera).toEqual({ ...whole.camera, focalPx: whole.camera.focalPx * k, farSoftPx: (whole.camera.farSoftPx ?? 0) * k, axisX: rest.axisX * k + framing.shiftX, horizonY: rest.horizonY * k + framing.shiftY });
       // The word left out or false is the whole Now, to the last figure (the frame carries its format, so the word itself is set aside).
       expect({ ...staged(layout, kind, false), format: whole.format }).toEqual(whole);
     });
