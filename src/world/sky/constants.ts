@@ -699,6 +699,15 @@ export const REFLOW_TURN = {
   at: { 'iphone>ipad': 0.7016, 'ipad>desktop': 0.6075, 'desktop>ipad': 0.6168, 'ipad>iphone': 0.3583 } as Readonly<Record<string, number>>,
   lean: { 'iphone>ipad': -1, 'ipad>iphone': 1 } as Readonly<Record<string, number>>,
   half: 0.1,
+  // whole: the sets that go by the move's share alone, from its first frame to its last, not by the short cross. The
+  // clear day's far banks (uHeaps: the layout's share of their height and the right bank's turn along the line, 17
+  // degrees between iPad and Desktop, a quarter of Desktop's width): by the short cross the right bank crossed that
+  // quarter in about 16 frames, 0.093 of it in the steepest one, and read as a jump (the lead's fault of 4:41 PM MT,
+  // Dec 11, 2026: "the right cloud jumps about 13% of the width in one frame at the iPad to Desktop flip"). By the
+  // share alone it travels the whole move long, 1.5 / 120 of the way in its fastest frame. The bank is a body with a
+  // place, not a level of light under the type; that it stands behind a word of the layout left for part of the
+  // move is the lesser fault.
+  whole: ['uHeaps'] as readonly string[],
 };
 // The cross's price, held by tests/sky-reflow.test.ts and read by nothing that draws: the most any set of the sky may
 // move between two frames one apart in a change of size, as a part of the way between its two layouts. Today 0.0933

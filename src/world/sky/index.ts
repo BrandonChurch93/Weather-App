@@ -77,7 +77,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
     const t = turn === undefined ? flow.share : Math.min(1, Math.max(0, (flow.share - turn) / (2 * REFLOW_TURN.half) + 0.5 - 0.5 * (REFLOW_TURN.lean[pair] ?? 0)));
     const w = turn === undefined ? t : t * t * (3 - 2 * t);
     const at = (x: number, y: number) => (w < 1 ? x + (y - x) * w : y);
-    for (const name in to) { const a = from[name]!, b = to[name]!; to[name] = typeof b === 'number' ? at(a as number, b) : b.map((v, i) => at((a as number[])[i]!, v)); }
+    // A set that is a body's place (REFLOW_TURN.whole) goes by the share alone, the whole move long: by the short cross the body would cross the frame in a few frames.
+    const plain = Math.min(1, Math.max(0, flow.share)), slow = (x: number, y: number) => (plain < 1 ? x + (y - x) * plain : y);
+    for (const name in to) { const a = from[name]!, b = to[name]!, by = REFLOW_TURN.whole.includes(name) ? slow : at; to[name] = typeof b === 'number' ? by(a as number, b) : b.map((v, i) => by((a as number[])[i]!, v)); }
     skyGive(u, to);
     return;
   }
