@@ -267,7 +267,8 @@ describe('the CSS the three layouts read', () => {
     expect(NEAR_ROW_SHADOW).toEqual({ wide: { blurEm: 0.4, share: 0.9, times: 4 }, close: { blurPx: 6, share: 0.9, times: 2 } });
     expect(NEAR_VEIL.share).toBe(0.15);
     expect(NEAR_KINDS).toEqual(['fog']);
-    expect(NEAR_ROUTES).toEqual(['now']);
+    // Restated Dec 11, 2026: was ['now']; Places joined when the sky gave it fog's own air (tests/type-places-fog.test.ts).
+    expect(NEAR_ROUTES).toEqual(['now', 'places']);
     // The week row's days under a rough sea wear the same shadows, and keep their shares of white.
     expect(NEAR_ROW_KINDS).toEqual(['hurricane', 'windy', 'blizzard', 'tornado']);
     expect(['day:0', 'day:6'].every((name) => NEAR_ROW_PARTS.test(name)) && !['hero', 'hour:2', 'day', 'day:x'].some((name) => NEAR_ROW_PARTS.test(name))).toBe(true);
