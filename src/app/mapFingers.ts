@@ -43,6 +43,20 @@ export interface MapFingers {
   unwritten(): string | null;
 }
 
+/** The map's own labels among the interface's parts: a city's chip. A wheel over one zooms the map as over the land. */
+export const MAP_LABEL = '[data-part^="chip:"]';
+
+/**
+ * The address the interface is laid by. `view` is the Map's view in the picture drawn last (the hand's `read().view`),
+ * null where the address's own stands. On the Map the cities are laid by that view, so they follow the land through
+ * a zoom or a drag; the address itself takes the view once the hand has rested (`rested`). Off the Map, and where the
+ * two agree, the address is handed back as it came.
+ */
+export function laidBy<A extends { route: string; view?: string | null }>(address: A, view: string | null): A {
+  if (address.route !== 'map' || view === null || view === (address.view ?? null)) return address;
+  return { ...address, view };
+}
+
 const ARROWS: Record<string, FramePoint> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },

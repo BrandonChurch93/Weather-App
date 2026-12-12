@@ -2,12 +2,14 @@
 // crescents and the small stars the night kinds stage on the axis of Now (kit/spec/MOTION.md 3.21 to 3.25), drawn by
 // this folder since the ring's crescents and stars are its own. One drawer a part, one table for all of them
 // (settings: NIGHT_BODIES). A body is this folder's own mesh (./geometry.ts: the two discs' crescent, the star) in
-// the one glass (../glass/dress.ts) at the `full` grade, lit by light() alone: no lamp, no light of its own.
+// the one glass (../glass/dress.ts) at the `full` grade, lit by light() alone: no lamp, and no light of its own but
+// the events' (settings: NIGHT_EVENTS): the small stars hold `twinkle`, dark at rest; `glint` is a small star on a rim.
 // Nothing here keeps anything from one frame to the next but its dresses, their meshes and a count of the frames it drew.
 import { Matrix4, Vector3 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import { KIND_BODIES } from '../../motion/travellers';
-import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
+import { hashName } from '../shared/seed';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
 import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
@@ -15,7 +17,7 @@ import { doorPass, FILL, plainDoor, programName, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { byNight } from './ownlight';
-import { ARRIVAL, CROSSING, NIGHT_BODIES, type NightBody } from './settings';
+import { ARRIVAL, CROSSING, FINEST_PX, NIGHT_BODIES, NIGHT_EVENTS, STARS, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -30,10 +32,54 @@ export function nightMesh(body: NightBody, spanM: number): FamilyMesh {
   return body.form === 'crescent' ? crescentMesh(spanM, body.shape, body.cut) : body.form === 'ball' ? ball(spanM / 2, body.cut.steps, body.cut.rings) : starMesh(spanM, body.shape);
 }
 
+/** Whether a body's part catches `twinkle` (settings: NIGHT_EVENTS): the small stars, the parts that hold several stars of their own sizes. */
+export const twinkles = (body: NightBody): boolean => body.form === 'star' && body.sizes !== undefined;
+
+/** How much of an event's light is on at a share of its length, 0 to 1: straight up to `peak`, straight down after it. */
+export const eventLevel = (share: number, peak: number): number => { const at = Math.min(1, Math.max(0, share)); return at < peak ? at / peak : (1 - at) / (1 - peak); };
+
+type NightEvent = { name: string; share: number; startBars: number; strength: number; by: string; waiting?: boolean; on?: string | null };
+/** Whether an event is a night body's to draw: one that runs, by its name, and not one a cue addresses to a screen's own objects ("<screen>, <objects>": those are their drawer's, as Tonight's hours are). */
+export const nightEvent = (event: NightEvent, name: string): boolean => event.name === name && !event.waiting && !(typeof event.on === 'string' && event.on.includes(','));
+/**
+ * `twinkle` on a part's `count` small stars (settings: NIGHT_EVENTS.twinkle): how much light each star holds, 0 and up, from the frame's events. An event of the schedule lights one star,
+ * chosen by the event's own start; an event a cue of the film fires lights every star in turn. Pure: a frame drawn twice is the same.
+ */
+export function twinkleLevels(events: readonly NightEvent[] | undefined, count: number): number[] {
+  const T = NIGHT_EVENTS.twinkle, levels = Array.from({ length: count }, () => 0);
+  if (count === 0) return levels;
+  for (const event of (events ?? []).filter((one) => nightEvent(one, T.name)).slice(0, T.most)) {
+    if (event.by === 'cue') for (let index = 0; index < count; index += 1) levels[index] = Math.max(levels[index]!, event.strength * turnLevel(event.share, index, count));
+    else { const index = hashName(Math.round(event.startBars * 1000), 'small:night:twinkle') % count; levels[index] = Math.max(levels[index]!, event.strength * eventLevel(event.share, T.peak)); }
+  }
+  return levels;
+}
+/** A star's light in a cued twinkle: star `index` of `count` is lit from share index ÷ (count + 1) for 2 ÷ (count + 1) of the event, so each begins as the one before it stands whole. */
+export const turnLevel = (share: number, index: number, count: number): number => { const local = (Math.min(1, Math.max(0, share)) * (count + 1) - index) / 2; return local <= 0 || local >= 1 ? 0 : eventLevel(local, 0.5); };
+/** A lit star's light inside its dress: at its own place in the dress's mesh, running out from the heart as it rises. */
+export const twinkleLight = (at: readonly number[], spanM: number, level: number): GlassInnerLight => {
+  const T = NIGHT_EVENTS.twinkle, lit = Math.min(1, Math.max(0, level));
+  return { at: [at[0]!, at[1]!, at[2]!], radiusM: spanM * (T.radius[0] + (T.radius[1] - T.radius[0]) * lit), amount: T.amount * level };
+};
+
+/**
+ * `glint` on a body's rim (settings: NIGHT_EVENTS.glint): for each running event the place of its star about the body's middle in shares of the body's width, and how much of it is on.
+ * `baseDeg`: where the part's stretch of rim is counted from (a crescent's: the middle of its lit limb, opposite its inner disc). `rim`: the rim's radius, a share of the width. Pure.
+ */
+export function glintsOn(events: readonly NightEvent[] | undefined, part: string, rim: number, baseDeg = 0): { x: number; y: number; on: number; strength: number }[] {
+  const G = NIGHT_EVENTS.glint, where = G.on[part];
+  if (!where) return [];
+  return (events ?? []).filter((one) => nightEvent(one, G.name)).slice(0, G.most).map((event) => {
+    const u = (hashName(Math.round(event.startBars * 1000), 'small:night:glint') % 1000) / 1000, share = Math.min(1, Math.max(0, event.share));
+    const deg = baseDeg + where.fromDeg + u * (where.toDeg - where.fromDeg) + where.runDeg * share;
+    return { x: rim * Math.cos(deg * RAD), y: rim * Math.sin(deg * RAD), on: eventLevel(share, G.peak), strength: event.strength };
+  });
+}
+
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. It names the glass's plain arrival ALWAYS, so a body has one text whole or leaving in a crossing (settings: CROSSING); whole, the glass hands out what it did before. */
 export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   const look = body.dress, frost = look.frost;
-  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
+  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(twinkles(body) ? { inner: { own: NIGHT_EVENTS.twinkle.own } } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}), arrival: { plain: true, disc: [0, CROSSING.from] } };
 }
 
 /** The leaving body's dress in a crossing (settings: CROSSING) at its grade: whole in form, since it is mixed over the frame by its share, and what is seen through it melted by its level. */
@@ -62,7 +108,7 @@ const DOOR_WEARS: readonly Wear[] = Object.values(NIGHT_BODIES).flatMap((body): 
 /** The leaving body of a crossing, kept by the pass and the arriving part until that part's drawer has drawn its own (one leaving body a pair). */
 const LATER = new Map<string, { frame: unknown; draw: () => void }>();
 /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
-export function createNightDrawer(part: string): PartFactory {
+export function createNightDrawer(part: string, glintWear?: (starM: number) => GlassDressOptions): PartFactory {
   const body = NIGHT_BODIES[part];
   // The part this one leaves for, where the stage stands both in one box (KIND_BODIES.pairs, the old part first). That part's drawer comes after this one's (NIGHT_BODIES' order; tests/small-night.test.ts holds it).
   const leavesFor = KIND_BODIES.pairs.find(([was]) => was === part)?.[1];
@@ -76,11 +122,29 @@ export function createNightDrawer(part: string): PartFactory {
      * no program of this drawer is unmade and made again (as one was, twice a frame, through the last quarter of that move).
      */
     interface Kept { dress: GlassDress; triangles: number; frame?: number; pin: boolean }
-    const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, Kept & { opts: GlassDressOptions }>(), door = plainDoor(context.renderer), pins = new Set<string>();
+    const kept = new Map<string, Kept & { milk?: GlassDressOptions['milk']; mesh: FamilyMesh; span: number }>(), group = new Map<string, Kept & { opts: GlassDressOptions; spans: number[]; off: number[][] }>(), door = plainDoor(context.renderer), pins = new Set<string>();
     const pinned = (opts: GlassDressOptions): boolean => { const name = programName({ opts, pieced: false }), first = !pins.has(name); pins.add(name); return first; };
     let handed: PartPass | null = null, frames = 0;
     const model = new Matrix4(), turn = new Matrix4(), scale = new Vector3();
     let last: { id: string; drawn: boolean; spanM: number; triangles: number }[] = [];
+    // THE EVENTS (settings: NIGHT_EVENTS). `lit`, `glinted`: what the last frame drew of them, for info(). The glint's star: one dress a width, the make the caller hands (`glintWear`).
+    const lights = twinkles(body), caught = glintWear && NIGHT_EVENTS.glint.on[part] ? NIGHT_EVENTS.glint.on[part] : null, stars = new Map<number, GlassDress>(), glintAt = new Matrix4();
+    let lit = 0, glinted = 0, litNow = 0, glintedNow = 0;
+    const glint = (pass: PartPass, object: WorldObject, spanM: number, away: number): void => {
+      if (!caught || !glintWear) return;
+      const rim = body.form === 'crescent' ? body.shape.lune?.outer ?? caught.rim : caught.rim, base = body.form === 'crescent' ? body.shape.tiltDeg + object.at.rotation[2] + 180 : 0;
+      const [x, y, z] = object.at.position, G = NIGHT_EVENTS.glint, eye = pass.frame.camera.position;
+      for (const one of glintsOn(pass.frame.events, part, rim, base)) {
+        if (!(one.on > 0)) continue;
+        const starM = spanM * G.span, starPx = (starM * pass.frame.camera.focalPx) / away, key = Math.round(starM * MICRO);
+        let dress = stars.get(key);
+        if (!dress) { dress = dressGlass(context.renderer, starMesh(starM, STARS.ring), glintWear(starM)); stars.set(key, dress); }
+        // Drawn nearer along the eye's line at the same place and size in the picture (as the leaving body of a crossing is), so the body does not cut it; its image in the sea stays where it is.
+        const nearer = pass.name === 'mirror' ? 1 : 1 - Math.min(0.5, (G.nearer * spanM) / away), at = (v: number, axis: number): number => eye[axis]! + (v - eye[axis]!) * nearer, size = one.on * nearer;
+        dress.inner([{ at: [0, 0, 0], radiusM: Math.max(G.radius, FINEST_PX / 2 / Math.max(starPx, 1e-6)) * starM, amount: G.amount * one.on * one.strength }]);
+        if (dress.draw(pass, glintAt.makeTranslation(at(x + (body.middle[0] + one.x) * spanM, 0), at(y + (body.middle[1] + one.y) * spanM, 1), at(z, 2)).scale(scale.set(size, size, size))) && pass.name === 'glass') glintedNow += 1;
+      }
+    };
     const wearOf = (spanM: number, px: number, grade: Grade): GlassDressOptions => arrivalDress(nightDress(body, spanM), grade, spanM, px);
     // A body's dress at a width and a grade. Every dress of one width is on one mesh (the glass shares a mesh's buffers among its dresses).
     // `leaves`: the leaving body's dress in a crossing (settings: CROSSING).
@@ -103,7 +167,7 @@ export function createNightDrawer(part: string): PartFactory {
      * the pale mass's depth, which is one number a dress: it is the mean star's. In a move each star is its own draw.
      */
     const placeOf = (object: WorldObject, spanM: number): [number, number, number] => [object.at.position[0] + body.middle[0] * spanM, object.at.position[1] + body.middle[1] * spanM, object.at.position[2]];
-    const asOne = (objects: readonly WorldObject[]): (Kept & { opts: GlassDressOptions }) | null => {
+    const asOne = (objects: readonly WorldObject[]): (Kept & { opts: GlassDressOptions; spans: number[]; off: number[][] }) | null => {
       if (body.form !== 'star' || objects.length < 2 || !objects.every((object) => { const grade = gradeOf(object.arrival); return grade !== null && isWhole(grade) && object.at.rotation[2] === 0; })) return null;
       const spans = objects.map((object, index) => nightSpanM(object, body, index)), first = placeOf(objects[0]!, spans[0]!);
       const off = objects.map((object, index) => placeOf(object, spans[index]!).map((v, axis) => Math.round((v - first[axis]!) * MICRO) / MICRO));
@@ -112,7 +176,7 @@ export function createNightDrawer(part: string): PartFactory {
       if (!one) {
         const mesh = merge(spans.map((spanM, index) => { const star = nightMesh(body, spanM), positions = star.positions.slice(); for (let v = 0; v < positions.length; v += 1) positions[v]! += off[index]![v % 3]!; return { ...star, positions }; }));
         const opts = oneWear(body, spans, off);
-        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts, pin: pinned(opts) };
+        one = { dress: dressGlass(context.renderer, mesh, opts), triangles: mesh.indices.length / 3, opts, pin: pinned(opts), spans, off };
         // The door's own, made and never drawn, is let go here: stars that move are another body a call.
         for (const [name, old] of group) if (old.frame === undefined && !old.pin) { old.dress.dispose(); group.delete(name); }
         group.set(key, one);
@@ -126,6 +190,8 @@ export function createNightDrawer(part: string): PartFactory {
         const spans = objects.map((object, index) => nightSpanM(object, body, index)), [x, y, z] = placeOf(objects[0]!, spans[0]!);
         if (rest) rest.push({ dress: () => one.dress, wear: { opts: one.opts, pieced: false } });
         if (!rest) one.frame = frames;
+        // `twinkle` (settings: NIGHT_EVENTS): the lit stars' lights inside the one dress, each at its star's place in it; none lit, none.
+        if (!rest && lights) { const levels = twinkleLevels(pass.frame.events, objects.length), on = levels.flatMap((level, index) => (level > 0 ? [twinkleLight(one.off[index]!, one.spans[index]!, level)] : [])); one.dress.inner(on); if (pass.name === 'glass') litNow += on.length; }
         const drawn = rest ? false : one.dress.draw(pass, model.makeTranslation(x, y, z));
         return objects.map((object, index) => ({ id: object.id, drawn, spanM: spans[index]!, triangles: index === 0 ? one.triangles : 0 }));
       }
@@ -151,7 +217,11 @@ export function createNightDrawer(part: string): PartFactory {
           rows.push({ id: object.id, drawn: true, spanM, triangles: one.triangles });
           continue;
         }
+        // `twinkle` on a star that is drawn alone (in a move): its light at its own heart where it stands whole, else none (a dress is shared by the stars of one width, so it is told each draw).
+        if (lights) { const level = isWhole(grade) ? twinkleLevels(pass.frame.events, objects.length)[index]! : 0; one.dress.inner(level > 0 ? [twinkleLight([0, 0, 0], spanM, level)] : []); if (level > 0 && pass.name === 'glass') litNow += 1; }
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
+        // `glint` (settings: NIGHT_EVENTS): the small star on the rim of a body that stands whole.
+        if (isWhole(grade)) glint(pass, object, spanM, away);
       }
       return rows;
     };
@@ -162,17 +232,17 @@ export function createNightDrawer(part: string): PartFactory {
         if (later) { LATER.delete(`${pass.name}|${part}`); if (later.frame === pass.frame) later.draw(); }
         if (pass.name !== 'glass') return;
         for (const held of [kept, group]) for (const [name, old] of held) if (!old.pin && old.frame !== undefined && old.frame < frames - 1) { old.dress.dispose(); held.delete(name); }
-        last = rows; handed = pass; frames += 1;
+        last = rows; handed = pass; frames += 1; lit = litNow; glinted = glintedNow; litNow = 0; glintedNow = 0;
       },
-      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size }),
+      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size, events: { twinkle: lit, glint: glinted } }),
       // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
       warmBuffers(_renderer, layout, frame, step) {
         if (step === FILL) return false;
         const given = frame ? doorPass(frame, part) : handed, pass = given && given.frame.format.layout === layout ? given : null, rest: { dress: () => GlassDress; wear: Wear }[] = [];
         if (pass) walk(pass, rest);
-        return door.step(rest, DOOR_WEARS);
+        return door.step(rest, caught && glintWear ? [...DOOR_WEARS, { opts: glintWear(1), pieced: false }] : DOOR_WEARS);
       },
-      dispose() { for (const one of [...kept.values(), ...group.values()]) one.dress.dispose(); kept.clear(); group.clear(); door.dispose(); },
+      dispose() { for (const one of [...kept.values(), ...group.values()]) one.dress.dispose(); for (const one of stars.values()) one.dispose(); kept.clear(); group.clear(); stars.clear(); door.dispose(); },
     };
   };
 }
