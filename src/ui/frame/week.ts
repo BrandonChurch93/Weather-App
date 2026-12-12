@@ -14,6 +14,11 @@ export interface WeekSeen {
   y: number;
   /** One platform's width. */
   widthPx: number;
+  /**
+   * True on a short phone whose week row has lost its platform icons (kit/spec/SCREENS.md R03, the third step of a short
+   * phone: week band 60 px, `PhoneBands.weekIcons` false): the row is its words alone and the stage stands no platform.
+   */
+  bare?: boolean;
 }
 
 /** The platforms of a layout as its reference picture has them, px of the reference frame. */
@@ -64,5 +69,5 @@ export function weekSeen(frame: FrameLayout, plates: PlatesOnReference | null): 
   const columns = weekColumns(frame);
   if (columns === null || plates === null) return null;
   const step = columns.xs.length > 1 ? columns.xs[1]! - columns.xs[0]! : Infinity;
-  return { xs: columns.xs, y: columns.top - plates.rise * frame.s, widthPx: Math.min(plates.width * frame.s, step) };
+  return { xs: columns.xs, y: columns.top - plates.rise * frame.s, widthPx: Math.min(plates.width * frame.s, step), ...(frame.bands !== null && !frame.bands.weekIcons ? { bare: true } : {}) };
 }

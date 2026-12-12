@@ -758,11 +758,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(frameLayoutOf(css.width, css.height, before) === 'short' ? { short: true } : {}), ...(frameLayoutOf(css.width, css.height, before) === 'glance' ? { glance: true } : {}), ...(address.closeup !== null ? { closeup: address.closeup } : {}), ...seamsOf(shown), ...reflowNow() },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
+      // The stage's word (src/scenes/contract.ts, `fromSource`; D591): these values are a source's, so none on a Live address is no weather known.
+      fromSource: options.values !== undefined,
       config,
       // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
       reducedMotion: mover.reducedMotion,
