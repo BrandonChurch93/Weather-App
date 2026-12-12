@@ -391,7 +391,13 @@ export const GLASS = {
   // sizeR: a speck's radius, shares of its lobe's radius (the least, the most); bigR: the large one's. depth: how far
   // out from the lobe's centre, shares of its radius, on the half turned to the eye. gain: against the sky's line;
   // fill: a bubble's middle against its rim; overMass: the share the vapour's cover takes off. Starting numbers.
-  seeds: { count: 48, in: [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR: [0.004, 0.01], bigR: 0.02, depth: [0.86, 0.96], gain: 3.0, fill: 0.12, overMass: 0.5 },
+  // Dec 11, 2026, 6:10 PM MT (the lead's eye, 5:09 PM MT: "the seeds are few, cold and even (the picture's are warm,
+  // thick toward the sun side, of many sizes)"): 90 of them in seven lobes; lean: a share of each lobe's seeds stands
+  // in a fan about turnDeg (0 the picture's right, 90 up; 185 is the sun's side on Desktop Now) of spreadDeg to each
+  // side, reach shares of the lobe's radius from its middle; bigR: the first few are bubbles, largest first; sun: the
+  // sun's own light on a seed where the sight runs toward the sun (GLASS.lineWarm's span), against the sky's.
+  // Before: count 48, in [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR [0.004, 0.01], bigR 0.02, no lean, no sun.
+  seeds: { count: 96, in: [[0, 30], [7, 14], [2, 10], [4, 12], [6, 10], [1, 8], [5, 6]], sizeR: [0.003, 0.01], bigR: [0.02, 0.014, 0.011], depth: [0.86, 0.96], lean: { share: 0.6, turnDeg: 185, spreadDeg: 50, reach: [0.55, 0.98] }, gain: 3.0, sun: 2.0, fill: 0.12, overMass: 0.5 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
