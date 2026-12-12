@@ -76,7 +76,7 @@ describe('the Storm page on a phone lower than the reference frame: the stage', 
     // And the camera there is the one it was: the fitted framing's.
     const whole = cameraOf(393, 852), fit = fitFraming(CONFIG, format(393, 900)), tall = cameraOf(393, 900);
     expect(tall.focalPx).toBe(whole.focalPx * fit.scale);
-    expect(tall.horizonY).toBeCloseTo(whole.horizonY * fit.scale + fit.shiftY, 9);
+    expect(tall.horizonY).toBeCloseTo(whole.horizonY! * fit.scale + fit.shiftY, 9);
   });
 
   for (const [width, height] of SHORT) {
@@ -97,7 +97,7 @@ describe('the Storm page on a phone lower than the reference frame: the stage', 
       // The scene's camera takes it: its lens is the reference's times the framing's scale, its horizon the reference's row laid by it.
       const camera = cameraOf(width, height), whole = cameraOf(REFERENCE.width, REFERENCE.height);
       expect(camera.focalPx).toBeCloseTo(whole.focalPx * framing.scale, 9);
-      expect(camera.horizonY).toBeCloseTo(row(whole.horizonY), 9);
+      expect(camera.horizonY).toBeCloseTo(row(whole.horizonY!), 9);
       expect(camera.axisX).toBeCloseTo(whole.axisX * framing.scale + framing.shiftX, 9);
       // Nothing is seen that the reference picture does not hold: the frame's rows and columns lie inside it.
       expect((0 - framing.shiftY) / framing.scale).toBeGreaterThanOrEqual(0);
