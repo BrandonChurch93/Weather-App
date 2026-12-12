@@ -76,6 +76,7 @@ uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radi
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uOwnTall;   // the share by which a plate's own column is held to the stand's height, this layout's (see settings, columnOwn.tall)
 uniform float uSkyAcross; // the half width the sky given back is read softly over across the bearing, in turns of the panorama (see settings, curtainsImage.across); 0 under every kind but the curtains'
+uniform float uSwellLow; // the share of the night's level streaks on the sea's colour (see settings, nightSwell); 0 under a kind not named
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uTapFold;   // row 340: how far this layout's reads along the view are folded onto two reads' places, 0 at rest (../pipeline.ts)
@@ -386,6 +387,10 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read round the eye by the ray's bearing and its fall, so its marks lie level
+      float markN = smoothstep(${f(WATER.nightSwell.light[0])}, ${f(WATER.nightSwell.light[1])}, textureLod(uSea, vec2(safeAtan(d.x, -d.z) * ${f(WATER.nightSwell.across / (2 * Math.PI), 5)}, -d.y / max(length(d.xz), 1e-4) * ${f(WATER.nightSwell.down, 2)}), ${f(WATER.nightSwell.level, 1)}).r - 0.5);
+      col *= 1.0 + uSwellLow * (1.0 - m.a) * mix(-${f(WATER.nightSwell.dark)}, ${f(WATER.nightSwell.lift)}, markN);
+    }
     // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
     // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
     // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
