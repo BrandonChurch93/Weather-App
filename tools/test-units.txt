@@ -29,6 +29,7 @@ P-places|plain|10|tests/places.test.mjs
 P-review|plain|34|tests/review.test.mjs
 P-showcase|plain|13|tests/showcase.test.mjs
 P-tools-browser-ended|plain|20|tests/tools-browser-ended.test.mjs
+P-tools-browser-find|plain|10|tests/tools-browser-find.test.mjs
 P-tools-build-mark|plain|101|tests/tools-build-mark.test.mjs
 P-tools-clip|plain|30|tests/tools-clip.test.mjs
 P-tools-compile|plain|20|tests/tools-compile.test.mjs
