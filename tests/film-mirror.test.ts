@@ -106,4 +106,16 @@ describe('the desk mirrors what stands on it', () => {
     expect(tool).toContain("const PANES_OF = stillsWanted && arg('panes-of') ? resolve(arg('panes-of')) : null;");
     expect(tool).toContain("file = join(PANES_OF ?? PANES, path.slice('/panes/'.length));");
   });
+
+  // Dec 12, 2026, MEASURED on the key: one flat dark slab on a plate hardly wider than it, the plate lying on the
+  // desk in front of its far edge.
+  it('the monitor stands on the desk: its plate lies in front of the far edge, hardly wider than the slab', () => {
+    const { neck, foot } = DESK_ROOM.stand;
+    expect(foot.y).toBeGreaterThan(DESK_ROOM.surface.y);
+    expect(foot.y + foot.height).toBeLessThan(DESK_ROOM.surface.y + DESK_ROOM.front.depth / 2);
+    expect(neck.y + neck.height).toBeGreaterThanOrEqual(foot.y);
+    expect(neck.y + neck.height).toBeLessThanOrEqual(foot.y + foot.height);
+    expect(foot.width - neck.width).toBeLessThanOrEqual(16);
+    expect(foot.x + foot.width / 2).toBe(neck.x + neck.width / 2);
+  });
 });
