@@ -1379,7 +1379,7 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
 export const NIGHT_EVENTS = {
   twinkle: { name: 'twinkle', peak: 1 / 3, amount: 10, radius: [0.05, 0.3] as const, own: [1.3, 1.3, 1.4] as const, most: 2, turnShare: 1 },
   glint: {
-    name: 'glint', peak: 1 / 3, span: 0.14, amount: 8, radius: 0.08, nearer: 1, most: 2,
+    name: 'glint', peak: 1 / 3, span: 0.2, amount: 8, radius: 0.08, nearer: 1, most: 2,
     on: {
       'full-moon-sphere': { rim: 0.5, fromDeg: 30, toDeg: 150, runDeg: 50 },
       'clear-night-crescent': { rim: 0.497, fromDeg: -50, toDeg: 30, runDeg: 25 },
