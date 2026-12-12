@@ -37,7 +37,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
-import { addressStaged, formatSeams, type FormatSeams } from './seams';
+import { addressStaged, formatSeams, moverOfLiveFrame, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { EVENT_SCREEN_ROUTE, OPENING_BLUE } from '../motion/settings';
@@ -1546,10 +1546,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
       if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
-      liveFramesDrawn += 1;
-      // A change of the address or of the layout starts its move at this frame's motion time.
+      // A change of the address or of the layout starts its move at this frame's motion time; the window's first frame
+      // stages the state as it stands, at rest (`moverOfLiveFrame`, src/capture/seams.ts).
       // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
-      mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
+      mover = moverOfLiveFrame(mover, shownOf(address), motionBars, liveFramesDrawn === 0, { underFinger: hand !== null && hand.dragging });
+      liveFramesDrawn += 1;
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
       meetLate();
