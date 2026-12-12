@@ -49,8 +49,8 @@ export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: 
  * CLOUDING OVER (the lead's faults of Dec 11, 2026, 4:41 PM MT on that first form: the icon ran ahead of its words in the first half, its brightest line fell fastest at the end, and it
  * was mixed over, not clouding over: MOTION 9.1). `cloud`: the box goes as every body of this world goes, by the glass's own forming in its one dress. Its opacity is the share itself,
  * as the words' beside it, so icon and words go together; over the first part of the share (1 down to `split`) its glass clouds over into vapour standing whole in its own outline, the
- * bright lines going with the glass, and what thins after that is the vapour alone; coming, the same back. `vapour`: the vapour's look, the ring's hours' own light (the family's
- * ARRIVAL: sun, fill, no spread) at a cover under theirs. Fitted on Desktop Now to This Week at frames 10 to 56 of 60: the icon's light over its ground, as a share of its light at rest, stays within 0.06 of its words' (0.77, 0.57, 0.33, 0.26, 0.16, 0.09 against 0.72, 0.56, 0.39, 0.28, 0.15, 0.06), its brightest line with it. Rain only. The power is gone.
+ * bright lines going with the glass, and what thins after that is the vapour alone; coming, the same back. `vapour`: the vapour's look, the boxes' own (in place of a family's ARRIVAL,
+ * which is lit for the ring's size and stays near white on the screen until the share is almost spent): a cover near whole and under half that light, no spread. Fitted on Desktop Now to This Week at frames 10 to 56 of 60: the icon's light over its ground, as a share of its light at rest, stays within 0.06 of its words' (0.77, 0.57, 0.33, 0.26, 0.16, 0.09 against 0.72, 0.56, 0.39, 0.28, 0.15, 0.06), its brightest line with it. Rain only. The power is gone.
  */
 export const BOX_FADE = { least: 1 / 255, cloud: { split: 0.5, vapour: { cover: 0.9, sun: 0.22, fill: [5.2, 0.09, 0], spread: 0 } } } as const;
 
