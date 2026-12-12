@@ -580,9 +580,14 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *     begun `phase[0]` a wall apart;
  *   `round`: the top falls to nothing toward the wall's two ends by this power of the sine of the way along, a mound
  *     (0: the air's sides are the jar's walls).
- *   THE FOG'S NUMBER IS 0 (the lead's ruling of Dec 9, 2026): its form stands (no lumps, a long soft fall, a low
- *   mound from wall to wall, the second cell of its last sitting) and waits for a later sitting; at the jar's two
- *   sides low down it still showed an upright edge where it met the glass's rim.
+ *   `edge`: the outer wall's cover falls toward its two ends by this power of the sine of the way along (0: whole
+ *     from side to side): a body of air seen from the side is thin where the eye's line only grazes it.
+ *   THE FOG, A FIRST FORM (Dec 12, 2026, under order 278: a missing part runs before it is judged): its number was 0
+ *   by the lead's ruling of Dec 9, 2026 (at the jar's two sides low down it showed an upright edge where it met the
+ *   glass's rim), so the fog's jar held a cloud and no fog. It now stands to `top` with no lumps, a long soft fall and
+ *   an `edge`, so its sides thin toward the glass. Still a plain soft column: no lumps at its top, one grey.
+ *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
+ *   jar): the fog's form at less cover and a softer edge, in a warm colour kept under the frame's light's limit.
  */
 export const JARS = {
   icons: 'jar-icons',
@@ -596,11 +601,12 @@ export const JARS = {
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7],
-    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0 },
+    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0 },
     kinds: {
-      fog: { top: 0, colour: [10, 10, 10], cover: [0.5, 0.3, 0.3], fall: 3, lift: 0.1, lump: 0, round: 0.35, rise: 3 },
+      fog: { top: 0.6, colour: [15, 15, 15], cover: [0.7, 0.45, 0.45], fall: 3, lift: 0.1, lump: 0, round: 0.35, rise: 3, edge: 0.5 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
+      sunny: { top: 0.5, colour: [7, 4.2, 2.8], cover: [0.4, 0.28, 0.28], fall: 2, lift: 0.1, lump: 0, round: 0.35, rise: 2, edge: 1 },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },
