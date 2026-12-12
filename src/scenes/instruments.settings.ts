@@ -142,14 +142,31 @@ export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop:
  * THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle; the stage's row wind-arrow said "no swing of its own".
  * `baseDeg` and `perMphDeg`: the kit's two numbers; `beats`: the beats of one swing there and back; `mostDeg`: the widest swing either way,
  * NOT the kit's (the kit names no end: a gale gusting 40 mph over its wind would swing ±22 degrees and the direction would no longer be
- * clear before the letter is read), a starting number. NOT MADE: a `gust`'s doubled swing; the 2 beats to a new hour's values.
+ * clear before the letter is read), a starting number. A `gust` doubles it (WIND_GUST below). NOT MADE: the 2 beats to a new hour's values.
  */
 export const ARROW_SWING = { baseDeg: 2, perMphDeg: 0.5, beats: 4, mostDeg: 12 } as const;
+/**
+ * THE WIND SCREEN'S `gust` (kit/spec/MOTION.md 6.1, Loop and events: "`gust`: 2 per schedule when gusts are at least 1.5 times the wind, else none; 2 beats;
+ * the streams gain exactly one extra pass and the swing doubles"; Reduced motion: "No `gust`"). A FIRST FORM by the small things' builder, Dec 12, 2026
+ * (./wind/gust.ts), DECIDED BY THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle. `ratio`, `perSchedule`, `beats`, `swing`: the
+ * kit's numbers; `scheduleBars`: the schedule's length (the page's, 8 bars); `atBeat`: the beat of a schedule the first gust starts on, the others evenly
+ * after it (my number: bar 3, beat 3, so a gust never stands in the first loop after the page opens); `ends`: the share of a gust over which the wider
+ * swing comes and goes (mine). WRONG FIRST: the gusts stand on these fixed beats of the motion time, not on the page's seeded schedule of events
+ * (src/motion/events.ts: no screen line for Wind exists), so the film cannot cue one and a kind's own `gust` (the falling weather's) is not the same moment.
+ */
+export const WIND_GUST = { ratio: 1.5, perSchedule: 2, scheduleBars: 8, beats: 2, atBeat: 10, swing: 2, ends: 0.25 } as const;
 
 /** Pressure (SCREENS R20): the needle stands straight up at this pressure, turns this many degrees an inch, and stops this far either way. */
 export const NEEDLE_UP_INHG = 29.92;
 export const NEEDLE_DEG_PER_INHG = 60;
 export const NEEDLE_STOP_DEG = 75;
+/**
+ * Pressure: the needle's quiver (kit/spec/MOTION.md 6.3, Leading: "The needle. It rests on its mark and is never dead still"; Numbers and data: "The needle
+ * quivers ±0.4 degree (start), once per 2 beats"; Reduced motion: "Needle steady"). A line of the small things' builder, Dec 12, 2026 (./pressure/alive.ts),
+ * DECIDED BY THE SMALL THINGS' BUILDER with the lead on hold and the stage's builder idle; the stage's row pressure-needle said "no swing or settle of its own".
+ * `deg`: how far either way; `beats`: the beats of one quiver there and back. NOT MADE: `needle.tap`; the tip's glow once a loop with reduced motion.
+ */
+export const NEEDLE_QUIVER = { deg: 0.4, beats: 2 } as const;
 /** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;

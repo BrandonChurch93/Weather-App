@@ -9,6 +9,7 @@ import { Vector4 } from 'three';
 import { veilShare, type RainBirths } from '../weather/births';
 import { RAIN } from '../weather/settings';
 import { RINGS, WATER } from './settings';
+import { STRAY_RINGS, strayRingsNow } from './strays';
 
 export const RAIN_FIELD = {
   // The rings begin inside the box's rim by this share of its half sides, and rise over riseM from there.
@@ -45,10 +46,17 @@ export function rainFieldNow(rain: Stood | undefined, births: RainBirths, loop: 
   return [halfW, halfD, veilShare(births) * count, turn - Math.floor(turn)];
 }
 
-/** The sea's holder of the field (uRainField) and its writer, called once a frame where the rain's births are known. */
-export function rainField(): { u: Vector4; set(rain: Stood | undefined, births: RainBirths, loop: number, loopSec: number): void } {
-  const u = new Vector4();
-  return { u, set(rain, births, loop, loopSec) { u.fromArray(rainFieldNow(rain, births, loop, loopSec)); } };
+/** The sea's holder of the field (uRainField) and of the far rings round it (uStrayRings, ./strays.ts), and their writer, called once a frame where the rain's births are known. */
+export function rainField(): { u: Vector4; far: Vector4[]; set(rain: Stood | undefined, births: RainBirths, loop: number, loopSec: number): void } {
+  const u = new Vector4(), far = Array.from({ length: STRAY_RINGS.most }, () => new Vector4());
+  return {
+    u, far,
+    set(rain, births, loop, loopSec) {
+      const now = rainFieldNow(rain, births, loop, loopSec), rings = strayRingsNow(now, loop, loopSec, RAIN.S);
+      u.fromArray(now);
+      for (let i = 0; i < far.length; i += 1) far[i].fromArray(rings, i * 4);
+    },
+  };
 }
 
 const f = (v: number) => v.toFixed(4);
