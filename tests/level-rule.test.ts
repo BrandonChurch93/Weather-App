@@ -105,16 +105,16 @@ describe('level: the rule', () => {
     expect(steps).toHaveLength(1);
     expect(rule.read().steps).toEqual([{ from: 'high', to: 'medium', atSeconds: steps[0].at, rate: expect.any(Number) }]);
   });
-  it('steps down twice on a card far under every floor, and stays at the lowest', () => {
+  it('steps straight to the lowest on a card far under every floor, and stays there', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
     const steps = run(rule, 0, 60, 10);
-    expect(steps.map((step) => step.to)).toEqual(['medium', 'low']);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
     expect(rule.read().level).toBe('low');
   });
   it('a frame that takes seconds (a card with no graphics chip) steps down too', () => {
     const rule = createLevelRule('high', floors, 'probe', null);
     const steps = run(rule, 0, 60, 1 / 3);
-    expect(steps.map((step) => step.to)).toEqual(['medium', 'low']);
+    expect(steps.map((step) => step.to)).toEqual(['low']);
   });
   it('far under the lowest floor the step goes straight to the lowest level, in one step', () => {
     expect(LEVEL_FAR_UNDER).toBeGreaterThan(0);
@@ -320,7 +320,7 @@ describe('level: the probe on a card', () => {
   it('a card that never ends a frame is cut at the probe\'s longest time and starts at low', async () => {
     const { found, rendered, now, left } = await probeOn(1000);
     expect(found).toMatchObject({ frames: 0, cut: true });
-    expect(rendered).toBe(1);
+    expect(rendered).toBe(PROBE_PASSES);
     expect(now).toBeLessThan(probeMostSeconds(90, floors) + 0.1);
     expect(pickLevel(found!, floors)).toBe('low');
     expect(left).toBe(0);
