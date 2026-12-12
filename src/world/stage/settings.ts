@@ -103,7 +103,7 @@ export const TOWER = {
   inside: {
     anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
-    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 8, cover: 0.35, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 22, cover: 0.8, sun: 0.35, fill: [0.6, 2.2, 0.3], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
   /**
    * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
@@ -118,7 +118,21 @@ export const TOWER = {
    * the frame by more than 10% of full brightness"): the whole core swells by `amount` over the rest's and eases back, once
    * every `bars`; no band climbs and nothing strikes.
    */
-  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 }, slow: { bars: 2, amount: 0.12 } },
+  /*
+   * THE TOWER'S FAULTS, a first mend (Dec 11, 2026, 7:50 PM MT; the lead's wrong-first list of 5:35 to 6:10 PM MT: dark balls
+   * with pale rims, a pink bar for a violet bolt, the bolt as dark flecks on iPhone, the slow glow faint). Read on three
+   * rounds of stills beside approved 13 (Desktop frames 96 and 128, iPhone and iPad 128), thirteen trial sets:
+   * - `rgb`: the core's own colour, linear before exposure, where the world's lightning colour stood (0.116, 0.084, 0.145:
+   *   red over blue 0.8, a pink bar on the dusk frame). Bluer, so the band reads violet blue as the picture's bolt does.
+   * - `inside.cover` 0.35 to 0.8, `inside.bright` 8 to 22, `inside.fill` 0.3, 1.6, 0.1 to 0.6, 2.2, 0.3: the cloud in the
+   *   balls stands paler, so a ball is no dark marble. MEASURED, Desktop, the anvil's mean of 255: approved 46, 63, 87;
+   *   before 28, 41, 66; now 44, 57, 84. The column's at rest: approved 78, 83, 98; before 62, 65, 91; now 82, 95, 127.
+   *   NOT YET: clear glass with glints; the balls read as frosted, and bluer than the picture's.
+   * - `linesLevel` 1.5 to 2.2: the lit lines brighter (the picture's highlights are near white).
+   * - `slow.amount` 0.12 to 0.2: MEASURED on Desktop under reduced motion, the most any pixel changes between the rest and
+   *   the swell's top: 5.9% of full brightness at 0.12, 10.6% at 0.25; 0.2 stands under the kit's 10%.
+   */
+  core: { rgb: [0.1, 0.085, 0.19], restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 }, slow: { bars: 2, amount: 0.2 } },
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
@@ -176,7 +190,7 @@ export const TOWER = {
    * keep the scene's own colour and only stand brighter. No light is added. The picture's column sides are white where
    * the lines at level 1 are the dusk sky's blue at a low level.
    */
-  linesLevel: 1.5,
+  linesLevel: 2.2,
   /** The height the pieces' lobes are written at before the world's fit, metres: the fit probes a width between 0.2 and 0.6 m up. */
   writtenMidM: 0.4,
   /**

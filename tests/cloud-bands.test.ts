@@ -26,15 +26,15 @@ const frameOf = (kind: string, size: 'desktop' | 'ipad' | 'iphone' = 'desktop', 
   return stageFrame({ address: parseAddress(`/now?size=${size}&kind=${kind}`, config), format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
 };
 /** What one ask of the renderer held. */
-interface Ask { matrix: number[]; seed: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string }
+interface Ask { matrix: number[]; seed: number; near: number; bright: number; streak: number[]; depthTest: boolean; depthWrite: boolean; vert: string; frag: string; loop: unknown }
 /** A renderer that only writes down what it is asked to draw, the frame's light published on it as the pipeline does. */
-const stand = () => {
+const stand = (more: Record<string, { value: unknown }> = {}) => {
   const asks: Ask[] = [];
   const renderer = { autoClear: true, render: (scene: Scene) => {
     const mesh = scene.children[0] as Mesh, m = mesh.material as ShaderMaterial, u = m.uniforms;
-    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader });
+    asks.push({ matrix: [...mesh.matrix.elements], seed: u.uSeed!.value as number, near: u.uNear!.value as number, bright: u.uBright!.value as number, streak: (u.uStreak!.value as Vector4).toArray(), depthTest: m.depthTest, depthWrite: m.depthWrite, vert: m.vertexShader, frag: m.fragmentShader, loop: u.uLoop });
   } } as unknown as WebGLRenderer & { autoClear: boolean };
-  publishGlass(renderer, { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null } });
+  publishGlass(renderer, { uSunCol: { value: new Vector3(2.372, 1.035, 0.245) }, uHorizonLight: { value: new Vector3(0.157, 0.161, 0.296) }, uLoop: { value: 0.25 }, uVapourNoise: { value: null }, ...more });
   const drawer = createBandsSheetDrawer({ renderer, config, seed: config.seed });
   const draw = (of: WorldFrame) => drawer.draw({ name: 'front', frame: of, objects: of.objects.filter((object) => object.part === NAME), camera: {} as Camera } as unknown as PartPass);
   return { asks, drawer, draw };
@@ -114,10 +114,18 @@ describe("the hurricane's cloud bands", () => {
     }
   });
 
-  it('halves the travel under the reduced-motion word (3.10: "at half the speed")', () => {
-    const { asks, draw } = stand();
+  // Restated Dec 11, 2026 (order 278). Old: 'halves the travel under the reduced-motion word', streak[2] B.travel / 2
+  // against the frame's full loop: for a travel of 1 that was half a length a loop, and the read jumped half a length
+  // in one frame at every loop's end. New: the travel stays whole and the loop's share read is the vapour's own.
+  it("under the reduced-motion word keeps its whole travel and reads the vapour's own share of the loop (half rate, closing over two loops: 3.10, \"at half the speed\"), so its read never jumps at a loop's end", () => {
+    const own = { value: 0.125 };
+    const { asks, draw } = stand({ uVLoop: own });
     draw({ ...frameOf('hurricane'), reducedMotion: true });
-    for (const ask of asks) expect(ask.streak[2]).toBe(B.travel / 2);
+    for (const ask of asks) { expect(ask.streak[2]).toBe(B.travel); expect(ask.loop).toBe(own); }
+    expect(Number.isInteger(B.travel)).toBe(true); expect(B.travel).toBeGreaterThanOrEqual(1);
     expect(asks.length).toBe(2 * B.per.final);
+    // A frame that carries no share of the vapour's own: the frame's loop stands.
+    const bare = stand(); bare.draw(frameOf('hurricane'));
+    expect((bare.asks[0]!.loop as { value: number }).value).toBe(0.25);
   });
 });

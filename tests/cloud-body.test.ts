@@ -100,6 +100,34 @@ describe("the vapour's body: its light is the frame's own", () => {
     const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: 0, heightM: 0.3 }, { noise, blue });
     expect(own.uVapourNoise).toBe(noise); expect(own.uVBlue).toBe(blue);
   });
+  it("one hull a renderer: every body of a renderer is drawn on the same box, so a body first drawn after another makes no buffer of its own (the frame's count of Dec 11, 2026: five buffers a body at its first draw); the box is freed with the last body alone, and another renderer has its own", () => {
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' };
+    const rendererOf = (hulls: THREE.BufferGeometry[]) => ({ extensions: { has: () => false }, render: (scene: THREE.Scene) => { hulls.push((scene.children[0] as THREE.Mesh).geometry); } }) as unknown as THREE.WebGLRenderer;
+    const pass = { name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'high', capture: true } }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as Parameters<ReturnType<typeof createVapourBody>['draw']>[0];
+    const of = shape(0.4, 0.1, 0.04), given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes }, model = new THREE.Matrix4();
+    const here: THREE.BufferGeometry[] = [], there: THREE.BufferGeometry[] = [];
+    const renderer = rendererOf(here), other = rendererOf(there);
+    publishGlass(renderer, frame); publishGlass(other, frame);
+    const puff = createVapourBody({ renderer, seed: 7 }, 'jar-puff'), thunder = createVapourBody({ renderer, seed: 8 }, 'jar-thunder'), mist = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+    const far = createVapourBody({ renderer: other, seed: 7 }, 'jar-puff');
+    for (const body of [puff, thunder, mist]) expect(body.draw(pass, model, given)).toBe(true);
+    expect(far.draw(pass, model, given)).toBe(true);
+    expect(here.length).toBe(3);
+    expect(new Set(here).size).toBe(1); // three bodies, two rows' kinds: one box
+    expect(there[0]).not.toBe(here[0]); // a renderer's own
+    expect(here[0].getAttribute('aRadius').count).toBe(here[0].getAttribute('position').count); // the glass's vertex text names it
+    const freed = vi.fn(); here[0].addEventListener('dispose', freed);
+    puff.dispose(); thunder.dispose();
+    expect(freed).toHaveBeenCalledTimes(0); // the mist still stands on it
+    expect(mist.draw(pass, model, given)).toBe(true); expect(here[3]).toBe(here[0]);
+    mist.dispose();
+    expect(freed).toHaveBeenCalledTimes(1);
+    // A body made after the last was freed stands on a new box, drawn as before.
+    const again = createVapourBody({ renderer, seed: 7 }, 'jar-puff');
+    expect(again.draw(pass, model, given)).toBe(true); expect(here[4]).not.toBe(here[0]);
+    again.dispose(); far.dispose();
+  });
   it('draws behind the glass and in the mirror, and nowhere else', () => {
     expect([...BODY_PASSES].sort()).toEqual(['behind', 'mirror']);
   });
