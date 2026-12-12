@@ -1256,6 +1256,14 @@ export const DROPS = {
  * Reduced motion (MOTION 3.4: "no `burst`; steady rain"): all lanes rain, as before.
  */
 export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8, at: [2, 6] as readonly number[], bars: 1 } as const;
+/**
+ * THE FILM'S DRIP ON THIS WEEK (cut/CUTLIST.json, `tour:drip`, bar 22.1: "A drop falls from each rainy day's icon, the second on 22.3"; kit/spec/FILM.md: fires `drip` on "this week, rainy days", the instant its
+ * start. SMALL ICONS' find of Dec 12, 2026, 2:56 AM MT: the cue reached no drawer and nothing was drawn for it). Under that cue every rainy day's icon (`codes`: Drizzle, Rain, Heavy rain, the two Showers,
+ * Rain with a rainbow) lets `drops` drops go, the first at the cue's start and each next `everyBeats` after it. A cued drop is one more drop beside the icon's own, which go on in their own time: it comes out
+ * of the cloud's foot beside the first lane (`gapShare`: how far toward the lane next to it, to the right for the first and to the left for the second; `aloneShare` of the span where no lane stands on that
+ * side), whole by `outShare` of its fall, falls as long as a lane's own drop and sinks as one does. It is the first lane's drop drawn once more, so the cue makes no mesh and no program.
+ */
+export const DRIP_CUE = { name: 'drip', on: 'this week, rainy days', codes: ['I11', 'I12', 'I13', 'I14', 'I15', 'I16'] as readonly string[], drops: 2, everyBeats: 2, outShare: 0.3, gapShare: 0.5, aloneShare: 0.1 } as const;
 
 /**
  * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
