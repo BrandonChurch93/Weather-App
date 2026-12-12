@@ -9,9 +9,13 @@ g.__FILM_RECORDED__ = ['20261205T0639Z'];
 
 let moves: typeof import('../src/film/moves');
 let timeline: typeof import('../src/film/timeline');
+let shots: typeof import('../src/film/shots');
+let common: typeof import('../src/film/shots/common');
 beforeAll(async () => {
   moves = await import('../src/film/moves');
   timeline = await import('../src/film/timeline');
+  shots = await import('../src/film/shots');
+  common = await import('../src/film/shots/common');
 });
 
 describe('film-moves', () => {
@@ -62,5 +66,26 @@ describe('film-moves', () => {
       expect(moves.moveAt(timeline.cueFrame(id) + 5)).toBeNull();
     }
     expect(moves.moveAt(0)).toBeNull();
+  });
+  it('every step of the Map\'s hours is a move of its own, one beat long, from the step before, and the moves follow one another', () => {
+    const play = timeline.cueFrame('tour:play');
+    const end = timeline.shotAt(play).to_frame;
+    expect(moves.moveAt(play - 1)).toBeNull();
+    const starts: number[] = [];
+    for (let frame = play; frame < end; frame += 1) {
+      const move = moves.moveAt(frame)!;
+      expect(move).not.toBeNull();
+      expect(move.lengthBeats).toBe(moves.STEP_BEATS);
+      expect(move.what).toBe('address');
+      const stepOf = (address: string) => Number(new URL(address, 'http://x').searchParams.get('step') ?? 0);
+      expect(stepOf(move.to) - stepOf(move.from)).toBe(1);
+      expect(move.to).toBe(shots.shotState(frame).address);
+      if (starts[starts.length - 1] !== move.startedAtFrame) starts.push(move.startedAtFrame);
+      // The move has not ended by more than a frame before the next one starts: no hold between two steps.
+      expect(moves.motionBars(frame)).toBeLessThan(moves.moveEndBars(move)! + 1 / 100);
+    }
+    expect(starts.length).toBe(6);
+    expect(starts[0]).toBe(play);
+    for (let k = 1; k < starts.length; k += 1) expect(Math.abs(starts[k]! - starts[k - 1]! - common.BEAT_FRAMES)).toBeLessThan(1);
   });
 });

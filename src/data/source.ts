@@ -75,6 +75,11 @@ export interface SourceValues extends Values, SceneValues {
   recent: boolean;
   /** The values of another place the set holds (a cell of Places, a row of Search). Undefined for a place it does not hold. */
   of(placeId: string): SourceValues | undefined;
+  /**
+   * The same values at another step of the Map's time bar (the keeper's seam of Dec 11, 2026): in a step's move the Map's chips
+   * cross from what they read at the step left (kit/spec/MOTION.md 8.2, City chips), and the values of one address hold one step.
+   */
+  step(at: number): SourceValues;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -1085,7 +1090,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1100,6 +1105,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock) : undefined);
       }
       return others.get(id);
+    };
+    // The same address at another step of the time bar, made once for these values.
+    const steps = new Map<number, SourceValues>();
+    const step = (at: number): SourceValues => {
+      if (!steps.has(at)) {
+        const there = { ...address, step: at };
+        steps.set(at, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
+      }
+      return steps.get(at)!;
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1151,11 +1165,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       ids: (what) => (what === 'result' ? theRows().map((r) => r.id) : base.ids(what)),
       recent: !searching && options.opened !== undefined,
       of,
+      step,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1207,7 +1222,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));
