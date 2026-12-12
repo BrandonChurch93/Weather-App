@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
-import type { AppConfig, Layout, WorldFormat } from '../src/core/config';
-import type { WorldFrame, WorldObject } from '../src/core/frame';
+import type { AppConfig, Layout } from '../src/core/config';
+import type { WorldFormat, WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { moveEndBars, moveState, screenMove } from '../src/motion/moves';
 import { stageMove } from '../src/motion/stageMove';
@@ -28,7 +28,7 @@ const formatOf = (layout: Layout): WorldFormat => ({ layout, width: config.sizes
 const staged = (route: string, bars: number, layout: Layout): Staged => {
   const address = parseAddress(route, config);
   const frame: WorldFrame = stageFrame({ address, format: formatOf(layout), motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
-  return { camera: frame.camera, air: frame.air, objects: frame.objects };
+  return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 /** Every frame of the move between two screens, at the live 60 a second. */
 function framesOf(from: string, to: string, layout: Layout): (readonly WorldObject[])[] {
