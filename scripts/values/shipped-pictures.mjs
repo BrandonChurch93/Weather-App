@@ -34,8 +34,12 @@ const FIRST = /^data\/showcase\/(day|kinds\/[^/]+)\/fields\/((.*\/)?(pres|wind)[
  * read where the radar has no word): what the Map alone reads.
  */
 const STEPS = /^data\/showcase\/day\/fields\/forecast\/(.*\/)?((temp|cloud)-f(09|[12][0-9]|3[0-2])|rain-f(0[89]|[12][0-9]|3[0-2]))\.png$/;
-/** The two rain pictures the Map's rain headline is judged on; files of their own whatever their size. */
-const RAIN = /^data\/showcase\/day\/fields\/rain\/(20260619-004500|20260619-014000)\.png$/;
+/**
+ * The two rain pictures the showcase day's rain headline is judged on, and each kind's own rain pictures (the rain over
+ * the land under a kind, and what its rain headline is judged on: without them a kind's Map had no rain and no words
+ * of the rain in the built site); files of their own whatever their size.
+ */
+const RAIN = /^data\/showcase\/(day\/fields\/rain\/(20260619-004500|20260619-014000)|kinds\/[^/]+\/fields\/rain\/[^/]+)\.png$/;
 
 export const LISTS = [
   {
