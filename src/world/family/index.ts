@@ -198,6 +198,19 @@ export function moonShare(sunDeg: unknown, most: number = NIGHT_MOON.light.most)
   return Math.min(most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
 }
 
+/**
+ * A share that goes by the sun's height, as the picture has it this frame (Dec 12, 2026). At rest: the share at the frame's own sun. In a move between two skies the pipeline's exposure is the two
+ * ends' mixed, but the light a pass is handed is one end's until the suns change hands and the other's after, so a share read from that light alone stepped in one frame there (the vapour's find
+ * of 10:33 AM MT: the week row's suns went from dark to lit between two frames of a move from a night to a day; MEASURED on Desktop, cold to clear night, frames 52 and 53 of the move: the row's
+ * suns stood blown at 52, the day's fire under the night's rising exposure, and dim at 53). The pipeline hands `bySun`, its own mixing of a number by the two ends' heights by the part of the
+ * leaving picture after the exposure (its `byAlt`, by which it already mixes the water's and the glass's numbers), so a light times the exposure is the two ends' exposed lights mixed and no frame
+ * steps. Where no `bySun` is handed (a door, a test's bare pass): the handed light's height, as before.
+ */
+export const bySun = (pass: PartPass, of: (sunDeg: unknown) => number): number => (pass.shared.bySun ? pass.shared.bySun(of) : of(pass.shared.light?.sunAltitudeDeg));
+
+/** `moonShare` to a `most`, as a number by the sun's height (for `bySun`). */
+const moonShareTo = (most: number | undefined) => (sunDeg: unknown): number => moonShare(sunDeg, most);
+
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false): GlassDressOptions {
   const led = mirror ? SUN_MIRROR : { glow: 1, glowReach: 1, rayLight: 1, rayLightReach: 1 };
   const across = piece.takes ?? (piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null);
@@ -541,7 +554,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
   return lights;
 }
 /** Writes the frame's suns where light() reads them, where the pipeline hands the place; more suns than the light holds are left out, in the frame's order. */
-const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame, fireShare(pass.shared.light?.sunAltitudeDeg))); };
+const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame, bySun(pass, fireShare))); };
 
 /** The amount of the wall's warm points (`PLATE.sparkle`) for a plate drawn `widthPx` CSS px wide: where the icon it carries is small (its span 48 CSS px or less: iPhone), `smallAmount`. */
 export const plateSparkleAmount = (widthPx: number): number => (widthPx * ICON.spanShare <= BUDGET.smallPx ? PLATE.sparkle.smallAmount : PLATE.sparkle.amount);
@@ -703,7 +716,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
           if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (!way.open && glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
-          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg, body.most)));
+          if (body.lights) one.dress.inner(body.lights(bySun(pass, moonShareTo(body.most))));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, grown(model)) ? 1 : 0 });
           continue;
@@ -754,9 +767,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             }
           }
         }
-        const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
+        const fire = bySun(pass, fireShare);
         // The glass's own line by night (settings: NIGHT_RIM), for a body with no light of its own; exactly 1 from the horizon up.
-        const nightLine = 1 + (NIGHT_RIM[scale] - 1) * nightShare(pass.shared.light?.sunAltitudeDeg);
+        const nightLine = 1 + (NIGHT_RIM[scale] - 1) * bySun(pass, nightShare);
         const places: Readonly<Record<string, readonly [number, number, number]>> = PLACES[code as PlateCode] ?? MOON_BALL.screen.places; // no code of its own: the Moon screen's ball, at its box's middle
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
@@ -855,9 +868,9 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             // The piece's own light is the first part's: its lights go where that part stands.
             const stood = piece.parts.map((part, n) => { const at = places[part.place]; return partPlaces[n].makeTranslation(at[0] * span + leanAcross(icon, at[2] * span), at[1] * span, at[2] * span); });
             if (piece.inner) {
-              const e = stood[0].elements, list = piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
+              const e = stood[0].elements, list = piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }));
               // The bolt's own light, where the second part stands, while the dress has room for it (the glass's most).
-              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, moonShare(pass.shared.light?.sunAltitudeDeg, piece.pulse.most))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
+              if (piece.pulse && stood[1]) { const b = stood[1].elements, now = boltLight(loop, scale !== 'medium', frame.reducedMotion); for (const light of piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))) if (list.length < GLASS.innerMost) list.push({ ...light, at: [light.at[0] + b[12], light.at[1] + b[13], light.at[2] + b[14]] }); }
               one.dress.inner(list);
             }
             model.makeTranslation(x, y, z);
@@ -867,10 +880,10 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           const p = places[piece.place];
           // A bolt's own light (BOLT.pulse), given anew for each draw: where it stands on the bolt at this share of the loop, at the share the hour's exposure leaves it.
           // I29's climbing light (SMOKE.climb), given anew for each draw, at the share the hour's exposure leaves it (as the bolt's).
-          if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, moonShare(pass.shared.light?.sunAltitudeDeg, piece.climb.most), frame.air.windMph));
-          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, moonShare(pass.shared.light?.sunAltitudeDeg, piece.pulse.most))); }
+          if (piece.climb) one.dress.inner(piece.climb.lights(loop, frame.reducedMotion, bySun(pass, moonShareTo(piece.climb.most)), frame.air.windMph));
+          if (piece.pulse && !piece.inner) { const now = boltLight(loop, scale !== 'medium', frame.reducedMotion); one.dress.inner(piece.pulse.lights(now.at, now.level, bySun(pass, moonShareTo(piece.pulse.most)))); }
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
-          if (piece.inner) one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
+          if (piece.inner) one.dress.inner(piece.inner.lights(bySun(pass, moonShareTo(piece.inner.most)), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
           const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
@@ -958,10 +971,10 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
     let last = { triangles: 0, draws: 0, widthM: 0 };
     const walk = (pass: PartPass): void => {
         if (!way.open && pass.name === GLASS_PASSES[0]) clothes.next();
-        const fire = fireShare(pass.shared.light?.sunAltitudeDeg), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
+        const fire = bySun(pass, fireShare), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
         // A kind's sun by night (settings: KIND_SUN_NIGHT): where its sun leaves (showers) the body's opacity goes with the true sun's height, and nothing is drawn with it gone; where the sun is the
         // sculpture (haze, smoke) the body stands and its fire goes out with the true sun (`lit`). The door makes the dress at any hour.
-        const sunDeg = pass.shared.light?.sunAltitudeDeg, day = way.open || own ? 1 : kindSunBody(kind, sunDeg), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : kindSunDay(kind, sunDeg);
+        const day = way.open || own ? 1 : bySun(pass, (deg) => kindSunBody(kind, deg)), lit = way.open || own || KIND_SUN_NIGHT.gone.includes(kind) ? 1 : bySun(pass, (deg) => kindSunDay(kind, deg));
         if (day <= 0) { if (pass.name === 'glass') last = { ...last, draws: 0 }; return; }
         for (const object of pass.objects) {
           if (!here(object)) continue;
