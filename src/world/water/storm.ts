@@ -13,6 +13,7 @@
 // Every number below is a starting number, set by eye on one still beside the picture; none is measured.
 
 import { f } from './num';
+import { exposureOf } from '../sky/air';
 
 export const STORM = {
   /** The kinds whose sea is a storm, each with its share (1: whole). */
@@ -54,7 +55,14 @@ export const STORM = {
   // 6 13 27 where the picture's is 39 60 76, with the darkest tenth alike, 5 12 25 and 9 22 33; with a third of
   // this colour, the fourth still, it stood at 13 27 43; with `by` 0.25 and the fine ripple at 1.4 times, the
   // sixth, at 15 30 47.)
-  body: { by: 0.12 }, // the colour is the kind's own (`looks`)
+  // `fitSunDeg`, `nightFall` (DATA, Dec 11, 2026, 6:55 PM MT, a live page with Denver windy after dark: "the Map's
+  // sea is a frame-wide zebra of pale blue streaks"; "Now's water shows broad white streaks too"). The body's light
+  // was one fixed light whatever the hour, and the night's exposure is 12 times the day's (the sky's `exposureOf`),
+  // so after dark the faces stood 12 times as bright on a navy sea. The light is the kind's own with the sun at
+  // `fitSunDeg` and over (the exposure is no greater anywhere above it, so no day frame moves); under it the light
+  // falls as the exposure rises, by the power `nightFall` (over 1: the water gives back less after dark than a
+  // lamp would). Starting numbers, by eye on one still.
+  body: { by: 0.12, fitSunDeg: 7.5, nightFall: 1.6 }, // the colour is the kind's own (`looks`)
   foam: { stepM: 0.05, crest: [0.2, 0.42] as [number, number], ragged: 0.5, white: [0.86, 0.9, 0.94] as [number, number, number], lowSky: 0.04, lift: 9, sun: 0.6 },
 } as const;
 
@@ -72,6 +80,12 @@ export function seaStormLook(kind: string | null): [number, number, number, numb
   const look = kind == null ? undefined : STORM.looks[kind];
   if (share === 0 || !look) return [0, 0, 0, 0, 0];
   return [share, look.body[0] * share, look.body[1] * share, look.body[2] * share, look.foam * share];
+}
+
+/** The share of the body's light that stands with the sun at this height: 1 by day, less after dark (see `body`). */
+export function stormBodyShare(sunAltitudeDeg: number): number {
+  if (!Number.isFinite(sunAltitudeDeg)) return 1;
+  return Math.min(1, exposureOf(STORM.body.fitSunDeg) / exposureOf(sunAltitudeDeg)) ** STORM.body.nightFall;
 }
 
 const TURN = (STORM.swell.turnDeg * Math.PI) / 180;
