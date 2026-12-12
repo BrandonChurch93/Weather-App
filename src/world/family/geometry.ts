@@ -536,15 +536,24 @@ export function fogBarsMesh(spanM: number, scale: Scale): FamilyMesh {
   return barsMesh(spanM, FOG.bars, FOG.thickShare, FOG.around[scale]);
 }
 
+/**
+ * A ribbon's middle line (`WIND`'s shape of row), in shares of the span about the icon's middle: the shallow bow from its tail, then the curl about a middle a radius over (or under) the line's
+ * end, round `W.turns` turns, drawing in. The mesh is drawn on it (`ribbonsMesh`) and the light that runs along a ribbon stands on it (motion.ts, `ribbonRun`).
+ */
+export function ribbonLine(W: RibbonSet, n: number, lineSteps: number, curlSteps: number): [number, number][] {
+  const { from, to, curl, sag } = W.ribbons[n], line: [number, number][] = [], up = Math.sign(curl), R = Math.abs(curl);
+  for (let k = 0; k < lineSteps; k++) { const u = k / lineSteps; line.push([from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)]); }
+  for (let k = 0; k <= curlSteps; k++) { const v = k / curlSteps, a = up * (-Math.PI / 2 + TURN * W.turns * v), rr = R * (1 - (1 - W.curlIn) * v); line.push([to[0] + Math.cos(a) * rr, to[1] + up * R + Math.sin(a) * rr]); }
+  return line;
+}
+
 /** A set of ribbons (`WIND`'s shape of row): each a tube from a thin tail on the left along a shallow bow to a curl that winds in on itself, one mesh, about the icon's middle. */
 export function ribbonsMesh(spanM: number, scale: Scale, W: RibbonSet): FamilyMesh {
   const lineSteps = W.lineSteps[scale], curlSteps = W.curlSteps[scale];
-  return merge(W.ribbons.map(({ from, to, curl, sag }) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * W.thickShare * heft(scale)) / 2;
-    for (let k = 0; k < lineSteps; k++) { const u = k / lineSteps; path.push([(from[0] + (to[0] - from[0]) * u) * spanM, (from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)) * spanM]); radius.push(thick * (W.tailShare + (1 - W.tailShare) * Math.min(1, u / W.swellBy))); }
-    // The curl: about a middle a radius over (or under) the line's end, from the line's end round `W.turns` turns, drawing in.
-    const up = Math.sign(curl), R = Math.abs(curl);
-    for (let k = 0; k <= curlSteps; k++) { const v = k / curlSteps, a = up * (-Math.PI / 2 + TURN * W.turns * v), rr = R * (1 - (1 - W.curlIn) * v); path.push([(to[0] + Math.cos(a) * rr) * spanM, (to[1] + up * R + Math.sin(a) * rr) * spanM]); radius.push(thick * (1 - (1 - W.endShare) * v)); }
+  return merge(W.ribbons.map((_, n) => {
+    const path = ribbonLine(W, n, lineSteps, curlSteps).map(([x, y]): [number, number] => [x * spanM, y * spanM]), radius: number[] = [], thick = (spanM * W.thickShare * heft(scale)) / 2;
+    for (let k = 0; k < lineSteps; k++) radius.push(thick * (W.tailShare + (1 - W.tailShare) * Math.min(1, k / lineSteps / W.swellBy)));
+    for (let k = 0; k <= curlSteps; k++) radius.push(thick * (1 - (1 - W.endShare) * (k / curlSteps)));
     return tubeMesh(path, radius, W.around[scale], W.depth);
   }));
 }
