@@ -1169,22 +1169,25 @@ async function record() {
 
     if (flag('panes')) {
       // Ruling 2: each pane is the app's own frame at its own size for that film frame, recorded in its own pass.
-      const { wholeContext, wholePage } = await openWhole();
       const paneStarted = Date.now();
       let fresh = 0;
       // Which frames hold which pane, first; then one pane at a time through all its frames in their order. A pane's
       // own pass is its frames in a row: taking the panes turn about on each frame made the app change its size and
       // its address on every call (MEASURED Dec 5, 2026: 8 s a film frame for the two turn about, 4 to 5 s apart).
       const passes = {};
-      for (const shot of shots) {
-        for (const f of framesOfShot(shot)) {
-          const names = await page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f);
-          for (const name of names) {
-            (panesLaid[name] ??= []).push(f);
-            (passes[name] ??= []).push({ shot, f });
-          }
+      // Asked of the page in one call (Dec 12, 2026: one call a frame was 3,300 calls and 12 s of every turn).
+      const asked = shots.flatMap((shot) => framesOfShot(shot).map((f) => ({ shot, f })));
+      const namesOf = await page.evaluate((list) => list.map((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name)), asked.map((one) => one.f));
+      asked.forEach(({ shot, f }, i) => {
+        for (const name of namesOf[i]) {
+          (panesLaid[name] ??= []).push(f);
+          (passes[name] ??= []).push({ shot, f });
         }
-      }
+      });
+      // The panes' own page is opened only when a pane's frame is still to be recorded (Dec 12, 2026: it was opened
+      // by every turn, about 20 s of each, also when every pane was on disk).
+      const paneLeft = Object.entries(passes).some(([name, frames]) => frames.some(({ f }) => !existsSync(join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`))));
+      const { wholeContext, wholePage } = paneLeft ? await openWhole() : { wholeContext: null, wholePage: null };
       for (const [name, frames] of Object.entries(passes)) {
         const passStarted = Date.now();
         let made = 0;
@@ -1205,7 +1208,7 @@ async function record() {
         }
         if (made > 0) say(`pane ${name}: ${made} frames in its own pass, ${((Date.now() - passStarted) / 1000 / made).toFixed(2)} s a frame`);
       }
-      await wholeContext.close();
+      if (wholeContext) await wholeContext.close();
       await page.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesLaid]);
       const count = Object.entries(panesLaid).map(([name, frames]) => `${name} ${frames.length}`).join(', ') || 'none in these shots';
       say(`panes, each in its own pass: ${count} (${fresh} recorded now, in ${((Date.now() - paneStarted) / 1000).toFixed(1)} s), under ${relative(ROOT, PANES)}`);
