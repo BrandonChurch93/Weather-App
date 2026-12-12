@@ -3,9 +3,11 @@
 // centred on the move's half, where the ring's icons change. The side left goes out over the half beat before the
 // half and the side arrived at comes in over the half beat after it. So two numbers of the ring never stand one
 // over the other, and the word never stands at the new end's place while the icons stand at the old end's.
-// Since Dec 11, 2026 the hero, the place, the days, the readings and the like dip the same way (the lead saw the hero's
+// Since Dec 11, 2026 the hero, the days, the readings and the like dip the same way (the lead saw the hero's
 // 84 over 82 midway); a title and a drawing keep their cross through the beat the vapour moves, and place to place
-// keeps its cross for every part (line 1130, "the numbers cross-fade").
+// keeps its cross for every part (line 1130, "the numbers cross-fade"). Inside a part that dips, the words that are
+// the same on both sides keep the cross: a label, the place's name, and the place's whole line and a day's name
+// where the two kinds stand at one moment (the lead's fault rows of 6:10 PM MT that day).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
@@ -99,8 +101,10 @@ describe('the ring\'s own type in a kind move', () => {
   });
   // Restated Dec 11, 2026 (the lead's ruling of 4:41 PM MT: the hero's two numbers stood one over the other midway, 84 over 82): the hero, the
   // place, the days, the readings and the like dip as the ring's type does; a title and a drawing keep the cross.
-  it('the hero, the place, the days and the readings dip with the ring: two numbers never stand at once', () => {
-    for (const name of ['hero', 'place', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning']) {
+  // Restated again Dec 11, 2026 (the lead's fault rows of 6:10 PM MT): 'place' left this list. Between two kinds that stand at one moment (these
+  // two do) its line is the same on both sides and crosses whole; the line that follows the next two tests says so.
+  it('the hero, the days and the readings dip with the ring: two numbers never stand at once', () => {
+    for (const name of ['hero', 'headline', 'day:2', 'reading:wind', 'fact:0', 'own:reading', 'own:readings', 'own:sentence', 'own:warning']) {
       for (const beats of INSTANTS) expect(Math.min(shown(turn(beats), OLD, name), shown(turn(beats), NEW, name)), `${name} at ${beats} beats`).toBe(0);
       expect(shown(turn(1.5), OLD, name)).toBe(1);
       near(shown(turn(1.75), OLD, name), 0.5);
