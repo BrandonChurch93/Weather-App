@@ -123,6 +123,15 @@ describe("smoke's billows", () => {
     expect(text).toContain('uLevel!.value = B.level * billowNight(sunDeg);');
   });
 
+  it('stands dark above and pale low: the light on it falls with height, and the nearer layers go further to black', () => {
+    expect(BILLOWS.glow[0]).toBeGreaterThan(1);
+    expect(BILLOWS.glow[1]).toBeLessThan(1);
+    expect(BILLOWS.glow[1]).toBeGreaterThan(0);
+    expect(BILLOWS.glowV[0]).toBeLessThan(BILLOWS.glowV[1]);
+    expect(BILLOWS.top).toBeGreaterThan(0);
+    for (let i = 1; i < BILLOWS.layers.length; i++) expect(BILLOWS.layers[i]!.dark).toBeGreaterThanOrEqual(BILLOWS.layers[i - 1]!.dark);
+  });
+
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {
     expect(world).toContain("import { registerSmokeParts } from './smoke'");
     expect(world).toContain('registerSmokeParts(registerPart);');

@@ -44,9 +44,9 @@ export const BILLOWS = {
    * depth a loop is one lump every 8 beats.
    */
   layers: [
-    { at: 1, across: 1.1, travel: 0.06, roll: 0.25, cover: 0.92, seed: 0.13, dark: 0.3 },
-    { at: 0.8, across: 0.95, travel: 0.09, roll: 0.25, cover: 0.85, seed: 0.37, dark: 0.55 },
-    { at: 0.62, across: 0.8, travel: 0.12, roll: 0.3, cover: 0.8, seed: 0.61, dark: 0.8 },
+    { at: 1, across: 1.1, travel: 0.06, roll: 0.25, cover: 0.92, seed: 0.13, dark: 0.5 },
+    { at: 0.8, across: 0.95, travel: 0.09, roll: 0.25, cover: 0.85, seed: 0.37, dark: 0.75 },
+    { at: 0.62, across: 0.8, travel: 0.12, roll: 0.3, cover: 0.8, seed: 0.61, dark: 0.95 },
     { at: 0.46, across: 0.7, travel: 0.16, roll: 0.3, cover: 0.75, seed: 0.83, dark: 1 },
   ] as readonly BillowLayer[],
   /** How many of them a level draws (far ones first to go); a capture draws all. */
@@ -81,17 +81,24 @@ export const BILLOWS = {
   /** The finer read over the first: how many times finer, and its share of the field. */
   fine: [2.3, 0.34],
   /** Where the smoke stands on a card: more of it toward the top by `top`, less at the foot by `foot` (under `footV` of the card), more to the left by `left`. */
-  top: 0.08, foot: 0.06, footV: 0.15, left: 0.1,
+  top: 0.2, foot: 0.1, footV: 0.35, left: 0.1,
   /** The field's levels between which the cover comes in, between which brown goes to black, and between which the pale thin smoke goes to brown. */
-  edge: [0.5, 0.6], core: [0.58, 0.68], thin: [0.5, 0.58],
+  edge: [0.5, 0.6], core: [0.57, 0.66], thin: [0.5, 0.58],
   /** The light climbing: the step toward the light (tiles), its direction on the card, its gain, and the share of the light a billow's far side keeps. */
   step: 0.035, toLight: [0.35, 0.94], gain: 9, shade: 0.3,
+  /**
+   * The light by height (SEEN Dec 12, 2026, 12:25 AM MT, the film's close-up beside the approved picture: ours one even
+   * brown from top to foot, the picture's a charcoal mass over the orb and a pale glow low, by the horizon): the smoke
+   * takes `glow[0]` times its light under the height `glowV[0]` of the card and `glow[1]` times over `glowV[1]`, eased
+   * between. By eye.
+   */
+  glow: [2.3, 0.19], glowV: [0.1, 0.62],
   /**
    * The smoke's three colours (what it gives back of the light on it: thin and pale, brown, black at the core), the
    * shares of the sky's fill at the horizon and overhead whose hue lights it, and the light's level. The fill gives its
    * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
    */
-  pale: [0.8, 0.62, 0.47], brown: [0.4, 0.26, 0.16], black: [0.04, 0.032, 0.028], horizon: 0.55, zenith: 0.45, level: 2.4,
+  pale: [0.8, 0.62, 0.47], brown: [0.4, 0.26, 0.16], black: [0.035, 0.032, 0.032], horizon: 0.55, zenith: 0.45, level: 2.4,
   /**
    * After dark (SEEN Dec 11, 2026, 7:56 PM MT, on Now with kind smoke at 10 PM: the whole sky a white-grey sheet and the white
    * type on it not to be read). The level above is a fixed light, and the night's exposure is 12 times the day's
@@ -153,7 +160,7 @@ void main(){
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
-  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit);
+  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(${f(B.glow[0])}, ${f(B.glow[1])}, smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v));
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
 }`;
