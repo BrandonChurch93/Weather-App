@@ -209,11 +209,11 @@ describe('what stands inside the jars of Places', () => {
     const fog: { top: number } = A.kinds.fog;
     if (fog.top) expect(airOfKind('fog', config.kinds)).toEqual({ ...A.mist, ...A.kinds.fog }); else expect(airOfKind('fog', config.kinds)).toBeUndefined();
     expect(A.kinds.fog.lump).toBeGreaterThan(0);
-    // The fog's jar holds fog (a second form, Dec 12, 2026): to the jar's middle, lumped at its top, its sides thinning toward the glass; the mist has no edge.
+    // The fog's jar holds fog (a second form, Dec 12, 2026): to the jar's middle, lumped at its top, its sides thinning toward the glass; the mist thins there too (a second form, Dec 12, 2026).
     expect(fog.top).toBeGreaterThan(0.4);
     expect(fog.top).toBeLessThan(0.7);
     expect(A.kinds.fog.edge).toBeGreaterThan(0);
-    expect(A.mist.edge).toBe(0);
+    expect(A.mist.edge).toBeGreaterThan(0);
     // A third form (Dec 12, 2026): the fog and the haze are bodies of their own hue (`most` over 1) with a few low heads at the top (`bumps`); a mist is neither.
     expect(A.kinds.fog.most).toBeGreaterThan(1);
     expect(A.kinds.sunny.most).toBeGreaterThan(1);
