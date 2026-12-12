@@ -71,7 +71,7 @@ describe('what stands inside the jars of Places', () => {
   });
 
   it('any other kind holds the icon of the place\'s code at the body\'s own box (MOTION 12.6: the 0.60 m showcase): the family\'s where it has a body of the code, the small things\' where it has none', () => {
-    for (const [code, part] of [['I01', JARS.icons], ['I06', JARS.icons], ['I12', JARS.icons], ['I25', JARS.iconsSmall], ['I27', JARS.iconsSmall]] as const) {
+    for (const [code, part] of [['I01', JARS.icons], ['I06', JARS.icons], ['I12', JARS.icons], ['I25', JARS.icons], ['I27', JARS.icons], ['I33', JARS.iconsSmall], ['I34', JARS.iconsSmall]] as const) {
       const objects = twoBoxes('sunny');
       stageJarInside(objects, code, 0.84, config.kinds);
       expect(objects.map((one) => one.part), code).toEqual([DOME_WEATHER, DOME_WEATHER, part]);
