@@ -18,8 +18,9 @@
 //   cover and the opening's first frame are one colour and it goes at once; where none plays it fades over
 //   `PRELOADER_FADE_BEATS`, so the first frame comes over the hour's sky. The fade is carried by the page's own
 //   frames on the injected clock (no timer of the browser's: tests/no-wall-clock.test.ts).
-// - index.html takes the hairline away by itself after `PRELOADER_LEFT_ALONE_SECONDS`, whatever the program does (a
-//   program that failed to load never would): the ground stays, the bar does not stand for ever.
+// - index.html takes the bar away by itself after `PRELOADER_LEFT_ALONE_SECONDS` where no program has taken the cover
+//   (one that failed to load never would): the ground stays, the bar does not stand for ever. A program that runs
+//   keeps its bar until the frame the cover leaves onto (`coverOf`; the lead's order of Dec 11, 2026, 4:54 PM MT).
 
 /** The cover's id in index.html. */
 export const PRELOADER_ID = 'pre';
@@ -145,6 +146,9 @@ export function createPreloader(cover: PreloaderCover | null, seconds: () => num
  */
 export function coverOf(element: HTMLElement | null): PreloaderCover | null {
   if (element === null) return null;
+  // The program runs: index.html's own limit leaves the bar to it (index.html reads `l` when its timer fires). An
+  // error nobody caught ends the cover (src/app/main.tsx), so the bar still never stands over a page that died.
+  (element as HTMLElement & { l?: boolean }).l = true;
   return {
     fill(share) {
       const bar = element.querySelector('b');
