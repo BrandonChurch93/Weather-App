@@ -674,7 +674,11 @@ export const VAPOUR = {
     // spent in a few pixels (steepest step 8.5 levels a row). One sitting, 2.5, 1.2, 0.6: 1.2 has no line (4.8) and
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
-    'fog-bank': { dense: 2, darkBase: 0.5, fill: 0.9, bright: 0.12 },
+    // DARKER (Dec 12, 2026, 12:24 AM MT, order 278; the row's WRONG STILL: paler than the picture's at its right end):
+    // dense 2 to 3.5 and bright 0.12 to 0.09. MEASURED on Desktop Now, frame 240, the darkest row as a share of the
+    // air over it: at the right (x 1900 of 2816) 0.56, was 0.67, the picture's 0.50 to 0.64; at the left (x 300) 0.73,
+    // the picture's 0.70 to 0.83. The steepest step under the foot 3.2 levels a row (was 2.8; a line stood at 8.5).
+    'fog-bank': { dense: 3.5, darkBase: 0.5, fill: 0.9, bright: 0.09 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -800,7 +804,14 @@ export const VAPOUR = {
     // the air). At flat 0.6 the reads stand 4 to a tile along the bank (were 5), so the travel is held to a quarter
     // of a tile a loop; tile 4 to 3.2 keeps the speed (0.25 of 3.2 is 0.2 of 4). At flat 0.45 inside the box: one
     // smooth level lens. WRONG STILL: paler than the picture's at its right end, its foot a firm line, no ragged wisps off its top.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.6, long: 2.25, section: 1.25, tile: 3.2, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
+    // THE EDGE (Dec 12, 2026, 12:24 AM MT): grain 6 to 4.5, so a mass's edge fades over more of its radius, and tile
+    // 3.2 to 2.4, so the read keeps its size and its speed in metres (3.2 / 6 is 2.4 / 4.5). THE FOOT STANDS, by ten
+    // stills on Desktop Now, frame 240: the foot sags and rises with the masses only when a read is a third longer
+    // along the bank (tile 3.2 at grain 4.5, or grain 4), and a read's length is what the bank travels a loop, so
+    // that form goes a third faster than MOTION's 2 % of the frame's width a beat; with five reads to a tile (flat
+    // 0.5, or long 2.7) the band is level again. WRONG STILL: its foot a level edge (the picture's fades into mist
+    // over the sea; here the air under it is clear), no ragged wisps off its top.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 4.5, flat: 0.6, long: 2.25, section: 1.25, tile: 2.4, travel: 0.14, even: 0.47, square: 1, masses: BANK_FOG },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (heaps()), drawn long so that they join, crossed
