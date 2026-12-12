@@ -110,6 +110,8 @@ describe('the detail pages hold an image in the water', () => {
       for (let f = 1; f < read.length; f += 1) if (Math.abs(read[f] - read[f - 1]) > most) { most = Math.abs(read[f] - read[f - 1]); at = f; }
       expect(most, `${from} to ${to} frame ${at}: ${read[at - 1]} to ${read[at]}`).toBeLessThanOrEqual(STEP_MOST);
     }
+  });
+
   // TYPE, Dec 12, 2026 (MEASURED by the type judge on 2d943abf, iPhone 393 x 852): the Moon's image ran through the row of page
   // names, Sun at 2.02 to 1 and Pressure at 2.21 to 1. The names stand from about y 690 to 725 of 852, the dock from 745 to 815;
   // TYPE asked for the image dimmed from about y 670 down.
