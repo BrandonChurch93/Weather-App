@@ -15,6 +15,7 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
+import { readFileSync } from 'node:fs';
 import { createPlatesDrawer, rowBare } from '../src/world/family/index';
 
 const config = loadConfig();
@@ -49,6 +50,11 @@ describe('the row with no forecast', () => {
     const frame = withCode(staged(), 2);
     expect(rowBare(frame)).toBe(false);
     expect(drawn(frame)).toBeGreaterThanOrEqual(frame.objects.filter((object) => object.part === 'platforms').length);
+  });
+  it('the water reads no plate of such a row: no depth, no disc, no top (the family\'s foreign lines in src/world/pipeline.ts)', () => {
+    const source = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(source).toContain("const rowStood = rowBare(frame) ? { ...frame, objects: frame.objects.filter((object) => object.part !== 'platforms') } : frame;");
+    for (const read of ['standDepths(rowStood.objects,', 'plateDiscs(rowStood.objects,', 'plateTops(rowStood,']) expect(source).toContain(read);
   });
   it('a row of plates with no icon objects stands as before', () => {
     const frame = staged(), alone = { ...frame, objects: frame.objects.filter((object) => object.part !== 'small-icons') } as typeof frame;
