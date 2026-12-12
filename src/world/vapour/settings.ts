@@ -731,7 +731,12 @@ export const VAPOUR = {
     // near empty with the bank's strip seen through it. MEASURED on the close view (the body's box against the air
     // beside it, mean grey): 0.86 with this row; halving bright (0.025) gave 0.85 and air 0.25 gave 0.86, so neither
     // is what holds the body pale (the glass's own pale and the veil before it do): both left as they were.
-    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45, haze: 3, milk: 0.85, grain: 0.4 },
+    // THE BODY'S HEART DARKER (Dec 12, 2026, 4:02 PM MT; the lead's order of 3:08 PM, the cause before a form). MEASURED on the
+    // close view, the glass's middle against the sky's 165: a black body of full cover with nothing before it 97 (the glass's own
+    // light over it: not the vapour's), with the veil before it 122, with the body's own light as it stood 143; the picture's
+    // heart 83 to 97 under a sky of 215. What is the vapour's: its own light (bright 0.05 to 0.02, air 0.45 to 0.2: 131) and the
+    // veil's upper card (sheet.ts, VEIL.cards).
+    fog: { dense: 3.5, darkBase: 0.6, fill: 1.2, bright: 0.02, air: 0.2, haze: 3, milk: 0.85, grain: 0.4 },
     // Partly cloudy night's cloud in the glass (the world's builder's foreign line, Dec 11, 2026): with no row it took
     // rainbow's, and under the night's light() it stood as a dark knot before the crescent where approved Partly
     // Cloudy Night shows a pale moonlit body. bright: times the light. Starting numbers, by eye against the picture.
