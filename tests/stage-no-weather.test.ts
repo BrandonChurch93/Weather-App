@@ -1,5 +1,5 @@
-// No weather known (the lead's ruling D591; src/scenes/settings.ts, `NO_WEATHER`): on a Live page whose address names no kind
-// and whose value map gives none, no rain is read: the sky and the sea stand, and on Now nothing else.
+// No weather known (the lead's ruling D591; src/scenes/settings.ts, `NO_WEATHER`): on a page on Live data whose address names no kind
+// and whose values give none (or which a source gives no values at all), no rain is read: the sky and the sea stand, and on Now nothing else.
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -20,14 +20,17 @@ const frameOf = (address: string, values: SceneValues | null, size: 'desktop' | 
 const NONE = valuesOf({});
 
 describe('no weather known', () => {
-  it('is a Live page whose values give no kind, or which has none, and no other', () => {
+  it("is a page on Live data whose values give no kind, or to which a source gives none, and no other", () => {
     expect(noWeatherKnown(inputOf('/', NONE))).toBe(true);
-    expect(noWeatherKnown(inputOf('/', null))).toBe(true);
-    expect(noWeatherKnown(inputOf('/?mode=capture', null))).toBe(false);
+    expect(noWeatherKnown({ ...inputOf('/', null), fromSource: true })).toBe(true);
+    // A bare input (no values, no word of a source) stages from the config's own figures, as ever.
+    expect(noWeatherKnown(inputOf('/', null))).toBe(false);
+    expect(noWeatherKnown({ ...inputOf('/', null), fromSource: false })).toBe(false);
     expect(noWeatherKnown(inputOf('/', valuesOf({ [KIND_VALUE]: 'sunny' })))).toBe(false);
-    expect(noWeatherKnown(inputOf('/?kind=snow', NONE))).toBe(false);
-    expect(noWeatherKnown(inputOf('/?mode=capture', NONE))).toBe(false);
-    expect(noWeatherKnown(inputOf('/?mode=autopilot', NONE))).toBe(false);
+    for (const showcase of ['/?kind=snow', '/?mode=capture', '/?mode=autopilot', '/?data=showcase']) {
+      expect(noWeatherKnown(inputOf(showcase, NONE)), showcase).toBe(false);
+      expect(noWeatherKnown({ ...inputOf(showcase, null), fromSource: true }), showcase).toBe(false);
+    }
   });
 
   it('Now stands the sky and the sea alone on every layout: no hero, no fall, no bow, no stands', () => {
@@ -36,20 +39,20 @@ describe('no weather known', () => {
       expect(frame.objects.map((object) => object.id).sort(), size).toEqual([...NO_WEATHER.keeps].sort());
       // The unit and the air stay the showcase moment's: the camera and the sky are staged as ever.
       expect(frame.unit, size).toBe(SHOWCASE_KIND);
-      expect(frame.camera, size).toEqual(frameOf('/?mode=capture', null, size).camera);
-      expect(frameOf('/', null, size).objects, size).toEqual(frame.objects);
+      expect(frame.camera, size).toEqual(frameOf('/', null, size).camera);
+      expect(stageFrame({ ...inputOf('/', null, size), fromSource: true } as Parameters<typeof stageFrame>[0]).objects, size).toEqual(frame.objects);
     }
   });
 
-  it("in another mode with no values the showcase moment's weather stands, as before, and a known kind is staged whole", () => {
-    expect(frameOf('/?mode=capture', null).objects.length).toBeGreaterThan(NO_WEATHER.keeps.length);
-    expect(frameOf('/?mode=autopilot', null).objects.length).toBeGreaterThan(NO_WEATHER.keeps.length);
+  it("a bare input with no values stands the showcase moment's weather, as before, and a known kind is staged whole", () => {
+    expect(frameOf('/', null).objects.length).toBeGreaterThan(NO_WEATHER.keeps.length);
+    expect(frameOf('/?mode=capture', null).objects).toEqual(frameOf('/', null).objects);
     expect(frameOf('/', valuesOf({ [KIND_VALUE]: 'sunny' })).objects).toEqual(frameOf('/?kind=sunny', null).objects);
   });
 
   it("another screen keeps its own objects and loses the world's weather: no rain over the week or the map", () => {
     for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'places']) {
-      const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}?mode=capture`, null);
+      const frame = frameOf(`/${route}`, NONE), before = frameOf(`/${route}`, null);
       const world = frame.objects.filter((object) => object.id.startsWith(WORLD_ID_START)).map((object) => object.id).sort();
       expect(world, route).toEqual([...NO_WEATHER.keeps].sort());
       expect(frame.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)), route).toEqual(before.objects.filter((object) => !object.id.startsWith(WORLD_ID_START)));

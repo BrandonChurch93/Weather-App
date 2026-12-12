@@ -91,14 +91,17 @@ export function kindShown(input: Pick<SceneInput, 'address' | 'values' | 'config
 }
 
 /**
- * Whether no weather is known for the page (settings.ts, `NO_WEATHER`; the lead's ruling D591): a Live page whose address
- * names no kind and whose values give none, or which has no values at all. A page of another mode is never so: the showcase moment's kind stands there.
+ * Whether no weather is known for the page (settings.ts, `NO_WEATHER`; the lead's ruling D591): a page on Live data whose
+ * address names no kind and whose values give none; and one with no values at all when the frame says its values are a
+ * source's (`fromSource`; the data keeper's word of Dec 11, 2026, 7:55 PM MT: Live's scene is null while it loads and when
+ * every call fails. MEASURED on main in a Live window with every other host stopped: kind null, the rain cloud, its rain
+ * and the seven plates staged). A page on Showcase data is never so, and a bare input with no values and no such word
+ * stages from the config's own figures, as ever.
  */
-export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'values' | 'config'>): boolean {
-  // No value map at all is no weather too on such a page (the data keeper's word of Dec 11, 2026, 7:55 PM MT: Live's scene is
-  // null while it loads and when every call fails; MEASURED on main in a Live window with every other host stopped: kind
-  // null, the rain cloud, its rain and the seven plates staged). The other modes stage from the config's own figures, as ever.
-  return input.address.mode === NO_WEATHER.mode && kindShown({ ...input, address: sceneAddress(input) }) === null;
+export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'values' | 'config' | 'fromSource'>): boolean {
+  if (input.address.data !== NO_WEATHER.data) return false;
+  if ((input.values === null || input.values === undefined) && input.fromSource !== true) return false;
+  return kindShown({ ...input, address: sceneAddress(input) }) === null;
 }
 
 /** What is staged where no weather is known: the world's `keeps` alone on a screen of a kind's own unit; elsewhere those and the screen's own. */
