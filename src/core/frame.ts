@@ -106,6 +106,8 @@ export interface WorldWeek {
   xs: number[];
   y: number;
   widthPx: number;
+  /** True where the row has lost its platform icons (kit/spec/SCREENS.md R03, a short phone's third step): Now's stage stands no platform and no icon over it. The page fills it. */
+  bare?: boolean;
 }
 
 /** A ring on the frame, CSS px of the frame. */
