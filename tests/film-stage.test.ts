@@ -1,0 +1,88 @@
+// The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10): an echo of the app's colours that
+// moves as the app moves, a line of light round the pane's edge once per loop, slow drifts of light across the frost.
+// Dec 12, 2026, SEEN in Preview 12: the stage was one still dark picture for about 12 s of the film.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import * as settings from '../src/film/settings';
+import { driftCss, echoCss, echoSize, lineCss } from '../src/film/stage';
+
+const main = readFileSync('src/film/main.ts', 'utf8');
+const layer = readFileSync('src/film/layer.ts', 'utf8');
+
+describe('film stage: the echo of the app in the frost', () => {
+  it('is the film frame in shape and small', () => {
+    const { width, height } = echoSize();
+    expect(width).toBe(settings.STAGE.echo.width);
+    expect(width / height).toBeCloseTo(settings.FILM_PAGE.width / settings.FILM_PAGE.height, 1);
+    expect(width).toBeLessThanOrEqual(128);
+  });
+
+  it('lies past the frame by twice its blur on every side, so the blur ends outside the picture', () => {
+    const past = 2 * settings.STAGE.echo.blur;
+    const css = echoCss(1);
+    expect(css).toContain(`left:${-past}px;top:${-past}px;`);
+    expect(css).toContain(`width:${settings.FILM_PAGE.width + 2 * past}px;height:${settings.FILM_PAGE.height + 2 * past}px;`);
+    expect(css).toContain(`blur(${settings.STAGE.echo.blur}px)`);
+  });
+
+  it('is shown by the share the frost has, and never over its own strength', () => {
+    expect(echoCss(1)).toContain(`opacity:${settings.STAGE.echo.strength.toFixed(4)};`);
+    expect(echoCss(0.5)).toContain(`opacity:${(settings.STAGE.echo.strength * 0.5).toFixed(4)};`);
+    expect(echoCss(0)).toContain('opacity:0.0000;');
+    expect(echoCss(9)).toContain('opacity:1.0000;');
+  });
+
+  it('is the app\u2019s own picture of the frame, taken after the app is drawn and before the layer', () => {
+    expect(main).toContain('pen.drawImage(from, 0, 0, width, height);');
+    const shown = main.indexOf('await showApp(state, n);');
+    const drawn = main.indexOf('layer.draw(state, pictures, frosted ? { echo: takeEcho(), bars: motionBars(n), pane: paneShown } : undefined);');
+    expect(shown).toBeGreaterThan(0);
+    expect(drawn).toBeGreaterThan(shown);
+    // Under the phone and everything else of the layer: laid right after the frost.
+    expect(layer.indexOf("'stage-echo'")).toBeGreaterThan(layer.indexOf("'frost-over-street'"));
+    expect(layer.indexOf("'stage-echo'")).toBeLessThan(layer.indexOf("'violet-glow'"));
+  });
+});
+
+describe('film stage: the drift of light across the frost', () => {
+  const middle = (css: string) => Number(/rgba\([^)]*,0\.\d+\) (-?[\d.]+)%/.exec(css)![1]);
+
+  it('crosses from left to right once in its bars and is off the frame at both ends', () => {
+    const { bars, width } = settings.STAGE.drift;
+    expect(middle(driftCss(0))).toBeCloseTo(-width * 100, 3);
+    expect(middle(driftCss(bars / 2))).toBeCloseTo(50, 3);
+    expect(middle(driftCss(bars * 0.999999))).toBeCloseTo((1 + width) * 100, 1);
+    expect(middle(driftCss(bars / 4))).toBeLessThan(middle(driftCss(bars / 2)));
+  });
+
+  it('is the same one loop later', () => {
+    expect(driftCss(3.25)).toBe(driftCss(3.25 + settings.STAGE.drift.bars));
+  });
+
+  it('is faint', () => {
+    expect(settings.STAGE.drift.strength).toBeLessThanOrEqual(0.12);
+  });
+});
+
+describe('film stage: the line of light round the pane', () => {
+  const from = (css: string) => Number(/from ([\d.]+)deg/.exec(css)![1]);
+
+  it('goes once round in its bars', () => {
+    const { bars } = settings.STAGE.line;
+    expect(from(lineCss(20, 0))).toBe(0);
+    expect(from(lineCss(20, bars / 4))).toBeCloseTo(90, 6);
+    expect(from(lineCss(20, bars / 2))).toBeCloseTo(180, 6);
+    expect(from(lineCss(20, bars + bars / 4))).toBeCloseTo(90, 6);
+  });
+
+  it('is a ring with the pane\u2019s corner, as wide as the line and no wider', () => {
+    const css = lineCss(23.5, 1);
+    expect(css).toContain('border-radius:23.5px;');
+    expect(css).toContain(`padding:${settings.STAGE.line.width}px;`);
+    expect(css).toContain('mask-composite:exclude;');
+  });
+
+  it('is drawn only on the stage, over the pane', () => {
+    expect(layer).toContain("if (layer.stage && stage && stage.pane) box(over, stage.pane, lineCss(layer.stage.corner, stage.bars), 'stage-line');");
+  });
+});
