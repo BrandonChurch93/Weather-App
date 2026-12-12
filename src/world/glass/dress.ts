@@ -239,8 +239,8 @@ export interface GlassDress {
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
-  /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it. Nothing on a body with no milk. */
-  milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void;
+  /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it, and with `tint` the body's own colour where the dress names one. Nothing on a body with no milk. */
+  milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void;
   /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
   /**
    * A ball drawn before this body shows through it (the lead's ruling of Dec 8, 2026, 9:21 PM MT: a sun behind its
@@ -613,8 +613,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!arrives) return;
     (own.uSmallDisc!.value as THREE.Vector4).set(x, y, z, 0); forming.disc = radiusM;
   }
-  function milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void {
+  function milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number], tint?: readonly [number, number, number]): void {
     if (!own.uMilk) return;
+    if (tint && own.uMilkTint) { const of = own.uMilkTint.value as THREE.Vector4; of.x = tint[0]; of.y = tint[1]; of.z = tint[2]; }
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
     (own.uBodyLobe!.value as THREE.Vector4).w = shade; const to = own.uMilkFill!.value as THREE.Vector4; to.x = fill[0]; to.y = fill[1]; to.z = fill[2];
   }

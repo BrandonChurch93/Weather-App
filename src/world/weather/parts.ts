@@ -11,6 +11,7 @@ import { dressGlass, GLASS_PASSES, glassOfFrame, type GlassDress } from '../glas
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { fireShare, kindSunDress } from '../family';
 import { lightOf } from '../light/frame';
+import { exposureOf } from '../sky/air';
 import { MOTION } from '../shared/motion';
 import { shadeStandsAt } from '../shared/shade';
 import { ICE_PLATE } from '../water/ice';
@@ -44,6 +45,17 @@ export function boxShare(object: WorldObject): number {
 export function snowInBox(object: WorldObject): SnowBox {
   const box = snowBox(object);
   return { ...box, floor: Math.max(box.top - (box.h ?? box.top), 0) };
+}
+
+/**
+ * The flake's frost by night (SNOW.glass.frost.night). The picture's exposure rises as the sun sinks, and the night's
+ * light is less blue than the light the flake's colour was fit in, so a flake stood as bright by night as at its own
+ * hour and yellow. Under the fit's sun height its light falls as the exposure rises (`bright`, a share of the fit's),
+ * and its body keeps more of the light's own colour (`tint`); at the fit's height and over, both as fit, to the bit.
+ */
+export function flakeNight(sunDeg: number): { bright: number; tint: readonly [number, number, number] } {
+  const frost = SNOW.glass.frost, share = Math.min(1, exposureOf(frost.night.fitSunDeg) / exposureOf(sunDeg));
+  return { bright: frost.bright * share ** frost.night.fall, tint: [0, 1, 2].map((i) => frost.tint[i]! * share + frost.night.white * (1 - share)) as unknown as readonly [number, number, number] };
 }
 
 /**
@@ -186,6 +198,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         // A fleck is drawn in the glass's one pass (SNOW.driving.passes): a draw holds few of them, and the table of draws is law.
         if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(as.name))) continue;
         const { dress } = dressOf(make);
+        // The falling flake and the grain by night (flakeNight); the driven fleck's light is as it stood (fault 157).
+        if (typeof make !== 'number') { const night = flakeNight(lightOf(pass.frame).sunAltitudeDeg); dress.milkLight(night.bright, SNOW.glass.frost.cover, SNOW.glass.frost.sun, 0, SNOW.glass.frost.fill, night.tint); }
         for (let from = 0; from < places.length; from += SNOW.perDraw) {
           const some = places.slice(from, from + SNOW.perDraw);
           while (some.length < SNOW.perDraw) some.push(none);
