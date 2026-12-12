@@ -170,12 +170,17 @@ export const FLAT_RADIUS_M = 100;
  * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim. Since the wall is a
  * rolled edge (WALL_ROLL, Dec 12, 2026) the share is 0.3: the wall is seen through and carries the two lines, and at 0.1 it
  * stood a little darker between them (one look beside approved 09).
+ * `slabSparkle`: the wall's warm upright glints (approved 09: short warm strokes of light standing in the coast's wall).
+ * A FIRST FORM of Dec 12, 2026, by two looks: on the rolled wall alone (`top.times` 0: none on the top), cells 1 cm wide
+ * and 5 times as tall; with them the wall's own light is 0.6, 0.2 of it at the foot. At cells 2 cm wide and 3 times as
+ * tall the points stood as a few round beads.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
   glint: { gain: 6, tight: 10 },
-  slabEdge: { share: 0.3, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabEdge: { share: 0.6, footShare: 0.2, times: 1.5, fill: [11, 0.8, 0] },
+  slabSparkle: { amount: 50, sky: 3, cellM: 0.01, share: 0.6, size: 0.22, depthM: 0.01, least: 0.2, tall: 5, top: { cells: 1, times: 0 } },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
