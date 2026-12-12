@@ -97,7 +97,15 @@ const leanThree = leanSky ? (await import('./lib/three-unreached.mjs')).threeUnr
 // tools/lib/three-parts.mjs). The build FAILS where a file of the app names what a stub stands for. Under the same
 // switch as the two steps above: BUILD_LEAN=0 and BUILD_LEAN=shaders ship three whole.
 const leanRenderer = leanThree ? (await import('./lib/three-parts.mjs')).threeParts(LEAN_TEXT) : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// The words of the app's own errors are shipped as a short code (D538 (3), row E; tools/lib/error-words.mjs says what
+// is changed and what never is; `npm run error-words -- <code>` finds the words again). Under the same switch as the
+// steps above, and BUILD_ERROR_WORDS=0 leaves this step alone out.
+const errorCodes = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_ERROR_WORDS !== '0' ? await (async () => {
+  const { errorWords } = await import('./lib/error-words.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return errorWords(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
@@ -115,6 +123,9 @@ if (leanRows) {
   }
   console.log(`lean: ${leanRows.totals.rows} rows of parts/PARTS.json shipped as name and state, ${(leanRows.totals.saved / 1024).toFixed(1)} kB of their words, files and stamps left in the repo`);
 } else if (lean) console.log('lean: the rows of parts/PARTS.json are shipped whole (BUILD_LEAN=shaders)');
+
+if (errorCodes) console.log(`lean: the words of ${errorCodes.totals.errors} errors in ${errorCodes.totals.files} files shipped as codes, ${(errorCodes.totals.saved / 1024).toFixed(1)} kB of words as written left in the repo (npm run error-words -- <code> finds them)`);
+else if (lean) console.log('lean: the errors\' words are shipped as written (BUILD_ERROR_WORDS=0 or BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');
