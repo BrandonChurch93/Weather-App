@@ -106,15 +106,13 @@ export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'va
 
 /**
  * What is staged where no weather is known: the world's `keeps`, and a screen's own (not Now's, whose unit is its kind's:
- * `ROUTE_UNITS` holds null for it) less what its need, not met, takes away (settings.ts, `NO_WEATHER.needs`).
+ * `ROUTE_UNITS` holds null for it). Where the page holds NO VALUES AT ALL, of the screen's own only the parts that are true
+ * with no forecast (settings.ts, `NO_WEATHER.stays`): every other body would be the config's own figure.
  */
 function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[] {
   const route = sceneAddress(input).route, own = typeof ROUTE_UNITS[route] === 'string';
-  const need = NO_WEATHER.needs[route], values = input.values ?? null;
-  // The need is met where the page holds values and they hold what the row names; a route with no row needs values alone.
-  const met = values !== null && (need?.value === undefined || values.get(need.value)?.raw !== undefined) && (need?.count === undefined || values.count(need.count) > 0);
-  const lost = (object: WorldObject): boolean => !met && (need?.parts === undefined || need.parts.includes(object.part));
-  return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START) && !lost(object)));
+  const none = input.values === null || input.values === undefined, stays = NO_WEATHER.stays[route] ?? [];
+  return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START) && (!none || stays.includes(object.part))));
 }
 
 /** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */

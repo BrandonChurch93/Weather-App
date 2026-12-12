@@ -685,9 +685,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
   const stand = (route: string, layout: Layout, raws: Record<string, number | string>, storms: readonly string[] | null = []) => {
     const size = config.sizes[layout];
     const values: SceneValues | null = storms === null ? null : {
-      // The kind the values hold: a page on Live data whose values give none has no weather known, and a screen whose own figure did
-      // not come then stages none of its own (D591; `NO_WEATHER.needs`; tests/stage-no-weather.test.ts). These rows read the bodies.
-      get: (name) => (name in raws ? { raw: raws[name] } : name === KIND_VALUE ? { raw: SHOWCASE_KIND } : undefined),
+      get: (name) => (name in raws ? { raw: raws[name] } : undefined),
       count: () => 0,
       ids: (of) => (of === 'storm' ? storms : []),
     };

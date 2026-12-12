@@ -127,32 +127,19 @@ export const NO_SCENE_KEEPS_WORLD: boolean = true;
  * every call fails): the world keeps the
  * objects of `keeps` (the sky, the sea) and nothing else of the world's; on a screen that shows a kind's own unit (Now)
  * nothing of the screen's is staged either: no hero, no fall, no bow, no empty stands.
- * THE OTHER SCREENS (the family's word of Dec 11, 2026, 10:03 PM MT, SEEN in a Live window with every outside host cut: This
- * Week stood seven pillars with no icons and no words under them; MEASURED there by the stage: the page holds values, a map
- * with no kind in it; DECIDED BY THE STAGE, the lead on hold): a screen's own bodies are the forecast's figures in glass, and
- * where their figure did not come each stood the config's own, a reading nobody took. So ("only the slots fed by that source
- * hide", "no numbers and no empty boxes") `needs` names, by route, what the screen's own bodies read: a value by name
- * (`value`), or a list that holds one entry at least (`count`). Where no weather is known and the need is not met, the
- * screen's own bodies go: all of them, or those of `parts` alone where the row names parts (the Map keeps its country and
- * loses its cloud; Storm keeps its piece of the country and loses the tower and the rod). A route with no row keeps its own
- * while the page holds values, and loses them where it holds none at all.
+ * THE OTHER SCREENS keep their own where the page holds values (the kind's source alone is down: their bodies read the
+ * values that came). WITH NO VALUES AT ALL (the family's word of Dec 11, 2026, 10:03 PM MT, SEEN in a Live window with
+ * every outside host cut: This Week stood seven pillars with no icons and no words under them; DECIDED BY THE STAGE, the
+ * lead on hold): a screen's own bodies are the forecast's figures in glass (the wind's arrow, the needle, the drop, the
+ * tower, the domes, the Sun's arc, the Moon's ball, the week's pillars under their days), and each stood the config's own
+ * figure, a reading nobody took. So they go too, as Now's stands do ("no numbers and no empty boxes"), but the parts of
+ * `stays`, by route: bodies that are true with no forecast (the Map's country, Storm's piece of it).
  * A page on Showcase data stands the showcase moment's kind, as ever.
  */
 export const NO_WEATHER = {
   data: 'live',
   keeps: [WORLD_SKY_ID, WORLD_WATER_ID],
-  needs: {
-    tonight: { count: 'hour' },
-    week: { count: 'day' },
-    wind: { value: 'wind.deg' },
-    humidity: { value: 'hum.value' },
-    pressure: { value: 'pres.value' },
-    sun: { value: 'sun.rise' },
-    moon: { value: 'moon.lit' },
-    map: { value: 'map.cloud_share', parts: ['map-clouds'] },
-    storm: { value: 'storm.top', parts: ['storm-sculpture', 'rod', 'hurricane-spiral'] },
-    warning: { value: 'storm.top', parts: ['storm-sculpture', 'rod', 'hurricane-spiral'] },
-  } as Readonly<Partial<Record<Route, { value?: string; count?: 'hour' | 'day'; parts?: readonly string[] }>>>,
+  stays: { map: ['map-slab'], storm: ['storm-slab'], warning: ['storm-slab'] } as Readonly<Partial<Record<Route, readonly string[]>>>,
 } as const;
 
 /** The start of the id of every object of the world itself (D47). */
