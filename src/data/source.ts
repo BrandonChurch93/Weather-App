@@ -599,13 +599,22 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       });
   }
 
+  /**
+   * A file of JSON of the data repo for Pressure and for Storm, with the two more tries of 2.4 (5 and 30 seconds)
+   * where a wait is given. SEEN on Live pages, Dec 12, 2026, 7:04 and 8:44 AM MT: one call of `index.json` failed
+   * (why is UNKNOWN; the host answered the next call), and MEASURED with that call made to fail: Pressure stood with
+   * no hour and no "NEXT 6 HOURS" until the set was read anew, up to 5 minutes later.
+   */
+  const repoTried = (address: string): Promise<unknown | null> =>
+    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone)(address);
+
   /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
   function askSteps(key: string, worldMs: number): void {
     const found = held.get(key);
     const bytes = outsideBytes;
     if (!isHeld(found) || outside === null || bytes === null) return;
     held.set(key, { ...found, steps: 'asked' });
-    void pressureStepsOf(livePlaces(), worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+    void pressureStepsOf(livePlaces(), worldMs, (file) => repoTried(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
       .then((pressureSteps) => {
         const now = held.get(key);
         if (!isHeld(now)) return;
@@ -639,7 +648,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const bytes = outsideBytes;
     if (!isHeld(found) || outside === null || bytes === null) return;
     held.set(key, { ...found, winds: 'asked' });
-    void readLayerNow('wind', worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+    void readLayerNow('wind', worldMs, (file) => repoTried(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
       .then((windLayer) => {
         const now = held.get(key);
         if (!isHeld(now)) return;
