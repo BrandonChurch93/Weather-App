@@ -123,7 +123,14 @@ const dataChunks = process.env.BUILD_DATA_CHUNKS === '0' ? {} : { build: { rollu
   const path = id.split('?')[0].replace(/\\/g, '/');
   return DATA_CHUNKS.find(([end]) => path.endsWith(end))?.[1];
 } } } } };
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...dataChunks, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// The methods of three that nothing names (D588 row 2; tools/lib/three-methods.mjs): read from the tree at each build.
+// It stands last: the names that leave are decided on three as the disk holds it, and taken out of what the other
+// steps hand on (their cuts are pinned to three's own text and must meet it whole).
+const leanMethods = leanThree && process.env.BUILD_THREE_METHODS !== '0' ? await (async () => {
+  const { THREE_FILES, threeMethods } = await import('./lib/three-methods.mjs');
+  return threeMethods(ROOT, THREE_FILES.map((end) => join(ROOT, 'node_modules', end)));
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...dataChunks, ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : []), ...(leanMethods ? [leanMethods] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');

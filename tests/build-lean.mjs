@@ -57,7 +57,8 @@ import { renameWords, treeNames } from '../tools/lib/shader-names.mjs';
 import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
-import { PARTS, partsTexts } from '../tools/lib/three-parts.mjs';
+import { unnamedTexts } from '../tools/lib/three-methods.mjs';
+import { PARTS, partsTexts, stubParts } from '../tools/lib/three-parts.mjs';
 import { THREE_CORE_FILE, dropAnimationWrites, dropRaycast, dropToJson, unreachedTexts } from '../tools/lib/three-unreached.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
@@ -260,8 +261,16 @@ const threeText = readFileSync(join(ROOT, 'node_modules', 'three', 'build', 'thr
 const stubs = partsTexts(threeText, dropRaycast(dropToJson(dropAnimationWrites(coreText).text).text).text);
 const heldByParts = new Map();
 for (const one of stubs) wordsIn(one.text, heldByParts);
+// The methods and functions of three that nothing names (tools/lib/three-methods.mjs, the lead's ruling D588 of Dec
+// 11, 2026, 7:03 PM MT): the step hands out the very text of each piece that leaves, taken from three's two files as
+// the earlier steps hand them on. They are held with the others. This list has no pin: it is read from the tree at
+// each build (a seat that names one more method of three ships it again), and its rule has its own test
+// (tests/tools-three-methods.test.mjs).
+const unnamedCuts = process.env.BUILD_THREE_METHODS === '0' ? [] : unnamedTexts(ROOT, [coreText, threeText], [dropRaycast(dropToJson(dropAnimationWrites(coreText).text).text).text, stubParts(threeText).text]);
+const heldByMethods = new Map();
+for (const one of unnamedCuts) wordsIn(one.reads === 'method' ? `class Holder {${one.text}}` : one.text, heldByMethods);
 const missingTimes = (text) => strings.plain.get(text) - (strings.lean.get(text) ?? 0);
-const heldTimes = (text) => (left.get(text) ?? 0) + (heldByThree.get(text) ?? 0) + (heldByParts.get(text) ?? 0);
+const heldTimes = (text) => (left.get(text) ?? 0) + (heldByThree.get(text) ?? 0) + (heldByParts.get(text) ?? 0) + (heldByMethods.get(text) ?? 0);
 const ofLists = touched.filter((text) => heldTimes(text) > 0 && missingTimes(text) <= heldTimes(text));
 const ofRows = ofLists.filter((text) => left.has(text));
 const ofUnreached = ofLists.filter((text) => !left.has(text) && heldByThree.has(text));
