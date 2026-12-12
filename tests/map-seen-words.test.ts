@@ -26,7 +26,9 @@ const HEADLINES = { rain: 'Rain over the Front Range.', temperature: 'Heat in th
 const LINES = {
   rain: 'Moving east at 18 mph. Rain ends in Denver by 10 PM.',
   temperature: '103° in Phoenix. Cooler behind the rain in Denver.',
-  wind: 'Strongest east of Denver. 21 mph in Omaha.',
+  // Until Dec 11, 2026: "21 mph in Omaha." Omaha lies 9.5% of the frame's width from its east side, its chip had no room and was
+  // left out, and a visitor read a town he could not see. The words name no town in the east 12% of an iPhone frame (PHONE_EAST_MARGIN).
+  wind: 'Strongest east of Denver. 21 mph in Lincoln.',
   cloud: 'Overcast north of Nampa. Clear southwest of Albuquerque.',
 } as const;
 /** The same four on Desktop and iPad, where the view is the whole slab (the table's United States column). */
