@@ -118,6 +118,16 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
  * thermometer) are `thick` times as thick as their settings say, and their pale bodies cover `cover` times as much. At the medium scale they are as their settings say.
  */
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
+/**
+ * THE WEEK'S ICONS BY NIGHT (the showcase's line of Dec 11, 2026, 3:41 PM MT: "the dark storm clouds on the week's plates are dim to unseen on the dark sky"; the same fault as the ring's dark
+ * night moon, closed there on Dec 8 by the glass's own line). A body of the family with no light of its own (no fire, no moon's light, no bolt's) has the glass's own line (`rimTimes`: light()
+ * alone with a named multiplier, no lamp, no light added, no shader text) this many times from the sun `fullDeg` under the horizon downward, falling evenly to exactly 1 at the horizon: by day and
+ * at dusk nothing changes. A number for each scale: the small dress answers less. A sun, a moon and a bolt stand as they stood. MEASURED by eye on iPhone, partly_cloudy_night, frame 600: at 4 the thunder cloud's and the
+ * rain cloud's outlines read as pale lines where at 1 they were unseen; I09's small clear cloud does not answer (at 4 and at 12 it stood the same faint outline: its line is already at 90 and is thin): STILL WRONG there.
+ */
+export const NIGHT_RIM = { medium: 3, small: 4, fullDeg: -6 } as const;
+/** How far it is night at a height of the sun (`NIGHT_RIM.fullDeg`): 0 from the horizon up and where no height is told, 1 from `fullDeg` down. */
+export const nightShare = (sunDeg: unknown): number => (typeof sunDeg === 'number' && Number.isFinite(sunDeg) ? Math.min(1, Math.max(0, sunDeg / NIGHT_RIM.fullDeg)) : 0);
 export const WIND = {
   ribbons: [
     { from: [-0.2, 0.115], to: [0.2, 0.1], curl: 0.075, sag: 0.02 },
