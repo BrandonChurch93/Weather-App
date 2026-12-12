@@ -646,15 +646,16 @@ export function curtainMesh(spanM: number, scale: Scale, tint: number): FamilyMe
   }));
 }
 
-/** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, thin at its foot, to a hook at its top, [foot across, foot up, height, wave's reach, which way it first leans, hook's radius] in shares of the span; one mesh. */
+/** I29's strands (`SMOKE.strands`): each a tube rising from its foot in a wave, pointed at its foot and at its top (the cut's form), [foot across, foot up, height, wave's reach, which way it first leans] in shares of the span; one mesh. */
 export function strandsMesh(spanM: number, scale: Scale): FamilyMesh {
-  const S = SMOKE, steps = S.steps[scale], hook = S.hookSteps[scale];
-  return merge(S.strands.map(([x, y, tall, wave, lean, curl]) => {
-    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare * heft(scale)) / 2;
-    for (let k = 0; k <= steps; k++) { const u = k / steps; path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]); radius.push(thick * (S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy))); }
-    // The hook: a half turn about a middle beside the strand's top, toward the side the strand is going as it ends.
-    const side = Math.sign(lean * Math.cos(TURN * S.waves)) || 1, tx = x + lean * wave * Math.sin(TURN * S.waves), ty = y + tall;
-    for (let k = 1; k <= hook; k++) { const a = (Math.PI * S.hookTurn * k) / hook; path.push([(tx + side * curl * (1 - Math.cos(a))) * spanM, (ty + curl * Math.sin(a)) * spanM]); radius.push(thick * (1 - (1 - S.endShare) * (k / hook))); }
+  const S = SMOKE, steps = S.steps[scale];
+  return merge(S.strands.map(([x, y, tall, wave, lean]) => {
+    const path: [number, number][] = [], radius: number[] = [], thick = (spanM * S.thickShare) / 2;
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      path.push([(x + lean * wave * Math.sin(TURN * S.waves * u)) * spanM, (y + tall * u) * spanM]);
+      radius.push(thick * Math.min(S.footShare + (1 - S.footShare) * Math.min(1, u / S.swellBy), S.endShare + (1 - S.endShare) * Math.min(1, (1 - u) / (1 - S.tipFrom))));
+    }
     return tubeMesh(path, radius, S.around[scale], S.depth);
   }));
 }
