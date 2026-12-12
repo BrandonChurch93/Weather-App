@@ -940,6 +940,18 @@ export const CLEAR_DAY = {
   lowUp: 0.08,
   lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
   sunDeg: [20, 45] as readonly [number, number],
+  // A kind's own row: its own gains and the sun heights between which they come in, in place of the row above.
+  // cold: the approved Showcase Cold's air is a pale icy blue well up the frame (the air of a hard frost is full of
+  // fine ice crystals, diamond dust, which scatter every colour alike and so whiten the blue:
+  // https://en.wikipedia.org/wiki/Diamond_dust), and ours was the common deep blue at a quarter share, its sun
+  // (28.15 degrees) standing low in the common row's heights. FITTED on the close view at the outer eighths, by
+  // height over the line. MEASURED before, at 0, 0.16, 0.32, 0.48 and 0.64 of the frame from the top (the line at
+  // 0.72): ours 14, 51, 89; 22, 59, 98; 33, 71, 110; 52, 88, 125; 87, 116, 145 against the picture's 20, 63, 108;
+  // 41, 86, 132; 70, 114, 157; 99, 138, 173; 139, 163, 182. Its sun heights are low so the winter noon has the
+  // whole of it and the twilight none. A first form: the picture's pale reaches higher than one fall can follow.
+  byKind: {
+    cold: { deepen: [1.6, 2.4, 2.75], deepenLow: [4.2, 4.3, 4.0], sunDeg: [8, 24] },
+  } as Readonly<Record<string, { deepen: readonly [number, number, number]; deepenLow: readonly [number, number, number]; sunDeg: readonly [number, number] }>>,
 };
 
 /**
