@@ -1324,8 +1324,13 @@ export const AURORA_MAP = { width: 1024, height: 384, spanDeg: 115 } as const;
 /**
  * The dark shoreline of the northern lights' screen (MOTION 3.25, "a dark shoreline"): far land on the line, a
  * ridge whose top stands highDeg up at its highest and leastShare of that at its lowest, by a slow noise round the
- * bearing (turns: how many of the noise's tiles lie across a unit of the level direction); edgeDeg: the softness of
- * its top; keep: the share of the sky's light behind it that still shows (dark land under a night sky, not black).
- * AUTHORED by eye beside the picture; the stand-in's box stood 0 to 0.6 degrees up.
+ * bearing (turns: how many of the noise's tiles lie across a unit of the level direction); edgeShare: the share of
+ * the ridge's own height over which its top comes up (soft, and no softer where the ridge is low, so the low land is
+ * not lost); keep: the share of the sky's light behind it that still shows (dark land under a night sky, not black).
+ * AUTHORED by eye beside the picture; the stand-in's box stood 0 to 0.6 degrees up. Dec 11, 2026: the shore stood
+ * as a hard black bar above the sea line (edge 0.05 degrees, keep 0.12: MEASURED on Desktop, 606 of 1408 columns
+ * under luma 3 against 52 just above, the hardest step between two rows 37 at the median); the approved picture's
+ * shore reads luma 9 to 15 against 37 above and comes up softly over about 16 rows of 1584 (the water's builder's
+ * reading), so the edge is wide and more of the light behind shows.
  */
-export const SHORE = { kind: 'northern_lights', highDeg: 0.6, leastShare: 0.3, turns: 1.5, edgeDeg: 0.05, keep: 0.12 } as const;
+export const SHORE = { kind: 'northern_lights', highDeg: 0.6, leastShare: 0.3, turns: 1.5, edgeShare: 0.6, keep: 0.45 } as const;
