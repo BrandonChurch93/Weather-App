@@ -36,7 +36,7 @@ uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, u
 // VAPOUR_NEAR (setVapourProgram sets it for a kind whose share is over 0): this machine's renderer pays for a branch on
 // a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
 // With uVGain and uVShade, set by the kind's name.
-uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk;
+uniform vec4 uVFill; uniform vec3 uVLit; uniform float uVHaze, uVMilk, uVAir;
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
 uniform vec3 uVArrival;
@@ -318,6 +318,12 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   vec4 kind = vKind(), fk = vFillK(); vec3 lit = vLitK(); float sigma = uVSigma * kind.x;
 ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
+  // A kind's air (uVAir): the sky's own light behind the body, read once on the eye's line at the horizon and higher
+  // from the frame's soft panorama. The place's light, sun, fill and small lights in their shade, does not stand under the
+  // kind's share of it: a body in a lit air (Fog by night, when the fills are near nothing and the fog's sky is grey)
+  // is not black against the air. The creases, the free body's dimming (formDim) and the strands' cover (coverShade)
+  // fall on it as on the rest, so the body keeps its lines. No lamp: the sky's light.
+  vec3 behind = uVOwn > 0.5 && uVAir > 0.0 ? envSoft(safeNormalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * (uVAir / max(kind.w, 1e-4)) : vec3(0.0);
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
   vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
@@ -489,6 +495,8 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
         }
       }
 #endif
+      // A kind's air: the place's light in its shade does not stand under its share of the sky's behind it.
+      L = max(L, behind);
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
       if(dim < 1.0) L *= dim;

@@ -8,7 +8,7 @@ export type Vec3 = [number, number, number];
 const erfc = (x: number): number => { const t = x * x; const e = Math.sqrt(Math.max(1 - Math.exp(-t * (1.2732395 + 0.147 * t) / (1 + 0.147 * t)), 0)); return 1 - (x < 0 ? -e : e); };
 /** A small light of light() (its nearby: a flash's source): centre and radius in the model's own space, metres, and its linear colour at its own surface. */
 export interface ModelNear { centreM: Vec3; radiusM: number; colour: Vec3 }
-export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3; /** light()'s nearby lights; left out: none. */ near?: readonly ModelNear[] }
+export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3; /** light()'s nearby lights; left out: none. */ near?: readonly ModelNear[]; /** The sky's own light behind the body (the soft panorama on the eye's line), for a kind's air; left out: none. */ behind?: Vec3 }
 export interface ModelScene {
   seed: number;
   /** Fitted lobes, object space: x, y, z of the centre and the radius, metres. */
@@ -314,7 +314,8 @@ export function makeVapourModel(scene: ModelScene) {
         }
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * kind.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * kind.horizonShare + Lt.seaUp[c] * kind.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade + nearL[c]) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          const floor = kind.air > 0 && Lt.behind ? Lt.behind[c] * kind.air / Math.max(kind.bright, 1e-4) : 0; // a kind's air: not under its share of the sky's light behind it
+          col[c] += T * a * Math.max(Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade + nearL[c], floor) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
