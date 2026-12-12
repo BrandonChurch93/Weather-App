@@ -106,6 +106,11 @@ export interface SourceOptions {
   sameOriginBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** Live: reads an address of a source (section 2). Left out: Live gives `offline` and calls nothing. */
   outside?: ReadJson | null;
+  /**
+   * Live: the browser's own word on its connection (`navigator.onLine`), read at each `values()`. False: `offline` at once,
+   * with what is held (12.1, "The browser reports no connection"); true again: the set is asked for on that read. Left out: never said.
+   */
+  online?: () => boolean;
   /** Live: waits between retries. Needed with `outside`. */
   wait?: Wait;
   /** Live: the places asked for, the place in view first. */
@@ -312,6 +317,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let offline = false;
   let asked: number | null = null;
   let changedWhileAsking = false;
+  /** Live: the browser said at the last read that it has no connection (`SourceOptions.online`). */
+  let cutOff = false;
   /** Live: the replies of the first round so far, shown as each arrives; the instant the warnings were last asked. */
   let arriving: { raw: RawSet; worldMs: number; values: SetValues | null } | null = null;
   let alertsAsked: number | null = null;
@@ -544,8 +551,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     asked = worldMs;
     alertsAsked = worldMs;
-    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
-    offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
+    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading. A reply the device
+    // kept (POINT and STATIONS, `takeKept`) is no call: counted, a round with no connection read as one that answered, and
+    // the weather on screen gave way to a set of two kept replies (SEEN live, Dec 12, 2026, 8:09 AM MT).
+    const keptFiles = new Set(places.flatMap((place) => [path.point(place.id), path.stations(place.id)]));
+    offline = Object.entries(raw.files).every(([file, reply]) => keptFiles.has(file) || reply === null || reply === undefined);
     if (offline) return;
     // The Map's read of the fields at step 0 stays until the Map reads it anew (`askMap`), so no chip goes bare between rounds.
     const before = held.get(key);
@@ -599,13 +609,22 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       });
   }
 
+  /**
+   * A file of JSON of the data repo for Pressure and for Storm, with the two more tries of 2.4 (5 and 30 seconds)
+   * where a wait is given. SEEN on Live pages, Dec 12, 2026, 7:04 and 8:44 AM MT: one call of `index.json` failed
+   * (why is UNKNOWN; the host answered the next call), and MEASURED with that call made to fail: Pressure stood with
+   * no hour and no "NEXT 6 HOURS" until the set was read anew, up to 5 minutes later.
+   */
+  const repoTried = (address: string): Promise<unknown | null> =>
+    outside === null ? Promise.resolve(null) : options.wait === undefined ? outside(address) : courteous(outside, options.wait, leftAlone)(address);
+
   /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
   function askSteps(key: string, worldMs: number): void {
     const found = held.get(key);
     const bytes = outsideBytes;
     if (!isHeld(found) || outside === null || bytes === null) return;
     held.set(key, { ...found, steps: 'asked' });
-    void pressureStepsOf(livePlaces(), worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+    void pressureStepsOf(livePlaces(), worldMs, (file) => repoTried(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
       .then((pressureSteps) => {
         const now = held.get(key);
         if (!isHeld(now)) return;
@@ -639,7 +658,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const bytes = outsideBytes;
     if (!isHeld(found) || outside === null || bytes === null) return;
     held.set(key, { ...found, winds: 'asked' });
-    void readLayerNow('wind', worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+    void readLayerNow('wind', worldMs, (file) => repoTried(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
       .then((windLayer) => {
         const now = held.get(key);
         if (!isHeld(now)) return;
@@ -1091,6 +1110,17 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // A host that met its ceiling is asked nothing for 60 seconds (D55); what is held goes on showing.
     const quiet = live && guard.stopped(NWS_HOST);
     const repoQuiet = live && guard.stopped(DATA_REPO_HOST);
+    // The browser's own word (12.1). No connection: `offline` at once, not at the next round. Back: the set is asked for
+    // again on this read, not when it is next due.
+    const cut = live && options.online?.() === false;
+    if (live && cutOff && !cut) {
+      // Until that round answers, the last word stands: SEEN live, the second before it did, "Warnings unavailable" took
+      // the note's place (the warnings' call had failed while the connection was gone).
+      offline = true;
+      if (loading.has('live')) changedWhileAsking = true;
+      else asked = null;
+    }
+    if (live) cutOff = cut;
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
     if (live && !quiet && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
     const found = held.get(key);
@@ -1106,7 +1136,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadRain(address);
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadHour(address);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
+    const cacheKey = `${live && cutOff ? 'c' : ''}${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
     if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
@@ -1306,7 +1336,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step' | 'layer'> {
     const found = held.get(key);
     if (!isHeld(found)) {
-      const failed = found !== undefined || (live && (offline || outside === null));
+      const failed = found !== undefined || (live && (offline || cutOff || outside === null));
       return {
         get: () => undefined,
         count: () => 0,
@@ -1406,7 +1436,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
+      state: address.state ?? (live && (offline || cutOff) ? 'offline' : quiet ? 'source-down' : nothingShown ? 'no-places' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source

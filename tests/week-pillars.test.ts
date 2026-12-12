@@ -110,7 +110,8 @@ describe('This Week: seven pillars, each over its own day (fault 112)', () => {
       const over = seen.x0 < summary.x1 && seen.x1 > summary.x0 && seen.y0 < summary.y1 && seen.y1 > summary.y0;
       expect(over, `${size} ${object.id} over the summary`).toBe(false);
     }
-    expect(others.map((one) => one.name).sort()).toEqual(['headline', 'title']);
+    // Restated (the screens' line, Dec 12, 2026): and the days as a list read aloud, which is not seen and has no box (tests/lists-named.test.ts).
+    expect(others.map((one) => one.name).sort()).toEqual(['headline', 'own:said-days', 'title']);
     if (process.env.STAGE_OFFSETS) console.log(`${size}\n  ${told.join('\n  ')}\n  summary: ${summary.x0.toFixed(0)} to ${summary.x1.toFixed(0)} by ${summary.y0.toFixed(0)} to ${summary.y1.toFixed(0)} (${lines.map((line) => line.length).join(' and ')} letters)`);
   });
 });

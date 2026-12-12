@@ -116,6 +116,11 @@ describe('the desk mirrors what stands on it', () => {
     expect(neck.y + neck.height).toBeGreaterThanOrEqual(foot.y);
     expect(neck.y + neck.height).toBeLessThanOrEqual(foot.y + foot.height);
     expect(foot.width - neck.width).toBeLessThanOrEqual(16);
-    expect(foot.x + foot.width / 2).toBe(neck.x + neck.width / 2);
+    // Dec 12, 2026, MEASURED on the key (seen from a little left): the plate is flush with the slab on the left and
+    // stands out about 8 key px on the right; under it lies one dark pool, so the slab is mirrored from the plate's
+    // own lower edge (it stands down to that edge, behind the plate).
+    expect(foot.x).toBe(neck.x);
+    expect(foot.width).toBeGreaterThan(neck.width);
+    expect(neck.y + neck.height).toBe(foot.y + foot.height);
   });
 });
