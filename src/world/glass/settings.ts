@@ -123,10 +123,20 @@ export const GLASS = {
   // floor 0; the layers at share 0.2, sharp 4. Before: carve count 2, depth 0.75, sharp 1.5; floor 0.12; layers share
   // 0.6, sharp 2 (a pale grey ribbon, the lead's eye: "the right wall is one grey band").
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+    // Dec 11, 2026, 7:05 PM MT (the lead's order of 6:41 PM MT: "the outline line thinner and the band wider").
+    // MEASURED on approved Desktop 01 across the wall at the dome's top and the shoulder: thin bright curves of 2
+    // to 3 px with dark between, then a broad pale inner line 15 to 20 px wide that begins about 29 px in; mine had
+    // one crisp line, a grey band, one sheen and a second line 8 px wide at 25 px. second: the large cloud's own
+    // second line (at, width, in walls; GLASS.lineSecond where none). Desktop: two thin curves (carve count 2) over
+    // a longer span, the second line further in and broader. Before: lineWall [0.3, 0.42, 0.62, 0.8], carve count 1,
+    // sky wall 1.4, layers span [0.8, 1.05], second the shared (1.05, 0.07).
+    // iPad and iPhone take Desktop's numbers whole and keep their own facing (untuned on their own pictures).
+    // first: the large cloud's own crisp first line (from, soft, in walls; GLASS.lineFirst's where none): the
+    // picture's outline line is 3 to 8 px of full light, mine was 2 px and then grey.
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.3, second: 2.0 }, lineWall: [0.2, 0.3, 0.75, 0.9], layers: { span: [0.95, 1.25], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 2, depth: 1.0, sharp: 6 }, floor: 0, second: { at: 1.3, width: 0.13 }, first: { from: 0.12, soft: 0.08 } },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; second?: { at: number; width: number }; first?: { from: number; soft: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
