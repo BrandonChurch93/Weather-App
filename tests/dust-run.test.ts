@@ -284,7 +284,7 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);');
   });
 
-  it('has one dark plume off one curl: longer, narrower at its end, with more dust, rising at its end, turned over by small billows, a dark core in a pale edge; the other two are lesser', () => {
+  it('has one dark plume off one curl: longer, wider at its end, with more dust, rising at its end, turned over by small billows, a dark core in a pale edge; the other two are lesser', () => {
     const n = STREAMS.three.length, mesh = runMesh(2, 30), points = mesh.positions.length / 3;
     const ends = STREAMS.three.map(() => ({ px: 0, py: 0, half: 0, most: 0 }));
     for (let i = 0; i < points; i++) {
@@ -297,11 +297,11 @@ describe("the dust's run along the glass", () => {
     const dark = ends[RUN.dark.stream]!;
     ends.forEach((end, index) => {
       if (index === RUN.dark.stream) return;
-      // Downwind of its curl, shorter than the dark one, wider at its end, with less dust, and sagging.
+      // Downwind of its curl, shorter than the dark one, narrower at its end, with less dust, and sagging.
       expect(end.px).toBeGreaterThan(0);
       expect(end.px).toBeLessThan(dark.px);
       expect(end.half).toBeCloseTo(RUN.plume.wide, 5);
-      expect(end.half).toBeGreaterThan(dark.half);
+      expect(end.half).toBeLessThan(dark.half);
       expect(end.most).toBeLessThan(dark.most);
     });
     expect(dark.half).toBeCloseTo(RUN.dark.wide, 5);
@@ -330,10 +330,19 @@ describe("the dust's run along the glass", () => {
     expect(S.sweep).toBeGreaterThan(0);
     expect(S.sweep).toBeLessThan(1);
     expect(S.tear).toBeGreaterThan(0);
+    // It ends softly before its card's sides and its own swept sides; its dark core keeps to a band about a line under its middle, inside its half width.
+    for (const share of S.feather) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    expect(S.band[0]).toBeGreaterThan(0);
+    expect(S.band[0]).toBeLessThan(S.band[1]);
+    expect(S.band[1]).toBeLessThanOrEqual(1);
+    expect(Math.abs(S.under)).toBeLessThan(S.band[1]);
+    expect(RUN_FRAG).toContain('float feather = smoothstep(0.0, uRunSmokeForm.x, 1.0 - vRun.y * vRun.y) * smoothstep(0.0, uRunSmokeForm.y, 1.0 - sy * sy);');
+    expect(RUN_FRAG).toContain('* feather;');
+    expect(RUN_FRAG).toContain('(1.0 - smoothstep(uRunSmokeForm.z, uRunSmokeForm.w, abs(sy + uRunSmokeOff)))');
     // The shader knows the dark plume by its row and by its place past the curl; its four billows each come round in a pattern's length (whole multiples of the first billow's cells), so the loop closes; the veils keep their own way.
     expect(RUN_FRAG).toContain('float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));');
     expect(RUN_FRAG).toContain('if (dark > 0.5 && vOff > 0.0) {');
-    for (const size of ['6.0', '12.0', '24.0', '48.0']) expect(RUN_FRAG).toContain(`cx * ${size});`);
+    for (const size of ['3.0', '6.0', '12.0', '24.0']) expect(RUN_FRAG).toContain(`cx * ${size});`);
     expect(RUN_FRAG).toContain('float dust = vRun.z * (1.0 - vRun.y * vRun.y) * (1.0 + uRunEnd.z);');
     expect(RUN_FRAG).toContain('thick *= mix(1.0, uRunPale, smoothstep(uRunClump.x, uRunClump.y, vOff));');
     // Its curl holds its dust: the points of the dark stream's curl know how far round it they lie, under nothing, and keep all their dust to `held[1]`; no other veil's point has any.

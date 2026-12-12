@@ -214,6 +214,8 @@ type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetch
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
 const MINUTE_MS = 60 * 1000;
+/** How long the place in view before is held after the last ask for it (a move ends well inside it). Frame seat, Dec 12, 2026. */
+const VIEWED_BEFORE_MS = 10 * 1000;
 
 const isHeld = (held: Held | undefined): held is Exclude<Held, { failed: string }> => held !== undefined && !('failed' in held);
 
@@ -250,6 +252,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let savedNow: LivePlace[] | null = null;
   /** The place in view when it is neither saved nor the current place (a first open, a city from Search before "Add"). */
   let viewed: LivePlace | null = null;
+  /**
+   * The place in view before it, held while a page still asks for it. A move from one such place to another draws both (the page
+   * left and the page come to), and each is asked with its own address, turn about, in one frame: with one place held each ask
+   * put the other out, read every place again and called for it again, and the reply told the page to ask again (SEEN on a live
+   * page, Dec 12, 2026, 12:37 PM MT: a search row pressed, 4 frames in 123 s). Frame seat, Dec 12, 2026.
+   */
+  let viewedBefore: LivePlace | null = null;
+  /** The app's clock at the last ask for the place in view, and for the one before it. */
+  let viewedAskedMs = 0;
+  let beforeAskedMs = 0;
   const locationGiven = (): boolean => (typeof options.locationOn === 'function' ? options.locationOn() === true : options.locationOn === true);
   /** The saved places alone, in their order. */
   const savedList = (): readonly LivePlace[] => savedNow ?? options.livePlaces ?? readSavedPlaces(options.kept);
@@ -268,8 +280,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
           location === 'outside-us'
           ? list.filter((p) => p.id !== HERE).map((p) => ({ ...p, isCurrent: false }))
           : list;
-    const other = viewed;
-    return other !== null && !saved.some((p) => p.id === other.id) ? [...saved, { ...other, saved: false }] : saved;
+    const others = [viewed, viewedBefore].filter((p, i, all): p is LivePlace => p !== null && all.findIndex((q) => q?.id === p.id) === i && !saved.some((q) => q.id === p.id));
+    return others.length > 0 ? [...saved, ...others.map((p) => ({ ...p, saved: false }))] : saved;
   }
   // The app's own clock: the latest instant handed in. The ceiling counts by it, and it never runs back
   // (two readers of one frame may hand in instants a little apart).
@@ -708,6 +720,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       .then(async (reply) => {
         const found = held.get(key);
         if (!isHeld(found) || (reply === null && guard.stopped(NWS_HOST))) return;
+        // With no connection a call that fails says nothing of the warnings: the reply held stays, and a storm on screen with
+        // it (SCREENS 5 `offline`: stored data under the limits of `stale`; a warning past its own end still leaves, 8.1).
+        // SEEN on a live page, Dec 12, 2026, 1:30 PM MT: 50 s after the connection went, Storm lost every word and the
+        // Warning a visitor was reading left the screen. Frame seat, Dec 12, 2026.
+        if (reply === null && (offline || options.online?.() === false)) return;
         const files = { ...found.raw.files, [path.alerts]: reply };
         const gazetteer = await placesFor({ ...found.raw, files });
         // A storm new with these warnings takes its wind from the layer on hand, at once (3.9): no call, no wait for the next whole round.
@@ -1177,12 +1194,25 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   function view(address: Readonly<Address>): void {
     const id = address.place;
     lastPlace = id;
+    // The place before is let go once no page has asked for it for a while; the list is read without it at the next reading.
+    if (viewedBefore !== null && viewedBefore.id !== id && lastMs - beforeAskedMs > VIEWED_BEFORE_MS) viewedBefore = null;
+    if (viewed?.id === id) viewedAskedMs = lastMs;
+    else if (viewedBefore?.id === id) {
+      // The page left and the page come to, turn about: the two change seats, nothing is read again and nothing called.
+      [viewed, viewedBefore] = [viewedBefore, viewed];
+      beforeAskedMs = viewedAskedMs;
+      viewedAskedMs = lastMs;
+      return;
+    }
     if ((id === HERE && hereNow() !== null) || viewed?.id === id || savedList().some((p) => p.id === id)) return;
     // An id the place list does not hold is no place (SCREENS, Addresses, `place` absent: the current place, the place last in
     // view, on a first open Denver): with no place at all to ask for, the first place is asked. Frame seat, Dec 12, 2026.
     const place = (id === HERE ? null : placeOf(id)) ?? (noSuchPlace(id) && livePlaces().length === 0 ? (options.firstPlace ?? null) : null);
     if (place === null || viewed?.id === place.id) return;
+    viewedBefore = viewed;
+    beforeAskedMs = viewedAskedMs;
     viewed = place;
+    viewedAskedMs = lastMs;
     if (isHeld(held.get('live'))) {
       relist('live');
       askPlace('live', place, lastMs);
