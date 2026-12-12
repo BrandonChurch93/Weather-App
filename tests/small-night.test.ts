@@ -11,7 +11,7 @@ import { KIND_BODIES } from '../src/motion/travellers';
 import { arrivalDress, DOOR_GRADES } from '../src/world/small/arrival';
 import { programName } from '../src/world/small/door';
 import { leavingDress, NIGHT_PARTS, nightDress, nightMesh, nightSpanM, twinkles } from '../src/world/small/night';
-import { ARRIVAL, CROSSING, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE } from '../src/world/small/settings';
+import { ARRIVAL, CROSSING, NIGHT_BODIES, NIGHT_EVENTS, SILVER_DUST, STAR_WAVE } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 import { readJson } from './helpers';
 
@@ -43,7 +43,7 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
       expect(dress.fire).toBeUndefined();
       // Restated Dec 12, 2026 (was: no dress names `inner`): the small stars hold the light of `twinkle`, dark at rest (settings: NIGHT_EVENTS; tests/small-night-events.test.ts),
       // and the large star of `stars` the light of its wave (settings: STAR_WAVE; tests/small-night-wave.test.ts).
-      expect(dress.inner, part).toEqual(twinkles(NIGHT_BODIES[part]!) ? { own: NIGHT_EVENTS.twinkle.own } : part === STAR_WAVE.part ? { own: STAR_WAVE.own } : undefined);
+      expect(dress.inner, part).toEqual(twinkles(NIGHT_BODIES[part]!) ? { own: NIGHT_EVENTS.twinkle.own } : part === STAR_WAVE.part ? { own: STAR_WAVE.own } : part === SILVER_DUST.part ? { own: SILVER_DUST.own } : undefined); // restated Dec 12, 2026: the clear night's crescent names the lights of its dust (tests/small-dust.test.ts)
     }
   });
   it('a change of hero between two night bodies (fault 313): one text a body whole or leaving, the leaving body whole in form and melting by its level, the old part drawn first', () => {
