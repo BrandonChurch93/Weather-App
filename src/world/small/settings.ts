@@ -979,12 +979,15 @@ export const RING_FORM = { /** LAB cell 3: the mist comes by growing from the ho
  * whole eighths of the stage's shares, each eighth a dress of its own: MEASURED Dec 11, 2026, 4:25 PM MT, main 0ff4c1a9, the iPad window 1408 by 852, rain, Now to This Week at 120 frames a
  * bar, the tube's px of luma 200 or over in the ring's band: 2,168 at frame 32, then 2,099, 2,078, 1,990, 1,730, 1,391, 1,064 by fours, 744, 361 and 0 at frames 57 to 59: a stair every fourth
  * frame; each thinned hour also laid the scene behind it over the tube, which stood cut into arcs from frame 30 on; and a program was linked at frames 1 and 16 of the move. A FIRST FORM:
- * every hour takes the glass's own forming (the lab's way B of Dec 9, 2026, with its mist: ./index.ts, RING_FORM), handed the stage's three shares as they are; the stars keep the eighths (the
- * lead's ruling of Dec 9, 6:22 PM MT). The tube and the core wear ONE dress each, at rest and in a move, with the forming named (`tube`: its vapour's cover, sun and fill; by eye on one strip, Dec 11, 2026, 5:20 PM MT, NOT fitted: at the glass's own numbers the tube stood a fat white band at frames 24 to 40), so no program is added behind the preloader (MEASURED: 114 at ready on the iPad window, as main), and take the fullest of their hours'
- * shares; the core's lines go with the clear glass (`corePower`: their share is the glass's share to this power, times how much of the ring stands). A page may set `__labRoad` to
- * 'none' for the eighths as they were.
+ * every hour takes the glass's own forming inside its own outline, by its dresses at rest with the forming named (the lab's way B of Dec 9, 2026, WITHOUT its mist: the mist is a mesh and a
+ * program more, linked in the move and in the ways in; it stands for the lab alone, `__labRoad` 'B'), handed the stage's three shares as they are; the stars keep the eighths (the lead's
+ * ruling of Dec 9, 6:22 PM MT). The tube and the core wear ONE dress each, at rest and in a move, with the forming named, so no program is added behind the preloader (MEASURED Dec 11, 2026,
+ * 5:30 PM MT: 114 at ready on the iPad window, as main; the frame at rest the same bytes as main's), and take the fullest of their hours' shares. `tube`: its vapour is the hours' own (the
+ * family's ARRIVAL: fill, sun, no spread, so it thins with theirs to the last frame) at a cover under theirs, so the hours read on it; by eye on one strip of three, NOT fitted (at the
+ * glass's own numbers the tube stood a fat white band at frames 24 to 40; at a fill of 3 a dim band darker than the sky, gone eight frames before its hours). The core's lines go with the
+ * clear glass (`corePower`: their share is the glass's share to this power, times how much of the ring stands). A page may set `__labRoad` to 'none' for the eighths as they were.
  */
-export const RING_SMOOTH = { tube: { cover: 0.35, sun: 0.01, fill: [3, 0.001, 0.01] }, corePower: 1 } as const;
+export const RING_SMOOTH = { tube: { cover: 0.3, sun: 0.5, fill: [12, 0.2, 0], spread: 0 }, corePower: 1 } as const;
 export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
   ipad: {
     final: { own: IN_SCENE, hours: IN_SCENE, small: false },
