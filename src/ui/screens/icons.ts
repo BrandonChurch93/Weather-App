@@ -12,6 +12,7 @@ import type { WorldIcon } from '../../core/frame';
 import type { InterfacePanel } from '../frame/panels';
 import type { Route, ScreenProps } from './contract';
 import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, addPanelBox, listedHours, readings, type ReadingName } from './now/desktop';
+import { shortHourIcons } from './now/small';
 import { removePanels } from './places';
 import { labelGlyphBox } from './reading/parts';
 import { ASK_GLYPH, LIST_GLASS, ROW_ICON, WIDE_LEFT, listBoxes, resultRows, rowBoxes } from './search';
@@ -25,10 +26,18 @@ const REST = 'rest';
 
 const sunGlyph = (props: ScreenProps): string => (props.values.get('sun.next')?.raw === 'sunrise' ? 'sunrise' : 'sunset');
 
-/** Now on Desktop: the six icons of the hours list and the four glyphs of the readings. iPad and iPhone show neither. */
+/**
+ * Now on Desktop: the six icons of the hours list and the four glyphs of the readings. iPad and iPhone show neither.
+ * Short: the 24 px icon of each hour of its row (SCREENS 2, Short layout), under the label and over the temperature.
+ */
 function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
   const { frame, values, state, opening } = props;
-  if (frame.layout !== 'desktop' || state.bare) return [];
+  if (state.bare) return [];
+  if (frame.layout === 'short') {
+    const phase = shown * (opening ? opening.parts.hours : 1);
+    return shortHourIcons(props).map(({ k, code, rect }) => ({ id: `hour:${k}:icon`, rect, code, state: REST, phase }));
+  }
+  if (frame.layout !== 'desktop') return [];
   const out: WorldIcon[] = [];
   const side = frame.px(HOUR_ICON.size);
   listedHours(values).forEach((k, i) => {

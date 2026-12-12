@@ -31,7 +31,7 @@ import { join, relative, resolve } from 'node:path';
 import { ROOT, sha256 } from './lib/facts.mjs';
 import { WORK, arg, flag } from './lib/record.mjs';
 import { TEST_BUILT_WORD, filesThatBuild } from './lib/test-build.mjs';
-import { HOLD_SECONDS, againstTree, countLine, countsOf, holdPlan, mayBegin, outcomeOf, parseUnits } from './lib/test-units.mjs';
+import { HOLD_SECONDS, againstTree, countLine, countsOf, holdPlan, mayBegin, outcomeOf, parseUnits, unnamedUnits } from './lib/test-units.mjs';
 
 const LOCK = '/tmp/heavy.lock';
 const table = resolve(ROOT, arg('units') ?? 'tools/test-units.txt');
@@ -52,11 +52,16 @@ if (problems.length > 0) {
   process.exit(2);
 }
 const treeFiles = readdirSync(testsFolder).filter((name) => /\.test\.(ts|mjs)$/.test(name)).sort().map((name) => relative(ROOT, join(testsFolder, name)));
-const { unlisted, missing } = againstTree(units, treeFiles);
+// A test file the table does not name yet is RUN, in a unit made for it (unnamedUnits), and named each time.
+const { unlisted: unnamed, missing } = againstTree(units, treeFiles);
+const made = unnamedUnits(unnamed, new Set(units.map((unit) => unit.id)));
+units.push(...made);
+const unlisted = unnamed.filter((file) => !made.some((unit) => unit.files.includes(file)));
+const madeWords = made.length === 0 ? '' : ` (${made.length} unit${made.length === 1 ? '' : 's'} made for ${unnamed.length - unlisted.length} file${unnamed.length - unlisted.length === 1 ? '' : 's'} the table does not name yet: ${made.map((unit) => `${unit.id}: ${unit.files.join(' ')}`).join('; ')})`;
 
 if (flag('list')) {
   for (const unit of units) console.log(`${unit.id}: ${unit.kind}, ${unit.own !== null ? `a hold of its own, limit ${unit.own} s` : unit.first ? 'begins a hold' : `begins with ${unit.floor} s of a hold left`}, ${unit.files.length} file${unit.files.length === 1 ? '' : 's'}`);
-  console.log(`test-holds: ${units.length} units of ${units.reduce((sum, unit) => sum + unit.files.length, 0)} files; ${unlisted.length} test files of the tree in no unit${unlisted.length > 0 ? ` (${unlisted.join(', ')})` : ''}; ${missing.length} files of the table the tree does not hold${missing.length > 0 ? ` (${missing.join(', ')})` : ''}`);
+  console.log(`test-holds: ${units.length} units of ${units.reduce((sum, unit) => sum + unit.files.length, 0)} files${madeWords}; ${unlisted.length} test files of the tree in no unit${unlisted.length > 0 ? ` (${unlisted.join(', ')})` : ''}; ${missing.length} files of the table the tree does not hold${missing.length > 0 ? ` (${missing.join(', ')})` : ''}`);
   process.exit(unlisted.length > 0 || missing.length > 0 ? 1 : 0);
 }
 
@@ -187,6 +192,7 @@ const locked = !flag('no-lock');
 const passed = process.argv.slice(2).filter((word, at, all) => !['--fresh', '--no-lock'].includes(word) && word !== '--hold' && all[at - 1] !== '--hold');
 const owns = units.filter((unit) => unit.own !== null && !results().has(unit.id));
 say(`test-holds BEGINS ${clock()} head ${head.slice(0, 8)} status lines ${statusLines()}: ${units.length} units, ${results().size} kept from before; holds of ${holdSeconds} s${owns.length > 0 ? `; LONGER HOLDS, each a unit's own with the table's named limit: ${owns.map((unit) => `${unit.id} ${unit.own} s`).join(', ')}` : ''}`);
+if (made.length > 0) say(`  NOT NAMED in ${relative(ROOT, table)}, and RUN in units made for them: ${made.map((unit) => `${unit.id}: ${unit.files.join(' ')}`).join('; ')}`);
 if (unlisted.length > 0) say(`  NOT RUN, in no unit of ${relative(ROOT, table)}: ${unlisted.join(', ')}`);
 if (missing.length > 0) say(`  the table names files the tree does not hold: ${missing.join(', ')}`);
 let holds = 0;
