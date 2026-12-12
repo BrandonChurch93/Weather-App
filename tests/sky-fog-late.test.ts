@@ -4,7 +4,7 @@
 // light they had at the row's hold, as the frame shows it, and it goes out evenly to the row's end, where the night's
 // own fog has come in. No browser: the same calls setSky makes.
 import { describe, expect, it } from 'vitest';
-import { airMass, depths, exposureOf, farVisibilityKm, fills, fineLateLight, fogLateLight, hazeLight, hazeOwnLight, nightShare, twilight } from '../src/world/sky/air';
+import { airMass, depths, exposureOf, farVisibilityKm, fills, fineLateLight, fogLateLight, hazeLight, hazeOwnLight, nightShare, ownLightTinted, twilight } from '../src/world/sky/air';
 import { AIR, FAR_AIR } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
@@ -42,7 +42,7 @@ describe('fog keeps a sky as the sun falls', () => {
       expect(hazeLight(Math.sin(deg * RAD), H, FOG, 1)).toEqual(hazeOwnLight(Math.sin(deg * RAD), H, FOG, 1));
     }
     const u = sky('fog', PICTURE_DEG);
-    expect(Array.from(u.uHazeOwn.value as number[])).toEqual(hazeOwnLight(Math.sin(PICTURE_DEG * RAD), H, FOG, 1));
+    expect(Array.from(u.uHazeOwn.value as number[])).toEqual(hazeOwnLight(Math.sin(PICTURE_DEG * RAD), H, FOG, ownLightTinted('fog', FOG)));
   });
 
   it('is the drops\' alone: none in a haze of 2 km and more, none where the own light is off', () => {
@@ -85,10 +85,25 @@ describe('fog keeps a sky as the sun falls', () => {
     expect(dusk[2]!).toBeGreaterThan(dusk[0]!);
   });
 
+  it('enters fog\'s own light by channel (FAR_AIR.ownLightTint): cooler, green held, and only where the haze is all drops', () => {
+    expect(Object.keys(FAR_AIR.ownLightTint)).toEqual(['fog']);
+    const tint = FAR_AIR.ownLightTint.fog!;
+    expect(tint[1]).toBe(1);
+    expect(tint[0]).toBeLessThan(1);
+    expect(tint[2]).toBeGreaterThan(1);
+    expect(ownLightTinted('fog', FOG)).toEqual([tint[0], tint[1], tint[2]]);
+    // A mist between fog and haze, a haze and a kind with no own light keep the whole number.
+    expect(ownLightTinted('fog', 0.5 * (AIR.fogKm[0] + AIR.fogKm[1]))).toBe(1);
+    expect(ownLightTinted('haze', farVisibilityKm('haze', null))).toBe(1);
+    expect(ownLightTinted('sunny')).toBe(0);
+    const y = Math.sin(PICTURE_DEG * RAD), plain = hazeOwnLight(y, H, FOG, 1), cooled = hazeOwnLight(y, H, FOG, ownLightTinted('fog', FOG));
+    cooled.forEach((v, i) => expect(Math.abs(v - plain[i]! * tint[i]!)).toBeLessThanOrEqual(1e-12));
+  });
+
   it('reaches the sky and the fills by the one number: uHazeOwn is hazeLight, and the light from overhead holds too', () => {
     for (const deg of [30, 8, -3]) {
       const u = sky('fog', deg), y = Math.sin(deg * RAD);
-      const want = hazeLight(y, H, FOG, 1), got = Array.from(u.uHazeOwn.value as number[]);
+      const want = hazeLight(y, H, FOG, ownLightTinted('fog', FOG)), got = Array.from(u.uHazeOwn.value as number[]);
       for (let i = 0; i < 3; i++) expect(got[i]!).toBeCloseTo(want[i]!, 6);
       for (const x of got) expect(Number.isFinite(x) && x >= 0).toBe(true);
     }
