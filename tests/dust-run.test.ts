@@ -4,6 +4,7 @@ import { STREAMS } from '../src/world/glass/streams';
 import { plumeLong, runDrift, runMesh, runPatterns, streamWay, veilHalves } from '../src/world/dust/run';
 import { HEAP, RUN } from '../src/world/dust/settings';
 import { RUN_FRAG } from '../src/world/dust/shaders';
+import { SHADE_GLSL, shadeSceneLine } from '../src/world/shared/shade';
 
 describe("the dust's run along the glass", () => {
   it('travels a whole number of pattern lengths a loop, never none, and more in a stronger wind', () => {
@@ -205,6 +206,10 @@ describe("the dust's run along the glass", () => {
     expect(W.air.pale[0]).toBeGreaterThan(W.air.pale[2]);
     expect(RUN_FRAG).toContain('float aCover = uRunWallAir.x * (1.0 - mass)');
     expect(RUN_FRAG).toContain('gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));');
+    // Behind type the air gives up what the scene's one field asks, in the one line every layer there uses, before it is laid under the wall.
+    expect(RUN_FRAG).toContain(SHADE_GLSL);
+    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeGreaterThan(0);
+    expect(RUN_FRAG.indexOf(shadeSceneLine('aLit'))).toBeLessThan(RUN_FRAG.indexOf('gl_FragColor = vec4(wLit * wCover + aLit'));
     // Its measure is the frame's height at the glass, not the box's width.
     expect(RUN_FRAG).toContain('vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;');
     // The picture: the wall's rows are told by a uniform and leave the text before any other card's read; no event carries its travel.

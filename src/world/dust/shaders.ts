@@ -1,6 +1,7 @@
 // The heap's two texts: a lit, grainy matter under the frame's one light (src/world/light/env.ts, by the panorama).
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
+import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 
 export const HEAP_VERT = /* glsl */ `
 attribute vec3 aHeap; // along the heap (0 upwind to 1), the height here as a share of the greatest, how much dust is here (0 to 1)
@@ -83,7 +84,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
-export const RUN_FRAG = /* glsl */ `${GUARD}${ENV_PANO}
+export const RUN_FRAG = /* glsl */ `${GUARD}${ENV_PANO}${SHADE_GLSL}
 uniform vec4 uRunMove; // the place in the cycle, the whole patterns a cycle, the pattern's length in widths, how far the part is here (0 to 1)
 uniform float uRunDrift; // the second size of billow: how many patterns it has gone (slower than the first, whole in a cycle)
 uniform vec4 uRunLook; // the cells along a pattern, the cells across, the fine pattern's times, the thickest place's cover
@@ -150,6 +151,8 @@ void main(){
     // Past the line, the air: pale dust in wide soft billows, lit on the sides that face the light.
     float aCover = uRunWallAir.x * (1.0 - mass) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 aLit = uRunWallAirPale * (wFill * mix(uRunWallAir.y, uRunWallAir.z, clamp(0.5 + uRunWallAir.w * (here.z - toward.z), 0.0, 1.0)));
+    // Behind type the air gives up what the scene's one field asks of every layer there (../shared/shade.ts), as the sky behind it does.
+    ${shadeSceneLine('aLit')}
     gl_FragColor = vec4(wLit * wCover + aLit * aCover * (1.0 - wCover), wCover + aCover * (1.0 - wCover));
     return;
   }
