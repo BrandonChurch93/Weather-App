@@ -94,6 +94,12 @@ export const BILLOWS = {
    */
   glow: [2.3, 0.19], glowV: [0.1, 0.62],
   /**
+   * The glow low is the day's (SEEN Dec 12, 2026, 1:04 AM MT, at 7:40 PM and 8:45 PM: a pale grey band under the
+   * figure, brighter than the hour): whole with the sun at and over `glowSunDeg[1]` (and where the height is not known),
+   * none at and under `glowSunDeg[0]`, where the foot takes the light as written (1).
+   */
+  glowSunDeg: [0, 14],
+  /**
    * The smoke's three colours (what it gives back of the light on it: thin and pale, brown, black at the core), the
    * shares of the sky's fill at the horizon and overhead whose hue lights it, and the light's level. The fill gives its
    * hue only (its top channel taken to one, as the vapour's sheet does), so the smoke's level is this one number.
@@ -137,7 +143,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // uLayer: the tile's lengths across and up the card, the seed, the cover. uFlow: the travel a loop (tiles, signed),
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -160,7 +166,7 @@ void main(){
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
   vec3 light = uLevel * mix(vec3(1.0), topOne(${f(B.horizon)} * topOne(uHorizonLight) + ${f(B.zenith)} * topOne(uZenithLight)), uHue);
   vec3 body = mix(mix(${v3(B.pale)}, ${v3(B.brown)}, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, x)), mix(${v3(B.brown)}, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, x));
-  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(${f(B.glow[0])}, ${f(B.glow[1])}, smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v));
+  vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(uGlow, ${f(B.glow[1])}, smoothstep(${f(B.glowV[0])}, ${f(B.glowV[1])}, v));
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
 }`;
@@ -207,6 +213,13 @@ export function billowHue(sunDeg: unknown): number {
   return 1 - (1 - B.duskHue) * under;
 }
 
+/** The factor on the smoke's light at a card's foot at a sun height: `glow[0]` at and over `glowSunDeg[1]` (and where the height is not known), 1 at and under `glowSunDeg[0]`, eased between. */
+export function billowGlow(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return B.glow[0];
+  const t = Math.min(1, Math.max(0, (sunDeg - B.glowSunDeg[0]) / (B.glowSunDeg[1] - B.glowSunDeg[0])));
+  return 1 + (B.glow[0] - 1) * t * t * (3 - 2 * t);
+}
+
 /** How many of the layers behind a level draws. */
 export function billowLayers(tier: 'final' | keyof typeof BILLOWS.count): number {
   return B.count[tier === 'final' ? 'high' : tier];
@@ -227,7 +240,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -258,6 +271,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       const sunDeg = (pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg;
       material.uniforms.uLevel!.value = B.level * billowNight(sunDeg);
       material.uniforms.uHue!.value = billowHue(sunDeg);
+      material.uniforms.uGlow!.value = billowGlow(sunDeg);
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;

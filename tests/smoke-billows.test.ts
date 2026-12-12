@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { BILLOWS, BILLOWS_FRAG, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
+import { BILLOWS, BILLOWS_FRAG, billowGlow, billowHue, billowLayers, billowNight, billowWind, cardModel, coreLevel, flareAt, gustAt } from '../src/world/smoke';
 import { exposureOf } from '../src/world/sky/air';
 import type { WorldEvent, WorldObject } from '../src/core/frame';
 
@@ -130,6 +130,14 @@ describe("smoke's billows", () => {
     expect(BILLOWS.glowV[0]).toBeLessThan(BILLOWS.glowV[1]);
     expect(BILLOWS.top).toBeGreaterThan(0);
     for (let i = 1; i < BILLOWS.layers.length; i++) expect(BILLOWS.layers[i]!.dark).toBeGreaterThanOrEqual(BILLOWS.layers[i - 1]!.dark);
+  });
+
+  it('the glow low is the day\'s: whole by day, to the bit, and none once the sun is down', () => {
+    for (const deg of [BILLOWS.glowSunDeg[1], 30, 70, undefined, Number.NaN]) expect(billowGlow(deg)).toBe(BILLOWS.glow[0]);
+    for (const deg of [BILLOWS.glowSunDeg[0], -6, -40]) expect(billowGlow(deg)).toBe(1);
+    const mid = billowGlow((BILLOWS.glowSunDeg[0] + BILLOWS.glowSunDeg[1]) / 2);
+    expect(mid).toBeGreaterThan(1);
+    expect(mid).toBeLessThan(BILLOWS.glow[0]);
   });
 
   it('is given to the world as a built part, with no lamp and no clock of its own', () => {
