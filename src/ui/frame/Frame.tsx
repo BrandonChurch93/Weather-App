@@ -19,7 +19,7 @@ import { listedHours } from '../screens/now/desktop';
 import { blockClock } from './clocks';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
-import { layoutClass } from '../type';
+import { layoutClass, typeClass } from '../type';
 import { nearOf } from '../screens/shared/move';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
@@ -55,6 +55,11 @@ export interface FrameProps {
    * Left out: the page's own fill.
    */
   canvasGlass?: boolean;
+  /**
+   * What the page says where the picture would stand when no picture can be drawn (no WebGL2): one line in the
+   * page's own type at the middle of the frame, on nothing. Left out or null: nothing is said.
+   */
+  noPicture?: string | null;
   /**
    * The layout the frame came from, for R04's give. Left out (a visitor's window): the layout the frame last had.
    * Given (capture): null for an address alone, so a frame is a function of its address; inside a move between
@@ -197,7 +202,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, noPicture = null, layoutFrom, layoutAs, moving = null, sizeFade = null, shown = null, opening = null, slide: slideNow = null, ringRun = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   // The chips follow the land (land.ts): how much of what stands on it is drawn.
@@ -565,6 +570,9 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           recordedDays={recordedDays}
           onChange={store.review}
         />
+      ) : null}
+      {noPicture !== null ? (
+        <p className={`${typeClass('body')} ${styles.noPicture}`} style={{ left: frame.area.x + frame.margin, width: frame.area.width - 2 * frame.margin }} data-no-picture="" role="status">{noPicture}</p>
       ) : null}
       {deviceBarsNow && deviceBarsNow.statusTop !== null ? (
         <div className={styles.statusBar} style={{ top: deviceBarsNow.statusTop }} data-chrome="status-bar" aria-hidden="true">

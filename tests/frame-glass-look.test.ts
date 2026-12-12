@@ -24,6 +24,32 @@ const drawn = (hash: string, canvasGlass: boolean, W = 1408, H = 792): string =>
 const readText = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const root = (html: string): string => html.slice(0, html.indexOf('>') + 1);
 
+describe('no picture can be drawn (no WebGL2)', () => {
+  const said = (hash: string, noPicture: string | null, W = 1408, H = 792): string => {
+    const host: StoreHost = { href: () => `http://host.test/${hash}`, push: () => undefined, replace: () => undefined, listen: () => () => undefined };
+    return renderToStaticMarkup(createElement(Frame, { W, H, insets: { top: 0, right: 0, bottom: 0, left: 0 }, store: createStore(config, host, 'hash', '/'), values, worldMinutes: 600, motionBars: 0, reducedMotion: false, canvasGlass: false, noPicture }));
+  };
+  it('the frame says the line once, in the page\'s type, at every size; nothing is said when a picture can be drawn', () => {
+    for (const [W, H] of [[1408, 792], [1194, 834], [393, 852]] as const) {
+      const html = said('#/now', 'The line.', W, H);
+      expect(html.split('data-no-picture').length - 1, `${W}`).toBe(1);
+      expect(html, `${W}`).toMatch(/<p class="[^"]*type[^"]*body[^"]*noPicture[^"]*"[^>]*data-no-picture="" role="status">The line\.<\/p>/);
+      expect(said('#/now', null, W, H), `${W}`).not.toContain('data-no-picture');
+    }
+    expect(drawn('#/now', false)).not.toContain('data-no-picture');
+  });
+  it('the line stands at the middle of the frame, on nothing, and the page hands it to the frame', () => {
+    const css = readText('src/ui/frame/Frame.module.css');
+    const rule = css.slice(css.indexOf('.noPicture {'), css.indexOf('}', css.indexOf('.noPicture {')));
+    expect(rule).toMatch(/top: 50%;/);
+    expect(rule).toMatch(/text-align: center;/);
+    expect(rule).not.toMatch(/background/);
+    const main = readText('src/app/main.tsx');
+    expect(main).toMatch(/if \(error instanceof NoWebGL2Error\) noPicture = '[^']+';\s*else note = String\(\(error as Error\)\.message\);/);
+    expect(main).toMatch(/noPicture=\{noPicture\}/);
+  });
+});
+
 describe('the lift of a glass control under the pointer', () => {
   it('the canvas draws the glass: the page\'s lift is set to nothing with its fills', () => {
     const head = root(drawn('#/wind', true));
