@@ -19,12 +19,16 @@ export function visibilityKmOf(visibilityMiles?: number | null): number {
 
 /**
  * D78. The visibility of the far air, km, for a kind and the set's reading in miles: the kind's clear-air number moved
- * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air.
+ * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air, and
+ * where such a kind has no reading its own set's reading (FAR_AIR.noReadingM), never clear air.
  */
 export function farVisibilityKm(kind?: string | null, visibilityMiles?: number | null): number {
   const k = kind ?? BREAK_KIND_DEFAULT;
   const has = visibilityMiles !== undefined && visibilityMiles !== null && visibilityMiles > 0;
-  if (FAR_AIR.airKinds.includes(k)) return visibilityKmOf(has ? visibilityMiles : null);
+  if (FAR_AIR.airKinds.includes(k)) {
+    const own = FAR_AIR.noReadingM[k];
+    return visibilityKmOf(has ? visibilityMiles : own !== undefined ? own / FAR_AIR.mPerMile : null);
+  }
   const clear = FAR_AIR.clearKm[k] ?? FAR_AIR.clearDefaultKm;
   if (!has) return clear;
   const own = FAR_AIR.ownMiles[k] ?? FAR_AIR.ownDefaultMiles;
@@ -171,15 +175,45 @@ export function lowSunSeen(y: number, heightM: number, visibilityKm: number = AI
  * is left starts as x squared: nothing in thin air, most of the light in fog. It falls on a level face as the sun's
  * height-sine and is thrown evenly (1 / pi). 0, 0, 0 where `on` is 0: see FAR_AIR.ownLightKinds.
  */
-export function hazeOwnLight(sunY: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number = 1): Rgb {
+export function hazeOwnLight(sunY: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
   const d = depths(heightM, visibilityKm), ms = airMass(sunY), drops = dropShare(visibilityKm);
   const g = AIR.hazeForward + (AIR.dropForward - AIR.hazeForward) * drops;
   return [0, 1, 2].map((i) => {
     const x = d.haze[i]! * ms;
     const whole = 1 / (1 + 0.5 * (1 - g) * x);
     const left = Math.max(0, whole - Math.exp(-x) * (1 + 0.5 * (1 + g) * x));
-    return on * (Math.max(sunY, 0) / Math.PI) * Math.exp(-d.rayleigh[i]! * ms) * left;
+    return (typeof on === 'number' ? on : on[i]!) * (Math.max(sunY, 0) / Math.PI) * Math.exp(-d.rayleigh[i]! * ms) * left;
   }) as Rgb;
+}
+
+/**
+ * Fog's late light (AIR.fogLate): what the drops' share of the haze adds to hazeOwnLight with the sun under the row's
+ * hold. The light the layer had at the hold, as the frame shows it (so over the exposure's rise and the twilight's
+ * fall and the ozone on the sun's longer way, which the sky lays on every light of the air), going out evenly to the
+ * row's end and cooled by the row's tint as the sun sets; less the beam's own light, so the two together never stand
+ * under the beam's. 0, 0, 0 with the sun at the hold and higher, at the row's end and lower, in a haze with no drops
+ * (2 km and more) and where `on` is 0.
+ */
+export function fogLateLight(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
+  const row = AIR.fogLate, drops = dropShare(visibilityKm);
+  if (!(drops > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  const sunY = Math.sin(sunAltitudeDeg * RAD), heldY = Math.sin(row.holdDeg * RAD);
+  const held = hazeOwnLight(heldY, heightM, visibilityKm, on), beam = hazeOwnLight(sunY, heightM, visibilityKm, on);
+  const t = (sunAltitudeDeg - row.outDeg) / (row.holdDeg - row.outDeg);
+  const dim = t * t * (3 - 2 * t) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const u = Math.min(1, Math.max(0, (row.tintDeg[1] - sunAltitudeDeg) / (row.tintDeg[1] - row.tintDeg[0]))), cool = u * u * (3 - 2 * u);
+  const d = depths(heightM, visibilityKm), way = airMass(sunY) - airMass(heldY), tw = twilight(sunY);
+  return [0, 1, 2].map((i) => {
+    const back = Math.exp(d.ozone[i]! * way) / tw;
+    return drops * Math.max(0, held[i]! * dim * (1 + (row.tint[i]! - 1) * cool) - beam[i]! / back) * back;
+  }) as Rgb;
+}
+
+/** The haze's own light as the sky enters it (uHazeOwn, and skyAir's): the beam's many-times light and fog's late light. */
+export function hazeLight(sunY: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
+  const own = hazeOwnLight(sunY, heightM, visibilityKm, on);
+  const late = fogLateLight(Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD, heightM, visibilityKm, on);
+  return [own[0] + late[0], own[1] + late[1], own[2] + late[2]];
 }
 
 /** Whether the kind's air carries its own many-times light (FAR_AIR.ownLightKinds): 1 or 0. */
@@ -187,8 +221,38 @@ export function ownLightOf(kind?: string | null): number {
   return FAR_AIR.ownLightKinds.includes(kind ?? BREAK_KIND_DEFAULT) ? 1 : 0;
 }
 
+/**
+ * The swallowing air of dust and of smoke as the sun falls (FAR_AIR.swallow). own: the share of the many-times light
+ * it passes on, by channel, to be entered where ownLightOf is (0 with the sun at the row's upper height and higher
+ * and in a kind with no row: the number 0, so every call is then the one it was). keep: what it leaves of the far
+ * wall's gains and of the fills, by channel (1, 1, 1 with the sun at the row's upper keep height and higher and in a
+ * kind with no row).
+ */
+export function swallowOf(kind: string | null | undefined, sunAltitudeDeg: number): { own: number | Rgb; keep: Rgb } {
+  const row = kind ? FAR_AIR.swallow[kind] : undefined;
+  if (!row) return { own: 0, keep: [1, 1, 1] };
+  const step = (lo: number, hi: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  const fall = 1 - step(row.sunDeg[0], row.sunDeg[1]), low = 1 - step(row.keepDeg[0], row.keepDeg[1]);
+  return { own: fall > 0 ? (row.share.map((v) => v * fall) as Rgb) : 0, keep: row.keep.map((v) => v * low + (1 - low)) as Rgb };
+}
+
+/**
+ * The far wall's own share of that light (FAR_AIR.swallow, uWallOwn), before the wall's gains and the frame's
+ * exposure: hazeOwnLight by the row's shares at the sun's strength above the air, times the row's wall. Under the
+ * row's hold the light keeps that height's colour and goes out by the row's dusk (all of it at dusk[1] and higher,
+ * none at dusk[0] and lower, to the power dusk[2]), against the exposure that rises as the sun sets, so the wall
+ * dims evenly into the night. 0, 0, 0 by the pictures' hour and in a kind with no row.
+ */
+export function wallOwnLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm): Rgb {
+  const row = kind ? FAR_AIR.swallow[kind] : undefined, own = swallowOf(kind, sunAltitudeDeg).own;
+  if (!row || typeof own === 'number') return [0, 0, 0];
+  const at = Math.max(sunAltitudeDeg, row.hold), t = Math.min(1, Math.max(0, (sunAltitudeDeg - row.dusk[0]) / (row.dusk[1] - row.dusk[0])));
+  const dim = Math.pow(t * t * (3 - 2 * t), row.dusk[2]) * (exposureOf(at) / exposureOf(sunAltitudeDeg));
+  return hazeOwnLight(Math.sin(at * RAD), heightM, visibilityKm, own).map((v) => v * AIR.sunAboveAir * row.wall * dim) as Rgb;
+}
+
 /** The clear sky's colour in the unit direction `dir` with the sun at the unit direction `sun` (+y up). `ownLight`: 1 where the haze's own many-times light is entered (hazeOwnLight), 0 where not. */
-export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0): Rgb {
+export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0): Rgb {
   const d = depths(heightM, visibilityKm);
   const mv = airMass(dir[1]), ms = airMass(sun[1]);
   const mu = dir[0] * sun[0] + dir[1] * sun[1] + dir[2] * sun[2];
@@ -199,7 +263,7 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   const mvH = hazeMass(dir[1]), tw = twilight(sun[1]);
   // The sun on the scene's air has crossed the far low air first (AIR.sunFarHazeKm): the same held sun as light()'s.
   const far = AIR.sunFarHazeKm / AIR.hazeLayerKm;
-  const own = hazeOwnLight(sun[1]!, heightM, visibilityKm, ownLight);
+  const own = hazeLight(sun[1]!, heightM, visibilityKm, ownLight);
   const seenOzone = ozoneSeen(Math.asin(Math.min(1, Math.max(-1, sun[1]!))) / RAD);
   return [0, 1, 2].map((i) => {
     // The haze lies in its own shallow layer, so a line of sight crosses its own multiple of each: the long way at
@@ -299,7 +363,7 @@ export function deckShare(kind: string | null | undefined): number {
  * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
  * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
  */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number | Rgb = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
