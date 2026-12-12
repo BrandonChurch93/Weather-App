@@ -223,6 +223,13 @@ export interface GlassDressOptions {
    * until then. Left out: none, and the text is as before.
    */
   mist?: { cellM: number; period: number; fallM: number; high: number; from: number; whole: number; sky: number; sun: number; most: number };
+  /**
+   * A small solid whose wall shows thin and crisp (shaders.ts, SMALL_WALL). `sharp`: the power the outline's line is
+   * raised to again (over 1: thinner); `at` and `wide`: where a second, soft line stands, as the inner face of a wall
+   * would, and how wide it is, shares of the line's own measure (0 head on, 1 at the outline); `share`: its share of
+   * the sky's line. Of light() alone, as every line. Left out: none, and the text is as before.
+   */
+  thinWall?: { sharp: number; at: number; wide: number; share: number };
   marks?: { from: number; to: number; gaps: number; every: number; startDeg: number; shortDeg: number; longDeg: number; width: number; share: number; pale: number };
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
   tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
@@ -421,7 +428,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -457,6 +464,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uMistFall = { value: new THREE.Vector4(opts.mist.fallM, opts.mist.high, opts.mist.from, opts.mist.whole) };
       own.uMistLook = { value: new THREE.Vector3(opts.mist.sky, opts.mist.sun, opts.mist.most) };
     }
+    if (opts.thinWall) own.uSmallWall = { value: new THREE.Vector4(opts.thinWall.sharp, opts.thinWall.at, opts.thinWall.wide, opts.thinWall.share) };
     if (opts.marks) {
       const m = opts.marks, rad = Math.PI / 180;
       let low = Infinity, high = -Infinity;

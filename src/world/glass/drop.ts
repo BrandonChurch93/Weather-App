@@ -51,8 +51,9 @@ export const DROP = {
   // humidity on (src/scenes/instruments.settings.ts, LAB_DROP_WATER: 0% at 0.044 of the box's height, 100% at 0.713),
   // 36 gaps of 2.5% between them, every fourth stroke (each 10%) long. Read on picture Desktop 05 at 2816 wide: a stroke
   // begins about 8 px inside the left outline where the body is near 230 px in radius (75 degrees round from the
-  // front), a short one runs 25 px (16 degrees), a long one 55 px (28 degrees). Its look: starting numbers by eye.
-  marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 },
+  // front), a short one runs 25 px (16 degrees), a long one 55 px (28 degrees). Its look: starting numbers by eye;
+  // `pale` 7 (Dec 12, 2026: at 0.35 the strokes stood dark, the picture's are pale).
+  marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 7 },
   // The bubbles (kit/spec/MOTION.md 6.2: a bubble crosses the water's height in 3 beats). Four slots, each born
   // `perLoop` times a loop of `loopBeats` beats at its own seeded place in it (`born`), rising for `beats` beats from
   // the floor of the water to its top and gone for the rest. `across` and `deep`: where it stands, shares of the half
@@ -79,7 +80,10 @@ export const DROP = {
   // toward it and to the overhead light on the far side (`lean`); it gathers the sun on that side, a soft warm fan and
   // no disc; and its top shows as a pale band under the dark line (`shine`, `wide`). Of light() alone: dark at night.
   // Starting numbers by eye on Desktop 05 beside the picture, whose water is paler still and bluer at the left.
-  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 0.35 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
+  // The wall (`thinWall`): the picture's is thin and crisp, a bright outline and a soft second line a little inside it
+  // (the wall's inner face), clear between them; the lines as every solid has them stood as a wide pale rim
+  // (Dec 12, 2026). Starting numbers by eye on Desktop 05 beside the picture.
+  dress: { name: 'drop', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, thinWall: { sharp: 5, at: 0.87, wide: 0.03, share: 0.18 }, arrival: {}, level: { lens: 0.25, top: 1, line: 0.016, dark: 0.75, lit: { sky: 11, sun: 0.08, share: 0.42 }, gather: { gain: 0.6, tight: 30 }, edge: { lean: 0.6, shine: 0.8, wide: 1.5 } }, marks: { from: 0.1109, to: 0.713, gaps: 36, every: 4, startDeg: -60, shortDeg: 9, longDeg: 18, width: 0.09, share: 0.9, pale: 7 }, bubbles: { at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 }, mist: { cellM: 0.05, period: 4, fallM: 0.12, high: 0.35, from: 0.05, whole: 0.8, sky: 8, sun: 0.14, most: 0.8 } } as GlassDressOptions,
 } as const;
 
 /** The drop's outline for a box `widthM` wide and `heightM` tall, its middle the origin: [radius, height, the lathe's third] from the bead's foot up to the tip. */
