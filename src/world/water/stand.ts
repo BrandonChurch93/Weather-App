@@ -83,6 +83,18 @@ export function standTight(objects: readonly StoodObject[]): number {
   return Math.max(alone, ...objects.filter((o) => STAND.sinkParts.includes(o.part)).map(standsOver));
 }
 
+/**
+ * How far each plate is here as a body, 0 to 1, in the order of `plateDiscs`: whole at rest; in a move its fade times the more of its vapour
+ * and its glass (the family's foreign line, Dec 12, 2026, the lead's order of Dec 11, 2026, 1:13 PM MT: the dark the sea holds close under a
+ * plate was whole under a plate nearly gone, a dark disc on the sea that cut in one frame, MEASURED Places to Now by the value map's builder).
+ */
+export function plateShares(objects: readonly (StoodObject & { arrival?: { opacity: number; glass: number; vapour: number } })[], most: number): number[] {
+  const unit = (x: number) => Math.min(1, Math.max(0, x));
+  const shares = objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, most).map((o) => (o.arrival ? unit(o.arrival.opacity) * unit(Math.max(o.arrival.vapour, o.arrival.glass)) : 1));
+  while (shares.length < most) shares.push(0);
+  return shares;
+}
+
 /** The plates as discs on the water: x, z and radius in m of each, `most` of them, the unused ones of radius 0. */
 export function plateDiscs(objects: readonly StoodObject[], most: number): [number, number, number, number][] {
   const discs = objects.filter((o) => STAND.plateParts.includes(o.part)).slice(0, most).map((o): [number, number, number, number] => [o.at.position[0], o.at.position[2], (o.box?.[0] ?? 0) / 2, 0]);
