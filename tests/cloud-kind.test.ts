@@ -42,7 +42,7 @@ describe('settings by kind: uniforms, one program', () => {
     const u = vapourUniforms({ ...ctx, kind: 'rainbow' });
     const read = () => {
       const k = u.uVKind.value as THREE.Vector4, g = u.uVGain.value as THREE.Vector3, f = u.uVFill.value as THREE.Vector4, l = u.uVLit.value as THREE.Vector3;
-      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value, lamp: Math.round(((u.uVLampCol.value as THREE.Vector3).x / LAMP_RGB[0]) * 1e9) / 1e9 }; // the lamp's share: its colour is the family's sun's times the share
+      return { dense: k.x, darkBase: k.y, fill: k.z, bright: k.w, sunGain: g.x, sunFloor: g.y, skyGain: g.z, skyShade: u.uVShade.value, zenithShare: f.x, horizonShare: f.y, seaShare: f.z, shadeDepth: f.w, lightFront: l.x, near: l.y, slope: l.z, haze: u.uVHaze.value, milk: u.uVMilk.value, air: u.uVAir.value, grain: u.uVGrain.value, clear: u.uVClear.value, lamp: (u.uVLampCol.value as THREE.Vector4).w }; // the lamp's share: its colour is the family's sun's times the share
     };
     expect(read()).toEqual(kindSet('rainbow'));
     for (const name of Object.keys(VAPOUR.kinds)) { updateVapourUniforms(u, { kind: name }); expect(read()).toEqual(kindSet(name)); }
@@ -162,7 +162,7 @@ describe('settings by kind: uniforms, one program', () => {
     for (const name of Object.keys(VAPOUR.kinds)) expect(kindSet(name).lamp > 0, name).toBe(name === 'partly_cloudy' || name === 'showers');
     expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_LAMP.*$/gm)).toEqual(['#ifdef VAPOUR_LAMP']);
     const a = VAPOUR_FRAG.indexOf('#ifdef VAPOUR_LAMP\n'), b = VAPOUR_FRAG.indexOf('#endif', a), block = VAPOUR_FRAG.slice(a, b), rest = VAPOUR_FRAG.slice(0, a) + VAPOUR_FRAG.slice(b);
-    expect(block).toContain('L += uVLampCol * ('); expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
+    expect(block).toContain('L = mix(L, uVLampCol.rgb, min(uVLampCol.a * exp(-dl * dl'); expect(block).not.toMatch(/#if[^d]|#else|uniform |lightNear|light\(/); // no read of light(), no uniform declared inside
     expect(rest.split('uVLampCol').length - 1).toBe(1); expect(rest.split('uVLamp.').length - 1).toBe(0); // outside the block: the one declaring line, and no read
     expect(LAMP_RGB[0]).toBeGreaterThan(LAMP_RGB[1]); expect(LAMP_RGB[1]).toBeGreaterThan(LAMP_RGB[2]); // warm: the family's sun through its amber
     const mats = [new THREE.ShaderMaterial(), new THREE.ShaderMaterial({ defines: { OTHER: 2 } })];
