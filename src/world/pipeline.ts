@@ -533,6 +533,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const wallBy = GLASS.wallBy[layout]; const wallPeak = wallBy.linePeak ?? GLASS.linePeak; const wallSky = wallBy.sky ?? GLASS.skyLine;
   const cloudWallU = {
     uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
+    uClearBlue: { value: 0 }, // the clear body's blue (GLASS.clearBlue), by the height of the sun: written each frame
     uLineSecond: { value: new THREE.Vector2(wallBy.second?.at ?? GLASS.lineSecond.at, wallBy.second?.width ?? GLASS.lineSecond.width) }, // the large cloud's own second line where its layout names one
     uLineFirst: { value: new THREE.Vector4(wallBy.first?.from ?? GLASS.lineFirst.from, wallBy.first?.soft ?? GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, // and its own first line
     uLineWall: { value: new THREE.Vector4(...(wallBy.lineWall ?? GLASS.lineWall)) }, uWallCarve: { value: new THREE.Vector3(wallBy.carve?.count ?? 0, wallBy.carve?.depth ?? 0, wallBy.carve?.sharp ?? 1) },
@@ -1286,6 +1287,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = byAlt((deg) => THREE.MathUtils.smoothstep(deg, night.sunDeg[0], night.sunDeg[1]));
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
+    cloudWallU.uClearBlue.value = GLASS.clearBlue.gain * byAlt((deg) => 1 - (1 - GLASS.clearBlue.day) * THREE.MathUtils.smoothstep(deg, GLASS.clearBlue.sunDeg[0], GLASS.clearBlue.sunDeg[1])); // whole at dusk and after, its day share with the sun high
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');

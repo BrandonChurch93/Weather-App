@@ -429,6 +429,14 @@ export const GLASS = {
   // there; edge: the thin line's share standing at its outer edge there; hue: what both take of the light there (the
   // picture's lines are blue over the clear body). Over the vapour the band stands as before. Starting numbers.
   innerRim: { front: [4, 5, 6], back: [0, 1, 2, 3], backBeside: [1], creaseM: 0.035, widthM: 0.009, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4], gain: 1.4, frontJoin: 0.25, band: { widthM: 0.024, rise: 0.35, fall: 0.7, gain: 0.7, clear: 0.1, edge: 0.25, hue: [0.7, 0.88, 1.0] } },
+  // clearBlue (Dec 11, 2026, 10:00 PM MT; wall 12): the large cloud's clear body holds the blue of the sky above.
+  // MEASURED on approved Desktop 01: the sky beside the cloud 3,22,50; the darkest place inside it (the clear body
+  // between the right front lobe and the shoulder) 28,65,102; ours stood at the sky's own 6,23,57 there, a black hole
+  // in the glass. gain: the share of the zenith's soft light added where no vapour stands behind, hue what it takes of it (the picture's is a greener blue than our zenith's); depthM: it comes in
+  // from and to this far inside the outline. day, sunDeg: by day the sky behind is as bright as the zenith and the
+  // whole gain stood as a pale milk in the glass (iPad partly cloudy, drawn): with the sun over sunDeg[1] the share
+  // `day` of it is left, all of it under sunDeg[0]. Starting numbers.
+  clearBlue: { gain: 2.5, hue: [0.9, 1.2, 1.0], depthM: [0.0, 0.04], day: 0.15, sunDeg: [10, 25] },
   // seeds: seed bubbles cast in the large cloud's glass (kit/spec/MOTION.md: "Seed bubbles and flecks cast in the glass
   // are fixed in it. They only glint as the sculpture turns"; approved Desktop 01 has some dozens of white specks in the
   // dome and one bubble about 12 px across; ours had none). A first form, Dec 11, 2026. Each is a point of the body's

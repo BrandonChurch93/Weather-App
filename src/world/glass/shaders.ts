@@ -918,6 +918,7 @@ float insideLobes(vec3 q, vec3 V){
 // nearRim: lightning on the rims (GLASS.nearLine.hoop). Set by the shell before innerRimLight while a flash gives light: .xyz the point
 // of the shell the rim is seen through, .w the rim's share of light()'s nearby lights; .w 0: none, and nothing is read.
 vec4 nearRim = vec4(0.0);
+uniform float uClearBlue; // GLASS.clearBlue: its gain by the height of the sun, written each frame
 vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S, float two, float massCover){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
@@ -955,6 +956,9 @@ ${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off =
 ${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float keep = back;
 ${GLASS.innerRim.back.filter((j) => j !== i).map((j) => `    { vec3 cj = uLobe[${j}].xyz - ql; keep *= smoothstep(-${glslFloat(GLASS.innerRim.creaseM)}, 0.0, length(cj - vl * dot(cj, vl)) - uLobe[${j}].w); }`).join('\n')}
     light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S, 0.0, massCover) * keep; }`).join('\n')}
+  // The clear body holds the blue of the sky above (GLASS.clearBlue): light added where no vapour stands behind,
+  // growing with the depth inside the outline. The picture has no place inside the cloud as dark as the sky beside it.
+  light += envLod(vec3(0.0, 1.0, 0.0), uFaceSky.x) * vec3(${GLASS.clearBlue.hue.map(glslFloat).join(', ')}) * (uClearBlue * (1.0 - massCover) * smoothstep(${glslFloat(GLASS.clearBlue.depthM[0])}, ${glslFloat(GLASS.clearBlue.depthM[1])}, -whole));
   return light * inner;
 }
 // seedLight: seed bubbles cast in the glass (GLASS.seeds): points of the body's own frame (uSeed.xyz) with a radius
