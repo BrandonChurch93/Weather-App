@@ -106,7 +106,12 @@ export const TOWER = {
    * length, `amount` at the middle of its climb, none at its two ends. With it the cloud inside stands thinner and dimmer
    * (`inside.cover` 0.35 for 0.94, `inside.bright` 8 for 27; read on four trial sets of stills, Desktop, 5:05 PM MT).
    */
-  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 } },
+  /*
+   * `slow`: reduced motion's glow (8.3, Reduced motion: "`lightning.glow` rises and falls over 2 bars and changes no part of
+   * the frame by more than 10% of full brightness"): the whole core swells by `amount` over the rest's and eases back, once
+   * every `bars`; no band climbs and nothing strikes.
+   */
+  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 }, slow: { bars: 2, amount: 0.12 } },
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
