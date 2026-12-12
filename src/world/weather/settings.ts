@@ -807,6 +807,12 @@ export const ICE = {
    */
   stop: { heldBeats: 1.875, meltBeats: 0.5 },
   /**
+   * A fall that leaves with its page (an unform that says its weather is born no more: Now to This Week under the
+   * ice): its object is gone at the unform's end, so what lies, the beads, the pellets at rest and the drips' stars,
+   * thins from this share of the unform to none at its end, and is not cut in the frame the object leaves.
+   */
+  leave: { fromShare: 0.5 },
+  /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
    * frost whole. `frosted`: that frost and its glass, the ice's own: the numbers the snow's flake stood on when the ice

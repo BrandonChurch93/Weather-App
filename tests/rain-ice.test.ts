@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, iceGoing, iceLeft, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
 import { iceCountMost, icePlateHere, icePlateOf, iceShown } from '../src/world/weather/parts';
 import { FALL_AFTER_BEATS } from '../src/motion/settings';
 import { FALL_HELD_BEATS } from '../src/scenes/settings';
@@ -163,6 +163,20 @@ describe('the ice fall', () => {
     // Frame by frame of the hold (60 frames a beat) it only falls, and by no more than a small step a frame.
     let last = 1;
     for (let frame = 0; frame <= 120; frame += 1) { const left = iceLeft(frame / 60); expect(left).toBeLessThanOrEqual(last); expect(last - left).toBeLessThan(0.06); last = left; }
+  });
+
+  it('leaves with its page: what lies thins over the unform\'s second half, whole to the half, none at its end, never cut in one frame', () => {
+    expect(ICE.leave.fromShare).toBe(0.5);
+    for (const whole of [undefined, null, 0, 0.25, 0.5]) expect(iceGoing(whole)).toBe(1);
+    expect(iceGoing(0.75)).toBeCloseTo(0.5, 12);
+    for (const gone of [1, 1.2]) expect(iceGoing(gone)).toBe(0);
+    // Frame by frame of an unform of two beats (120 frames) it only falls, and by no more than a small step a frame.
+    let last = 1;
+    for (let frame = 0; frame <= 120; frame += 1) { const left = iceGoing(frame / 120); expect(left).toBeLessThanOrEqual(last); expect(last - left).toBeLessThan(0.03); last = left; }
+    const text = readFileSync('src/world/weather/parts.ts', 'utf8');
+    expect(text).toContain("away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1");
+    expect(text).toContain('const on = came < 0 ? here * going : 1;');
+    expect(text).toContain('body.grown * left * here * going');
   });
 
   it('takes no chance and no clock: the seeded stream alone', () => {

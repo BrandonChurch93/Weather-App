@@ -17,7 +17,7 @@ import { ICE_PLATE } from '../water/ice';
 import { glassHere } from '../water/stand';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
-import { beadAt, buildIceBeads, buildIceFall, iceAt, iceLeft, type IceBody, type IcePlate, type IceSlot } from './ice';
+import { beadAt, buildIceBeads, buildIceFall, iceAt, iceGoing, iceLeft, type IceBody, type IcePlate, type IceSlot } from './ice';
 import { BUBBLES, EMBERS, ICE, RAIN, SNOW, SPRAY } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
@@ -260,6 +260,8 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
       // A fall the stage holds stopped melts out over the hold's last half beat (ICE.stop): what lies on the plate is not cut in one frame.
       const left = iceLeft(object.values.bornStoppedBeats);
       if (!(left > 0)) continue;
+      // A fall that leaves with its page (ICE.leave): what lies goes by the unform's own share, none in the frame before the object is gone.
+      const away = object.arrival, going = away && away.way === 'unform' && !away.weatherBorn ? iceGoing(away.share) : 1;
       for (const slot of list) {
         const now = iceAt(slot, loop, loopS, box, plate, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): what is in the air finishes, none is born after the stop or before the start.
@@ -270,14 +272,14 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
         const k = now.ageS > startedS ? (came < 0 || (now.stage === 'fall' && (slot.pellet || slot.rain)) ? 0 : came) : 1;
         if (!(k > 0)) continue;
         // On the plate (a drip's star, a pellet past its fall) it thins with the plate; under a form that says its share, `came` has said it.
-        const on = came < 0 ? here : 1;
+        const on = came < 0 ? here * going : 1;
         for (const body of now.bodies) {
           const by = k * left * (body.star || (slot.pellet && now.stage !== 'fall') ? on : 1);
           put(by < 1 ? { ...body, grown: body.grown * by } : body);
         }
         shown += now.bodies.length > 0 ? 1 : 0;
       }
-      if (plate.r > 0) for (const bead of beads) { const body = beadAt(bead, plate); put(left * here < 1 ? { ...body, grown: body.grown * left * here } : body); lying += 1; }
+      if (plate.r > 0) for (const bead of beads) { const body = beadAt(bead, plate); put(left * here * going < 1 ? { ...body, grown: body.grown * left * here * going } : body); lying += 1; }
     }
     last = { slots: asked, shown, beads: lying, draws: 0, plate: plate.r > 0 };
   };

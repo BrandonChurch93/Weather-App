@@ -84,6 +84,15 @@ export function iceLeft(stoppedBeats: unknown): number {
   return 1 - smooth((stoppedBeats - (ICE.stop.heldBeats - ICE.stop.meltBeats)) / ICE.stop.meltBeats);
 }
 
+/**
+ * How much of what lies is left as its fall leaves with its page, by the unform's own share (ICE.leave): whole to
+ * fromShare, none at the unform's end. No share to read: whole.
+ */
+export function iceGoing(share: unknown): number {
+  if (typeof share !== 'number') return 1;
+  return 1 - smooth((share - ICE.leave.fromShare) / (1 - ICE.leave.fromShare));
+}
+
 /** A pellet's round, shown seconds: its fall, each bounce, the skitter, the lying and the melt, fitted into `roundS` by the lying. */
 export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS: number, S: number, reduced: boolean): { fallS: number; bounceS: number[]; heightM: number[]; skitterS: number; lieS: number; meltS: number } {
   const g = ICE.gravityMS2 * S * S, fallS = fallM / (ICE.pellet.fallMS * S), bounceS: number[] = [], heightM: number[] = [];
