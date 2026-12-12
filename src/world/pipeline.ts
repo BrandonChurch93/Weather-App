@@ -1474,6 +1474,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
+    { const tile = new THREE.Scene(), m = new THREE.Mesh(quad, copyMat); m.frustumCulled = false; tile.add(m); quad.setDrawRange(0, 0); renderer.setRenderTarget(rtSea); renderer.render(tile, cam); renderer.setRenderTarget(kept); quad.setDrawRange(0, Infinity); } // the water's: the open sea's tile is met here too (FRAME's count of Dec 11, 2026: its target, its texture and the shared square's two buffers were made in the first frame a visitor watched), by the copy's program and no triangle, as the meshes above
   }
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
