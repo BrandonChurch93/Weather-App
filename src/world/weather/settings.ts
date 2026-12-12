@@ -148,6 +148,13 @@ export const RAIN = {
   // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
   // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
   windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
+  // INSIDE THE HOUR RING (iPad and iPhone, where the part `funnel.ringed.part` stands in the frame) the lean reads no
+  // more wind than `ringedMostMph` (the lead's ruling of Dec 12, 2026, 2:50 PM MT: inside the ring the picture's
+  // near-plumb curtain wins over MOTION 3.20's lean at the cap, as O33 did for the snow; Desktop and the close view
+  // keep the law whole). SEEN before it: under the hurricane's 81 mph the fall left the ring's disc between the 4 PM and
+  // 5 PM marks and landed on the sea outside it, on both sizes. 9 is the wind of the other rainy kinds, none of which is
+  // over it, so their lean is as it was; the side is the wind's as ever.
+  ringedMostMph: 9,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in

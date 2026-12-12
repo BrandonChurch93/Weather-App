@@ -177,7 +177,9 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
   // (the lead's ruling of Dec 8, 2026, 3:57 AM MT; MOTION line 600): the across-screen share is the funnel's side of
   // the rain's place. The marks there are the threads alone: no bead, no speck, no wedge at a thread's foot.
-  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
+  // Inside the hour ring the lean reads no more wind than RAIN.ringedMostMph: the fall stays in the ring's disc.
+  const inRing = !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part), windMph = inRing && air.windMph !== null ? Math.min(air.windMph, RAIN.ringedMostMph) : air.windMph;
+  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean({ ...air, windMph });
   if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
   // The veil leans with its fall (RAIN.veil.leanMm): the same law, for one size of drop over the births' middle height.
@@ -198,7 +200,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
-  const ringed = !!funnel && !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
+  const ringed = !!funnel && inRing;
   RINGED.set(u, ringed);
   u.uLand.value = funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1;
   if (held && air.objects) ON_LAND.set(air.objects, u);
