@@ -111,8 +111,8 @@ export const PLUME = {
    * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
    */
   inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
-  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low drew none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's two at the glass (one alone stood as a bar). */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -137,8 +137,8 @@ export const WINDY = {
   over: 1.25, wide: 0.17, before: 0.06,
   /** The three cards' seeds and shares of the cover, in the streams' order. */
   seeds: [0.13, 0.52, 0.81], shares: [1, 0.85, 0.7],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's two streams. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The glass's own move is read at this share of the loop past the loop's own (the pipeline's `hover`, its second number; the rise and the turn are `MOTION.hoverShare` and `MOTION.turnDeg`). */
   ride: 0.13,
   /** Off the curls, a card a curl: where it begins (of the curl's half width past where the curl begins), its turn from the wind's line in degrees (up where the curl winds up, down where it winds down), its length and width (of the box's width), its seed past the stream's, its share of the stream's cover; the first a level draws (none at medium and low). */
@@ -187,8 +187,8 @@ export const BANDS = {
   card: [0.18, 1, 0, 0.7],
   /** The cover of a card at its densest, and how much of it is gone at the arm's tip (the bands thin outward). */
   cover: 0.65, thin: 0.45,
-  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. */
-  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 0 },
+  /** The share of an arm's run the cards stand on (0 its root at the eye, 1 its tip), and the cards an arm at each level (a capture is `final`): a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here medium's three cards an arm (two stood as straight slabs across the arm's bend), no body between and no rags. */
+  run: [0.06, 0.95], per: { final: 5, high: 5, medium: 3, low: 3 },
   /** A card: its length, of its chord; its width, of the arm's own width at the chord's middle; how far before the glass it is read, of the box's width. */
   over: 1.8, wide: 2.2, before: 0.05,
   /** A card's seed: the first, the step a card and the step an arm. */
@@ -239,8 +239,8 @@ export const VEIL = {
   cover: 1, thin: 0.5, before: 0.35,
   /** The cards, each: its middle from the sculpture's (shares of its half width and half height), its length (of the sculpture's width) and width (of its height), its seed, its share of the cover, its grey (the share of the horizon's light it gives back: about the bank's). */
   cards: [[-0.1, -0.5, 2.0, 0.5, 0.37, 2, 0.4], [-0.25, -0.75, 1.4, 0.38, 0.74, 2.3, 0.36]],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /**
    * THE NEAR WISPS (Dec 12, 2026, 9:50 AM MT, order 278; MOTION 3.12, Leading: "the near ones as thin wisps in front of
    * the glass"; "near wisps 12% of the frame's width per beat", "cover no more than 15% of the sculpture"). On main the
@@ -283,8 +283,8 @@ export const WISPS = {
   two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
   /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
   turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
-  /** The first card of the row a level draws, as the plume's: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws, as the plume's: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one upper wisp. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
@@ -463,8 +463,8 @@ export const SPILL = {
   driftMs: 0.05, loopSeconds: 8,
   /** The cards, each: where it begins across and up from the box's middle (of the box's width and height), the way it runs in degrees (0 to the right, -90 down), its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the horizon's light it gives back). */
   cards: [[0.36, -0.2, -66, 1.3333, 0.5, 0.31, 1, 1], [0.3, -0.33, -40, 1.3333, 0.55, 0.74, 0.55, 1]],
-  /** The first card of the row a level draws: a card is a draw. */
-  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The first card of the row a level draws: a card is a draw. THE LOW LEVEL (Dec 12, 2026, 10:50 AM MT, order 278, item 2; decided by the vapour's builder): a visitor at low saw bare glass with no vapour at all, so low draws the least that reads: here the one lower card. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 1 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
   passes: ['front'],
 } as const;
