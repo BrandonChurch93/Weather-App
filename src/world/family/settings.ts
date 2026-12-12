@@ -201,7 +201,13 @@ export const BLIZZARD = {
 } as const;
 /**
  * I24 Freezing rain: the grey cloud (its vapour's share of the light, as I12's row would say it) with five icicles hung from its underside, [across, length, root's radius] in shares of the span, their roots
- * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body. NOT YET: the bead that runs down the icicles in turn.
+ * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body.
+ * `bead` (kit/spec/MOTION.md, the icons' table, `icicles`: "A bead of water runs down each clear icicle and leaves the tip as a `drip`. One icicle after another, lane period 2 beats"; "4 per icicle per
+ * loop"; small: "One bright bead runs down the icicles in turn"; reduced motion: "One bead per loop"; until Dec 12, 2026 nothing ran on the week row or on Today): a ball of the drops' own clear glass
+ * (no dress of another make, no light of its own), `across` of the span wide by the scale. `perLoop` beads a loop on each icicle, each icicle a fifth of the period after its neighbour; within a
+ * bead's time it comes out at `from` of the icicle's length, whole by `swell` of its run, runs to the point ever faster (`ease`) by `runShare`, then lets go and falls `fall` of the span, thinning
+ * to nothing from `thinFrom` of the fall. At the small scale one bead is out at a time, a fifth of the loop on each icicle in turn. Under reduced motion each icicle has one bead a loop, and at the
+ * small scale the longest icicle alone (`reducedIcicle`). All five beads are one mesh and one draw. NOT YET: the ring where a bead lands, the bead's brightness at the small scale.
  */
 export const FREEZE = {
   cloudShare: 0.86, bright: 0.6, top: -0.07,
@@ -211,8 +217,9 @@ export const FREEZE = {
   // their roots 0.11 of the span up inside the cloud (`top` 0.04), so only their thin lower parts showed. Now from the foot, the cut's places and lengths, the radii the cut's and 0.15 more for the row's size.
   icicles: [[-0.24, 0.22, 0.036], [-0.13, 0.23, 0.03], [-0.02, 0.37, 0.046], [0.1, 0.225, 0.03], [0.215, 0.24, 0.036]],
   taper: 0.9, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.75,
+  bead: { across: { medium: 0.04, small: 0.07 }, perLoop: 4, from: 0.08, swell: 0.2, ease: 1.6, runShare: 0.68, fall: 0.12, thinFrom: 0.35, reducedIcicle: 2 },
 } as const;
-/** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. NOT YET: the bars' slide, the core at half strength. */
+/** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. The bars slide (GUEST_MOVES.bars, Dec 12, 2026). NOT YET: the core at half strength. */
 // MEASURED on the approved cut (5:40 PM MT, the lead's word of 5:35 PM: thick white capsules wider than the sun): the long bar 1.88 of the sun's width and 0.054 of its own length thick, 0.19 of the sun's width
 // under the ball's middle; the short one 0.355 of the long, 0.26 right and 0.38 under. So the span is the long bar's; the sun is kept larger than the cut's 0.53 for the row (0.66), the bars a little thicker,
 // and their body covers more (`cover`, times the bolt's), so they read white and not grey.
@@ -259,9 +266,9 @@ export const THERMO = {
   // the lab's Hot: a clear tube, no red, no blue). Less than whole (`glass`, the piece's opacity, as I09's clear cloud and the kinds' thermometer) the liquid drawn before it shows through.
   glass: 0.45,
 } as const;
-/** I31 Hot: the sun (its width as a share of the span) left of the thermometer. NOT YET: the core's rise and fall, the rays' turn. */
+/** I31 Hot: the sun (its width as a share of the span) left of the thermometer. Its rays turn as every sun's of the icons do (the drawer, `raysTurn`). NOT YET: the core's rise and fall on the row (the lead's ruling: no sun of the week row breathes). */
 export const HOT = { sunShare: 0.74 } as const;
-/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. NOT YET: the point of light along an arm, the crystal's turn. */
+/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026). NOT YET: the point of light along an arm. */
 export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius

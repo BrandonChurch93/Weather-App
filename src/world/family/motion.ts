@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -166,6 +166,23 @@ export const barSlide = (bar: number, loop: number, reduced: boolean): number =>
 export const flakeTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : (TURN / FLAKE.arms) * GUEST_MOVES.crystal.turnsPerLoop * loop);
 /** I34's and I35's spiral's turn, radians, counter-clockwise (settings: GUEST_MOVES.spiral): half a turn a loop, and its two arms are alike, so the loop's end is its start; none under reduced motion. */
 export const spiralTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : TURN * GUEST_MOVES.spiral.turnPerLoop * loop);
+
+/**
+ * The bead on icicle `n` of I24's `count` at `loop` (settings: FREEZE.bead), or null where that icicle has none out: `down` how far along the icicle it is (0 the root, 1 the point), `fall` how far
+ * of its fall it has come, `size` its share of whole. It is nothing at its start and at its end, so no bead comes or goes in one frame.
+ */
+export function iconIcicleBead(n: number, count: number, loop: number, small: boolean, reduced: boolean): { down: number; fall: number; size: number } | null {
+  const B = FREEZE.bead;
+  let t: number;
+  if (small) {
+    // One bead out at a time: a fifth of the loop on each icicle in turn; under reduced motion one a loop, on the longest.
+    if (reduced) { if (n !== B.reducedIcicle) return null; t = fract(loop); }
+    else { t = fract(loop) * count - n; if (t < 0 || t >= 1) return null; }
+  } else t = fract(loop * (reduced ? 1 : B.perLoop) - n / count);
+  if (t < B.runShare) { const k = t / B.runShare; return { down: B.from + (1 - B.from) * Math.pow(k, B.ease), fall: 0, size: Math.min(1, k / B.swell) }; }
+  const f = (t - B.runShare) / (1 - B.runShare), thin = Math.min(1, Math.max(0, (f - B.thinFrom) / (1 - B.thinFrom)));
+  return { down: 1, fall: f * f, size: 1 - thin * thin * (3 - 2 * thin) };
+}
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */
 export function dropMiddleY(state: { fall: number; size: number }, cloudFootY: number, plateTopY: number, heightM: number): number {
