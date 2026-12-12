@@ -112,8 +112,11 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     // 56 buffers and their program were made in a shown frame): it is met by name with the frame that will be drawn
     // (`World.warmPart`) and makes that frame's own rods of the part the same way, behind the cover alone (`step`); with no
     // frame named it has nothing to make.
+    // THE STORM'S OWN ROD WITH ITS MARKS (FRAME's count D559, Dec 11, 2026: the rod's buffers were made in a frame of the move to
+    // Storm): the door with no part named makes, after the config's bare rod, the rods of `ROD.own` the frame it is handed holds,
+    // behind the cover alone as the named door does. The runtime hands it the Storm's frame at rest (src/scenes/warm.ts).
     warmBuffers(_renderer?: unknown, layout?: Layout, frame?: { objects: readonly WorldObject[] }, step?: WarmStep): boolean {
-      const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = part === null ? [{ box: stormRodBox(context.config), values: {} }] : step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === part);
+      const rods: readonly Pick<WorldObject, 'box' | 'values'>[] = step === 'fill' && part !== null ? [] : [...(part === null ? [{ box: stormRodBox(context.config), values: {} }] : []), ...(step === 'fill' ? [] : (frame?.objects ?? []).filter((object) => object.part === (part ?? ROD.own)))];
       const shapes = rodWarmed(layout);
       // A call that made a mesh is spent: the dresses wait for the next.
       for (const rod of rods) for (const shape of shapes) if (!kept.has(keyOf(rod, shape))) { made(rod, shape); return true; }
@@ -227,7 +230,7 @@ export function both(first: PartDrawer, second: PartDrawer): PartDrawer {
  */
 export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
   register('storm-sculpture', createTowerDrawer);
-  register('rod', createRodDrawer);
+  register(ROD.own, createRodDrawer);
   // The instrument ring (Wind's and Pressure's), the page's one body as the marks are: ./geometry.ts, `ringBody`, in the pillars' dress.
   register('instrument-ring', (context) => createMarksDrawer(context, (rings) => ringBody(rings[0].box), (rings) => ({ ...rodDress((rings[0].box[1] * RING.tubeShare) / 2), ...ROD.domed })));
   // Pressure's hub, the page's one body as the ring is: ./hub.ts, `hubBody`, in the ring's dress.
