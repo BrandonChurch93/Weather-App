@@ -105,7 +105,15 @@ const errorCodes = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.B
   const { sourceFiles } = await import('./lib/strict.mjs');
   return errorWords(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
 })() : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
+// The shaders' own names are shipped as two letters (D538 (3), row F; tools/lib/shader-names.mjs says which names
+// and which never). Before the step that makes the text lean, on the files as written. Under the same switch as the
+// steps above, and BUILD_SHADER_NAMES=0 leaves this step alone out.
+const shortNames = lean && process.env.BUILD_LEAN !== 'shaders' && process.env.BUILD_SHADER_NAMES !== '0' ? await (async () => {
+  const names = await import('./lib/shader-names.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return names.shortNames(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [...(leanRenderer ? [leanRenderer] : []), ...(errorCodes ? [errorCodes] : []), ...(shortNames ? [shortNames] : []), lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky, (await import('./lib/three-chunks.mjs')).threeChunks()] : []), ...(leanThree ? [leanThree] : [])] } : {}) });
 if (leanSky) {
   if (leanSky.totals.tables === 0) {
     console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
@@ -126,6 +134,8 @@ if (leanRows) {
 
 if (errorCodes) console.log(`lean: the words of ${errorCodes.totals.errors} errors in ${errorCodes.totals.files} files shipped as codes, ${(errorCodes.totals.saved / 1024).toFixed(1)} kB of words as written left in the repo (npm run error-words -- <code> finds them)`);
 else if (lean) console.log('lean: the errors\' words are shipped as written (BUILD_ERROR_WORDS=0 or BUILD_LEAN=shaders)');
+if (shortNames) console.log(`lean: ${shortNames.totals.names} names written in shader text alone shipped as two letters, in ${shortNames.totals.pieces} pieces of ${shortNames.totals.files} files, ${(shortNames.totals.saved / 1024).toFixed(1)} kB of letters as written`);
+else if (lean) console.log('lean: the shaders\' names are shipped as written (BUILD_SHADER_NAMES=0 or BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');

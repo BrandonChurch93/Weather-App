@@ -53,6 +53,7 @@ import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { nanMarkIn } from '../tools/lib/nan-mark.mjs';
 import { errorRows, shippedFor } from '../tools/lib/error-words.mjs';
+import { renameWords, treeNames } from '../tools/lib/shader-names.mjs';
 import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, PRODUCT_TEXT, astroNoticeProblems, leanPieces, leanSource, quotedLean, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
@@ -361,7 +362,10 @@ if (textOnly) lines.push('3. NOT RUN (--text-only): the stills and the shader te
 // every other character, in order; that no two marks are joined by a space that went is tests/tools-lean.test.mjs.
 // (The product's own options since the ruling of Dec 10, 2026: a number's zeros and the line end after `;`, `{` and
 // `}` go too, from the text of both builds alike.)
-const made = (text) => leanPieces([text], [], PRODUCT_TEXT)[0].replace(/[ \t]/g, '');
+// (The names written in shader text alone are shipped as two letters since Dec 11, 2026, D538 (3), row F,
+// tools/lib/shader-names.mjs: the texts of both builds are put in that spelling here, the same names for both.)
+const NAMES = treeNames(ROOT, files).names;
+const made = (text) => leanPieces([renameWords(text, NAMES)], [], PRODUCT_TEXT)[0].replace(/[ \t]/g, '');
 const stills = [];
 if (plainShots && leanShots) {
   for (const [name] of STILLS) {

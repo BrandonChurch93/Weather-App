@@ -63,7 +63,8 @@ import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
 import { leanZeros } from './lib/lean.mjs';
-import { builtFailLines, scanBuilt, shaderPieces } from './lib/strict.mjs';
+import { renameWords, treeNames, wordsOf } from './lib/shader-names.mjs';
+import { builtFailLines, scanBuilt, shaderPieces, sourceFiles } from './lib/strict.mjs';
 import { THREE_ROWS, threeVersion } from './lib/three-rows.mjs';
 
 const config = readJson('config/showcase.json');
@@ -115,16 +116,20 @@ const lives = !only || only.includes('live') ? inSet(LIVE) : [];
 const onces = lives.length > 0 ? ONCE.filter((page) => sizes.includes(page.size)) : [];
 /** The name a record is kept under: the whole set's, the gate's, or a part's (which leaves both as they are). */
 const kind = only ? '-part' : wholeSet ? '' : '-gate';
-const pieces = shaderPieces();
+// The product ships the names written in shader text alone as two letters (tools/lib/shader-names.mjs). The count
+// below puts both sides in that spelling: each piece of src/ and each text the driver was handed. A product built
+// with the names as written is counted the same: its long names are spelled short here on both sides.
+const NAMES = treeNames(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') }))).names;
+const pieces = shaderPieces(undefined, undefined, (piece) => renameWords(piece, NAMES));
 
 /**
  * Runs in the page before any of its own, after the hook: keeps the text of every shader handed to the driver,
  * comments and all white space out, as `shaderPieces` cuts the text of src/ (`__shaderTexts`: a page opened for one
  * text waits on it); each text once as it was handed (`__shaderRaw`), for the built text's reading of bare calls;
  * and the text with every number written the build's leanest way before the white space goes
- * (`__shaderTextsZeroless`, by `leanZeros` of tools/lib/lean.mjs, the product's own number pass as a spelling): the
- * count of the shader texts of src/ searches there, with the same spelling on its own side, so a number is found
- * whether the build took its zeros or left them. The script stands here, in the tool, because
+ * (`__shaderTextsZeroless`, by `leanZeros` of tools/lib/lean.mjs, the product's own number pass as a spelling: what
+ * tests/tools-compile-zeros.test.mjs reads). The count of the shader texts of src/ (`REACHED` below) reads
+ * `__shaderRaw` and spells it itself, names first and then numbers. The script stands here, in the tool, because
  * tests/tools-strict-nets.test.mjs reads this file for it; tests/tools-compile-zeros.test.mjs runs it with no browser.
  */
 const KEEP_TEXTS = `(() => {
@@ -150,12 +155,17 @@ const KEEP_TEXTS = `(() => {
 
 /**
  * Which pieces the page's shaders hold: for each text of src/, for each of its pieces, true or false. Both sides are
- * in the one spelling of numbers (`zeroless`): the piece of src/ and the text the driver was handed.
+ * in the one spelling of numbers and of names (`zeroless`): the piece of src/, and each text the driver was handed
+ * (`__shaderRaw`), put here through the same passes in the same order: notes out, names, numbers, white space out.
  */
-const piecesReached = (page) => page.evaluate((all) => {
-  const texts = [...(window.__shaderTextsZeroless ?? [])];
+const REACHED = `(all, names) => {
+  const leanZeros = ${leanZeros.toString()};
+  const wordsOf = ${wordsOf.toString()};
+  const renameWords = ${renameWords.toString()};
+  const texts = [...(window.__shaderRaw ?? [])].map((text) => leanZeros(renameWords(text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').replace(/\\/\\/[^\\n]*/g, ' '), names, wordsOf)).replace(/\\s+/g, ''));
   return all.map((list) => list.map((piece) => texts.some((text) => text.includes(piece))));
-}, pieces.map((text) => text.zeroless));
+}`;
+const piecesReached = (page) => page.evaluate(`(${REACHED})(${JSON.stringify(pieces.map((text) => text.zeroless))}, ${JSON.stringify(NAMES)})`);
 
 /** The built text's reading of a page: its texts as handed, read for bare calls, three's own rows blanked by exact text. */
 const bareOf = async (page) => scanBuilt(await page.evaluate(() => [...(window.__shaderRaw ?? [])]), THREE_ROWS.map((entry) => entry.row));
