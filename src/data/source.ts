@@ -1168,8 +1168,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return made;
     };
     const RESULT = /^result\[(\d+)\]\.(name|state|icon|temp)$/;
+    // `no-match` (SCREENS 5): on Search, typed text that matches no city of the list, once the list is read. The frame
+    // then says "No city by that name." and "Try a city in the United States."; without it the list was empty with no
+    // word. A state the address asks for stands; every other state has no word on Search but the device's answer, and
+    // typed text speaks after it.
+    const noMatch = (): boolean => address.route === 'search' && address.state === null && searching && listForSearch() !== null && theRows().length === 0;
     return {
       ...base,
+      get state() {
+        return noMatch() ? 'no-match' : base.state;
+      },
       get: (name) => {
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
@@ -1345,15 +1353,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const w = ended?.[name];
       return w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined;
     };
+    const noPlaces = live && address.route === 'places' && slot.ids('place').every((id) => id === HERE);
     return {
       get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
       // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
+      // `no-places` (SCREENS 5): live, on Places, with nothing saved (the current place, where there is one, stands
+      // alone). The words say how to add one: "Search a city to add it here." under the headline with location on,
+      // "No places yet." over it with location off. Without it a first visit was a headline over empty domes. It
+      // stands before the device's answer (`location-off`, `outside-us`), which has no word on Places.
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? location : null))),
+      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? (noPlaces ? 'no-places' : location) : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
       // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source

@@ -37,6 +37,8 @@ describe('the large cloud\'s wall is carved, dark between its lines', () => {
     const wall = GLASS.wallBy.desktop;
     expect(wall.second?.at ?? 0).toBeGreaterThan(GLASS.lineSecond.at); // a wider wall than the small bodies have
     expect(wall.layers?.span[1] ?? 9).toBeLessThanOrEqual(wall.second?.at ?? 0); // the layers end by the second line
+    // Wall 10 (Dec 11, 2026, 9:00 PM MT): the broad inner line is the dimmer of the two, as the picture's is (about 105 against 140 of 255 down the dome's top).
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(GLASS.wallBy[layout].sky!.second).toBeLessThan(GLASS.wallBy[layout].sky!.wall);
   });
 
   it('Desktop\'s wall is dark between its lines: the carve whole, a floor of sky light of at most 0.05', () => {
