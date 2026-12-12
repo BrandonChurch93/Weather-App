@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
 import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
-import { isRainKind } from './codes';
+import { chosenPart, isRainKind, knowsCode, parseIconAddress } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, mergedSteps, viewKey, type CityAtStep, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
@@ -904,7 +904,12 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }
   };
   if (options.readingsAlone) {
-    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && typeof reply.properties.icon === 'string';
+    // A sky said in a code this app can draw; any other is a sky not said (values.ts, `iconRecord`).
+    const skySaid = (icon: unknown): boolean => {
+      const address = typeof icon === 'string' ? parseIconAddress(icon) : null;
+      return address !== null && knowsCode(chosenPart(address, 'now').code);
+    };
+    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && skySaid(reply.properties.icon);
     await Promise.all(
       places.map(async (place) => {
         await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));

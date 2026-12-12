@@ -54,6 +54,16 @@ describe('a row of Search, by its readings alone', () => {
     expect(values.get('now.temp')?.text).toBe(whole.get('now.temp')?.text);
   });
 
+  it('a station says its sky in a code no icon is drawn for (KMWN sent `wind_`, said "Breezy"): it is a sky not said, so the next station is asked and the row is not left blank', async () => {
+    const called: string[] = [];
+    let first = true;
+    const values = await row(asker(called, (properties) => { if (first) properties.icon = 'https://api.weather.gov/icons/land/night/wind_?size=medium'; first = false; }));
+    const kinds = called.map(kindOfCall);
+    expect(kinds.filter((k) => k === 'reading').length).toBeGreaterThan(1);
+    expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
+    expect(values.get('now.condition')?.text.length).toBeGreaterThan(0);
+  });
+
   it('no station answers at all: the hours give the icon, and no forecast number stands in for the temperature', async () => {
     const called: string[] = [];
     const ask = asker(called);
@@ -62,4 +72,19 @@ describe('a row of Search, by its readings alone', () => {
     expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
     expect(values.get('now.temp')).toBeUndefined();
   });
+
+describe('Now, with a sky said in a code no icon is drawn for', () => {
+  it('every station of the ladder says `wind_`: the condition now is the hour\'s own, with its words, and names no station', async () => {
+    const full = async (ask: (address: string) => Promise<unknown | null>) => screenValues(setValues(await liveSet([SEATTLE], ask, async () => undefined), 'live', { instantMs: INSTANT, currentPlace: SEATTLE.id }), SEATTLE.id);
+    const plain = await full(asker([]));
+    const values = await full(asker([], (properties) => { properties.icon = 'https://api.weather.gov/icons/land/night/wind_?size=medium'; }));
+    const now = values.get('now.condition');
+    expect(now?.raw).toMatch(/^I\d\d$/);
+    expect(now?.text.length).toBeGreaterThan(0);
+    expect((now as { station?: string } | undefined)?.station).toBeUndefined();
+    // The plain replies name the station that said the sky; the temperature is the reading's either way.
+    expect((plain.get('now.condition') as { station?: string } | undefined)?.station).toMatch(/^[A-Z0-9]{4,}$/);
+    expect(values.get('now.temp')?.text).toBe(plain.get('now.temp')?.text);
+  });
+});
 });
