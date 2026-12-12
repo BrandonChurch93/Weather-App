@@ -22,10 +22,13 @@ export const COLD_HALO = {
    * After dark (SEEN Dec 11, 2026, 8:37 PM MT, on Now with kind cold at 10 PM: the ring a blown-out white band with white
    * bars through its spots). The lights above are fixed, and the night's exposure is 12 times the day's (`exposureOf`,
    * the sky's), so the same ring came out 12 times as bright. Under the sun height `fitSunDeg` the whole light falls as
-   * the exposure rises, by the power `nightFall` (over 1, so the ring at night is dimmer on the screen than by day: the
-   * Moon's ring, not the Sun's); at and over that height it is the light as written, to the bit. By eye.
+   * the exposure rises, by the power `nightFall` (over 1, so the ring is never brighter on the screen in the low sun and
+   * the dusk than at its fit, and at night is dimmer than by day: the Moon's ring, not the Sun's); at and over that
+   * height it is the light as written, to the bit. The fit is the height where the exposure curve's day ends (7.5
+   * degrees; over it the exposure is never greater), not the horizon: at the horizon the exposure is already near twice
+   * the day's, and the ring at 5:15 PM and 7:00 AM stood as a heavy white band (SEEN 8:52 PM MT). By eye.
    */
-  fitSunDeg: 0, nightFall: 1.6,
+  fitSunDeg: 7.5, nightFall: 1.2,
   /** Dust: cells across one radius, a crystal's size in cells, the share of cells that hold one off the light and on it. */
   cells: 78, grain: 0.17, off: 0.05, on: 0.6,
   /** Under reduced motion a quarter of the dust flashes and the ring is steady (MOTION 3.18). */

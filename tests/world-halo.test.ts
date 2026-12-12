@@ -38,11 +38,11 @@ describe('the ring of light of Cold', () => {
   });
 
   it('keeps its written light by day, to the bit, and after dark is dimmer on the screen than at its fit', () => {
-    for (const deg of [0, 7.5, 20, 45, 70, 90]) expect(haloNight(deg)).toBe(1);
+    for (const deg of [7.5, 12, 20, 45, 70, 90]) expect(haloNight(deg)).toBe(1);
     expect(haloNight(undefined)).toBe(1);
     expect(haloNight(Number.NaN)).toBe(1);
     let last = 1;
-    for (const deg of [-1, -3, -6, -12, -18, -40]) {
+    for (const deg of [5, 0, -1, -3, -6, -12, -18, -40]) {
       const share = haloNight(deg);
       expect(share).toBeLessThan(1);
       expect(share).toBeLessThanOrEqual(last);
