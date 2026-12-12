@@ -41,7 +41,12 @@ describe('the bubbles in the drop', () => {
 
   it('are given to the dress by the pipeline for each draw', () => {
     expect(read('src/world/pipeline.ts')).toContain("if (part === 'drop') dress.bubbles(dropBubbles(one.wide, (object.box[1] * at.scale[1]) / share, typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value));");
-    expect(DROP.dress.bubbles).toEqual({ at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40 });
+    expect(DROP.dress.bubbles).toEqual({ at: [], gain: 40, fill: 0.45, rim: 0.55, tight: 40, light: { sky: 30, sun: 0.3 } });
+    // Pale, as the picture's are: lit by the overhead light of light() beside the sun (by the sun alone they stood orange
+    // at dusk). The line is in the text of a dress that names `light`; every other dress keeps the sun's line to the letter.
+    expect(read('src/world/glass/shaders.ts')).toContain("(own.bubbleLight ? '  refl += (L.zenith * uSmallBubbleLight.x + sunNow * uSmallBubbleLight.y) * smallBubbles(vWp, V, L.sunDir);\\n' : '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\\n')");
+    expect(read('src/world/glass/dress.ts')).toContain('if (b.light) own.uSmallBubbleLight = { value: new THREE.Vector2(b.light.sky, b.light.sun) };');
+    expect(read('src/world/glass/dress.ts')).toContain('...(small && opts.bubbles?.light ? { bubbleLight: true } : {})');
     // The approved picture's are specks: none is wider than a fortieth of the body.
     for (const r of DROP.bubbles.radius) { expect(r).toBeGreaterThan(0); expect(2 * r).toBeLessThanOrEqual(WIDE / 40); }
   });
