@@ -15,6 +15,7 @@
 // (`uStreak`), so each row hands its own and the wisp's are the numbers that stood in the text.
 import { HURRICANE } from '../glass/hurricane';
 import { STREAMS } from '../glass/streams';
+import { TORNADO } from '../glass/tornado';
 import { MOTION } from '../shared/motion';
 import { Camera, DoubleSide, Euler, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, type WebGLRenderer } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
@@ -215,6 +216,50 @@ export const VEIL = {
   passes: ['front'],
 } as const;
 
+/**
+ * THE TORNADO'S TWO WISPS (kit/spec/MOTION.md 3.19: "two wisps circling the funnel", "the two wisps circle the funnel
+ * half a turn apart, passing behind it and then in front", 1 turn a loop each, "a wisp is hidden when behind the
+ * funnel"; picture Tornado: two grey rags beside the funnel, each rising outward). A first form (Dec 12, 2026,
+ * 5:50 AM MT, order 278; SEEN on main, Desktop Now, frame 240: a bare funnel, no wisp): the sheet's own text on two
+ * cards whose middles go round the funnel's leaning axis, the near side from screen left to right as the funnel's own
+ * face. No march, no new text, no object of its own, no light of its own: it reads the frame's funnel (the part
+ * `of`; its lean is the world's, ../glass/tornado.ts, read and not changed), comes in with it and is lit by the
+ * frame's sky at a grey share of the sheet's level. A card faces the eye and never turns over: it is seen short where
+ * its run points at the eye (`endOn`) and tilts up outward on either side; behind the funnel its cover falls to none
+ * (`hide`) and it is tested before the funnel's own card all the way round, so nothing of the funnel cuts it.
+ * WRONG STILL: a card fades whole behind the funnel where the picture's wisp is cut by the funnel's edge; its streaks
+ * run left to right on the far side too; it does not curl round the funnel; no sway with the funnel's.
+ */
+export const WISPS = {
+  /** The part whose objects it circles. */
+  of: 'tornado-funnel',
+  /** The streaks' four (the wisp's are `across`, `strand`, one length a loop and `skyShare`); under the reduced-motion word the loop's share handed runs at half rate (3.19: "turning at half speed"). A storm's rag is lit by its sky. */
+  across: 2, strand: 0.5, travel: 1, skyShare: 0.6,
+  /** The card's four as the text reads them: the tile's stretch along the run, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
+  card: [0.3, 1, 1, 0.6],
+  /** The cover of a card at its densest; how far nearer the eye than its orbit's near side it is tested, of the box's width. */
+  cover: 0.85, before: 0.6,
+  /** The two, each: its height from the funnel's foot (a share of the box's height), its orbit's radius, its length and its width (of the box's width), its seed, its share of the cover, its tone (the share of the sheet's level its light stands at, as the plume's cards': the horizon's own light under this sky left a card unseen, SEEN Dec 12, 2026, 5:50 AM MT). */
+  two: [[0.3, 1.4, 4.4, 1.2, 0.23, 1, 0.065], [0.52, 1.2, 3.6, 1.0, 0.67, 0.85, 0.08]],
+  /** Whole turns a loop (3.19: 1 for each wisp); the most a card tilts up outward, degrees; the share of its length seen where its run points at the eye; behind the funnel, the cover is none while the card's middle is within the first share of its radius from the axis on the screen and whole from the second. */
+  turns: 1, tiltDeg: 24, endOn: 0.45, hide: [0.3, 0.75],
+  /** The first card of the row a level draws, as the plume's: a card is a draw. */
+  levelFrom: { final: 0, high: 0, medium: 1, low: 2 },
+  /** The pass it is drawn in: after the glass, not in the sea's mirror. */
+  passes: ['front'],
+} as const;
+
+/**
+ * A wisp of the funnel at a share of the loop, in plain numbers for the drawer and the tests: its middle across and
+ * toward the eye from the axis (box widths), its tilt in degrees, its length as seen (box widths) and the share of its
+ * cover that shows. The near side goes from screen left to right (3.19: counterclockwise from above).
+ */
+export function funnelWispAt(loop: number, n: number): [number, number, number, number, number] {
+  const T = WISPS, [, far, long] = T.two[n]!, a = -2 * Math.PI * (T.turns * loop + n / T.two.length), c = Math.cos(a), s = Math.sin(a);
+  const t = Math.min(1, Math.max(0, (Math.abs(c) - T.hide[0]) / (T.hide[1] - T.hide[0])));
+  return [far * c, far * s, T.tiltDeg * c, long * Math.sqrt(T.endOn ** 2 + (1 - T.endOn ** 2) * s * s), s < 0 ? t * t * (3 - 2 * t) : 1];
+}
+
 /** A point of an arm's middle line and the arm's half width there, in box widths from the box's middle: `u` 0 at its root to 1 at its tip, `way` 1 the upper arm and -1 the lower (the world's own arms: ../glass/hurricane.ts, `hurricaneMesh`). */
 export function armAt(u: number, way: 1 | -1): [number, number, number] {
   const H = HURRICANE, far = H.root + H.out * u ** H.power, a = (H.from + (H.to - H.from) * u) * Math.PI / 180;
@@ -222,7 +267,7 @@ export function armAt(u: number, way: 1 | -1): [number, number, number] {
 }
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
-const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, RAD = Math.PI / 180;
+const S = SHEET, P = PLUME, W = WINDY, B = BANDS, V = VEIL, T = WISPS, RAD = Math.PI / 180;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
@@ -319,6 +364,28 @@ export const createWindySheetDrawer = (context: PartContext): PartDrawer => shee
   }
 }, true);
 
+/** The tone that hands a card the horizon's own light: the text's light is a fixed level times the tone and the night's share, so this is the horizon's light over those two. */
+const skyTone = (u: ShaderMaterial['uniforms']): number => { const light = u.uHorizonLight!.value as ArrayLike<number>; return Math.max(light[0]!, light[1]!, light[2]!) / (S.level * ((u.uNight!.value as number) || 1)); };
+
+/** The tornado's wisps' drawer: two cards round every funnel the frame holds, each where `funnelWispAt` says at the loop's share. */
+export const createWispsSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, T.passes, [T.across, T.strand, T.travel, T.skyShare], (pass, u, matrix, draw) => {
+  (u.uStreak!.value as Vector4).z = T.travel; (u.uCard!.value as Vector4).set(...T.card); u.uThin!.value = 0;
+  const loop = u.uLoop!.value as number, from = T.levelFrom[pass.frame.format.tier];
+  for (const o of pass.frame.objects) {
+    if (o.part !== T.of) continue;
+    const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = T.cover * (o.arrival ? o.arrival.vapour * o.arrival.opacity : 1);
+    T.two.forEach(([up, far, , wide, seed, share, grey], n) => {
+      const [x, z, tilt, long, shown] = funnelWispAt(loop, n), y = (up - 0.5) * h;
+      if (n < from || !(k * shown > 0)) return;
+      u.uSeed!.value = seed; u.uBright!.value = k * share * shown; u.uTone!.value = grey; u.uNear!.value = (T.before + far - z) * w;
+      // The funnel's own lean (the world's: its top stands to the side of its foot), so the orbit's middle is on the axis at the card's height.
+      matrix.multiplyMatrices(bodyModel(o, model), card.makeRotationZ((tilt - 90) * RAD).setPosition(TORNADO.funnel.lean * y + x * w, y, z * w).scale(size.set(wide * w, long * w, 1)));
+      draw();
+    });
+  }
+  u.uTone!.value = 1;
+}, true);
+
 /** The fog's veil's drawer: its cards before every sculpture of a frame that holds a fog bank, along the wind (from screen left, MOTION 3.0). */
 export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, V.passes, [V.across, V.strand, V.travel, V.skyShare], (pass, u, matrix, draw) => {
   const bank = pass.frame.objects.find((one) => one.part === V.of);
@@ -326,7 +393,7 @@ export const createVeilSheetDrawer = (context: PartContext): PartDrawer => sheet
   (u.uStreak!.value as Vector4).z = V.travel; (u.uCard!.value as Vector4).set(...V.card); u.uThin!.value = V.thin;
   const k = V.cover * (bank.arrival ? bank.arrival.vapour * bank.arrival.opacity : 1);
   // NO LEVEL OF ITS OWN: the text's light is a fixed level times the tone and the night's share, so the tone handed is the horizon's own light over those two, and a card gives back `grey` of the light the sky hands on, at every hour.
-  const light = u.uHorizonLight!.value as ArrayLike<number>, sky = Math.max(light[0]!, light[1]!, light[2]!) / (S.level * ((u.uNight!.value as number) || 1));
+  const sky = skyTone(u);
   for (const o of pass.frame.objects) {
     if (o.part !== V.on) continue;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1];
