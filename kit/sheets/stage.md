@@ -2055,6 +2055,22 @@ Under the kind `hurricane` the Storm page said HURRICANE WARNING, Miami, Florida
 
 Wrong still, by my own eye, is in the LAND mail of this head. Not done: a pair with the Map's `map.hurricane` in the move Map to Storm (the two are two objects: the one unforms, the other forms).
 
+## Short frames get their own staging (Dec 11, 2026, a first form)
+
+- The lead's build row of 6:41 PM MT, from the frame's short face: a window 704 by 396 or 852 by 393 is laid as Short but was
+  staged as Desktop. READ on stills of main 63f90176: Now's showcase stood over the hours' numbers, its week plates ran through
+  the readings (SUNSET 8:30 PM); the Sun's arch touched LAST LIGHT; the Storm's tower stood on CLOUD TOP; the Wind's dial on its
+  readings.
+- THE RULE: where the page says the frame is Short (`format.short`, src/core/frame.ts; filled in src/capture/drawn.ts from the
+  frame's own layout, one foreign line), the reference picture is laid so the screen's hero box stands in the middle of the room
+  right of the 300 px column, between the top row and the foot row (`shortFraming` of src/scenes/camera.ts, read by `restCamera`;
+  the numbers are `SHORT_ROOM` of src/scenes/settings.ts). Now stands its showcase alone: no week plates and no hour ring
+  (src/scenes/now/stage.ts). Nothing staged moves in metres: the lens and the axis take the framing.
+- Held by tests/stage-short.test.ts.
+- NOT done: Tonight's ribbon and the Places row (heroes as wide as their picture) keep the fitted framing; the Map keeps its
+  own; a change of size to or from Short is not glided (the framing steps in the frame the page's word changes); the hours' and
+  the days' small icons on Short are the frame's face, not the stage's.
+
 ## 61. Sun's arch, Humidity's drop and the sun on the arch, first makings on main (Dec 11, 2026, 2:08 PM MT; the lead's order of 1:13 PM MT: missing parts first)
 
 What my own eye finds wrong first, on the stills of the pages as they open (frame 0, three sizes). SUN: the arch is far fainter than the picture's: two thin pale outlines with almost no body between them, where the picture has thick clear glass with bright rims and a dark waterline at each foot; nothing of it shows on the water. The sun is a plain tan ball with a pale rim: no rays, no bright heart, no light laid on the sea under it. HUMIDITY: the drop's left rim is lit hard and wide and the right hardly at all; the water inside is paler than the picture's and has no mist over it; the gauge marks are short and only on the left.

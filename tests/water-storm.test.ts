@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { STORM, STORM_COLOUR_GLSL, STORM_SLOPE_GLSL, seaStorm, seaStormLook } from '../src/world/water/storm';
+import { STORM, STORM_COLOUR_GLSL, STORM_SLOPE_GLSL, seaStorm, seaStormLook, stormBodyShare } from '../src/world/water/storm';
+import { exposureOf } from '../src/world/sky/air';
 
 const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
 const KINDS = Object.keys(JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds as Record<string, unknown>);
@@ -58,6 +59,25 @@ describe('the storm sea: in the sea\'s own pass', () => {
     expect(pipeline).toContain('uStorm: { value: 0 }');
     expect(pipeline).toContain('const stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind));');
     expect(pipeline).toContain('bgMat.uniforms.uStorm.value = stormLook[0];');
+  });
+});
+
+// DATA, Dec 11, 2026, 6:55 PM MT, a live page with Denver windy after dark: "the Map's sea is a frame-wide zebra of
+// pale blue streaks"; "Now's water shows broad white streaks too". The body's light was one fixed light whatever the
+// hour, under a night exposure 12 times the day's.
+describe('the storm sea after dark', () => {
+  it('the body\'s light is whole by day and falls as the exposure rises after dark, never to nothing', () => {
+    for (const deg of [STORM.body.fitSunDeg, 12, 20, 45, 71, 89]) expect(stormBodyShare(deg)).toBe(1); // no day frame moves
+    let last = 1;
+    for (const deg of [5, 0, -3, -6, -12, -18, -40]) { const share = stormBodyShare(deg); expect(share).toBeLessThanOrEqual(last); expect(share).toBeGreaterThan(0); last = share; }
+    expect(stormBodyShare(0)).toBeLessThan(1);
+    // On the screen (light times exposure) the faces stand dimmer after dark than by day, where they stood 12 times brighter.
+    expect(stormBodyShare(-18) * exposureOf(-18)).toBeLessThan(0.5 * exposureOf(STORM.body.fitSunDeg));
+    expect(STORM.body.nightFall).toBeGreaterThan(1);
+    expect(stormBodyShare(Number.NaN)).toBe(1);
+  });
+  it('the pipeline scales the body\'s light alone by the sun\'s height, across a change of sky', () => {
+    expect(pipeline).toContain('{ const body = byAlt(stormBodyShare); (bgMat.uniforms.uStormLook.value as THREE.Vector4).set(stormLook[1] * body, stormLook[2] * body, stormLook[3] * body, stormLook[4]); }');
   });
 });
 
