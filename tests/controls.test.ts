@@ -64,6 +64,23 @@ describe('the search field', () => {
     expect(controlPlaces(iphone, 'now', false).searchButton).toEqual({ x: 393 - 20 - 44, y: 60, width: 44, height: 44, centred: false });
     expect(controlPlaces(iphone, 'now', false).searchField).toBeNull();
   });
+  it('iPhone Search: the field 289 px and "Cancel" 8 px clear of it at 393; on a narrower phone the field gives way and "Cancel" ends at the right margin', () => {
+    const at393 = controlPlaces(iphone, 'search', false);
+    expect(at393.searchField).toEqual({ x: 20, y: 60, width: 289, height: 44, centred: false });
+    expect(at393.cancel).toEqual({ x: 317, y: 60, width: 56, height: 44, centred: false });
+    for (const [W, H] of [[360, 640], [375, 667], [320, 640]] as const) {
+      const frame = frameLayout(W, H), places = controlPlaces(frame, 'search', false);
+      const field = places.searchField!, cancel = places.cancel!;
+      expect(frame.layout, `${W}x${H}`).toBe('iphone');
+      expect(cancel.x + cancel.width!, `${W}x${H}`).toBeCloseTo(W - frame.margin, 6);
+      expect(cancel.x - (field.x + field.width!), `${W}x${H}`).toBeCloseTo(CONTROL.cancelGap * frame.s, 6);
+      expect(cancel.width, `${W}x${H}`).toBeCloseTo(CONTROL.cancelWidth * frame.s, 6);
+      expect(field.width!, `${W}x${H}`).toBeLessThan(CONTROL.searchPhone * frame.s);
+    }
+    // Wider than iPhone 15: the field keeps its own width.
+    const wide = frameLayout(430, 932);
+    expect(controlPlaces(wide, 'search', false).searchField!.width).toBeCloseTo(CONTROL.searchPhone * wide.s, 6);
+  });
 });
 
 describe('the bottom row of the reading pages', () => {
