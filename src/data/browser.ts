@@ -3,7 +3,7 @@
 // This file names no global: the app passes them, so a test passes fakes.
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
-import { DATA_REPO, type Kept, type ReadAnswer, type ReadJson, type Wait } from './load';
+import { DATA_REPO, type DeviceReply, type Kept, type ReadAnswer, type ReadJson, type ReplyStore, type Wait } from './load';
 import { shippedPictureAddress, shippedReader } from './shipped';
 import type { SourceOptions } from './source';
 
@@ -113,6 +113,58 @@ export function waitOn(clock: SecondsClock, nextFrame: NextFrame): Wait {
     });
 }
 
+/**
+ * The device's store of replies (12.2) in a browser: IndexedDB, one record per file of a set. Null where the
+ * browser gives none (a private window of some). Opened at the first use; a failure is the caller's to bear.
+ */
+export function deviceReplies(factory: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB): ReplyStore | null {
+  if (!factory) return null;
+  const NAME = 'weather-replies';
+  const STORE = 'replies';
+  let opened: Promise<IDBDatabase> | null = null;
+  const open = (): Promise<IDBDatabase> =>
+    (opened ??= new Promise<IDBDatabase>((resolve, reject) => {
+      const ask = factory.open(NAME, 1);
+      ask.onupgradeneeded = () => {
+        if (!ask.result.objectStoreNames.contains(STORE)) ask.result.createObjectStore(STORE);
+      };
+      ask.onsuccess = () => resolve(ask.result);
+      ask.onerror = () => reject(ask.error ?? new Error('the store did not open'));
+      ask.onblocked = () => reject(new Error('the store is held by another page'));
+    }).catch((error: unknown) => {
+      opened = null;
+      throw error;
+    }));
+  const within = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T): Promise<T> => {
+    const db = await open();
+    return new Promise<T>((resolve, reject) => {
+      const turn = db.transaction(STORE, mode);
+      const result = work(turn.objectStore(STORE));
+      turn.oncomplete = () => resolve(result());
+      turn.onerror = () => reject(turn.error ?? new Error('the store failed'));
+      turn.onabort = () => reject(turn.error ?? new Error('the store gave up'));
+    });
+  };
+  return {
+    all: () =>
+      within('readonly', (store) => {
+        const keys = store.getAllKeys();
+        const values = store.getAll();
+        return () => Object.fromEntries((keys.result as IDBValidKey[]).map((key, i) => [String(key), (values.result as DeviceReply[])[i]!]));
+      }),
+    put: (replies) =>
+      within('readwrite', (store) => {
+        for (const [file, entry] of Object.entries(replies)) store.put(entry, file);
+        return () => undefined;
+      }),
+    drop: (files) =>
+      within('readwrite', (store) => {
+        for (const file of files) store.delete(file);
+        return () => undefined;
+      }),
+  };
+}
+
 export interface BrowserParts {
   fetch: Fetch;
   /** The address of the site's root: `document.baseURI`. */
@@ -125,7 +177,7 @@ export interface BrowserParts {
 }
 
 /** The options of `createSource` for a page in a browser. */
-export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shipped' | 'sameOrigin' | 'sameOriginBytes' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
+export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shipped' | 'sameOrigin' | 'sameOriginBytes' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer' | 'replies'> {
   const live = parts.clock !== null && parts.nextFrame !== null;
   // The sets' own list is asked for here, as the page begins and beside whatever the page reads first: a path no set has reads the
   // list and no file, so the first file of the first set waits on no round trip of the list's.
@@ -140,5 +192,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shippe
     outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
     answer: live ? outsideAnswerReader(parts.fetch) : null,
     kept: live ? (parts.kept ?? null) : null,
+    // The device keeps replies only where it keeps the places (a page given no store keeps nothing), and never in capture.
+    replies: live && parts.kept ? deviceReplies() : null,
   };
 }

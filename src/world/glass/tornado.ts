@@ -34,6 +34,12 @@ export const TORNADO = {
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
   // what its masses keep of the light by colour, the dark body's all of it; `litPerM`: what a metre of the arms' and
   // the heart's masses takes of the heart's share (`spiral.lit`).
+  // How the two bodies come and go in a change of kind (the dress's `arrival`): evenly over the whole card (`plain`:
+  // a card has one turn to the eye all over), by the stage's own shares, with no gathered vapour of their own before
+  // them (`cover` 0: the cloud's own vapour is the vapour's builder's). With none named they stood whole and dark from
+  // the first frame that carried them (MEASURED by the vapour's builder, Dec 12, 2026: Blizzard to Tornado, nothing at
+  // share 0.500, whole at 0.504).
+  arrival: { plain: true, cover: 0 },
   air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.018, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
   arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
@@ -53,7 +59,7 @@ const shares = (n: number): number[] => Array.from({ length: n }, (_, k) => k / 
 /** How the funnel is dressed in a box `widthM` wide and `heightM` high: masses that wind round its axis from the water to the cloud, narrow at the waist. */
 export function funnelDress(widthM: number, heightM: number): GlassDressOptions {
   const f = TORNADO.funnel;
-  return { name: 'funnel', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, milk: { lobes: shares(f.masses).map((t) => {
+  return { name: 'funnel', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, arrival: TORNADO.arrival, milk: { lobes: shares(f.masses).map((t) => {
     const up = t > f.waistAt, s = up ? (t - f.waistAt) / (1 - f.waistAt) : (f.waistAt - t) / f.waistAt, r = widthM * (f.waist + ((up ? f.top : f.foot) - f.waist) * s * s), a = 2 * Math.PI * f.wind * t;
     return [r * f.off * Math.cos(a), heightM * (t - 0.5), r * f.off * Math.sin(a), r * f.soft] as const;
   }), ...TORNADO.air } };
@@ -62,5 +68,5 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
 /** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
+  return { name: 'tornado-spiral', body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, arrival: TORNADO.arrival, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
 }

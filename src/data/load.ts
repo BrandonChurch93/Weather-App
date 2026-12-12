@@ -135,6 +135,8 @@ export interface SetOptions {
   mapSteps?: MapSteps | null;
   /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
   gazetteer?: Places | null;
+  /** Live: the set is the device's kept replies, shown before the first round has answered (`deviceSeed`). The warnings are then not yet asked, which is not `source-down`. */
+  seeded?: boolean;
 }
 export interface SetValues {
   way: Way;
@@ -357,7 +359,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
-    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, ownSteps: way === 'showcase' && options.ownSteps === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, ...(options.seeded ? { alertsUnasked: true } : {}), auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, carryPressure: way === 'showcase' && options.carryPressure === true, ownSteps: way === 'showcase' && options.ownSteps === true, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
@@ -952,6 +954,101 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }),
   ]);
   return set;
+}
+
+/**
+ * THE REPLY OF THE ROUND BEFORE STANDS IN FOR A CALL THAT FAILED (12.2: "The newest good reply for each address is
+ * kept ... It is shown only under the limits of 12.1"). FOUND by FRAME, Dec 12, 2026: a later round of Live in which
+ * api.weather.gov alone failed (the data repo answered, so the round was not `offline`) put its empty replies in
+ * the place of the set on screen, and the temperature, the hours and the week a visitor was reading went out.
+ * A place's readings and its forecast are taken from the round before when this round has no reply for the same
+ * file: its call failed, or it was never made because the place's POINT or STATIONS call failed first (those two
+ * are taken too: they say where the place's grid and stations are, and are kept 7 days on the device in any case).
+ * The limits stay where they were: a reading walks the ladder by its own time (3.2: fresh under 90 minutes, then
+ * `stale` with its time, gone at 12 hours) and a forecast is dropped at 24 hours by its `updateTime` (values.ts,
+ * `FORECAST_OLD_MS`). Never the warnings: a failed ALERTS call shows no storm (8.6). Not the data repo's files,
+ * which keep their own (6.5). A first form: held for the visit, not on the device. Gives the files taken.
+ */
+const HELD_OVER = /^(points|stations|obs|obslist|hourly|forecast|grid)\//;
+export function withHeldReplies(fresh: RawSet, before: RawSet | null | undefined): string[] {
+  const taken: string[] = [];
+  if (!before) return taken;
+  for (const [file, held] of Object.entries(before.files)) {
+    if (!HELD_OVER.test(file) || held === null || held === undefined) continue;
+    if (fresh.files[file] !== null && fresh.files[file] !== undefined) continue;
+    fresh.files[file] = held;
+    taken.push(file);
+  }
+  return taken;
+}
+
+// ---- The replies the device keeps between visits (12.2) ----
+
+/** A reply as the device keeps it: the instant it was fetched, and the reply. */
+export interface DeviceReply {
+  atMs: number;
+  reply: unknown;
+}
+/**
+ * The device's store of replies, by the file's path in a set. It answers later, not at once (the browser's is
+ * IndexedDB: a place's replies are over the room `Kept` has). Any of the three may fail; nothing is kept then.
+ */
+export interface ReplyStore {
+  all(): Promise<Record<string, DeviceReply>>;
+  put(replies: Record<string, DeviceReply>): Promise<void>;
+  drop(files: readonly string[]): Promise<void>;
+}
+/** A kept reply this old is not shown and is dropped: the age at which a reading is no longer given (3.2, 12.1). */
+export const DEVICE_REPLY_OLD_MS = 12 * 3600000;
+/** An unchanged reply is written again this often, so that its kept instant does not grow old in a page left open. */
+export const DEVICE_REWRITE_MS = 3 * 3600000;
+
+/**
+ * THE WEATHER OF THE LAST VISIT, UNTIL THIS ONE ANSWERS (12.2: "The newest good reply for each address is kept on
+ * the device with the time it was fetched ... It is shown only under the limits of 12.1"; kit/09-QA-GAUNTLET.md
+ * P12: "With the network cut after one visit ... the stored data shows with the Updated words"). Before this a
+ * page opened with no connection, or with the weather service down, had nothing to show but two lines.
+ * Gives the kept replies under 12 hours old as a set for the places asked, when it holds the POINT and a forecast
+ * of the place in view (the first asked for); null when it does not. The values keep their own limits (a reading by its time, a forecast
+ * by its `updateTime`). `old` names the files past the age, to be dropped. Never the warnings.
+ */
+export function deviceSeed(places: readonly LivePlace[], kept: Record<string, DeviceReply>, nowMs: number): { set: RawSet | null; old: string[] } {
+  const files: Record<string, unknown> = {};
+  const old: string[] = [];
+  for (const [file, entry] of Object.entries(kept)) {
+    const age = isObject(entry) && typeof entry.atMs === 'number' ? nowMs - entry.atMs : null;
+    if (age !== null && age >= 0 && age < DEVICE_REPLY_OLD_MS && HELD_OVER.test(file) && entry.reply !== null && entry.reply !== undefined) files[file] = entry.reply;
+    else old.push(file);
+  }
+  const has = (file: string): boolean => files[file] !== null && files[file] !== undefined;
+  // The place in view is the first asked for: without its own replies the kept set would open on a place with no weather.
+  const view = places[0];
+  const stands = view !== undefined && has(path.point(view.id)) && (has(path.hourly(view.id)) || has(path.forecast(view.id)));
+  return { set: stands ? { manifest: liveManifest(places), files } : null, old };
+}
+
+/** What tells one reply of a file from the next without reading it whole: the source's own time inside it. */
+function replyMark(file: string, reply: unknown, nowMs: number): string {
+  const properties = isObject(reply) && isObject(reply.properties) ? reply.properties : null;
+  const first = isObject(reply) && Array.isArray(reply.features) && isObject(reply.features[0]) && isObject(reply.features[0].properties) ? reply.features[0].properties : null;
+  const own = textOf(properties?.updateTime) ?? textOf(properties?.timestamp) ?? textOf(first?.timestamp) ?? '';
+  return `${Math.floor(nowMs / DEVICE_REWRITE_MS)}|${own}|${isObject(reply) && Array.isArray(reply.features) ? reply.features.length : ''}|${file}`;
+}
+/**
+ * The replies of a round to write to the device: a place's own files that answered in this round (not those the
+ * round before stood in for, `taken`), and not one whose mark is the mark last written. `written` is the
+ * caller's, for the visit.
+ */
+export function deviceWrites(raw: RawSet, taken: readonly string[], written: Map<string, string>, nowMs: number): Record<string, DeviceReply> {
+  const out: Record<string, DeviceReply> = {};
+  for (const [file, reply] of Object.entries(raw.files)) {
+    if (!HELD_OVER.test(file) || reply === null || reply === undefined || taken.includes(file)) continue;
+    const mark = replyMark(file, reply, nowMs);
+    if (written.get(file) === mark) continue;
+    written.set(file, mark);
+    out[file] = { atMs: nowMs, reply };
+  }
+  return out;
 }
 
 // ---- The slot the screens read through ----
