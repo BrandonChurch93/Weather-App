@@ -120,10 +120,13 @@ export const BILLOWS = {
    * the same `glowU` the height where the glow begins to end rises from `glowV[0]` to `glowRightFrom`. Under it there
    * (MEASURED by a picture of the card's own places: the near card covers the frame whole, so the smoke there was
    * thick and brown) the field stands higher by `glowRightStands`, is coloured as smoke thinner by `glowRightPale`,
-   * and is lit `glowRightGain` times by day (by the day's share of the glow; as written at night). Behind type the
+   * and is lit `glowRightGain` times: by day only, whole with the sun at and over `glowRightSunDeg[1]` (and where the
+   * height is not known), none at and under `glowRightSunDeg[0]` (MEASURED 9:58 AM MT with the day's share of the glow
+   * in its place: at 7:40 PM the scene's shade is shallow, as the sky behind is dim, and Desktop's type on the bright
+   * smoke fell to 1.75 to 1; so toward dusk the right is as it was). Behind type the
    * smoke gives up what the scene's one soft shade asks (../shared/shade.ts), so the pale smoke is no ground for type. By eye.
    */
-  glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7,
+  glowRightFrom: 0.34, glowRightStands: 0.04, glowRightPale: 0.24, glowRightGain: 1.7, glowRightSunDeg: [12, 30],
   /** And it is dimmer to the left (the same picture: the dark mass comes down to the sea there; and the hero's small line stands on that ground, MEASURED 3.02 to 1 on main 17a7c00e, the least of the page): left of `glowLeftU[0]` across the card the foot keeps `glowLeft` of its glow over one, whole from `glowLeftU[1]` on. */
   glowLeftU: [0.28, 0.5], glowLeft: 0.35,
   /**
@@ -177,7 +180,7 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // the roll a loop (tiles), the loop's share, how much of it shows (the arrival). uDark: how far the thick smoke goes to black. uMore: how much higher the field stands (the event gust).
 export const BILLOWS_FRAG = /* glsl */ `precision highp float;
 ${SHADE_GLSL}
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow;
+varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform vec3 uHorizonLight, uZenithLight; uniform vec4 uLayer, uFlow; uniform float uDark, uMore, uLevel, uHue, uGlow, uBright;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 float field(vec2 q, float t){
   vec3 p = vec3(q.x - uFlow.x * t, q.y - ${f(B.rise)} * t, uLayer.z + uFlow.y * t);
@@ -201,7 +204,7 @@ void main(){
   stands += ${f(B.mass)} * inMass;
   float right = smoothstep(${f(B.glowU[0])}, ${f(B.glowU[1])}, u);
   float high = smoothstep(mix(${f(B.glowV[0])}, ${f(B.glowRightFrom)}, right), mix(${f(B.glowV[1])}, ${f(B.glowRight)}, right), v);
-  float peach = right * (1.0 - high);
+  float peach = right * (1.0 - high) * uBright;
   stands += ${f(B.glowRightStands)} * peach;
   float d = smoke(q), x = d + stands + uMore, xc = x - ${f(B.glowRightPale)} * peach;
   float lit = clamp(0.5 + ${f(B.gain)} * (d - smoke(q + ${f(B.step)} * vec2(${f(B.toLight[0])}, ${f(B.toLight[1])}))), 0.0, 1.0);
@@ -210,7 +213,7 @@ void main(){
   vec3 brown = mix(${v3(B.brown)}, mix(${v3(B.ash)}, ${v3(B.rust)}, smoothstep(${f(B.rustU[0])}, ${f(B.rustU[1])}, u)), high);
   vec3 body = mix(mix(${v3(B.pale)}, brown, smoothstep(${f(B.thin[0])}, ${f(B.thin[1])}, xc)), mix(brown, ${v3(B.black)}, uDark), smoothstep(${f(B.core[0])}, ${f(B.core[1])}, xc));
   vec3 col = body * light * mix(${f(B.shade)}, 1.0, lit) * mix(1.0 + (uGlow - 1.0) * mix(${f(B.glowLeft)}, 1.0, smoothstep(${f(B.glowLeftU[0])}, ${f(B.glowLeftU[1])}, u)), ${f(B.glow[1])}, high);
-  col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach * (uGlow - 1.0) / ${f(B.glow[0] - 1)};
+  col *= 1.0 + (${f(B.glowRightGain)} - 1.0) * peach;
   ${shadeSceneLine('col')}
   float edges = smoothstep(0.0, ${f(B.side)}, u) * smoothstep(0.0, ${f(B.side)}, 1.0 - u) * (1.0 - smoothstep(${f(1 - B.topFade)}, 1.0, v)) * smoothstep(0.0, ${f(B.footFade)}, v);
   gl_FragColor = vec4(col, smoothstep(${f(B.edge[0])}, ${f(B.edge[1])}, x) * edges * uLayer.w * uFlow.w);
@@ -258,6 +261,13 @@ export function billowHue(sunDeg: unknown): number {
   return 1 - (1 - B.duskHue) * under;
 }
 
+/** How far the right of the orb is bright at a sun height: whole at and over `glowRightSunDeg[1]` (and where the height is not known), none at and under `glowRightSunDeg[0]`, eased between. */
+export function billowBright(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  const t = Math.min(1, Math.max(0, (sunDeg - B.glowRightSunDeg[0]) / (B.glowRightSunDeg[1] - B.glowRightSunDeg[0])));
+  return t * t * (3 - 2 * t);
+}
+
 /** The factor on the smoke's light at a card's foot at a sun height: `glow[0]` at and over `glowSunDeg[1]` (and where the height is not known), 1 at and under `glowSunDeg[0]`, eased between. */
 export function billowGlow(sunDeg: unknown): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return B.glow[0];
@@ -285,7 +295,7 @@ export function cardModel(object: WorldObject, eye: readonly [number, number, nu
 export function createBillowsDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const material = new ShaderMaterial({ vertexShader: BILLOWS_VERT, fragmentShader: BILLOWS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
-    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] } } });
+    uniforms: { uLayer: { value: new Vector4() }, uFlow: { value: new Vector4() }, uDark: { value: 1 }, uMore: { value: 0 }, uLevel: { value: B.level }, uHue: { value: 1 }, uGlow: { value: B.glow[0] }, uBright: { value: 1 } } });
   const mesh = new Mesh(new PlaneGeometry(1, 1), material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const door = new Camera();
@@ -319,6 +329,7 @@ export function createBillowsDrawer(context: PartContext): PartDrawer {
       material.uniforms.uLevel!.value = B.level * billowNight(sunDeg);
       material.uniforms.uHue!.value = billowHue(sunDeg);
       material.uniforms.uGlow!.value = billowGlow(sunDeg);
+      material.uniforms.uBright!.value = billowBright(sunDeg);
       for (const object of pass.objects) {
         const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
         if (!(w > 0) || !(h > 0)) continue;
