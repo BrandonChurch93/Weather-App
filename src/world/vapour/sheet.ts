@@ -61,13 +61,13 @@ export const SHEET = {
  */
 export const PLUME = {
   /** The streaks: the tile's width across a card and the strands' width (the wisp's are `across` and `strand`), and the whole lengths of its read the pattern travels a loop (under the reduced-motion word the loop's share handed runs at half rate, 3.10: "at half the speed"). */
-  across: 6, strand: 0.5, travel: 2,
+  across: 12, strand: 0.35, travel: 2,
   /** The light: the sky's share of the frame's two lights (the wisp's is `skyShare`): a blizzard's spray is lit by its sky, not by a sun it does not see. */
   skyShare: 0.8,
   /** The card's four as the text reads them: the tile's stretch along the wind, the tiles and the turns along a card (whole, so the loop closes), the veil's half width. */
-  card: [0.3, 2, 1, 0.5],
+  card: [0.15, 2, 0, 0.38],
   /** The cover of a card at its densest, and how fast it thins along the card: the cover halves this many times from the foot to the end (spray thins as it travels; the wisp's and the other rows' cards do not thin: 0). */
-  cover: 0.28, thin: 3.5,
+  cover: 0.48, thin: 2.5,
   /** THE ARRIVAL: the cover stands at the share of the object's vapour to this power. The sheet's light is many times the sky's (`SHEET.level`), so a card reads whole long before its cover does: by the share alone the plume stood near whole at a quarter of its ramp (MEASURED Dec 11, 2026, Sunny to Blizzard, 9 instants of the ramp). THE SHARE IS THE WHOLE WAY'S (the same day, the lead's order of 6:41 PM MT): the mean of the object's vapour and glass, which the mover runs one after the other, so the cover rises over both beats of the way and not over the vapour's alone (by the vapour's alone it went 0.51 to 1 in a tenth of a second of a change of kind, six frames, and fell as fast on leaving). */
   ramp: 3,
   /**
@@ -82,6 +82,14 @@ export const PLUME = {
    * film's close view the fan read as a white lump of cotton on the cloud's right edge): the fan is narrower and nearer
    * the wind's line (turns -18, -7 and 4 degrees, widths 0.75 to 0.65), its cover lower and thinning along each card
    * (cover, thin), its streaks finer (across), so it leaves the lobe as a streaked veil of spray that thins as it goes.
+   * THE FIFTH FORM (Dec 12, 2026, 12:47 AM MT, order 278; SEEN on Desktop Now: a small grey patch with a hole in it
+   * beside the lobe, no streaks): the cards stand as they did; the text's numbers are the streaks' now. across 6 to
+   * 12 and the tile's stretch 0.3 to 0.15 (fine long streaks along the wind), the turns 1 to 0 (a straight centre
+   * line, as the bands': with one turn and thin strands the two strands crossed as a loop), strand 0.5 to 0.35, the
+   * veil's half width 0.5 to 0.38 (the top fades before the card's side), cover 0.28 to 0.48 and thin 3.5 to 2.5
+   * (whiter at the lobe, reaching further). Drawn and not taken: strand 0.25 at across 6 (two curled ribbons).
+   * WRONG STILL: three blades with air between more than one torn fan; no lit top and shaded underside; it ends
+   * short of the picture's, which runs out of the frame.
    */
   cards: [[-2.4, -0.5, -18, 1.68, 0.75, 0.85, 0.8, 0.5], [-2.4, -0.3, -7, 1.6, 0.7, 0.48, 0.9, 0.75], [-2.4, -0.1, 4, 1.58, 0.65, 0.11, 1, 1]],
   /**
@@ -90,6 +98,17 @@ export const PLUME = {
    * plane, and a card with less than `least` of its length left is not drawn.
    */
   ring: { part: 'hour-ring', value: 'hour', clear: 0.5, least: 0.2 },
+  /**
+   * THE FAN IN THE RING (Dec 12, 2026, 1:04 AM MT, order 278; SEEN on iPad and iPhone: no plume at all). Along the
+   * wind's line the ring leaves a card 0.07 of the sculpture's width past the lee lobe, which is inside the card's own
+   * fade, so where the frame holds the ring the row is these cards (the same eight numbers a card): short, their feet
+   * at the lobe's lower edge, turned 30 to 60 degrees down the wind, where the ring leaves two to three times the
+   * room; wide enough to join as one fan; their share of the cover twice the open row's (the sky behind them there is
+   * pale). A short card reads half a tile and travels four of its lengths a loop (their product whole, so the loop
+   * closes), so its streaks stay long and fast. WRONG STILL: it reads as a fringe hung under the lobe more than
+   * spray torn off it; its streaks are straight; it is a sixth of the sculpture's width long.
+   */
+  inRing: { cards: [[-1.74, -1.28, -60, 0.7, 0.9, 0.85, 2, 0.6], [-1.4, -1.25, -45, 0.5, 0.8, 0.48, 2, 0.8], [-1.15, -1.0, -30, 0.36, 0.7, 0.11, 2, 1]], tiles: 0.5, travel: 4 },
   /** The first card of the row a level draws (a capture is `final`): a card is a draw, and the frame's draws have a line by level (config tiers.budgets). Medium keeps the two at the glass; low draws none (the lead's ruling of 6:11 PM MT, Dec 8, 2026). */
   levelFrom: { final: 0, high: 0, medium: 1, low: 3 },
   /** The pass it is drawn in: after the glass, not in the sea's mirror. */
@@ -218,17 +237,18 @@ const model = new Matrix4(), card = new Matrix4(), ride = new Matrix4(), size = 
 
 /** The plume's drawer: its cards in each object's box as handed, along the box's own width (the wind is from screen left, MOTION 3.0). */
 export const createPlumeSheetDrawer = (context: PartContext): PartDrawer => sheetDrawer(context, P.passes, [P.across, P.strand, P.travel, P.skyShare], (pass, u, matrix, draw) => {
-  (u.uStreak!.value as Vector4).z = P.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
-  (u.uCard!.value as Vector4).set(...P.card); u.uThin!.value = P.thin;
   // THE HOURS' RING, where the frame holds one: its hours stand nearer the eye than the sculpture, so each is carried along its line of sight onto a plume's plane.
   const hours = pass.frame.objects.filter((one) => one.part === P.ring.part && typeof one.values[P.ring.value] === 'number'), count = hours.length, eye = pass.frame.camera.position;
+  const cards = count > 0 ? P.inRing.cards : P.cards;
+  (u.uStreak!.value as Vector4).z = count > 0 ? P.inRing.travel : P.travel; // whole under the reduced word too: the loop's share handed is the half-rate one (lit)
+  (u.uCard!.value as Vector4).set(P.card[0]!, count > 0 ? P.inRing.tiles : P.card[1]!, P.card[2]!, P.card[3]!); u.uThin!.value = P.thin;
   for (const o of pass.objects) {
     let cx = 0, cy = 0, reach = 0;
     const seen = hours.map((one) => { const t = (eye[2] - o.at.position[2]) / (eye[2] - one.at.position[2]); return [eye[0] + (one.at.position[0] - eye[0]) * t, eye[1] + (one.at.position[1] - eye[1]) * t, P.ring.clear * one.box[0] * one.at.scale[0] * t] as const; });
     for (const [x, y] of seen) { cx += x / count; cy += y / count; }
     for (const [x, y, clear] of seen) reach += (Math.hypot(x - cx, y - cy) - clear) / count;
     const w = o.box[0] * o.at.scale[0], h = o.box[1] * o.at.scale[1], k = P.cover * (o.arrival ? (0.5 * (o.arrival.vapour + o.arrival.glass) * o.arrival.opacity) ** P.ramp : 1);
-    for (const [x, y, turn, long, wide, seed, share, tone] of P.cards.slice(P.levelFrom[pass.frame.format.tier])) {
+    for (const [x, y, turn, long, wide, seed, share, tone] of cards.slice(P.levelFrom[pass.frame.format.tier])) {
       const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD), fx = o.at.position[0] + x * w / 2 - cx, fy = o.at.position[1] + y * h / 2 - cy, b = fx * c + fy * s, d = b * b - fx * fx - fy * fy + reach * reach;
       const part = count > 0 ? Math.min(1, Math.max(0, d > 0 ? (Math.sqrt(d) - b) / (long * w) : 0)) : 1;
       if (part < P.ring.least) continue;
