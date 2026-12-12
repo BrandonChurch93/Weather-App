@@ -966,4 +966,11 @@ export const WATER = {
   // MEASURED on trials over 043efd7f at 11 PM (rows, columns): Desktop with 0.15: 0.87, 1.17 on the left and
   // 1.75, 1.72 on the right (the picture 1.40, 1.49).
   farPatch: { gain: 0.12, tileM: [4, 4], centre: 0.5, soft: 0.25, fromM: [0.9, 1.3], turns: 1, slice: 0.19 },
+  // The sea under reduced motion (kit/spec/MOTION.md, 2.2: "Reduced motion. Swell at half height; rings stay; crowns
+  // become low dimples; no spray."; law M10: "objects keep only slow ambient motion"). Until Dec 11, 2026 the sea
+  // had no word for it: a visitor whose device asks for reduced motion saw the same sea as any other. `swell`: the
+  // long set's slope in the sea's tile, times this, so every read of the tile has the swell at half its height; the
+  // slope the long set loses at each level of the tile goes by its square. The fine set, the rings and the wind's
+  // glints are not moved. A first form: the crowns are the rain's, and the storm's spray is not yet a part.
+  reduced: { swell: 0.5 },
 };

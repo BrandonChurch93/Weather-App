@@ -21,13 +21,14 @@ ${GUARD}
 varying vec2 vUv;
 uniform vec4 uSeaA[NS], uSeaB[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop
 uniform float uSeaPhA[NS], uSeaPhB[NS]; uniform float uSeaLoop;
+uniform float uSeaCalm; // the long set's slope times this: 1, or the swell's share under reduced motion (see settings, reduced)
 void main(){
   vec2 a = vec2(0.0), b = vec2(0.0);
   for(int i = 0; i < NS; i++){
     a += safeNormalize2(uSeaA[i].xy) * uSeaA[i].z * sin(6.28318530718 * (dot(uSeaA[i].xy, vUv) - uSeaA[i].w * uSeaLoop) + uSeaPhA[i]);
     b += safeNormalize2(uSeaB[i].xy) * uSeaB[i].z * sin(6.28318530718 * (dot(uSeaB[i].xy, vUv) - uSeaB[i].w * uSeaLoop) + uSeaPhB[i]);
   }
-  gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
+  gl_FragColor = vec4(a * uSeaCalm, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
 export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop, hueBy: number = WATER.steepCam.hueBy.desktop): string { return /* glsl */ `
@@ -42,6 +43,7 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
+uniform float uSeaCalm;    // the long set's slope is times this in the tile (see settings, reduced), so what it lost is times its square
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
@@ -159,7 +161,7 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${f(WATER.tileGain, 2)});
     }
     // The storm sea (./storm.ts): the waves steeper, a swell of its own and the white of its crests; nothing read with no storm.${STORM_SLOPE_GLSL}    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
-    float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
+    float lost = lostAt(uLostA, lodA) * uSeaCalm * uSeaCalm + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${f(WATER.columnLevel, 2)})).rg - 0.5) * chop.x / ${f(WATER.tileGain, 2)};
     float hollowAt = 0.0; // the dark under a fresh landing (see settings, HOLLOW)
