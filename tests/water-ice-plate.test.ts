@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { ICE_PLATE } from '../src/world/water/ice';
+import { ICE_PLATE, ICE_PLATE_COLOUR_GLSL } from '../src/world/water/ice';
 
 // The plate of ice on the water (the part `ice-plate` of the unit `ice`; the lead's D300 and his word of Dec 6,
 // 3:29 PM MT): drawn by the sea's own pass, with no pass, no target and no body of its own. With no plate in the
@@ -54,5 +54,18 @@ describe('the plate of ice in the sea', () => {
     expect(i.pointPx[0]).toBeGreaterThan(0); expect(i.pointPx[1]).toBeGreaterThan(i.pointPx[0]);
     expect(i.imageTall).toBeGreaterThanOrEqual(1);
     expect(i.grainM[0]).not.toBe(i.grainM[1]);
+    expect(i.hue).toBeGreaterThanOrEqual(0); expect(i.hue).toBeLessThanOrEqual(1);
+    expect(i.over).toBeGreaterThanOrEqual(1); // the frost is never darker than the wet face beside it
+    expect(i.patchFrom[0]).toBeLessThan(i.patchFrom[1]);
+    expect(i.clear).toBeGreaterThan(0); expect(i.clear).toBeLessThanOrEqual(1);
+  });
+  it('is a pale sheet in any sky: the frost keeps a share of the light\'s colour and is held over the wet face\'s own read, on the top and on the wall', () => {
+    expect(ICE_PLATE_COLOUR_GLSL).toMatch(/iceFill = mix\(vec3\(dot\(iceFill, vec3\(0\.2126, 0\.7152, 0\.0722\)\)\), iceFill, /);
+    expect(ICE_PLATE_COLOUR_GLSL).toMatch(/vec3 iceLeast = mix\(vec3\(dot\(sky, [^;]*\), sky, [^;]*;/);
+    expect(ICE_PLATE_COLOUR_GLSL).toMatch(/vec3 iceBody = max\([^;]*, iceLeast\);/);
+    expect(ICE_PLATE_COLOUR_GLSL).toMatch(/vec3 iceSide = max\([^;]*, iceLeast\);/);
+    // The clear ice is darkened before the frost is laid over it, and only on the plate.
+    expect(ICE_PLATE_COLOUR_GLSL.indexOf('* ice; // clear ice')).toBeLessThan(ICE_PLATE_COLOUR_GLSL.indexOf('col = mix(col, iceTop, iceCover);'));
+    expect(ICE_PLATE_COLOUR_GLSL.indexOf('* ice; // clear ice')).toBeGreaterThan(0);
   });
 });

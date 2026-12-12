@@ -54,11 +54,17 @@ export const RELIEF_KIND = { baseTexels: 14, baseShare: 0.35, ridgeOverTexels: 8
  * piece shorter than `shorterTexels` (about 74 km) or nowhere as strong as `strong` left out, drawn as a lip `lipM` of ground
  * high under a bell `lipTexels` wide on a flank `flankM` under `flankTexels`. `near`: a crest is judged against the ground
  * near it, so the East's low long ridges stand as the West's high ones do. A lip twice as high and wider drew as worms with
- * broad dark sides (MEASURED by a look, Dec 6, 2026).
+ * broad dark sides (MEASURED by a look, Dec 6, 2026). `near.noneM`: where the ground stands less than this from its own wide
+ * mean (under the same bell), it is a plain and holds no crest's line. SEEN Dec 12, 2026 on the capture page beside approved
+ * Desktop 09: the plains from the Dakotas to Texas and about Chicago carried short raised squiggles, each a lip found in
+ * near flat ground, where the picture's plain is smooth. At 30 they are gone there; the Appalachians, the Ozarks and the
+ * West keep theirs, and the Storm page's frame over Atlanta is the same to the byte's hash (MEASURED, Desktop, capture).
+ * A FIRST FORM: a line that runs from hills onto a plain is cut where the plain begins, and the pieces left shorter than
+ * `shorterTexels` go with it.
  */
 export const RELIEF_BAND = {
   narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150,
-  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45 } },
+  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45, noneM: 30 } },
 } as const;
 
 /** The whole reading, as the baked land's samplers take it. */
@@ -571,6 +577,10 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   that rains and has none of its own; any other kind: none): its top at `top` of the jar's height (0: no air), its
  *   `colour` times the frame's horizon light (never over 1), laid over the frame so that it hides what is behind it
  *   by as much as it lights; and what it says of the form in place of `mist`, the form of a low mist:
+ *   `most`: over 1, the air is a body of its own colour: it takes the strength of the horizon light and not its hue,
+ *     its light may be this much in the frame's measure, and it hides what is behind it by its cover (./valleys.ts);
+ *   `bumps`: over 0, the top's lift is this many round heads from glass to glass, the walls' nearly one over another
+ *     (`lean` apart), in place of the sine along each wall;
  *   `cover`: what a wall covers of what is behind it at the plate (an inner wall less toward its two sides);
  *   `fall`: the cover falls with height by this power of the height left, to nothing at the top;
  *   `rise`: and grows by this much of itself over the height (0: thickest at the plate);
@@ -588,8 +598,13 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   with straight sides short of the glass: a grey box in a jar. A SECOND FORM (the same day): as wide as the jar,
  *   thickest at the plate, its top lifted and lumped as a mist's is, and an `edge`: the outer wall thins toward the
  *   glass and the inner walls sooner (./dome-inside.ts), so no upright line stands at a wall's end. Still one grey.
+ *   A THIRD FORM (the same day; approved 16: a white fog, soft at its top): white by `most` in the dusk's blue
+ *   light, its sides still thinning toward the glass (whole to the glass it stood as a white box with an upright
+ *   edge short of the glass's outer line: SEEN and left), its cover falling sooner with height so the top is soft,
+ *   its top two low heads (`bumps`) in place of the peaks.
  *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
- *   jar): the fog's form, lower and at less cover, in a warm colour kept under the frame's light's limit.
+ *   jar): the fog's form, lower and at less cover, in a warm colour kept under the frame's light's limit; in the
+ *   third form warm by its own hue (`most`), not by what the limit left of it.
  *   THE DROPS ON THE GLASS, A FIRST FORM (Dec 12, 2026, the same order; approved 16: fine drops stand on every jar's
  *   glass, more on the rain's): `drops`: `count` small pale dots on the near half of a jar's wall (`wet`: on the jar
  *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
@@ -607,13 +622,13 @@ export const JARS = {
   lightRadiusM: 0.06,
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1 },
   air: {
-    rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7],
-    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0 },
+    rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
+    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0, most: 1, bumps: 0 },
     kinds: {
-      fog: { top: 0.47, colour: [15, 15, 15], cover: [0.85, 0.6, 0.6], fall: 0.8, lift: 0.24, lump: 1.4, round: 0.1, rise: 0, edge: 1 },
+      fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
       clear_night: { top: 0.3, colour: [0.1, 0.3, 0.7] },
-      sunny: { top: 0.42, colour: [7, 4.2, 2.8], cover: [0.42, 0.3, 0.3], fall: 0.8, lift: 0.24, lump: 1.4, round: 0.1, rise: 0, edge: 1 },
+      sunny: { top: 0.46, colour: [40, 27, 17], most: 1.5, bumps: 2, cover: [0.17, 0.12, 0.12], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.35, rise: 0, edge: 1 },
     },
     wet: { top: 0.22, colour: [1.2, 1.2, 1.3] },
   },

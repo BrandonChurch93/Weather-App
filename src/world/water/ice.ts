@@ -29,10 +29,18 @@ export const ICE_PLATE = {
   // them, and the sun: on a level face for the top, and for the wall by how far it faces the sun, times `key`)
   // times `albedo`. A fit by eye on the one approved picture.
   fill: 4.0, key: 1.5, albedo: [0.5, 0.56, 0.62] as [number, number, number],
+  // Frost is white. It keeps only this share of the colour of the light on it (the rest is that light's grey), and
+  // it is never darker than `over` times what the wet face gives back at the same place (the sea's own read of the
+  // sky there, held to the same share of its colour): under a sky that is deep blue overhead and pale at the line
+  // the plate was one saturated blue disc, darker than the sea round it (KINDS, Dec 12, 2026, the film's close-up).
+  hue: 0.35, over: 1.7,
   // How much of the face that colour covers (the rest is the wet face's mirror), how much of the rim and of the wall.
   // The face's share is times `patch[0]` to `patch[1]` by the world's noise at `patchM` metres to a tile (a still
   // slice): frost lies on the wet face in patches.
   face: 0.5, rim: 0.55, wall: 0.97, patchM: 0.31, patchSlice: 0.71, patch: [0.3, 1.7] as [number, number],
+  // The patches are told apart: the noise is spread from `patchFrom[0]` (no frost) to `patchFrom[1]` (the most) before
+  // it is used, and the clear ice between them is darker than the wet sea, `clear` of it (one looks into the plate).
+  patchFrom: [0.38, 0.62] as [number, number], clear: 0.72,
   // The rim: the frosted band inside the edge, this share of the radius wide.
   rimShare: 0.02,
   // The frost's grain: the rim's and the wall's colour is times `grain[0]` to `grain[1]` by the world's noise read
@@ -121,20 +129,23 @@ export const ICE_PLATE_COLOUR_GLSL = /* glsl */ `
     if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){
       Light iceL = light(p, vec3(0.0, 1.0, 0.0));
       vec3 iceFill = 0.5 * (iceL.zenith + iceL.horizon) * ${f(ICE_PLATE.fill, 3)};
+      iceFill = mix(vec3(dot(iceFill, vec3(0.2126, 0.7152, 0.0722))), iceFill, ${f(ICE_PLATE.hue, 3)}); // frost is white
+      vec3 iceLeast = mix(vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), sky, ${f(ICE_PLATE.hue, 3)}) * ${f(ICE_PLATE.over, 3)}; // never darker than the wet face beside it
       vec3 iceTint = vec3(${ICE_PLATE.albedo.map((v) => f(v, 3)).join(', ')});
       vec2 iceOut = safeNormalize2(iceAt - uIcePlate.xy);
-      vec3 iceBody = (iceFill + iceL.sun * max(iceL.sunDir.y, 0.0)) * iceTint;
-      vec3 iceSide = (iceFill * ${f(ICE_PLATE.wallFill, 3)} + iceL.sun * (${f(ICE_PLATE.key, 3)} * max(dot(iceOut, iceL.sunDir.xz), 0.0))) * iceTint;
+      vec3 iceBody = max((iceFill + iceL.sun * max(iceL.sunDir.y, 0.0)) * iceTint, iceLeast);
+      vec3 iceSide = max((iceFill * ${f(ICE_PLATE.wallFill, 3)} + iceL.sun * (${f(ICE_PLATE.key, 3)} * max(dot(iceOut, iceL.sunDir.xz), 0.0))) * iceTint, iceLeast);
       vec3 icePoint = (iceFill + iceL.sun * ${f(ICE_PLATE.key, 3)}) * iceTint * ${f(ICE_PLATE.point, 3)};
       float iceG1 = textureLod(uNoise, vec3(iceAt / ${f(ICE_PLATE.grainM[0])}, ${f(ICE_PLATE.grainSlice[0])}), 0.0).r;
       float iceG2 = textureLod(uNoise, vec3(vec2(${f(TURN[0], 5)} * iceAt.x - ${f(TURN[1], 5)} * iceAt.y, ${f(TURN[1], 5)} * iceAt.x + ${f(TURN[0], 5)} * iceAt.y) / ${f(ICE_PLATE.grainM[1])}, ${f(ICE_PLATE.grainSlice[1])}), 0.0).r;
-      float icePatch = textureLod(uNoise, vec3(iceAt / ${f(ICE_PLATE.patchM)}, ${f(ICE_PLATE.patchSlice)}), 0.0).r;
+      float icePatch = smoothstep(${f(ICE_PLATE.patchFrom[0], 3)}, ${f(ICE_PLATE.patchFrom[1], 3)}, textureLod(uNoise, vec3(iceAt / ${f(ICE_PLATE.patchM)}, ${f(ICE_PLATE.patchSlice)}), 0.0).r);
       float iceFrostK = mix(${f(ICE_PLATE.grain[0], 3)}, ${f(ICE_PLATE.grain[1], 3)}, 0.5 * (iceG1 + iceG2)) + ${f(ICE_PLATE.glint, 3)} * smoothstep(${f(ICE_PLATE.glintFrom[0], 3)}, ${f(ICE_PLATE.glintFrom[1], 3)}, iceG1 * iceG2);
       float iceWallK = mix(${f(ICE_PLATE.wallFoot, 3)}, ${f(ICE_PLATE.wallLip, 3)}, smoothstep(${f(ICE_PLATE.wallRise[0], 3)}, ${f(ICE_PLATE.wallRise[1], 3)}, iceUp)) + ${f(ICE_PLATE.lip, 3)} * smoothstep(${f(ICE_PLATE.lipFrom, 3)}, 1.0, iceUp);
       vec3 iceTop = iceBody * mix(mix(${f(ICE_PLATE.faceGrain[0], 3)}, ${f(ICE_PLATE.faceGrain[1], 3)}, 0.5 * (iceG1 + iceG2)), iceFrostK, iceRim);
       vec3 iceFace = iceSide * (iceFrostK * iceWallK);
       float iceCover = ice * mix(clamp(${f(ICE_PLATE.face)} * mix(${f(ICE_PLATE.patch[0], 3)}, ${f(ICE_PLATE.patch[1], 3)}, icePatch), 0.0, 1.0), ${f(ICE_PLATE.rim)}, iceRim);
       col *= 1.0 - ${f(ICE_PLATE.lineDark)} * iceLine;
+      col *= 1.0 - ${f(1 - ICE_PLATE.clear, 3)} * ice; // clear ice: darker than the wet sea
       col = mix(col, iceTop, iceCover);
       col = mix(col, iceFace, iceWall * ${f(ICE_PLATE.wall)});
       // The lip's points, on the plate and its wall, and their images drawn out in the water under them.

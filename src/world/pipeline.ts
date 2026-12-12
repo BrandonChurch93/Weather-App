@@ -21,7 +21,7 @@ import { backDress, backMesh } from './glass/back';
 import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { STREAMS, streamsMesh } from './glass/streams';
 import { HURRICANE, hurricaneMesh } from './glass/hurricane';
-import { DROP, dropGlassMesh, dropWater } from './glass/drop';
+import { DROP, DROP_BEAD_DRESS, dropBeadMesh, dropBubbles, dropDrip, dropGlassMesh, dropMist, dropWater } from './glass/drop';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -38,7 +38,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { reflowUp, reflowWeight, relayPlace, relayWave, tapFold } from './water/reflow';
 import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
 import { standTight } from './water/stand'; // the small things' line, apart so the line above stays the water's whole
-import { standFoot, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
+import { slabEdge, standFoot, standSlab, standWeek } from './water/stand'; // the water's line (Dec 12, 2026), apart so the lines above stay as they were
 import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
@@ -508,6 +508,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   });
   bgMat.uniforms.uTight = { value: 0 }; // the small things' line (Tonight's hours' tight images; ./water/stand.ts, standTight), on its own line so the line above stays the water's whole
   bgMat.uniforms.uTightFoot = { value: new THREE.Vector3(0, WATER.tightFoot.band[0], WATER.tightFoot.band[1]) }; // the water's line (Dec 12, 2026): a detail page's tight image, quiet under the interface's rows (./water/stand.ts, standFoot; ./water/settings.ts, tightFoot)
+  bgMat.uniforms.uSlab = { value: 0 }; bgMat.uniforms.uSlabEdge = { value: new THREE.Vector4(0, 0, 0, 0) }; // the water's line (Dec 12, 2026): how far the storm's slab is here (./water/stand.ts, standSlab)
   const sBg = single(new THREE.Mesh(quad, bgMat));
   // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
   const glitterGeo = new THREE.InstancedBufferGeometry();
@@ -1133,8 +1134,22 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
           .multiply(capTmp.makeRotationFromEuler(streamsTurn.set(rad(at.rotation[0]), rad(at.rotation[1]) - rad(MOTION.turnDeg) * Math.cos(by), rad(at.rotation[2]), 'XYZ'))).multiply(capTmp.makeScale(share, dust ? share * STREAMS.dust.tall : share, share));
         // Humidity's water (./glass/drop.ts, `dropWater`): the top at the height the staged drop carries, in the frame of the mesh as it was made.
         if (part === 'drop') { const held = object.values.level; dress.level(...dropWater(one.wide, (object.box[1] * at.scale[1]) / share, typeof held === 'number' ? held : DROP.water.noLevel, envU.uLoop.value, pass.frame.reducedMotion === true)); }
+        if (part === 'drop') dress.bubbles(dropBubbles(one.wide, (object.box[1] * at.scale[1]) / share, typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value)); // Humidity's bubbles, by the loop's place
+        if (part === 'drop') dress.mist(...dropMist(typeof object.values.mist === 'number' ? object.values.mist : undefined, envU.uLoop.value, pass.frame.reducedMotion === true)); // Humidity's mist over the water
         formed(dress, object);
         dress.draw({ name: pass.name, camera: c }, capModel);
+        // Humidity's drip (./glass/drop.ts, `dropDrip`): a bead of the same glass that swells in the hanging bead, lets go and falls to the sea (the stage's level 0), where it ends.
+        if (part === 'drop') {
+          const tall = (object.box[1] * at.scale[1]) / share, drip = dropDrip(typeof object.values.level === 'number' ? object.values.level : DROP.water.noLevel, envU.uLoop.value, loopSec, MOTION.g, RAIN.S, pass.frame.reducedMotion === true);
+          dripAt.set(0, -tall / 2 + DROP.bead * tall, 0).applyMatrix4(capModel);
+          if (drip && drip[1] > 0 && dripAt.y - drip[0] > 0) {
+            let bead = dropBeads.get(level);
+            if (!bead) dropBeads.set(level, bead = dressGlass(r, dropBeadMesh(tall), DROP_BEAD_DRESS));
+            bead.level(0, 0, 0, 0); bead.mist(0, 0);
+            formed(bead, object);
+            bead.draw({ name: pass.name, camera: c }, capModel.makeTranslation(dripAt.x, dripAt.y - drip[0], dripAt.z).multiply(capTmp.makeScale(share * drip[1], share * drip[1], share * drip[1])));
+          }
+        }
       }
     }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
@@ -1179,6 +1194,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
+  const dropBeads = new Map<Level, GlassDress>(), dripAt = new THREE.Vector3(); // Humidity's falling bead (./glass/drop.ts), a cut each, made on the first frame one falls
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
   const streams = new Map<string, { cuts: Map<Level, GlassDress>; wide: number }>(), streamsTurn = new THREE.Euler(); // the wind sculpture (./glass/streams.ts), by part: its three cuts
   /** A body formed as far as its own arrival says (MOTION 9.1); whole where the frame hands none. */
@@ -1296,6 +1312,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const [at, share] = pawNow(frame.events, frame.reducedMotion === true); (bgMat.uniforms.uPaw.value as THREE.Vector2).set(at, share * acrossKinds(frame.air, (kind) => [pawShare(kind)])[0]); } // the water's: the cat's paw of a gust (./water/paw.ts); 0 with no gust
     bgMat.uniforms.uSwellLow.value = acrossKinds(frame.air, (kind) => [swellLow(kind)])[0] * byLayout((l) => [WATER.nightSwell.by[l]])[0]; // the water's: the night's level streaks (see WATER.nightSwell), by this layout's share
     { const close = closeOf(cam.position.x, cam.position.z, standM), [fallFrom, swellGain, swellLonger] = acrossKinds(frame.air, (kind) => seaCloseTimes(kind, close)), swell = bgMat.uniforms.uSwell.value as THREE.Vector4; (bgMat.uniforms.uSteep.value as THREE.Vector2).x = byLayout((l) => [WATER.steepFall[l][0]])[0] * fallFrom; swell.x = WATER.closeSwell.timesLonger * swellLonger; swell.y = WATER.closeSwell.gain * swellGain; } // the water's: the sea with the camera close, by kind (./water/sunny.ts, SUNNY_SEA.close); the layout's own numbers on its own screen
+    bgMat.uniforms.uSlab.value = standSlab(frame.objects); (bgMat.uniforms.uSlabEdge.value as THREE.Vector4).fromArray(slabEdge(frame.objects)); // the water's line (Dec 12, 2026): the sea under the storm's slab keeps the sky to the frame's foot (./water/stand.ts, standSlab; WATER.slabFoot); 0 without the slab
     seaMat.uniforms.uSeaCalm.value = seaCalm(frame.reducedMotion === true); // the water's: the swell at half height under reduced motion (./water/reduced.ts; MOTION 2.2)
     const warmDusk = byAlt(warmDuskShare), stormLook = acrossKinds(frame.air, (kind) => seaStormLook(kind, warmDusk)); // the water's: the storm sea by kind, all 0 for every kind but a storm's (./water/storm.ts)
     bgMat.uniforms.uStorm.value = stormLook[0];

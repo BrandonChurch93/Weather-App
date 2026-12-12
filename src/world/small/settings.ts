@@ -189,6 +189,22 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  */
 export const NIGHT_HOUR = { code: 'I09', cloud: { ring: 3, box: 1 }, /** By night the list's moon behind the cloud holds the list moon's own still glows (GLEAM.listMoonGlow), times this; by day none (its line reads on the day's sky). */ listGlow: 1, /** Only the glows up to here along the crescent: past it the cloud stands before the moon and a glow there read as a smear at the tip. */ glowUpTo: 0.6 } as const;
 export const MOON_LINE = { ring: 6, list: 72, behind: { I15: 'moon', I19: 'joined' } as Readonly<Record<string, string>> } as const;
+/**
+ * The hours list by night (Desktop Now; fault rows 415 and 441: by night the list's moon stood a dark grey shape and its stars dim slate specks on the near black sky, because a small body's glass
+ * is lit by the sun and the sky and the night has neither). By night the two carry their own light, on NIGHT_LINE's ramp (none from the horizon up, all of it at `fullDeg`):
+ * `star`: the heart of each list star in a colour of its own (`own`, linear light; by day it stands in place of the sun's colour at GLEAM.star's small amount), `amount` times as strong and
+ * `radius` times as wide by night, so each star is lit from its heart out to its points and still rises and falls in its turn (MOTION 4.4). `moon`: the list moon's still glows
+ * (GLEAM.listMoonGlow) `glows` times as strong by night, and the wide band along the crescent's middle (the glow at `bandAt`) `band` times more, so the whole crescent is lit glass.
+ * MEASURED Dec 12, 2026, 6:28 AM MT (Desktop Now under Clear night, frame 600, numpy over the PNG, the pixels of an icon's box brighter than 40 of 255; count; mean; brightest): the 1 AM
+ * stars before 652; 49, 59, 82; 78, as set (amount 14, radius 3) 767; 104, 109, 121; 218 (trials: amount 10 read dim, 30 a flat white, radius 6 a halo past the points); the 11 PM moon
+ * before 353; 83, 76, 77; 134, as set (glows 3, band 6) 916; 122, 112, 111; 183 (trials: band 1 half lit, band 10 a matte cream with no shade). The picture's list stars at dusk
+ * (Desktop 01): 120, 127, 141. No approved picture shows the list by night. Not the picture's glass: a lit heart and a soft cream body where the dusk picture has fine bright lines; the
+ * moon's light is the dusk gleam's cream, not silver.
+ * The list's moon behind its cloud (NIGHT_HOUR.code) takes the same lift on the glows it keeps (those up to NIGHT_HOUR.glowUpTo; index.ts BEHIND_BAND_AT names its band): MEASURED Dec 12, 2026,
+ * 7:14 AM MT (Desktop Now under Partly cloudy night, frame 600, the 11 PM moon's box, brighter than 40 of 255): before 111; 66, 68, 80, now 276; 109, 103, 106. Its lower end, past
+ * `glowUpTo`, stays dark behind the cloud.
+ */
+export const LIST_NIGHT = { star: { own: [1.25, 1.3, 1.5] as const, amount: 14, radius: 3 }, moon: { glows: 3, band: 6, bandAt: 2 } } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
