@@ -77,6 +77,8 @@ uniform vec4 uRunBrown; // the thick dust's colour (brown), and the least share 
 uniform vec4 uRunLight; // the tan's light (the fills' share), the brown's, the sun's share, the darkest grain's share
 uniform vec4 uRunGrain; // the grains along a cell, the grains across a cell, the share of them that are dark specks, how much a speck hides
 uniform vec4 uRunPlume; // the cells across the plume at its end, the share of it over which the billows grow round, how hard the billows tear, the clump's share of brown
+uniform vec4 uRunCloud; // the cloud (the rows past the plumes'): its billows' cells across, how soft its torn edge is, its share of the veil's cover, how many times the thin dust's light it returns
+uniform vec3 uRunEnd; // at the plume's end: how soft its torn edge is, and the share of its dark specks it keeps; and how much more dust runs now (a gust: a share of the dust)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRun;
 varying float vOff;
@@ -92,29 +94,35 @@ void main(){
   // Three sizes of billow: the first travels with the stream, the second drifts through it slower, the third is bent by both.
   // Each comes round in one pattern's length, so whole patterns gone is the picture it began with.
   float way = vRun.x / uRunMove.z, a = way - uRunMove.x * uRunMove.y, b = way - uRunDrift;
-  float v = vRun.y * 0.5 + 0.5, cx = uRunLook.x, cy = mix(uRunLook.y, uRunPlume.x, smoothstep(0.0, uRunPlume.y, vOff));
+  float cloud = step(5.5, vRun.w);
+  float v = vRun.y * 0.5 + 0.5, cx = uRunLook.x, cy = mix(mix(uRunLook.y, uRunPlume.x, smoothstep(0.0, uRunPlume.y, vOff)), uRunCloud.x, cloud);
   float n1 = runNoise(vec2(a * cx, v * cy + vRun.w * 13.0), cx);
   float n2 = runNoise(vec2(b * cx * 2.0, v * cy * 1.7 + vRun.w * 7.0 + 3.0), cx * 2.0);
   float n3 = runNoise(vec2(a * cx * uRunLook.z + 1.5 * n2, v * cy * 2.3 + 1.2 * n1 + 5.0), cx * uRunLook.z);
   float billow = clamp(0.5 + uRunPlume.z * (0.45 * n1 + 0.3 * n2 + 0.25 * n3 - 0.5), 0.0, 1.0);
   // How much dust is here before the billows tear it: all of it on the veil's middle line, none at its edges.
-  float dust = vRun.z * (1.0 - vRun.y * vRun.y);
+  // A gust brings more of it, so the torn edges fill and stay as soft as they were.
+  float dust = vRun.z * (1.0 - vRun.y * vRun.y) * (1.0 + uRunEnd.z);
   float at = 1.0 - 1.1 * dust;
-  float torn = smoothstep(at - uRunMatter.a, at + uRunMatter.a, billow);
-  float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust);
+  float ends = smoothstep(0.0, uRunPlume.y, vOff);
+  float soft = mix(mix(uRunMatter.a, uRunEnd.x, ends), uRunCloud.y, cloud);
+  float torn = smoothstep(at - soft, at + soft, billow);
+  // The cloud is thin dust alone: no thick brown in it and no dark specks.
+  float thick = smoothstep(0.5, 0.75, billow) * smoothstep(0.2, 0.7, dust) * (1.0 - cloud);
   // The clump: thick brown dust where the plume leaves the curl, torn by the same billows.
   float clump = uRunPlume.w * smoothstep(0.0, uRunClump.x, vOff) * (1.0 - smoothstep(uRunClump.x, uRunClump.y, vOff)) * smoothstep(0.3, 0.6, billow);
   // The grain: one value a small cell, travelling with the first billow; a few of the cells are dark specks.
   vec2 gq = vec2(a * cx * uRunGrain.x, v * uRunLook.y * uRunGrain.y * mix(1.0, uRunClump.z, vOff) + vRun.w * 3.0);
-  float grain = runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y)));
-  float speck = step(1.0 - uRunGrain.z, grain) * torn;
-  float cover = uRunLook.w * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
+  // The cloud is too far and too fine for a grain to be told in it.
+  float grain = mix(runHash(vec2(mod(floor(gq.x), cx * uRunGrain.x), floor(gq.y))), 1.0, cloud);
+  float speck = step(1.0 - uRunGrain.z * mix(1.0, uRunEnd.y, ends), grain) * torn * (1.0 - cloud);
+  float cover = uRunLook.w * mix(1.0, uRunCloud.z, cloud) * torn * mix(uRunBrown.a, 1.0, max(thick, clump)) * mix(0.7, 1.0, grain);
   cover = clamp(max(cover, speck * uRunGrain.w) * uRunMove.w, 0.0, 1.0);
   float brown = max(max(thick, speck), clump);
   vec3 n = safeNormalize(vec3(0.0, 0.5, 1.0));
   // The fills and the sun alone: the scene's small lights are not read here (behind the glass they are not this part's to read).
   vec3 fills = lightFill(n), sun = uSunCol * uSunShare * (uRunLight.z * max(dot(n, uSunDir), 0.0));
-  vec3 lit = mix(uRunMatter.rgb * (fills * uRunLight.x + sun), uRunBrown.rgb * (fills * uRunLight.y + sun), brown);
+  vec3 lit = mix(uRunMatter.rgb * (fills * uRunLight.x * mix(1.0, uRunCloud.w, cloud) + sun), uRunBrown.rgb * (fills * uRunLight.y + sun), brown);
   gl_FragColor = vec4(lit * mix(uRunLight.w, 1.0, grain) * cover, cover);
 }`;
 

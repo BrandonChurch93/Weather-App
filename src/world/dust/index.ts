@@ -118,7 +118,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       uRunLook: { value: new Vector4(R.cells[0], R.cells[1], R.fine, R.dense) }, uRunMatter: { value: new Vector4(R.albedo[0], R.albedo[1], R.albedo[2], R.soft) },
       uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
       uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
-      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
+      uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.soft, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
     },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
@@ -157,7 +157,8 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       // An event carries it whole patterns ahead or behind over its length, lengthens the plume (gust) or thins the dust (lull): src/world/dust/events.ts.
       const events = dustEvents(pass.frame.events, pass.frame.reducedMotion === true), patterns = runPatterns(wind, wide, loopSeconds);
       const cycle = heapCycle(pass.frame), drift = runDrift(patterns);
-      move.x = cycle + events.ahead(patterns) / patterns; move.y = patterns; move.w = Math.min(here, 1) * (1 - events.clear) * (1 + events.more);
+      move.x = cycle + events.ahead(patterns) / patterns; move.y = patterns; move.w = Math.min(here, 1) * (1 - events.clear);
+      (material.uniforms.uRunEnd!.value as Vector3).z = events.more;
       material.uniforms.uRunDrift!.value = cycle * drift + events.ahead(drift);
       material.uniforms.uRunGust!.value = events.plume;
       heapModel(glass, pass.frame.motionBars, body.matrix); body.matrixWorld.copy(body.matrix);
