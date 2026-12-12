@@ -64,7 +64,9 @@ describe('the dim behind Search', () => {
     // The page: the switch by the drawer asked, and no canvas glass where the runtime could not be made (no WebGL2).
     const main = read('src/app/main.tsx');
     expect(main).toMatch(/let canvasGlass = glassByCanvas\(drawerOf\(window\.location\.href\) === 'standins' \? 'standins' : 'pipeline'\);/);
-    expect(main).toMatch(/\} catch \(error\) \{\s*note = error instanceof NoWebGL2Error [^\n]*\n\s*canvasGlass = false;/);
+    // Restated Dec 11, 2026 (was: `} catch (error) { note = error instanceof NoWebGL2Error ...; canvasGlass = false;`): with no
+    // WebGL2 the frame says the line (noPicture), the plain block is for any other fault; the switch is still set off there.
+    expect(main).toMatch(/\} catch \(error\) \{[^}]*if \(error instanceof NoWebGL2Error\) noPicture = [^\n]*\n\s*else note = [^\n]*\n\s*canvasGlass = false;/);
     // No flag is left: the layer is a means with a name, and its row is a fallback.
     expect(read('src/ui/frame/dim.tsx')).not.toMatch(/STAND_IN/);
   });
