@@ -61,10 +61,10 @@ describe("the dust's run along the glass", () => {
     for (let i = 0; i < points; i++) {
       const row = mesh.run[4 * i + 3]!, off = mesh.off[i]!;
       if (row < STREAMS.three.length || row >= 2 * STREAMS.three.length) expect(off).toBe(0);
-      else { expect(off).toBeGreaterThanOrEqual(0); expect(off).toBeLessThanOrEqual(1); far = Math.max(far, off); expect(mesh.run[4 * i + 2]!).toBeLessThanOrEqual(RUN.plume.full); }
+      else { expect(off).toBeGreaterThanOrEqual(0); expect(off).toBeLessThanOrEqual(1); far = Math.max(far, off); expect(mesh.run[4 * i + 2]!).toBeLessThanOrEqual(RUN.plume.full * Math.max(RUN.dark.dust, RUN.dark.lesser.dust)); }
     }
     expect(far).toBe(1);
-    expect(RUN.plume.full).toBeLessThan(1);
+    expect(RUN.plume.full * Math.max(RUN.dark.dust, RUN.dark.lesser.dust)).toBeLessThan(1);
     expect(RUN.tear).toBeGreaterThan(1);
     expect(RUN.clump.at).toBeLessThan(RUN.clump.to);
   });
@@ -259,6 +259,46 @@ describe("the dust's run along the glass", () => {
       expect(Math.hypot(dx, dy) / (2 * 1.6)).toBeCloseTo(mesh.wide[i]!, 5);
     }
     expect(RUN_FRAG).toContain('vec4 vRun = vec4(vWide.xy / max(vWide.z, 1e-6), vRunAt.zw);');
+  });
+
+  it('has one dark plume off one curl: longer, narrower at its end, with more dust, rising at its end, turned over by small billows, a dark core in a pale edge; the other two are lesser', () => {
+    const n = STREAMS.three.length, mesh = runMesh(2, 30), points = mesh.positions.length / 3;
+    const ends = STREAMS.three.map(() => ({ px: 0, py: 0, half: 0, most: 0 }));
+    for (let i = 0; i < points; i++) {
+      const row = mesh.run[4 * i + 3]!;
+      if (row < n || row >= 2 * n) continue;
+      const end = ends[row - n]!;
+      end.most = Math.max(end.most, mesh.run[4 * i + 2]!);
+      if (mesh.off[i] === 1) { end.px = mesh.plume[2 * i]!; end.py = mesh.plume[2 * i + 1]!; end.half = mesh.wide[i]!; }
+    }
+    const dark = ends[RUN.dark.stream]!;
+    ends.forEach((end, index) => {
+      if (index === RUN.dark.stream) return;
+      // Downwind of its curl, shorter than the dark one, wider at its end, with less dust, and sagging.
+      expect(end.px).toBeGreaterThan(0);
+      expect(end.px).toBeLessThan(dark.px);
+      expect(end.half).toBeCloseTo(RUN.plume.wide, 5);
+      expect(end.half).toBeGreaterThan(dark.half);
+      expect(end.most).toBeLessThan(dark.most);
+    });
+    expect(dark.half).toBeCloseTo(RUN.dark.wide, 5);
+    expect(dark.px).toBeCloseTo(Math.cos(RUN.dark.leanDeg * (Math.PI / 180)) * plumeLong(30) * RUN.dark.long * 2, 4);
+    // It rises at its end: its sag is under nothing.
+    expect(RUN.dark.sag).toBeLessThan(0);
+    expect(RUN.dark.long).toBeGreaterThan(1);
+    expect(RUN.dark.lesser.long).toBeLessThan(1);
+    expect(RUN.dark.lesser.dust).toBeLessThan(RUN.dark.dust);
+    expect(RUN.dark.brown).toBeGreaterThan(RUN.plumeBrown);
+    // Its small billows are a whole number in a cell of the first billow, so the loop closes; they move its dust less than its whole width.
+    expect(Number.isInteger(RUN.dark.small)).toBe(true);
+    expect(RUN.dark.turn).toBeGreaterThan(0);
+    expect(RUN.dark.turn).toBeLessThan(1);
+    expect(RUN.dark.grit).toBeGreaterThan(0);
+    expect(RUN.dark.grit).toBeLessThan(1);
+    // The shader knows the dark plume by its row alone, and nothing else is turned or kept brown by it.
+    expect(RUN_FRAG).toContain('float dark = 1.0 - step(0.5, abs(vRun.w - uRunDark.x));');
+    expect(RUN_FRAG).toContain('float dust = vRun.z * max(1.0 - across * across, 0.0) * (1.0 + uRunEnd.z);');
+    expect(RUN_FRAG).toContain('thick *= mix(1.0, mix(uRunPale, uRunDark.y, dark), smoothstep(uRunClump.x, uRunClump.y, vOff));');
   });
 
   it('has pale grains that glint and few dark ones, a veil of threads, and little thick brown along a tail', () => {
