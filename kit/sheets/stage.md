@@ -2067,6 +2067,23 @@ Found in the frames of the move Now to Map on Desktop (main, read frame by frame
 
 Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
 
+## Map to Places and back no longer cut at the half: a body rides the sea by its arrival (Dec 11, 2026, 5:20 PM MT; the lead's order of 2:25 PM MT)
+
+FOUND, MEASURED on main at the film's rate, Desktop: Map to Places, frame 67 to 68 changes 23.12 of 255 where the frames
+beside it change about 3.5. The mover says the land leaves (`unform`, share 0.99 at frame 67) and the jars arrive (`form`,
+share 0.01 at frame 68); the land's and the jars' drawers draw no forming, so the land stood whole and was gone, and the jars
+were whole from the half's first frame.
+
+- THE RULE (src/world/stage/ride.ts, `SEA_RIDE` in src/world/stage/settings.ts): the Map's slab, and everything of the Places
+  unit as one group, go under the sea and come out of it as rigid wholes by the share the mover gives them (9.4's own word
+  for the slab: "rises out of the sea as a rigid whole"). Laid on a pass's objects in src/world/index.ts, where they are
+  handed to their drawers: no drawer touched, no shader text new, no variant added.
+- NOT ridden: a body at rest; the slab of Now to Map (the mover poses it itself, with no arrival); a body faded or lifted
+  (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that holds the Storm's slab.
+- It also holds wherever else the mover forms or unforms those bodies whole: Places to Now and back (the jars not chosen).
+- NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
+  glass (it rises); Map to Storm is not read yet.
+
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 
 The land's note of 2:53 PM MT: a black base disc under the Storm sculpture. Read on Desktop Storm beside approved 13: the picture's dish is dark glass with a bright lip and drips under it; ours at 60, 56, 48 a metre drew a flat black half disc with one thin blue line. Two trials, stills only, Desktop: 12, 11, 9.6 a metre and 3, 2.8, 2.4 a metre. At 12 the dish is dark at its middle and clearer toward its rim; at 3 it is paler and reads less as the picture's dark dish. `TOWER.base.absorbPerM` stands at 12, 11, 9.6 (`src/world/stage/settings.ts`).

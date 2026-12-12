@@ -68,6 +68,13 @@ export const ROD = {
 } as const;
 
 /**
+ * A BODY THAT RIDES THE SEA BY ITS ARRIVAL (./ride.ts): the Map's slab (`slabPart`), never in a frame that holds the
+ * Storm's slab (`notWithPart`); everything of the Places unit as one group (`groupUnit`). `underM`: how far under the sea
+ * the group's highest top stands at the start of its way, metres (the mover's own number for a thing of the sea,
+ * src/motion/settings.ts `UNDER_SEA_M`, written again here so the stage's rule reads no file of the mover's).
+ */
+export const SEA_RIDE = { slabPart: 'map-slab', notWithPart: 'storm-slab', groupUnit: 'places', underM: 0.02 };
+/**
  * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
