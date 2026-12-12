@@ -19,7 +19,7 @@ import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { byNight } from './ownlight';
 import { loopOf, startOf } from './motion';
-import { ARRIVAL, CROSSING, FINEST_PX, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE, STARS, type NightBody } from './settings';
+import { ARRIVAL, CROSSING, FINEST_PX, MOON_GLOW, NIGHT_BODIES, NIGHT_EVENTS, STAR_WAVE, STARS, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
@@ -90,6 +90,17 @@ export const waveLight = (at: readonly number[], spanM: number, wave: { reach: n
   const W = STAR_WAVE;
   return { at: [at[0]!, at[1]!, at[2]!], radiusM: spanM * (W.radius[0] + (W.radius[1] - W.radius[0]) * wave.reach), amount: W.amount * share * wave.level };
 };
+/**
+ * THE MOON'S GLOW (settings: MOON_GLOW): how many times its own a part's bright line and frost's light stand at a share of the loop, 1 and up: the breath's cycle (whole at the loop's seam)
+ * and the stronger of the `pulse` events running, risen and eased by a smooth step. A part that has no glow: 1. Pure.
+ */
+export function moonGlow(part: string, events: readonly NightEvent[] | undefined, loop: number, reduced = false): number {
+  const G = MOON_GLOW.on[part];
+  if (!G) return 1;
+  let swell = 0;
+  if (!reduced || G.reduced) for (const event of (events ?? []).filter((one) => nightEvent(one, MOON_GLOW.name))) { const t = eventLevel(event.share, G.peak); swell = Math.max(swell, G.swell * event.strength * t * t * (3 - 2 * t)); }
+  return 1 + G.breath * (1 - Math.cos(2 * Math.PI * loop)) + swell;
+}
 /** The stronger of a star's wave and the `pulse` running on it. */
 const stronger = (a: { reach: number; level: number }, b: { reach: number; level: number }): { reach: number; level: number } => (b.level > a.level ? b : a);
 
@@ -163,6 +174,9 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
     let lit = 0, glinted = 0, litNow = 0, glintedNow = 0;
     // THE STARS' WAVE (settings: STAR_WAVE): the large star's, and the small stars' answers to it; both stand at the large star's own start in the loop, so the answers follow it.
     const waves = part === STAR_WAVE.part, answers = part === STAR_WAVE.answers, waveStart = startOf(context.seed, STAR_WAVE.part);
+    // THE MOON'S GLOW (settings: MOON_GLOW): the body's own start in the loop; `glow`: what the last frame drew of it, for info().
+    const glows = MOON_GLOW.on[part] !== undefined, glowStart = startOf(context.seed, part);
+    let glow = 1, glowNow = 1;
     const waveOf = (pass: PartPass, index: number): { reach: number; level: number } => {
       const frame = pass.frame, loop = loopOf(frame.motionBars, waveStart), pulse = starPulse(frame.events, frame.reducedMotion);
       return stronger(starWave(loop, waves ? 0 : (index + 1) * STAR_WAVE.answerBeats, frame.reducedMotion), pulse);
@@ -267,6 +281,13 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         }
         // The large star's wave (settings: STAR_WAVE): its light at its core, where it stands whole.
         if (waves) { const wave = isWhole(grade) ? waveOf(pass, 0) : { reach: 0, level: 0 }; one.dress.inner(wave.level > 0 ? [waveLight([0, 0, 0], spanM, wave)] : []); if (wave.level > 0 && pass.name === 'glass') litNow += 1; }
+        // The moon's glow (settings: MOON_GLOW): the whole body's bright line and frost's light, times the breath and the `pulse` (a dress is shared by the draws of one width, so it is told each draw).
+        if (glows && isWhole(grade)) {
+          const times = moonGlow(part, pass.frame.events, loopOf(pass.frame.motionBars, glowStart), pass.frame.reducedMotion);
+          one.dress.rimTimes(times);
+          if (milk?.fill) one.dress.milkLight(milk.bright * times, milk.cover, milk.sun, milk.shade ?? 0, milk.fill);
+          if (pass.name === 'glass') glowNow = times;
+        }
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), spanM, triangles: one.triangles });
         // `glint` (settings: NIGHT_EVENTS): the small star on the rim of a body that stands whole.
         if (isWhole(grade)) glint(pass, object, spanM, away);
@@ -280,9 +301,9 @@ export function createNightDrawer(part: string, glintWear?: (starM: number) => G
         if (later) { LATER.delete(`${pass.name}|${part}`); if (later.frame === pass.frame) later.draw(); }
         if (pass.name !== 'glass') return;
         for (const held of [kept, group]) for (const [name, old] of held) if (!old.pin && old.frame !== undefined && old.frame < frames - 1) { old.dress.dispose(); held.delete(name); }
-        last = rows; handed = pass; frames += 1; lit = litNow; glinted = glintedNow; litNow = 0; glintedNow = 0;
+        last = rows; handed = pass; frames += 1; lit = litNow; glinted = glintedNow; litNow = 0; glintedNow = 0; glow = glowNow; glowNow = 1;
       },
-      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size, events: { twinkle: lit, glint: glinted } }),
+      info: () => ({ small: part, bodies: last, dresses: kept.size + group.size, events: { twinkle: lit, glint: glinted, ...(glows ? { glow: Math.round(glow * 1000) / 1000 } : {}) } }),
       // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
       warmBuffers(_renderer, layout, frame, step) {
         if (step === FILL) return false;

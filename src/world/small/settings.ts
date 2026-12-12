@@ -1411,6 +1411,25 @@ export const STAR_WAVE = {
 } as const;
 
 /**
+ * THE MOON'S GLOW (kit/spec/MOTION.md 2.1's table, "Glow round the disc breathes ±3% (cycle, 1 per loop)"; 3.24, `full_moon`: "a thin glow round the sphere breathes ±3%" and `pulse`, "the glow
+ * swells 8% over 2 beats and eases over 2 beats"; 3.23, `partly_cloudy_night`: `pulse`, "the crescent's glow swells 10% over 2 beats and eases over 2 beats as if thinner cloud passed"; a first
+ * form since Dec 12, 2026, where neither was made). The glow is the body's own: the bright line at its outline (whose bloom is the glow round it) and the light of its frost, each times one
+ * number a draw (the glass's `rimTimes` and `milkLight`; light() alone, no lamp, no shader text). The glass keeps its form. `swell`: the pulse's share at its peak; `peak`: where in the event
+ * it stands highest (the event's own instant: 2 beats of 4); `breath`: the cycle's share either side of its middle, once a loop from the part's own seeded start; `reduced`: whether the pulse
+ * stays under reduced motion (3.23: no `pulse`; 3.24 does not strike it and it is a slow event, 2.4's M10). The glass's `rimTimes` is never under 1, so the breath runs from the dress's own
+ * line up to 2 x `breath` over it: its middle stands `breath` above the line the body had.
+ * DECIDED BY ME (the lead on hold, Dec 12, 2026): the frost's light swells with the line (the crescent's "glow ... as if thinner cloud passed" is its whole light); the crescent has no breath
+ * (its block names none).
+ */
+export const MOON_GLOW = {
+  name: 'pulse',
+  on: {
+    'full-moon-sphere': { swell: 0.08, peak: 0.5, breath: 0.03, reduced: true },
+    'partly-cloudy-night-crescent': { swell: 0.1, peak: 0.5, breath: 0, reduced: false },
+  } as Readonly<Record<string, { readonly swell: number; readonly peak: number; readonly breath: number; readonly reduced: boolean }>>,
+} as const;
+
+/**
  * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
  * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
  * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with
