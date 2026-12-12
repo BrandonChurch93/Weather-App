@@ -356,6 +356,15 @@ function restAfter(whole: string, begins: string): string | null {
 /** Desktop and iPad: half the tab pill's width, reference px. MEASURED on live pages, Dec 12, 2026: the pill 244 px wide at 1408x792 and at 1194x834, 209 at 1024x768 (0.857 of it). */
 export const TAB_PILL_HALF = 122;
 
+/**
+ * The body's line as drawn over its width by the table (`lineWide`: the table's heavier weight; the body is lighter).
+ * MEASURED on live pages, Dec 12, 2026: "Saturday, December 12 · 10:14 AM · No connection · Updated 8:45 AM" drawn 500 px
+ * wide at 1408x792 for the table's 527 (0.949); "No connection · Updated 9:59 AM" 222 for 233.4 at 393x852 (0.951).
+ * Taken a little over, so the line is never read as shorter than it is. Before it Desktop lost its weekday to a line
+ * that stood 24 px clear of the pill.
+ */
+export const BODY_OF_TABLE = 0.96;
+
 /** Short: the room the date line keeps from the tab pill beside it. START: no page of the kit gives it; the reading pages' marks keep the same 8 px from a control. */
 export const SHORT_LINE_CLEAR = 8;
 
@@ -415,8 +424,8 @@ export function placePart(props: ScreenProps, { at, form, lineY }: { at: Place; 
       : state.note === null
         ? null
         : frame.layout === 'iphone'
-          ? framed && controls.searchButton ? (controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR : null
-          : !framed && controls.tabPill ? controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR : null;
+          ? framed && controls.searchButton ? ((controls.searchButton.x - at.x) / frame.s - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null
+          : !framed && controls.tabPill ? (controls.tabPill.x / frame.s - at.x - TAB_PILL_HALF - SHORT_LINE_CLEAR) / BODY_OF_TABLE : null;
   const fitted = room !== null ? lineBesidePill(lineIn(form), state.note, room, roleSize('body', frame.layout)) : { line: lineIn(form), note: state.note };
   const line = fitted.line;
   const note = fitted.note;
