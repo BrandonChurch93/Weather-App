@@ -60,7 +60,9 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
   });
   it('94° is not heat, 95° is; the second sentence needs the current place behind the rain', () => {
     const at = (tempF: number, context = QUIET) => mapFieldWords({ cities: [city('Phoenix', 'AZ', 33.4484, -112.074, { tempF })], windRegion: null, cloudRegion: null }, context).temperature;
-    expect(at(94)).toBeUndefined();
+    // Restated Dec 12, 2026 (before: `expect(at(94)).toBeUndefined()`): under 95 the layer is no longer wordless, it says where it is warmest.
+    expect(at(94)?.['map.headline']?.text).toBe('Warmest in the Southwest.');
+    expect(at(94)?.['map.line']?.text).toBe('94° in Phoenix.');
     expect(at(95)?.['map.headline']?.text).toBe('Heat in the Southwest.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false } })?.['map.line']?.text).toBe('95° in Phoenix.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: true } })?.['map.line']?.text).toBe('95° in Phoenix. Cooler behind the rain in Denver.');
@@ -229,7 +231,8 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     expect(words(whole.values(address, INSTANT, { layout: 'iphone', west: -110, south: 31, east: -99, north: 45 }))).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Moving east at 18 miles per hour. Rain ends in Denver by 10 PM.']);
     // The storm in view keeps the first rule, and a view with no rain in it has no words.
     expect(words(whole.values(address, INSTANT)).slice(0, 2)).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
-    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual([undefined, undefined, undefined]);
+    // Restated Dec 12, 2026 (before: `[undefined, undefined, undefined]`): a view with no rain in it now says so.
+    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual(['Little or no rain in view.', undefined, undefined]);
     // The current place out of view: the motion and the rain's end speak of the rain about that place, so the headline stands alone.
     expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -104.9, south: 37, east: -95, north: 42 }))).toEqual(['Rain over the Front Range.', undefined, undefined]);
     // The day with no warning at all: the field's words at the whole view too, and Denver, which the line names, keeps its chip.

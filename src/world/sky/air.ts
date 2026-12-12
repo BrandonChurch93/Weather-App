@@ -259,6 +259,15 @@ export function ownLightOf(kind?: string | null): number {
 }
 
 /**
+ * The share of the haze's own light a kind's air enters: ownLightOf's 1 or 0, and by channel where the kind has a
+ * tint (FAR_AIR.ownLightTint) and its haze is all drops (dropShare 1; see the row's note).
+ */
+export function ownLightTinted(kind?: string | null, visibilityKm: number = AIR.visibilityKm): number | Rgb {
+  const on = ownLightOf(kind), tint = FAR_AIR.ownLightTint[kind ?? BREAK_KIND_DEFAULT];
+  return on && tint && dropShare(visibilityKm) >= 1 ? [tint[0], tint[1], tint[2]] : on;
+}
+
+/**
  * The swallowing air of dust and of smoke as the sun falls (FAR_AIR.swallow). own: the share of the many-times light
  * it passes on, by channel, to be entered where ownLightOf is (0 with the sun at the row's upper height and higher
  * and in a kind with no row: the number 0, so every call is then the one it was). keep: what it leaves of the far
@@ -459,7 +468,7 @@ export function deckLateLight(kind: string | null | undefined, sunAltitudeDeg: n
   const key = kind + '|' + heightM + '|' + visibilityKm;
   let held = heldSheets.get(key);
   if (held === undefined) {
-    held = fills(holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightOf(kind), deckThrough(kind, Math.sin(holdDeg * RAD)), deckDusk(kind, holdDeg)).zenith;
+    held = fills(holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightTinted(kind, visibilityKm), deckThrough(kind, Math.sin(holdDeg * RAD)), deckDusk(kind, holdDeg)).zenith;
     heldSheets.set(key, held);
   }
   const t = Math.min(1, Math.max(0, (sunAltitudeDeg - outDeg) / (fullDeg - outDeg)));

@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -158,6 +158,52 @@ export function icicleDrip(events: readonly { name: string; share: number; waiti
   const f = (s - D.letGo) / ((1 - D.letGo) * D.fallShare);
   if (f < 1) return { fall: f * f, size: 1 };
   return { fall: 1, size: 1 - ease(Math.min(1, (s - D.letGo - (1 - D.letGo) * D.fallShare) / ((1 - D.letGo) * (1 - D.fallShare)))) };
+}
+
+/** How far a bar of I27 or I28 has slid across, a share of the span (settings: GUEST_MOVES.bars): each bar opposite to its neighbour, out and back once a loop, half as far under reduced motion; nothing at the loop's start. */
+export const barSlide = (bar: number, loop: number, reduced: boolean): number => (bar % 2 === 0 ? 1 : -1) * GUEST_MOVES.bars.slideShare * (reduced ? GUEST_MOVES.bars.reducedShare : 1) * Math.sin(TURN * GUEST_MOVES.bars.cycles * loop);
+/** I32's large flake's turn, radians (settings: GUEST_MOVES.crystal): one arm's spacing a loop, so the loop's end is its start; none under reduced motion. */
+export const flakeTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : (TURN / FLAKE.arms) * GUEST_MOVES.crystal.turnsPerLoop * loop);
+/** I33's funnel's turn about its own line, radians, counter-clockwise seen from above (settings: GUEST_MOVES.funnel): two turns a loop, one under reduced motion; whole turns, so the loop's end is its start. */
+export const funnelTurn = (loop: number, reduced: boolean): number => TURN * (reduced ? GUEST_MOVES.funnel.reducedTurns : GUEST_MOVES.funnel.turnsPerLoop) * loop;
+/** I33's funnel's lean about its mouth, radians about the line toward the eye (negative: the point to the left): the lean that draws the point `TORNADO.bend` of the span left, and the tilt to and fro about it once a loop (none under reduced motion). */
+export const funnelLean = (loop: number, reduced: boolean): number => -(Math.asin(TORNADO.bend / TORNADO.tall) + (reduced ? 0 : ((GUEST_MOVES.funnel.tiltDeg * Math.PI) / 180) * Math.sin(TURN * GUEST_MOVES.funnel.tiltsPerLoop * loop)));
+/**
+ * Where a flake of I21 rides at this share of the loop (settings: BLIZZARD.ride): its middle across and up in shares of the span about the icon's middle, its roll in radians (clockwise, the way
+ * it goes) and its size as a share of its own. Along its ribbon's line from the tail, then (a flake the picture has beyond the curl) thrown from the line's end through the picture's place and on;
+ * nothing at the ride's start and end, whole at the picture's place. At the small scale and under reduced motion: the picture's place, whole, unturned.
+ */
+export function flakeRide(n: number, loop: number, small: boolean, reduced: boolean): { x: number; y: number; turn: number; size: number } {
+  const R = BLIZZARD.ride, [px, py] = BLIZZARD.flakes[n];
+  if (small || reduced) return { x: px, y: py, turn: 0, size: 1 };
+  const { from, to, sag } = BLIZZARD.ribbons.ribbons[n], s = fract(loop * R.perLoop - n / BLIZZARD.flakes.length);
+  const line = (u: number): [number, number] => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)];
+  let x: number, y: number;
+  if (px > to[0]) {
+    if (s <= R.lineShare) [x, y] = line(s / R.lineShare);
+    else { const k = ((s - R.lineShare) / (1 - R.lineShare)) * (1 + R.past); x = to[0] + (px - to[0]) * k; y = to[1] + (py - to[1]) * k; }
+  } else { [x, y] = line(s); y += py - line((px - from[0]) / (to[0] - from[0]))[1]; }
+  const ease = (k: number) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+  return { x, y, turn: -TURN * R.turns * s, size: ease(s / R.grow) * ease((1 - s) / R.fade) };
+}
+/** I34's and I35's spiral's turn, radians, counter-clockwise (settings: GUEST_MOVES.spiral): half a turn a loop, and its two arms are alike, so the loop's end is its start; none under reduced motion. */
+export const spiralTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : TURN * GUEST_MOVES.spiral.turnPerLoop * loop);
+
+/**
+ * The bead on icicle `n` of I24's `count` at `loop` (settings: FREEZE.bead), or null where that icicle has none out: `down` how far along the icicle it is (0 the root, 1 the point), `fall` how far
+ * of its fall it has come, `size` its share of whole. It is nothing at its start and at its end, so no bead comes or goes in one frame.
+ */
+export function iconIcicleBead(n: number, count: number, loop: number, small: boolean, reduced: boolean): { down: number; fall: number; size: number } | null {
+  const B = FREEZE.bead;
+  let t: number;
+  if (small) {
+    // One bead out at a time: a fifth of the loop on each icicle in turn; under reduced motion one a loop, on the longest.
+    if (reduced) { if (n !== B.reducedIcicle) return null; t = fract(loop); }
+    else { t = fract(loop) * count - n; if (t < 0 || t >= 1) return null; }
+  } else t = fract(loop * (reduced ? 1 : B.perLoop) - n / count);
+  if (t < B.runShare) { const k = t / B.runShare; return { down: B.from + (1 - B.from) * Math.pow(k, B.ease), fall: 0, size: Math.min(1, k / B.swell) }; }
+  const f = (t - B.runShare) / (1 - B.runShare), thin = Math.min(1, Math.max(0, (f - B.thinFrom) / (1 - B.thinFrom)));
+  return { down: 1, fall: f * f, size: 1 - thin * thin * (3 - 2 * thin) };
 }
 
 /** The height of a drop's middle, metres: its foot is on `plateTopY` when `fall` is 1 and its top under `cloudFootY` when 0. */

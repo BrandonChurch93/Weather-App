@@ -87,8 +87,11 @@ uniform float uTapFold;   // row 340: how far this layout's reads along the view
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform float uTight;      // 1 where the standing things' images are tight images cut by the waves (Tonight's hours; ./stand.ts, standTight), 0 where they are columns: the sea as it was
 uniform vec3 uTightFoot;   // x: the share by which, y and z: the band of the frame's height (0 at the foot) over which; before, a float: the share by which a detail page's tight image is quiet under the interface's rows at the frame's foot (see settings, tightFoot; ./stand.ts, standFoot)
+uniform float uTightMost;  // Week: the most light a channel of the pillars' tight image holds (0: no ceiling, the sea as it was; see settings, tightFoot.weekMost)
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
+uniform vec4 uSlabEdge;    // the slab's near edge on the water: its level normal toward the eye (x, z), where the edge lies along it, m, and the height of the slab's top over the water, m
+uniform float uSlab;       // how far the storm's slab is here, 0 to 1 (./stand.ts, standSlab; see settings, slabFoot): 0 on every frame without it
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
 float standShare(float tz){
@@ -226,11 +229,16 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float fall = max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4);
     float steep = ${f(WATER.steepLeast)} + ${f(1 - WATER.steepLeast)} * exp(-fall * mix(1.0, fall, uSteepShape));
+    // The sea under the storm's slab (see settings, slabFoot): where the fall has put the sky out and the slab
+    // stands, the sea keeps the sky to the frame's foot. 0 without the slab: nothing is read and the sea is as it was.
+    float slabHere = uSlab * (1.0 - smoothstep(${f(Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.byDeg * Math.PI) / 180), 5)}, uCamWorld[2].y)); // none under a steep camera (the Map's, where the slab enters and leaves the frame's list whole)
+    float slabW = slabHere * (1.0 - steep); steep += slabW;
     // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
     // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
     // With the camera close the sea gives back the low sky, a lit plane (see settings, skyLow).
     vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))
       : (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r); // on the screens with no lift: the old read, to the bit
+    if(slabW > 0.0) rSky = safeNormalize(vec3(rSky.x, rSky.y * mix(1.0, ${f(WATER.slabFoot.skyLow)}, slabW), rSky.z)); // the low sky, the lit band over the line
     // The night's dark band under the line (see settings, farLift): far water reads the sky higher by uFarLift.x,
     // whole down to uFarLift.y of the frame's height under the line and none by uFarLift.z. By day uFarLift.x is 0
     // and the read is the old one, to the bit.
@@ -239,6 +247,12 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       rSky = safeNormalize(vec3(rSky.x, rSky.y + uFarLift.x * (1.0 - smoothstep(uFarLift.y, uFarLift.z, underLine)), rSky.z));
     }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${f(WATER.underDark)} * under);
+    if(slabHere > 0.0){ // the slab's own image under its near edge (see settings, slabFoot): where the mirrored ray meets the slab's near face the sea holds the face, dark glass, and not the sky
+      float aheadS = dot(p.xz, uSlabEdge.xy) - uSlabEdge.z; // metres in front of the near edge
+      float hitS = aheadS / max(-dot(r.xz, uSlabEdge.xy), 1e-4) * r.y; // the height the mirrored ray meets the near face at
+      sky *= mix(1.0, clamp(1.0 - ${f(WATER.slabFoot.relief)} * (r.y + d.y) / max(-d.y, 0.05), ${f(WATER.slabFoot.reliefLimits[0])}, ${f(WATER.slabFoot.reliefLimits[1])}), slabW); // the ripples' relief: a face leaned to the eye holds a higher, darker sky, a face leaned away the lit band
+      sky *= 1.0 - slabHere * ${f(WATER.slabFoot.image)} * step(0.0, aheadS) * (1.0 - smoothstep(uSlabEdge.w * ${f(WATER.slabFoot.imageEdge[0])}, uSlabEdge.w * ${f(WATER.slabFoot.imageEdge[1])}, hitS));
+    }
     if(uSkyAcross > 0.0){ // the curtains' image: the sky read softly across the bearing, in place of the one read (see settings, curtainsImage.across)
       vec3 sumT = vec3(0.0); float allT = 0.0;
       for(int i = 0; i < ${WATER.curtainsImage.across.taps}; i++){
@@ -392,6 +406,12 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${f(WATER.columnOwn.strip)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${f(WATER.columnUnderPlate)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     mTight.rgb *= mix(1.0, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y))); // quiet under the interface's rows (see settings, tightFoot)
     m = mix(m, mTight, uTight);
+    if(uTightMost > 0.0){ // Week: no fleck of light in the pillars' image, by either of its two ways; the ceiling follows the quiet under the words (see settings, tightFoot.weekMost)
+      float mMost = uTightMost * mix(${f(WATER.tightFoot.weekFree)}, ${f(WATER.tightFoot.least)}, uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)));
+      // Only inside a pillar's image: where the mirror is covered on both sides of this place. The lit lines at the image's edges keep their light.
+      float mIn = min(texture2D(uMirror, muv + mo + vec2(${f(WATER.tightFoot.weekEdge)}, 0.0)).a, texture2D(uMirror, muv + mo - vec2(${f(WATER.tightFoot.weekEdge)}, 0.0)).a);
+      m.rgb *= mix(1.0, min(1.0, mMost / max(max(m.r, max(m.g, m.b)), 1e-4)), mIn);
+    }
     // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
     // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell
     // and not a soft column. The mirror is read a few times more above the place, each moved up by the wave's own
@@ -414,6 +434,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
+    Fs = mix(Fs, max(Fs, ${f(WATER.slabFoot.least)}), slabW); F = max(F, Fs); // under the slab the sea gives back at least this share of that sky
     col = (uDeep + uDeepFar * steep) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     if(uSwellLow > 0.0){ // the night's level streaks (see settings, nightSwell): the long set read in the camera's own frame, across the view and down it, so its marks lie level and straight from edge to edge
       vec2 fwdN = safeNormalize2(-uCamWorld[2].xz); float aheadN = dot(d.xz, fwdN); // how far ahead of the camera the ray runs: the marks are let go where it runs down or behind (a steep camera)

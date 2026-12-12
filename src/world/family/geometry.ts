@@ -522,10 +522,13 @@ export function tubeMesh(path: readonly (readonly [number, number])[], radius: r
   return mesh;
 }
 
-/** Round-ended rods lying across, one mesh, about the icon's middle: each [its middle across, its height, its length] in shares of the span; `thickShare` a rod's thickness. (I27's bars, I28's.) */
+/**
+ * Round-ended rods lying across, one mesh, about the icon's middle: each [its middle across, its height, its length] in shares of the span; `thickShare` a rod's thickness. (I27's bars, I28's.)
+ * The mesh names each rod as a piece (`pieced`), each where it lies in the icon, so the drawer may slide each one by a shift of its own in the one draw (settings: GUEST_MOVES.bars).
+ */
 export function barsMesh(spanM: number, bars: readonly (readonly [number, number, number])[], thickShare: number, around: number): FamilyMesh {
   const r = (spanM * thickShare) / 2;
-  return merge(bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], around)));
+  return pieced(bars.map(([x, y, long]) => tubeMesh([[(x - long / 2) * spanM + r, y * spanM], [(x + long / 2) * spanM - r, y * spanM]], [r, r], around)));
 }
 
 /** I27's three bars (`FOG.bars`). */
@@ -558,9 +561,12 @@ export function movedMesh(mesh: FamilyMesh, x: number, y: number): FamilyMesh {
   return { ...mesh, positions };
 }
 
-/** I21's flakes (`BLIZZARD.flakes`): I20's flake at each place, [across, up, height] in shares of the span, one mesh about the icon's middle. */
+/**
+ * I21's flakes (`BLIZZARD.flakes`): I20's flake at each place, [across, up, height] in shares of the span, one mesh about the icon's middle. The mesh names each flake as a piece (`pieced`),
+ * each where the picture has it, so the drawer may carry each one along its ribbon by a place of its own in the one draw (settings: BLIZZARD.ride).
+ */
 export function blizzardFlakesMesh(spanM: number, scale: Scale): FamilyMesh {
-  return merge(BLIZZARD.flakes.map(([x, y, tall]) => movedMesh(flakeMesh(tall * spanM, scale), x * spanM, y * spanM)));
+  return pieced(BLIZZARD.flakes.map(([x, y, tall]) => movedMesh(flakeMesh(tall * spanM, scale), x * spanM, y * spanM)));
 }
 
 /** I24's icicles (`FREEZE.icicles`): each a rod hung point down from `FREEZE.top`, widest at its root, [across, length, root radius] in shares of the span; one mesh about the icon's middle. */
@@ -574,8 +580,8 @@ export function hungIciclesMesh(spanM: number, scale: Scale): FamilyMesh {
 }
 
 /**
- * I33's funnel (`TORNADO`): a cone turned about the vertical, its mouth up at `top` and its point down, with one ridge winding round it from the point to the mouth (a coil), its point leaning left;
- * about the icon's middle. The cone is turned (`lathe`), then each corner is moved out by the ridge where the coil passes it and across by the lean; its normals are the mean of its faces.
+ * I33's funnel (`TORNADO`): a cone turned about the vertical, its mouth up at `top` and its point down, with one ridge winding round it from the point to the mouth (a coil), upright about the icon's
+ * middle line (the drawer leans it about its mouth and turns it: settings, GUEST_MOVES.funnel). The cone is turned (`lathe`), then each corner is moved out by the ridge where the coil passes it; its normals are the mean of its faces.
  */
 export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
   const T = TORNADO, n = T.rings[scale] * T.per[scale], tall = T.tall * spanM, R = T.mouth * spanM, foot = (T.top - T.tall) * spanM, profile: [number, number, number][] = [[0, foot, R * T.tip]];
@@ -586,7 +592,7 @@ export function funnelMesh(spanM: number, scale: Scale): FamilyMesh {
     const u = Math.min(1, Math.max(0, (P[v + 1] - foot) / tall)), r = Math.hypot(P[v], P[v + 2]);
     // The ridge: highest where the coil's own line passes (the way up times the turns, less the way round), nothing a half pitch off it.
     const ridge = r > 0 ? Math.pow(0.5 + 0.5 * Math.cos(TURN * (u * T.turns[scale] - Math.atan2(P[v + 2], P[v]) / TURN)), T.sharp) : 0, out = 1 + T.step * ridge;
-    P[v] = P[v] * out - T.bend * spanM * (1 - u) * (1 - u); P[v + 2] *= out;
+    P[v] *= out; P[v + 2] *= out;
   }
   return { ...mesh, normals: meanNormals(Array.from(P), Array.from(mesh.indices)) };
 }

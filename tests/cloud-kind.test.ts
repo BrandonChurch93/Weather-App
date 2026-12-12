@@ -76,7 +76,9 @@ describe('settings by kind: uniforms, one program', () => {
     for (const name of Object.keys(VAPOUR.kinds)) if (!own.includes(name)) { expect(VAPOUR.kinds[name].slope).toBeUndefined(); expect(kindSet(name).slope).toBe(8); }
     // Snow, ice and blizzard had no row and drew by rainbow's: each is rainbow's row but for the slope, and for the right lobes' haze, of which rainbow keeps a share and the thunderstorm takes three (Dec 12, 2026).
     expect(kindSet('rainbow').haze).toBe(0.27); expect(kindSet('thunderstorm').haze).toBe(3); // the storm's mass reaches the right wall
-    for (const name of Object.keys(VAPOUR.kinds)) if (name !== 'rainbow' && name !== 'thunderstorm') { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
+    // Restated Dec 12, 2026 (the rain's bodies stand dark; old: every kind but rainbow and thunderstorm named no haze): rain takes five and heavy rain eight, so their masses fill the glass.
+    expect(kindSet('rain').haze).toBe(5); expect(kindSet('heavy_rain').haze).toBe(8);
+    for (const name of Object.keys(VAPOUR.kinds)) if (!['rainbow', 'thunderstorm', 'rain', 'heavy_rain'].includes(name)) { expect(VAPOUR.kinds[name].haze).toBeUndefined(); expect(kindSet(name).haze).toBe(1); }
     for (const name of ['snow', 'ice', 'blizzard']) expect({ ...kindSet(name), slope: VAPOUR.slopeShade, haze: kindSet('rainbow').haze }).toEqual(kindSet('rainbow'));
     // The model sees the number: snow's and ice's body is rainbow's with the whole haze and no slope's shade, to the bit; blizzard's is neither.
     const w = VAPOUR as { slopeShade: number }; const kept = VAPOUR.slopeShade;
@@ -167,12 +169,33 @@ describe('settings by kind: uniforms, one program', () => {
   });
 
   it("fog's cloud has a row of its own (the lead's ruling of 3:08 AM MT, Dec 9, 2026): heavy rain's body with its light at 0.05, so the model's march is far darker by it than by heavy rain's and than by rainbow's, which it took with no row; no share of the small lights, so no second program", () => {
-    expect(VAPOUR.kinds.fog).toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05, air: 0.45 });
+    // Restated Dec 12, 2026 (old: toEqual({ ...VAPOUR.kinds.heavy_rain, bright: 0.05, air: 0.45 }), and fog under a fifth of heavy rain's march): fog keeps heavy rain's body AS IT WAS on Dec 9; heavy rain's own row is denser and as dark since.
+    expect(VAPOUR.kinds.fog).toEqual({ dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.05, air: 0.45 });
     expect(kindSet('fog').near).toBe(0);
     const fog = sumOf('fog', L), heavy = sumOf('heavy_rain', L), pale = sumOf('rainbow', L);
     expect(fog).toBeGreaterThan(0);
-    expect(fog).toBeLessThan(heavy * 0.2);
+    expect(heavy).toBeGreaterThan(0);
     expect(fog).toBeLessThan(pale * 0.2);
+  });
+
+  // THE RAIN'S BODIES STAND DARK (order 278, Dec 12, 2026; pictures Rain and Heavy Rain).
+  it("the rain's bodies stand dark and whole: heavy rain's march is darker than rain's, rain's darker than cloudy's and rainbow's, each denser than cloudy's and with more of the right lobes' haze; neither takes a share of the small lights", () => {
+    const k = VAPOUR.kinds, heavy = sumOf('heavy_rain', L), rain = sumOf('rain', L), cloudy = sumOf('cloudy', L), pale = sumOf('rainbow', L);
+    expect(heavy).toBeGreaterThan(0);
+    expect(heavy).toBeLessThan(rain); expect(rain).toBeLessThan(cloudy); expect(rain).toBeLessThan(pale * 0.5);
+    expect(k.heavy_rain.bright).toBeLessThan(k.rain.bright); expect(k.rain.bright).toBeLessThan(k.cloudy.bright);
+    expect(k.heavy_rain.dense).toBeGreaterThan(k.rain.dense); expect(k.rain.dense).toBeGreaterThan(k.cloudy.dense);
+    expect(kindSet('heavy_rain').haze).toBeGreaterThan(kindSet('rain').haze); expect(kindSet('rain').haze).toBeGreaterThan(1);
+    expect(kindSet('rain').near).toBe(0); expect(kindSet('heavy_rain').near).toBe(0); // no second program
+    expect(k.heavy_rain.sunGain).toBeUndefined(); expect(k.rain.sunGain).toBeUndefined(); // the sun's gain is not raised
+  });
+
+  // THE BANK'S EDGE (order 278, Dec 12, 2026; KINDS' find on the close view of Fog).
+  it("the fog's bank is thin enough that its edge fades and dark by its light: denser than no free haze, under the density at which a line stood under it, and with less light than the fog's own cloud", () => {
+    const bank = VAPOUR.kinds['fog-bank']!;
+    expect(bank.dense).toBeLessThan(2.5); expect(bank.dense).toBeGreaterThan(VAPOUR.kinds['hot-haze']!.dense); // 2.5 and over drew a line under the bank (settings.ts, THE LINE UNDER THE BANK)
+    expect(bank.bright).toBeLessThan(VAPOUR.kinds.fog!.bright); expect(bank.bright).toBeGreaterThan(0);
+    expect(bank.air).toBe(1.4); expect(bank.sunGain).toBeUndefined(); // by night as it was; the sun's gain is not raised
   });
 
   it('the model reads every number of the row: each one changed alone changes the march', () => {

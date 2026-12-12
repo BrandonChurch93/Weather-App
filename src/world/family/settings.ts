@@ -120,6 +120,24 @@ export const FOG = { cloudShare: 0.86, bright: 0.55, bars: [[-0.05, -0.2, 0.52],
 export const SMALL_WEIGHT = { thick: 1.45, cover: 1.6 } as const;
 
 /**
+ * THE GUESTS' RIGID MOVES (kit/spec/MOTION.md, the icons' table; the lead's 5:35 PM MT, Dec 11, 2026 logged "bars slide" for the round after the 18 were built). Until Dec 12, 2026 these icons stood
+ * still. `bars` (I27 Fog, I28 Haze): "The frosted bars slide sideways by ±0.03 m (start), each bar opposite to its neighbour", one cycle a loop; small: "The bars slide"; reduced motion: "Half the
+ * distance". The kit's 0.03 m is told as a share of the span as the cloud's slide is (`CLOUD.slideShare`: the kit's icon is 0.6 m). `crystal` (I32 Cold's one large flake): "turns as one rigid piece
+ * by 60 degrees per loop. It has six arms alike, so 60 degrees closes the loop"; reduced motion: off. `spiral` (I34 Hurricane, I35 Tropical storm): "turns as one rigid piece, counter-clockwise seen
+ * from above, half a turn per loop. It has two arms, so half a turn closes the loop"; reduced motion: "Stops turning". Each is a place told to the draw: no mesh, no dress and no program is made by a
+ * move. `funnel` (I33 Tornado): "The ribbed glass funnel turns about its own axis as one rigid piece, one full turn per bar (start), and tilts ±3 degrees about its top, once per loop"; "2 turns per
+ * loop"; reduced motion: "1 turn per loop, no tilt". Counter-clockwise seen from above, as the spiral, so the coil's ridge is seen to climb. Its lean is no longer in its mesh (turned so, the point
+ * swung round): the mesh stands upright and the drawer leans it about its mouth (TORNADO.bend), then turns it about its own line. NOT YET: the mist that creeps along each bar, the vapour that flows
+ * inward along the spiral's arms, the dark vapour turning with the funnel.
+ */
+export const GUEST_MOVES = {
+  bars: { slideShare: 0.03 / 0.6, cycles: 1, reducedShare: 0.5 },
+  crystal: { turnsPerLoop: 1 },
+  spiral: { turnPerLoop: 0.5 },
+  funnel: { turnsPerLoop: 2, reducedTurns: 1, tiltDeg: 3, tiltsPerLoop: 1 },
+} as const;
+
+/**
  * The gloss of the guests' pale bodies (the lead's 7:03 PM MT, Dec 11, 2026: "the approved cuts are glossy glass with vapour; ours are thin pale matte outlines"; a first step on the guests most seen
  * in the week's rows: I25's ribbons, I27's bars). A pale body took the cloud's dull glint (`CLOUD.glint`, gain 10), the glass's plain sheen and one bright line round its outline, so it stood
  * as a matte white shape. `glint`, `sheen`: the sun's glint (medium scale alone) and the sky's mirror on the face. `ribbon` (clear glass in the approved I25): a thin body (`cover`, times the cover it
@@ -167,7 +185,13 @@ export interface RibbonSet {
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 2 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
  * I21 Blizzard: the white cloud up and left, three ribbons sweeping down to the right from under it (`ribbons`, `WIND`'s shape of row, cut less fine: the cloud and three flakes leave them few triangles),
- * and three flakes where the picture has them, [across, up, height] in shares of the span. NOT YET: the flakes riding the ribbons, the running light.
+ * and three flakes where the picture has them, [across, up, height] in shares of the span.
+ * `ride` (kit/spec/MOTION.md, the icons' table, I21: "`ribbons`, 8 passes per loop. The 3 flakes ride the ribbons from tail to curl, turning as they go"; small: "Light runs along the ribbons"; until
+ * Dec 12, 2026 the three flakes stood still): each flake rides its own ribbon's line from the tail under the cloud to the curl, `perLoop` rides a loop (the ribbons' passes), each flake a third of a
+ * ride behind the last. The picture's place is a point of each ride: a flake the picture has beyond its ribbon's curl rides the line in `lineShare` of the ride, is thrown from the line's end through
+ * its place and `past` as far again; a flake the picture has on its ribbon rides the line, lifted to pass through its place. It grows from nothing over the first `grow` of the ride and thins to
+ * nothing over the last `fade`, so it is whole at its place; it rolls the way it goes, `turns` of a turn a ride. At the small scale and under reduced motion the flakes stand at the picture's places.
+ * No mesh, no dress and no program is made by the ride: a place for each flake of the one draw. NOT YET: the running light.
  */
 export const BLIZZARD = {
   cloudShare: 0.82,
@@ -182,12 +206,19 @@ export const BLIZZARD = {
     lineSteps: { medium: 4, small: 3 }, curlSteps: { medium: 7, small: 5 }, around: { medium: 5, small: 3 },
   } as RibbonSet,
   flakes: [[0.17, -0.02, 0.17], [0.37, -0.1, 0.17], [-0.14, -0.22, 0.17]],
+  ride: { perLoop: 8, lineShare: 0.7, past: 0.5, grow: 0.15, fade: 0.1, turns: 0.5 },
   /** The ribbons' pale body, as a share of the bolt's cover (as I25's). */
   cover: 0.45,
 } as const;
 /**
  * I24 Freezing rain: the grey cloud (its vapour's share of the light, as I12's row would say it) with five icicles hung from its underside, [across, length, root's radius] in shares of the span, their roots
- * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body. NOT YET: the bead that runs down the icicles in turn.
+ * at `top` (inside the cloud's foot). An icicle's radius falls by the power `taper` to `tipShare` of its root. Clear glass with a faint pale body.
+ * `bead` (kit/spec/MOTION.md, the icons' table, `icicles`: "A bead of water runs down each clear icicle and leaves the tip as a `drip`. One icicle after another, lane period 2 beats"; "4 per icicle per
+ * loop"; small: "One bright bead runs down the icicles in turn"; reduced motion: "One bead per loop"; until Dec 12, 2026 nothing ran on the week row or on Today): a ball of the drops' own clear glass
+ * (no dress of another make, no light of its own), `across` of the span wide by the scale. `perLoop` beads a loop on each icicle, each icicle a fifth of the period after its neighbour; within a
+ * bead's time it comes out at `from` of the icicle's length, whole by `swell` of its run, runs to the point ever faster (`ease`) by `runShare`, then lets go and falls `fall` of the span, thinning
+ * to nothing from `thinFrom` of the fall. At the small scale one bead is out at a time, a fifth of the loop on each icicle in turn. Under reduced motion each icicle has one bead a loop, and at the
+ * small scale the longest icicle alone (`reducedIcicle`). All five beads are one mesh and one draw. NOT YET: the ring where a bead lands, the bead's brightness at the small scale.
  */
 export const FREEZE = {
   cloudShare: 0.86, bright: 0.6, top: -0.07,
@@ -197,8 +228,9 @@ export const FREEZE = {
   // their roots 0.11 of the span up inside the cloud (`top` 0.04), so only their thin lower parts showed. Now from the foot, the cut's places and lengths, the radii the cut's and 0.15 more for the row's size.
   icicles: [[-0.24, 0.22, 0.036], [-0.13, 0.23, 0.03], [-0.02, 0.37, 0.046], [0.1, 0.225, 0.03], [0.215, 0.24, 0.036]],
   taper: 0.9, tipShare: 0.1, steps: { medium: 5, small: 2 }, around: { medium: 8, small: 4 }, cover: 0.75,
+  bead: { across: { medium: 0.04, small: 0.07 }, perLoop: 4, from: 0.08, swell: 0.2, ease: 1.6, runShare: 0.68, fall: 0.12, thinFrom: 0.35, reducedIcicle: 2 },
 } as const;
-/** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. NOT YET: the bars' slide, the core at half strength. */
+/** I28 Haze: the sun (its width as a share of the span) with two pale bars across its lower half, [middle across, height, length] in shares of the span; a bar's thickness. The bars slide (GUEST_MOVES.bars, Dec 12, 2026). NOT YET: the core at half strength. */
 // MEASURED on the approved cut (5:40 PM MT, the lead's word of 5:35 PM: thick white capsules wider than the sun): the long bar 1.88 of the sun's width and 0.054 of its own length thick, 0.19 of the sun's width
 // under the ball's middle; the short one 0.355 of the long, 0.26 right and 0.38 under. So the span is the long bar's; the sun is kept larger than the cut's 0.53 for the row (0.66), the bars a little thicker,
 // and their body covers more (`cover`, times the bolt's), so they read white and not grey.
@@ -245,19 +277,19 @@ export const THERMO = {
   // the lab's Hot: a clear tube, no red, no blue). Less than whole (`glass`, the piece's opacity, as I09's clear cloud and the kinds' thermometer) the liquid drawn before it shows through.
   glass: 0.45,
 } as const;
-/** I31 Hot: the sun (its width as a share of the span) left of the thermometer. NOT YET: the core's rise and fall, the rays' turn. */
+/** I31 Hot: the sun (its width as a share of the span) left of the thermometer. Its rays turn as every sun's of the icons do (the drawer, `raysTurn`). NOT YET: the core's rise and fall on the row (the lead's ruling: no sun of the week row breathes). */
 export const HOT = { sunShare: 0.74 } as const;
-/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. NOT YET: the point of light along an arm, the crystal's turn. */
+/** I32 Cold: one large flake (I20's make, its height as a share of the span) left of the thermometer. It turns (GUEST_MOVES.crystal, Dec 12, 2026). NOT YET: the point of light along an arm. */
 export const COLD = { flakeShare: 0.74, cover: 0.5 } as const;
 /**
  * I33 Tornado: the dark cloud over a funnel of glass: a cone turned about the vertical with its mouth (`mouth`, its radius) up at `top` inside the cloud's foot, `tall` to its point (`tip`: the point's radius
  * as a share of the mouth's), its wall cut in `rings` times `per` rows with a ridge winding round it (`step` the ridge's swell); `taper` the power its radius grows by from the point; `cap` the dome that closes its mouth.
- * NOT YET: the funnel's turn, the vapour turning with it.
+ * The point is drawn `bend` of the span to the left by a lean of the whole funnel about its mouth, and it turns about its own line (GUEST_MOVES.funnel, Dec 12, 2026). NOT YET: the vapour turning with it.
  */
 export const TORNADO = {
   // The lead's term of 6:10 PM MT (D543), the funnel coiled. The first form was a stout cone of stacked level rings. READ on the approved cut: a slim cone flaring to its mouth, one ridge of glass winding
   // round it (three to four turns seen), its point leaning to the left. Now: the cone's own line (`taper` over 1: the flare), a ridge `step` of the radius high winding `turns` times round from point to
-  // mouth (`sharp`: how narrow the ridge is across its pitch), the point drawn `bend` of the span to the left by the square of the way down.
+  // mouth (`sharp`: how narrow the ridge is across its pitch), the point drawn `bend` of the span to the left (first by the square of the way down, in the mesh; since Dec 12, 2026 by a lean of the upright mesh about its mouth, so it can turn).
   cloudShare: 0.84, top: 0.02, tall: 0.5, mouth: 0.19, tip: 0.05, taper: 1.35, step: 0.3, cap: 0.3,
   turns: { medium: 3.5, small: 2 }, sharp: 3, bend: 0.07,
   rings: { medium: 10, small: 4 }, per: { medium: 3, small: 2 }, steps: { medium: 16, small: 8 }, cover: 0.6, bright: 0.7,
@@ -281,7 +313,7 @@ export const WINDY_CLOUD = {
 /**
  * I34 Hurricane and I35 Tropical storm (MOTION: `spiral`): an eye, a ring of glass facing the eye (`eye` its radius to the tube's middle, `tube` the tube's), with two arms a half turn apart. An arm: a tube
  * along a spiral from `from` to `to` of the span out, beginning at `startDeg` and winding `sweepDeg` (under 0: clockwise), its half thickness `thick` at `peak` of its length, `root` of that where it leaves
- * the eye, drawn to a point (`tip`) at its end; `depth` its share toward the eye. One mesh, one draw, with the pale body of vapour the cut shows inside. NOT YET: the slow turn.
+ * the eye, drawn to a point (`tip`) at its end; `depth` its share toward the eye. One mesh, one draw, with the pale body of vapour the cut shows inside. It turns (GUEST_MOVES.spiral, Dec 12, 2026).
  */
 export const SPIRAL = {
   I34: { eye: 0.1, tube: 0.045, from: 0.09, to: 0.4, startDeg: 300, sweepDeg: -185, thick: 0.095, peak: 0.42 },

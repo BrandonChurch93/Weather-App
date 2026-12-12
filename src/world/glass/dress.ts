@@ -196,10 +196,12 @@ export interface GlassDressOptions {
    * the water's flat top the picture is read through the body as the solid reads it, over it nearer to straight behind
    * (`lens`: the share of the solid's lens kept there, 0 to 1). `top`: the sky's mirror on the top seen from above, times
    * its own Fresnel share. `line` and `dark`: the dark line where the top meets the wall, its half width as a share of the
-   * top's radius and how much of the picture it takes. The top itself is given for each draw with `GlassDress.level`;
+   * top's radius and how much of the picture it takes. `lit`: the water takes `share` of the light about it, `sky` of the
+   * overhead light and `sun` of the sun's light of light(); `gather`: the fan of the sun's light where the sight, bent
+   * through the body, leaves toward the sun, its gain and its lobe (left out: none of either). `edge`: `lean`, how far the water's own light leans to the sun on the side toward it and to the overhead light on the far side; `shine` and `wide`, the pale band of the top under its dark line, its gain and its width in half widths of that line. The top itself is given for each draw with `GlassDress.level`;
    * none is drawn until then. Left out: no water, and the text is as before.
    */
-  level?: { lens: number; top: number; line: number; dark: number };
+  level?: { lens: number; top: number; line: number; dark: number; lit?: { sky: number; sun: number; share: number }; gather?: { gain: number; tight: number }; edge?: { lean: number; shine: number; wide: number } };
   /**
    * A small solid with gauge marks etched on its wall (shaders.ts, SMALL_MARKS): level strokes one over another from
    * `from` to `to` (shares of the mesh's own height from its lowest point), `gaps` gaps between them, every `every`th
@@ -208,6 +210,16 @@ export interface GlassDressOptions {
    * of the picture it takes; `pale`: the share of the dome's light of light() it shows there. Left out: none, and the
    * text is as before.
    */
+  /**
+   * A small solid with mist in the air over the water it holds (shaders.ts, SMALL_MIST; only with `level`): a soft veil
+   * of three layers of a noise that repeats, travelling. `cellM`: the first layer's cell, metres; `period`: the cells it
+   * repeats over; `fallM` and `high`: the height over the water over which it thins and the share of it that stays high
+   * up; `from` and `whole`: the noise's values where it begins and where it is whole; `sky` and `sun`: the shares of
+   * the light from overhead and of the sun's light of light() it shows; `most`: the most of
+   * the picture it may take. The amount and the travel are given for each draw with `GlassDress.mist`; none is drawn
+   * until then. Left out: none, and the text is as before.
+   */
+  mist?: { cellM: number; period: number; fallM: number; high: number; from: number; whole: number; sky: number; sun: number; most: number };
   marks?: { from: number; to: number; gaps: number; every: number; startDeg: number; shortDeg: number; longDeg: number; width: number; share: number; pale: number };
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
   tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
@@ -259,6 +271,18 @@ export interface GlassDress {
    * (0: no water). Throws where the dress named no `level`.
    */
   level(heightM: number, leanX: number, leanZ: number, radiusM: number): void;
+  /**
+   * The body's bubbles for the draws that follow (until it is called again), where they move: up to four, each a point
+   * in the body's own frame and a radius, metres (a radius of 0: none). Never called: as dressed. Throws where the dress
+   * named no `bubbles`.
+   */
+  bubbles(at: readonly (readonly [number, number, number, number])[]): void;
+  /**
+   * The mist over the body's water for the draws that follow (until it is called again): its amount, 0 to 1 (0: none),
+   * and its turn (how many times its noise has gone round: whole at the loop's end, so the travel closes). Throws
+   * where the dress named no `mist` with a `level`.
+   */
+  mist(amount: number, turn: number): void;
   /**
    * The body's forming for the draws that follow (until it is called again), as the large cloud reads its own arrival:
    * `vapour` 0 to 1, how far the vapour has gathered into the outline (a soft cover of light()'s own colours, at the
@@ -392,7 +416,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -419,6 +443,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (opts.level) {
       own.uLevel = { value: new THREE.Vector4(0, 0, 0, 0) };
       own.uLevelLook = { value: new THREE.Vector4(opts.level.lens, opts.level.top, opts.level.line, opts.level.dark) };
+      own.uLevelLit = { value: new THREE.Vector3(opts.level.lit?.sky ?? 0, opts.level.lit?.sun ?? 0, opts.level.lit?.share ?? 0) };
+      own.uLevelSun = { value: new THREE.Vector2(opts.level.gather?.gain ?? 0, opts.level.gather?.tight ?? 1) };
+      own.uLevelEdge = { value: new THREE.Vector3(opts.level.edge?.lean ?? 0, opts.level.edge?.shine ?? 0, opts.level.edge?.wide ?? 1) };
+    }
+    if (opts.level && opts.mist) {
+      own.uMist = { value: new THREE.Vector4(0, 0, opts.mist.cellM, opts.mist.period) };
+      own.uMistFall = { value: new THREE.Vector4(opts.mist.fallM, opts.mist.high, opts.mist.from, opts.mist.whole) };
+      own.uMistLook = { value: new THREE.Vector3(opts.mist.sky, opts.mist.sun, opts.mist.most) };
     }
     if (opts.marks) {
       const m = opts.marks, rad = Math.PI / 180;
@@ -651,6 +683,15 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!own.uLevel) throw new Error('GlassDress.level: the dress named no `level`');
     (own.uLevel.value as THREE.Vector4).set(heightM, leanX, leanZ, Math.max(0, radiusM));
   }
+  function bubbles(at: readonly (readonly [number, number, number, number])[]): void {
+    if (!own.uSmallBubble) throw new Error('GlassDress.bubbles: the dress named no `bubbles`');
+    (own.uSmallBubble.value as THREE.Vector4[]).forEach((v, k) => v.set(...(at[k] ?? ([0, 0, 0, 0] as const))));
+  }
+  function mist(amount: number, turn: number): void {
+    if (!own.uMist) throw new Error('GlassDress.mist: the dress named no `mist` with a `level`');
+    const u = own.uMist.value as THREE.Vector4;
+    u.x = Math.min(1, Math.max(0, amount)); u.y = turn;
+  }
   function arrival(glass: number, vapour: number, opacity: number): void {
     const unit = (x: number) => Math.min(1, Math.max(0, x));
     // A shell has no vapour of its own: the glass's share and the body's opacity are all its forming reads.
@@ -676,5 +717,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!opts.fire) return;
     const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
   }
-  return { draw, dispose, inner, rimTimes, level, arrival, disc, milkLight, fireLight, warmBuffers };
+  return { draw, dispose, inner, rimTimes, level, bubbles, mist, arrival, disc, milkLight, fireLight, warmBuffers };
 }

@@ -433,7 +433,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
       placeWords = { id: here.id, words };
       for (const [layer, own] of Object.entries(words)) {
-        if (mapWords[layer] !== undefined) continue;
+        // A layer that only says it has nothing to tell (its headline holds no region) gives way to the place's words.
+        if (mapWords[layer] !== undefined && mapWords[layer]['map.headline']?.raw !== null) continue;
         mapWords[layer] = own;
         named[layer] = [here.id];
       }
@@ -983,10 +984,13 @@ const SHORT_NAME = /^(.+)_short$/;
 const VIEW_WORDS = new WeakMap<SetValues, Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>>();
 /** How many views' words a set keeps at once. */
 const VIEWS_KEPT = 8;
-function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
+function wordsUnder(set: SetValues, view: MapSeen, placeId: string | null = null): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
   const kept = VIEW_WORDS.get(set) ?? new Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>();
   VIEW_WORDS.set(set, kept);
-  const key = viewKey(view);
+  // The place the Map is opened for is part of the key: with no heat in view the Temperature words pass by a city next to it.
+  const shownAt = placeId === null ? undefined : set.cityPoints?.[placeId];
+  const shown = placeId !== null && shownAt ? { id: placeId, latitude: shownAt.latitude, longitude: shownAt.longitude } : null;
+  const key = `${viewKey(view)}|${shown?.id ?? ''}`;
   const found = kept.get(key);
   if (found) return found;
   const box = boxOf(view);
@@ -997,7 +1001,7 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const stormAt = stormCity === null ? undefined : set.cityPoints?.[stormCity];
   if (set.mapParts) {
     // With no warning in view the rain layer's words are the field's own ("Rain over {region}.").
-    const under = mapFieldUnder(set.mapParts.read, set.mapParts.context, view);
+    const under = mapFieldUnder(set.mapParts.read, shown ? { ...set.mapParts.context, shown } : set.mapParts.context, view);
     Object.assign(words, under.words);
     Object.assign(named, under.named);
   }
@@ -1010,7 +1014,7 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const ownAt = set.placeWords ? set.cityPoints?.[set.placeWords.id] : undefined;
   if (set.placeWords && (box === null || !ownAt || inBox(box, ownAt.latitude, ownAt.longitude))) {
     for (const [layer, own] of Object.entries(set.placeWords.words)) {
-      if (words[layer] !== undefined) continue;
+      if (words[layer] !== undefined && words[layer]['map.headline']?.raw !== null) continue;
       words[layer] = own;
       named[layer] = [set.placeWords.id];
     }
@@ -1057,7 +1061,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
    * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
   const box = boxOf(view);
-  const under = view === null ? null : wordsUnder(set, view);
+  const under = view === null ? null : wordsUnder(set, view, placeId);
   const wordsOf = under === null ? set.mapWords : under.words;
   const namedOf = under === null ? set.cityOrder.named : under.named;
   const chipCities = (): string[] => {
