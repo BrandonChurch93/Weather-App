@@ -243,7 +243,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
                 mine = making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
               }
               let made = null as Built | null;
-              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
+              if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.press(WARM.shownShare); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
               else made = whole(mine.steps);
               if (made) stand(key, made, live);
             }
