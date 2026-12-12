@@ -53,4 +53,11 @@ describe('the gust on the sheets', () => {
     expect(text).toContain('u.uAhead!.value = gustOf(pass.frame).ahead;');
     expect(text).toContain('(1 + (GUST.dense - 1) * gustOf(pass.frame).stands) * (1 - (1 - GUST.clear) * lullOf(pass.frame))');
   });
+
+  it('is the event the page of Hurricane schedules too, and the bands\' drawer hands it on as Windy\'s does (MOTION 3.20)', () => {
+    expect(KIND_EVENT_LINES.hurricane!.some((line) => line.name === GUST.name)).toBe(true);
+    const bands = text.slice(text.indexOf('export const createBandsSheetDrawer'));
+    expect(bands.slice(0, bands.indexOf('\n}, true);'))).toContain('u.uAhead!.value = gustOf(pass.frame).ahead;');
+    expect(text.split('u.uAhead!.value = gustOf(pass.frame).ahead;').length - 1).toBe(2); // Windy's streams and the bands, no third
+  });
 });
