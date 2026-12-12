@@ -189,6 +189,17 @@ export const GLASS = {
   // and reaches the outline; the first form's was 80 px and stood 18 px inside the outline. at: its own place in the
   // wall (in walls; sunCore's is 0.6), nearer the outline; a wider heart (gain 35 to 50, tight 14 to 10).
   farHeart: { gain: 50, halfDeg: 14, lift: -0.45, tight: 10, at: 0.35, hue: [1.0, 0.8, 0.65] },
+  // cloudFar (Dec 12, 2026, 2:25 AM MT): the large cloud's own keeping of sunLine.far (the warm first line on the
+  // side of the outline turned from the sun). MEASURED on approved Desktop 01, blue over red of the outline along the
+  // right front lobe, from its top down: 1.71, 1.46, 1.32, 1.21, 1.12, 1.08, 0.99, 0.93, 0.84, 0.81 (rows 490 to 670,
+  // every 20): the sky's azure above, warm only low on the rim by the far flare. Ours with the shared farTight 3 stood
+  // 0.87, 1.19, 0.92, 0.94, 0.99, 0.96, 0.86, 0.78, 0.73, 0.73: warm all the way up. tight: the power the large cloud
+  // takes in place of farTight; lift: the share of the up direction the line's middle is moved by (under 0: lower,
+  // as farHeart's). The small bodies keep the shared numbers. A first form. MEASURED on Desktop Now, the same rows:
+  // tight 9, lift 0: 0.87, 1.59, 1.34, 1.13, 1.06, 0.99, 0.86, 0.78, 0.73, 0.74 (too dim and blue under row 700);
+  // tight 9, lift -0.3: 0.99, 1.59, 1.47, 1.36, 1.23, 1.13, 0.95, 0.80, 0.72, 0.75; tight 7, lift -0.3 (taken): 0.95,
+  // 1.59, 1.46, 1.32, 1.19, 1.10, 0.93, 0.80, 0.72, 0.75. The first row lies at the notch above the lobe, not on it.
+  cloudFar: { tight: 7, lift: -0.3 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
   // the ring's own half width as a share of that radius.
