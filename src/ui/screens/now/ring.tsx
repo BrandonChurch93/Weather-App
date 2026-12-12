@@ -6,6 +6,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
+import { footHoursShown, partShown } from '../shared/move';
 import { flowOf, sizedIn } from '../shared/reflow';
 import { T } from '../shared/Type';
 import { CHANCE_BESIDE_GAP, HOUR_ROW, HourStackWords, RING_NEAR, chanceBeside, chanceSeat, dotPlaces, onFace } from './hourWords';
@@ -100,6 +101,8 @@ export function ringSeat(ring: Ring, fit: RingFit, face: number, x: number, y: n
 }
 
 const TURN = Math.PI / 6;
+/** The hours under the ring's lower third: those whose face stands this far under the ring's middle, in radii (the faces 4 to 8). */
+export const FOOT_HOURS_FROM = -0.49;
 
 /** Where on the clock face the approved pictures' point of light stands: iPad 01 and iPhone 01 are drawn at 7:42 PM. */
 export const MARK_READ_AT = 7.7;
@@ -384,6 +387,11 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, three ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
     // Inside a move between two layouts (hourWords.tsx): the stack on its way from a row of Desktop's list, or from the other ring's stack.
     const flow = flowOf(props, `hour:${k}`);
+    // In a move to or from This Week the hours under the ring's lower third go first and come last (shared/move.tsx, `footHoursShown`; fault 372):
+    // the part's box wears the screen's own share (`inMove`), so the words wear what is left of theirs over it.
+    const footShown = Math.cos(face * TURN) <= FOOT_HOURS_FROM ? footHoursShown(props.move, props.address) : null;
+    const whole = footShown === null ? 1 : partShown(props.move, props.address, `hour:${k}`);
+    const foot = footShown === null || whole <= 0 || footShown >= whole ? undefined : Math.floor((footShown / whole) * 1000 + 0.5) / 1000;
     out.push({
       name: `hour:${k}`,
       sized: sizedIn(flow),
@@ -393,7 +401,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       content: flow ? (
         <HourStackWords flow={flow} label={label} value={temp} chance={pop} restGap={ring.gap ?? frame.px(4)} listed={listed.includes(k)} lit={listed[0] === k} seen={props.reflow?.seen?.(`hour:${k}`) ?? 1} marks={rows.includes(k) ? { dots, row: rows.indexOf(k), under: under(rows.indexOf(k)) } : null} />
       ) : (
-        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
+        <span data-foot={foot} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4), opacity: foot }}>
           <T role="label" style={RING_NEAR}>{label.text}</T>
           {pop && beside ? (
             <span style={{ position: 'relative', display: 'flex' }}>

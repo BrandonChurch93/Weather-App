@@ -158,6 +158,25 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
   return 1;
 }
 
+/**
+ * How much of the ring's lowest hours' words is there in a move between Now and This Week, 0 to 1; null in every other
+ * move and with none. The week's pillars and their icons rise through the place under the ring (fault 372; the lead's
+ * ruling of Dec 9, 2026, about 4:53 PM MT: no icon over type that is still seen; on iPad and iPhone the ring's lowest
+ * hours leave in the move's first beat). MEASURED on iPad under rain (main `40d14587`): the icons reach those words
+ * at beat 0.75 and stand on them at beat 1, where the words were 0.62 and 0.5 seen. So they go over the first
+ * `FOOT_HOURS_BEATS` of the leaving's two beats, and on the way back they come over the last as much of the coming's.
+ */
+export const FOOT_HOURS_BEATS = 0.75;
+export function footHoursShown(move: MoveNow | null | undefined, drawn: Ends | null | undefined): number | null {
+  if (!move || move.state.done || !move.state.running || !drawn) return null;
+  const between = (move.from.route === 'now' && move.to.route === 'week') || (move.from.route === 'week' && move.to.route === 'now');
+  if (!between || drawn.route !== 'now' || traveller(move, 'fade')) return null;
+  const whole = partShown(move, drawn);
+  // The share of the screen's two beats the words take.
+  const share = FOOT_HOURS_BEATS / 2;
+  return drawn.route === move.from.route ? clamp01(1 - (1 - whole) / share) : clamp01((whole - (1 - share)) / share);
+}
+
 /** The words of a part that keep the cross in a change of kind: `label`, the labels alone; `date`, all but the line under a name; on the Map `bar`, all of the time bar but its hours, and `chip`, a town's name and dot. */
 export type SameWords = 'label' | 'date' | 'bar' | 'chip';
 
