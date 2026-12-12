@@ -79,11 +79,15 @@ export function runMesh(widthM: number, windMph: number): RunMesh {
   STREAMS.three.forEach((_stream, index) => {
     const C = RUN.cloud, wayPoints = streamWay(widthM, index, nRun, nCurl).slice(0, nRun), tail = wayPoints[0]!, next = wayPoints[1]!;
     const l = Math.hypot(next.x - tail.x, next.y - tail.y) || 1, ux = (next.x - tail.x) / l, uy = (next.y - tail.y) / l, long = wayPoints[wayPoints.length - 1]!.s;
-    const points = [];
-    for (let k = C.steps; k >= 1; k--) {
-      const d = (k / C.steps) * C.before * widthM;
+    // Upwind of the tail the card turns from the tail's own slant to the wind's level way (from screen left) over `turn` of its reach,
+    // so the dust blows in level and bends onto the glass: walked from the tail upwind, step by step.
+    const points = [], slant = Math.atan2(uy, ux), side = Math.sign(tail.nx * -uy + tail.ny * ux) || 1, step = (C.before * widthM) / C.steps;
+    let x = tail.x, y = tail.y;
+    for (let k = 1; k <= C.steps; k++) {
+      const turned = Math.min(1, (k - 0.5) / C.steps / C.turn), angle = slant * (1 - turned * turned * (3 - 2 * turned));
+      x -= Math.cos(angle) * step; y -= Math.sin(angle) * step;
       const q = 1 - k / C.steps, rise = q * q * (3 - 2 * q);
-      points.push({ x: tail.x - ux * d, y: tail.y - uy * d, z: tail.z, nx: tail.nx, ny: tail.ny, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: -d / widthM, here: C.full * q });
+      points.unshift({ x, y, z: tail.z, nx: -Math.sin(angle) * side, ny: Math.cos(angle) * side, half: C.wide * widthM * (C.narrow + (1 - C.narrow) * rise), s: (-k * step) / widthM, here: C.full * q });
     }
     for (const p of wayPoints) points.push({ ...p, half: C.wide * widthM, here: C.full * Math.min(1, (1 - p.s / long) / C.endsBy) });
     strip(points, index + 2 * STREAMS.three.length);
