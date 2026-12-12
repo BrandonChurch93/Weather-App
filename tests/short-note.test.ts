@@ -87,9 +87,12 @@ describe('Short: the date line of Now ends before the tab pill', () => {
     expect(block.width).toBeLessThanOrEqual(roomOf(props));
   });
 
-  it('nothing else changes: no note keeps the whole line on Short; Desktop, iPad and iPhone keep the whole line with a note', () => {
+  // Restated Dec 12, 2026: iPhone was held here to the whole line with a note. SEEN live at 393x852, that line ran under
+  // the search button and past the page's edge; iPhone's line now gives way as Short's does (tests/frame-phone-note-fits.test.ts).
+  it('nothing else changes: no note keeps the whole line on Short; Desktop and iPad keep the whole line with a note', () => {
     expect(wordsOf(placeOf(propsOf([667, 375], showcase, null)))).toContain('Thursday, June 18 · Showcase');
-    for (const size of [[1408, 792], [1194, 834], [393, 852]] as const) {
+    expect(wordsOf(placeOf(propsOf([393, 852], showcase, OFFLINE)))).toContain(OFFLINE);
+    for (const size of [[1408, 792], [1194, 834]] as const) {
       const words = wordsOf(placeOf(propsOf(size, showcase, OFFLINE)));
       expect(words, size.join('x')).toContain('Thursday, June 18');
       expect(words, size.join('x')).toContain('Showcase');
