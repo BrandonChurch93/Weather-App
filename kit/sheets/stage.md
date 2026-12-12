@@ -2091,6 +2091,28 @@ What my own eye finds wrong first, on the stills of the pages as they open (fram
 3. WHY. One sheet, Desktop: approved 07 shows a gold sun with rays at the arch's right foot; the ball read as a pale pearl, the family's sun reads as a sun.
 4. NOT YET. The picture's deeper orange at dusk and its gold road on the water; the sun seen through the arch's glass.
 
+## The tower's faults, a first mend: a violet blue core, paler balls, brighter lines, a slow glow that is seen (Dec 11, 2026, 7:50 PM MT; the lead's wrong-first list of 5:35 to 6:10 PM MT)
+
+Four numbers of `TOWER` (src/world/stage/settings.ts), read on thirteen trial sets of stills beside approved 13: the core's own colour `core.rgb` (0.1, 0.085, 0.19) where the world's lightning colour made a pink bar; the cloud in the balls paler (`inside.cover` 0.8, `inside.bright` 22, `inside.fill` 0.6, 2.2, 0.3); the lit lines at `linesLevel` 2.2; reduced motion's swell `core.slow.amount` 0.2 (MEASURED on Desktop: a pixel changes by 5.9% of full brightness at 0.12 and 10.6% at 0.25; the kit's bound is 10%).
+
+MEASURED on Desktop, means of 255: the anvil approved 46, 63, 87; before 28, 41, 66; now 44, 57, 84. The column at rest approved 78, 83, 98; before 62, 65, 91; now 82, 95, 127.
+
+Wrong, said first in the LAND mail: the balls read as frosted blue grey, not clear glass with glints; the column is bluer than the picture's; the strike lights neither the flat top nor the slab; the hurricane on Storm still takes no bolt and no glow (it goes with its laying near level, the lead's order); the dish's lip, drips and image are not made.
+
+## The carry's door, Map to Storm and back: one ground under both pages, a first form (Dec 11, 2026, 7:30 PM MT; the lead's rulings of 6:00 and 6:41 PM MT; kit/spec/MOTION.md 9.4)
+
+The kit: "The camera goes from the Map's rest values to the Storm page's, falling toward the cell; the cell grows in the frame ... The slab under the cell becomes the Storm page's slab." On main the Map's slab left by `unform` and the Storm's came by `form`: a near-empty sea stood in the middle of the move.
+
+What stands now, in three places:
+
+- The mover (`src/motion/stageMove.ts`, `GROUND_CARRIED` in `src/motion/travellers.ts`): in a move between the Map's slab and the Storm's, both slabs go with no arrival; the Map's stands to `bothTo` (0.75) of the slab traveller's way, the Storm's from `bothFrom` (0.25). Both carry `carryShare` (0 at the Map's rest, 1 at the Storm's, either way round) and the storm's place (`carryLatDeg`, `carryLonDeg`, from the Storm slab's own `latDeg`, `lonDeg`). Under reduced motion the mover's fade returns before this and nothing is written.
+- The stage's ride (`src/world/stage/ride.ts`, `GROUND_CARRY` in `src/world/stage/settings.ts`), laid in the world's pass (`src/world/index.ts`): the Storm's laying is the Map's own grown `times` about the storm's place and that place put on the origin (`groundCarry`, `src/scenes/storm/land.ts`; one sum with the Storm's laying, `grownTimes`). At a way `s` the Map's slab is handed `carryGrow = times^s`, the Storm's `times^(s - 1)`, so the two bodies are the same ground at the same size in every frame; both are handed the cell's point at `mix(map, origin, s)` (`carryX`, `carryZ`) and where that point lies on the body at rest (`carryFromX`, `carryFromZ`). Every object of a carried slab's unit is handed its slab's five numbers (`groundRiders`): the tower and the rod are laid by them (`laidOnGround`), so they stay on the cell's point and grow with the ground.
+- The land (`src/world/land/cross.ts`, the land's builder's `carriedBy`, `carryInto`, `countryStands`): the body is drawn so. Three lines of the stage's in the land's files, told to the land: `carryTop` (cross.ts) and its call in `index.ts` and `storm.ts`. The glass reads a slab's top by the stage's metres, so the body alone grew and the country's lines stood still under it (READ on the first frames); the pictures' matrix now has the carry undone first.
+
+No new body, no new shader text, no variant.
+
+READ on 26 frames of the head, Desktop, both ways (never motion): the country grows toward Atlanta with its lines and relief; the Storm's slab takes over at three quarters; the tower and the rod come in small on the cell's point and grow to their place. Wrong, said first in the LAND mail: the frame steps darker where the Map's body goes under and the Storm's dark piece stands alone; the country's middle is a wide blue face with few lines; the tower comes in from the lower right; the rain's curtain and the hurricane's spiral are not carried; iPad and iPhone are not drawn.
+
 ## The camera's row glides between Now and the Map (Dec 11, 2026; the lead's order of 2:25 PM MT: moves that cut in one frame)
 
 Found in the frames of the move Now to Map on Desktop (main, read frame by frame): at the half of the move (frames 67 to 68 of 120) the whole picture stepped up in one frame. Cause: the Map's camera has no horizon row (`horizonY: null`, drawn with its axis at the frame's middle row), Now's has one (row 492 of 792 on Desktop), and the fold handed the row over at the half, 96 px in one frame.

@@ -30,7 +30,7 @@ export const HURRICANE = {
   cut: { high: [48, 24, 64, 20], medium: [32, 16, 40, 14], low: [20, 12, 24, 10] },
   // The dress: the wind sculpture's (./streams.ts): clear solid glass that takes next to nothing of the light on its
   // way through, what is behind it read close behind it, a broad light on the side turned to the sun, its forming named.
-  dress: { body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
+  dress: { name: 'hurricane', body: 'solid', grade: 'full', absorbPerM: [0.12, 0.06, 0.04], reachM: 0.3, rimLit: 0.6, arrival: {} } as GlassDressOptions,
 } as const;
 
 /** The two arms and the eye's ring as one mesh for a box `widthM` wide, cut for a level. */

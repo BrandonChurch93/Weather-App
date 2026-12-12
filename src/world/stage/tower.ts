@@ -16,6 +16,7 @@ import { MOTION } from '../shared/motion';
 import { exposureOf } from '../sky';
 import { BODY_PASSES, createVapourBody, type VapourBody } from '../vapour/body';
 import { turned, type ProfilePoint } from './geometry';
+import { laidOnGround } from './ride';
 import { TOWER } from './settings';
 
 const TURN = 2 * Math.PI;
@@ -295,7 +296,7 @@ export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
   const set = TOWER.inside, lobes = towerFill(piece, pieces), most = Math.max(...lobes.map((lobe) => lobe[3]));
   const ballM = piece.name === 'top' ? piece.tallM * TOWER.anvil.ballTallShare : piece.wideM * TOWER.column.ballWideShare;
   return {
-    body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: LIGHTNING.rgb }, arrival: {},
+    body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: TOWER.core.rgb }, arrival: {},
     milk: { lobes, sigmaPerM: set.depthAcross / (Math.sqrt(Math.PI) * most), tileM: piece.wideM * set.tileShare, noise: set.noise, bright: set.bright, cover: set.cover, sun: set.sun, fill: set.fill, rimSoft: set.rimSoft, facet: set.facet, billow: set.billow, shade: set.shade },
   };
 }
@@ -430,6 +431,9 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       if (!at) return;
       // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
       model.makeTranslation(at[0], 0, at[2]);
+      // On a carried slab (./ride.ts, the carry of Map to Storm) the sculpture is laid as its slab is: it stays on the cell's point and grows with the ground.
+      const ridden = laidOnGround(model.elements, pass.objects[0]);
+      const laid = (x: number, y: number, z: number): [number, number, number] => ridden ? [ridden.to[0] + ridden.grow * (x - ridden.from[0]), ridden.grow * y, ridden.to[1] + ridden.grow * (z - ridden.from[1])] : [x, y, z];
       const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), key = towerKey(pieces), layout = pass.frame.format.layout as Layout;
       if (hand?.layout !== layout) { const mine = towerPieces(stormSculpture(context.config, layout)); hand = { layout, pieces: mine, key: towerKey(mine) }; }
       const own = towerAll(hand.pieces, less), all = key === hand.key ? own : drawn.get(key) ?? towerAll(pieces, less);
@@ -449,7 +453,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
           const fit = exposureOf(LIGHTNING.fitSunDeg), share = boltShare(strike.strokes, strike.sinceS) * lightningShare(fit, exposureOf(sunDeg));
           const { topY, footY } = towerStrikeEnds(pieces)!;
-          bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
+          bolt.set({ seed: context.seed, startBars: strike.startBars, top: laid(at[0], topY, at[2]), foot: laid(at[0], footY, at[2]), share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
           // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
           lit = share * TOWER.bolt.glowAmount;
         } else bolt.set(null);

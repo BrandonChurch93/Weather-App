@@ -19,6 +19,7 @@ import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
+import { isRainKind, type Kind } from './codes';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
@@ -1143,6 +1144,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       get: (name) => {
         // The Map's place by the hour (`loadHour`): told once read, by the address's own step.
         if (name === 'map.cloud_share' || name === 'map.rain_rate') {
+          // AT NOW no field is read: the place's own air answers (./values.ts, `air.cover` and `air.rain`), so a Live page's
+          // first Map costs no call more and the stage's cloud over the place is the place's own sky. With no rate given
+          // the rain is none where the place's kind is not a rain kind, and not told where it is.
+          if (address.route === 'map' && address.layer === 'rain' && address.step === 0) {
+            const cover = base.get('air.cover')?.raw, rain = base.get('air.rain')?.raw, kind = base.get('now.kind')?.raw;
+            const now = name === 'map.cloud_share' ? (typeof cover === 'number' ? cover / 100 : null) : typeof rain === 'number' ? rain : typeof kind === 'string' && !isRainKind(kind as Kind) ? 0 : null;
+            return now === null ? undefined : { text: String(now), spoken: String(now), raw: now };
+          }
           const hour = hourOf(key, address), value = hour === null ? null : name === 'map.cloud_share' ? hour.cloudShare : hour.rainInHr;
           return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
         }
@@ -1317,7 +1326,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
       state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? location : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
-      down: place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null),
+      // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
+      // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
+      // blocked: the Map was told `forecast`, a note it does not show, and so said nothing of the warnings.
+      down: address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
       locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,

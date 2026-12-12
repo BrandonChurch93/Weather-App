@@ -91,7 +91,7 @@ const withSize = (address: string, width: number, height: number): string =>
   sizeOf(address) === null ? `${address}${address.includes('?') ? '&' : '?'}size=${width}x${height}` : address.replace(/([?&]size=)[^&]*/, `$1${width}x${height}`);
 
 type AppDrawn = typeof window.drawn & {
-  setMove?: (move: { from: string; to: string; startedAtBars: number; lengthBeats: number | null }, worldTime: string | null, motionTime: number) => Promise<void>;
+  setMove?: (move: { from: string; to: string; startedAtBars: number; lengthBeats: number | null; fit?: boolean }, worldTime: string | null, motionTime: number) => Promise<void>;
   /** The runtime's way in for the film's events and hours (src/capture/drawn.ts on `agent/motion`). */
   setCues?: (cues: readonly { name: string; atBars: number; lengthBeats: number | null; instant?: string; startBars?: number; on?: string | null }[] | null) => void;
   setHand?: (script: { fromBars: number; landBars: number; hours: number; backBars: number | null } | null) => void;
@@ -194,9 +194,12 @@ async function start(): Promise<void> {
       // A pane of its own size is in the film's move at its own size (the desk's three screens change kind together).
       const own = sizeOf(address);
       const at = (one: string) => (sizeMove || own === null ? one : atSize(one, own));
-      let asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      // A size step is handed as a fitted move (src/film/moves.ts, `FilmMove.fit`).
+      let asked: { from: string; to: string; startedAtBars: number; lengthBeats: number | null; fit?: boolean } =
+        { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats, ...(move.fit ? { fit: true } : {}) };
       if (sizeMove && move.lengthBeats !== null && !SET_MOVE_CARRIES_THE_FRAME) {
-        // The app may make a size step longer than the beats the cues give it (the ring's leaving: 6 beats for 2).
+        // The app may still make a size step longer than the beats the cues give it (an app that does not know `fit`:
+        // the ring's leaving was 6 beats for 2).
         // The film then runs it at the pace that ends it on the film's own end, so the pane arrives on the cue. The
         // app's length is asked once a move, one beat in.
         let appBeats = paceSeen.get(moveKey(move));
