@@ -5,6 +5,10 @@ export const STAND = {
   bodyPart: 'glass', // the part of the large sculpture
   // Tonight has neither plate nor sculpture: its hour sculptures stand over the water as the bodies (a foreign line of the small things' builder, the lead's order of Dec 11, 2026, 1:13 PM MT; before it both depths lay at the eye there and the sea put out all of the mirror, so no hour had an image in the water).
   hourPart: 'hour-sculptures',
+  // The detail pages (Wind, Humidity, Pressure, Sun, Moon) have neither plate nor the large sculpture: their own sculptures stand over
+  // the water as the bodies (the water's own, Dec 12, 2026; before it both depths lay at the eye there and the sea put out every image
+  // past half a metre: the ring, the drop, the arch and the Moon had no image in the water at all, where approved Desktop 04 to 08 show one).
+  detailParts: ['instrument-ring', 'drop', 'arch', 'arch-sun', 'moon-ball'] as readonly string[],
   noneM: 1e-3, // with no plate and no sculpture every mirrored thing is far: both depths at the eye
   fallBeats: 1.875, // the beats a stopped fall is held, and a begun one is young: the stage's FALL_HELD_BEATS (src/scenes/settings.ts; tests/water-kind-cross.test.ts holds the two equal)
 };
@@ -38,6 +42,9 @@ export function standDepths(objects: readonly StoodObject[], eye: readonly [numb
   const depth = (o: StoodObject) => ((o.at.position[0] - eye[0]) * axis[0] + (o.at.position[2] - eye[1]) * axis[1]) / len;
   const ahead = (part: (p: string) => boolean) => objects.filter((o) => part(o.part)).map(depth).filter((v) => v > STAND.noneM);
   const plates = ahead((p) => STAND.plateParts.includes(p)), bodies = ahead((p) => p === STAND.bodyPart || p === STAND.hourPart);
+  // A detail page's sculpture gives the far depth alone: the near depth is the plates' (the near sea's calm and the plates' row go by it), and stays at the eye with no plate.
+  const details = ahead((p) => STAND.detailParts.includes(p));
+  if (plates.length === 0 && bodies.length === 0 && details.length > 0) return { nearM: STAND.noneM, farM: Math.min(...details) };
   if (plates.length === 0 && bodies.length === 0) return { nearM: STAND.noneM, farM: STAND.noneM };
   const farM = bodies.length > 0 ? Math.min(...bodies) : Math.max(...plates);
   const nearM = plates.length > 0 ? Math.min(...plates) : farM;
@@ -50,7 +57,7 @@ export function standDepths(objects: readonly StoodObject[], eye: readonly [numb
  * ripples), 0 on every other frame, where the sea is as it was to the bit. A foreign line of the small things' builder (Dec 11, 2026).
  */
 export function standTight(objects: readonly StoodObject[]): number {
-  return objects.some((o) => o.part === STAND.hourPart) && !objects.some((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)) ? 1 : 0;
+  return objects.some((o) => o.part === STAND.hourPart || STAND.detailParts.includes(o.part)) && !objects.some((o) => o.part === STAND.bodyPart || STAND.plateParts.includes(o.part)) ? 1 : 0;
 }
 
 /** The plates as discs on the water: x, z and radius in m of each, `most` of them, the unused ones of radius 0. */
