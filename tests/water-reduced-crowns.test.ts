@@ -13,10 +13,15 @@ describe('the crowns under reduced motion', () => {
     expect(CROWN.reduced.rise).toBeLessThan(1);
     expect(CROWN.reduced.tall).toBeGreaterThan(0);
     expect(CROWN.reduced.tall).toBeLessThan(1);
+    expect(CROWN.reduced.leastPx[0]).toBeGreaterThanOrEqual(CROWN.reduced.leastPx[1]); // a mound is wider than tall
+    expect(CROWN.reduced.leastPx[1]).toBeGreaterThan(0);
   });
   it('lowers the blobs by a mix from 1', () => {
     expect(CROWN_FRAG).toContain(`* mix(1.0, ${CROWN.reduced.rise.toFixed(3)}, uCrownStill);`);
     expect(CROWN_FRAG).toContain(`* mix(1.0, ${CROWN.reduced.tall.toFixed(3)}, uCrownStill);`);
+  });
+  it('keeps a mound from being lost under a pixel, under the reduced word alone', () => {
+    expect(CROWN_FRAG).toContain(`rx = max(rx, ${CROWN.reduced.leastPx[0].toFixed(3)} * leastM * uCrownStill); ry = max(ry, ${CROWN.reduced.leastPx[1].toFixed(3)} * leastM * uCrownStill);`);
   });
   it('draws no thrown bead and no spray', () => {
     expect(CROWN_FRAG).toContain('h5) * (1.0 - uCrownStill);');

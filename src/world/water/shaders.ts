@@ -615,6 +615,7 @@ void main(){
       float y = up * t - 0.5 * g * t * t;
       float rx = vSpread.z * vSeed.z * mix(${f(CROWN.burst.blobWide[0], 3)}, ${f(CROWN.burst.blobWide[1], 3)}, h5);
       float ry = rx * mix(${f(CROWN.burst.blobTall[0], 3)}, ${f(CROWN.burst.blobTall[1], 3)}, h4) * mix(1.0, ${f(CROWN.reduced.tall, 3)}, uCrownStill);
+      rx = max(rx, ${f(CROWN.reduced.leastPx[0], 3)} * leastM * uCrownStill); ry = max(ry, ${f(CROWN.reduced.leastPx[1], 3)} * leastM * uCrownStill); // a mound is never lost under a pixel (see settings, CROWN.reduced)
       vec2 at = vec2(cos(ang) * (away * t + ${f(CROWN.burst.blobApart, 3)} * h3 * vSeed.z), max(y, 0.0) + 0.8 * ry + sin(ang) * away * t * ${f(CROWN.burst.tilt, 3)});
       vec2 d = (q - at * vSpread.xy) / vec2(rx, ry);
       float edge = 1.0 + ${f(CROWN.burst.uneven, 3)} * sin(3.0 * safeAtan(d.y, d.x) + 6.2831853 * h2);
