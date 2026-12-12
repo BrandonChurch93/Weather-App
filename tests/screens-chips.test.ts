@@ -7,7 +7,7 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_BARE, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_DOT, CHIP_SLIDE, CHIP_FROM_DOT, chipOver, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_BARE, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_DOT, CHIP_SLIDE, CHIP_FROM_DOT, CHIP_HELD_OVER, chipOver, chipParts, chipWords, heldChips, heldShown, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
 import { chipRoom, linesIn, MAP_LINE_PITCH, mapBlockPlaces } from '../src/ui/screens/group3/chipRoom';
 import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
@@ -432,6 +432,39 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     expect(forms(done.chips)).toEqual(forms(rested.chips));
     // The same step taken twice gives the same state: a frame drawn again changes nothing.
     expect(chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + CHIP_REST_BEATS * BEAT).held).toEqual(rested.held);
+  });
+
+  it('a held chip thins as the move carries it over the margin line or onto a box it keeps out of, and is gone before it lies there', () => {
+    const input = inputOf('desktop', 'wind', before);
+    const first = chipsNow(null, input, 'k', '', 5);
+    // What a placing sets is whole: held where it was placed, no chip has thinned.
+    for (const chip of heldChips(input, first.held.forms)) expect(chip.shown, chip.id).toBeUndefined();
+    expect(heldChips(input, first.held.forms).map((chip) => chip.id)).toEqual(first.chips.map((chip) => chip.id));
+    // One chip carried to the right, step by step: whole to the margin line, thinner past it, gone at CHIP_HELD_OVER.
+    const one = first.chips.find((chip) => chip.side === 'right')!;
+    const edge = input.within.x + input.within.width;
+    const carried = (over: number): PlacedChip | undefined => {
+      const dx = edge + over - (one.body.x + one.body.width);
+      const at: ChipsInput = { ...input, keepOut: [], points: input.points.map((point) => (point.id === one.id ? { ...point, x: point.x + dx } : point)) };
+      return heldChips(at, first.held.forms).find((chip) => chip.id === one.id);
+    };
+    expect(carried(0)!.shown).toBeUndefined();
+    expect(carried(6)!.shown).toBeCloseTo(1 - 6 / CHIP_HELD_OVER, 6);
+    expect(carried(18)!.shown).toBeCloseTo(1 - 18 / CHIP_HELD_OVER, 6);
+    expect(carried(CHIP_HELD_OVER)).toBeUndefined();
+    expect(carried(248)).toBeUndefined();
+    // The same chip with a box brought to it from below (the hours bar under Dallas): whole CHIP_CLEAR off, half at half, gone at touch.
+    const under = (gap: number): PlacedChip | undefined =>
+      heldChips({ ...input, keepOut: [{ x: one.body.x - 40, y: one.body.y + one.body.height + gap, width: 400, height: 56 }] }, first.held.forms).find((chip) => chip.id === one.id);
+    expect(under(CHIP_CLEAR)!.shown).toBeUndefined();
+    expect(under(CHIP_CLEAR / 2)!.shown).toBeCloseTo(0.5, 6);
+    expect(under(0)).toBeUndefined();
+    expect(under(-20)).toBeUndefined();
+    expect(heldShown(input, one.body)).toBe(1);
+    // A chip that leaves by the fade after a rest thins the same way where it stands.
+    const html = (chip: PlacedChip): string => renderToStaticMarkup(createElement('div', null, ...chipParts([chip], 'desktop', 1, () => false, () => undefined).map((part) => createElement('div', { key: part.name }, part.content))));
+    expect(html({ ...one, shown: 0.25 })).toContain('data-chip-fade="0.25"');
+    expect(html(one)).not.toContain('data-chip-fade');
   });
 
   it('a chip whose dot leaves the frame while the view moves is left out; another layer, step, place or frame places at once with no fade', () => {
