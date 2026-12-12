@@ -101,6 +101,17 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // The twilight's linger. The fall above is the light's own, and a frame held at one exposure goes near black a
+  // quarter hour after sunset; the frame's exposure rises 2.5 times by 6 degrees under (EXPOSURE_CURVE, one curve
+  // for every seat), where an eye or a camera at dusk opens far more, so the blue hour (the sun 4 to 8 degrees under,
+  // https://en.wikipedia.org/wiki/Blue_hour) was a dark navy page (MEASURED Dec 12, 2026, Desktop Now Clear, the sky's
+  // top: 18, 54, 137 at sunset, 0, 6, 47 twenty minutes after, 0, 4, 26 thirty minutes after). gain: what the air's
+  // light is shown by at its most, coming in from inDeg[0] to inDeg[1] and going out from outDeg[0] to outDeg[1], by
+  // the sine of the sun's depth. inDeg[0] is the dusk's own first height (DUSK.riseDeg[0], under Snow's and Ice's
+  // hour, the sun 1.78 degrees under) and outDeg[1] stands over the night kinds' hours (the sun 13.46 under and
+  // lower), so every picture's hour stands to the bit. The light never rises as the sun goes down
+  // (tests/sky-twilight-linger.test.ts). AUTHORED for the picture, a first form; no measurement of a real sky.
+  twilightLinger: { gain: 5, inDeg: [-1.8, -7], outDeg: [-7, -12] },
   // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
   // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
   // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
