@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "20b15cace9aee85e5cae3abf0cf5f53661d3871d47564a949deffe02f718e24f",
+      "sha256": "5065b0b0a394083bde2fdcdef06e232dbf550e7c270ed1dc452c001aa540366b",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "e1a315b7e92b9c8628baf1abf4b79ae1765e14d44feeef96057deb4c8fe707ea",
+      "sha256": "57e7f6358a0a0929c4eab3b22a98d826cbe1c870b23faa52d42215a00f7e676f",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -70,7 +70,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sun.tsx",
-      "sha256": "8fec65b1bd6296caa676a961f0813675773fee1742222612d292a2cfdfc70449",
+      "sha256": "8b14b6e7ef4420562cbdc2101e2fd7ba1b670446146a1bdfa2a128a34480f4e3",
       "says": "The screen of the route /sun: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "e9424f4563e35e6712458e286b239cb1d61be8a51723bf38f9de764fa0821bf9",
+      "sha256": "1225980c954d4e79cb6323ff242dc25b9bdecf469a3cc93134b71f6af624fdc5",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
