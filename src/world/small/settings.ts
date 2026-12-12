@@ -121,6 +121,14 @@ export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1,
  */
 export const MOON_TWINKLE = { ball: 'moon-ball', perSchedule: 4, scheduleBars: 8, beats: 1, atBeat: 3, core: 2, radius: 0.22, amount: 2.5 } as const;
 /**
+ * THE MOON'S STARS SHIFT AGAINST EACH OTHER (./moonstars.ts, `starShift`; MOTION 6.5, Supporting: "The stars inside the ball shift a little against each other as the ball turns";
+ * 2.4: `turn`, "The whole sculpture turns ±2° about its upright axis", "1 cycle per loop, a quarter loop behind `hover`"; Moon's reduced motion: "No `turn`"). A FIRST FORM, Dec 12,
+ * 2026, DECIDED BY THE SMALL THINGS' BUILDER: each star is held to stand at a depth of its own in the ball (`depth`: from the first star to the last, in widths of the ball, behind the
+ * ball's upright and before it), and as the ball turns by `deg` each way, `behind` of a loop after the hover, a star slides across by its depth times the turn's sine: the ones before
+ * the upright one way, the ones behind it the other. Their staged places, sizes and bodies are not changed. NOT MADE: the stars' own bodies do not turn with the ball.
+ */
+export const MOON_SHIFT = { deg: 2, behind: 0.25, depth: [-0.25, 0.35] } as const;
+/**
  * THE POINT OF LIGHT THAT CLIMBS THE STORM'S ROD (./rodlight.ts; kit/spec/MOTION.md 8.3, Ambient: "A point of light climbs the rod's marks once per loop; the mark level with the
  * storm's top stays lit"; Loop and events: "Vapour, curtain and rod light close every loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the
  * stage's builder idle): lights of the rod's own inside the stage's rod. One climbs evenly from the lowest mark to the highest once a loop (`amount`: its light whole; `radius`: its

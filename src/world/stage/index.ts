@@ -15,7 +15,7 @@ import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
 import { archInner } from '../small/archlights';
 import { hubLights } from '../small/hublights';
-import { starTwinkle, twinkleFlare } from '../small/moonstars';
+import { starShift, starTwinkle, twinkleFlare } from '../small/moonstars';
 import { rodLights } from '../small/rodlight';
 import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
@@ -151,7 +151,9 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
         const ball = star ? pass.frame.objects.find((object) => object.part === MOON_TWINKLE.ball) : undefined;
         const lift = ball ? hoverLift(0, pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], false, pass.frame.reducedMotion) : 0;
-        model.makeTranslation(x, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // AND SHIFT AGAINST EACH OTHER AS THE BALL TURNS (the same builder, the same day; settings MOON_SHIFT): each slides across by its own depth in the ball.
+        const slide = ball ? starShift(Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], pass.frame.reducedMotion) : 0;
+        model.makeTranslation(x + slide, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
