@@ -26,6 +26,13 @@ describe("Week's quiet band where the words stand", () => {
     expect(high - low).toBeCloseTo(band[1] - band[0], 9);
   });
 
+  it('is not lifted by a word that stands inside the layout band: the three fitted bands stand to the bit', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const band = WATER.tightFoot.week[layout];
+      expect(weekQuietBand(band, [word((band[0] + band[1]) / 2, 834), word(band[1], 834)], 834), layout).toEqual([band[0], band[1]]);
+    }
+  });
+
   it('does not read a word on the upper half (the page name and its note stand on the sky)', () => {
     const band = WATER.tightFoot.week.desktop;
     expect(weekQuietBand(band, [word(0.8, 375), word(0.62, 375)], 375)).toEqual([band[0], band[1]]);

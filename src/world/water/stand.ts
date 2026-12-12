@@ -93,14 +93,17 @@ export function standTight(objects: readonly StoodObject[]): number {
  * stand right under the pillars, over the layout's band, and the pillars' and icons' images lay under them as bright
  * blots ("MON" 1.92 to 1 at 667x375, "SUN" 2.37 at 560x320). `blocks` are the frame's text blocks (WorldShade of
  * src/core/frame.ts: CSS px from the frame's top left, and the share each stands at in a move, so the band rises with
- * the words and not at one frame); `heightCss` the frame's height in the same px. Where no word stands over the
- * lower end of the layout's band (Desktop, iPad and iPhone at their own sizes), and with no blocks, it is the layout's band to the bit.
+ * the words and not at one frame); `heightCss` the frame's height in the same px. Only a word whose top
+ * stands over the layout's whole band lifts it: where the words stand in or under the band (Desktop, iPad and iPhone at their own
+ * sizes, whose bands were fitted to their words), and with no blocks, it is the layout's band to the bit. A first form on iPad
+ * lifted its band from a word 0.001 over the band's lower end and changed 37,315 px of its Week by up to 5 of 255 (MEASURED).
  */
 export function weekQuietBand(band: readonly number[], blocks: readonly { rect: { y: number; height: number }; share?: number }[] | null | undefined, heightCss: number): [number, number] {
   let lift = 0;
   if (blocks && heightCss > 0) for (const b of blocks) {
     if (b.rect.y + b.rect.height * 0.5 <= heightCss * 0.5) continue; // a word on the sky's half: the page's name and note
-    lift = Math.max(lift, (1 - b.rect.y / heightCss - band[0]) * Math.min(Math.max(b.share ?? 1, 0), 1));
+    const top = 1 - b.rect.y / heightCss;
+    if (top > band[1]) lift = Math.max(lift, (top - band[0]) * Math.min(Math.max(b.share ?? 1, 0), 1));
   }
   return lift > 0 ? [band[0] + lift, band[1] + lift] : [band[0], band[1]];
 }
