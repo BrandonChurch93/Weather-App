@@ -1214,7 +1214,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/flow.ts",
-      "sha256": "5512ce57f90e90fe81b7598ad199528d83b7aa1e5ff03a6c9c88ef3de3b56cbe",
+      "sha256": "ce19696df7e01fb53c218d72a78d58d31b256c253fa0eb8df30db6bf1ad9316b",
       "says": "The Map's wind layer: marks along the wind's own flow over the land, as approved 11 has it (screens/desktop/Weather App - Desktop 11 Map Wind - 2816x1584.png). Built Dec 11, 2026 as a first form by the land's seat: the Wind layer's picture of the hour shown (east, north and gust, mph) is handed by the stage (MapLandGiven.wind in src/scenes/map/land.ts), paths are laid along it from seeds on the land (flowPaths of src/world/land/flow.ts), and each is drawn as a still thin mark with a band of light that passes along it, 2, 4 or 8 passes a loop by the wind's speed (drawFlow). The field is used as served. Not in this form: the gusts' streaks, and marks that themselves travel; the look against approved 11 is not judged."
     },
     {
