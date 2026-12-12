@@ -17,7 +17,7 @@ import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from 
 import { sliceBudget } from './budget';
 import { doorPiece, emptyPicture, fillPicture, HOLDER, oneDoor, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
-import { linesBy, standsBy } from './cross';
+import { carriedBy, carryInto, linesBy, standsBy } from './cross';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import { swellSteps } from './swell';
@@ -264,6 +264,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const carry = (one: Built, by: number, lines = by): void => {
           const come = lines * lines * (3 - 2 * lines);
           model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], comeDropM(by, one.land.highest.y), at.centre[1]);
+          // Carried by the stage's ride (./cross.ts, THE CARRY): the body grown about the point the ride names.
+          if (carried) carryInto(model.elements, carried);
           if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
           // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
           if (eye) {
@@ -277,7 +279,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         };
         // By the stage's word of the slab (./cross.ts, `standsBy`): one that leaves sinks, one that arrives rises, never in one frame.
         // Its lines are not cut at the water: they are drawn only while the top is over it (`linesBy`).
-        const by = standsBy(object.arrival), lines = linesBy(by);
+        const by = standsBy(object.arrival), lines = linesBy(by), carried = carriedBy(object);
         if (gone) carry(gone, by, (1 - share) * lines);
         carry(built.body, share * by, share * lines);
       },
