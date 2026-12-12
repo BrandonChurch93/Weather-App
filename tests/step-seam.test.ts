@@ -109,4 +109,24 @@ describe.skipIf(!existsSync(join(ROOT, 'data', 'showcase', 'day', 'fields', 'ind
     if (process.env.SEAM_TABLE) console.log(`SEAM colour: cells ${cells}, mean move NOW to step 1: forecast as it stands ${(raw / cells).toFixed(2)} F, eased ${(eased / cells).toFixed(2)} F, fresh ${seam.freshField(now, DAY)}`);
     expect(eased).toBeLessThanOrEqual(raw + 1e-6);
   });
+
+  // The lead's question of Dec 11, 2026, 4:44 PM MT: is the Temperature picture at steps 1 and 2 still NOW's? Read off the
+  // pictures' own bytes, so the hour's light has no part in it.
+  it('the picture of steps 1, 2 and 24 is not the picture of NOW', async () => {
+    const now = await readTempAtStep(DAY, 0, fieldJson, fieldBytes);
+    const N = now!.meta.layers.temp!;
+    for (const step of [1, 2, 24]) {
+      const at = await readTempAtStep(DAY, step, fieldJson, fieldBytes);
+      expect(at).not.toBeNull();
+      const L = at!.meta.layers.temp!;
+      let moved = 0, changed = 0, cells = 0;
+      for (let row = 0; row < L.rows; row += 7) for (let column = 0; column < L.columns; column += 7) {
+        const n = cellValue(N, now!.picture, column, row), e = cellValue(L, at!.picture, column, row);
+        if (n === null || e === null) continue;
+        moved += Math.abs(e - n); cells += 1; if (Math.abs(e - n) >= 0.5) changed += 1;
+      }
+      if (process.env.SEAM_TABLE) console.log(`SEAM step ${step}: cells ${cells}, mean move from NOW ${(moved / cells).toFixed(2)} F, cells moved half a degree or more ${changed}`);
+      expect(changed).toBeGreaterThan(cells / 10);
+    }
+  });
 });
