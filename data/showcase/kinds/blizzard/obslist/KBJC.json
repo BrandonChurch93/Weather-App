@@ -172,7 +172,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-01-15T18:53:00+00:00",
-                "rawMessage": "KBJC 151853Z 27033KT 1/4SM M09/M11 A2992 RMK AO2",
+                "rawMessage": "KBJC 151853Z 27033KT 1/4SM M09/M11 A2994 RMK AO2",
                 "textDescription": "Blizzard",
                 "icon": "https://api.weather.gov/icons/land/day/blizzard?size=medium",
                 "presentWeather": [],
@@ -203,12 +203,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101400,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101400,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -278,7 +278,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-01-15T17:53:00+00:00",
-                "rawMessage": "KBJC 151753Z 27033KT 1/4SM M09/M11 A2992 RMK AO2",
+                "rawMessage": "KBJC 151753Z 27033KT 1/4SM M09/M11 A2997 RMK AO2",
                 "textDescription": "Blizzard",
                 "icon": "https://api.weather.gov/icons/land/day/blizzard?size=medium",
                 "presentWeather": [],
@@ -309,12 +309,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101480,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101480,
                     "qualityControl": "V"
                 },
                 "visibility": {
@@ -384,7 +384,7 @@
                 "stationId": "KBJC",
                 "stationName": "Broomfield / Jeffco",
                 "timestamp": "2026-01-15T16:53:00+00:00",
-                "rawMessage": "KBJC 151653Z 27033KT 1/4SM M09/M11 A2992 RMK AO2",
+                "rawMessage": "KBJC 151653Z 27033KT 1/4SM M09/M11 A2999 RMK AO2",
                 "textDescription": "Blizzard",
                 "icon": "https://api.weather.gov/icons/land/day/blizzard?size=medium",
                 "presentWeather": [],
@@ -415,12 +415,12 @@
                 },
                 "barometricPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101560,
                     "qualityControl": "V"
                 },
                 "seaLevelPressure": {
                     "unitCode": "wmoUnit:Pa",
-                    "value": 101320,
+                    "value": 101560,
                     "qualityControl": "V"
                 },
                 "visibility": {
