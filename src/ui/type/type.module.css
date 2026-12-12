@@ -398,6 +398,12 @@
   opacity: var(--dip-same, 1);
 }
 
+/* The time bar's track in the same change: the day's amber goes out over the night's blue under it and comes back at its new hours. */
+
+.dipBar [data-track] {
+  opacity: var(--dip-value, 1);
+}
+
 .dipChip [data-chip-value],
 .dipChip [data-chip-unit],
 .dipChip [data-chip-note] {

@@ -5,7 +5,7 @@
 // DECK_SHEET.duskByKind) and named no depth for the day: 0.12 and 0.10 of their sunrise at 6 degrees and after.
 // No browser: the same calls setSky makes.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, deckShare, deckThrough, exposureOf, farVisibilityKm, fills, ownLightOf } from '../src/world/sky/air';
+import { deckDusk, deckShare, deckThrough, exposureOf, farVisibilityKm, fills, ownLightOf, swallowOf } from '../src/world/sky/air';
 import { DECK, NIGHT } from '../src/world/sky/constants';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -25,8 +25,10 @@ export const dayLight = (kind: string, alt: number): number => {
   const clear = NIGHT.clearKinds.includes(kind);
   const through = clear ? 0 : deckThrough(kind, Math.sin((alt * Math.PI) / 180));
   const dusk = clear ? ([0, 0, 0] as [number, number, number]) : deckDusk(kind, alt);
-  const fill = fills(alt, SHOWCASE_PLACE.heightM, clear ? 0 : DECK.cover * deckShare(kind), farVisibilityKm(kind, undefined), ownLightOf(kind), through, dusk);
-  return luma(fill.zenith) * exposureOf(alt);
+  // Dust and smoke as setSky has them with the sun low (FAR_AIR.swallow): their own share of the many-times light, and what they keep of the light from above.
+  const swallow = swallowOf(kind, alt);
+  const fill = fills(alt, SHOWCASE_PLACE.heightM, clear ? 0 : DECK.cover * deckShare(kind), farVisibilityKm(kind, undefined), ownLightOf(kind) || swallow.own, through, dusk);
+  return luma(fill.zenith.map((v, i) => v * swallow.keep[i]!)) * exposureOf(alt);
 };
 
 describe('a pale kind has a day (fault 349)', () => {
