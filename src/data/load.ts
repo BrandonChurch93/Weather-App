@@ -176,6 +176,8 @@ export interface SetValues {
   mapParts?: { read: MapRead; context: MapContext };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
   stormRain?: { words: Record<string, Written>; cityId: string | null };
+  /** A set with no map field of its own (a kind): the Map's words by layer, said of its one place, and that place. They stand where a layer has no words of a field or a storm. */
+  placeWords?: { id: string; words: Record<string, Record<string, Written>> };
   /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
   cityPoints?: Record<string, { latitude: number; longitude: number; population: number }>;
 }
@@ -406,6 +408,32 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
     mapParts = { read: wordsRead, context };
   }
+  // A SET WITH NO MAP FIELD OF ITS OWN (a kind, 10.1: one authored place and no picture of the country; the type seat's
+  // find of Dec 11, 2026, 9:10 PM MT: the Map opened under a kind showed its stamp and nothing under it). A first form:
+  // each layer that has no words of a field or of a storm says what the set's own place reads now, in the forms the
+  // lines of 3.11 already use ("{n}° in {city}."). The made day and Live have fields and keep the words of 3.11 alone.
+  let placeWords: SetValues['placeWords'];
+  if (way === 'showcase' && (options.mapRead?.cities.length ?? 0) === 0) {
+    const here = places.find((p) => p.id === currentPlace) ?? null;
+    const name = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
+    if (here !== null && name !== null) {
+      const said = (layer: string, value: Written | undefined, text?: string): [string, Record<string, Written>][] => {
+        const words = text ?? value?.text;
+        if (value === undefined || !words) return [];
+        const headline = `${words} in ${name}.`;
+        return [[layer, { 'map.headline': { text: headline, spoken: text !== undefined || layer === 'rain' ? headline : `${value.spoken} in ${name}.`, raw: value.raw } }]];
+      };
+      const cover = here.values['air.cover'];
+      const sky = typeof cover?.raw === 'number' ? u.skyWord(cover.raw) : null;
+      const words = Object.fromEntries([...said('rain', here.values['now.condition']), ...said('temperature', here.values['now.temp']), ...said('wind', here.values['wind.speed']), ...(sky !== null ? said('cloud', cover, sky) : [])]);
+      placeWords = { id: here.id, words };
+      for (const [layer, own] of Object.entries(words)) {
+        if (mapWords[layer] !== undefined) continue;
+        mapWords[layer] = own;
+        named[layer] = [here.id];
+      }
+    }
+  }
   // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
   const cities: SetValues['cities'] = {};
   const active = sortStorms(alerts, instantMs, savedPlaces);
@@ -515,7 +543,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), ...(placeWords ? { placeWords } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -940,6 +968,15 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
     if (set.stormRain.cityId !== null) named.rain = [set.stormRain.cityId];
     else delete named.rain;
   }
+  // A set with no field of its own (a kind): its place's own words stand on a layer with none, while the place is in view.
+  const ownAt = set.placeWords ? set.cityPoints?.[set.placeWords.id] : undefined;
+  if (set.placeWords && (box === null || !ownAt || inBox(box, ownAt.latitude, ownAt.longitude))) {
+    for (const [layer, own] of Object.entries(set.placeWords.words)) {
+      if (words[layer] !== undefined) continue;
+      words[layer] = own;
+      named[layer] = [set.placeWords.id];
+    }
+  }
   if (kept.size >= VIEWS_KEPT) kept.delete(kept.keys().next().value as string);
   const made = { words, named };
   kept.set(key, made);
@@ -1016,6 +1053,15 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
         }
         if (layer === MAP_LAYER.cloud) return pick(of('sky'));
         if (step === 0 && set.stormNotes[id] !== undefined) return pick(set.stormNotes[id]);
+        // THE NOTE AT A STEP (the keeper's find of Dec 11, 2026, 9:07 PM MT: in the film's Map the chip of Denver lost its
+        // word "Snow" when the bar left NOW). On the rain layer a place of the set keeps a note at every step: the words
+        // of its own forecast for the step's hour, the hour the Hourly screen shows (`hour[1]` is the bar's first hour,
+        // src/data/values.ts). A warning's note stays NOW's alone: a warning is of this hour. A first form: a city that
+        // is no place of the set has no note at a step, as it has none at NOW.
+        if (step !== 0) {
+          const look = set.places.find((p) => p.id === id)?.values[`hour[${step + 1}].icon`];
+          return look?.short ? { text: look.short, spoken: look.spoken, raw: look.raw } : undefined;
+        }
       }
       if (city && step !== 0 && !CITY_STANDING.includes(city[2]!)) return pick(set.cities[city[1]!] === undefined ? undefined : set.citySteps?.[step]?.[city[1]!]?.[city[2]!]);
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
