@@ -75,7 +75,8 @@ describe('the low veil past the front', () => {
     expect(body).toContain('return vec4(skyBandSun() * lobe, (1.0 - exp(-');
     expect(body).toContain('* uBreakShape.z);');
     expect(SKY.split('uSunBand').length - 1).toBe(2);
-    expect(SKY).toContain('return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);');
+    expect(SKY).toContain('return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer) + (uLowSun.y > 0.0 ? skyLowSun(up) * (1.0 - ');
+    expect(SKY).toContain(' * cloud.a) : vec3(0.0))) * foot + night, cloud.a);');
     expect(LOW_VEIL.depth).toBeLessThan(1);
   });
 
