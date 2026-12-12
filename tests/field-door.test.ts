@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { fieldDoor, openFieldDoor, readLayerAtStep, readLayerShown, readStepShown } from '../src/data/fieldDoor';
+import { fieldDoor, openFieldDoor, readLayerAtStep, readLayerShown, readRainAtStep, readStepShown, readTempAtStep, shownFor, tellMadeClock } from '../src/data/fieldDoor';
 import { DATA_REPO } from '../src/data/load';
 import { createSource } from '../src/data/source';
 
@@ -20,7 +20,33 @@ const bytes = async (path: string): Promise<Uint8Array | null> => (existsSync(jo
 const none = async (): Promise<null> => null;
 
 describe.skipIf(!existsSync(join(FIELDS, 'index.json')))('the door of the map fields', () => {
-  afterEach(() => openFieldDoor(null));
+  afterEach(() => { openFieldDoor(null); tellMadeClock(null); });
+
+  it('under a clock (an address with a time) the made day keeps its weather: every read is made at the set\'s own hour', async () => {
+    // 2:00 AM Denver on the showcase date: 17 hours 42 minutes before the set's own 7:42 PM.
+    const clockMs = DAY_MS - (17 * 60 + 42) * 60000;
+    expect(await readLayerShown('cloud', clockMs, json, bytes)).toBeNull();
+    expect(await readLayerAtStep('cloud', clockMs, 6, json, bytes)).toBeNull();
+    const own = { now: await readLayerShown('cloud', DAY_MS, json, bytes), six: await readLayerAtStep('cloud', DAY_MS, 6, json, bytes), temp: await readTempAtStep(DAY_MS, 3, json, bytes), rain: await readRainAtStep(DAY_MS, 0, json, bytes) };
+    const same = (a: ArrayLike<number> | undefined, b: ArrayLike<number> | undefined): boolean => a !== undefined && b !== undefined && a.length === b.length && Buffer.from(a as Uint8Array).equals(Buffer.from(b as Uint8Array));
+    const hour = (ms: number, step: number): number => (Math.round(ms / 3600000) + step) * 3600000;
+    const wind = await readStepShown('wind', hour(DAY_MS, 3), json, bytes);
+    expect(own.now).not.toBeNull();
+    expect(own.six).not.toBeNull();
+    expect(wind).not.toBeNull();
+    tellMadeClock({ setMs: DAY_MS, clockMs });
+    expect(shownFor(DAY_MS)).toBe(clockMs);
+    const now = await readLayerShown('cloud', clockMs, json, bytes), six = await readLayerAtStep('cloud', clockMs, 6, json, bytes);
+    expect(now?.validMs).toBe(own.now!.validMs);
+    expect(same(now?.picture.data, own.now!.picture.data)).toBe(true);
+    expect(six?.validMs).toBe(own.six!.validMs);
+    expect(same((await readTempAtStep(clockMs, 3, json, bytes))?.picture.data, own.temp?.picture.data)).toBe(true);
+    expect((await readRainAtStep(clockMs, 0, json, bytes))?.from).toBe(own.rain?.from);
+    expect(same((await readStepShown('wind', hour(clockMs, 3), json, bytes))?.data, wind!.data)).toBe(true);
+    // The clock let go: the hour asked is the hour read again.
+    tellMadeClock(null);
+    expect(await readLayerShown('cloud', clockMs, json, bytes)).toBeNull();
+  });
 
   it('a made page: the shipped day answers and the door is never tried', async () => {
     const asked: string[] = [];
