@@ -10,6 +10,8 @@ import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
 import { placeSwipe } from './now/swipe';
 import { moved } from './shared/move';
+import { pictureParts } from './shared/picture';
+import { showcaseName } from './shared/pictureNames';
 
 function laidOut(props: ScreenProps): ScreenPart[] {
   switch (props.frame.layout) {
@@ -32,7 +34,9 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (props.state.bare) return all.filter((part) => part.name === 'place' || part.name === 'hero');
   // R50: the swipe from place to place, on every layout but Glance, while there is a saved place to go to.
   // Desktop has it for a finger on a touch screen.
-  return props.frame.layout === 'glance' || props.values.count('place') === 0 ? all : [...all, placeSwipe(props)];
+  // The showcase's name read aloud, over the box it is staged to (SCREENS 9). In an opening it comes with the condition.
+  const named = [...all, ...pictureParts(props.frame, 'now', showcaseName(props.values), false, 'condition')];
+  return props.frame.layout === 'glance' || props.values.count('place') === 0 ? named : [...named, placeSwipe(props)];
 }
 
 const now: ScreenDefinition = {
