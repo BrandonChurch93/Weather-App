@@ -9,13 +9,15 @@ import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
+import { hoverLift } from '../family/motion';
 import type { PartContext, PartDrawer, PartPass, WarmStep } from '../index';
 import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
 import { archLights } from '../small/archlights';
 import { hubLights } from '../small/hublights';
+import { starTwinkle, twinkleFlare } from '../small/moonstars';
 import { rodLights } from '../small/rodlight';
-import { ARCH_LIGHTS, HUB_RINGS, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { ARCH_LIGHTS, HUB_RINGS, MOON_TWINKLE, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -145,13 +147,21 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         if (!kept.has(keyOf(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
-        model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // THE MOON'S STARS RIDE THE BALL'S HOVER (a line of the small things' builder, Dec 12, 2026; ../small/moonstars.ts, settings MOON_TWINKLE; MOTION 6.5): the family's own
+        // lift of the ball they stand in, at the ball's width, so star and ball rise and sink as one.
+        const ball = star ? pass.frame.objects.find((object) => object.part === MOON_TWINKLE.ball) : undefined;
+        const lift = ball ? hoverLift(0, pass.frame.motionBars / MOTION.loopBars, ball.box[0] * ball.at.scale[0], false, pass.frame.reducedMotion) : 0;
+        model.makeTranslation(x, y + lift, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
         laidOnGround(model.elements, rod); // on a carried slab the rod is laid as its slab is (./ride.ts)
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
         // A star's heart: its own light, brighter at the star's own turn of the loop (the stage hands each its `phase`).
-        if (star) one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) }]);
+        // AND TWINKLE, one at a time (the same line): the heart brighter and a soft light of the star's own round it, on the twinkle's beat.
+        if (star) {
+          const level = starTwinkle(pass.frame.motionBars, Number(rod.values.index ?? 0), Number(rod.values.of ?? 1), pass.frame.reducedMotion);
+          one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) * (1 + (MOON_TWINKLE.core - 1) * level) }, ...twinkleFlare(rod.box[0], level)]);
+        }
         if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;

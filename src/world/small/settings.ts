@@ -106,6 +106,15 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  */
 export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9] } as const;
 /**
+ * THE MOON'S STARS ALIVE (./moonstars.ts; kit/spec/MOTION.md 6.5: "`hover` and `turn` at full"; "`twinkle`: 4 per schedule, 1 beat, one star at a time"; Reduced motion: "No
+ * `twinkle`"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle). THE HOVER: the stars inside the ball ride the ball's own
+ * hover (the family's `hoverLift` at the ball's width), so they no longer stand still while the ball rises and sinks round them. THE TWINKLE: on fixed beats (the first at `atBeat`,
+ * then `perSchedule` evenly through a schedule of `scheduleBars` bars, each `beats` long), the stars in turn, one at a time: the star's heart is `core` times brighter at the peak and
+ * a soft light of the star's own stands round it (`radius`: in widths of the star; `amount`: at the peak). NOT the page's seeded schedule of events (the Moon screen has no line of
+ * its own there yet), so the film cannot cue one. Starting numbers, by eye.
+ */
+export const MOON_TWINKLE = { ball: 'moon-ball', perSchedule: 4, scheduleBars: 8, beats: 1, atBeat: 3, core: 2, radius: 0.22, amount: 2.5 } as const;
+/**
  * THE POINT OF LIGHT THAT CLIMBS THE STORM'S ROD (./rodlight.ts; kit/spec/MOTION.md 8.3, Ambient: "A point of light climbs the rod's marks once per loop; the mark level with the
  * storm's top stays lit"; Loop and events: "Vapour, curtain and rod light close every loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the
  * stage's builder idle): lights of the rod's own inside the stage's rod. One climbs evenly from the lowest mark to the highest once a loop (`amount`: its light whole; `radius`: its
