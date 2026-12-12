@@ -111,7 +111,7 @@ uniform vec4 uRunWallLook; // the wall: the billows' cells a pattern, how far pa
 uniform vec4 uRunWallLight; // the wall: its fringe's light, its shade's light, the sea's level under the glass (frame heights, in the glass's frame), the heights over which it ends there
 uniform vec4 uRunWallUnit; // the wall: the frame's height at the glass in widths of the box, its middle line's height over the box's middle (widths), and the step toward the light (frame heights, across and up)
 uniform vec3 uRunWallPale; // the wall's fringe: its matter
-uniform vec2 uRunWallForm; // the wall: the shade's least and most light by the finest billow
+uniform vec3 uRunWallForm; // the wall: the shade's least and most light by the finest billow, and how far the part is here (0 to 1; a lull does not thin it: the lull clears the glass, not the air)
 uniform vec3 uRunClump; // the clump at the plume's root: where it is fullest and where it ends (shares of the plume's length); and how many times as many grains lie across the plume's end
 varying vec4 vRunAt;
 varying vec3 vWide;
@@ -138,7 +138,7 @@ void main(){
     vec2 at = vec2(vRunAt.x, vWide.y + uRunWallUnit.y) / uRunWallUnit.x;
     vec2 here = wallPast(at), toward = wallPast(at + uRunWallUnit.zw);
     float mass = smoothstep(-uRunWallLie.w, uRunWallLie.w, here.x), inShade = smoothstep(0.0, uRunWallLook.y, toward.x);
-    float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunMove.w;
+    float wCover = mass * mix(uRunWallLook.z, uRunWallLook.w, inShade) * smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;
     vec3 wFill = lightFill(safeNormalize(vec3(0.0, 0.5, 1.0)));
     vec3 wLit = mix(uRunWallPale * (wFill * uRunWallLight.x), uRunBrown.rgb * (wFill * (uRunWallLight.y * mix(uRunWallForm.x, uRunWallForm.y, here.y))), inShade);
     gl_FragColor = vec4(wLit * wCover, wCover);

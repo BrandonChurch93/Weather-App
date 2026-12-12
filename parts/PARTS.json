@@ -766,7 +766,7 @@
       "unit": "dust",
       "state": "built",
       "file": "src/world/dust/index.ts",
-      "sha256": "f19a9435b55579973d53992378c2b3bcc0f97d8db45056b9f4494ba132a1d043",
+      "sha256": "d6f069c8267741ae9d71d0cf55706489cf1d0ce7bf3d219f2a1332294a890a51",
       "says": "The heap of dust on the top stream before its curl (MOTION 3.15), a first form of Dec 11, 2026: a lumped mound of lit, grainy matter on the glass's upper face with loose grains along the glass, riding the glass's hover and turn; its face creeps one period a loop and one swell slides down it a loop (half as fast under reduced motion), so it neither grows nor empties. It is fed and shed at the same rate by the row `dust-grains`: each grain of the top stream goes into its upwind end and the same slot leaves its crest downwind. It lacks: a dust stream (not single grains) that pours into it and tears off it, its image in the water, the events gust and lull; its hover phase is a copy of the pipeline's own number. Dec 12, 2026: the heap returns its light 3.2 times (it stood near black) and its edge is grains, with no outline (src/world/dust/settings.ts, HEAP.gain, HEAP.edge, HEAP.held); a film of pale dust in patches lies on the eye's side of all three streams from their runs into their curls, thick brown where it is fullest (HEAP.film; src/world/dust/heap.ts, filmDust). A first form, by eye; the film does not travel with the wind. tests/dust-heap.test.ts."
     },
     {

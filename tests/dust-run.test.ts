@@ -202,8 +202,8 @@ describe("the dust's run along the glass", () => {
     expect(RUN_FRAG).toContain('if (vRunAt.w > uRunWall.x) {');
     expect(RUN_FRAG).toContain('float wx = at.x / uRunWall.z - uRunWall.y * uRunWall.w,');
     expect(RUN_FRAG.indexOf('if (vRunAt.w > uRunWall.x) {')).toBeLessThan(RUN_FRAG.indexOf('float cloud = step(5.5, vRun.w);'));
-    // It ends at the sea under the glass.
-    expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y)');
+    // It ends at the sea under the glass, and a lull does not thin it: it is here by its own share, not the dust's on the glass.
+    expect(RUN_FRAG).toContain('smoothstep(uRunWallLight.z, uRunWallLight.z + uRunWallLight.w, at.y) * uRunWallForm.z;');
   });
 
   it('draws the bank as a mass: the thin dust between its threads filled in, more cover than the cloud, its under side in its own shade', () => {

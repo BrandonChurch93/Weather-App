@@ -111,7 +111,7 @@ const loopSecondsOf = (context: PartContext): number => MOTION.loopBars * MOTION
 
 export function createRunDrawer(context: PartContext): PartDrawer {
   const R = RUN, loopSeconds = loopSecondsOf(context);
-  const move = new Vector4(0, 1, R.pattern, 1), wall = new Vector4(R.wall.row - 0.5, 0, R.wall.pattern, R.wall.laps), wallLight = new Vector4(R.wall.lit, R.wall.shade, 0, R.wall.foot), wallUnit = new Vector4(1, (R.wall.y[0] + R.wall.y[1]) / 2, R.wall.step * R.wall.toLight[0], R.wall.step * R.wall.toLight[1]), glassAt = new Vector3();
+  const move = new Vector4(0, 1, R.pattern, 1), wall = new Vector4(R.wall.row - 0.5, 0, R.wall.pattern, R.wall.laps), wallLight = new Vector4(R.wall.lit, R.wall.shade, 0, R.wall.foot), wallUnit = new Vector4(1, (R.wall.y[0] + R.wall.y[1]) / 2, R.wall.step * R.wall.toLight[0], R.wall.step * R.wall.toLight[1]), glassAt = new Vector3(), wallForm = new Vector3(R.wall.forms[0], R.wall.forms[1], 1);
   const material = new ShaderMaterial({
     uniforms: {
       uRunGust: { value: 0 }, uRunDrift: { value: 0 }, uRunWave: { value: new Vector2(R.plume.wave, R.plume.waves) }, uRunMove: { value: move },
@@ -119,7 +119,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       uRunBrown: { value: new Vector4(R.brown[0], R.brown[1], R.brown[2], R.thin) }, uRunLight: { value: new Vector4(R.fill * R.gain, R.fill * R.brownGain, R.key, R.grain.dark) },
       uRunGrain: { value: new Vector4(R.grain.along, R.grain.across, R.grain.specks, R.grain.hides) },
       uRunPlume: { value: new Vector4(R.plumeCells, R.plumeRound, R.tear, R.clump.brown) }, uRunSpeck: { value: new Vector2(R.grain.round[0], R.grain.round[1]) }, uRunFade: { value: R.cloud.full * (1 + DUST_EVENTS.gust.more) }, uRunBank: { value: new Vector4(3 * STREAMS.three.length - 0.5, R.bank.body, R.bank.shade, R.bank.weight) }, uRunBankShade: { value: R.bank.shadeFrom }, uRunPale: { value: R.plumeBrown }, uRunVeil: { value: new Vector4(R.veil.threads, R.veil.fine, R.veil.between, R.veil.grain) }, uRunGlint: { value: new Vector3(R.speck.pale, R.speck.glint, R.veil.brown) }, uRunWisp: { value: new Vector4(R.cloud.threads, R.cloud.wind, R.cloud.fine, R.cloud.between) }, uRunGold: { value: new Vector3(R.cloud.gold[0], R.cloud.gold[1], R.cloud.gold[2]) }, uRunFinger: { value: new Vector2(R.cloud.streaks, R.cloud.reach) }, uRunBend: { value: new Vector3(R.cloud.lean, R.cloud.bend, R.cloud.tear) }, uRunEnd: { value: new Vector3(R.plumeSoft, R.grain.plumeSpecks, 0) }, uRunCloud: { value: new Vector4(R.cloud.cells, R.cloud.least, R.cloud.cover, R.cloud.light) }, uRunClump: { value: new Vector3(R.clump.at, R.clump.to, R.grain.plume) },
-      uRunWall: { value: wall }, uRunWallLie: { value: new Vector4(R.wall.at, R.wall.lean, R.wall.tear, R.wall.soft) }, uRunWallLook: { value: new Vector4(R.wall.cells, R.wall.deep, R.wall.thin, R.wall.thick) }, uRunWallLight: { value: wallLight }, uRunWallUnit: { value: wallUnit }, uRunWallPale: { value: new Vector3(R.wall.fringe[0], R.wall.fringe[1], R.wall.fringe[2]) }, uRunWallForm: { value: new Vector2(R.wall.forms[0], R.wall.forms[1]) },
+      uRunWall: { value: wall }, uRunWallLie: { value: new Vector4(R.wall.at, R.wall.lean, R.wall.tear, R.wall.soft) }, uRunWallLook: { value: new Vector4(R.wall.cells, R.wall.deep, R.wall.thin, R.wall.thick) }, uRunWallLight: { value: wallLight }, uRunWallUnit: { value: wallUnit }, uRunWallPale: { value: new Vector3(R.wall.fringe[0], R.wall.fringe[1], R.wall.fringe[2]) }, uRunWallForm: { value: wallForm },
     },
     vertexShader: RUN_VERT, fragmentShader: RUN_FRAG, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: DoubleSide,
   });
@@ -167,7 +167,7 @@ export function createRunDrawer(context: PartContext): PartDrawer {
       // The wall's own place in the cycle (no event carries it); its measure, the frame's height at the glass in widths of the box (the eye's
       // distance to the glass over the camera's own scale up the frame); and the sea's level under the glass in that measure: the wall ends there.
       const e = body.matrix.elements, far = -glassAt.set(e[12]!, e[13]!, e[14]!).applyMatrix4(pass.camera.matrixWorldInverse).z;
-      wall.y = cycle; wallUnit.x = Math.max((2 * far) / (pass.camera.projectionMatrix.elements[5]! * wide), 1e-6); wallLight.z = -e[13]! / (e[5]! * wide * wallUnit.x);
+      wall.y = cycle; wallForm.z = Math.min(here, 1); wallUnit.x = Math.max((2 * far) / (pass.camera.projectionMatrix.elements[5]! * wide), 1e-6); wallLight.z = -e[13]! / (e[5]! * wide * wallUnit.x);
       context.renderer.render(scene, pass.camera); made = true;
       last = { shown: 1, triangles, draws: 1, patterns: move.y };
     },
