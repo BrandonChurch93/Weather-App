@@ -192,8 +192,8 @@ export interface GlassDressOptions {
   rim?: number;
   /** A solid with a body only: the power that thins its bright lines toward the outline (1: as the glass has them). */
   rimThin?: number;
-  /** A small solid's seed bubbles, cast in the glass and fixed in it (the family's; shaders.ts, SMALL_BUBBLES): up to four, each a point in the body's own frame and a radius, metres; `gain` the whole amount, `fill` and `rim` the faint face and the brighter outline, `tight` the hard point's tightness. Unset: none, and the text is as before. */
-  bubbles?: { at: readonly (readonly [number, number, number, number])[]; gain: number; fill: number; rim: number; tight: number };
+  /** A small solid's seed bubbles, cast in the glass and fixed in it (the family's; shaders.ts, SMALL_BUBBLES): up to four, each a point in the body's own frame and a radius, metres; `gain` the whole amount, `fill` and `rim` the faint face and the brighter outline, `tight` the hard point's tightness. `light`: the light a bubble shows, shares of the overhead light and of the sun's light of light() (unset: the sun's alone at 1, and the text is as before; Humidity's drop, whose bubbles stood orange at dusk where the picture's are pale). Unset: none, and the text is as before. */
+  bubbles?: { at: readonly (readonly [number, number, number, number])[]; gain: number; fill: number; rim: number; tight: number; light?: { sky: number; sun: number } };
   /**
    * A small solid that is a vessel holding water (shaders.ts, SMALL_LEVEL; Humidity's drop, kit/spec/MOTION.md 6.2): under
    * the water's flat top the picture is read through the body as the solid reads it, over it nearer to straight behind
@@ -428,7 +428,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);
   // The foot's line's own numbers are compiled only for a dress that names one of them (shaders.ts, slabFoot), over the other options' text.
   const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.clear ? { clear: true } : {}), ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(small && opts.bubbles?.light ? { bubbleLight: true } : {}), ...(small && opts.level ? { level: true } : {}), ...(small && opts.marks ? { marks: true } : {}), ...(small && opts.thinWall ? { thinWall: true } : {}), ...(small && opts.level && opts.mist ? { mist: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(slabRoll ? { slabRoll: true } : {}), ...(slabFoot ? { slabFoot: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}), ...(opts.noDepth ? { card: true } : {}), ...(bodied && opts.milk?.tint ? { tint: true, unlit: opts.milk.unlit ?? 0 } : {}), ...(bodied && opts.milk?.flow ? { flow: opts.milk.flow } : {}), ...(bodied && opts.milk?.streak ? { streak: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -477,6 +477,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       const b = opts.bubbles;
       own.uSmallBubble = { value: [0, 1, 2, 3].map((k) => new THREE.Vector4(...(b.at[k] ?? [0, 0, 0, 0]))) };
       own.uSmallBubbleLook = { value: new THREE.Vector4(b.gain, b.fill, b.rim, b.tight) };
+      if (b.light) own.uSmallBubbleLight = { value: new THREE.Vector2(b.light.sky, b.light.sun) };
     }
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
     own.uSlabDrops = { value: new THREE.Vector4(opts.slabDrops?.ringM ?? 1, opts.slabDrops?.radiusM ?? 1, opts.slabDrops?.slope ?? 0, opts.slabDrops?.clear ?? 0) };
