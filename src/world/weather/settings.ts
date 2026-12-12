@@ -578,7 +578,10 @@ export const RAIN = {
     // Hurricane at the low level and under reduced motion). Between these two tangents of the veil's lean the rule
     // of `lost` gives way to the count's own: leaned past the second the veil is taken by the share of the drops
     // the level keeps, and under reduced motion by the share that law keeps (`reduced.countK`). A first form.
-    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
+    // The same holds of a column thicker than its most (Hurricane's): its most is taken by the same share there, and
+    // `soft.sideOut` is the power it thins by from its axis to its rim leaned past the second tangent, so the column
+    // that stands out over the open sky is a haze with no edge and not a band (the lead's order of Dec 11, 2026, 6:41 PM MT).
+    soft: { side: 2.0, sideOut: 4.0, foot: 0.6, top: 0.45 }, hide: 0.0, lost: 2.0, out: [0.5, 1.5] },
 };
 
 /**
@@ -632,6 +635,14 @@ export const SNOW = {
   lean: { mostDeg: 60, share: 0.05, calmMph: 6 },
   /** A flake comes out of the cloud and goes into the water by its own size: the shares of its fall over which it grows from nothing and goes to nothing. */
   ends: { grow: 0.1, melt: 0.08 },
+  /**
+   * The plain snow in a box under the Map's cloud (the carry's share, RAIN.box.share): it falls from the box's top to
+   * its foot, the land, by that share, and the open fall beside it by what is left. `size`: the eye stands about twice
+   * as far from the Map's cloud as from the cloud over the sea, so a small flake is drawn this many times its own size
+   * (a starting number by eye on the Desktop frame: at 1 a flake was one pixel of 1,408; the driven fleck in its box is
+   * about as large). The large flakes are left out there.
+   */
+  gap: { size: 2 },
   /**
    * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
    * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
@@ -803,6 +814,21 @@ export const ICE = {
    * end ("melt into the wet glaze", MOTION 3.11; "no object appears or vanishes in a single frame").
    */
   stop: { heldBeats: 1.875, meltBeats: 0.5 },
+  /**
+   * A fall that leaves with its page (an unform that says its weather is born no more: Now to This Week under the
+   * ice): its object is gone at the unform's end, so what lies, the beads, the pellets at rest and the drips' stars,
+   * thins from this share of the unform to none at its end, and is not cut in the frame the object leaves.
+   */
+  leave: { fromShare: 0.5 },
+  /**
+   * The fall in a box under the Map's cloud (the stage's gap): it runs from the box's top to its foot and is gone at
+   * the land, the pellets again and again as the drops do. `size`: the eye stands about twice as far from the Map's
+   * cloud as from the cloud over the plate, so each body is drawn this many times its own size (a starting number by
+   * eye on the Desktop frame: at 1 a pellet was one pixel of 1,408). `fromShare`: the share of the carry into the box
+   * from which the bodies come in, none there, whole at rest (READ on Ice, Now to the Map, Desktop: the stage first
+   * says the gap at beat 3 of the move, where its share is 0.84375, so the fall in the gap is not there whole in one frame).
+   */
+  boxed: { size: 2, fromShare: 0.85 },
   /**
    * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
    * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
