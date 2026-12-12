@@ -71,8 +71,14 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
  * `wideShare`: a hero wider than this share of its reference frame (Tonight's ribbon, the Places row) has no room to stand in
  * and keeps the fitted framing. NOT done: those two screens; the Map keeps its own framing;
  * a change of size to or from Short is not glided.
+ * `nowTopPx` was 108 and is 140 (Dec 12, 2026; a line written by the screens' builder, named in its LAND mail). FOUND, MEASURED on
+ * live stills of main 17a7c00e at 852 by 393: the hours row of Now on Short runs from y 68 to y 134 (`SHORT_HOUR` of
+ * src/ui/screens/now/small.tsx: its temperatures are its last line), the box began at y 120.7, and the cloud's rim lay in "60°"
+ * under 10 PM, Tornado's cloud covered the lower half of "73°", Sunny's top ray ended beside "84°". At 140 the box begins at
+ * y 150 there, 16 px under the row, and what stands over the box (a ray's tip, about 7 px) stays under it too.
+ * tests/now-short-hours-room.test.ts holds the room to the row's foot.
  */
-export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 108, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
+export const SHORT_ROOM = { columnPx: 300, marginPx: 12, topPx: 52, footPx: 44, nowTopPx: 140, nowFootPx: 104, fill: 0.86, mostOverFit: 1.25, wideShare: 0.9 } as const;
 
 /**
  * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a
