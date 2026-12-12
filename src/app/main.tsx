@@ -33,6 +33,7 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
+import { holdFieldZoom } from './fieldZoom';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
 import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -254,6 +255,8 @@ function start(): void {
   // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
   writeTextSize(document.documentElement, address.mode === 'capture');
   if (address.mode !== 'capture') window.addEventListener('resize', () => writeTextSize(document.documentElement, false));
+  // A phone's field (src/app/fieldZoom.ts): on iOS the browser does not draw the page larger when Search takes the keyboard. Never in capture.
+  holdFieldZoom(document, navigator, address.mode === 'capture');
   // The device's reduced motion setting: read once, and again when it changes. Never in capture.
   const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedQuery !== null && reducedQuery.matches;

@@ -209,11 +209,39 @@ export function fogLateLight(sunAltitudeDeg: number, heightM: number, visibility
   }) as Rgb;
 }
 
-/** The haze's own light as the sky enters it (uHazeOwn, and skyAir's): the beam's many-times light and fog's late light. */
+/**
+ * The fine haze's late light (AIR.fineLate): a grey light of the row's gain times the luminance (Rec. 709,
+ * https://www.itu.int/rec/R-REC-BT.709) of the layer's own many-times light at the row's hold, coming in under the
+ * hold over the row's rise, whole to the row's full height and going out evenly from there to the row's end, held as the frame shows it (over the exposure's
+ * rise, the twilight's fall and the ozone on the sun's longer way, as fog's is), warmed by the row's low gains as the
+ * sun nears the horizon and cooled by its dusk gains after sunset. For the haze's share that is not drops, and only
+ * where the own light is entered whole (`on` the number 1 of FAR_AIR.ownLightKinds; a swallowing air hands its shares
+ * by channel and has its own fall, swallowOf). 0, 0, 0 with the sun at the hold and higher and at the end and lower.
+ */
+export function fineLateLight(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
+  const row = AIR.fineLate, fine = 1 - dropShare(visibilityKm);
+  if (typeof on !== 'number' || !(on > 0) || !(fine > 0) || !(sunAltitudeDeg < row.holdDeg) || !(sunAltitudeDeg > row.outDeg)) return [0, 0, 0];
+  const step = (lo: number, hi: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  const sunY = Math.sin(sunAltitudeDeg * RAD), heldY = Math.sin(row.holdDeg * RAD);
+  const held = hazeOwnLight(heldY, heightM, visibilityKm, 1), grey = 0.2126 * held[0] + 0.7152 * held[1] + 0.0722 * held[2];
+  const dim = Math.pow(step(row.outDeg, row.fullDeg, sunAltitudeDeg), row.fall) * (exposureOf(row.holdDeg) / exposureOf(sunAltitudeDeg));
+  const rise = Math.min(1, (row.holdDeg - sunAltitudeDeg) / row.riseDeg);
+  const low = 1 - step(row.lowDeg[0], row.lowDeg[1], sunAltitudeDeg), dusk = 1 - step(row.duskDeg[0], row.duskDeg[1], sunAltitudeDeg);
+  const d = depths(heightM, visibilityKm), way = airMass(sunY) - airMass(heldY), tw = twilight(sunY);
+  return [0, 1, 2].map((i) => {
+    const colour = 1 + (row.low[i]! - 1) * low, gains = colour + (row.dusk[i]! - colour) * dusk;
+    // The fine haze is deeper to the blue, and the sky shows this light by the haze's share on the sight line: the
+    // light is entered so that it reads grey straight overhead.
+    const even = (1 - Math.exp(-d.haze[1]!)) / (1 - Math.exp(-d.haze[i]!));
+    return on * fine * grey * row.gain * rise * dim * gains * even * (Math.exp(d.ozone[i]! * way) / tw);
+  }) as Rgb;
+}
+
+/** The haze's own light as the sky enters it (uHazeOwn, and skyAir's): the beam's many-times light, fog's late light and the fine haze's. */
 export function hazeLight(sunY: number, heightM: number, visibilityKm: number = AIR.visibilityKm, on: number | Rgb = 1): Rgb {
-  const own = hazeOwnLight(sunY, heightM, visibilityKm, on);
-  const late = fogLateLight(Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD, heightM, visibilityKm, on);
-  return [own[0] + late[0], own[1] + late[1], own[2] + late[2]];
+  const own = hazeOwnLight(sunY, heightM, visibilityKm, on), deg = Math.asin(Math.min(1, Math.max(-1, sunY))) / RAD;
+  const late = fogLateLight(deg, heightM, visibilityKm, on), fine = fineLateLight(deg, heightM, visibilityKm, on);
+  return [own[0] + late[0] + fine[0], own[1] + late[1] + fine[1], own[2] + late[2] + fine[2]];
 }
 
 /** Whether the kind's air carries its own many-times light (FAR_AIR.ownLightKinds): 1 or 0. */
@@ -394,9 +422,65 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
   // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
-  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * 0.75 + horizonDay[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
+  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * SEA_FROM_OVERHEAD + horizonDay[i] * (1 - SEA_FROM_OVERHEAD) + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
   const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
+}
+
+/** The share of the sea's light that comes from overhead (the rest from the horizon's ring), as fills() weighs them. */
+const SEA_FROM_OVERHEAD = 0.75;
+
+const heldSheets = new Map<string, Rgb>();
+/**
+ * The sheet's late light (DECK_SHEET.late), by channel, in the fills' own measure: what the sheet's fill from overhead
+ * lacks, with the sun under the row's hold, of the row's gain times what it was at the hold, as the frame shows it (so
+ * over the exposure's rise) and going out to the row's end. `present`: the kind's fill from overhead now
+ * (fills().zenith). 0, 0, 0 in a kind the row does not name, with the sun at the hold and higher and at the row's end
+ * and lower, and in a channel that already stands over it.
+ */
+export function deckLateLight(kind: string | null | undefined, sunAltitudeDeg: number, heightM: number, visibilityKm: number, present: readonly number[]): Rgb {
+  const row = DECK_SHEET.late, share = (kind ? row.byKind[kind] : undefined) ?? 0;
+  if (!(share > 0)) return [0, 0, 0];
+  // The kind's own hold, end and fall where the row gives them (row.own); the fall begins at the hold or at the row's fullDeg, the lower.
+  const own = row.own[kind!], holdDeg = own?.holdDeg ?? row.holdDeg, outDeg = own?.outDeg ?? row.outDeg, fall = own?.fall ?? row.fall, fullDeg = Math.min(row.fullDeg, holdDeg);
+  if (!(sunAltitudeDeg < holdDeg) || !(sunAltitudeDeg > outDeg)) return [0, 0, 0];
+  const key = kind + '|' + heightM + '|' + visibilityKm;
+  let held = heldSheets.get(key);
+  if (held === undefined) {
+    held = fills(holdDeg, heightM, DECK.cover * deckShare(kind), visibilityKm, ownLightOf(kind), deckThrough(kind, Math.sin(holdDeg * RAD)), deckDusk(kind, holdDeg)).zenith;
+    heldSheets.set(key, held);
+  }
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - outDeg) / (fullDeg - outDeg)));
+  const dim = share * row.gain * Math.pow(t * t * (3 - 2 * t), fall) * (exposureOf(holdDeg) / exposureOf(sunAltitudeDeg));
+  return [0, 1, 2].map((i) => Math.max(0, held![i]! * dim - present[i]!)) as Rgb;
+}
+
+/** The fills with the sheet's late light in them: it stands in the light from overhead by the cover, and the sea throws its share of that back. */
+export function fillsWithLate(whole: { zenith: Rgb; horizon: Rgb; seaUp: Rgb }, late: Rgb, cover: number): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+  if (!(late[0] > 0 || late[1] > 0 || late[2] > 0)) return whole;
+  return {
+    zenith: whole.zenith.map((v, i) => v + late[i]! * cover) as Rgb,
+    horizon: whole.horizon,
+    seaUp: whole.seaUp.map((v, i) => v + FILL.seaAlbedo * SEA_FROM_OVERHEAD * late[i]! * cover) as Rgb,
+  };
+}
+
+/**
+ * How far a kind's sheet is drawn to its own luminance at sunset (DECK_SHEET.grey): the kind's share between the
+ * row's sun heights, 0 over the first of inDeg, under the first of outDeg and in a kind not named.
+ */
+export function deckGrey(kind: string | null | undefined, sunAltitudeDeg: number): number {
+  const row = DECK_SHEET.grey, share = (kind ? row.byKind[kind] : undefined) ?? 0;
+  if (!(share > 0) || !(sunAltitudeDeg < row.inDeg[0]) || !(sunAltitudeDeg > row.outDeg[0])) return 0;
+  const step = (a: number, b: number) => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return share * step(row.inDeg[0], row.inDeg[1]) * step(row.outDeg[0], row.outDeg[1]);
+}
+
+/** A light drawn toward its own luminance (Rec. 709) by `share`; the same array at 0. */
+export function greyed(rgb: Rgb, share: number): Rgb {
+  if (!(share > 0)) return rgb;
+  const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return rgb.map((v) => v + (y - v) * share) as Rgb;
 }
 
 /** Exposure: a fixed curve of the sun's height, never read back from the frame (LOOK 5). */

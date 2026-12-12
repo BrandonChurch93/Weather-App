@@ -3,11 +3,24 @@
 // that go to the stage in the format (src/core/frame.ts, `WorldFormat.ring`, `week`, `places`).
 import type { Address } from '../app/address';
 import type { WorldPlaces, WorldRing, WorldWeek } from '../core/frame';
+import type { MotionBars } from '../core/time';
+import { moverAt, moverFollow, type Mover, type Shown } from '../motion';
 import type { FaceInstant, FaceSize, RuntimeOptions } from './drawn';
 
 /** The address the runtime stages for one asked: the page's `staged` word for it, or the address as it stands. */
 export function addressStaged(asked: Address, staged: RuntimeOptions['staged']): Address {
   return staged ? staged(asked) : asked;
+}
+
+/**
+ * The mover for a frame of the live window. The mover is seated when the runtime is made, on the state the address
+ * had then; values that come before the world's first picture can change the state the interface draws (a Storm link
+ * with no storm warned is the Map). The window's first frame has no picture before it to move from, so it stages the
+ * state as it stands, at rest: a visitor never sees a screen that was never drawn give way to the one asked. Every
+ * later frame follows a change as a move, from this frame's motion time. Pure.
+ */
+export function moverOfLiveFrame(mover: Mover, next: Shown, nowBars: MotionBars, first: boolean, options: { underFinger?: boolean } = {}): Mover {
+  return first ? moverAt(next, mover.reducedMotion) : moverFollow(mover, next, nowBars, options);
 }
 
 /** The format's seams from the page: each is on the format only where the page hands its option. */

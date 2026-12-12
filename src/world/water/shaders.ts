@@ -3,7 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN, RINGS, WATER } from './settings';
+import { CROWN, HOLLOW, RINGS, WATER } from './settings';
 import { f } from './num';
 import { DECK } from '../sky/constants';
 import { shadeSceneLine } from '../shared/shade';
@@ -159,6 +159,18 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
       vec2 slS = vec2(0.0);
       for(int j = 0; j < FOOTA; j++) slS += textureLod(uSea, (turn * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + uSwellAt) * (uTile.x / max(uSwell.x, 1e-4)), lodS).rg - 0.5;
       sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${f(WATER.tileGain, 2)});
+    }
+    // The sea seen from high up (see settings, high): the long set read once more, turned, longer and moved, so the
+    // tile's repeat does not stand as a grid. Nothing read with the camera low.
+    float high = 0.0, turnsH = 0.0; // the storm's swell reads them too (./storm.ts)
+    if(uCamPos.y > ${f(WATER.high.fromM, 3)}){
+      high = smoothstep(${f(WATER.high.fromM, 3)}, ${f(WATER.high.byM, 3)}, uCamPos.y);
+      mat2 turnH = mat2(${f(Math.cos((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(-Math.sin((WATER.high.turnDeg * Math.PI) / 180), 5)}, ${f(Math.cos((WATER.high.turnDeg * Math.PI) / 180), 5)});
+      float lodH = clamp(log2(max(reach / float(FOOTA) / (uTile.z * ${f(WATER.high.timesLonger, 3)}), 1.0)), 0.0, top);
+      vec2 slH = vec2(0.0);
+      for(int j = 0; j < FOOTA; j++) slH += textureLod(uSea, (turnH * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + vec2(${f(WATER.high.offsetM[0], 3)}, ${f(WATER.high.offsetM[1], 3)})) * (uTile.x / ${f(WATER.high.timesLonger, 3)}), lodH).rg - 0.5;
+      turnsH = smoothstep(${f(0.5 - WATER.high.soft, 3)}, ${f(0.5 + WATER.high.soft, 3)}, textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) * ${f(WATER.farPatch.tileM[0] / WATER.high.patchM, 3)} - ${f(WATER.farPatch.turns, 1)} * uLoop, dot(p.xz, uFarPatch.zw) * ${f(WATER.farPatch.tileM[1] / WATER.high.patchM, 3)}, ${f(WATER.high.slice, 3)}), 0.0).r) * 1.5708;
+      sl += high * ((slH * turnH) * sin(turnsH) - slA * (1.0 - cos(turnsH))) * (chop.x / float(FOOTA) / ${f(WATER.tileGain, 2)});
     }
     // The storm sea (./storm.ts): the waves steeper, a swell of its own and the white of its crests; nothing read with no storm.${STORM_SLOPE_GLSL}    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) * uSeaCalm * uSeaCalm + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
@@ -463,7 +475,7 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth; uniform vec3 uClose;
 uniform float uBold; uniform vec4 uPlates[${WATER.platesMost}]; uniform vec3 uRingAt, uCamPos; // LAB r25: 1 on the rain's own stamps (the feet's copy holds none); the plates of the frame; where the rain stands (the stamps are made about its axis); the eye
 varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow; varying float vBold;
 void main(){
@@ -483,7 +495,10 @@ void main(){
   float tall = min(uHeight.x * safePow(mm / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
   // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
-  vHollow = vec2(mm >= uClassMm.y ? uHollow.z : uHollow.y, mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
+  // With the camera close it is wider and stands longer (HOLLOW.close); on a screen both gains are 1 exactly.
+  float hClose = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+  float hLife = uHollow.w * mix(1.0, ${f(HOLLOW.close.lifeTimes)}, hClose);
+  vHollow = vec2((mm >= uClassMm.y ? uHollow.z : uHollow.y) * mix(1.0, ${f(HOLLOW.close.times)}, hClose), mm >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(hLife, 1e-4), 0.0, 1.0) : 0.0);
   // LAB r25: a large drop whose landing the eye sees clear of the plates before it rings boldly (see settings, RINGS.bold).
   vBold = 0.0;
   if(uBold > 0.0 && aRing.w >= ${f(RINGS.bold.fromMm)}){
@@ -588,6 +603,7 @@ export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
+uniform float uCrownStill; // 1 where the device asks for reduced motion (see settings, CROWN.reduced): low mounds, no thrown bead, no spray
 uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
@@ -609,11 +625,12 @@ void main(){
     float h4 = fract(h2 * 47.9 + 0.13); float h5 = fract(h3 * 71.3 + 0.57);
     float ang = 6.2831853 * h1; float on; float shine;
     if(i < ${CROWN.burst.blobs}){
-      float up = vSeed.w * mix(${f(CROWN.burst.blobUp[0], 3)}, ${f(CROWN.burst.blobUp[1], 3)}, h2);
+      float up = vSeed.w * mix(${f(CROWN.burst.blobUp[0], 3)}, ${f(CROWN.burst.blobUp[1], 3)}, h2) * mix(1.0, ${f(CROWN.reduced.rise, 3)}, uCrownStill);
       float away = ${f(CROWN.burst.blobOutMS, 3)} * h3;
       float y = up * t - 0.5 * g * t * t;
       float rx = vSpread.z * vSeed.z * mix(${f(CROWN.burst.blobWide[0], 3)}, ${f(CROWN.burst.blobWide[1], 3)}, h5);
-      float ry = rx * mix(${f(CROWN.burst.blobTall[0], 3)}, ${f(CROWN.burst.blobTall[1], 3)}, h4);
+      float ry = rx * mix(${f(CROWN.burst.blobTall[0], 3)}, ${f(CROWN.burst.blobTall[1], 3)}, h4) * mix(1.0, ${f(CROWN.reduced.tall, 3)}, uCrownStill);
+      rx = max(rx, ${f(CROWN.reduced.leastPx[0], 3)} * leastM * uCrownStill); ry = max(ry, ${f(CROWN.reduced.leastPx[1], 3)} * leastM * uCrownStill); // a mound is never lost under a pixel (see settings, CROWN.reduced)
       vec2 at = vec2(cos(ang) * (away * t + ${f(CROWN.burst.blobApart, 3)} * h3 * vSeed.z), max(y, 0.0) + 0.8 * ry + sin(ang) * away * t * ${f(CROWN.burst.tilt, 3)});
       vec2 d = (q - at * vSpread.xy) / vec2(rx, ry);
       float edge = 1.0 + ${f(CROWN.burst.uneven, 3)} * sin(3.0 * safeAtan(d.y, d.x) + 6.2831853 * h2);
@@ -626,7 +643,7 @@ void main(){
       float y = up * t - 0.5 * g * t * t;
       vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${f(CROWN.burst.tilt, 3)});
       float rad = max(vSpread.z * mix(${f(CROWN.burst.sizeM[0], 5)}, ${f(CROWN.burst.sizeM[1], 5)}, h5 * h5), leastM);
-      on = smoothstep(rad, rad * ${f(CROWN.burst.hard, 3)}, length(q - at * vSpread.xy)) * step(0.0, y) * mix(${f(CROWN.burst.dim, 3)}, ${f(CROWN.burst.most, 3)}, h5);
+      on = smoothstep(rad, rad * ${f(CROWN.burst.hard, 3)}, length(q - at * vSpread.xy)) * step(0.0, y) * mix(${f(CROWN.burst.dim, 3)}, ${f(CROWN.burst.most, 3)}, h5) * (1.0 - uCrownStill);
       shine = h5 * smoothstep(${f(CROWN.glint.wide, 3)}, 0.3 * ${f(CROWN.glint.wide, 3)}, length((q - at * vSpread.xy) / rad - glintAt));
     }
     glint = mix(glint, shine, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
@@ -643,6 +660,7 @@ void main(){
   float plume = smoothstep(${f(CROWN.burst.fine.outMS, 3)}, 0.3 * ${f(CROWN.burst.fine.outMS, 3)}, abs(vc.x)) * smoothstep(vSeed.w, 0.8 * vSeed.w, vc.y) * mix(1.0, ${f(CROWN.burst.fine.high, 3)}, smoothstep(${f(CROWN.burst.fine.low[0], 3)} * vSeed.w, ${f(CROWN.burst.fine.low[1], 3)} * vSeed.w, vc.y));
   float fineRad = max(vSpread.z * mix(${f(CROWN.burst.fine.sizeM[0], 5)}, ${f(CROWN.burst.fine.sizeM[1], 5)}, s4 * s4), leastM);
   float fine = smoothstep(fineRad, ${f(CROWN.burst.hard, 3)} * fineRad, length((v - vc) * vSpread.xy) * tt) * step(s1, ${f(CROWN.burst.fine.share, 3)} * plume) * mix(${f(CROWN.burst.fine.cover[0], 3)}, ${f(CROWN.burst.fine.cover[1], 3)}, s4 * s4);
+  fine *= 1.0 - uCrownStill; // no spray under reduced motion (see settings, CROWN.reduced)
   glint = mix(glint, s4 * s4 * ${f(CROWN.burst.fine.warm, 3)}, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
