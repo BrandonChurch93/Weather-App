@@ -35,6 +35,9 @@ export const DRIER_MOST = 15;
 export const PRESSURE_OUTLOOK_FROM = 0.02;
 export const PRESSURE_SLOWLY_MOST = 0.05;
 export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
+/** The wind outlook says "overnight" from this local hour until `WIND_OVERNIGHT_TO_HOUR`; at other hours it names the hour. */
+export const WIND_OVERNIGHT_FROM_HOUR = PRESSURE_OUTLOOK_AFTER_HOUR;
+export const WIND_OVERNIGHT_TO_HOUR = 4;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
 /** The steps of the Map's time bar after NOW (DATA 7.3: 25 steps, NOW and the next 24 whole hours). */
@@ -596,13 +599,17 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (gust && u.roundMph(gust.value) >= u.roundMph(windSpeed.value) + GUST_OVER_SPEED_MPH) {
       put('wind.gust', u.writeSpeed(gust.value), gust.value, u.speakSpeed(gust.value), { short: u.writeSpeedNumber(gust.value), ...from(gust) });
     }
-    const later = hours.slice(1, CHART_COLUMNS).map((h) => h.windMph).filter((x): x is number => x !== null);
+    const later = hours.slice(1, CHART_COLUMNS).flatMap((h) => (h.windMph === null ? [] : [{ mph: h.windMph, start: h.start }]));
     if (later.length > 0) {
       const now = u.roundMph(windSpeed.value);
-      const lowest = later.reduce((a, b) => (u.roundMph(b) < u.roundMph(a) ? b : a));
-      const highest = later.reduce((a, b) => (u.roundMph(b) > u.roundMph(a) ? b : a));
-      if (u.roundMph(lowest) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest)} overnight.`, lowest);
-      else if (u.roundMph(highest) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest)} overnight.`, highest);
+      const lowest = later.reduce((a, b) => (u.roundMph(b.mph) < u.roundMph(a.mph) ? b : a));
+      const highest = later.reduce((a, b) => (u.roundMph(b.mph) > u.roundMph(a.mph) ? b : a));
+      // WHEN. SEEN on a Live page, Dec 12, 2026, 8:44 AM MT, Stanley, Idaho: "Rising to 6 mph overnight." over hours
+      // that ran to 4 PM. The seven hours are the night's only from late afternoon (the hour of the pressure outlook,
+      // 3.11) until 4 AM; at any other time the sentence names the hour of the figure it gives.
+      const when = (hour: { start: number }): string => (today.hour >= WIND_OVERNIGHT_FROM_HOUR || today.hour < WIND_OVERNIGHT_TO_HOUR ? 'overnight' : `by ${u.writeHour(hour.start + listOn, zone)}`);
+      if (u.roundMph(lowest.mph) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest.mph)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest.mph)} ${when(lowest)}.`, lowest.mph);
+      else if (u.roundMph(highest.mph) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest.mph)} ${when(highest)}.`, highest.mph);
     }
   }
 
