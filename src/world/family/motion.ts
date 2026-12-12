@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { BLIZZARD, CLOUD, CRYSTAL, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, CURTAIN, DROPS, TORNADO, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, THERMO_TREMBLE, MOON, PLATE, SUN, BOLT, BURSTS, SMOKE, RIBBON_RUN } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -247,6 +247,15 @@ export function ribbonRun(M: MeasuredLine, loop: number, passes: number, lag: nu
  */
 export function strandClimb(loop: number, n: number, reduced: boolean): { at: number; size: number } {
   const C = SMOKE.climb, at = fract((reduced ? C.reducedPerLoop : C.perLoop) * loop - n * C.lag);
+  return { at, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * at))) };
+}
+
+/**
+ * The fold of light that travels along I36's curtain at a share of the loop (settings: CURTAIN.pass): where it stands across the curtain, 0 its left end to 1 its right, and how much of it is there
+ * (it swells in at the left and out at the right, so a pass's end is no cut). `perLoop` whole passes a loop, so the loop closes; kept under reduced motion (the kit's word).
+ */
+export function curtainPass(loop: number): { at: number; size: number } {
+  const at = fract(CURTAIN.pass.perLoop * loop);
   return { at, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * at))) };
 }
 

@@ -138,7 +138,8 @@ describe('Search', () => {
       const refused: StateView = { name: 'location-off', words: ['Location is off. Search a city instead.'], slot: 'list', note: null, bare: false };
       const told = search.parts(props(size, 'search', values({}, { locationOn: false }), refused));
       expect(told.some((p) => p.name === 'own:location')).toBe(false);
-      expect(text(told)).toContain('Location is off. Search a city instead.');
+      // On Desktop and iPad the line is broken after its first sentence where it would pass the list's glass (`saidLines`, Dec 12, 2026): the words are the same, on one line or two.
+      expect(text(told).replace(/\|/g, ' ')).toContain('Location is off. Search a city instead.');
     }
     // With no place opened before, the location row is the whole list.
     expect(search.parts(props('iphone', 'search', values({}, { locationOn: false }))).filter((p) => p.group === 'rows').map((p) => p.name)).toEqual(['own:location']);
