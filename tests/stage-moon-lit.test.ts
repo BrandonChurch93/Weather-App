@@ -8,7 +8,7 @@ import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { MOON_LIT_WHOLE } from '../src/scenes/instruments.settings';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { FIRST_PLACE_AT, KIND_VALUE, SHOWCASE_KIND } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
@@ -36,7 +36,8 @@ describe('the moon ball\'s lit share and side', () => {
   it('says neither with no values, and with values of another shape', () => {
     for (const layout of LAYOUTS) {
       expect(ballOf(layout, null).values, layout).toMatchObject({ lit: null, waxing: null });
-      expect(ballOf(layout, valuesOf({})).values, layout).toMatchObject({ lit: null, waxing: null });
+      // Values that hold a kind and no `moon.lit`: with no kind a Live map is no weather known and no ball stands (`NO_WEATHER.needs`; tests/stage-no-weather.test.ts).
+      expect(ballOf(layout, valuesOf({ [KIND_VALUE]: SHOWCASE_KIND })).values, layout).toMatchObject({ lit: null, waxing: null });
       expect(ballOf(layout, valuesOf({ 'moon.lit': '38%', 'moon.phase': 'Waxing crescent' })).values, layout).toMatchObject({ lit: null, waxing: null });
     }
   });
