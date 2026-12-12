@@ -128,6 +128,25 @@ describe('the Warning sheet on its way (MOTION 8.4)', () => {
     holdSheet(Number.NaN);
     expect(sheetHeld()).toBe(0);
   });
+  it('a sheet let go below its rest goes on down fast at first: three quarters of what is left in the first beat', () => {
+    // Closed where it rests, it leaves as it came, run backwards: a quarter of the way in the first beat.
+    holdSheet(0);
+    expect(sheetMove(moveAt('#/warning', '#/storm', 1))!.way).toBeCloseTo(0.75, 9);
+    // Let go low, the same instant finds it three quarters gone, and it never turns back.
+    holdSheet(160);
+    const ways = [0, 0.25, 0.5, 1, 1.5, 1.99].map((beats) => sheetMove(moveAt('#/warning', '#/storm', beats))!.way);
+    expect(ways[0]).toBe(1);
+    expect(ways[3]).toBeCloseTo(0.25, 9);
+    for (let i = 1; i < ways.length; i++) expect(ways[i]).toBeLessThan(ways[i - 1]!);
+    expect(ways[ways.length - 1]).toBeLessThan(0.001);
+    // What only Storm's side has still comes back over the second beat, and an arriving sheet is not changed by a hold.
+    expect([0, 1, 1.5].map((beats) => sheetMove(moveAt('#/warning', '#/storm', beats))!.goes)).toEqual([0, 0, 0.5]);
+    expect(sheetMove(moveAt('#/storm', '#/warning', 1))!.way).toBeCloseTo(0.75, 9);
+    // A raised sheet (under 0) is closed by its cross, not let go: it leaves as it came.
+    holdSheet(-150);
+    expect(sheetMove(moveAt('#/warning', '#/storm', 1))!.way).toBeCloseTo(0.75, 9);
+    holdSheet(0);
+  });
   it('a phone\'s tab pill, which the Warning\'s side has not, goes with Storm\'s parts; Desktop\'s stays', () => {
     expect(sheetLeaves(moveAt('#/storm', '#/warning', 0.5), on('#/storm'), iphone)).toEqual({ tabPill: 0.5, bottomRow: 1 });
     expect(sheetLeaves(moveAt('#/storm', '#/warning', 0.5), on('#/storm'), desktop)).toEqual({ tabPill: 1, bottomRow: 1 });
