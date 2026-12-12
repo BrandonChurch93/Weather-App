@@ -241,6 +241,17 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     for (const light of horn) expect(light.radiusM).not.toBeCloseTo(core * S.light.radius, 6);
   });
 
+  // THE HOT POINT'S HALO (the lead's row of Dec 12, 2026, 3:29 PM MT: a hot round point inside the ball at the upper left; the picture has none). MEASURED on the live page: the wide warm halo was
+  // the ball's own glint. The ball mirrors no sun of its own; the crescent keeps the glint it had (its light is Brandon's).
+  it('the screen\'s ball has no glint of its own; the crescent keeps the one it had; a half ball\'s pearl is as it was', () => {
+    const S = MOON_BALL.screen;
+    expect(S.ball.glint.gain).toBe(0);
+    expect(S.crescent.glint).toEqual({ gain: 60, tight: 150 });
+    for (const code of ['0.16', '-0.3', '0.5', '1']) expect(moonBallPieces(code, SPAN, 'medium')[0].glint, code).toEqual(S.ball.glint);
+    for (const code of ['0.16', '-0.3']) expect(litPart(code)!.glint, code).toEqual(S.crescent.glint);
+    for (const code of ['0.5', '1']) expect(litPart(code)!.glint, code).toBeUndefined();
+  });
+
   // The fault the ball's first gate found (Dec 7, 2026, 3:50 PM MT): the pipeline hands a row of no group of the small lights the real places of every group, and the ball's drawer
   // wrote the week row's suns there on every page, over the hour ring's and the bolt's lights (iPad's and iPhone's stills of four kinds moved; Desktop's did not).
   it('the ball\'s drawer writes none of the scene\'s small lights, with the ball in the frame and without; the week row\'s drawer writes its own', () => {

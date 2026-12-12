@@ -74,6 +74,7 @@ uniform vec4 uFarPatch; // the far sea's broad patches: their axes on the water,
 uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uStorm;      // the storm's share of this frame's sea by kind: 0 for every kind but a storm's (see ./storm.ts)
+uniform float uMud;   // the mud's share of this frame's sea by kind (./storm.ts, mud): 0 for every kind but dust
 uniform vec4 uStormLook;   // the storm kind's own look: its body's light times its share (rgb) and its foam's share times its share (a)
 ${TUBE_UNIFORMS_GLSL}#define TILE_GAIN_T ${f(WATER.tileGain, 2)}
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
