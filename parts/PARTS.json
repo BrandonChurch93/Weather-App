@@ -190,7 +190,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/app/level.ts",
-      "sha256": "5d78870fc41e9ff534a32c2c95708b508a48bf9d6fc0f6a8622a3b889c675fa8",
+      "sha256": "f1a553bffe8c58803a29de1a0d6a6b3754037be1dca78437f79e0a81745824ec",
       "says": "A live page steps its level by the rule of kit/03-METHOD.md, part 16: down after 2 s under its floor, up again after 10 s well over it, from the level the probe picks before the first frame. Built, a first form (Dec 11, 2026): a step still makes the pipeline anew and builds the tower's and the rod's meshes in its frame (src/world/pipeline.ts, `madeFor`; src/world/stage/tower.ts, src/world/stage/index.ts; fault 149, open), so the frame of a step is a long one; for that reason the product's rule does not step up again to a level it stepped down from while the page stands (`LEVEL_ONCE`). A level named in the address (`level=high`) never steps; a builder's word (`level=from-high`) runs the plain rule. The step makes nothing new once tests/level-probe.mjs counts nothing made across a forced step in all three places."
     },
     {
