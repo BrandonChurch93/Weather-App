@@ -916,16 +916,19 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
         const point = read(files, path.point(place.id), parsePoint);
         if (point === null) return;
         await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
-        let whole = false;
+        // The values walk the ladder for each thing on its own (3.2), so the sky may be said by one station and the
+        // temperature by another: the walk ends at the first station that says both, and the sky counts from any.
+        let sky = false;
         for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
           await take(path.obs(station.id), obsAddress(station.id));
-          if ((whole = holds(files[path.obs(station.id)]))) break;
+          const reply = files[path.obs(station.id)];
+          sky = sky || (isObject(reply) && isObject(reply.properties) && skySaid(reply.properties.icon));
+          if (holds(reply)) break;
         }
         // NO STATION OF THE LADDER SAYS THE SKY: the condition now is then the hour's own (3.4, as on Now), so the hours
-        // are asked for this row, and for no other. SEEN on a Live page, Dec 12, 2026, 4:30 AM MT, typed "sea": Seal
-        // Beach and Seagoville stood with a temperature and no icon (at night many stations send no sky), a blank in
-        // the row where four rows had theirs. A first form: one call more for such a row.
-        if (!whole) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
+        // are asked for this row, and for no other. MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a
+        // temperature and no icon, and 2 an icon in a code no icon is drawn for. A first form: one call more for such a row.
+        if (!sky) await take(path.hourly(place.id), point.hourlyUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/forecast/hourly`);
       }),
     );
     return set;

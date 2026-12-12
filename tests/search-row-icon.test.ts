@@ -1,7 +1,8 @@
 // A ROW OF SEARCH WHOSE STATIONS SAY NO SKY (kit/spec/DATA.md 3.10: "as condition now and temperature now").
-// SEEN on a Live page, Dec 12, 2026, 4:30 AM MT, typed "sea": Seal Beach and Seagoville stood with a temperature and
-// no icon, a blank in the row. At night many stations send no icon. The condition now is then the hour's own (3.4),
-// as on Now: the hours are asked for that row alone. A row whose station says both asks for no forecast, as before.
+// MEASURED Dec 12, 2026 in 35 newest records of 14 stations: 7 hold a temperature and no icon (PHLI, Lihue, among
+// them), and 2 an icon in the code `wind_` (KMWN, PHLI), which no icon is drawn for. The condition now is then the
+// hour's own (3.4), as on Now: the hours are asked for that row alone, and only when no station of its ladder said
+// the sky. A row whose stations say it asks for no forecast, as before.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -62,6 +63,18 @@ describe('a row of Search, by its readings alone', () => {
     expect(kinds.filter((k) => k === 'reading').length).toBeGreaterThan(1);
     expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
     expect(values.get('now.condition')?.text.length).toBeGreaterThan(0);
+  });
+
+  it('the nearest station says the temperature and no sky, the next the sky (Lihue, Dec 12, 2026): the row is whole from the two, and no forecast is asked', async () => {
+    const called: string[] = [];
+    let n = 0;
+    // The first reading loses its sky; the second its temperature; any after are as recorded.
+    const values = await row(asker(called, (properties) => { n += 1; if (n === 1) { properties.icon = null; properties.textDescription = ''; } else if (n === 2) properties.temperature = { unitCode: 'wmoUnit:degC', value: null }; }));
+    const kinds = called.map(kindOfCall);
+    expect(kinds.filter((k) => k === 'reading').length).toBeGreaterThanOrEqual(2);
+    expect(kinds).not.toContain('hours');
+    expect(values.get('now.condition')?.raw).toMatch(/^I\d\d$/);
+    expect(values.get('now.temp')?.text).toMatch(/^-?\d+°$/);
   });
 
   it('no station answers at all: the hours give the icon, and no forecast number stands in for the temperature', async () => {
