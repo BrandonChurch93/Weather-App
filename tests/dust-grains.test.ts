@@ -52,21 +52,43 @@ describe('the grains that hop along the glass', () => {
         before = g.x;
         // Over the glass: no nearer the run's middle line than the tube's radius at its nearest point.
         const near = run.points.reduce((best, p) => { const d = Math.hypot(g.x - p.x, g.y - p.y); return d < best.d ? { d, r: p.r } : best; }, { d: Infinity, r: 0 });
-        if (k / 50 < (run.feeds ? 1 : GRAINS.onGlass)) expect(near.d).toBeGreaterThan(0.9 * near.r);
+        if (k / 50 < (run.feeds ? GRAINS.shed.onGlass : GRAINS.onGlass)) expect(near.d).toBeGreaterThan(0.9 * near.r);
       }
     }
   });
 
-  it('the top stream\'s grains feed the heap and do not fly; the others leave their run\'s end and are gone by the end of their flight', () => {
+  it('every grain leaves downwind and is gone by the end of its flight: the others off their run\'s end, the top stream\'s off the heap', () => {
     const runs = grainRuns(WIDE), slots = grainSlots(SEED);
     expect(runs.map((run) => run.feeds)).toEqual([true, false, false]);
     for (const slot of slots) {
       const run = runs[slot.stream], end = run.points[run.points.length - 1];
       const last = grainAt(run, slot, (0.9999 - slot.phase + 1) % 1, 1, WIDE);
       expect(last.alpha).toBeLessThan(0.01);
-      if (run.feeds) expect(last.x).toBeLessThanOrEqual(end.x + 1e-6);
-      else expect(last.x).toBeGreaterThan(end.x);
+      expect(last.x).toBeGreaterThan(end.x);
     }
+  });
+
+  it('the heap is fed and shed at the same rate: each top slot goes into the heap unseen and the same slot comes out of its crest', () => {
+    const runs = grainRuns(WIDE), run = runs[0], crest = run.crest!, S = GRAINS.shed, end = run.points[run.points.length - 1];
+    expect(runs.map((r) => r.crest !== undefined)).toEqual([true, false, false]);
+    // The crest stands on the heap: downwind of the heap's upwind end and over the glass.
+    expect(crest.x).toBeGreaterThan(end.x);
+    const at = (slot: ReturnType<typeof grainSlots>[number], u: number) => ({ ...grainAt(run, slot, (u - slot.phase + 1) % 1, 1, WIDE) });
+    for (const slot of grainSlots(SEED).filter((s) => s.stream === 0)) {
+      const into = at(slot, S.onGlass - 1e-4), out = at(slot, S.onGlass + 1e-4), mid = at(slot, S.onGlass + (1 - S.onGlass) * 0.2);
+      // Into the heap at the heap's upwind end, gone; out of it at the crest, from nothing; then seen whole, downwind of the crest.
+      expect(into.alpha).toBeLessThan(0.01);
+      expect(into.x).toBeLessThanOrEqual(end.x + 1e-6);
+      expect(out.alpha).toBeLessThan(0.01);
+      expect(Math.hypot(out.x - crest.x, out.y - crest.y)).toBeLessThan(0.001 * WIDE);
+      expect(mid.alpha).toBe(1);
+      expect(mid.x).toBeGreaterThan(crest.x);
+    }
+    // The same rate: over any stretch of the cycle as many slots cross into the heap as cross out of it, one each a way.
+    const laps = 3, slots = grainSlots(SEED).filter((s) => s.stream === 0);
+    const crossings = (mark: number) => slots.reduce((sum, slot) => sum + Math.floor(slot.phase + laps - mark) - Math.floor(slot.phase - mark), 0);
+    expect(crossings(S.onGlass)).toBe(laps * slots.length);
+    expect(crossings(S.onGlass)).toBe(crossings(0));
   });
 
   it('are written as one mesh: four corners and two triangles a grain, every number finite', () => {

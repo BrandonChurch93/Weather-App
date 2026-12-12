@@ -5,7 +5,7 @@
 import { copy } from '../ui/copy';
 import { isRainKind, isLoudKind } from './codes';
 import type { Alerts, Warning } from './parse';
-import { BLOCK_MAX_AGE_MIN, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
+import { BLOCK_MAX_AGE_MIN, EARTH_RADIUS_MILES, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
 import { stateName } from './states';
 import * as u from './units';
 import { HURRICANE_WARNING, THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
@@ -154,7 +154,9 @@ export function placesSummary(places: readonly PlaceValues[], alertsAnswered: bo
   const name = (p: PlaceValues): string | null => p.values['place.name']?.text ?? null;
   const stormy = places.find((p) => p.warnings.length > 0 && name(p) !== null) ?? null;
   if (stormy) {
-    const text = `Storms over ${name(stormy)}.`;
+    // A hurricane is named for what it is, as on the Map: "Hurricane over Miami." A storm's id carries its kind (8.1: office, kind, number).
+    const hurricane = stormy.warnings.some((id) => /^[a-z]+-hu-/.test(id));
+    const text = `${hurricane ? HURRICANE_WARNING.replace(/ Warning$/, '') : copy.thunderstorms.short} over ${name(stormy)}.`;
     values['places.headline'] = { text, spoken: text, raw: stormy.id };
   }
   const rainy = places.find((p) => isRainKind(p.kind) && p.values['tonight.rain_ends'] && name(p) !== null) ?? null;
@@ -250,4 +252,19 @@ export function blockTimeWritten(blockMs: number, endsIso: string): Written | nu
   const iso = `${new Date(blockMs + offset * 60000).toISOString().slice(0, 19)}${offset < 0 ? '-' : '+'}${two(Math.floor(away / 60))}:${two(away % 60)}`;
   const text = u.writeZonedClock(iso, 'long');
   return text === null ? null : { text, spoken: u.speakZonedClock(iso) ?? text, raw: blockMs };
+}
+
+/**
+ * WHERE A STORM IS AT AN HOUR SHOWN (kit/spec/MOTION.md 8.2, Storm cells: "A cell stands where its storm is at the time
+ * shown and moves only when the time shown moves (the Atlanta storm, NE at 25 mph)"). A first form, Dec 11, 2026: the
+ * storm's place of NOW, carried along the way it goes at its own speed for the hours between NOW and the hour shown.
+ * A storm with no motion told stands where it is. Null once the hour shown is past the warning's end: the warning says
+ * nothing of the storm after it, so no cell is drawn there. A warning with no end told is kept.
+ */
+export function stormPlaceAt(at: { latitude: number; longitude: number }, goingDeg: number | null, mph: number | null, endsMs: number | null, nowMs: number, shownMs: number): { latitude: number; longitude: number } | null {
+  if (endsMs !== null && shownMs > endsMs) return null;
+  const hours = (shownMs - nowMs) / 3600000;
+  if (goingDeg === null || mph === null || !(mph > 0) || !Number.isFinite(hours) || hours === 0) return at;
+  const RAD = Math.PI / 180, turned = (mph * hours) / EARTH_RADIUS_MILES / RAD;
+  return { latitude: at.latitude + turned * Math.cos(goingDeg * RAD), longitude: at.longitude + (turned * Math.sin(goingDeg * RAD)) / Math.max(0.2, Math.cos(at.latitude * RAD)) };
 }

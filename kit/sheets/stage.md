@@ -2081,6 +2081,25 @@ Found in the frames of the move Now to Map on Desktop (main, read frame by frame
 
 Now: the Map's scene names the row its axis meets the frame at (`WorldCamera.midRowY`, `src/core/frame.ts`, written in `src/scenes/map/index.ts`; `cameraOf` of `src/world/index.ts` reads it, and it is the row it used before), and the fold glides the row between the two ends (`rowBetween` beside `cameraBetween`, `src/motion/stageMove.ts`: the motion's file, the stage's lines in it, named in the LAND mail). The ends keep their own word: the Map at rest still says none, so nothing that asks "has this view a horizon" at rest hears a new answer. In the move the row is a number on both halves; before, it was none on the Map's half.
 
+## A fitted size move for the film, and the bow's ease without the ring (Dec 11, 2026, 6:35 PM MT; FILM's seam D537)
+
+The film's cue gives the step from iPad to Desktop 2 beats; the ring's move is 6 (`SIZE_RING.beats`), so the film played 6 beats in 2.
+
+- `fit: true` on the move capture is handed (`window.drawn.setMove`, src/capture/drawn.ts `DrawnMove.fit`; the film's page alone says
+  it): a size move in which a ring arrives or leaves then lasts the handed beats even under 6 (src/motion/moves.ts `sizeMove`, its
+  third word; src/motion/mover.ts `moveBetween` and `moverOfMove` hand it on). The room is `SIZE_FIT.roomShare` (0.5) of it, last
+  where the ring leaves, first where it arrives. The move is marked `fitted`.
+- ONE CLOCK FOR THE RING, src/motion/moves.ts `ringClock(move, state)`: in a fitted move the room is read from the running move (the
+  camera's own window) and laid on the written room (`SIZE_RING.room`), the rest of the move on the rest of the written whole, so the
+  mark, the glass and the hours keep their lengths one to another (0.5 : 1.5 : 2). The stage's clock (`format.reflow.beat`, `beats`,
+  src/capture/drawn.ts `reflowNow`) and the interface's (src/app/main.tsx `ringRun` and `slideNow`, `share`) both read it; no number
+  of `RING_ENTRANCE` or `RING_STEPS` is changed. Unfitted it answers the move's own beat, length and share: nothing differs.
+- THE BOW (src/world/pipeline.ts, the draw's last word to `state`): a ring body whose arrival says nothing of it stands is no longer
+  counted as the ring standing in the frame. Before, the twelve hours stayed staged through the whole of a leaving move, so the bow
+  kept the ring's form to the move's last frame and stood whole at the rest after it (MEASURED on frames, fitted and unfitted).
+- Held by tests/stage-size-fit.test.ts. NOT done: the film's own pacing (src/film/main.ts) is FILM's; a fitted move with no ring in
+  it is the plain re-flow.
+
 ## The tower's lit core and the Storm page's own lightning, a first form (Dec 11, 2026, 5:15 PM MT; the lead's order of 4:17 PM MT)
 
 FOUND, MEASURED by a scan of the events of frames 0 to 960 on the Storm page at its own kind: sunbreak, gust and drip only.
@@ -2097,6 +2116,64 @@ stood as frosted grey balls with no light inside. kit/spec/MOTION.md 8.3 rules b
   round the core and not as frosted grey.
 - Reduced motion: no strike and no glow from the page; the core rests lit. 8.3's slow glow under reduced motion is NOT built.
 - NOT built: the light of a strike on the flat top and on the wet slab; the vapour climbing; glints on the balls.
+## Map to Places and back no longer cut at the half: a body rides the sea by its arrival (Dec 11, 2026, 5:20 PM MT; the lead's order of 2:25 PM MT)
+
+FOUND, MEASURED on main at the film's rate, Desktop: Map to Places, frame 67 to 68 changes 23.12 of 255 where the frames
+beside it change about 3.5. The mover says the land leaves (`unform`, share 0.99 at frame 67) and the jars arrive (`form`,
+share 0.01 at frame 68); the land's and the jars' drawers draw no forming, so the land stood whole and was gone, and the jars
+were whole from the half's first frame.
+
+- THE RULE (src/world/stage/ride.ts, `SEA_RIDE` in src/world/stage/settings.ts): the Map's slab, and everything of the Places
+  unit as one group, go under the sea and come out of it as rigid wholes by the share the mover gives them (9.4's own word
+  for the slab: "rises out of the sea as a rigid whole"). Laid on a pass's objects in src/world/index.ts, where they are
+  handed to their drawers: no drawer touched, no shader text new, no variant added.
+- NOT ridden: a body at rest; the slab of Now to Map (the mover poses it itself, with no arrival); a body faded or lifted
+  (opacity under 1: the reduced fade, the chosen jar's lift); the slab in a frame that holds the Storm's slab.
+- It also holds wherever else the mover forms or unforms those bodies whole: Places to Now and back (the jars not chosen).
+- HOW DEEP (read on the frames, second and third sitting): a box's top is not the body's. At the box's own depth the Rockies'
+  tops stood out of the sea at the half, and the jars, seen through the water, stood in the frame's lower third on their first
+  frame. So the slab starts `slabDeepShare` (2) times its depth down and the Places group `groupDeepShare` (1.6) times: 3 was
+  tried for both and brought the jars up too late (nothing of them before frame 84 of 120).
+- THE FRAME GOES WITH THE PASS: a drawer that reads the frame's objects itself (the jars' air, src/world/land/dome-inside.ts
+  line 138) is handed the frame with its riding bodies lowered the same way; before that the storm jar's and the night jar's
+  air stood whole in the sky over the sea from the half's first frame.
+- NOT done: under reduced motion those bodies still change hands in one frame of the fade; the jars' glass does not form as
+  glass (it rises); the plates' rings on the water (src/world/pipeline.ts reads the frame itself) are not ridden.
+
+## The tower's slow glow under reduced motion (Dec 11, 2026, 5:37 PM MT; the lead's order of 5:35 PM MT)
+
+kit/spec/MOTION.md 8.3, Reduced motion: "No `lightning.strike`. `lightning.glow` rises and falls over 2 bars and changes no
+part of the frame by more than 10% of full brightness." Before this head a visitor under reduced motion saw the core at its
+rest and nothing else.
+
+- src/world/stage/tower.ts `slowGlow(motionBars)`: `TOWER.core.slow.amount` (0.12) over the core's rest, one rise and fall
+  every `TOWER.core.slow.bars` (2); the draw hands it to `towerCore` only where the frame says reduced motion. No band climbs,
+  nothing strikes, no event is added to the page's lines (they stay none under reduced motion).
+- No shader text, no variant, no foreign line.
+
+## Map to Places, second form: the land's last peaks go under at the half, the jars form at their seats (Dec 11, 2026, 6:05 PM MT; the lead's fault rows of 5:48 PM MT)
+
+The first form (above) is changed so. What stood wrong on its frames, by the lead's eye and mine: the jars rose out of the sea
+(a lift, not the kit's `form`); the sea stood empty about 16 frames before the half; the chips and the Map's clouds hung over
+bare sea after the land had gone; on iPhone the jars were seen whole through the water in the first frame of the half.
+
+- THE SLAB ALONE RIDES NOW. The Places unit rides no more (`groupUnit`, `groupDeepShare`, `slabDeepShare` and the ridden
+  frame of src/world/index.ts are taken out).
+- HOW DEEP: the slab's top, its highest ground over that top (the land's own word on the slab, `landHighM`, the mover's
+  `OVER_BOX_KEY`) and `SEA_RIDE.underM` (2 mm), and no more.
+- BY WHAT WAY: the share to the power `SEA_RIDE.ease` (0.5). By the kit's `settle` only tips stood from frame 60 of 67 (read
+  on the frames); by this the slab's top stays over the water for five sixths of the leaving and the peaks to the last
+  frames, so the chips and the clouds, which the mover thins by the half, leave with the land.
+- THE JARS FORM AT THEIR SEATS, by foreign lines in the land's files (Order 278): src/world/land/domes.ts (the jar's dress
+  names `arrival` and is told each jar's glass and opacity: the glass clears from its core outward, 9.1); src/world/land/
+  dome-inside.ts (the jar's air, its bolt's light and its light on the plate go by the jar's glass, the family's `glassHere`).
+  A VARIANT IS ADDED (fault 301): the jar's shell dress with `arrival` (the glass's own text with `uArrival`; no new text).
+  Its door is the jar's own (`warmBuffers` of the part makes the dress, so the program is made behind the cover).
+- THE KIT'S WINDOWS STAND (9.3; tests/motion-chosen.test.ts lines 313 and 314: at the half what leaves has left and nothing
+  has begun to arrive): the jars do not begin while the land's peaks still stand. DECIDED BY THE STAGE: no overlap is
+  written into the mover; the land's last peaks stand to the half's last frame and the jars' first vapour is the next.
+- NOT done: a jar's glass has no vapour of its own, so through the vapour's beat only its plate, its icon and its weather
+  gather and the glass comes in the last beat; under reduced motion the land is not faded by this head.
 
 ## The Storm's dish is dark glass, not a black disc (Dec 11, 2026, first mend)
 

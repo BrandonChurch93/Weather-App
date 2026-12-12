@@ -7,7 +7,8 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
+import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, stepHourMs, type WindAt } from './fields';
+import { easedTemp, freshField } from './stepSeam';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
@@ -15,7 +16,7 @@ import { rainSeatsOf, type RainSeat } from './regions';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
-import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
+import { placesSummary, sortStorms, stormPlaceAt, stormPosition, stormValuesWith } from './storm';
 import { GUST_OVER_SPEED_MPH, HURRICANE_WARNING, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
@@ -179,6 +180,8 @@ export interface SetValues {
   cityPoints?: Record<string, { latitude: number; longitude: number; population: number }>;
 }
 
+// The seam of the Map's time bar (./stepSeam.ts): one rule for the chips and for the Temperature layer's colour.
+export { STEP_SEAM_HOURS, STEP_SEAM_FRESH_MS, easedTemp } from './stepSeam';
 /** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
 const CITY_POINT: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', gust: 'wind.gust', cloud: 'air.cover', condition: 'now.condition' };
 
@@ -469,10 +472,25 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
   // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
   let citySteps: SetValues['citySteps'];
+  // The seam between NOW and the hours after: NOW is a reading (a station's for a saved place, the newest hour's
+  // field for another city) and the steps are a forecast made hours before, so the two disagree at the same hour and
+  // a chip jumped when the bar stepped (the film's Map, Dec 5, 2026, 5:01 PM MT: New York 64 at NOW, 54 an hour on).
+  // The forecast's error at NOW (what the chip shows less the forecast's own word on that hour) is carried into the
+  // steps after and let go evenly over `STEP_SEAM_HOURS`.
+  const base = options.mapSteps?.[0];
+  // Only on a fresh reading: a place's own point reading that is not stale, a field of the `now` family valid within
+  // STEP_SEAM_FRESH_MS of the instant. A chip that shows the forecast's own hour at NOW has no error to carry.
+  const fieldFresh = freshField(options.mapRead?.fields?.temp, instantMs);
+  const freshAtNow = (id: string): boolean => {
+    const shown = cities[id]?.temp;
+    if (shown === undefined) return false;
+    return shown.station !== undefined ? shown.stale !== true : fieldFresh;
+  };
   for (const [step, at] of Object.entries(options.mapSteps ?? {})) {
+    if (Number(step) === 0) continue;
     const cityAt: Record<string, Record<string, Written>> = {};
     for (const [id, read] of Object.entries(at)) {
-      const city = written(read);
+      const city = written(typeof read.tempF === 'number' ? { ...read, tempF: easedTemp(read.tempF, cities[id]?.temp?.raw, base?.[id]?.tempF, Number(step), freshAtNow(id)) } : read);
       const speed = city.wind?.raw;
       if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
       const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
@@ -563,12 +581,14 @@ export const REPO_ROUND_CALLS = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
 export const MAP_STEP_LAYERS = 3;
 /** The Map at NOW: one meta file and the pictures of its three layers. */
 export const MAP_NOW_CALLS = 1 + MAP_STEP_LAYERS;
-/** One layer stepped: the forecast's meta file and a picture for each step. */
-export const MAP_LAYER_STEP_CALLS = 1 + MAP_STEPS;
+/** One layer stepped: the forecast's meta file and a picture for each step, the forecast's own hour of NOW with them. */
+export const MAP_LAYER_STEP_CALLS = 1 + (MAP_STEPS + 1);
 /** The rain layer's own words: its meta file and its two pictures. */
 export const MAP_RAIN_CALLS = 3;
 /** What the Map can ask in one minute (6.6): the read at NOW, each of its three layers stepped, and the rain's cells. Its list is counted with the round's. */
-export const MAP_CALLS_A_MINUTE = MAP_NOW_CALLS + MAP_STEP_LAYERS * MAP_LAYER_STEP_CALLS + MAP_RAIN_CALLS;
+/** The world's drawers on a Live Map (./fieldDoor.ts): the list, a meta file and a picture for the cloud banks and for the temperature colour, the list and a picture for the wind. */
+export const MAP_DOOR_CALLS = 3 + 3 + 2;
+export const MAP_CALLS_A_MINUTE = MAP_NOW_CALLS + MAP_STEP_LAYERS * MAP_LAYER_STEP_CALLS + MAP_RAIN_CALLS + MAP_DOOR_CALLS;
 /** What a minute asks of the data repo: the round's calls and the Map's. */
 export const REPO_CALLS_A_MINUTE = REPO_ROUND_CALLS + MAP_CALLS_A_MINUTE;
 export const NWS_HOST = new URL(NWS).host;
@@ -1001,6 +1021,16 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
       const one = STORM_NAME.exec(name);
+      if (one && step !== 0 && (one[2] === 'lat' || one[2] === 'lon')) {
+        // Away from NOW a storm stands where it is at the hour shown (MOTION 8.2; `stormPlaceAt`): carried along its own way, and
+        // nowhere once its warning has ended, so the Map stages no cell for it there.
+        const found = set.storms.find((each) => each.id === one[1]), lat = found?.values['storm.lat']?.raw, lon = found?.values['storm.lon']?.raw;
+        if (typeof lat !== 'number' || typeof lon !== 'number') return undefined;
+        const going = found?.values['storm.dir']?.raw, mph = found?.values['storm.speed']?.raw, ends = typeof found?.endsIso === 'string' ? Date.parse(found.endsIso) : NaN;
+        const at = stormPlaceAt({ latitude: lat, longitude: lon }, typeof going === 'number' ? going : null, typeof mph === 'number' ? mph : null, Number.isNaN(ends) ? null : ends, set.instantMs, stepHourMs(set.instantMs, step));
+        const value = at === null ? null : one[2] === 'lat' ? at.latitude : at.longitude;
+        return value === null ? undefined : { text: String(value), spoken: String(value), raw: value };
+      }
       if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
       // A seat of the rain by its id: `rain[southeast].lat`, `.lon`, `.cells` and `.region`, of the view asked for.
       const rain = RAIN_NAME.exec(name);

@@ -43,4 +43,24 @@ describe('the page ends an opening it cannot play', () => {
     slow.shown(2.4);
     expect(slow.cut()).toBe(false);
   });
+  it('tells the cover to stay from the first slow frame, and to go after a frame at speed', () => {
+    const slow = createSlowOpening(LIVE_FRAME_CAP_SECONDS);
+    slow.shown(0);
+    expect(slow.slow()).toBe(false);
+    slow.shown(2.4);
+    expect(slow.slow()).toBe(true);
+    slow.shown(2.4 + 1 / 60);
+    expect(slow.slow()).toBe(false);
+    for (const wall of [5, 8, 11]) slow.shown(wall);
+    expect(slow.cut()).toBe(true);
+    expect(slow.slow()).toBe(true);
+  });
+  it('a card at speed is never told to keep its cover past its second frame', () => {
+    for (const rate of [120, 60, 30, 20, 10]) {
+      const slow = createSlowOpening(LIVE_FRAME_CAP_SECONDS);
+      slow.shown(0);
+      slow.shown(1 / rate);
+      expect(slow.slow()).toBe(false);
+    }
+  });
 });
