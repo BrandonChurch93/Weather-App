@@ -8,7 +8,7 @@
 //   any other move starts on a cue that is not a cut (a kind change on the desk).
 // A cue the cut list marks `cut` is a cut: no move, the address jumps.
 
-import { CUTLIST, type FilmCue } from './timeline';
+import { CUTLIST, shotAt, type FilmCue } from './timeline';
 import { shotState } from './shots';
 
 export interface FilmMove {
@@ -58,6 +58,38 @@ function withoutSize(address: string): string {
 
 const onlySizeDiffers = (a: string, b: string) => a !== b && withoutSize(a) === withoutSize(b);
 
+function withoutStep(address: string): string {
+  const [route, query = ''] = address.split('?');
+  return `${route}?${query.split('&').filter((pair) => pair !== '' && !pair.startsWith('step=')).join('&')}`;
+}
+
+/** True where two addresses are one screen at two steps of the Map's hours (or at none and at one). */
+const onlyStepDiffers = (a: string, b: string) => a !== b && withoutStep(a) === withoutStep(b);
+
+/**
+ * A step of the Map's hours (the shot `tour:map` steps once a beat from `tour:play`, on a cue or between two): the
+ * move from the step before, started on the step's own first frame and one beat long, the gap to the next step, so
+ * the steps of the hours follow one another with no hold and no cut. Null where the address has stood since its
+ * shot began, or changed by more than its step. The app's table says what such a move is; where it has none, the
+ * step cuts.
+ */
+function stepMoveSince(frame: number): FilmMove | null {
+  const address = shotState(frame).address;
+  if (!address || !/[?&]step=/.test(address)) return null;
+  const floor = shotAt(frame).from_frame;
+  let since = frame;
+  while (since > floor && shotState(since - 1).address === address) since -= 1;
+  if (since <= floor) return null;
+  const from = shotState(since - 1).address;
+  if (!from || !onlyStepDiffers(from, address)) return null;
+  let i = 0;
+  for (let k = 0; k < cues.length; k += 1) if (cues[k].frame <= since) i = k;
+  return { from, to: address, cue: cues[i].id, startedAtFrame: since, startedAtBars: motionBars(since), lengthBeats: STEP_BEATS, beatsToNextCue: beatsBetween(cues[i], cues[i + 1]), what: 'address' };
+}
+
+/** Beats a step of the Map's hours takes in the film: the beat between two steps. */
+export const STEP_BEATS = 1;
+
 /** The move film frame `frame` stands in or last finished, or null where the app was last cut to (or is not on the page). */
 export function moveAt(frame: number): FilmMove | null {
   let i = -1;
@@ -65,6 +97,8 @@ export function moveAt(frame: number): FilmMove | null {
   if (i < 0) return null;
   const here = cues[i];
   const next = cues[i + 1];
+  const step = stepMoveSince(frame);
+  if (step) return step;
   if (next && !next.cut) {
     const from = shotState(here.frame).address;
     const to = shotState(next.frame).address;
@@ -91,4 +125,22 @@ export function moveAt(frame: number): FilmMove | null {
  */
 export function moveEndBars(move: Pick<FilmMove, 'startedAtBars' | 'lengthBeats'>): number | null {
   return move.lengthBeats === null ? null : move.startedAtBars + move.lengthBeats / 4;
+}
+
+/**
+ * The start to hand the app so that a move the app makes `appBeats` long is over where the film's is, `lengthBeats`
+ * after `startedAtBars`: at the film's start the app's move is at its start, at the film's end at its end, and between
+ * the two it runs at the pace of the two lengths. Where the app's move is no longer than the film's, the start itself.
+ * (Dec 11, 2026, MEASURED in Preview 08: the app's move from iPad to desktop is 6 beats since the ring leaves in it,
+ * the cues give it 2, so the pane stood at iPad size for the 2 beats and jumped to desktop on the drop, frame 2194.)
+ */
+export function pacedStart(startedAtBars: number, lengthBeats: number, bars: number, appBeats: number): number {
+  if (!(appBeats > lengthBeats) || lengthBeats <= 0) return startedAtBars;
+  return bars - (bars - startedAtBars) * (appBeats / lengthBeats);
+}
+
+/** The beats of the app's own move, read from the share it says one beat in (`info().move.share`), to a thousandth. Null when it says none. */
+export function beatsFromShare(shareOneBeatIn: number | null | undefined): number | null {
+  if (shareOneBeatIn == null || !(shareOneBeatIn > 0)) return null;
+  return Math.round(1000 / shareOneBeatIn) / 1000;
 }
