@@ -29,7 +29,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, LEVEL_ONCE, LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, createSlowOpening, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
+import { createHeldClock, createOpeningHold, createSlowOpening, coverLeaves, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { footOfSky, groundOfStops, groundOfWorld, KEPT_GROUND, stopsOfFrame } from './ground';
@@ -82,6 +82,8 @@ const KEPT_OPENED = 'opened';
 const KEPT_VISITED = 'visited';
 /** The preloader's own part of its list, before the world's (src/app/preloader.ts). */
 const PRELOADER_PROBE = 'page:the level';
+/** The bar's last entry: the frame the cover leaves onto. Met in the turn the cover goes, so a bar that is full is a page that is shown. */
+const PRELOADER_FRAME = 'page:the first frame';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -323,7 +325,9 @@ function start(): void {
   window.addEventListener('keydown', underCover, true);
   window.addEventListener('pointerdown', underCover, true);
   // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
-  window.addEventListener('error', () => preloader.end(0));
+  /** Set once the page can be held under the cover: shows the page whole again (below, `coverStays`). */
+  let coverLeft: (() => void) | null = null;
+  window.addEventListener('error', () => { preloader.end(0); coverLeft?.(); });
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
@@ -960,17 +964,17 @@ function start(): void {
      * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
      * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
      * part whole before the first frame.
-     * A visitor's page whose probe was cut (`LevelProbe.cut`: the card draws under the lowest floor) is listed as a
-     * capture is: what its first frame draws, the rest at first use. No door splits its work yet (src/world/index.ts,
-     * `warmPart`), so the other parts were met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws
-     * in software, plain address at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
+     * One plan on every card (the lead's D536, Dec 11, 2026, 5:09 PM MT, which withdraws the list by the probe's cut:
+     * kit/03-METHOD.md lines 303 and 304: everything the card will ever need is made behind the preloader, and the
+     * four counts do not rise after it). No door splits its work yet (src/world/index.ts, `warmPart`), so the other
+     * parts are met WHOLE behind the cover: measured Dec 11, 2026 on a machine that draws in software, plain address
+     * at 1356 by 848: the cover stood 28.9 s, the first frame's own parts met by about 16 s.
      */
     const writeWarm = (): void => {
-      const slowCard = preloaderRuns && levelRule.read().probe?.cut === true;
-      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns && !slowCard ? 'live' : 'first');
+      warmPlan = warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first');
       const plans = warmPlans(registered, live.partsOf(), warmPlan);
       warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
-      preloader.list([...preloaderOwn, ...warm.cover.read().listed]);
+      preloader.list([...preloaderOwn, ...warm.cover.read().listed, ...preloaderLast]);
     };
     /** One turn of the browser: the page can answer a finger between two slices. Not a tick of the display: a slice does not wait for one. */
     const turn = (step: () => void): void => {
@@ -1036,7 +1040,8 @@ function start(): void {
     // false) and `gaveUp` (a door that never said "done"); the two last stand in `unmet` when the cover has gone.
     const preloaderRuns = address.mode === 'live' && frameGateOn;
     const preloaderOwn = preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : [];
-    preloader.list([...preloaderOwn, ...registered]);
+    const preloaderLast = preloaderRuns ? [PRELOADER_FRAME] : [];
+    preloader.list([...preloaderOwn, ...registered, ...preloaderLast]);
     Object.assign(window.drawn as object, {
       preloader: () => {
         const now = warm.cover.read();
@@ -1222,7 +1227,20 @@ function start(): void {
      * temperature stand in type from the first frame when data is on hand): the root stands over the cover and its
      * parts alone are seen (Frame.module.css, `[data-held]`); nothing in it takes a finger or the focus.
      */
-    const unseen = (hidden: boolean) => {
+    let hiddenAsked = false;
+    /**
+     * On a visitor's page the cover stays, with the page's type over it and its bar, from the first paint until the
+     * frame it leaves onto (src/app/hold.ts, `coverLeaves`): where no opening plays, the first frame shown; where one
+     * plays, the second frame if the card draws at speed, and where the slow card ended the opening
+     * (`createSlowOpening`) the world's own first frame after it. So it never leaves onto type alone on the opening's
+     * flat colour with no world (kit/01-SUBJECT.md line 119: "the first paint holds the sea, the sky, the type and the
+     * sculpture of the kind in view, behind a truthful opening and never a spinner").
+     */
+    let coverStays = preloaderRuns && cover !== null;
+    coverLeft = () => { if (coverStays) { coverStays = false; unseen(hiddenAsked); } };
+    const unseen = (asked: boolean) => {
+      hiddenAsked = asked;
+      const hidden = asked || coverStays;
       rootElement.style.visibility = hidden ? 'hidden' : '';
       const typed = hidden && preloaderRuns;
       rootElement.toggleAttribute('data-held', typed);
@@ -1290,15 +1308,24 @@ function start(): void {
         requestAnimationFrame(tick);
         return;
       }
-      // The first frame shown: the cover goes in the same turn of the display. Over an opening at once (one colour);
-      // where none plays, by a fade the frames carry. A builder's stepped page (`gate=off`) has no fade: its time is a script's.
-      if (shownAt === null) {
-        preloader.end(opening === null && frameGateOn ? PRELOADER_FADE_BEATS * config.motion.liveBeatSeconds : 0);
-        keepVisit?.();
+      const first = shownAt === null;
+      // What this frame drew: the opening, or the world whole. Read before the slow card's rule may end the opening.
+      const drewOpening = opening !== null && openingRuns();
+      if (drewOpening && slowOpening.shown(liveClock!.seconds())) (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
+      // The cover leaves onto this frame or stays (src/app/hold.ts, `coverLeaves`). Where no opening plays, by a fade
+      // the frames carry; over an opening at once (one colour); after the slow card's cut at once too, onto the
+      // world's own frame: a card that slow carries no fade. A builder's stepped page (`gate=off`) has no cover to keep.
+      if (!coverStays) {
+        if (first) preloader.end(opening === null && frameGateOn ? PRELOADER_FADE_BEATS * config.motion.liveBeatSeconds : 0);
+      } else if (coverLeaves(first, drewOpening, slowOpening.slow())) {
+        coverStays = false;
+        preloader.meet(PRELOADER_FRAME);
+        preloader.end(opening === null ? PRELOADER_FADE_BEATS * config.motion.liveBeatSeconds : 0);
+        unseen(hiddenAsked);
       }
+      if (first) keepVisit?.();
       preloader.frame();
       shownAt = at;
-      if (opening !== null && openingRuns() && slowOpening.shown(liveClock!.seconds())) (live.drawn as unknown as Partial<{ endOpening(): void }>).endOpening?.();
       // The first frame of a new layout: the sky that stood for the world goes in the same turn of the display.
       const skyWent = skyStands;
       if (skyWent) skyOver(null);
