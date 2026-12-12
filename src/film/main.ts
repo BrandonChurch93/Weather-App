@@ -5,12 +5,12 @@
 // `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
 
 import { loadStreet } from './street/draw';
-import { moveAt, moveEndBars, motionBars, type FilmMove } from './moves';
+import { moveAt, moveEndBars, motionBars, pacedStart, beatsFromShare, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
-import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, appPixelRatio, snappedPane, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
@@ -164,12 +164,20 @@ async function start(): Promise<void> {
      */
     const endSeen = new Map<string, number>();
     const moveKey = (move: FilmMove) => `${move.cue}|${move.from}|${move.to}`;
+    /** The beats the app itself makes each size step, asked once (see `pacedStart`). */
+    const paceSeen = new Map<string, number>();
     const moveOver = (move: FilmMove, bars: number) => moveEndBars(move) !== null ? bars >= moveEndBars(move)! : bars >= (endSeen.get(moveKey(move)) ?? Infinity);
     /** Draws the app for film frame n at an address: the film's own, or the same at a pane's own size. */
-    const drawApp = async (n: number, address: string) => {
+    /**
+     * `fit`, where given, sets the app's pixel ratio for the frame the app has at this instant, before the frame is
+     * drawn: with no size named, the address's own; inside a size move, the size the move itself gives.
+     */
+    const drawApp = async (n: number, address: string, fit: (size: { width: number; height: number } | null) => Promise<void> = async () => {}) => {
       const named = (one: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(one, n) : one);
       const move = moveAt(n);
       const bars = motionBars(n);
+      const sizeStep = move !== null && !moveOver(move, bars) && !SET_MOVE_CARRIES_THE_FRAME && sizeOf(move.from) !== sizeOf(move.to);
+      if (!sizeStep) await fit(null);
       if (!move) {
         await app.setAddress(named(address), null, bars);
         return;
@@ -186,7 +194,19 @@ async function start(): Promise<void> {
       // A pane of its own size is in the film's move at its own size (the desk's three screens change kind together).
       const own = sizeOf(address);
       const at = (one: string) => (sizeMove || own === null ? one : atSize(one, own));
-      const asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      let asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      if (sizeMove && move.lengthBeats !== null && !SET_MOVE_CARRIES_THE_FRAME) {
+        // The app may make a size step longer than the beats the cues give it (the ring's leaving: 6 beats for 2).
+        // The film then runs it at the pace that ends it on the film's own end, so the pane arrives on the cue. The
+        // app's length is asked once a move, one beat in.
+        let appBeats = paceSeen.get(moveKey(move));
+        if (appBeats === undefined) {
+          await setMove({ ...asked, startedAtBars: bars - 0.25 }, null, bars);
+          appBeats = beatsFromShare((app.info().move as { share?: number } | null)?.share) ?? move.lengthBeats;
+          paceSeen.set(moveKey(move), appBeats);
+        }
+        asked = { ...asked, startedAtBars: pacedStart(move.startedAtBars, move.lengthBeats, bars, appBeats) };
+      }
       // The app's own frame and its interface follow `setAddress` alone (src/app/main.tsx, measured Dec 5, 2026:
       // through a size move the frame kept the size of the last address and cut the canvas off). So that a frame
       // stays a function of its number, the film first gives the app the address of this instant (in a size move,
@@ -201,6 +221,10 @@ async function start(): Promise<void> {
         await setMove(asked, null, bars);
         const now = app.info().format as { width: number; height: number };
         given = withSize(address, now.width, now.height);
+        // The pixel ratio follows the frame the move gives, not the address's (Dec 11, 2026: the pane was scaled by
+        // the move's own height and drawn at the ratio of the address's, so from the first frame of a size step the
+        // picture was resampled by up to 2% and went soft).
+        await fit({ width: now.width, height: now.height });
       }
       await app.setAddress(named(given), null, bars);
       await setMove(asked, null, bars);
@@ -216,27 +240,42 @@ async function start(): Promise<void> {
         appBox.style.visibility = 'hidden';
         return;
       }
-      const k = state.camera.pane.height / state.appFrame.height;
-      // The app is drawn at the size it is shown, never enlarged, up to the cap of the close-up stand-in.
-      const ratio = Math.round(window.devicePixelRatio * Math.min(k, (APP_PIXELS_CAP * FILM_PAGE.width) / state.appFrame.width) * 1000) / 1000;
-      if (ratio !== ratioNow) {
-        await app.setFormat({ width: state.appFrame.width, height: state.appFrame.height, pixelRatio: ratio });
-        ratioNow = ratio;
-      }
-      await drawApp(n, state.address);
+      const paneHeight = state.camera.pane.height;
+      const base = state.appFrame;
+      // The app is drawn at the size it is shown, never enlarged, up to the cap of the close-up stand-in. The size is
+      // the app's frame of the instant: the address's own, or inside a size step the one the move gives.
+      const fit = async (size: { width: number; height: number } | null) => {
+        const frame = size ?? base;
+        const ratio = appPixelRatio(window.devicePixelRatio, paneHeight, frame, size !== null);
+        if (ratio !== ratioNow) {
+          await app.setFormat({ width: base.width, height: base.height, pixelRatio: ratio });
+          ratioNow = ratio;
+        }
+      };
+      await drawApp(n, state.address, fit);
       // Through a size step the app's frame follows the move and the film reads it back: the pane keeps its centre
       // and its height on the film frame and takes the shape of the app's own frame.
       let pane = state.camera.pane;
       let size = state.appFrame;
       const format = app.info().format as { width: number; height: number };
-      if (format.width !== size.width || format.height !== size.height) {
+      const stepping = format.width !== size.width || format.height !== size.height;
+      if (stepping) {
         const width = (pane.height * format.width) / format.height;
         pane = { x: pane.x + (pane.width - width) / 2, y: pane.y, width, height: pane.height };
         size = { width: format.width, height: format.height };
       }
       appBox.style.width = `${size.width}px`;
       appBox.style.height = `${size.height}px`;
-      appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
+      let put = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
+      if (stepping) {
+        // Inside a size step the frame is no whole number of px and the pane's corner fell between two pixels, so the
+        // whole picture was resampled and went soft from the step's first frame (Dec 11, 2026). The pane is put so
+        // each pixel the app drew falls on one pixel of the film, about the same centre.
+        const canvas = appBox.querySelector('canvas');
+        const snap = canvas === null ? null : snappedPane(window.devicePixelRatio, pane, pane.height / size.height, { width: canvas.width, height: canvas.height }, { width: canvas.offsetWidth, height: canvas.offsetHeight });
+        if (snap) put = `translate(${snap.x}px,${snap.y}px) scale(${snap.scaleX},${snap.scaleY})`;
+      }
+      appBox.style.transform = put;
       // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
       const frost = state.layer.stage;
       // On the phone's glass the pane has the phone's own corner (the solid's corner is drawn about the same centre).

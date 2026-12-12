@@ -38,7 +38,7 @@ const to = arg('to', '/now?kind=thunderstorm');
 /** The bar the move starts on, off zero so that the weather's own time is seen to run through it. */
 const STARTED_AT_BARS = 3;
 /** How long past a move's end its fall's two words stay on the frame, in beats (src/motion/settings.ts, FALL_AFTER_BEATS). */
-const FALL_AFTER_BEATS = 4;
+const FALL_AFTER_BEATS = 7;
 /** Beats in a bar (src/core/settings.ts, BEATS_PER_BAR). */
 const BEATS_PER_BAR = 4;
 /** A sliver of a bar past an instant, so a sum of bars that should reach it has reached it. */

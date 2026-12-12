@@ -112,11 +112,21 @@ export const GLASS = {
   // the picture's pale band is several thin bright curves with sky between them, never a filled band). span: the part of the wall
   // they lie in (from, to; the dark gap between the first line's band and the second line); count: how many; share: their part of the sky's line;
   // sharp: how thin (the power of the wave); sun: their part of the sun's line. A layout that names none draws none.
+  // carve (the lead's eye of Dec 11, 2026, 5:09 PM MT: "the wall is still one grey band"): the first line's own band
+  // (lineWall) is cut into `count` thin curves by `depth` of itself, `sharp` the power of the wave; 0 deep: a filled band.
+  // floor: the wall's own floor of sky light for this layout (GLASS.lineFirst.floor where none): the sky between the
+  // curves is not a dark band (the lead's order of 4:41 PM MT, the dark band).
+  // Dec 11, 2026, 5:35 PM MT (the lead's order of 4:41 PM MT, then iPad and iPhone): iPad and iPhone take Desktop's
+  // wall whole (sky, lineWall, layers, carve, floor) and keep their own facing. Starting numbers, one still each.
+  // Dec 11, 2026, 5:50 PM MT (the lead's order of 5:28 PM MT, the dark band): between the outline's line and the
+  // second line the wall is DARK, as the picture's is, with one thin sheen in it: carve count 1, depth 1.0, sharp 6;
+  // floor 0; the layers at share 0.2, sharp 4. Before: carve count 2, depth 0.75, sharp 1.5; floor 0.12; layers share
+  // 0.6, sharp 2 (a pale grey ribbon, the lead's eye: "the right wall is one grey band").
   wallBy: {
-    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.6, sharp: 2, sun: 0.3 } },
-    ipad: { facing: [0.6, 0.25] },
-    iphone: { facing: [0.6, 0.25] },
-  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
+    desktop: { facing: [0.3, 0.6], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
+    ipad: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
+    iphone: { facing: [0.6, 0.25], sky: { wall: 1.4, second: 2.6 }, lineWall: [0.3, 0.42, 0.62, 0.8], layers: { span: [0.8, 1.05], count: 2, share: 0.2, sharp: 4, sun: 0.3 }, carve: { count: 1, depth: 1.0, sharp: 6 }, floor: 0 },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; floor?: number; carve?: { count: number; depth: number; sharp: number }; layers?: { span: [number, number]; count: number; share: number; sharp: number; sun: number }; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -135,7 +145,10 @@ export const GLASS = {
   // sun's own side (lift 0), shorter along the outline for its width and wider than the wall (at + reach over 1: its
   // tail runs past the second line into the hollow, as the picture's glare does), and `seam` is the share of it a
   // seam takes off (0: the heart crosses the join of two lobes whole, where the picture's flare stands).
-  sunCore: { gain: 18, halfDeg: 13, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
+  // Dec 11, 2026, 6:17 PM MT (the lead's eye, 5:09 and 6:10 PM MT: "no flare at the sun side", "no red flare at the
+  // left"): a shorter, brighter heart, gain 18 to 60 and halfDeg 13 to 8, so it clips to a small pale core and the
+  // glow stands round it in the sun's own colour. Not the lamps of fault 75 (gain 25000, halfDeg 3.5). A first form.
+  sunCore: { gain: 60, halfDeg: 8, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -239,7 +252,10 @@ export const GLASS = {
   // none under span[0]; gain: how much brighter the line is there. Off where light() is dark. On Desktop Now (rain
   // with a rainbow, heading 332, the sun 35 degrees left of the view and 7.5 up, RECKONED from config/showcase.json)
   // that part is about 0.92 at the cloud's left end and 0.68 at its right.
-  lineWarm: { share: 0.6, span: [0.66, 0.9], gain: 0.6 },
+  // BY NUMBER (the lead's order of 5:28 PM MT), the brightest 2 % of lineHue's two boxes on Desktop Now, blue over
+  // red: the picture 1.12 and 0.94; span 0.66 to 0.9 with the fold's own gain 2.0 gave 0.99 and 0.84; span 0.75 to
+  // 0.9 with gain 0.7 gives 1.11 and 0.91 (MEASURED Dec 11, 5:32 PM MT; the notch's glint lies in the second box).
+  lineWarm: { share: 0.6, span: [0.75, 0.9], gain: 0.6 },
   // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
   // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
   // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
@@ -280,7 +296,9 @@ export const GLASS = {
   // Dec 11, 2026 (the lead's eye of 4:04 PM MT on Desktop Now beside Desktop 01: the outline is one smooth line where
   // the picture has creased lobes): 0.02. Drawn at three sizes; the notches at the dome's feet are sharper and the
   // underside is scalloped. A starting number, by eye.
-  smoothK: 0.02,
+  // Dec 11, 2026, 5:25 PM MT (the lead's eye of 4:41 PM MT: still one smooth outline with shallow saddles): 0.014. The
+  // notch where the dome meets the shoulder is a V. By eye on Desktop Now, one still, against 0.02.
+  smoothK: 0.014,
   // crease: metres. The large cloud is at a seam from and to this much further in from the whole body's outline than
   // from its own lobe's (see insideLobes). 0.004 to 0.03 until Dec 6, 2026: with the joins at 0.03 a lobe's wall
   // (line, navy gap, line) then ran on under its neighbour's foot before the seam took it, and stood as a dark stroke
@@ -322,10 +340,13 @@ export const GLASS = {
   // outline, brightest at the first and gone by the second (0.035 m is about 47 px of Desktop 01); up: it stands on
   // the upper side and the flanks, from and to this much of the outline's upward lean (under the body the front
   // lobes' creases drew warm ticks along the lower outline). Starting numbers, by eye against the picture's notch.
-  // own.gain is 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
+  // Dec 11, 2026 (the lead's order of 4:41 PM MT, warm light in the notch): the fold's own light is back, gain 0.7,
+  // as the ruling below asked, on the wall's own lines only, 0.03 m wide and no deeper than 0.018 m: a glint in a
+  // notch, not a stick. Before that:
+  // own.gain was 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
   // stick with a flare at its head in the notch (a lit match), not the picture's warm curl along the outline. The
   // code stays; the fold comes back as a curl along the outline, never a straight stick. At 0 no pixel moves.
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 2.0, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 0.7, lineM: 0.03, toM: [0.004, 0.018], up: [-0.1, 0.3] } },
   // ring: the grown ring of a dress that asks one (way B of fault 97; ./shaders.ts above GLASS_VERT). shifts: the
   // copies' moves, shares of the asked width (six, turned 60 degrees apart, long and short by turns, so the copies
   // that reach a pixel outside the outline fall 3, 2, 1, 0 with the distance); share: what one copy lays over what is
@@ -373,7 +394,13 @@ export const GLASS = {
   // sizeR: a speck's radius, shares of its lobe's radius (the least, the most); bigR: the large one's. depth: how far
   // out from the lobe's centre, shares of its radius, on the half turned to the eye. gain: against the sky's line;
   // fill: a bubble's middle against its rim; overMass: the share the vapour's cover takes off. Starting numbers.
-  seeds: { count: 48, in: [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR: [0.004, 0.01], bigR: 0.02, depth: [0.86, 0.96], gain: 3.0, fill: 0.12, overMass: 0.5 },
+  // Dec 11, 2026, 6:10 PM MT (the lead's eye, 5:09 PM MT: "the seeds are few, cold and even (the picture's are warm,
+  // thick toward the sun side, of many sizes)"): 90 of them in seven lobes; lean: a share of each lobe's seeds stands
+  // in a fan about turnDeg (0 the picture's right, 90 up; 185 is the sun's side on Desktop Now) of spreadDeg to each
+  // side, reach shares of the lobe's radius from its middle; bigR: the first few are bubbles, largest first; sun: the
+  // sun's own light on a seed where the sight runs toward the sun (GLASS.lineWarm's span), against the sky's.
+  // Before: count 48, in [[0, 26], [7, 8], [6, 8], [4, 6]], sizeR [0.004, 0.01], bigR 0.02, no lean, no sun.
+  seeds: { count: 96, in: [[0, 30], [7, 14], [2, 10], [4, 12], [6, 10], [1, 8], [5, 6]], sizeR: [0.003, 0.01], bigR: [0.02, 0.014, 0.011], depth: [0.86, 0.96], lean: { share: 0.6, turnDeg: 185, spreadDeg: 50, reach: [0.55, 0.98] }, gain: 3.0, sun: 2.0, fill: 0.12, overMass: 0.5 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

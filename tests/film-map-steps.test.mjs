@@ -13,10 +13,10 @@ import { launch } from '../tools/lib/browser.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
 
 const FILM_BUILD = join(ROOT, 'out', 'work', 'film-build');
-// Dec 11, 2026: a step of the Map's hours is a move (the table's hour-to-hour, one beat), and through it the app
-// holds the interface on the leaving step until the move's half. So the three frames stand in the second half of
-// their steps' beats (steps 1, 4 and 6), and a move may be held on them: what is pinned is the stamp, not the
-// absence of a move.
+// Dec 11, 2026: a step of the Map's hours is a move (the table's hour-to-hour, one beat), and the film hands one for
+// every step (src/film/moves.ts, `stepMoveSince`). The interface stands on the step asked from the move's first frame
+// (MEASURED by the land's seat on its head 478b3201). The three frames stand late in their steps' beats (steps 1, 4
+// and 6), and a move is held on them: what is pinned is the stamp, not the absence of a move.
 const FRAMES = [3115, 3215, 3285];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 

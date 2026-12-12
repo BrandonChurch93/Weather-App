@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, iceCount, pelletTimes, type IceBox, type IcePlate } from '../src/world/weather/ice';
 import { iceCountMost, icePlateOf, iceShown } from '../src/world/weather/parts';
+import { FALL_AFTER_BEATS } from '../src/motion/settings';
 import { MOTION } from '../src/world/shared/motion';
 import { ICE, RAIN } from '../src/world/weather/settings';
 import { ICE_PLATE } from '../src/world/water/ice';
@@ -61,6 +62,8 @@ describe('the ice fall', () => {
       expect(times.heightM[0]).toBeCloseTo(0.3 * fallM, 12);
       for (let i = 1; i < times.heightM.length; i++) expect(times.heightM[i]!).toBeLessThan(times.heightM[i - 1]!);
       expect(times.lieS).toBeGreaterThanOrEqual(2 * BEAT_S); expect(times.lieS).toBeLessThanOrEqual(4 * BEAT_S);
+      // The whole of it, to its melt's end, is no longer than the stage keeps a fall's words past a move's end (D541: the number is the rain's, 7).
+      expect(times.fallS + times.bounceS.reduce((a, b) => a + b, 0) + times.skitterS + times.lieS + times.meltS).toBeLessThanOrEqual(FALL_AFTER_BEATS * BEAT_S);
       expect(pelletTimes(slot, fallM, LOOP_S, BEAT_S, S, true).bounceS.length).toBe(1);
       // Walked through its round: the stages come in order, the peaks of the bounces fall, it does not move while it lies, and it is gone before the round ends.
       const order = ['fall', 'bounce', 'skitter', 'lie', 'melt', 'gone'], seen: string[] = [], lying: number[][] = [];

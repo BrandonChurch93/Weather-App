@@ -75,9 +75,11 @@ export const LIVE_LENGTHEN_BEATS = 1;
  * How long after a move's end the two words of its fall (`weatherEnded`, `weatherStartedBeats`) stay on the frame: as long as a
  * drop born before the end can still be in the air or the new fall is not yet full. kit/spec/MOTION.md, 9.2 law 2 ("Nothing in
  * the air is removed... the last ones land") and line 1129; ruled by the lead, 5:21 PM MT of December 5. The number is the
- * rain's builder's (its longest fall, in beats); until it answers, 4 beats.
+ * rain's builder's (its longest fall, in beats), and its answer of December 11, 2026 is 7: its longest fall is 6.189 beats,
+ * a pellet of the sleet that lands on the plate, bounces, skitters, lies "2 to 4 beats" and melts (kit/spec/MOTION.md 3.11;
+ * tests/fall-after.test.ts reads every fall against this number). The lead's ruling D541, 6:00 PM MT of December 11.
  */
-export const FALL_AFTER_BEATS = 4;
+export const FALL_AFTER_BEATS = 7;
 /**
  * The moves in which the sky, the light and the water cross over with no travel of the sun or moon and no turn of the camera
  * drawn (kit/spec/MOTION.md, lines 1129 and 1130; O27, ruled by the lead at 5:21 PM MT of December 5): the frame's own instant,
@@ -180,6 +182,12 @@ export const FUNNEL_BURST_BEATS = 1;
 export const FROST_GROW_BEATS = 4;
 /** `lightning.glow` and `lightning.strike` (3.8): the strokes, then an afterglow fading over 1 beat. The beat the strokes stand in is this file's own number. */
 export const LIGHTNING_EVENT_BEATS = 2;
+/** The Storm page's own lightning (kit/spec/MOTION.md, 8.3): `lightning.strike` and `lightning.glow`, each this many per schedule. */
+export const STORM_PAGE_FLASHES = 8;
+/** The Storm page's strikes, "never two within 3 beats" (8.3): the least beats between two of their starts. */
+export const STORM_STRIKE_APART_BEATS = 3;
+/** The screen whose own lines the frame's events are given beside the kind's (`SCREEN_EVENT_LINES`): the Storm page's lightning. The Map's line stays as it was, not handed here. */
+export const EVENT_SCREEN_ROUTE = 'storm';
 /** `ring` and `crown`, cue only (2.2, 3.4): the kit names no length in beats; these are this file's own numbers. */
 export const RING_EVENT_BEATS = 2;
 export const CROWN_EVENT_BEATS = 1;

@@ -75,7 +75,12 @@ export const RAIN = {
   // gust is the rain's: 3.6 alone gives the rain one (the gusts of 3.10, 3.14, 3.15, 3.16, 3.19 and 3.20 are their own
   // parts'). `fromMph`, `toMph`: the wind and the gust of config/showcase.json's `rainbow` (pinned to it by test).
   // `riseBeats`, `holdBeats`, `beats`: the rise, the hold and the event's length; the ease back is the rest.
-  gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6 },
+  // `lagBeats` (the lead's order of Dec 11, 2026, 5:09 PM MT: the fall leaned as one stiff sheet, every stroke at the same
+  // angle at the same instant; "the foot lags the belly by about a quarter beat"): the gust reaches the water this many
+  // beats after it reaches the cloud's belly, and a drop reads the wind of its own height between the two. The foot's
+  // wind begins its rise so much later and is back at the event's end with the belly's, so nothing steps when it ends.
+  // The holder the rings and the crowns read carries the foot's wind: a drop lands where its ring is.
+  gust: { name: 'gust', kinds: ['rainbow'] as readonly string[], fromMph: 9, toMph: 17, riseBeats: 1, holdBeats: 2, beats: 6, lagBeats: 0.25 },
   swing: { kind: 'showers', third: 1 / 3 },
   burst: { name: 'burst', toMmH: 10, riseBeats: 2, holdBeats: 4, beats: 10 },
   // A turn of layout through a change of size: each layout's list is its own, so for the air's time and a crown's life after the turn the
@@ -825,6 +830,13 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+  // The gust. kit/spec/MOTION.md 3.14, Events: "`gust`, smoke × 1.5 for 3 beats and embers streak, 2 per schedule."
+  // Reduced motion: "smoke at half speed; half the embers; no `gust`." A FIRST FORM, on the lead's order of Dec 11, 2026,
+  // 1:13 PM MT: while the event runs each ember is drawn longer along its own way through the air (its rise and the
+  // wind's drift, the drift `speedK` times its own as the smoke's is), and nothing of its path, its count or its light
+  // changes. `name`: the event's name on the frame. `long`: the streak's length in the ember's own widths at the
+  // gust's height. `rise`, `fall`: the shares of the event the streak grows over and shortens over.
+  gust: { name: 'gust', long: 4, speedK: 1.5, rise: 0.25, fall: 0.35 },
 };
 
 /**

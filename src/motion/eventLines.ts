@@ -23,7 +23,7 @@
 import type { Beats, EventInstant, EventLine, EventName } from './clock';
 import {
   CROWN_EVENT_BEATS, DRIP_BEATS, FROST_GROW_BEATS, FUNNEL_BURST_BEATS, GUST_BEATS, LIGHTNING_EVENT_BEATS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS,
-  RING_EVENT_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
+  RING_EVENT_BEATS, STORM_PAGE_FLASHES, STORM_STRIKE_APART_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
 } from './settings';
 
 type Instants = Partial<Record<EventInstant, Beats>>;
@@ -109,8 +109,14 @@ export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = 
   // 3.25: the patches swell and fade for 2 bars.
   northern_lights: [of('aurora.surge', 2, { starts: 'bar' }), of('pulse', 1, { lengthBeats: 8, instants: {} }), of('twinkle', 8)],
 };
-/** A screen's own lines, in a table of their own beside the kinds' (MOTION 8.2). The Map: its city lights take turns to brighten, 8 per schedule, never two in one beat. */
-export const SCREEN_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = { map: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 }, apartBeats: TWINKLE_APART_BEATS })] };
+/**
+ * A screen's own lines, in a table of their own beside the kinds' (MOTION 8.2). The Map: its city lights take turns to brighten, 8 per schedule, never two in one beat.
+ * The Storm page (MOTION 8.3): `lightning.strike` 8 per schedule, never two within 3 beats; `lightning.glow` 8 per schedule, the violet light climbing the tower.
+ */
+export const SCREEN_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = {
+  map: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 }, apartBeats: TWINKLE_APART_BEATS })],
+  storm: [of('lightning.strike', STORM_PAGE_FLASHES, { apartBeats: STORM_STRIKE_APART_BEATS }), of('lightning.glow', STORM_PAGE_FLASHES)],
+};
 
 /** The written form of an event on a kind: the kind's own line, or the shared form. */
 export function eventForm(name: EventName, kind: string | null): EventLine {
