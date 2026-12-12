@@ -231,7 +231,8 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     expect(words(whole.values(address, INSTANT, { layout: 'iphone', west: -110, south: 31, east: -99, north: 45 }))).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Moving east at 18 miles per hour. Rain ends in Denver by 10 PM.']);
     // The storm in view keeps the first rule, and a view with no rain in it has no words.
     expect(words(whole.values(address, INSTANT)).slice(0, 2)).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
-    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual([undefined, undefined, undefined]);
+    // Restated Dec 12, 2026 (before: `[undefined, undefined, undefined]`): a view with no rain in it now says so.
+    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual(['Little or no rain in view.', undefined, undefined]);
     // The current place out of view: the motion and the rain's end speak of the rain about that place, so the headline stands alone.
     expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -104.9, south: 37, east: -95, north: 42 }))).toEqual(['Rain over the Front Range.', undefined, undefined]);
     // The day with no warning at all: the field's words at the whole view too, and Denver, which the line names, keeps its chip.

@@ -742,7 +742,16 @@ export const WATER = {
   // pictures (shares of the frame's height from the foot; feet / top of the words): Desktop 0.21 / 0.154, iPad
   // 0.25 / 0.134, iPhone 0.273 / 0.18.
   tightFoot: { share: { desktop: 0, ipad: 0, iphone: 1 }, band: [0.215, 0.32], least: 0.08,
-    week: { desktop: [0.16, 0.215], ipad: [0.14, 0.25], iphone: [0.185, 0.275] } },
+    week: { desktop: [0.16, 0.215], ipad: [0.14, 0.25], iphone: [0.185, 0.275] },
+    // Week again (Dec 12, 2026): toward night a piece of a pillar's inner thread stands in the mirror many times
+    // brighter than the rest of the pillar, and it showed through the quiet as an orange fleck beside the week's
+    // words (TOOLS, 6:03 AM; seen on the live page at 8:10 PM under TODAY, FRI, SAT and SUN in turn). On Week
+    // the pillars' image holds no channel above this (the light's own scale; the colour is kept).
+    // Only inside a pillar's image: where the mirror is covered at `weekEdge` of the frame's width to both sides of
+    // the place. The lit lines at the image's two edges (approved 03 holds them) keep their light.
+    // `weekFree`: the ceiling above the quiet, in `weekMost`s; the foot line's light (approved 03) passes under it.
+    // MEASURED Desktop, 8:10 PM, 25 frames: 6.0 leaves up to 14 orange px a frame, 2.5 none.
+    weekMost: 1.0, weekEdge: 0.004, weekFree: 2.5 },
   // THE SEA UNDER THE STORM'S SLAB (Dec 12, 2026, order 278: a missing part). On Storm and Warning the slab's near
   // edge crosses the frame low and the sea shows under it down to the frame's foot. There the fall of the sky's
   // share toward the foot (steepFall, fitted to Now, whose foot is under the dock) left the sea 3, 5, 14 and flat
