@@ -87,7 +87,8 @@ describe('placeChips: `first` takes the named towns before the rest and keeps th
     expect(ids()).toEqual(['a', 'b']);
     expect(ids([])).toEqual(['a', 'b']);
     expect(ids(['d'])).toEqual(['d', 'a']);
-    expect(ids(['d', 'c'])).toEqual(['c', 'd']);
+    // Restated Dec 11, 2026 (was ['c', 'd'], the list's order): the towns taken first stand in the order they are handed in, the order NOW placed them.
+    expect(ids(['d', 'c'])).toEqual(['d', 'c']);
     expect(ids(['zzz'])).toEqual(['a', 'b']);
   });
 

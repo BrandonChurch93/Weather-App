@@ -664,7 +664,20 @@ export const WATER = {
   // (whole within `wide[0]` of the plate's radius from its middle, down to `strip` of itself by `wide[1]`), so the
   // warm stands under its own body and does not wash into the strip between two plates. 0 with the camera close.
   nearCalm: { share: 0.55, behind: [1.1, 1.7] as [number, number] },
-  columnOwn: { wide: [0.45, 0.95] as [number, number], strip: 0.25 },
+  // `columnOwn.tall` (the lead's fault and order of Dec 11, 2026, 4:54 PM MT, Fog, Desktop: "under each of the seven
+  // stands a pale upright pillar runs to the frame's foot. The picture has no such columns. Mend: each stand's image
+  // no longer than about the stand's own height, broken by the sea's ripple"). The column under a plate's own width
+  // was put out only by the fall toward the frame's foot; with the fall widened on Desktop (./sunny.ts, FOOT_SEA) it
+  // ran to the foot. Now it is held by the mirrored ray: from the water's place the ray rises toward the plate, and
+  // the column's own share is whole while the ray passes the plate's middle no higher than `tall[0]` of the plate's
+  // radius over the water, and down to the strip's share by `tall[1]`. The ray's rise takes `ripple` times the
+  // waves' slope along the eye's line, so the image's end is cut by the ripple and is no ruled edge.
+  // NAMED FROM approved Desktop 01 Now (MEASURED, pillar.py, app size 1408 x 792, the plates' base at row 668): the
+  // light under the plates' middles stands over the water beside them to row 704 (5 of 255 at row 700), the words
+  // hide rows 704 to 740, and from row 740 down there is none (0.0): no column longer than 72 px, 0.09 of the
+  // frame's height. A plate is about 65 px in radius there, so `tall[1]` 1.1 ends the column by about 72 px.
+  // `tallShare`: by layout; 0 on iPad and iPhone, where the fall is not widened and the column is as it was, to the bit.
+  columnOwn: { wide: [0.45, 0.95] as [number, number], strip: 0.25, tall: [0.35, 1.1] as [number, number], ripple: 2, tallShare: { desktop: 1, ipad: 0, iphone: 0 } },
   // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.

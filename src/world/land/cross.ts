@@ -20,3 +20,21 @@ export function crossOf(lengthBars: number): (shown: boolean | number, bars: num
     return at * at * (3 - 2 * at);
   };
 }
+
+/**
+ * BETWEEN TWO HOURS. The Map's slab carries the hours the time bar stands past now (`hours`, src/scenes/map/index.ts), a number
+ * the stage glides through a step's move. What is read by the whole hour (the Temperature picture, the Wind's marks) is then
+ * the hour left's and the hour asked's, each by its share of the way: `lo` and `hi` are the two whole hours, `share` how far
+ * from `lo` to `hi` the slab stands (0 on a whole hour, where the two are one).
+ */
+export function hourSpan(object: { values?: Record<string, unknown> }): { lo: number; hi: number; share: number } {
+  const past = object.values?.hours, hours = typeof past === 'number' && Number.isFinite(past) ? past : 0, lo = Math.floor(hours);
+  return { lo, hi: Math.ceil(hours), share: hours - lo };
+}
+
+/** The slab as it stands at a whole hour: itself where that is its hour (or it has none and the hour is now), else a copy with that hour alone changed. */
+export function atHour<T extends { values?: Record<string, unknown> }>(object: T, hour: number): T {
+  const past = object.values?.hours;
+  if (past === hour || (hour === 0 && typeof past !== 'number')) return object;
+  return { ...object, values: { ...object.values, hours: hour } };
+}
