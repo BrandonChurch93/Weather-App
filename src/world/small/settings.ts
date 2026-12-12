@@ -154,12 +154,27 @@ export const TICK_LIGHTS = { part: 'pressure-ticks', points: 4, radius: 2, amoun
  * stand ahead of the next stream's, a share of the way between two lights, so the three do not flash as one. `long`: a light's half length along the stream and `radius`: its soft radius,
  * shares of the ring's radius and of the tube's; `amount`: the light whole; `night`: the share of it kept by night (./ownlight.ts, `byNight`); `ends`: the shares of the stream at its tail and at its curl's end over which a light comes and goes; `rgb`: the
  * light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the light moving.
- * NOT MADE: the fine bubbles in the streams; `gust` (the streams gain one pass); the quickening to a new hour's values in 2 beats (a new speed stands at once).
+ * The fine bubbles are made since (WIND_BUBBLES), and `gust` (src/scenes/wind/gust.ts). NOT MADE: the quickening to a new hour's values in 2 beats (a new speed stands at once).
  */
 export const WIND_STREAM = {
   part: 'wind-figure',
   passes: [{ from: 0, passes: 1 }, { from: 2, passes: 2 }, { from: 8, passes: 4 }, { from: 19, passes: 8 }, { from: 39, passes: 16 }],
   each: 2, apart: 1 / 3, long: 0.03, radius: 2, amount: 0.36, night: 0.5, ends: [0.08, 0.12], rgb: [1.5, 1.4, 1.2],
+} as const;
+/**
+ * THE FINE BUBBLES IN WIND'S STREAMS (part `wind-bubbles`, unit `wind`; kit/spec/MOTION.md 6.1, Leading: "Light and fine bubbles stream through the rigid glass swirls the way the wind
+ * blows"; Reduced motion: "Streams at 1 pass per loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): small soft
+ * rounds in ONE draw after the glass, the pillars' bubbles' own speck program (src/world/weather/shaders.ts, by import: no shader text here), as Tonight's tube has them (TUBE_BUBBLES).
+ * They have no object of their own: the drawer (./windbubbles.ts) reads the frame's figure (`figure`: the stage's part, read and never written) and the streams' own lines, and runs each
+ * speck from tail to curl at the speed of the streams' light (WIND_STREAM: the passes a loop by the wind's speed, and the `gust`'s push), so light and bubbles go as one. `perStream`:
+ * the seeded specks a stream, each drawn once for each of the stream's lights (so the picture closes with the loop); `reducedK`: the share kept with reduced motion. `inner`: how far from
+ * the stream's line a speck may stand, a share of the tube's radius there. `sizes`: a speck's width, least to most, in shares of the tube's width there; `light`: faintest to brightest,
+ * by the same seed; `skew`: how far that seed leans to the small and faint. `ends`: the shares of the stream over which a speck comes (at the tail) and goes (in the curl). `fill`, `key`,
+ * `soft`, `lift`, `pass`: as the tube's. Starting numbers, by eye: approved 04 shows a fine bright grain in the streams. NOT MADE: by night light() gives them next to nothing.
+ */
+export const WIND_BUBBLES = {
+  part: 'wind-bubbles', figure: 'wind-figure', perStream: 80, reducedK: 0.5, inner: 0.7, sizes: [0.03, 0.15], light: [0.2, 1], skew: 3, ends: [0.08, 0.15],
+  fill: 80, key: 4, soft: 1.6, lift: 0.6, pass: 'front',
 } as const;
 /**
  * THE TUBE'S FINE BUBBLES on Tonight (part `tube-bubbles`, unit `tonight`; MOTION 7.3, Seen: "bubbles inside it"; Ambient: "Fine bubbles inside the tube: each is born at a seeded point, drifts
