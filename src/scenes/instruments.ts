@@ -6,7 +6,7 @@
 
 import type { AppConfig, Layout } from '../core/config';
 import type { Vec3, WorldCamera, WorldFormat, WorldObject } from '../core/frame';
-import { fitFraming, metresPerPx, restCamera, screenRest, type FitFrame, type Framing } from './camera';
+import { metresPerPx, restCamera, roomFraming, screenRest, type FitFrame, type Framing } from './camera';
 import { INSTRUMENT_PHONE_ROOM, TICK_LENGTH_SHARE, TICK_LONG_EVERY, TICK_LONG_SHARE, TICK_RADIUS_SHARE, TICK_STEP_DEG, TICK_THICK_SHARE } from './instruments.settings';
 import { box } from './shared';
 
@@ -29,21 +29,8 @@ export function instrumentCamera(config: AppConfig, format: WorldFormat, heading
  * values and on the numbers. Null on every other frame: the caller keeps Short's framing or the fitted one, to the bit.
  */
 export function instrumentFraming(config: AppConfig, format: FitFrame): Framing | null {
-  if (format.layout !== 'iphone') return null;
-  const fit = fitFraming(config, format);
-  const size = config.sizes.iphone;
-  const lack = format.height - size.height * fit.scale;
-  if (!(lack < 0)) return null;
-  const HALF = 0.5;
-  const room = { top: INSTRUMENT_PHONE_ROOM.topPx * fit.scale, foot: INSTRUMENT_PHONE_ROOM.footPx * fit.scale + lack };
-  const band = (INSTRUMENT_PHONE_ROOM.bandFootPx - INSTRUMENT_PHONE_ROOM.bandTopPx) * fit.scale;
-  const share = Math.min(1, Math.max((room.foot - room.top) / band, INSTRUMENT_PHONE_ROOM.leastShare));
-  const scale = fit.scale * share;
-  // The band's middle row: where the fitted framing has it, held inside the room.
-  const middle = (INSTRUMENT_PHONE_ROOM.bandTopPx + INSTRUMENT_PHONE_ROOM.bandFootPx) * HALF;
-  const half = band * share * HALF;
-  const at = Math.min(Math.max(middle * fit.scale + fit.shiftY, room.top + half), Math.max(room.foot - half, room.top + half));
-  return { scale, shiftX: format.width * HALF - size.width * HALF * scale, shiftY: at - middle * scale };
+  // The sums are the camera's (`roomFraming`), shared with the Storm page since Dec 12, 2026; nothing in them changed.
+  return roomFraming(config, format, INSTRUMENT_PHONE_ROOM);
 }
 
 /** Where a page's hero stands under the shared camera: across by its seen box's centre column, and nearer or farther by its own distance. Its height is the caller's. */
