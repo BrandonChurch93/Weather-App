@@ -167,7 +167,7 @@ export function makeVapourModel(scene: ModelScene) {
     const d = hollow(p);
     fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; slope = 0;
     if (d > 0) return 0;
-    const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
+    const even = Math.max(VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven, kind.milk); // at rest: the glass is not going; a kind's own milk
     const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
     const cs = VAPOUR.carryScale / tileM;
     const bs = VAPOUR.baseScale / tileM, es = VAPOUR.eddyScale / tileM;
@@ -193,7 +193,7 @@ export function makeVapourModel(scene: ModelScene) {
       const fine = (c: number) => noise(qf[0] * fs + 0.37, qf[1] * fs + 0.11, qf[2] * fs / VAPOUR.fineStretch + 0.59, c);
       const fil0 = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, fine(2));
       let fil = fil0;
-      const ev = Math.max(even, hzS) * (1 - VAPOUR.formEdgeWisp[0] * smoothstep(VAPOUR.formEdgeWisp[1], VAPOUR.formEdgeWisp[2], thinS) * (1 - hzS)); hzKeep = Math.max(hzKeep, hzS); // the haze is even; a body's thin edge keeps its threads
+      const ev = Math.max(Math.max(even, hzS) * (1 - VAPOUR.formEdgeWisp[0] * smoothstep(VAPOUR.formEdgeWisp[1], VAPOUR.formEdgeWisp[2], thinS) * (1 - hzS)), kind.milk); hzKeep = Math.max(hzKeep, hzS); // the haze is even; a body's thin edge keeps its threads
       if (ev > 0) { eat = mixn(eat, VAPOUR.formGap, ev); fil = mixn(fil, VAPOUR.formMilk, ev); }
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
