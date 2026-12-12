@@ -147,6 +147,13 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
       // (R49); its time is in the stamp, so no Updated words. SEEN Dec 12, 2026 on a live Map: the connection went and
       // nothing on the page said so.
       if (route === 'map') return view({ note: copy.dataNote.noConnection });
+      // Places, with its weather held: the first of the table's two lines where the headline goes, when no headline of
+      // the values stands there (a storm's headline is held and stays, and stays the way into the storm, R34). SEEN
+      // Dec 12, 2026 on a live Places page, 1408x792: the connection went, "No places yet." and its line left with the
+      // state's name, and the page held a tab pill, a search field and "Sources", no word of its own and none of the
+      // connection. Places shows no note (R49), so the line is the state's, in the headline's own type. The second line
+      // ("The weather returns ...") is not said: the weather is held, and stands on Now.
+      if (route === 'places' && values.get('places.headline') === undefined) return view(say(copy.state.offline.slice(0, 1), 'headline'));
       if (!noted) return view({});
       return view({ note: updatedWords === null ? copy.dataNote.noConnection : `${copy.dataNote.noConnection} · ${updatedWords}` });
     case 'stale':

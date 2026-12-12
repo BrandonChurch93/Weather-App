@@ -62,6 +62,22 @@ describe('the device keeps the replies of a visit, and the next visit begins wit
     expect(files.every((file) => /^(points|stations|obs|obslist|hourly|forecast|grid)\//.test(file))).toBe(true);
     expect(Object.values(d.kept).every((entry) => entry.atMs === RECORDED_AT)).toBe(true);
   });
+  it('a first round keeps each reply as it lands: a visitor who leaves before the round is whole finds the weather next time', async () => {
+    const d = device();
+    // The warnings never answer in this visit, so its round never ends.
+    const hung = new Promise<unknown | null>(() => undefined);
+    const outside = (a: string): Promise<unknown | null> => (alerts(a) ? hung : reader(() => false)(a));
+    const first = createSource(config, address, { outside, wait, livePlaces: denver, replies: d.store });
+    void first.load(address, RECORDED_AT);
+    for (let i = 0; i < 200 && !(path.hourly('denver-co') in d.kept && path.grid('denver-co') in d.kept && path.forecast('denver-co') in d.kept); i += 1) await new Promise((done) => setTimeout(done, 5));
+    expect(Object.keys(d.kept)).toContain(path.point('denver-co'));
+    expect(Object.keys(d.kept)).toContain(path.hourly('denver-co'));
+    expect(Object.keys(d.kept)).not.toContain(path.alerts);
+    const next = createSource(config, address, { outside: reader(() => true), wait, livePlaces: denver, replies: d.store });
+    await next.load(address, RECORDED_AT + 10 * MINUTE);
+    expect(next.values(address, RECORDED_AT + 10 * MINUTE).get('now.temp')?.text).toBe('36°');
+  });
+
   it('the next visit has no connection: `offline` over the weather the device kept', async () => {
     const d = await visited();
     const later = RECORDED_AT + 20 * MINUTE;
