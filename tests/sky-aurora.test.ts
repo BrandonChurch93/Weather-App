@@ -47,6 +47,13 @@ describe('the northern lights', () => {
     // In the sky's body, so the far draw and the panorama (the sea's mirror, the glass) have them alike.
     expect(SKY).toContain('if(uAurora.x > 0.0) night += skyAurora(up) * (1.0 - cloud.a * uNightCloud.x);');
     expect(SKY).toContain('if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }');
+    // The shore is dark land, not a black bar: its top comes up over a share of the ridge's own height and a good
+    // share of the light behind still shows (SHORE.edgeShare, SHORE.keep).
+    expect(SKY).toContain(`smoothstep(ridge * ${(1 - SHORE.edgeShare).toFixed(1)}, ridge, up.y)`);
+    expect(SHORE.edgeShare).toBeGreaterThanOrEqual(0.4);
+    expect(SHORE.edgeShare).toBeLessThan(1);
+    expect(SHORE.keep).toBeGreaterThanOrEqual(0.3);
+    expect(SHORE.keep).toBeLessThanOrEqual(0.6);
     expect(SKY.split('skyAurora(up)').length - 1).toBe(1);
     expect(SKY).toContain('if(uAurora.y > 0.0) night *= step(uAurora.y, up.y);');
     // The curtains are worked in their own map and the sky reads it: one read, and no curtain worked a pixel of the frame.
