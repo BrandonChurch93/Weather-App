@@ -432,7 +432,9 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
       const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
       if (pass.name === GLASS_PASSES[0]) {
-        const strike = over && under ? flashesOf(pass.frame, context.seed, MOTION.beatsPerBar, context.config.motion.liveBeatSeconds).find((flash) => flash.name === LIGHTNING.strike) : undefined;
+        // The page's glow has no stroke (MOTION 8.3), so it does not stand in a strike's way: the guard is asked of the strikes alone.
+        const strikes = { ...pass.frame, events: (pass.frame.events ?? []).filter((event) => event.name === LIGHTNING.strike) };
+        const strike = over && under ? flashesOf(strikes, context.seed, MOTION.beatsPerBar, context.config.motion.liveBeatSeconds).find((flash) => flash.name === LIGHTNING.strike) : undefined;
         const sunDeg = (pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg;
         glow = [];
         let lit = 0;
