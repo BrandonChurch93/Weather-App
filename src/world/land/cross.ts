@@ -126,8 +126,41 @@ export function carryTop(uv: { elements: number[] } | null | undefined, carried:
  * what is left under the cell (`carryDropM`). READ on stills of Dec 11, 2026: sunk from the half the country still filled
  * the frame when the stage took it out, and the piece under it came in one frame; from a quarter it does not.
  * 1 where the stage tells no share.
+ * READ again the same day on stills of Map to Storm, Desktop: the share is the traveller's eased way, so the quarter is
+ * bars 0.38 of the move and `goneAt` about bars 0.62. Going from the quarter with the low ground in the middle of it the
+ * country was sea by bars 0.48 and the piece stood alone on an empty sea to the move's end. So it stands whole to
+ * `sinksFrom`, comes down to the level its body was built to by the half, and the water climbs the low ground (the first
+ * `low.overM` over that level: MEASURED, the plain round the piece floods between 0.001 and 0.003 over it) from the half
+ * to bars 0.59; the ranges go in what is left. MEASURED at 240 frames a bar, bars 0.60 to 0.654: 2.9 of 255 or less
+ * between two frames (a trial with the water held 0.004 under that level to the band: 10.4 in one frame at the flood).
+ * THE WHOLE WAY (the same day, 10:24 PM MT, with the stage's builder): the stage took the country out at share 0.75, bars
+ * 0.62, and the piece stood alone on the Storm's dark sea to bars 0.76. Both slabs are now in the frame all the way and
+ * these numbers alone say what stands: the country whole to `sinksFrom` (bars 0.52), at its built level by share 0.69
+ * (bars 0.59), the low ground flooded by 0.9 (bars 0.71), the ranges gone at `goneAt` (bars 0.76, where the horizon
+ * comes into the frame). MEASURED at 100 stills a bar, bars 0.70 to 0.83: 8.5 of 255 or less between two stills.
  */
-export const CARRY = { sinksFrom: 0.25, goneAt: 0.75, low: { underM: 0.004, overM: 0.012, from: 0.15, to: 0.8 } } as const;
+export const CARRY = { sinksFrom: 0.55, goneAt: 0.95, pieceFrom: 0.25, chart: [0.1, 0.4], low: { underM: 0, overM: 0.004, from: 0.35, to: 0.875 } } as const;
+/**
+ * Whether the Storm's piece is drawn in a carry. Both slabs are in the frame all the way of the move (the stage's door,
+ * src/motion/travellers.ts, `GROUND_CARRIED`); under `pieceFrom` of the share the piece is a speck inside the Map's
+ * country and is not drawn. True where the stage tells no share.
+ */
+export function pieceIn(object: { values?: Record<string, unknown> }): boolean {
+  const s = object.values?.carryShare;
+  return typeof s !== 'number' || !Number.isFinite(s) || s > CARRY.pieceFrom;
+}
+/**
+ * How much of the Map's chart light (the Rain layer's fall on the land's light) stands in a carry: whole to the first of
+ * `CARRY.chart`, none from the second. The fall is a picture of the land's light, 320 texels across the country; the
+ * camera falls toward the cell and a few of its texels came to fill a third of the frame as a pale patch with stepped
+ * edges (SEEN Dec 11, 2026, bars 0.44 to 0.62 of Map to Storm). It goes with the cell's own glass, before it is that near.
+ */
+export function chartStands(object: { values?: Record<string, unknown> }): number {
+  const s = object.values?.carryShare;
+  if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
+  const t = Math.min(1, Math.max(0, (s - CARRY.chart[0]) / (CARRY.chart[1] - CARRY.chart[0])));
+  return 1 - t * t * (3 - 2 * t);
+}
 export function countryStands(object: { values?: Record<string, unknown> }): number {
   const s = object.values?.carryShare;
   if (typeof s !== 'number' || !Number.isFinite(s)) return 1;
