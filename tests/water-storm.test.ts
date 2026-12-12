@@ -129,7 +129,7 @@ describe('the storm sea: each storm kind has its own look', () => {
     expect(STORM_SLOPE_GLSL).toContain(`stormSteep = mix(1.0, ${STORM.steep.toFixed(3)}, smoothstep(${sine(WATER.steepCam.fromDeg)}, ${sine(WATER.steepCam.byDeg)}, uCamWorld[2].y));`); // 1 exactly where the gate is shut: no pixel of a level camera moves
     expect(STORM_SLOPE_GLSL).toContain('float stormFoam = 0.0, stormFace = 0.0, stormSteep = 1.0;');
     expect(STORM_SLOPE_GLSL).toContain('float gainT = uStorm * stormSteep * '); // the swell
-    expect(STORM_SLOPE_GLSL).toContain('* (uStorm * stormSteep / TILE_GAIN_T) + (slT * turnT)'); // the steeper chop
+    expect(STORM_SLOPE_GLSL).toContain('* (uStorm * stormSteep / TILE_GAIN_T) + swT * (gainT / '); // the steeper chop. Restated Dec 12, 2026 (was '+ (slT * turnT)'): the swell's slope now has a name, swT, since from high up it is two reads (STORM.high)
     expect(STORM_SLOPE_GLSL).toContain('stormFoam = uStormLook.a * stormSteep * smoothstep('); // the foam
     expect(STORM_COLOUR_GLSL).toContain('col += uStormLook.rgb * (stormSteep * (1.0 - m.a) * smoothstep('); // the body's light
     expect(STORM_SLOPE_GLSL.split('uStorm').length - 1 - (STORM_SLOPE_GLSL.split('uStormLook').length - 1)).toBe(3); // the gate, the swell, the chop: no bare share is left beside them
