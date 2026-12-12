@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
+import { createRuntime, faceLayoutOf, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
@@ -638,7 +638,8 @@ function start(): void {
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
     // LAB (capture's road): inside a move between two layouts the face is the arriving layout's, slid from the one left.
-    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? size.layout);
+    // A short or a very small frame: the face is laid in the frame's own layout, as the page's type is (the stage has none for it).
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), null, arrives(instant.move) ?? faceLayoutOf(size));
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).

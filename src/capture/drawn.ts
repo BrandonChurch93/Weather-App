@@ -36,7 +36,7 @@ import { PLATE_PART } from '../scenes/now/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
-import { frameLayoutOf, stagingFor } from './layout';
+import { frameLayoutOf, stagingFor, unstagedLayoutOf } from './layout';
 import { addressStaged, formatSeams, type FormatSeams } from './seams';
 import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
@@ -366,7 +366,13 @@ export interface Runtime {
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
 export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[] }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
-export interface FaceSize { width: number; height: number; layout: LayoutName }
+export interface FaceSize {
+  width: number; height: number; layout: LayoutName;
+  /** The frame's own layout where it has no staging of its own (short, glance; `unstagedLayoutOf`): the face is laid in it, the stage in `layout`. */
+  own?: 'short' | 'glance';
+}
+/** The layout a frame's face is laid in: the frame's own where the stage has none for it, else the one the frame is drawn in. */
+export const faceLayoutOf = (size: FaceSize): LayoutName => size.own ?? size.layout;
 /**
  * The instant the face is asked at: the frame's two times, the move it is in (as `moveNow()` gives it) or null, the opening as
  * `info().opening` answers for the frame (null where none runs), and the minutes of the place's local day as `info().worldTimeMinutes` answers.
@@ -985,7 +991,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       // LAB (stop 00): the face of the frame drawn at a step is the face of the layout arrived at, as the move's first frame has it; the
       // layout left is handed to the world alone (`standLeft`).
-      const size = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout };
+      // A short or a very small frame is staged by the nearest of the three; its face is its own layout's (`FaceSize.own`).
+      const own = unstagedLayoutOf(css.width, css.height, before);
+      const size: FaceSize = { width: css.width, height: css.height, layout: standLeft !== null ? layout() : frame.format.layout, ...(own !== null ? { own } : {}) };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
