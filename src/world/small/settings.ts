@@ -95,6 +95,23 @@ export const TONIGHT_GLINT = { span: 0.8, foot: 0.55, riseBeats: 0.25, fadeBeats
  */
 export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', everyBeats: 0.5 } as const;
 /**
+ * THE WIND'S STREAMS OF LIGHT (./windstream.ts; kit/spec/MOTION.md 6.1, Leading: "Light and fine bubbles stream through the rigid glass swirls the way the wind blows"; Numbers and data:
+ * "Streams: 1 pass per loop at 0 to 1 mph, 2 at 2 to 7 mph, 4 at 8 to 18 mph, 8 at 19 to 38 mph, 16 from 39 mph"; Reduced motion: "Streams at 1 pass per loop"; the Planner's ruling of Dec 4,
+ * 2026: a reading, a whole number of passes a loop). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle; the stage's row wind-figure
+ * said "the streams do not move"): lights of the figure's own inside its three glass streams (the stage's body, src/world/stage/streams.ts, read and never written), each running its stream
+ * from the tail to the curl's inner end. `passes`: the passes a loop from each whole mph up (`from`), the kit's steps; `each`: the lights a stream holds at once (the glass takes 8 lights:
+ * three streams of two), evenly apart, so a place on a stream is passed `passes` times a loop when each light runs passes / each of the stream a loop; `apart`: how far one stream's lights
+ * stand ahead of the next stream's, a share of the way between two lights, so the three do not flash as one. `long`: a light's half length along the stream and `radius`: its soft radius,
+ * shares of the ring's radius and of the tube's; `amount`: the light whole; `night`: the share of it kept by night (./ownlight.ts, `byNight`); `ends`: the shares of the stream at its tail and at its curl's end over which a light comes and goes; `rgb`: the
+ * light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the light moving.
+ * NOT MADE: the fine bubbles in the streams; `gust` (the streams gain one pass); the quickening to a new hour's values in 2 beats (a new speed stands at once).
+ */
+export const WIND_STREAM = {
+  part: 'wind-figure',
+  passes: [{ from: 0, passes: 1 }, { from: 2, passes: 2 }, { from: 8, passes: 4 }, { from: 19, passes: 8 }, { from: 39, passes: 16 }],
+  each: 2, apart: 1 / 3, long: 0.03, radius: 2, amount: 0.36, night: 0.5, ends: [0.08, 0.12], rgb: [1.5, 1.4, 1.2],
+} as const;
+/**
  * THE TUBE'S FINE BUBBLES on Tonight (part `tube-bubbles`, unit `tonight`; MOTION 7.3, Seen: "bubbles inside it"; Ambient: "Fine bubbles inside the tube: each is born at a seeded point, drifts
  * half an hour-step to the right in 1 bar, and fades"; Loop: "The bead, the bubbles and the glow close every loop"; Reduced motion: "Bubbles at half count"; approved Desktop 02: a fine bright
  * grain along the tube with a few larger rounds). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold; order 278: a part a visitor sees as nothing at all is built

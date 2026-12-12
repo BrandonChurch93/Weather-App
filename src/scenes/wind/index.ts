@@ -45,8 +45,10 @@ export default defineScene({
     // one body about the middle of the ring as it is drawn, in the ring's plane and turned as the ring is (about the upright, the right side
     // nearer the eye), its streams running to where the wind goes (east as it is made: a quarter turn less than the arrow's). It stands the
     // ring's own depth nearer the eye, so the streams cross in front of the ring's far side. A first form.
+    // `mph` (a line of the small things' builder, Dec 12, 2026): the wind's speed, by which the light in the streams runs (MOTION 6.1; src/world/small/windstream.ts).
+    const speed = input.values?.get('wind.speed')?.raw;
     const ringTurnDeg = (-Math.acos(Math.min(1, ring.widthM / ring.heightM)) * HALF_TURN_DEG) / Math.PI;
-    objects.push(box(UNIT, 'wind.figure', 'wind-figure', [hub[0] + asideM, hub[1], hub[2] + ring.widthM * RING_DEPTH_SHARE], [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, towardDeg }, [0, ringTurnDeg, HALF_TURN_DEG / 2 - (towardDeg ?? 0)]));
+    objects.push(box(UNIT, 'wind.figure', 'wind-figure', [hub[0] + asideM, hub[1], hub[2] + ring.widthM * RING_DEPTH_SHARE], [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, towardDeg, mph: typeof speed === 'number' ? speed : null }, [0, ringTurnDeg, HALF_TURN_DEG / 2 - (towardDeg ?? 0)]));
     // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,
     // 11:44 AM MT), so the shaft's own middle stands half a head back of the hub.
