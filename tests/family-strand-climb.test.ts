@@ -113,7 +113,9 @@ describe('I29\'s strands: the bands', () => {
     expect(dressOf(strands(), 'medium').inner).toEqual({ own: C.rgb });
     const pieces = iconPieces('I29', SPAN, 'medium', 'one');
     expect(pieces.filter((piece) => piece.climb).map((piece) => piece.name)).toEqual(['strands']);
-    for (const code of ['I28', 'I21', 'I24', 'I30', 'I27'] as const) expect(iconPieces(code, SPAN, 'medium', 'one').some((piece) => piece.climb), code).toBe(false);
+    for (const code of ['I28', 'I24', 'I27'] as const) expect(iconPieces(code, SPAN, 'medium', 'one').some((piece) => piece.climb), code).toBe(false);
+    // RESTATED Dec 12, 2026 (the line read: I21 and I30 hold no running light): their ribbons now hold the light that runs along them (RIBBON_RUN; tests/family-ribbon-run.test.ts), in light()'s colour, none of their own.
+    for (const code of ['I21', 'I30'] as const) expect(iconPieces(code, SPAN, 'medium', 'one').filter((piece) => piece.climb).map((piece) => [piece.name, piece.climb!.own]), code).toEqual([['wind', undefined]]);
   });
 });
 
