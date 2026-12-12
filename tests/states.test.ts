@@ -4,7 +4,7 @@
 // here, so a slip in the copy table or in the frame both fail.
 import { describe, expect, it } from 'vitest';
 import type { Route } from '../src/app/address';
-import { routeDrawn, STATE_NAMES, stateView } from '../src/ui/frame/states';
+import { addressDrawn, routeDrawn, STATE_NAMES, stateView, stormless } from '../src/ui/frame/states';
 import type { Value, Values } from '../src/ui/screens/contract';
 
 const value = (text: string): Value => ({ text, spoken: text, raw: text });
@@ -72,6 +72,29 @@ describe('the eleven states of section 5', () => {
     expect(routeDrawn('storm', 'no-storm')).toBe('map');
     expect(routeDrawn('warning', 'no-storm')).toBe('map');
     expect(routeDrawn('storm', 'stale')).toBe('storm');
+  });
+  it('no storm in the values: a Storm or Warning address draws the Map whatever the state is named', () => {
+    // SEEN live, Dec 12, 2026: `#/storm` with no warned storm and a state of the place's own drew Storm's title alone.
+    const none = (state: string | null, storms = 0, more: { instantMs?: number | null } = { instantMs: 1 }) => ({ state, count: () => storms, ...more });
+    const asked = { route: 'storm' as Route, state: null, storm: 'tx-1', place: 'denver-co' };
+    for (const state of [null, 'stale', 'source-down', 'offline', 'location-off', 'outside-us', 'no-storm']) {
+      expect(addressDrawn(asked, none(state)), String(state)).toEqual({ ...asked, route: 'map', storm: null });
+      expect(addressDrawn({ ...asked, route: 'warning' as Route }, none(state)).route, String(state)).toBe('map');
+    }
+    // A storm in the values: the address as asked, the same object.
+    for (const state of [null, 'stale', 'source-down', 'offline']) expect(addressDrawn(asked, none(state, 1))).toBe(asked);
+    // Values still on their way, or a storm that has ended: Storm stays.
+    for (const state of ['first-open', 'loading', 'storm-ended']) expect(addressDrawn(asked, none(state))).toBe(asked);
+    expect(addressDrawn(asked, none('stale', 0, { instantMs: null }))).toBe(asked);
+    expect(addressDrawn(asked, none('stale', 0, {}))).toBe(asked);
+    expect(stormless('stale', { instantMs: 1 })).toBe(false);
+    // No other address is touched.
+    for (const route of ROUTES.filter((r) => r !== 'storm' && r !== 'warning')) expect(addressDrawn({ ...asked, route }, none('stale')).route).toBe(route);
+    // The words are the Map's then: no Updated note under `stale` (the Map carries none), the source's note under `source-down`.
+    const map = (state: string, more: Partial<Values> = {}) => stateView({ route: 'storm', state: null }, values(state, { instantMs: 1, ...updated, ...more }, true));
+    expect(map('stale').note).toBeNull();
+    expect(map('source-down', { down: 'warnings' }).note).toBe('Warnings unavailable');
+    expect(stateView({ route: 'storm', state: null }, values('stale', { instantMs: 1, count: () => 1, ...updated }, true)).note).toBe('Updated 9:20 PM EDT');
   });
   it('no-places: one line with location on, two with location off', () => {
     expect(wordsOn('no-places')).toEqual({ places: ['No places yet.', 'Search a city to add it here.'] });
