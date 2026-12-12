@@ -106,11 +106,11 @@ describe("smoke's billows", () => {
   });
 
   it('keeps its written level by day, to the bit, and after dark is darker on the screen than by day', () => {
-    for (const deg of [0, 7.5, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
+    for (const deg of [BILLOWS.fitSunDeg, 20, 45, 70, 90]) expect(billowNight(deg)).toBe(1);
     expect(billowNight(undefined)).toBe(1);
     expect(billowNight(Number.NaN)).toBe(1);
     let last = 1;
-    for (const deg of [-1, -3, -6, -12, -18, -40]) {
+    for (const deg of [4, 0, -3, -6, -12, -18, -40]) {
       const share = billowNight(deg);
       expect(share).toBeLessThan(1);
       expect(share).toBeLessThanOrEqual(last);
@@ -119,7 +119,7 @@ describe("smoke's billows", () => {
       last = share;
     }
     expect(BILLOWS.nightFall).toBeGreaterThan(1);
-    expect(BILLOWS_FRAG).toContain('uLevel * topOne(');
+    expect(BILLOWS_FRAG).toContain('uLevel * mix(vec3(1.0), topOne(');
     expect(text).toContain('uLevel!.value = B.level * billowNight(sunDeg);');
   });
 
