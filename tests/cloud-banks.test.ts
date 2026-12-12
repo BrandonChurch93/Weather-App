@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtParts } from '../src/world';
 import { BANKS } from '../src/world/cloud-banks/settings';
-import { BANKS_FRAG, bankExposure, bankLight, bankLights, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
+import { BANKS_FRAG, bankExposure, bankLight, bankLightAt, bankLights, bankSuns, bankOf, banksLandOf, coverBytes, inlandOf, spread, driftOf, grainAt, grainNow, gridAt, loopOf, sheetLattice, sheetOf, shellsOf } from '../src/world/cloud-banks';
 import { subsolarPoint } from '../src/data/astro';
 import { decodePng, parseFieldsMeta } from '../src/data/fields';
 import { RIDES_THE_SLAB } from '../src/scenes/map/settings';
@@ -178,7 +178,16 @@ describe('map-cloud-banks: the night, the north coast and a mostly cloudy sky', 
     const [w3, e3] = bankLights(subsolarPoint(Date.parse('2026-06-19T18:00:00Z')));
     expect(w3).toEqual([1, 1, 1]);
     expect(e3).toEqual([1, 1, 1]);
-    expect(BANKS_FRAG).toContain('* mix(uLitWest, uLitEast, vUv.x)');
+    // The sun's height is run between the ends, not the two lights: at the showcase's dusk the Great Lakes' bank (0.64 across,
+    // the sun about 1 degree under) is whole, though the east end is in night. MEASURED before: it stood half grey.
+    const suns = bankSuns(subsolarPoint(Date.parse('2026-06-19T01:42:00Z')));
+    expect(suns[0]).toBeGreaterThan(20);
+    expect(suns[1]).toBeLessThan(BANKS.night.sunDeg[0]);
+    for (const c of bankLightAt(suns, 0.64)) expect(c).toBeGreaterThan(0.97);
+    expect(bankLightAt(suns, 1)).toEqual([...BANKS.night.keeps]);
+    expect(bankLightAt(suns, 0.9)[0]).toBeLessThan(0.6);
+    expect(BANKS_FRAG).toContain('mix(uSun.x, uSun.y, vUv.x)');
+    expect(BANKS_FRAG).toContain('* uSun.z');
   });
 
   it('a sheet stands only where the ground it is seen over is land too: the higher the sheet the further north it looks', () => {

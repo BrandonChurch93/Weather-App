@@ -100,11 +100,22 @@ export function bankExposure(sunDeg: unknown): number {
   return Math.min(BANKS.exposure.most, exposureOf(BANKS.exposure.fitSunDeg) / exposureOf(sunDeg));
 }
 
-/** The banks' light at the field's west end and at its east end, with the sun over the place `under`. */
-export const bankLights = (under: SubsolarPoint): [[number, number, number], [number, number, number]] => [
-  bankLight(sunAltitudeFromSubsolar(under, BANKS.night.ends[0]![0], BANKS.night.ends[0]![1])),
-  bankLight(sunAltitudeFromSubsolar(under, BANKS.night.ends[1]![0], BANKS.night.ends[1]![1])),
+/** The sun's height, degrees, at the field's west end and at its east end, with the sun over the place `under`. */
+export const bankSuns = (under: SubsolarPoint): [number, number] => [
+  sunAltitudeFromSubsolar(under, BANKS.night.ends[0]![0], BANKS.night.ends[0]![1]),
+  sunAltitudeFromSubsolar(under, BANKS.night.ends[1]![0], BANKS.night.ends[1]![1]),
 ];
+
+/**
+ * The banks' light `across` the field (0 its west end, 1 its east): the SUN'S HEIGHT is run between the two ends and the
+ * light is read from it there, line for line with the text. (The first form ran the two ends' LIGHTS between them:
+ * MEASURED Dec 11, 2026 at the showcase's dusk, the west end in day and the east in night, every bank between stood
+ * half grey, the Great Lakes' among them with the sun 1 degree under its horizon.)
+ */
+export const bankLightAt = (suns: readonly [number, number], across: number): [number, number, number] => bankLight(suns[0] + (suns[1] - suns[0]) * clamp01(across));
+
+/** The banks' light at the field's west end and at its east end, with the sun over the place `under`. */
+export const bankLights = (under: SubsolarPoint): [[number, number, number], [number, number, number]] => { const suns = bankSuns(under); return [bankLightAt(suns, 0), bankLightAt(suns, 1)]; };
 
 // The grain, in plain numbers, line for line with the text.
 const hash = (x: number, y: number): number => { let a = fract(x * 0.1031), b = fract(y * 0.103); const d = a * (b + 33.33) + b * (a + 33.33); a += d; b += d; return fract((a + b) * b); };
@@ -153,7 +164,7 @@ void main(){ vUv = uv; vec4 world = vec4(position.x, uY, position.z, 1.0); vSlab
  * uBefore and uCross: the field shown before this one and how far this one has come over it (1: this one alone).
  */
 export const BANKS_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform sampler2D uLand; uniform vec2 uLandUv; uniform float uCross; uniform vec4 uNow; uniform vec3 uLitWest; uniform vec3 uLitEast;
+varying vec2 vUv; varying vec3 vSlab; uniform sampler2D uCover; uniform sampler2D uBefore; uniform sampler2D uLand; uniform vec2 uLandUv; uniform float uCross; uniform vec4 uNow; uniform vec3 uSun;
 float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.103)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
 float cell(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3.0 - 2.0 * g);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), g.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), g.x), g.y); }
@@ -171,7 +182,7 @@ void main(){
   fade *= smoothstep(mix(${f(BANKS.inland.from[0])}, ${f(BANKS.inland.from[1])}, height), mix(${f(BANKS.inland.to[0])}, ${f(BANKS.inland.to[1])}, height), inland);
   float a = ${f(BANKS.opacity)} * sheet * fade * uNow.z;
   if (a <= 0.002) discard;
-  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height) * mix(uLitWest, uLitEast, vUv.x), a);
+  gl_FragColor = vec4(mix(vec3(${BANKS.low.map(f).join(', ')}), vec3(${BANKS.high.map(f).join(', ')}), height) * mix(vec3(${BANKS.night.keeps.map(f).join(', ')}), vec3(1.0), smoothstep(${f(BANKS.night.sunDeg[0])}, ${f(BANKS.night.sunDeg[1])}, mix(uSun.x, uSun.y, vUv.x))) * uSun.z, a);
 }`;
 
 /** The sheet's lattice for a laying: every node's place on the stage's ground (x, 0, z) and its place of the picture. */
@@ -221,7 +232,7 @@ interface Held { hour: number; read: Promise<void>; texture: DataTexture | null;
 export function createBanksDrawer(context: PartContext, readers: BanksReaders = ownReaders): PartDrawer {
   const { renderer, config } = context;
   const material = new ShaderMaterial({ vertexShader: BANKS_VERT, fragmentShader: BANKS_FRAG, transparent: true, depthWrite: false, depthTest: true, side: DoubleSide, blending: NormalBlending,
-    uniforms: { uCover: { value: null }, uBefore: { value: null }, uLand: { value: null }, uLandUv: { value: [1, 1] }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uLitWest: { value: [1, 1, 1] }, uLitEast: { value: [1, 1, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
+    uniforms: { uCover: { value: null }, uBefore: { value: null }, uLand: { value: null }, uLandUv: { value: [1, 1] }, uCross: { value: 1 }, uNow: { value: [0, 0, 1, 1] }, uSun: { value: [90, 90, 1] }, uY: { value: 0 }, uSlab: { value: new Matrix4() } } });
   const geometry = new BufferGeometry(), mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new Scene(); scene.add(mesh);
   const held: Held[] = [], door = new Camera(), slab = new Matrix4();
@@ -230,8 +241,8 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
   // one frame is whole. LACK: a second step inside a cross starts from the field the first was going to.
   const hourCross = crossOf(BANKS.cross.bars), firstCross = crossOf(BANKS.cross.bars);
   let was: Held | null = null;
-  let sun: { minute: number; lights: [[number, number, number], [number, number, number]] } | null = null;
-  const litWest = [1, 1, 1], litEast = [1, 1, 1];
+  let sun: { minute: number; suns: [number, number] } | null = null;
+  const sunNow = [90, 90, 1];
   let laid: string | null = null, made = false, lastRead: Promise<void> | null = null, shown: Held | null = null, last = { banks: 0, draws: 0, hour: null as number | null };
 
   // WHERE THE LAND IS: read once, with the first field. Until it is known no bank is drawn (a bank that stood over the sea
@@ -310,11 +321,10 @@ export function createBanksDrawer(context: PartContext, readers: BanksReaders = 
         (material.uniforms.uSlab!.value as Matrix4).copy(slab);
         // The light of the hour shown (the slab carries the time bar's hours): the sun's place is read once a minute shown.
         const minute = Math.floor(mapShownMs(pass.frame, onSlab ?? object) / MINUTE_MS);
-        if (!sun || sun.minute !== minute) sun = { minute, lights: bankLights(subsolarPoint(minute * MINUTE_MS)) };
+        if (!sun || sun.minute !== minute) sun = { minute, suns: bankSuns(subsolarPoint(minute * MINUTE_MS)) };
         // The picture's exposure of this frame is taken back out of the colour (`bankExposure`): a bank is never a light of its own.
-        const given = bankExposure(pass.shared.light?.sunAltitudeDeg);
-        for (let c = 0; c < 3; c += 1) { litWest[c] = sun.lights[0][c]! * given; litEast[c] = sun.lights[1][c]! * given; }
-        material.uniforms.uLitWest!.value = litWest; material.uniforms.uLitEast!.value = litEast;
+        sunNow[0] = sun.suns[0]; sunNow[1] = sun.suns[1]; sunNow[2] = bankExposure(pass.shared.light?.sunAltitudeDeg);
+        material.uniforms.uSun!.value = sunNow;
         material.uniforms.uCover!.value = drawn.texture; material.uniforms.uBefore!.value = was?.texture ?? drawn.texture; material.uniforms.uCross!.value = was ? far : 1;
         const top = slabTopOf(object), loop = loopOf(pass.frame), tall = drawn.layer!.rows / drawn.layer!.columns;
         const shells = shellsOf(pass.frame.format);
