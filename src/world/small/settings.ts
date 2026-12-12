@@ -106,6 +106,15 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  */
 export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9] } as const;
 /**
+ * THE POINT OF LIGHT THAT CLIMBS THE STORM'S ROD (./rodlight.ts; kit/spec/MOTION.md 8.3, Ambient: "A point of light climbs the rod's marks once per loop; the mark level with the
+ * storm's top stays lit"; Loop and events: "Vapour, curtain and rod light close every loop"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the
+ * stage's builder idle): lights of the rod's own inside the stage's rod. One climbs evenly from the lowest mark to the highest once a loop (`amount`: its light whole; `radius`: its
+ * soft radius in widths of the rod; `ends`: the share of its way over which it comes and goes, so the loop closes on none); one stands at the highest mark, the storm's top
+ * (`top`, `topRadius`). `night`: the share kept by night; `rgb`: the light's own colour (linear), held against the hour as the small things' own lights are (./ownlight.ts).
+ * Starting numbers, by eye: approved 13 shows the rod at rest with no point. With reduced motion both stay (MOTION line 137: the ambient rank stays).
+ */
+export const ROD_LIGHT = { amount: 0.6, radius: 0.7, ends: 0.1, top: 0.3, topRadius: 0.6, night: 0.6, rgb: [1.9, 1.7, 1.35] } as const;
+/**
  * THE RINGS OF LIGHT ON PRESSURE'S HUB (./hublights.ts; kit/spec/MOTION.md 6.3, Supporting: "Rings of light travel across the ribs of the centre disc: outward when pressure is rising,
  * inward when it is falling, standing and gently swelling when it is steady. The glass disc itself does not move"; Numbers and data: "Rings on the disc: 4 per loop when rising or
  * falling"; Reduced motion: "Rings swell in place"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle): ONE ring of light

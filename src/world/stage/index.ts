@@ -14,7 +14,8 @@ import { MOTION } from '../shared/motion';
 import { ownShareOf } from '../small/ownlight';
 import { archLights } from '../small/archlights';
 import { hubLights } from '../small/hublights';
-import { ARCH_LIGHTS, HUB_RINGS, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
+import { rodLights } from '../small/rodlight';
+import { ARCH_LIGHTS, HUB_RINGS, ROD_LIGHT, TICK_LIGHTS, WIND_STREAM } from '../small/settings';
 import { tickLights } from '../small/ticklights';
 import { streamLights } from '../small/windstream';
 import { archBody, marksMesh, ribbonBody, ringBody, rodMesh, starBody, taperMesh, triangles, type RodShape } from './geometry';
@@ -102,7 +103,9 @@ export function createRodDrawer(context: PartContext, part: string | null = null
     if (!one) {
       const mesh = star ? starBody(rod.box[0] / 2) : rodBody(rod, shape);
       // A rod with a domed top is a pillar: the rod's dress with the pillar's words over it (`ROD.domed`).
-      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}) }), triangles: triangles(mesh) };
+      // THE STORM'S OWN ROD'S LIGHT (a line of the small things' builder, Dec 12, 2026; ../small/rodlight.ts, settings ROD_LIGHT; MOTION 8.3, Ambient): the rod with no
+      // part named carries a light of its own inside, given anew each draw: a point that climbs its marks once a loop, and its top mark lit.
+      one = { dress: dressGlass(context.renderer, mesh, star ? starDress(rod.box[0] / 2) : { ...rodDress(rod.box[0] / 2), ...(typeof rod.values[ROD.roundValue] === 'number' ? ROD.domed : {}), ...(part === null ? { inner: { own: ROD_LIGHT.rgb } } : {}) }), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -149,6 +152,7 @@ export function createRodDrawer(context: PartContext, part: string | null = null
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
         // A star's heart: its own light, brighter at the star's own turn of the loop (the stage hands each its `phase`).
         if (star) one.dress.inner([{ at: [0, 0, 0], radiusM: rod.box[0] * STAR.core.radius, amount: starCore(pass.frame.motionBars / MOTION.loopBars, Number(rod.values.phase ?? 0)) }]);
+        if (part === null) one.dress.inner(rodLights(rod.box, marksOf(rod), pass.frame.motionBars / MOTION.loopBars, pass.shared.light?.sunAltitudeDeg));
         if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
