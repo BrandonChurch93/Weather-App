@@ -333,8 +333,10 @@ export const STORM_SLAB = {
   /**
    * THE CRACKS' LIGHT SIDE (approved 13: a dark crack with a thin glint on one side): the same lines once more, thin and
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
+   * A FIRST FORM of Dec 12, 2026 (SEEN beside approved Desktop 13: its cracks read first by their warm pale light, where
+   * ours at 0.0012 m, a gain of 0.22 and a cold blue read as rows of dots beside a dark hair): wider, warm and brighter.
    */
-  valleyGlint: { widthM: 0.0012, liftM: 0.0072, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  valleyGlint: { widthM: 0.0024, liftM: 0.0072, cuts: 4, colour: [1, 0.92, 0.8], gain: 0.55, leastPx: 1.4, uneven: [0.3, 1.5], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
@@ -350,9 +352,10 @@ export const STORM_SLAB = {
   /**
    * THE SWELLS BY THE SIZE: what a layout sets over `swell`. iPhone looks down on the face from higher, and at the
    * Desktop's slope its swells stood as rows of dark dashes over a flat blue face (SEEN beside approved iPhone 13,
-   * Dec 11, 2026: there the face is smooth wet glass with faint ripples). A START.
+   * Dec 11, 2026: there the face is smooth wet glass with faint ripples). A START. Desktop since Dec 12, 2026: at 0.2 the
+   * swells stood as dark pits all over the face (SEEN beside approved Desktop 13); at 0.12 they are faint ripples.
    */
-  swellBy: { ipad: { slope: 0.1 }, iphone: { slope: 0.08 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { slope: number }>>,
+  swellBy: { desktop: { slope: 0.12 }, ipad: { slope: 0.1 }, iphone: { slope: 0.08 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { slope: number }>>,
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**
