@@ -38,6 +38,14 @@ export const HEAP = {
   /** The light on it: the fills' share and the sun's share (the one light's own names, src/world/light/env.ts). */
   fill: 1,
   key: 1,
+  /** How many times that light its thick dust returns (the run's thick brown has `RUN.brownGain` the same way: the fills alone return about a tenth of the dust sky's own light). SEEN Dec 12, 2026, 12:00 AM MT: at one time the light the heap stood as a near black wedge with a cut edge, where the picture's is a brown clump of grains that thins into a scatter. */
+  gain: 3.2,
+  /** Its edge is grains: under this share of its greatest height a place holds fewer and fewer of its grains, down to none, so it has no outline. */
+  edge: 0.45,
+  /** How the grains are held: a place with no dust holds a grain only where the pattern is over `none`, a full place holds every grain; `soft` is the width of a grain's own edge in the pattern's measure; under the grains lies a haze of `haze` times the dust there; a place is thick brown from `brownFrom` of the dust up to all of it, and pale under that. */
+  held: { none: 0.93, soft: 0.07, haze: 0.5, brownFrom: 0.5 },
+  /** The film (SEEN the same hour: the picture's glass holds dust on its faces, a pale film with fine grains over the tails and into the curls, thickest by the heap; ours had none): a sheet on the eye's side of each stream, from `from` of its run to `to` of its curl, round the tube from and to `roundDeg` (0 is the tube's top in the box's plane, 90 the eye's side), `lift` of the tube's radius off the face, `across` steps round. Its dust: `most` at its fullest on the top stream and `streams` of that on each, fullest at `peak` of its length and gone at both ends by the powers `ends`, in patches (`patches` along and round, a patch keeping at least `patchKeep`). Its matter is the run's thin tan, lit `gain` times, and its grains glint where the pattern, read a little aside, is under `glint`, returning `glintBy` times that. A first form, by eye. */
+  film: { from: 0.3, to: 0.6, roundDeg: [-15, 195], lift: 0.06, across: 8, most: 1, streams: [0.8, 1, 0.75], peak: 0.62, ends: [1.2, 0.7], patches: [8, 2], patchKeep: 0.1, pale: [0.85, 0.6, 0.36], gain: 8, glint: 0.25, glintBy: 2 },
   /** The slide: a swell that runs down the face once a loop, as a share of the height there, and how many swells lie on the heap. */
   slide: 0.12,
   slides: 1,

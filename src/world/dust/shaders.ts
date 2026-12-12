@@ -3,11 +3,11 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 
 export const HEAP_VERT = /* glsl */ `
-attribute vec2 aHeap; // along the heap (0 upwind to 1), the height here as a share of the greatest
+attribute vec3 aHeap; // along the heap (0 upwind to 1), the height here as a share of the greatest, how much dust is here (0 to 1)
 uniform vec4 uHeapMove; // the creep's place in its cycle, the slide's share of the height, the swells on the heap, the heap's greatest height in metres
 uniform float uHeapWide; // the box's width in metres
 varying vec3 vN, vP, vL;
-varying vec2 vHeap;
+varying vec3 vHeap;
 void main(){
   float swell = uHeapMove.y * sin(6.28318530718 * (uHeapMove.x - aHeap.x * uHeapMove.z));
   vec3 at = position + normal * (uHeapMove.w * aHeap.y * swell);
@@ -24,7 +24,10 @@ uniform vec4 uHeapMove;
 uniform vec4 uHeapLook; // grains across the box's width, the darkest grain's share, the fills' share, the sun's share
 uniform vec4 uHeapMatter; // the dust's colour, and how far the heap is here (0 to 1)
 varying vec3 vN, vP, vL;
-varying vec2 vHeap;
+varying vec3 vHeap;
+uniform vec4 uHeapHeld; // the pattern's level over which a bare place holds a grain, a grain's soft edge, the haze under the grains, the dust from which a place is thick brown
+uniform vec4 uHeapPale; // the thin dust's colour and how many times the light it returns
+uniform vec3 uHeapGain; // how many times the light the thick dust returns, the level of the pattern, read a little aside, under which the thin dust's grains glint, and by how much
 uniform float uHeapCreep; // the pattern's own period down the face, in grains: it creeps one period a cycle
 float heapHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // A value noise that comes round again every period steps of y, so a creep of one period is the pattern it began with.
@@ -39,11 +42,20 @@ void main(){
   vec3 n = safeNormalize(vN);
   // The grains: two sizes of one pattern, creeping down the face one period of the pattern a cycle (the coarse one a quarter as fast, a whole period of its own).
   vec3 q = vL * uHeapLook.x + vec3(0.0, uHeapMove.x * uHeapCreep, 0.0);
-  float grain = 0.65 * heapNoise(q, uHeapCreep) + 0.35 * heapNoise(q * 0.25 + 7.0, uHeapCreep * 0.25);
+  float fine = heapNoise(q, uHeapCreep);
+  float grain = 0.65 * fine + 0.35 * heapNoise(q * 0.25 + 7.0, uHeapCreep * 0.25);
   Light L = light(vP, n);
   vec3 lit = lightFill(n) * uHeapLook.z + L.sun * (uHeapLook.w * max(dot(n, L.sunDir), 0.0)) + L.nearby;
-  vec3 c = uHeapMatter.rgb * mix(uHeapLook.y, 1.0, grain) * lit;
-  gl_FragColor = vec4(c * uHeapMatter.a, uHeapMatter.a);
+  // The dust held here: every grain where it is full, few where it is thin, so the heap's edge and the film are grains; a haze lies under them.
+  float cut = mix(uHeapHeld.x, -uHeapHeld.y, vHeap.z);
+  float held = smoothstep(cut - uHeapHeld.y, cut + uHeapHeld.y, mix(fine, grain, 0.3));
+  float cover = max(held, vHeap.z * uHeapHeld.z) * uHeapMatter.a;
+  if (cover < 0.004) discard;
+  // Thick dust is the heap's brown; thin dust is pale, and a few of its grains glint.
+  float deep = smoothstep(uHeapHeld.w, 1.0, vHeap.z);
+  float glint = (1.0 - smoothstep(uHeapGain.y - 0.05, uHeapGain.y + 0.05, heapNoise(q + 3.0, uHeapCreep))) * held * (1.0 - deep);
+  vec3 c = mix(uHeapPale.rgb * (uHeapPale.a * mix(1.0, uHeapGain.z, glint)), uHeapMatter.rgb * uHeapGain.x, deep) * mix(uHeapLook.y, 1.0, grain) * lit;
+  gl_FragColor = vec4(c * cover, cover);
 }`;
 
 // The run's two texts: lit dust in billows that travel along the glass a whole number of patterns a cycle, torn at its

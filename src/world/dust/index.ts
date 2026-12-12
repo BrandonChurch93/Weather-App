@@ -51,7 +51,7 @@ export function createHeapDrawer(context: PartContext): PartDrawer {
   const H = HEAP, seed = hashName(context.seed, H.part);
   const move = new Vector4(0, H.slide, H.slides, 0), matter = new Vector4(H.albedo[0], H.albedo[1], H.albedo[2], 1);
   const material = new ShaderMaterial({
-    uniforms: { uHeapMove: { value: move }, uHeapWide: { value: 1 }, uHeapLook: { value: new Vector4(H.grainsAcross, H.dark, H.fill, H.key) }, uHeapMatter: { value: matter }, uHeapCreep: { value: H.creepCells } },
+    uniforms: { uHeapMove: { value: move }, uHeapWide: { value: 1 }, uHeapLook: { value: new Vector4(H.grainsAcross, H.dark, H.fill, H.key) }, uHeapMatter: { value: matter }, uHeapCreep: { value: H.creepCells }, uHeapHeld: { value: new Vector4(H.held.none, H.held.soft, H.held.haze, H.held.brownFrom) }, uHeapPale: { value: new Vector4(H.film.pale[0], H.film.pale[1], H.film.pale[2], H.film.gain) }, uHeapGain: { value: new Vector3(H.gain, H.film.glint, H.film.glintBy) } },
     vertexShader: HEAP_VERT, fragmentShader: HEAP_FRAG, transparent: true, premultipliedAlpha: true, depthTest: true, depthWrite: true, side: DoubleSide,
   });
   material.toneMapped = false;
@@ -64,7 +64,7 @@ export function createHeapDrawer(context: PartContext): PartDrawer {
     const mesh = heapMesh(wide, seed);
     geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
-    geometry.setAttribute('aHeap', new BufferAttribute(mesh.heap, 2));
+    geometry.setAttribute('aHeap', new BufferAttribute(mesh.heap, 3));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     wideM = wide; triangles = mesh.indices.length / 3;
     material.uniforms.uHeapWide!.value = wide; move.w = H.tall * wide;
