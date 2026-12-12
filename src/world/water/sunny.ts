@@ -6,6 +6,7 @@
 // other kind reads the sea's own deep colour and fall.
 import { GUARD } from '../shared/glsl';
 import { stream } from '../shared/seed';
+import { isWarmKind } from './dusk';
 import { f } from './num';
 import { seaStorm } from './storm';
 
@@ -124,6 +125,11 @@ export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
  */
 export function seaDeepAfterDark(times: number[], share: number): number[] {
   return share >= 1 ? times : times.map((t, i) => (i < 3 ? 1 + (t - 1) * share : t * share));
+}
+
+/** The six numbers of a kind at dusk: a warm kind's (./dusk.ts) fall back toward the sea's own by the dusk's share; every other kind's pass as they are. */
+export function seaOwnAtDusk(kind: string | null, times: number[], warmDusk: number): number[] {
+  return isWarmKind(kind) ? seaDeepAfterDark(times, warmDusk) : times;
 }
 
 // THE ROAD BY KIND (the lead's order 278, Dec 11, 2026: missing parts first, each as a first form). Hot, Smoke and

@@ -101,6 +101,16 @@ export function iceBoxedSize(share: unknown): number {
 }
 
 /**
+ * How much of its own size a body of the open fall keeps as its cloud is carried into the Map's box (ICE.boxed), by
+ * the share of the way the stage says: whole to `openFrom`, none at `fromShare`, where the fall in the gap begins
+ * from none, so the open fall is not cut in the frame the stage first says the gap. No share to read: whole.
+ */
+export function iceOpenSize(share: unknown): number {
+  if (typeof share !== 'number') return 1;
+  return 1 - smooth((share - ICE.boxed.openFrom) / (ICE.boxed.fromShare - ICE.boxed.openFrom));
+}
+
+/**
  * How much of what lies is left as its fall leaves with its page, by the unform's own share (ICE.leave): whole to
  * fromShare, none at the unform's end. No share to read: whole.
  */
