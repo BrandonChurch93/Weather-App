@@ -307,6 +307,7 @@ function start(): void {
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
+  let noPicture: string | null = null;
 
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
@@ -668,7 +669,7 @@ function start(): void {
 
   const render = () => {
     root.render(
-      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
+      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note ?? (address.mode === 'probe' || !store.address().ui ? noPicture : null)}>
         {address.mode === 'probe' || !store.address().ui ? null : (
           <Frame
             W={frameWidth()}
@@ -680,6 +681,7 @@ function start(): void {
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
             canvasGlass={canvasGlass && !skyStands}
+            noPicture={noPicture}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
@@ -776,7 +778,10 @@ function start(): void {
         ...(capture && drawerOf(window.location.href) === 'standins' ? { drawer: 'standins' as const } : {}),
       });
     } catch (error) {
-      note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
+      // No WebGL2: the page says so where the picture would stand, in its own type (Frame's `noPicture`); the plain
+      // block is for any other fault and for the probe's report.
+      if (error instanceof NoWebGL2Error) noPicture = 'This browser cannot draw the picture.';
+      else note = String((error as Error).message);
       canvasGlass = false;
       rejectReady(error);
       preloader.end(0);

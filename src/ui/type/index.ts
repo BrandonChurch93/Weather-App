@@ -77,7 +77,9 @@ export function inkStyle(ink: { weight?: number; white?: number }): Record<strin
  * The classes of a box some of whose words keep the cross in a change of kind while its values dip (src/ui/screens/shared/move.tsx,
  * `partSame`). `label`: every piece of type inside stands at `--dip-value` of the box, the role label at `--dip-same`.
  * `date`: every piece of type inside stands at `--dip-same`, the role body (the line under a name) at `--dip-value`.
+ * `bar` (the Map's time bar): every piece of type at `--dip-value`, the one marked `data-dip="same"` at `--dip-same`.
+ * `chip` (a town on the Map): its degrees, unit and note at `--dip-value`; its name is not touched.
  */
-export function dipClass(words: 'label' | 'date'): string {
-  return words === 'label' ? styles.dipLabel! : styles.dipDate!;
+export function dipClass(words: 'label' | 'date' | 'bar' | 'chip'): string {
+  return { label: styles.dipLabel!, date: styles.dipDate!, bar: styles.dipBar!, chip: styles.dipChip! }[words];
 }
