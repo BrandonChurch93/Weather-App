@@ -130,3 +130,44 @@ describe('the small things: Tonight\'s glint', () => {
     expect(on(at + 2 * SHARED_MOTION.loopBars, phase, true)).toBeCloseTo(1, 9);
   });
 });
+
+// The film's cue for the glint (Dec 12, 2026; settings: TONIGHT_CUE; cut/CUTLIST.json, tour:hours: "The hour sculptures glint in order from now, one on each half beat of the bar").
+import { tonightCuedGlint } from '../src/world/small/motion';
+import { TONIGHT_CUE } from '../src/world/small/settings';
+import { cuesForTheApp, filmEventCues } from '../src/film/events';
+import { eventsForDrawers, eventsOfFrame } from '../src/motion/events';
+
+describe('Tonight\'s glint under the film\'s cue', () => {
+  const START = 19, beat = (beats: number): number => START + beats / SHARED_MOTION.beatsPerBar;
+  const on = (bars: number, index: number): number => tonightCuedGlint(bars, START, index, TONIGHT_CUE.everyBeats, TONIGHT_GLINT.riseBeats, TONIGHT_GLINT.fadeBeats);
+  it('each hour starts its star on its own half beat from now, peaks a quarter beat on and is gone three quarters on', () => {
+    for (let index = 0; index < 9; index += 1) {
+      const at = index * TONIGHT_CUE.everyBeats;
+      expect(on(beat(at) - 1e-6, index)).toBe(0);
+      expect(on(beat(at + TONIGHT_GLINT.riseBeats / 2), index)).toBeCloseTo(0.5, 9);
+      expect(on(beat(at + TONIGHT_GLINT.riseBeats), index)).toBeCloseTo(1, 9);
+      expect(on(beat(at + TONIGHT_GLINT.riseBeats + TONIGHT_GLINT.fadeBeats / 2), index)).toBeCloseTo(0.5, 9);
+      expect(on(beat(at + TONIGHT_GLINT.riseBeats + TONIGHT_GLINT.fadeBeats), index)).toBeCloseTo(0, 9);
+    }
+    // In order: at each half beat's peak the hour of that place is the brightest of the nine.
+    for (let k = 0; k < 8; k += 1) {
+      const lit = Array.from({ length: 9 }, (_, index) => on(beat(k * TONIGHT_CUE.everyBeats + TONIGHT_GLINT.riseBeats), index));
+      expect(lit.indexOf(Math.max(...lit))).toBe(k);
+    }
+  });
+  it('the cue sheet\'s cue reaches Tonight\'s drawers through its whole bar, and no other screen\'s', () => {
+    const cue = filmEventCues().find((one) => one.on === TONIGHT_CUE.on)!, cues = cuesForTheApp();
+    expect(cue.cue).toBe('tour:hours'); expect(cue.name).toBe(TONIGHT_CUE.name);
+    for (const beats of [0, 0.5, 2, 3.99]) {
+      const running = eventsOfFrame({ seed: 1, kind: 'partly_cloudy', motionBars: cue.atBars + beats / SHARED_MOTION.beatsPerBar, moves: [], cues, reducedMotion: false });
+      const mine = (screen: string | null) => eventsForDrawers(running, ['partly_cloudy', undefined, undefined], screen).filter((one) => one.name === TONIGHT_CUE.name && one.by === 'cue' && one.on === TONIGHT_CUE.on);
+      expect(mine('tonight'), `beat ${beats}`).toHaveLength(1);
+      expect(mine('tonight')[0].startBars).toBeCloseTo(cue.atBars, 9);
+      expect(mine('week')).toHaveLength(0); expect(mine('now')).toHaveLength(0); expect(mine(null)).toHaveLength(0);
+    }
+    const before = eventsOfFrame({ seed: 1, kind: 'partly_cloudy', motionBars: cue.atBars - 0.01, moves: [], cues, reducedMotion: false });
+    const after = eventsOfFrame({ seed: 1, kind: 'partly_cloudy', motionBars: cue.atBars + 1, moves: [], cues, reducedMotion: false });
+    expect(eventsForDrawers(before, [], 'tonight').some((one) => one.on === TONIGHT_CUE.on)).toBe(false);
+    expect(eventsForDrawers(after, [], 'tonight').some((one) => one.on === TONIGHT_CUE.on)).toBe(false);
+  });
+});
