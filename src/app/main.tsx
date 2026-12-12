@@ -54,7 +54,7 @@ import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
-import { createMapFingers, type MapHand } from './mapFingers';
+import { createMapFingers, laidBy, MAP_LABEL, type MapHand } from './mapFingers';
 import { mapViewOf, type MapView } from './mapView';
 import { openingView } from '../ui/frame/opening';
 
@@ -305,11 +305,22 @@ function start(): void {
    * together. Null until a frame is drawn, and always in capture, where the store is set to the address drawn.
    */
   let shown: Address | null = null;
+  /** The Map's view in the picture drawn last, as the address would name it; null off the Map and where the address's own stands. */
+  let shownView: string | null = null;
   const takeShown = (live: Runtime): void => {
     const moving = live.moveNow();
     shown = moving !== null && !mapStepAlone(moving.from, moving.to) && moving.state.share < MOVE_HALF ? moving.from : store.address();
+    const hand = (window.drawn as { map?: MapHand } | undefined)?.map ?? (live as { map?: MapHand }).map ?? null;
+    shownView = shown.route === 'map' && hand ? (hand.read()?.view ?? null) : null;
   };
   const shownAddress = (): Readonly<Address> => shown ?? store.address();
+  /**
+   * The address the interface is laid by: the one shown, and on the Map with the view the picture drawn last
+   * stands on (src/app/mapFingers.ts `laidBy`). The address itself takes the view only once the hand has rested,
+   * so through a zoom or a drag the cities' chips would stand where they stood while the land moves under them.
+   * The values and the lateness are still asked by the address shown.
+   */
+  const laidAddress = (): Readonly<Address> => laidBy(shownAddress(), shownView);
   let note: string | null = null;
   let noPicture: string | null = null;
 
@@ -627,14 +638,14 @@ function start(): void {
    * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
    */
   const faceNow = (): InterfacePanels => {
-    const now = shownAddress();
+    const now = laidAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
     scaleDrawn = frame.s;
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /** The type blocks of the same frame (`shadeFor`), for a ground the page lays itself: a step of layout's (src/app/ground.ts). */
   const shadeNow = (): ShadeBlock[] => {
-    const now = shownAddress();
+    const now = laidAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null, arrives(runtime ? runtime.moveNow() : null));
     return shadeFor(frame, now, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()), faceNow().panels);
   };
@@ -693,7 +704,7 @@ function start(): void {
             layoutAs={arrives(runtime ? runtime.moveNow() : null)}
             moving={runtime ? runtime.moveNow() : null}
             sizeFade={sizeFade(runtime ? runtime.moveNow() : null)}
-            shown={shown}
+            shown={shown === null ? null : laidAddress()}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             slide={slideNow(runtime ? runtime.moveNow() : null)}
             ringRun={ringRun(runtime ? runtime.moveNow() : null)}
@@ -1162,7 +1173,8 @@ function start(): void {
         return { x: event.clientX - box.left, y: event.clientY - box.top };
       };
       frameElement.addEventListener('wheel', (event) => {
-        if (!mapOn() || !onScene(event.target)) return;
+        // Over a city's chip too: the chips are the map's own labels, and a wheel that stops on one would stop the zoom wherever a city stands.
+        if (!mapOn() || !(onScene(event.target) || (event.target instanceof Element && event.target.closest(MAP_LABEL) !== null))) return;
         event.preventDefault();
         const point = at(event);
         // Lines and pages (`deltaMode` 1 and 2) as the wheel's own notches.
