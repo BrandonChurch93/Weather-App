@@ -3,7 +3,7 @@
 
 import styles from './type.module.css';
 import type { TypeLayout, TypeRoleName } from './roles';
-import { NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS } from './settings';
+import { NEAR_KEPT_PARTS, NEAR_KINDS, NEAR_PATCH_KINDS, NEAR_PATCH_LIGHT_KINDS, NEAR_PATCH_LIGHT_PARTS, NEAR_PATCH_PARTS, NEAR_ROUTES, NEAR_ROW_KINDS, NEAR_ROW_PARTS, NEAR_SKY_PARTS } from './settings';
 
 export * from './roles';
 export * from './settings';
@@ -25,11 +25,18 @@ export function layoutClass(layout: TypeLayout): string {
  * box where the kind in view is one of `NEAR_KINDS`; a day of the week row (`part`, one of `NEAR_ROW_PARTS`) where the
  * kind is one of `NEAR_ROW_KINDS`, with the shares of white kept; an hour or a reading (`NEAR_PATCH_PARTS`) where the
  * kind is one of `NEAR_PATCH_KINDS`, each word on its patch; an hour (`NEAR_PATCH_LIGHT_PARTS`) where the kind is one of
- * `NEAR_PATCH_LIGHT_KINDS`, each word on the light patch. None on every other screen, part and kind.
+ * `NEAR_PATCH_LIGHT_KINDS`, each word on the light patch. On a screen named in `NEAR_SKY_PARTS` (Places) the first is
+ * for those parts and the frame's own words alone, and a part of `NEAR_KEPT_PARTS` wears the close shadow (`NEAR_CELL_SHADOW`). None on every
+ * other screen, part and kind.
  */
 export function nearClass(route: string, kind: string | null | undefined, part?: string): string | undefined {
   if (kind == null || !NEAR_ROUTES.includes(route)) return undefined;
-  if (NEAR_KINDS.includes(kind)) return styles.near;
+  if (NEAR_KINDS.includes(kind)) {
+    // A screen with its sky's parts named (Places): those and the frame's own words wear it; a part on the water wears the close shadow, its whites kept.
+    const sky = NEAR_SKY_PARTS[route];
+    if (sky === undefined || part === undefined || sky.test(part)) return styles.near;
+    return NEAR_KEPT_PARTS[route]?.test(part) ? styles.nearCell : undefined;
+  }
   if (part === undefined) return undefined;
   if (NEAR_ROW_PARTS.test(part) && NEAR_ROW_KINDS.includes(kind)) return styles.nearRow;
   if (NEAR_PATCH_PARTS.test(part) && NEAR_PATCH_KINDS.includes(kind)) return styles.nearPatch;
