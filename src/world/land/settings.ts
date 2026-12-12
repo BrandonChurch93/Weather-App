@@ -171,14 +171,18 @@ export const LAND_GLASS = {
  * THE BUDGET OF TIME (./budget.ts; the lead's ruling 3 of Dec 6, 2026, 4:10 PM MT): a live frame's slices may take
  * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
  * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
- * frame before it was not as long (a page that slept).
+ * frame before it was not as long (a page that slept). `shownShare`: where the frame in hand shows a body that is not made
+ * (the Storm's slab asked first by a move to the Storm, the Map's land by a move to the Map), the slices may take this
+ * share of the last frame's time: MEASURED live on a machine that draws in software, Dec 11, 2026, low level, Map to
+ * Storm under reduced motion: with a tenth the Storm page stood with no slab from the fade's end for 7 frames of about
+ * 2.4 s each, the body made over 14 frames.
  * THE DOOR BEHIND THE PRELOADER (./door.ts, doorPiece; ./index.ts, ./storm.ts, `warmBuffers`; part 16: a slice of the
  * warm-up is 50 ms at most): `doorSlices` slices of the land's work in one call of the door, by count. MEASURED in node,
  * Dec 6, 2026: with 1 the Map's door on iPhone is 392 calls (18 of them the dresses' own), the longest 21 to 23 ms; the
  * Storm's 303 calls, the longest 28 to 34 ms run alone and 44 to 62 ms beside other test files; with 2 the Storm's
  * longest call is 50 ms run alone. Each of these figures is a door's LONGEST single call in node, not its mean call.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, shownShare: 0.5, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
@@ -332,6 +336,12 @@ export const STORM_SLAB = {
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
    */
   swell: { slope: 0.2, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 2 },
+  /**
+   * THE SWELLS BY THE SIZE: what a layout sets over `swell`. iPhone looks down on the face from higher, and at the
+   * Desktop's slope its swells stood as rows of dark dashes over a flat blue face (SEEN beside approved iPhone 13,
+   * Dec 11, 2026: there the face is smooth wet glass with faint ripples). A START.
+   */
+  swellBy: { ipad: { slope: 0.1 }, iphone: { slope: 0.08 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { slope: number }>>,
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**
@@ -355,10 +365,10 @@ export const STORM_SLAB = {
     // of it (MEASURED Dec 11, 2026 on Desktop 13 at 1408 across, boxes clear of the tower, the rod and the chips: the
     // far left 66,63,84, the near right 25,64,93, the far right 24,52,73, where the face unlit by the size stood at
     // 140,123,140 and 53,87,118 and 38,74,103). A FIRST FORM: the same fall as the iPhone's, by the numbers below.
-    desktop: { times: 0.85, far: 0.22, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
+    desktop: { times: 0.85, far: 0.22, farRight: 2.4, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
     ipad: { times: 0.85, far: 0.22, farReach: 0.55, near: 0.85, lean: 0.4, leanReach: 0.3 },
     iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 },
-  } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
+  } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farRight?: number; farReach: number; near: number; lean: number; leanReach: number }>>,
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
    * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along

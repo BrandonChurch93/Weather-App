@@ -7,7 +7,7 @@ import { barsOfBeats, type Beats, type Share } from './clock';
 import { ease, form, unform } from './ease';
 import { ARRIVAL_ORDER, MOVES, bowLaunchBeat, moveState, type MoveSpec } from './moves';
 import {
-  ARRIVAL_GAP_BEATS, FIRST_OPEN_SILENT_BEATS, FIRST_OPEN_TURN_BEATS, FORM_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, REDUCED_FADE_BEATS,
+  ARRIVAL_GAP_BEATS, FIRST_OPEN_SILENT_BEATS, FIRST_OPEN_TURN_BEATS, FORM_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, OPENING_LEAVING_GLASS, REDUCED_FADE_BEATS,
 } from './settings';
 import { BORN, WORLDS, objectBetween, type MovedObject, type ObjectArrival } from './stageMove';
 
@@ -111,6 +111,8 @@ export function openingAt(input: OpeningInput): OpeningRead | null {
   };
 }
 
+/** The stage's word for the beats since a fall's births began (`BORN_STARTED_VALUE`, src/scenes/settings.ts): STAGE's line, D578. */
+const BORN_STARTED = 'bornStartedBeats';
 /** The sky and the water: there from the frame they come in, whole. */
 const STANDS = ['world.sky', 'world.water'];
 /**
@@ -147,7 +149,11 @@ export function openingObjects<T extends MovedObject>(objects: readonly T[], rea
   const stays = opening !== null && objects.some((one) => one.id === opening.becomes) ? opening.becomes : null;
   for (const one of objects) {
     if (STANDS.includes(one.id)) out.push(one);
-    else if (one.id.startsWith(WORLDS)) out.push(typeof one.values[BORN] === 'number' && !read.weather ? { ...one, values: { ...one.values, [BORN]: 0 } } : one);
+    // STAGE's lines (the lead's ruling D578; told to MOTION, not asked): a fall says WHEN its births begin, by the word its drawer
+    // reads (`BORN_STARTED`). Before the weather's beat that is 0 beats ago, so nothing is in the air (a `born` of 0 alone is drawn
+    // whole, src/world/weather/births.ts, rule 3, and the rain fell under the cloud from beat 1); from that beat it is the beats since.
+    else if (one.id.startsWith(WORLDS) && typeof one.values[BORN] === 'number') out.push(!read.weather ? { ...one, values: { ...one.values, [BORN]: 0, [BORN_STARTED]: 0 } } : read.weatherAtBeats === null ? one : { ...one, values: { ...one.values, [BORN_STARTED]: Math.max(read.beats - read.weatherAtBeats, 0) } });
+    else if (one.id.startsWith(WORLDS)) out.push(one);
     else if (turn >= 1) out.push(one);
     else if (turn <= 0) continue;
     else if (opening !== null && one.id === stays) out.push(read.reducedMotion ? one : ({ ...one, ...objectBetween(opening.cloud, one, ease('swell', turn), true) } as T));
@@ -159,7 +165,9 @@ export function openingObjects<T extends MovedObject>(objects: readonly T[], rea
     const gone = unform(turn * FORM_BEATS);
     const leaving: ObjectArrival = read.reducedMotion
       ? { way: 'unform', share: turn, vapour: 1, glass: 1, opacity: 1 - turn, weatherBorn: false }
-      : { way: 'unform', share: turn, vapour: gone.vapour, glass: gone.glass, opacity: 1, weatherBorn: false };
+      // STAGE's line (D578, OP01 (3); told to MOTION, not asked): with no glass the cloud's vapour stood alone as a torn rag. The glass
+      // clouds over as far as `OPENING_LEAVING_GLASS` in the first beat, and in the second the whole body thins by its opacity.
+      : { way: 'unform', share: turn, vapour: 1, glass: OPENING_LEAVING_GLASS + (1 - OPENING_LEAVING_GLASS) * gone.glass, opacity: gone.vapour, weatherBorn: false };
     out.push({ ...opening.cloud, arrival: leaving });
   }
   return out;

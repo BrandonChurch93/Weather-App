@@ -7,7 +7,7 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, NO_WEATHER, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
@@ -90,6 +90,27 @@ export function kindShown(input: Pick<SceneInput, 'address' | 'values' | 'config
   return typeof held === 'string' && input.config.kinds[held] && byUnit.has(held) ? held : null;
 }
 
+/**
+ * Whether no weather is known for the page (settings.ts, `NO_WEATHER`; the lead's ruling D591): a page on Live data whose
+ * address names no kind and whose values give none; and one with no values at all when the frame says its values are a
+ * source's (`fromSource`; the data keeper's word of Dec 11, 2026, 7:55 PM MT: Live's scene is null while it loads and when
+ * every call fails. MEASURED on main in a Live window with every other host stopped: kind null, the rain cloud, its rain
+ * and the seven plates staged). A page on Showcase data is never so, and a bare input with no values and no such word
+ * stages from the config's own figures, as ever.
+ */
+export function noWeatherKnown(input: Pick<SceneInput, 'address' | 'under' | 'values' | 'config' | 'fromSource'>): boolean {
+  if (input.address.data !== NO_WEATHER.data) return false;
+  if ((input.values === null || input.values === undefined) && input.fromSource !== true) return false;
+  return kindShown({ ...input, address: sceneAddress(input) }) === null;
+}
+
+/** What is staged where no weather is known: the world's `keeps` alone on a screen of a kind's own unit; elsewhere those and the screen's own. */
+function withoutWeather(input: SceneInput, objects: WorldObject[]): WorldObject[] {
+  // A route with a unit of its own (every screen but Now, whose unit is its kind's: `ROUTE_UNITS` holds null for it).
+  const own = typeof ROUTE_UNITS[sceneAddress(input).route] === 'string';
+  return objects.filter((object) => (NO_WEATHER.keeps as readonly string[]).includes(object.id) || (own && !object.id.startsWith(WORLD_ID_START)));
+}
+
 /** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */
 function withKindShown(input: SceneInput): SceneInput {
   const kind = kindShown(input);
@@ -159,7 +180,9 @@ export function stageFrame(given: SceneInput): WorldFrame {
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
   // The world's falls are held where the world is staged at all. The world's rain says the carry's word on every screen: open
   // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
-  const objects = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
+  const held = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
+  // No weather known (NO_WEATHER, D591): the sky and the sea, and a screen's own where it is not a kind's; no hero, no fall, no bow.
+  const objects = noWeatherKnown(given) ? withoutWeather(input, held) : held;
   return {
     format: input.format,
     motionBars: input.motionBars,
