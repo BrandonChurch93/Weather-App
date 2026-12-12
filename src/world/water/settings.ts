@@ -190,6 +190,16 @@ export const CROWN = {
   // 0.23 on iPhone: 6 in 100 of the stroke's rise, which this does not bring under the kit's 10 in 100 (law M10).
   // A flash with no strike on the water whitens no crown.
   nearFoot: { reach: [0.8, 1.6] as [number, number], far: 0 },
+  // Under reduced motion (kit/spec/MOTION.md, 2.2: "Reduced motion. Swell at half height; rings stay; crowns become
+  // low dimples; no spray."). Until Dec 12, 2026 a device that asks for reduced motion drew the same crowns as any
+  // other. A first form: the thrown beads and the fine spray are not drawn; the blobs of broken water stay at the
+  // hit, thrown up at `rise` of their speed and `tall` of their height, so a low mound stands where the crown
+  // stood. STATED numbers, by eye on the close view; not fitted to a picture (no approved picture is under
+  // reduced motion).
+  // `leastPx`: a mound's least half width and half height, in the least radii of a bead (burst.leastPx): at a
+  // screen's size a mound of its own size is under a pixel and the hit showed no mark of its own (SEEN Dec 12,
+  // 2026, 12:16 AM MT on a live Desktop page, 1408 x 792).
+  reduced: { rise: 0.25, tall: 0.4, leastPx: [1.5, 1] as [number, number] },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
@@ -429,7 +439,7 @@ export const WATER = {
   // 0.6) and `boxReach` 12 (from 2.5): 48.9. With the block the column's soft block under the foot goes too. The
   // stroke's rise on Now falls from 12.48 to 11.13 in 100 on Desktop and from 12.72 to 8.75 on iPhone.
   boltFoot: { boxReach: 12, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 1.0 },
-  bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
+  bowFoot: { boxBands: 8, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
   skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
@@ -857,6 +867,12 @@ export const WATER = {
   // closeCrest 0.25 to 0.1 give the far left 2.28 at 15 rows, stripes running 46 px (38 before, the picture 94),
   // the middle 8.34 (the picture 8.90) with runs of 52 px (44 before, the picture 84).
   closeSwell: { timesLonger: 3, gain: 3.2, turnDeg: 17, offsetM: [1.3, 0.7] as [number, number] }, closeCrest: 0.1,
+  // The sea seen from high up (Places, the Map). The long set's tile is 3.2 m a side; from a camera 2 m up a tile is some
+  // 50 px wide a little under the horizon and the eye finds its repeat as a grid (MEASURED on Places, Sunny, iPhone:
+  // columns 1.6 m apart, half a tile). `high`: with the camera above `fromM` the long set is read once more, turned by
+  // `turnDeg`, `timesLonger` longer and moved by `offsetM`, and the two reads stand together at the same slope in
+  // all (each by 0.7071), whole by `byM`. At or under `fromM` nothing is read: every screen but Places and the Map.
+  high: { fromM: 0.35, byM: 0.8, turnDeg: 33, timesLonger: 1.31, offsetM: [1.7, 0.9] as [number, number], patchM: 2.3, soft: 0.12, slice: 0.61 },
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood

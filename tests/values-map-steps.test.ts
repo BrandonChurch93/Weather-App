@@ -170,12 +170,15 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     for (const step of STEPS) for (const id of ['denver-co', 'atlanta-ga', 'omaha-ne']) expect([read(at(site, 'temperature', step), id, 'temp'), read(at(site, 'cloud', step), id, 'cloud')]).toEqual([read(at(whole, 'temperature', step), id, 'temp'), read(at(whole, 'cloud', step), id, 'cloud')]);
   });
 
-  it('a kind\'s set holds no forecast family: at a step its city keeps its name and shows no value', async () => {
+  it('a kind\'s set holds no forecast family: at a step its city shows its own hours (it showed no value before Dec 12, 2026)', async () => {
     const address = parseAddress('/map?mode=capture&kind=thunderstorm&layer=wind&step=4', config);
     await site.load(address);
     const values = site.values(address, SHOWN_AT);
     const id = String(values.get('place.id' as never)?.raw ?? 'denver-co');
-    expect(read(values, id, 'wind')).toBeUndefined();
+    // RESTATED: was `toBeUndefined()`. The chip is the place's own hour of the step (tests/kind-country.test.ts).
+    expect(read(values, id, 'wind')).toBe(9);
+    expect(values.get(`city[${id}].wind` as never)?.text).toBe('9 mph');
+    expect(Math.round(Number(values.get('hour[5].wind' as never)?.raw))).toBe(9);
   });
 
   it('the time bar\'s labels (7.3): `bar[k].label` for the 25 steps, in the hours of the place in view with no zone letters', () => {
