@@ -184,6 +184,16 @@ describe('what stands inside the jars of Places', () => {
     expect(JARS.bolt.ease).toBeGreaterThanOrEqual(1);
   });
 
+  it('a mist is soft as made, at its top and at its two sides: no glass is asked to soften it', () => {
+    // Dec 12, 2026: in the jar that lifts on the way from Places to Now the mist is seen raw; whole to its sides and nearly
+    // whole to its top it stood there as a pale box. The outer wall's cover at the plate, a step in from its end, and the
+    // cover of the row under the top, both of the cover at the wall's middle at the plate.
+    const M = JARS.air.mist, A = JARS.air;
+    expect(Math.sin(Math.PI / A.steps) ** M.edge).toBeLessThan(0.1);
+    expect((1 / A.rows) ** M.fall * (1 + M.lump)).toBeLessThan(0.3);
+    expect(M.round).toBeGreaterThanOrEqual(0.5);
+  });
+
   it('the air a jar holds: the fog\'s, the storm\'s, the moon\'s and the sun\'s own, a wet one for a kind that rains, none for any other kind', () => {
     const A = JARS.air;
     expect(Object.keys(A.kinds)).toEqual(['fog', 'thunderstorm', 'clear_night', 'sunny']);

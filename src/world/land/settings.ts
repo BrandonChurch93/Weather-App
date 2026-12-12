@@ -608,6 +608,12 @@ export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.0345, grade:
  *   THE HAZE IN THE SUN'S JAR, A FIRST FORM (Dec 12, 2026, the same order; approved 16: a warm haze low in the sun's
  *   jar): the fog's form, lower and at less cover, in a warm colour kept under the frame's light's limit; in the
  *   third form warm by its own hue (`most`), not by what the limit left of it.
+ *   THE MIST, A SECOND FORM (Dec 12, 2026): the first (cover 0.7, 0.6, 0.6, `fall` 0.5, `round` 0.2, `edge` 0) is
+ *   whole to the jar's sides and nearly whole to its top. Behind a standing jar's glass, which bends and softens it,
+ *   that read as a mound; in the jar that lifts on the way from Places to Now, whose glass does not bend the frame, it
+ *   stood as a pale box with a hard top and hard sides from instant 40 to 80 (MEASURED by the air drawn red). Now the
+ *   cover falls sooner with height (`fall`), the outer wall thins toward its two ends (`edge`) and the top comes down
+ *   toward them (`round`): a low wide haze, soft at its top and its sides, seen raw or through the glass.
  *   THE DROPS ON THE GLASS, A FIRST FORM (Dec 12, 2026, the same order; approved 16: fine drops stand on every jar's
  *   glass, more on the rain's): `drops`: `count` small pale dots on the near half of a jar's wall (`wet`: on the jar
  *   of a kind that rains), each `sizeM` wide (least, most) and `tall` times as high, soft at its rim, covering `cover`
@@ -626,7 +632,7 @@ export const JARS = {
   bolt: { kind: 'thunderstorm', topShare: 1.12, share: 2.5, shape: 3, sideM: 0.02, wide: 1.1, ease: 2 },
   air: {
     rings: [0.985, 0.75, 0.5], tops: [0.8, 1, 0.9], steps: 24, rows: 5, waves: [1, 2], phase: [2.4, 1.7], lean: 0.45,
-    mist: { cover: [0.7, 0.6, 0.6], fall: 0.5, lift: 0.2, lump: 1.4, round: 0.2, rise: 0, edge: 0, most: 1, bumps: 0 },
+    mist: { cover: [0.9, 0.8, 0.8], fall: 1.4, lift: 0.2, lump: 1.4, round: 0.5, rise: 0, edge: 1.3, most: 1, bumps: 0 },
     kinds: {
       fog: { top: 0.52, colour: [32, 32.5, 34], most: 1.7, bumps: 2, cover: [0.75, 0.5, 0.5], fall: 1.3, lift: 0.1, lump: 1.4, round: 0.1, rise: 0, edge: 0.8 },
       thunderstorm: { top: 0.34, colour: [1.4, 1, 2.4] },
