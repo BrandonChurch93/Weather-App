@@ -669,7 +669,7 @@ export const VAPOUR = {
     // spent in a few pixels (steepest step 8.5 levels a row). One sitting, 2.5, 1.2, 0.6: 1.2 has no line (4.8) and
     // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
     // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
-    'fog-bank': { dense: 3, darkBase: 0.5, fill: 0.9, bright: 0.12 },
+    'fog-bank': { dense: 3, darkBase: 0.5, fill: 0.9, bright: 0.2 },
     // The haze off the hot sea and the smoke off the cold one (MOTION 3.17, 3.18), first makings: thin bodies with no
     // dark foot, lit by the frame's own light at its whole share. Starting numbers, read on Desktop Now, frame 180,
     // Dec 8: hot at 0.6 was a white slab on the water and at 0.1 is a pale veil; cold at 0.8 was a solid ribbon.
@@ -781,7 +781,7 @@ export const VAPOUR = {
     // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
     // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
     // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 2, travel: 0.14, even: 0.3, square: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 4, travel: 0.14, even: 0.3, square: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
     // THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17: "haze rises off the water in slow leaning
     // columns"; 3.18: "sea smoke at the horizon rises, leans and curls", a stream). First makings by the bank's own
     // way: a row of heaps on the floor of the box as the stage hands it (HEAPS), drawn long so that they join, crossed
@@ -797,8 +797,8 @@ export const VAPOUR = {
     // 5:22 AM (48 by 0.87 m, 143 by 4.0 m) the eye's fit by stills was 0.2845 and 0.2736, 0.3507 and 0.2338, so the
     // round words below stand for both. WHAT THEY ARE NOT: columns that rise (the read travels across, not up), and
     // no taller than their boxes (the stage's numbers, not moved here).
-    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.28, across: 0.27, section: 1.25, tile: 1, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
-    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 0.6, high: 0.35, across: 0.235, section: 1.25, tile: 1, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
+    'hot-haze': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.28, across: 0.27, section: 1.25, tile: 2, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
+    'cold-sea-smoke': { free: 1, join: 0.1, steps: 0.5, small: 1, high: 0.35, across: 0.235, section: 1.25, tile: 2, travel: 0.275, even: 0.4, under: 0.45, square: 1, masses: HEAPS },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; high?: number; across?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; even?: number; under?: number; square?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
