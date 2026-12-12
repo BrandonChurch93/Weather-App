@@ -23,6 +23,8 @@ import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { createEaser } from './easeLive';
+import { openFieldDoor } from './fieldDoor';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -73,6 +75,11 @@ export interface SourceValues extends Values, SceneValues {
   recent: boolean;
   /** The values of another place the set holds (a cell of Places, a row of Search). Undefined for a place it does not hold. */
   of(placeId: string): SourceValues | undefined;
+  /**
+   * The same values at another step of the Map's time bar (the keeper's seam of Dec 11, 2026): in a step's move the Map's chips
+   * cross from what they read at the step left (kit/spec/MOTION.md 8.2, City chips), and the values of one address hold one step.
+   */
+  step(at: number): SourceValues;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -249,6 +256,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const givenBytes = options.outsideBytes ?? null;
   const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (allowed(address) ? givenBytes(address) : null);
   const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
+  // The door of the world's drawers (./fieldDoor.ts): on a Live page they read the data repository's map fields by these same
+  // guarded calls; on a made page it is shut, so capture and the showcase never call out.
+  openFieldDoor(
+    loadedAt.data === 'live' && outside !== null && outsideBytes !== null
+      ? { json: (file) => outside(`${DATA_REPO}${file}`).catch(() => null), bytes: (file) => outsideBytes(`${DATA_REPO}${file}`).catch(() => null) }
+      : null,
+  );
   const held = new Map<string, Held>();
   const loading = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
@@ -953,6 +967,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return true;
   }
 
+  const ease = createEaser();
   function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
     const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
@@ -984,11 +999,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
-    if (cache !== null && cache.key === cacheKey) return cache.values;
+    // Live: a changed answer's raw numbers go to the stage eased (./easeLive.ts); a made page's values are handed as they are.
+    if (cache !== null && cache.key === cacheKey) return live ? ease(cache.values, worldMs, address.place) : cache.values;
     const clock = clockOf(address, key, live);
     const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
-    return made;
+    return live ? ease(made, worldMs, address.place) : made;
   }
 
   /** PLACES for Search: read once, when the first text is typed or a recent place is not in the set. */
@@ -1015,7 +1031,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of' | 'step'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1030,6 +1046,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock) : undefined);
       }
       return others.get(id);
+    };
+    // The same address at another step of the time bar, made once for these values.
+    const steps = new Map<number, SourceValues>();
+    const step = (at: number): SourceValues => {
+      if (!steps.has(at)) {
+        const there = { ...address, step: at };
+        steps.set(at, withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock));
+      }
+      return steps.get(at)!;
     };
     let rows: { id: string; name: string; state: string }[] | null = null;
     const theRows = () => {
@@ -1076,11 +1101,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       ids: (what) => (what === 'result' ? theRows().map((r) => r.id) : base.ids(what)),
       recent: !searching && options.opened !== undefined,
       of,
+      step,
     };
   }
 
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of'> {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -1132,7 +1158,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return values;
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of' | 'step'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));

@@ -59,12 +59,45 @@ describe("the dust's run along the glass", () => {
     let far = 0;
     for (let i = 0; i < points; i++) {
       const row = mesh.run[4 * i + 3]!, off = mesh.off[i]!;
-      if (row < STREAMS.three.length) expect(off).toBe(0);
+      if (row < STREAMS.three.length || row >= 2 * STREAMS.three.length) expect(off).toBe(0);
       else { expect(off).toBeGreaterThanOrEqual(0); expect(off).toBeLessThanOrEqual(1); far = Math.max(far, off); expect(mesh.run[4 * i + 2]!).toBeLessThanOrEqual(RUN.plume.full); }
     }
     expect(far).toBe(1);
     expect(RUN.plume.full).toBeLessThan(1);
     expect(RUN.tear).toBeGreaterThan(1);
     expect(RUN.clump.at).toBeLessThan(RUN.clump.to);
+  });
+
+  it('has a wide soft cloud along each run, begun upwind of the tail, wider than the veil, thinner than it, and gone by the run\'s end', () => {
+    const mesh = runMesh(2, 30), points = mesh.positions.length / 3, n = STREAMS.three.length;
+    for (let stream = 0; stream < n; stream++) {
+      const tail = streamWay(2, stream, RUN.cut[0], RUN.cut[1])[0]!;
+      let count = 0, left = Infinity, most = 0, first = -1, last = -1;
+      for (let i = 0; i < points; i++) {
+        if (mesh.run[4 * i + 3] !== stream + 2 * n) continue;
+        if (first < 0) first = i;
+        last = i; count++;
+        left = Math.min(left, mesh.positions[3 * i]!);
+        most = Math.max(most, mesh.run[4 * i + 2]!);
+      }
+      expect(count).toBe(2 * (RUN.cloud.steps + RUN.cut[0]));
+      expect(left).toBeLessThan(tail.x - 0.5 * RUN.cloud.before * 2);
+      expect(most).toBeCloseTo(RUN.cloud.full, 5);
+      expect(mesh.run[4 * first + 2]).toBe(0);
+      expect(mesh.run[4 * last + 2]).toBeLessThan(0.2 * RUN.cloud.full);
+    }
+    expect(RUN.cloud.wide).toBeGreaterThan(RUN.wideLeast);
+    expect(RUN.cloud.cover).toBeLessThan(1);
+    // The clouds are the mesh's first points: drawn first, under the veils and the plumes.
+    expect(mesh.run[3]).toBe(2 * n);
+  });
+
+  it('has dark specks that are round and smaller than their cells, fewer toward a plume\'s end', () => {
+    const [least, most] = RUN.grain.round;
+    expect(least).toBeGreaterThan(0);
+    expect(least).toBeLessThan(most);
+    expect(most).toBeLessThanOrEqual(1);
+    expect(RUN.grain.plumeSpecks).toBeLessThan(1);
+    expect(RUN.grain.specks).toBeLessThan(0.5);
   });
 });

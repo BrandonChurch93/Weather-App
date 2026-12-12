@@ -26,7 +26,9 @@ import {
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
+  NEAR_ROW_SHADOW,
   NEAR_SHADOW,
+  NEAR_VEIL,
   TYPE_SHADOW,
   TYPE_WHITE_VARIABLE,
   UNIT_GAP_PERCENT_PX,
@@ -112,6 +114,9 @@ function roleBlock(name: TypeRoleName): string {
 
 export function typeCss(): string {
   const [r, g, b] = TYPE_SHADOW.rgb;
+  // The shadow's colour at a share, times the gain a fading word's shadow wears (wordFade.ts); and the one soft shadow of every piece of type.
+  const shadeAt = (share: number): string => `rgb(${r} ${g} ${b} / calc(${share} * var(--type-shade-gain, 1)))`;
+  const ONE_SHADOW = `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s) * var(--type-shade, 1)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(TYPE_SHADOW.share)}`;
   return [
     '/* Written from roles.ts by typeCss() in css.ts. Do not edit by hand: change the table, then run WRITE_TYPE_CSS=1 npm run test -- type */',
     [
@@ -149,14 +154,26 @@ export function typeCss(): string {
     '.readingUnit.percent {\n  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}',
     '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
     `.white {\n  color: ${WHITE_COLOUR};\n}`,
-    '/* The near ground (settings.ts, NEAR_SHADOW): inside a box that wears it every word has, over its one soft shadow, a wide shadow by its own size and a close one, and every share of white is read as white. */',
+    '/* The near ground (settings.ts): inside a .near box every word has, over its one soft shadow, a wide weak shadow by its own size, every share of white is read as white, and the large numeral stands on a veil with no edge in place of the wide shadow; inside a .nearRow box (a day of the week row) a word has a wide and a close shadow and the shares stay. */',
+    `.near .type {\n  text-shadow: ${[ONE_SHADOW, ...Array.from({ length: NEAR_SHADOW.times }, () => `0 0 calc(${NEAR_SHADOW.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_SHADOW.share)}`)].join(', ')};\n}`,
     [
-      '.near .type {',
+      '.nearRow .type {',
       `  text-shadow: ${[
-        `0 calc(${TYPE_SHADOW.downPx}px * var(--type-s) * var(--type-shade, 1)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s) * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${TYPE_SHADOW.share} * var(--type-shade-gain, 1)))`,
-        ...Array.from({ length: NEAR_SHADOW.wide.times }, () => `0 0 calc(${NEAR_SHADOW.wide.blurEm}em * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${NEAR_SHADOW.wide.share} * var(--type-shade-gain, 1)))`),
-        ...Array.from({ length: NEAR_SHADOW.close.times }, () => `0 0 calc(${NEAR_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) rgb(${r} ${g} ${b} / calc(${NEAR_SHADOW.close.share} * var(--type-shade-gain, 1)))`),
+        ONE_SHADOW,
+        ...Array.from({ length: NEAR_ROW_SHADOW.wide.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.wide.blurEm}em * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.wide.share)}`),
+        ...Array.from({ length: NEAR_ROW_SHADOW.close.times }, () => `0 0 calc(${NEAR_ROW_SHADOW.close.blurPx}px * var(--type-s) * var(--type-shade, 1)) ${shadeAt(NEAR_ROW_SHADOW.close.share)}`),
       ].join(', ')};`,
+      '}',
+    ].join('\n'),
+    `.near .heroNumeral {\n  position: relative;\n  isolation: isolate;\n  text-shadow: ${ONE_SHADOW};\n}`,
+    [
+      '.near .heroNumeral::before {',
+      "  content: '';",
+      '  position: absolute;',
+      '  z-index: -1;',
+      `  inset: -${NEAR_VEIL.upEm}em -${NEAR_VEIL.sideEm}em;`,
+      '  pointer-events: none;',
+      `  background: radial-gradient(closest-side, ${NEAR_VEIL.stops.map(([out, part]) => `${shadeAt(Math.round(NEAR_VEIL.share * part * 1000) / 1000)} ${Math.round(out * 100)}%`).join(', ')});`,
       '}',
     ].join('\n'),
     `.near .type,\n.near .type * {\n  ${TYPE_WHITE_VARIABLE}: 1 !important;\n}`,

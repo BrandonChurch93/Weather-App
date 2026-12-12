@@ -14,8 +14,15 @@ import { nearClass } from '../../type';
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
 const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
 
-/** The ring's own type by its parts' names (src/ui/screens/now/): the hours with their degrees, and the word NOW. */
-const RING_TYPE = /^(hour:|own:now-mark)/;
+/**
+ * The parts whose words and numbers change with the kind, by their names (src/ui/screens/now/, reading/, shared/): the
+ * place with its date, the hero, a screen's headline, the hours with their degrees and the word NOW, the days, the
+ * readings and the facts, a reading page's value, line and sentence, the warning's line. In a change of kind these dip
+ * (`partShown`). A title, a drawing (the ring, a chart, a trace) and a touch area are the same on both sides and cross.
+ * The place's line dips too: the date and the hour differ between kinds (config/showcase.json: 11 of the 25 kinds
+ * stand on June 18 at 1:00 PM, the other 14 on other days or hours), and two dates crossed lie one over the other.
+ */
+const KIND_DIP = /^(hero|place|headline|hour:|day:|reading:|fact:|own:(now-mark|reading|line|sentence|warning))/;
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -44,14 +51,16 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from'][
  *   first; the screen under them stays.
  * - Place to place, 1 bar (9.3, "Beat 2: ... the numbers cross-fade"): through beat 2 the numbers of the place
  *   left go as those of the new place come, the two at once. Only on the screens whose numbers are the place's.
- * - Kind to kind: the words and numbers that change with the kind cross the same way, through the beat the
- *   vapour moves into the new outline (beat 2 of the bar; beat 1 of the 2-beat move under a finger), so no word
- *   steps. Only on the screens whose numbers are the place's.
- *   The ring's own type alone (`RING_TYPE`: the hours with their degrees, the word NOW) dips there instead, about
- *   the move's half, where the ring's icons change (the lead's ruling of Dec 8, 2026, 7:14 PM MT): the side left
- *   goes out over the second half of the vapour's beat and the side arrived at comes in over the first half of the
- *   beat the new glass clears, so two numbers never stand one over the other and the word NOW never stands at the
- *   new end's place while the icons stand at the old end's. Place to place keeps its cross for them (line 1130).
+ * - Kind to kind: the words and numbers that change with the kind (`KIND_DIP`: the hero, the place with its date,
+ *   the hours, the days, the readings and the like) dip about the move's half, where the vapour has moved into the
+ *   new outline and the ring's icons change: the side left goes out over the second half of the vapour's beat (beat
+ *   2 of the bar; beat 1 of the 2-beat move under a finger) and the side arrived at comes in over the first half of
+ *   the beat the new glass clears. So two numbers never stand one over the other (the hero's 84 over 82, seen by the
+ *   lead on Dec 11, 2026; the ring's by its ruling of Dec 8, 2026, 7:14 PM MT) and no word stands at the new end's
+ *   place while the icons stand at the old end's. Every other part (a title, a drawing), and whoever asks with no
+ *   part's name (the frame's cross of the two sides, the shade behind the type, a screen's icons), keeps the cross
+ *   through the vapour's beat, so nothing that is the same on both sides blinks. Only on the screens whose numbers
+ *   are the place's. Place to place keeps its cross for every part (line 1130).
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
  * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
  * `props.opening`).
@@ -93,7 +102,7 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null,
     // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
     const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
     if (!cross) return 1;
-    const clears = !places && part !== undefined && RING_TYPE.test(part) ? traveller(move, 'new-glass-clears') : null;
+    const clears = !places && part !== undefined && KIND_DIP.test(part) ? traveller(move, 'new-glass-clears') : null;
     if (clears) return leaving ? 1 - clamp01(2 * cross.share - 1) : clamp01(2 * clears.share);
     return leaving ? 1 - cross.share : cross.share;
   }
@@ -125,18 +134,17 @@ function kindDrawn(props: Pick<ScreenProps, 'address' | 'values'>): string | nul
 /**
  * The class of the near ground for a box of words drawn at this address with these values (src/ui/type/settings.ts,
  * `NEAR_ROUTES` and `NEAR_KINDS`): by the kind of the side drawn, so in a change of kind each side's words wear their own
- * and it comes and goes with them. None on every other screen and in every other kind.
+ * and it comes and goes with them; `part` names the part, for the week row's days. None on every other screen and in every other kind.
  */
-export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>): string | undefined {
+export function nearOf(props: Pick<ScreenProps, 'address' | 'values'>, part?: string): string | undefined {
   const address = props.address as ScreenProps['address'] | undefined; // a caller without an address (a part drawn alone) wears none
-  return address ? nearClass(address.route, kindDrawn({ address, values: props.values })) : undefined;
+  return address ? nearClass(address.route, kindDrawn({ address, values: props.values }), part) : undefined;
 }
 
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  const near = nearOf(props);
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={near}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address, part.name)} inControl={part.press !== undefined} near={nearOf(props, part.name)}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */
