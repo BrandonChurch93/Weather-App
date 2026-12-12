@@ -139,25 +139,22 @@ export function shortFraming(config: AppConfig, format: FitFrame & Pick<WorldFor
   };
   const whole = laid(room.y1);
   if (!now) return whole;
-  // Now: what falls from the showcase ends over the days (`nowFallY`; a line written by the screens' builder, Dec 12, 2026).
-  // The row it meets the sea on goes down as the room's foot does, so the foot is raised until that row clears the days.
+  // Now: what falls from the showcase ends over the days (`nowFallY`; lines written by the screens' builder, Dec 12, 2026).
+  // Where the whole room's picture lets it fall into the days, the picture is laid with that row on its limit and no larger than
+  // keeps the box under the hours row; where the days stand in one line the horizon is kept under the readings too, as far as
+  // the showcase keeps `nowLeastShare` of its size (settings.ts, `SHORT_ROOM`).
+  const rest = cameraConfig(config).now[format.layout];
   const fall = nowFallY(config, format.layout);
-  const most = format.height - SHORT_ROOM.nowDaysPx - SHORT_ROOM.nowFallClearPx;
-  const fallsAt = (framing: Framing): number => fall * framing.scale + framing.shiftY;
-  if (fallsAt(whole) <= most) return whole;
-  let clear: number = room.y0;
-  let over: number = room.y1;
-  for (let step = 0; step < SHORT_FALL_STEPS; step += 1) {
-    const mid = (clear + over) * HALF;
-    if (fallsAt(laid(mid)) <= most) clear = mid;
-    else over = mid;
-  }
-  // A frame so low that no foot clears the days keeps the whole room: the showcase is not laid at nothing.
-  return clear > room.y0 ? laid(clear) : whole;
+  const line = format.height >= SHORT_ROOM.nowLineFromPx;
+  const most = format.height - (line ? SHORT_ROOM.nowLinePx : SHORT_ROOM.nowDaysPx) - SHORT_ROOM.nowFallClearPx;
+  if (fall * whole.scale + whole.shiftY <= most) return whole;
+  const underHours = (most - room.y0 - SHORT_ROOM.nowFallClearPx) / (fall - box.y0);
+  const underReadings = line ? Math.max((most - SHORT_ROOM.nowSkyPx) / (fall - rest.horizonY), whole.scale * SHORT_ROOM.nowLeastShare) : whole.scale;
+  const scale = Math.min(whole.scale, underHours, underReadings);
+  // A frame so low that nothing clears the days keeps the whole room: the showcase is not laid at nothing.
+  if (!(scale > 0)) return whole;
+  return { scale, shiftX: (room.x0 + room.x1) * HALF - (box.x0 + box.x1) * HALF * scale, shiftY: most - fall * scale };
 }
-
-/** The halvings the room's foot is found by: 2^-40 of the room, far under a bit of a px. */
-const SHORT_FALL_STEPS = 40;
 
 /**
  * Where what falls from Now's showcase meets the sea, a row of the reference frame, CSS px: the sea's point right under the
