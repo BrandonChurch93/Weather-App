@@ -29,6 +29,28 @@ describe('a day sheet\'s relief', () => {
     expect(DECK_RELIEF.byKind.blizzard!.lean).toBeLessThanOrEqual(1);
     expect(SKY).toContain('* mix(1.0, uDeckLean, smoothstep(');
     expect(SKY.split('uDeckLean').length - 1).toBe(2);
+    // A heavy deck over its slot is a row's own too (hurricane): its under edge's height, its chart's count and the
+    // share of the noise in the edge, and the deck's share by channel over the edge; 0, 0, 0 and 1, 1, 1 elsewhere,
+    // where the sky is as it was.
+    for (const kind of Object.keys(showcase.kinds)) {
+      const u = sky(kind, 40), heavy = DECK_RELIEF.byKind[kind]?.heavy;
+      expect(u.uDeckHeavy.value, kind).toEqual(heavy ? [heavy.edge, heavy.finer, heavy.hang] : [0, 0, 0]);
+      expect(u.uDeckTint.value, kind).toEqual(heavy ? [...heavy.tint] : [1, 1, 1]);
+    }
+    expect(Object.entries(DECK_RELIEF.byKind).filter(([, row]) => row.heavy).map(([kind]) => kind)).toEqual(['hurricane']);
+    const heavy = DECK_RELIEF.byKind.hurricane!.heavy!;
+    expect(Number.isInteger(heavy.finer) && heavy.finer >= 1).toBe(true);
+    expect(heavy.edge).toBeGreaterThan(0);
+    expect(heavy.tint.every((v) => v > 0 && v < 1)).toBe(true);
+    // The deck is navy: it keeps most of the blue and least of the red.
+    expect(heavy.tint[2]).toBeGreaterThan(heavy.tint[1]);
+    expect(heavy.tint[1]).toBeGreaterThan(heavy.tint[0]);
+    expect(DECK_RELIEF.heavyEdge[0]).toBeLessThan(DECK_RELIEF.heavyEdge[1]);
+    expect(DECK_RELIEF.heavyRag.turns.every((n) => Number.isInteger(n))).toBe(true);
+    expect(SKY).toContain('if(uDeckHeavy.x > 0.0){');
+    expect(SKY).toContain('if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;');
+    expect(SKY).toContain(`sky *= mix(vec3(1.0), uDeckTint, smoothstep(${DECK_RELIEF.heavyEdge[0].toFixed(1)}, ${DECK_RELIEF.heavyEdge[1].toFixed(2)}, up.y / uDeckHeavy.x + uDeckHeavy.z * rag));`);
+    expect(SKY.split('uDeckTint').length - 1).toBe(2);
     for (const kind of Object.keys(DECK_RELIEF.byKind)) expect(showcase.kinds, kind).toHaveProperty(kind);
   });
 

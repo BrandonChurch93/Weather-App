@@ -98,6 +98,10 @@ uniform float uDeckThrough;
 uniform float uDeckLit;
 // The share of a day sheet's band kept at the frame's right (DECK_RELIEF lean, or the kind's own).
 uniform float uDeckLean;
+// A storm's heavy deck over its slot (DECK_RELIEF heavy): the sine of the height of the deck's under edge over the
+// line, the chart's own count round the compass and how far a mass hangs under the edge; the deck's own share by
+// channel over that edge. 0, 0, 0 and 1, 1, 1 in a kind with none.
+uniform vec3 uDeckHeavy, uDeckTint;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
@@ -637,6 +641,8 @@ float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
   // bearing closes on itself).
   float finer = mix(1.0, ${f(DECK_RELIEF.form.finer)}, form);
+  // A heavy deck's masses are the chart's own size (DECK_RELIEF heavy finer, a whole number too).
+  if(form > 0.5 && uDeckHeavy.y > 0.0) finer = uDeckHeavy.y;
   float az = safeAtan(up.x, -up.z) * finer;
   float h = log(y + ${f(DECK_SHUT.chart.floor)}) * finer;
   // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
@@ -690,6 +696,13 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
   }
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, uDeckLean, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
+  // A heavy deck (DECK_RELIEF heavy): over its under edge the sheet keeps the deck's own share by channel, so the
+  // band under it is a slot with an upper edge; the edge is where the height over the line and the frame's noise, read by bearing and height (heavyRag), sum to one, so it is ragged in lumps.
+  if(uDeckHeavy.x > 0.0){
+    float round = safeAtan(up.x, -up.z);
+    float rag = texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[0] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[0] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.61)).r + ${f(DECK_RELIEF.heavyRag.fine)} * texture(uNoise, vec3(round * ${f(DECK_RELIEF.heavyRag.turns[1] / (2 * Math.PI))}, up.y * ${f(DECK_RELIEF.heavyRag.turns[1] * DECK_RELIEF.heavyRag.tall / (2 * Math.PI))}, 0.23)).g - ${f(0.5 * (1 + DECK_RELIEF.heavyRag.fine))};
+    sky *= mix(vec3(1.0), uDeckTint, smoothstep(${f(DECK_RELIEF.heavyEdge[0])}, ${f(DECK_RELIEF.heavyEdge[1])}, up.y / uDeckHeavy.x + uDeckHeavy.z * rag));
+  }
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
   // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).

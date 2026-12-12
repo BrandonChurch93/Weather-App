@@ -396,6 +396,17 @@ export const DECK_SHEET = {
  * to 185 of 255 in its lowest 60 px and 19 to 79 above 160 px (half size, MEASURED). With this row Desktop reads
  * 145, 152, 155 at the line's left and 85, 95, 103 at its right, 30, 42, 56 at the top. LACKS: the gap is weaker at
  * the right (lean, shared by every row), the masses are small puffs where the picture has one heavy rolled deck.
+ * hurricane's HEAVY DECK (a second first form, Dec 11, 2026, film shot 19, where the sky stood a pale grey with faint
+ * small puffs): heavy, a row's own: over its under edge (edge, the sine of its height over the line) the sheet keeps
+ * the deck's own share by channel (tint), so the band is a slot under a dark navy deck; the edge is where the height
+ * and the frame's noise read by bearing and height (heavyRag; hang, its share) sum to one between heavyEdge, so it is
+ * ragged in lumps (read by the bearing alone it drew a row of teeth, seen); finer, the chart's count for this row
+ * (1: masses twice the day sheets' size). The band's lean is its own (1.15: the picture's slot is brightest at the
+ * right). MEASURED on Desktop with the interface off, left and right at 10 px over the line, then left at 160 px and
+ * at the top: 162, 164, 165 and 168, 170, 171; 67, 88, 106; 16, 33, 51; the picture 147, 160, 168 and 163, 170, 173
+ * (217, 211, 202 at its brightest); 36, 57, 76; 24, 46, 68. LACKS: the slot is one grey with no cream at the right and
+ * half the picture's height there; its edge is soft lumps that do not move; the deck's masses are large soft puffs,
+ * not rolled shelves.
  * tornado (a FIRST FORM, Dec 11, 2026; the sky was one plain navy fall with no mass and no gap, film shot 18): the
  * storm's sheet with dark hollows and a pale warm gap over the line, toward the approved Showcase Tornado, whose sky
  * reads 190, 185, 155 of 255 in its lowest 100 px and 8, 20, 20 at its top (half size, MEASURED). The band's gains
@@ -425,16 +436,18 @@ export const DECK_RELIEF = {
   form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
+  heavyEdge: [0.8, 1.12] as readonly [number, number],
+  heavyRag: { turns: [6, 18] as readonly [number, number], tall: 2.5, fine: 0.5 },
   byKind: {
     cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
     rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
     heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
-    hurricane: { dark: 0.6, light: 1.1, lit: 1, band: [9.4, 7.8, 5.5], up: 0.09 },
+    hurricane: { dark: 0.5, light: 2.1, lit: 1, band: [18, 13.4, 9.2], up: 0.12, lean: 1.15, heavy: { edge: 0.1, finer: 1, hang: 2.6, tint: [0.5, 0.68, 0.85] } },
     tornado: { dark: 0.5, light: 1.6, lit: 1, band: [52, 25, 6.3], up: 0.045 },
     ice: { dark: 0.5, light: 1.5, lit: 1, band: [17, 6.5, 2.6], up: 0.04 },
     smoke: { dark: 0, light: 0, lit: 1, band: [1.6, 1.5, 1.4], up: 0.05 },
     blizzard: { dark: 0, light: 0, lit: 1, band: [22, 9.5, 6.3], up: 0.065, lean: 0.8 },
-  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number }>>,
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number; lean?: number; heavy?: { edge: number; finer: number; hang: number; tint: readonly [number, number, number] } }>>,
 } as const;
 
 /**
