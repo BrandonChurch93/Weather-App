@@ -41,7 +41,7 @@ export const BANKS = {
    * sheet begins at `from` and is whole at `to` of it, the lowest sheet first and the highest second: a higher sheet
    * stands further inland, so a bank slopes down to the coast and its top does not hang over the sea. Starting numbers.
    */
-  inland: { reach: 0.05, from: [0.46, 0.68] as readonly [number, number], to: [0.6, 0.94] as readonly [number, number] },
+  inland: { reach: 0.025, from: [0.42, 0.56] as readonly [number, number], to: [0.56, 0.86] as readonly [number, number] },
   /** THE SOFT EDGE: the cover is spread over this share of the field's width before a bank is cut from it, so a bank's edge does not follow the field's own cells. A starting number. */
   spread: 0.012,
   /** The pictures held at once (one an hour shown). */
