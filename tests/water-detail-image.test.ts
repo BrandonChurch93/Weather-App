@@ -12,7 +12,7 @@ import type { Layout } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { WATER } from '../src/world/water/settings';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { STAND, standDepths, standFoot, standsOver, standTight } from '../src/world/water/stand';
+import { STAND, standDepths, standFoot, standsOver, standTight, standWeek } from '../src/world/water/stand';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -131,14 +131,27 @@ describe('the detail pages hold an image in the water', () => {
     for (const route of ['', 'tonight']) expect(standFoot(frameOf(route, 'iphone').objects), route).toBe(0);
   });
 
+  it('on Week the pillars\' images are whole at their feet and quiet by the top of the week\'s words, on every size', () => {
+    // READ off the approved pictures, shares of the frame's height from the foot: the pillars' feet / the top of the words.
+    const READ = { desktop: [0.21, 0.154], ipad: [0.25, 0.134], iphone: [0.273, 0.18] } as const;
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const [low, high] = WATER.tightFoot.week[layout];
+      expect(low, `${layout}: at least by the top of the words`).toBeGreaterThanOrEqual(READ[layout][1]);
+      expect(high, `${layout}: whole at the feet`).toBeLessThanOrEqual(READ[layout][0] + 0.01);
+      expect(high).toBeGreaterThan(low);
+      expect(standWeek(frameOf('week', layout).objects), layout).toBe(true);
+    }
+    for (const route of ['', 'tonight', 'sun', 'moon']) expect(standWeek(frameOf(route, 'desktop').objects), route).toBe(false);
+  });
+
   it('the sea dims the tight image by the frame\'s height before it is laid in, and the pipeline sends the layout\'s share', () => {
     const WATER_FRAG = backgroundFrag(5, [1, 1]);
     const dim = WATER_FRAG.indexOf('mTight.rgb *= mix(1.0,'), laid = WATER_FRAG.indexOf('m = mix(m, mTight, uTight);');
     expect(dim).toBeGreaterThan(0);
     expect(laid).toBeGreaterThan(dim);
-    expect(WATER_FRAG.slice(dim, laid)).toContain('uTightFoot * (1.0 - smoothstep(');
+    expect(WATER_FRAG.slice(dim, laid)).toContain('uTightFoot.x * (1.0 - smoothstep(uTightFoot.y, uTightFoot.z, vUv.y)');
     expect(WATER_FRAG.slice(dim, laid)).toContain('vUv.y');
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain('bgMat.uniforms.uTightFoot.value = standFoot(frame.objects) * WATER.tightFoot.share[layout];');
+    expect(pipeline).toContain('.set(week ? 1 : standFoot(frame.objects) * WATER.tightFoot.share[layout], band[0], band[1]);');
   });
 });

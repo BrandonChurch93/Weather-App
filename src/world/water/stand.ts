@@ -68,6 +68,11 @@ export function standFoot(objects: readonly StoodObject[]): number {
   return objects.some((o) => STAND.detailParts.includes(o.part)) ? 1 : 0;
 }
 
+/** True where Week's pillars stand in the frame: their images are quiet behind the week's words by Week's own band (see settings, tightFoot.week). */
+export function standWeek(objects: readonly StoodObject[]): boolean {
+  return objects.some((o) => STAND.sinkParts.includes(o.part));
+}
+
 /**
  * The share of a standing thing's image that is its tight image, cut by the waves, and not the soft column: 1 on a frame whose standing
  * bodies are Tonight's hours alone (no plate, no sculpture: the approved Tonight pictures show each hour's image under it, broken by the
