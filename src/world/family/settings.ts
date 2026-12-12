@@ -181,7 +181,13 @@ export interface RibbonSet {
 /**
  * THE GUEST CODES' OWN BODIES, GROUP 2 (the lead's order of Dec 11, 2026, 4:04 PM MT, D516), first forms, read by eye on the four approved cuts.
  * I21 Blizzard: the white cloud up and left, three ribbons sweeping down to the right from under it (`ribbons`, `WIND`'s shape of row, cut less fine: the cloud and three flakes leave them few triangles),
- * and three flakes where the picture has them, [across, up, height] in shares of the span. NOT YET: the flakes riding the ribbons, the running light.
+ * and three flakes where the picture has them, [across, up, height] in shares of the span.
+ * `ride` (kit/spec/MOTION.md, the icons' table, I21: "`ribbons`, 8 passes per loop. The 3 flakes ride the ribbons from tail to curl, turning as they go"; small: "Light runs along the ribbons"; until
+ * Dec 12, 2026 the three flakes stood still): each flake rides its own ribbon's line from the tail under the cloud to the curl, `perLoop` rides a loop (the ribbons' passes), each flake a third of a
+ * ride behind the last. The picture's place is a point of each ride: a flake the picture has beyond its ribbon's curl rides the line in `lineShare` of the ride, is thrown from the line's end through
+ * its place and `past` as far again; a flake the picture has on its ribbon rides the line, lifted to pass through its place. It grows from nothing over the first `grow` of the ride and thins to
+ * nothing over the last `fade`, so it is whole at its place; it rolls the way it goes, `turns` of a turn a ride. At the small scale and under reduced motion the flakes stand at the picture's places.
+ * No mesh, no dress and no program is made by the ride: a place for each flake of the one draw. NOT YET: the running light.
  */
 export const BLIZZARD = {
   cloudShare: 0.82,
@@ -196,6 +202,7 @@ export const BLIZZARD = {
     lineSteps: { medium: 4, small: 3 }, curlSteps: { medium: 7, small: 5 }, around: { medium: 5, small: 3 },
   } as RibbonSet,
   flakes: [[0.17, -0.02, 0.17], [0.37, -0.1, 0.17], [-0.14, -0.22, 0.17]],
+  ride: { perLoop: 8, lineShare: 0.7, past: 0.5, grow: 0.15, fade: 0.1, turns: 0.5 },
   /** The ribbons' pale body, as a share of the bolt's cover (as I25's). */
   cover: 0.45,
 } as const;

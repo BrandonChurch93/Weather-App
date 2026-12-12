@@ -561,9 +561,12 @@ export function movedMesh(mesh: FamilyMesh, x: number, y: number): FamilyMesh {
   return { ...mesh, positions };
 }
 
-/** I21's flakes (`BLIZZARD.flakes`): I20's flake at each place, [across, up, height] in shares of the span, one mesh about the icon's middle. */
+/**
+ * I21's flakes (`BLIZZARD.flakes`): I20's flake at each place, [across, up, height] in shares of the span, one mesh about the icon's middle. The mesh names each flake as a piece (`pieced`),
+ * each where the picture has it, so the drawer may carry each one along its ribbon by a place of its own in the one draw (settings: BLIZZARD.ride).
+ */
 export function blizzardFlakesMesh(spanM: number, scale: Scale): FamilyMesh {
-  return merge(BLIZZARD.flakes.map(([x, y, tall]) => movedMesh(flakeMesh(tall * spanM, scale), x * spanM, y * spanM)));
+  return pieced(BLIZZARD.flakes.map(([x, y, tall]) => movedMesh(flakeMesh(tall * spanM, scale), x * spanM, y * spanM)));
 }
 
 /** I24's icicles (`FREEZE.icicles`): each a rod hung point down from `FREEZE.top`, widest at its root, [across, length, root radius] in shares of the span; one mesh about the icon's middle. */

@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
+import { BLIZZARD, CLOUD, CRYSTAL, DROPS, DRIP_CUE, FLAKE, FREEZE, GUEST_MOVES, ICICLES, ICON, KIND_FLARE, MERCURY, MOON, PLATE, SUN, BOLT, BURSTS } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -164,6 +164,24 @@ export function icicleDrip(events: readonly { name: string; share: number; waiti
 export const barSlide = (bar: number, loop: number, reduced: boolean): number => (bar % 2 === 0 ? 1 : -1) * GUEST_MOVES.bars.slideShare * (reduced ? GUEST_MOVES.bars.reducedShare : 1) * Math.sin(TURN * GUEST_MOVES.bars.cycles * loop);
 /** I32's large flake's turn, radians (settings: GUEST_MOVES.crystal): one arm's spacing a loop, so the loop's end is its start; none under reduced motion. */
 export const flakeTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : (TURN / FLAKE.arms) * GUEST_MOVES.crystal.turnsPerLoop * loop);
+/**
+ * Where a flake of I21 rides at this share of the loop (settings: BLIZZARD.ride): its middle across and up in shares of the span about the icon's middle, its roll in radians (clockwise, the way
+ * it goes) and its size as a share of its own. Along its ribbon's line from the tail, then (a flake the picture has beyond the curl) thrown from the line's end through the picture's place and on;
+ * nothing at the ride's start and end, whole at the picture's place. At the small scale and under reduced motion: the picture's place, whole, unturned.
+ */
+export function flakeRide(n: number, loop: number, small: boolean, reduced: boolean): { x: number; y: number; turn: number; size: number } {
+  const R = BLIZZARD.ride, [px, py] = BLIZZARD.flakes[n];
+  if (small || reduced) return { x: px, y: py, turn: 0, size: 1 };
+  const { from, to, sag } = BLIZZARD.ribbons.ribbons[n], s = fract(loop * R.perLoop - n / BLIZZARD.flakes.length);
+  const line = (u: number): [number, number] => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + sag * Math.sin(Math.PI * u)];
+  let x: number, y: number;
+  if (px > to[0]) {
+    if (s <= R.lineShare) [x, y] = line(s / R.lineShare);
+    else { const k = ((s - R.lineShare) / (1 - R.lineShare)) * (1 + R.past); x = to[0] + (px - to[0]) * k; y = to[1] + (py - to[1]) * k; }
+  } else { [x, y] = line(s); y += py - line((px - from[0]) / (to[0] - from[0]))[1]; }
+  const ease = (k: number) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+  return { x, y, turn: -TURN * R.turns * s, size: ease(s / R.grow) * ease((1 - s) / R.fade) };
+}
 /** I34's and I35's spiral's turn, radians, counter-clockwise (settings: GUEST_MOVES.spiral): half a turn a loop, and its two arms are alike, so the loop's end is its start; none under reduced motion. */
 export const spiralTurn = (loop: number, reduced: boolean): number => (reduced ? 0 : TURN * GUEST_MOVES.spiral.turnPerLoop * loop);
 
