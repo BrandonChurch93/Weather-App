@@ -11,6 +11,7 @@
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, fitScale } from '../camera';
 import { fallByCloud, fallUnderCloud, mapAir, mapFallHeard } from './fall';
+import { cloudSizeAt, fallsAt, mapHourTold } from './hour';
 import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf, mapViewAsked } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
@@ -31,8 +32,10 @@ function cloudSeat(input: SceneInput): { middle: [number, number, number]; width
     const over: [number, number, number] = [ground[0], ground[1] + HURRICANE.midOverLandM, ground[2]];
     return { middle: over, widthM: widthM * HURRICANE.widthShare, under: [over[0], over[1] - HURRICANE.thickM / 2, over[2]] };
   }
+  // By the hour (./hour.ts): the cloud is as large as the share of sky the values tell, about the same middle; with no word, whole.
+  const size = cloudSizeAt(mapHourTold(input.values)) ?? 1;
   const middle: [number, number, number] = [0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
-  return { middle, widthM, under: [middle[0], middle[1] - (widthM * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
+  return { middle, widthM: widthM * size, under: [middle[0], middle[1] - (widthM * size * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
 }
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
 const fallOf = (input: SceneInput, object: WorldObject): WorldObject => { const seat = cloudSeat(input); return fallUnderCloud(object, seat.under, seat.widthM, input.format.layout); };
@@ -57,16 +60,19 @@ export default defineScene({
     // weather is born. A whole land and every capture page: as staged.
     const heard = mapFallHeard();
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
-    const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
+    // BY THE HOUR (./hour.ts; D577): a hurricane keeps its own; else the place's cloud and what falls under it follow the values' two words.
+    const hurricane = address.kind === HURRICANE.kind;
+    const hour = mapHourTold(input.values);
+    const clouded = hurricane || cloudSizeAt(hour) !== null;
+    const objects: WorldObject[] = (hurricane ? worldOf(input) : fallsAt(worldOf(input), hour, clouded)).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
     objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, hours: address.step, temperature: address.layer === 'temperature' ? 1 : 0, wind: address.layer === 'wind' ? 1 : 0, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, view), landHighM: LAND_HIGH_SHARE * camera.map.slabWidthM }, slab.rotation));
     // The cloud banks, on the Cloud layer alone (src/world/cloud-banks/): one object the size of the slab, where the slab is; they ride it (`RIDES_THE_SLAB`).
     if (address.layer === 'cloud') objects.push(box(UNIT, 'map.banks', 'map-cloud-banks', slab.position, slab.box, { layer: address.layer }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     // A hurricane is its own body over its own place (a first form, Dec 11, 2026): the glass spiral of Now's hurricane laid flat over
     // the land, turning, with the kind's rain under it; Denver's cloud and the warned storms' cells are not staged beside it.
-    const hurricane = address.kind === HURRICANE.kind;
     if (hurricane && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.hurricane', 'hurricane-spiral', seat.middle, [cloudWidth, cloudWidth * HURRICANE.heightShare, HURRICANE.thickM], { place: HURRICANE.place, phase: 0 }, HURRICANE.turnDeg));
-    else if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', seat.middle, [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
+    else if (clouded && CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', seat.middle, [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
     // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values whose place they tell, over
     // that place on the slab; a storm with no place told has no cell, and with no values there is no storm (settings.ts says why).
