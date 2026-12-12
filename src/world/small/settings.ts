@@ -102,9 +102,15 @@ export const TONIGHT_CUE = { name: 'glint', on: 'tonight, hour sculptures', ever
  * lengths of the shortest mark; `ends`: the share of its way over which a point comes and goes; `amount`: the light whole; `night`: the share of it kept by night; `rgb`: its own
  * colour (linear), held against the hour as the small things' own lights are (./ownlight.ts). Starting numbers, by eye: no approved picture shows the points.
  * BY NIGHT no sun stands on the arch (kit/spec/SCREENS.md, Sun: "at night it rests under the water line at the foot it will rise from"): the points then start at that foot, the left
- * one, and go one way over the whole arch to the other foot, at the share `night` of their light. NOT MADE: the sun's glow under the water at that foot.
+ * one, and go one way over the whole arch to the other foot, at the share `night` of their light.
+ * THE SUN'S GLOW AT THAT FOOT BY NIGHT (`glow`; MOTION 6.4, Numbers: "Outside sunrise to sunset the sun rests just under the water at the nearer foot as a glow beneath the surface";
+ * "the core light (6%, once per loop, (start))"), a first form of the same day, DECIDED BY THE SMALL THINGS' BUILDER: one standing light of the arch's own in the leg's glass at the
+ * water line of the foot the sun will rise from, so the foot and its image in the water glow warm where the sun rests. `radius`: its soft radius in lengths of the shortest mark;
+ * `amount`: its light (not lowered by `night`: it is the night's own); `breath`: the share it rises and falls by, once a loop (kept with reduced motion: "Core light kept").
+ * NOT MADE: a glow in the water itself (the water's); the sun sinking or rising through the water line and its `ring`; the foot is the left one always (SCREENS: "the foot it will
+ * rise from"), not MOTION's "nearer foot".
  */
-export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9] } as const;
+export const ARCH_LIGHTS = { part: 'arch', sun: 'arch-sun', each: 2, reduced: 1, radius: 1.6, ends: 0.12, amount: 0.5, night: 0.5, rgb: [1.6, 1.3, 0.9], glow: { radius: 3.5, amount: 0.45, breath: 0.06 } } as const;
 /**
  * THE MOON'S STARS ALIVE (./moonstars.ts; kit/spec/MOTION.md 6.5: "`hover` and `turn` at full"; "`twinkle`: 4 per schedule, 1 beat, one star at a time"; Reduced motion: "No
  * `twinkle`"). A FIRST FORM, Dec 12, 2026, DECIDED BY THE SMALL THINGS' BUILDER (the lead on hold, the stage's builder idle). THE HOVER: the stars inside the ball ride the ball's own
