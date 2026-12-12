@@ -88,8 +88,17 @@ export const TOWER = {
   inside: {
     anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
     column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
-    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 27, cover: 0.94, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 8, cover: 0.35, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
+  /**
+   * THE LIT CORE (the lead's eye of Dec 11, 2026, 4:17 PM MT: clear glass round a lit core with a bolt, where frosted grey
+   * balls stood; kit/spec/MOTION.md 8.3: lit from inside). `restAmount`: the band of the lightning's own colour that stands
+   * up the tower's axis in every frame, between strikes too, as wide as the strike's (`bolt.glowWideShare`). `crawl`: the
+   * page's `lightning.glow`, a violet light climbing the tower with no stroke: a short band `longShare` of the channel's
+   * length, `amount` at the middle of its climb, none at its two ends. With it the cloud inside stands thinner and dimmer
+   * (`inside.cover` 0.35 for 0.94, `inside.bright` 8 for 27; read on four trial sets of stills, Desktop, 5:05 PM MT).
+   */
+  core: { restAmount: 0.25, crawl: { amount: 1.2, longShare: 0.3 } },
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
