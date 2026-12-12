@@ -885,6 +885,18 @@ float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 -
 // the sun's own colour to nothing with no cut line.
 // Only a sun that stands ahead of the eye shows through the rim. The ONE sun of light():
 // its colour and strength, zero when it gives none.
+// farHeart: the heart of the sun on the far rim of the large cloud (GLASS.farHeart). The light of the low sun crosses the hollow
+// body and gathers in the wall on the side turned from it, below the middle of the lobe: the third flare of the picture.
+// The form of sunCore about the place straight across from the sun (lowered by a named share of the up direction),
+// with its own gain, half angle and tightness and the place and reach of sunCore in the wall. The ONE sun of light().
+// Its numbers stand at 0 on every body but the wall of the large cloud, so nothing is drawn there.
+uniform vec4 uFarHeart;
+float farHeart(vec3 V, vec3 Ns, vec3 S, float place){
+  vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
+  vec3 at = safeNormalize(safeNormalize(up) * uFarHeart.z - safeNormalize(side));
+  float q = max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uFarHeart.y + (place - uSunCoreAt.x) * (place - uSunCoreAt.x) * uSunCore.z;
+  return uFarHeart.x * max(dot(S, V), 0.0) * step(1e-6, dot(side, side)) * (1.0 / ((1.0 + uFarHeart.w * q) * (1.0 + uFarHeart.w * q))) * (1.0 - smoothstep(1.0 - uSunCoreAt.y, 1.0, sqrt(q)));
+}
 float sunCore(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(side) + safeNormalize(up) * uSunCoreLift);
@@ -1186,6 +1198,7 @@ ${own.slabTop && own.slabLight ? SLAB_TOP_SUN : ''}  vec3 refl = env(rd) * uShee
   float seamAt = 0.0;
   float massCover = 0.0; // the vapour's cover behind this pixel (the large cloud's; none elsewhere)
   float sunFar = 0.0;
+  float farGlow = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V; float faceLow = 1.0;
 ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, premultiplied colour and cover; none where the ray enters no hollow\n' : ''}  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
@@ -1290,6 +1303,7 @@ ${own.small ? (own.slabFoot ? slabFoot : (text: string) => text)(own.slabRoll ? 
   float facePlace = mix(place, max(place, uLineSecond.x + uFaceLook.z), seamAt * uSeamFace);
   look = wallLook(V, Nh, place); faceLow = mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0))); face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * faceLow;
   sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);
+  farGlow = farHeart(V, Ns, L.sunDir, place) * (1.0 - seamAt); // the heart of the far rim: on the free outline alone
   // With it a warm fill of the whole wall there (falling off over the last named share of the wall), kept more closely
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
@@ -1455,6 +1469,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart * vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})) + skyCol * (uSkyLine.x * skyShare);
   lines += sunNow * (sunHeart * smoothstep(${glslFloat(GLASS.sunCore.white[0] * GLASS.sunCore.gain)}, ${glslFloat(GLASS.sunCore.white[1] * GLASS.sunCore.gain)}, sunHeart)) * (vec3(1.0) - vec3(${GLASS.sunCore.hue.map(glslFloat).join(', ')})); // the heart goes to the sun light whole at its middle: a white core, the hue round it (GLASS.sunCore.white)
+  lines += sunNow * farGlow * vec3(${GLASS.farHeart.hue.map(glslFloat).join(', ')}); // the heart of the far rim in its own hue (GLASS.farHeart)
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn * min(skyShare, 1.0)); // on the wall's own lines: a curl along the outline, not a stick
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
 ${own.fire ? '  lines *= fireWall;\n' : ''}  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)

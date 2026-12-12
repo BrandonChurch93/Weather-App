@@ -117,6 +117,17 @@ export function sunCore(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
+/** farHeart: the sun's heart on the large cloud's far rim (GLASS.farHeart; see ./shaders.ts): sunCore's form about the place straight across from the sun, lowered by its lift, in its own hue. */
+export function farHeart(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
+  const c = GLASS.sunCore, f = GLASS.farHeart, t = dot(S, V), side: V3 = [S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t];
+  if (dot(side, side) < 1e-6) return [0, 0, 0];
+  const sn = norm(side), up = norm([-V[0] * V[1], 1 - V[1] * V[1], -V[2] * V[1]]);
+  const at = norm([up[0] * f.lift - sn[0], up[1] * f.lift - sn[1], up[2] * f.lift - sn[2]]);
+  const half = (f.halfDeg * Math.PI) / 180, q = Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + ((place - c.at) * (place - c.at)) / (c.reach * c.reach);
+  const k = f.gain * Math.max(t, 0) * (1 / ((1 + f.tight * q) * (1 + f.tight * q))) * (1 - smooth(1 - c.end, 1, Math.sqrt(q)));
+  return [sun[0] * k * f.hue[0], sun[1] * k * f.hue[1], sun[2] * k * f.hue[2]];
+}
+
 /** sunLine's forward lobe about the sun's direction: view ray V, the face's direction N, the way to the sun S (unit). */
 export function lineLobe(V: V3, N: V3, S: V3): number {
   const h = norm([V[0] + N[0] * GLASS.sunLine.turn, V[1] + N[1] * GLASS.sunLine.turn, V[2] + N[2] * GLASS.sunLine.turn]);

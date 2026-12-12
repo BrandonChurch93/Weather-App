@@ -176,6 +176,14 @@ export const GLASS = {
   // sun's light whole, so the middle clips white and the glow round it keeps the hue.
   sunCore: { gain: 60, halfDeg: 14, at: 0.6, reach: 0.7, tight: 6, end: 0.5, lift: 0.3, seam: 0.0, hue: [1.0, 0.24, 0.1], white: [0.3, 0.8] }, // hue before, 7:17 PM MT (the lead: "the flare toward the picture's red"): [1.0, 0.35, 0.18]
   sunGlint: { gain: 30, tight: 400.0 },
+  // farHeart (Dec 12, 2026, 1:20 AM MT): the sun's heart on the large cloud's FAR rim. Approved Desktop 01 carries a
+  // third flare low on the right front lobe's rim, straight across the body from the low sun: white at its middle
+  // (251, 254, 248 at 1770, 670) and pale cream some 30 px round it; ours had a thin warm line there and no heart.
+  // sunCore's form on the side turned from the sun: gain, halfDeg and tight as sunCore's, lift the share of the up
+  // direction its place is moved by (under 0: below the lobe's middle, where the picture's stands). It takes
+  // its own hue of the sun's light (the picture's is pale cream where the near flares are red: 251, 230, 218 beside
+  // the core), and stands on the large cloud's wall alone (the pipeline's cloudWallU). A first form.
+  farHeart: { gain: 35, halfDeg: 14, lift: -0.45, tight: 14, hue: [1.0, 0.8, 0.65] },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
   // the ring's own half width as a share of that radius.
