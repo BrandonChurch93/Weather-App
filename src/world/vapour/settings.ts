@@ -641,8 +641,17 @@ export const VAPOUR = {
     rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1, haze: 0.27 },
     fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
-    rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
-    heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
+    // THE RAIN'S BODIES STAND DARK (Dec 12, 2026, 7:08 AM MT, order 278; pictures Rain and Heavy Rain: a dark grey mass
+    // and a charcoal one, each filling the whole glass). SEEN on main 109063f1, Desktop Now, frame 240: both bodies
+    // white swirls with the pale sky showing between them. MEASURED there, the middle of the body at 960 by 540 (a box
+    // of 110 by 50 px): Heavy Rain 133,145,159 against the picture's 14,25,35; Rain 203,207,212 against 90,105,118.
+    // Lowering the light alone left pale gaps (heavy 76,87,100 at bright 0.1): the gaps were the sky through a thin
+    // body, so the body is made dense and its right lobes' haze raised, then its light lowered. Now: Heavy Rain
+    // 63,72,84, Rain 160,165,173 (the box takes in the glass's own pale rims). Old rows: rain 1.6, 0.45, 1.1, 0.85;
+    // heavy_rain 2.2, 0.6, 1.2, 0.7. Fog keeps heavy rain's OLD body (its row below). Still to come: billows with lit
+    // edges in place of the swirls.
+    rain: { dense: 4, darkBase: 0.6, fill: 1.6, bright: 0.15, haze: 5 },
+    heavy_rain: { dense: 6, darkBase: 0.8, fill: 1.8, bright: 0.05, haze: 8 },
     // THE STORM'S BODY STANDS (Dec 12, 2026, 2:51 AM MT, order 278; picture Thunderstorm: a dark billowed mass fills the
     // whole glass). SEEN on main, Desktop Now, frame 240: the body near black, the right lobes empty. bright 0.6 to
     // 1.5, so the mounds read as violet-grey masses; near 0.2 to 0.08, so the flash's own light in the body is what it

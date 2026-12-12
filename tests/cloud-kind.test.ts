@@ -175,6 +175,18 @@ describe('settings by kind: uniforms, one program', () => {
     expect(fog).toBeLessThan(pale * 0.2);
   });
 
+  // THE RAIN'S BODIES STAND DARK (order 278, Dec 12, 2026; pictures Rain and Heavy Rain).
+  it("the rain's bodies stand dark and whole: heavy rain's march is darker than rain's, rain's darker than cloudy's and rainbow's, each denser than cloudy's and with more of the right lobes' haze; neither takes a share of the small lights", () => {
+    const k = VAPOUR.kinds, heavy = sumOf('heavy_rain', L), rain = sumOf('rain', L), cloudy = sumOf('cloudy', L), pale = sumOf('rainbow', L);
+    expect(heavy).toBeGreaterThan(0);
+    expect(heavy).toBeLessThan(rain); expect(rain).toBeLessThan(cloudy); expect(rain).toBeLessThan(pale * 0.5);
+    expect(k.heavy_rain.bright).toBeLessThan(k.rain.bright); expect(k.rain.bright).toBeLessThan(k.cloudy.bright);
+    expect(k.heavy_rain.dense).toBeGreaterThan(k.rain.dense); expect(k.rain.dense).toBeGreaterThan(k.cloudy.dense);
+    expect(kindSet('heavy_rain').haze).toBeGreaterThan(kindSet('rain').haze); expect(kindSet('rain').haze).toBeGreaterThan(1);
+    expect(kindSet('rain').near).toBe(0); expect(kindSet('heavy_rain').near).toBe(0); // no second program
+    expect(k.heavy_rain.sunGain).toBeUndefined(); expect(k.rain.sunGain).toBeUndefined(); // the sun's gain is not raised
+  });
+
   it('the model reads every number of the row: each one changed alone changes the march', () => {
     const base = sumOf('rainbow', L);
     expect(base).toBeGreaterThan(0);
