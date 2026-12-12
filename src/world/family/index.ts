@@ -211,6 +211,12 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   return { ...solid, ...piece.wall };
 }
 
+/**
+ * The dress of a piece the plates' drawer draws: a carried icon (`standOf`) is drawn `grow` times as large, so the glass's two world lengths (the fire's ball, the vapour's masses) go by the model's scale
+ * (`sized`; at rest the scale is 1 and the dress is as made, to the bit). A piece drawn nearer the eye (`nearerM`) has a scale of its own at rest and keeps its dress as it was.
+ */
+const carried = (piece: IconPiece, dress: GlassDressOptions): GlassDressOptions => (piece.nearerM ? dress : { ...dress, sized: true });
+
 /** The week row's sun in its own dress (`SUN.row`, where the numbers and their measure stand): the icon's dress with the row's numbers laid over it. The plates' drawer alone asks it, for a sun over a plate. */
 const rowSunDress = (dress: GlassDressOptions): GlassDressOptions => {
   const R = SUN.row, fire = dress.fire!, takes = dress.absorbPerM!;
@@ -646,7 +652,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
             const cut = wears.get(key2) ?? wears.set(key2, fines.flatMap((fine) => iconPieces(code as PlateCode, span, s, 'one', undefined, fine || undefined, sun2))).get(key2)!;
             for (const piece of cut) {
               if (piece.fire !== true && !plain) continue;
-              const led = piece.fire === true && pass.name === 'mirror', worn = row && piece.fire ? rowSunDress(dressOf(piece, s, 1, led)) : dressOf(piece, s, 1, led), keyed = `${key2}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`;
+              const led = piece.fire === true && pass.name === 'mirror', worn = carried(piece, row && piece.fire ? rowSunDress(dressOf(piece, s, 1, led)) : dressOf(piece, s, 1, led)), keyed = `${key2}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`;
               const shape = `${piece.name}|${led}|${piece.mesh.piece ? 1 : 0}|${JSON.stringify(worn, (_, v) => (typeof v === 'number' ? (v === 0 ? 0 : 1) : v))}`, first = shapes.get(shape);
               if (first !== undefined && first !== keyed) continue;
               shapes.set(shape, keyed);
@@ -665,7 +671,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
           // The sun's piece wears its second dress in the mirror pass alone (`SUN_MIRROR`; the lead's ruling of Dec 6, 2026, 1:59 PM MT).
           const led = piece.fire === true && pass.name === 'mirror';
           // A sun's fire is dressed whole and its level told for each draw (the glass's `fireLight`): the level is no part of the key, so a step of it makes no dress (the lead's ruling of Dec 7, 2026, 10:18 PM MT).
-          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, floats && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led));
+          const one = clothes.get(`${key}|${piece.name}|${piece.mesh.positions.length}${led ? '|mirror' : ''}`, () => piece.mesh, carried(piece, floats && piece.fire ? rowSunDress(dressOf(piece, scale, 1, led)) : dressOf(piece, scale, 1, led)));
           // The fire comes with the glass (the lead's yes of Dec 8, 2026, 7:52 PM MT, (3)): the level told is times how far the icon's glass is here, as `sunLights` gives a forming sun's light. Told whole, the
           // fire stood at its full light from the arrival's first frame while the ball was still vapour (MEASURED in the lab, Desktop, FRI's core against glass 0: 81 levels at glass 0.083; with this 14).
           if (piece.fire) one.dress.fireLight(fire * glassHere(icon));

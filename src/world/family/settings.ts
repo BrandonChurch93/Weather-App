@@ -1241,8 +1241,14 @@ export const BURSTS = { codes: ['I14', 'I15'] as readonly string[], everyBars: 8
 /**
  * A row's icon on its way between Now's plate and This Week's pillar (index.ts, `standOf`; faults 360 and 362, a first form): its meshes are made at the nearest step of a ladder of sizes, each `ladder` times
  * the one before, and drawn up to half a step larger or smaller about the icon's middle. `restM`: how far under its rest a pillar's middle must stand for its icon to be on its way.
+ * `ladder` 1.05 to 1.2 (Dec 11, 2026; FRAME's count D559: the same 29 buffers made anew in 40 of the frames 9 to 96 of Now to This Week, the row's icons' meshes at each step): a day's icon was made at 19, 25 and
+ * 26 sizes in a move (Desktop, iPad, iPhone), now at 7, 9 and 9 (both rests among them); on Desktop, Now to This Week, a new size at the live frames 44, 84, 122 and 170 of the move's 240.
+ * WHAT GOES BY THE MODEL'S SCALE (src/world/glass/dress.ts, `sized`, asked by `carried` in index.ts): the fire's ball and the vapour's masses. Without them the row's suns stood speckled all through the
+ * move at 1.05 (the ball told at the mesh's size, the mesh drawn `grow` times it), and TODAY's cloud stepped at each new size (MEASURED, Desktop, live frames 168 to 170, grow 1.094 to 0.914: the cloud's
+ * box +1.98 of 255 without, -0.14 with). WHAT DOES NOT: the tube's thickness (a mesh made smaller has a thicker tube for its size). At 4 (one size all the way) the cloud's outline stood thin to the
+ * last frame of the move and doubled at rest (SEEN, Desktop, live 238 to 240): so the ladder stays fine enough that a step of the tube is not seen.
  */
-export const CARRY = { ladder: 1.05, restM: 1e-9 } as const;
+export const CARRY = { ladder: 1.2, restM: 1e-9 } as const;
 
 export const BOLT = {
   /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
