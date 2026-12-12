@@ -4,14 +4,14 @@
 //     place list knows the zone of every place it lists (src/data/zones.ts), so a listed place is never written in UTC.
 //   - `place.id`: the id of the place whose numbers stand. A made set that does not hold the address's place answers
 //     with its own place (src/data/source.ts); the page tells the two apart by this value.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
 import { placeValues, type PlaceReplies } from '../src/data/values';
-import { SHOWCASE, fromDisk } from './dataSet';
+import { RECORDED, SHOWCASE, fromDisk } from './dataSet';
 
 const ROOT = join(__dirname, '..');
 const config = loadConfig();
@@ -61,5 +61,44 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the place whose n
     const { address, source } = made('/now?mode=capture&place=atlanta-ga');
     await source.load(address);
     expect(source.values(address, Date.parse(config.showcase.moment)).get('place.id')?.raw).toBe('atlanta-ga');
+  });
+});
+
+// THE MAP'S NOTE WHEN THE FORECAST SOURCE IS DOWN. MEASURED Dec 11, 2026, 6:34 PM MT, on a Live page with
+// api.weather.gov blocked: Now said "Forecast unavailable"; the Map was told `forecast` too, a note the Map does not
+// show (DATA 12.1, D49), so it said nothing of the warnings, which had failed with it.
+describe.skipIf(!existsSync(join(RECORDED, 'manifest.json')))('the Map is told of the warnings, never of the forecast', () => {
+  const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
+  const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
+  const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
+  const denver = manifest.places.filter((p) => p.id === 'denver-co');
+  const reader = (fails: (address: string) => boolean) => async (address: string): Promise<unknown | null> => {
+    const file = byAddress.get(address);
+    return file && !fails(address) ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
+  };
+  const wait = async (): Promise<void> => undefined;
+  const told = async (query: string, fails: (address: string) => boolean) => {
+    const address = parseAddress(query, config);
+    const source = createSource(config, address, { outside: reader(fails), wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    const values = source.values(address, RECORDED_AT);
+    return { state: values.state, down: values.down ?? null };
+  };
+  // The forecast and the warnings fail and the stations answer (were every call to fail, the state would be `offline`).
+  const nws = (address: string) => address.includes('/alerts/') || (address.includes('/gridpoints/') && !address.endsWith('/stations'));
+  it('the forecast and the warnings fail together: Now is told `forecast`, the Map `warnings`', async () => {
+    expect(await told('/', nws)).toEqual({ state: 'source-down', down: 'forecast' });
+    expect(await told('/map', nws)).toEqual({ state: 'source-down', down: 'warnings' });
+    expect(await told('/map?layer=cloud', nws)).toEqual({ state: 'source-down', down: 'warnings' });
+  });
+  it('the forecast alone fails: Now is told, and the Map has no note of it', async () => {
+    const forecast = (address: string) => address.includes('/gridpoints/') && !address.endsWith('/stations');
+    expect((await told('/', forecast)).down).toBe('forecast');
+    expect((await told('/map', forecast)).down).toBeNull();
+  });
+  it('the warnings alone fail: both are told `warnings`', async () => {
+    const alerts = (address: string) => address.includes('/alerts/');
+    expect((await told('/', alerts)).down).toBe('warnings');
+    expect((await told('/map', alerts)).down).toBe('warnings');
   });
 });

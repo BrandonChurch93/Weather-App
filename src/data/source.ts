@@ -1311,7 +1311,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
       state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? location : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
-      down: place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null),
+      // On the Map the forecast's note is not shown (D49: it is Now's, Tonight's, This week's and the reading pages'):
+      // the warnings' note comes first there, then the map's own. MEASURED Dec 11, 2026, with the forecast source
+      // blocked: the Map was told `forecast`, a note it does not show, and so said nothing of the warnings.
+      down: address.route === 'map' ? (quiet || (place?.down.includes('warnings') ?? false) ? 'warnings' : mapDown) : (place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null)),
       locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,
