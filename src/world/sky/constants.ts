@@ -385,13 +385,18 @@ export const LOW_SUN = {
  * the type (tests/standin-type.mjs) counts no word under 3 to 1 on the noon sky on the three sizes (at 4.3, 4.7,
  * 4.6 it counted three at 2.95 to 2.98). No depth is named for these two: the white sun through the sheet greyed
  * the noon (MEASURED on a trial at depth 60: blue 1.25 times green).
- * ice's dawn set again (Dec 12, 2026; a FIRST FORM, film shot 15): at 8.2, 9.6, 1.7 its sheet stood a dark navy at
- * its own hour where the approved Showcase Freezing Rain and Sleet is steel blue (MEASURED, Desktop Now with the
+ * underByKind, underDeg (Dec 12, 2026; a FIRST FORM, film shot 15): a kind's set with the sun UNDER the horizon,
+ * where its picture's hour stands. At ice's dawn set its sheet stood a dark navy at its own hour, the sun 1.8
+ * degrees under, where the approved Showcase Freezing Rain and Sleet is steel blue (MEASURED, Desktop Now with the
  * page off, the outer fifths: rows 18 to 42 % ours 14, 46, 78, the picture 30, 68, 104; rows 3 to 15 % ours 8, 40,
- * 70, the picture 52, 91, 128; the relief's hollows of Dec 11 had taken the sheet down). FITTED on those rows: at
- * 16.8, 18.8, 3.35 they read 36, 70, 102 and 30, 63, 94. No higher: the type's judge has its lowest words at 3.22
- * (Desktop "mph") and 3.20 (iPad "8 AM") to 1 there, none under 3 on the three sizes (MEASURED). LACKS: the
- * picture is palest at its top, ours darkest there.
+ * 70, the picture 52, 91, 128; the relief's hollows of Dec 11 had taken the sheet down). The shares turn from the
+ * dawn's set to this one by a smooth step of the sun's height from underDeg[0] to underDeg[1], so the set on the
+ * horizon and the whole day are as they were, to the bit. Why not the dawn's set itself: raised whole it made the
+ * sunrise a pale swell (MEASURED on a trial: 93, 134, 159 at 7:30 AM, sky rows 8 to 45 %, and 39, 71, 121 at 8:15)
+ * and the day fell under 0.45 of the horizon's light (tests/sky-day-light.test.ts, fault 349). FITTED on the
+ * picture's rows: at 16.8, 18.8, 3.35 they read 36, 70, 102 and 30, 63, 94. No higher: the type's judge has its
+ * lowest words at 3.22 (Desktop "mph") and 3.20 (iPad "8 AM") to 1 there, none under 3 on the three sizes
+ * (MEASURED). LACKS: the picture is palest at its top, ours darkest there. A STAND-IN as the row is.
  * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
  * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
  * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
@@ -419,7 +424,9 @@ export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
   slantLeast: 0.03,
-  duskByKind: { snow: [5.6, 8.2, 1.7], ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
+  duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
+  underByKind: { ice: [16.8, 18.8, 3.35] } as Readonly<Record<string, readonly [number, number, number]>>,
+  underDeg: [0, -1.5] as readonly [number, number],
   dayByKind: { snow: [4.8, 6.4, 6.3], ice: [3.8, 4.15, 4.05] } as Readonly<Record<string, readonly [number, number, number]>>,
   dayByDeg: 8,
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6], blizzard: [0.4, 0.95, 1.45], haze: [1.09, 1.0, 0.72] } as Readonly<Record<string, readonly [number, number, number]>>,
