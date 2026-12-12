@@ -8,7 +8,7 @@
 
 import { readLayerNow, readLayersAtSteps, readRain, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
 import { bearingDeg, milesBetween, placeId, type Places } from './places';
-import { cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
+import { REGION_CELLS_LEAST, cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
 import type { Written } from './values';
 
@@ -26,6 +26,15 @@ export const HEAT_FROM_F = 95;
 export const NEIGHBOUR_WITHIN_MILES = 35;
 /** On iPhone a city this near the place in view is passed by too: its chip has no room beside the place's own. */
 export const PHONE_NEIGHBOUR_WITHIN_MILES = 150;
+/** The headlines of a layer with nothing to tell in view (first forms, Dec 12, 2026). */
+export const NO_RAIN_IN_VIEW = 'Little or no rain in view.';
+export const NO_STRONG_WIND_IN_VIEW = 'No strong wind in view.';
+export const NO_OVERCAST_IN_VIEW = 'No overcast in view.';
+/** The same with a few cells in view, fewer than a region needs (`REGION_CELLS_LEAST`). */
+export const LITTLE_STRONG_WIND_IN_VIEW = 'Little strong wind in view.';
+export const LITTLE_OVERCAST_IN_VIEW = 'Little overcast in view.';
+/** Enough cells in view, and no one region with enough of them for its name. */
+export const SCATTERED_IN_VIEW = { rain: 'Scattered rain in view.', wind: 'Scattered strong wind in view.', cloud: 'Scattered overcast in view.' } as const;
 /** 3.11: "Wind across {region}." from this wind speed on, in mph. */
 export const WINDY_FROM_MPH = 20;
 /** 3.11: overcast from this cloud cover on, in percent. */
@@ -296,6 +305,23 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     named[layer] = [...new Set(cities.filter((id): id is string => typeof id === 'string'))];
   };
 
+  /**
+   * What the cells of a rule tell in view when no region holds enough of them for a headline: 0 none; 1 fewer than a
+   * region needs; 2 enough, spread over regions; null when it cannot be told (enough cells and none with a region: the
+   * states' lines were not read).
+   */
+  const told = (met: CellsMet): 0 | 1 | 2 | null => {
+    let [count, named] = [0, 0];
+    for (let i = 0; i < met.latitude.length; i += 1) if (holds(met.latitude[i]!, met.longitude[i]!)) { count += 1; if (met.region[i] != null) named += 1; }
+    return count === 0 ? 0 : count < REGION_CELLS_LEAST ? 1 : named > 0 ? 2 : null;
+  };
+  // A city this near the place the Map is opened for is not one a first-form line names: that place keeps its own chip
+  // (R24) and the city's has no room (on iPhone within 150 miles: Colorado Springs and Aurora by Denver were named with
+  // no chip, MEASURED on Live pages, Dec 12, 2026). A live visitor who gave no position has no current place, so the
+  // place comes with the view (`shown`).
+  const here = context.shown ?? (context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null);
+  const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
+
   // Rain with no warning in view: "Rain over {region}." / "Moving {direction} at {n} mph. Rain ends in {current place} by {hour}."
   const stormInView = context.storm !== null && (box === null || context.storm.inView !== false);
   const rainRegion = !stormInView && whole.rain ? regionOfCells(whole.rain.cells, holds) : null;
@@ -318,6 +344,10 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
       sentences([toward ? `Moving ${toward} at ${u.speakSpeed(mph)}.` : null, ends ? `Rain ends in ${context.current!.name} by ${ends.spoken}.` : null]),
       [ends ? context.current?.id : null],
     );
+  } else if (!stormInView && whole.rain && told(whole.rain.cells) !== null) {
+    // NO RAIN IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the newest rain picture was read and fewer cells in
+    // view than a region needs are at 0.02 inches per hour. Before, the layer stood with no words.
+    put('rain', told(whole.rain.cells) === 2 ? SCATTERED_IN_VIEW.rain : NO_RAIN_IN_VIEW, null, '', '', []);
   }
 
   // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."; with no heat in view,
@@ -334,11 +364,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // warmest and how cold it gets: "Warmest in {region}." / "{n}° in {warmest city}. {n}° in {coldest city}."
     // A city with a larger headline city within 35 miles does not speak here (Aurora by Denver, Mesa by Phoenix): its
     // chip cannot stand beside the larger one's, and a line would name a city the land does not show.
-    // So is a city this near the place the Map is opened for, which keeps its own chip (on iPhone within 150 miles:
-    // Colorado Springs by Denver was named with no chip, MEASURED on a Live page at 6:48 AM MT). A live visitor who gave
-    // no position has no current place, so the place comes with the view (`shown`).
-    const here = context.shown ?? (context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { id: context.current.id, latitude: context.current.latitude, longitude: context.current.longitude } : null);
-    const byHere = (city: CityRead): boolean => here !== null && city.id !== here.id && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) <= (phone ? PHONE_NEIGHBOUR_WITHIN_MILES : NEIGHBOUR_WITHIN_MILES) && milesBetween(city.latitude, city.longitude, here.latitude, here.longitude) > 1;
+    // So is a city by the place the Map is opened for (`byHere`).
     const alone = read.cities.filter((city) => city.tempF !== null && !byHere(city) && !read.cities.some((other) => other.id !== city.id && other.population > city.population && milesBetween(city.latitude, city.longitude, other.latitude, other.longitude) <= NEIGHBOUR_WITHIN_MILES));
     const high = first(alone, (city) => city.tempF!)[0];
     const coldest = first(alone, (city) => -city.tempF!)[0];
@@ -377,6 +403,10 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
       sentences([reached ? `${from} at ${u.speakSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.speakSpeed(gusts.gustMph!)} near ${gusts.city}.` : null]),
       [reached?.id, reached && gusts ? gusts.cityId : null],
     );
+  } else if (cells?.windy && told(cells.windy) !== null && windiest && windiest.wind!.mph < WINDY_FROM_MPH) {
+    // NO WIND OF 20 MPH IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the wind field was read, no headline city
+    // in view reaches 20 mph, and no cell does (or fewer than a region needs). Before, the layer stood with no words.
+    put('wind', [NO_STRONG_WIND_IN_VIEW, LITTLE_STRONG_WIND_IN_VIEW, SCATTERED_IN_VIEW.wind][told(cells.windy)!]!, null, `${u.writeSpeed(windiest.wind!.mph)} in ${windiest.name}.`, `${u.speakSpeed(windiest.wind!.mph)} in ${windiest.name}.`, [windiest.id]);
   }
 
   // Cloud: "Cloud over {region}." / "Overcast in {city} and {city}. Storm cloud over {city}."
@@ -385,7 +415,7 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     // city in view nearest the middle of its cells that does not itself lie under them, and the side the middle lies on.
     const side = (met: CellsMet | null | undefined, outside: (city: CityRead) => boolean): { city: CityRead; word: string } | null => {
       const middle = middleOfCells(met, holds);
-      const city = middle ? nearest(read.cities.filter((one) => one.cloud !== null && outside(one)), middle) : undefined;
+      const city = middle ? nearest(read.cities.filter((one) => one.cloud !== null && outside(one) && !byHere(one)), middle) : undefined;
       return middle && city ? { city, word: sideOf(city, middle) } : null;
     };
     const overcast = side(cells?.overcast, (city) => city.cloud! < OVERCAST_FROM_PERCENT);
@@ -397,6 +427,12 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
     const overcast = first(read.cities.filter((city) => (city.cloud ?? 0) >= OVERCAST_FROM_PERCENT && !context.underWarning.has(city.id)), (city) => city.cloud!).slice(0, 2);
     const line = sentences([overcast.length === 0 ? null : `Overcast in ${overcast.map((city) => city.name).join(' and ')}.`, storm ? `Storm cloud over ${storm.city}.` : null]);
     put('cloud', `Cloud over ${regionWords(read.cloudRegion)}.`, read.cloudRegion, line, line, [...overcast.map((city) => city.id), storm ? storm.cityId : null]);
+  } else if (cells?.overcast && told(cells.overcast) !== null) {
+    // NO OVERCAST IN VIEW (a first form, DECIDED BY DATA, Dec 12, 2026): the cloud field was read and no cell in view is
+    // at 88 percent (or fewer than a region needs). Before, the layer stood with no words. The line gives the most cloud a headline city in view has.
+    const most = first(read.cities.filter((city) => city.cloud !== null && city.cloud < OVERCAST_FROM_PERCENT && !byHere(city)), (city) => city.cloud!)[0];
+    const [text, spoken] = most ? [u.writePercent(most.cloud!), u.speakPercent(most.cloud!)] : [null, null];
+    put('cloud', [NO_OVERCAST_IN_VIEW, LITTLE_OVERCAST_IN_VIEW, SCATTERED_IN_VIEW.cloud][told(cells.overcast)!]!, null, most && text ? `${text} in ${most.name}.` : '', most && spoken ? `${spoken} in ${most.name}.` : '', [most && text ? most.id : null]);
   }
   return { words: out, named };
 }
