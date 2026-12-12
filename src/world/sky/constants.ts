@@ -23,6 +23,17 @@ export const AIR = {
   // air.ts hazeOwnLight). The haze is all drops at fogKm[0] and under, all fine haze at fogKm[1] and over; the
   // second end is a starting number (mist stands between fog and haze).
   fogKm: [1, 2] as readonly [number, number], dropForward: 0.85,
+  // Fog's late light (air.ts fogLateLight), a first form FITTED on the page; no measurement is claimed. The law of
+  // hazeOwnLight is the sun's beam on the layer's top alone, and the frame's exposure is one curve for every kind,
+  // fitted on clear skies that stay bright to sunset: under it Fog's sky fell from 172,169,165 at 1 PM to 93,83,73
+  // at 6:40 PM, 39,27,24 at 7:40 PM with the sun 8 degrees up, and 0,2,17 at 8:40 PM (MEASURED on main 40d14587,
+  // Desktop Now, sky rows 8 to 45 %): a near-black box all evening, with no fog in it. A fog bank is lit by the whole
+  // dome over it, which falls far slower than the beam, and the eye and a camera open to it. So under holdDeg the
+  // drops keep the light they had at holdDeg, as the frame shows it, and it goes out evenly down to outDeg, where the
+  // night's own fog (NIGHT.fogLit) has come in; with the sun at holdDeg and higher nothing is added, so the picture's
+  // hour (73.7 degrees) stands to the bit. tint: the dome after sunset is the twilight's blue, so the grey cools by
+  // these gains, none of it at tintDeg[1] and higher, all of it at tintDeg[0] and lower.
+  fogLate: { holdDeg: 45, outDeg: -14, tint: [0.84, 0.92, 1.1] as readonly [number, number, number], tintDeg: [-6, 8] as readonly [number, number] },
   // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
   // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
   // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
